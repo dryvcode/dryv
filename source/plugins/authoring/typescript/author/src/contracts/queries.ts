@@ -1,0 +1,95 @@
+import type {
+  AuthorSourceLocation,
+  DeclarationRef,
+  PropertyDeclarationKind,
+} from "#/contracts/foundation";
+import type { SchemaFieldRefState } from "#/contracts/definitions";
+
+export interface QueryRelationState {
+  readonly field: SchemaFieldRefState;
+  readonly direction: "forward" | "reverse";
+}
+
+export interface QueryColumnState {
+  readonly path: readonly QueryRelationState[];
+  readonly field: SchemaFieldRefState;
+}
+
+export type QueryComparisonOperator =
+  | "equal"
+  | "less-than"
+  | "less-than-or-equal"
+  | "greater-than"
+  | "greater-than-or-equal"
+  | "prefix";
+
+export type QueryPredicateState =
+  | {
+      readonly kind: "comparison";
+      readonly column: QueryColumnState;
+      readonly operator: QueryComparisonOperator;
+      readonly parameter: string;
+    }
+  | {
+      readonly kind: "null";
+      readonly column: QueryColumnState;
+      readonly isNull: boolean;
+    };
+
+export interface QueryOrderState {
+  readonly column: QueryColumnState;
+  readonly direction: "asc" | "desc";
+}
+
+export type QuerySelectionState =
+  | {
+      readonly kind: "expression";
+      readonly rule: DeclarationRef<"expression">;
+      readonly value: DeclarationRef<"schema" | PropertyDeclarationKind>;
+    }
+  | { readonly kind: "field"; readonly column: QueryColumnState }
+  | {
+      readonly kind: "related";
+      readonly path: readonly QueryRelationState[];
+      readonly select: Readonly<Record<string, QuerySelectionState>>;
+      readonly order: readonly QueryOrderState[];
+    }
+  | {
+      readonly kind: "count";
+      readonly path: readonly QueryRelationState[];
+      readonly value: DeclarationRef<PropertyDeclarationKind>;
+      readonly where: readonly QueryPredicateState[];
+    };
+
+export interface ReadQueryState {
+  readonly kind: "query";
+  readonly identity: symbol;
+  readonly origin?: AuthorSourceLocation;
+  readonly group?: DeclarationRef<"group">;
+  readonly feature?: DeclarationRef<"feature">;
+  readonly root: DeclarationRef<"schema">;
+  readonly inputSchema?: DeclarationRef<"schema">;
+  readonly parameters: Readonly<
+    Record<
+      string,
+      {
+        readonly value: DeclarationRef<PropertyDeclarationKind>;
+        readonly optional: boolean;
+      }
+    >
+  >;
+  readonly where: readonly QueryPredicateState[];
+  readonly rules?: readonly DeclarationRef<"expression">[];
+  readonly select: Readonly<Record<string, QuerySelectionState>>;
+  readonly cardinality: "many" | "zero-or-one";
+  readonly order: readonly QueryOrderState[];
+  readonly page?: {
+    readonly limit: string;
+    readonly offset: string;
+    readonly maxLimit: number;
+  };
+}
+
+export type QueryState =
+  | ReadQueryState
+  | import("./transactions").TransactionQueryState;

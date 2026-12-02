@@ -1,0 +1,50 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "#execution/*": [
+        "../templates/runtime/*"
+      ],
+      "#dryv-persistence/*": [
+        "../../nestjs-persistence/templates/{runtime}/*"
+      ],
+      "#dryv-execution/execution-plan": [
+        "./generated-contract.d.ts"
+      ],
+      "#generated/proof": [
+        "./generated-contract.d.ts"
+      ],
+      "ajv": [
+        "./node_modules/ajv"
+      ],
+      "ajv/*": [
+        "./node_modules/ajv/*"
+      ],
+      "typeorm": [
+        "./node_modules/typeorm"
+      ],
+      "@nestjs/common": [
+        "./node_modules/@nestjs/common"
+      ],
+      "mongodb": [
+        "./node_modules/mongodb"
+      ],
+      "#dryv-execution/execution.types": [
+        "../templates/runtime/execution.types.ts"
+      ],
+      "#dryv-mongodb/*": [
+        "../../mongodb/templates/{runtime}/*"
+      ],
+      "#mongo-execution/*": [
+        "../../mongodb-execution/templates/{runtime}/*"
+      ]
+    }
+  },
+  "include": [
+    "*.ts",
+    "../templates/runtime/*.ts",
+    "../../nestjs-persistence/templates/{runtime}/*.ts",
+    "../../mongodb-execution/templates/{runtime}/*.ts",
+    "../../mongodb/templates/{runtime}/*.ts"
+  ]
+}

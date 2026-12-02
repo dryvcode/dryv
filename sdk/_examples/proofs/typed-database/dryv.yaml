@@ -1,0 +1,21 @@
+version: dryv/v1alpha1
+sources:
+  authoring:
+    main: { type: ir, path: dryv.ir.yaml }
+  packs:
+    official: { path: packs }
+destinations:
+  sdk: { path: sdk }
+  backend: { path: server }
+authoring:
+  source: { $ref: "#/sources/authoring/main" }
+packs:
+  python:
+    source:
+      { $ref: "#/sources/packs/official", path: unit/clients/python-client-sdk }
+    destination: { $ref: "#/destinations/sdk" }
+  axum:
+    source:
+      { $ref: "#/sources/packs/official", path: unit/backend/axum-backend }
+    destination: { $ref: "#/destinations/backend" }
+    inputs: { repositories: true }

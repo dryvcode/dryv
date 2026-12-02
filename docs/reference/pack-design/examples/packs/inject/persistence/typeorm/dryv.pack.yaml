@@ -1,0 +1,64 @@
+version: dryv.pack/v1alpha1
+key: inject.persistence.typeorm
+
+source: templates
+
+info:
+  title: TypeORM Entities
+  version: 0.1.0
+  description: Adds managed TypeORM entity files to an existing TypeScript unit.
+
+  purpose: persistence
+  summary: TypeORM entities, relations, indexes and persistence symbols.
+  languages: [typescript]
+  frameworks: [typeorm]
+  tags: [database, orm]
+
+plugins:
+  - { name: handlebars, extensions: [.hbs] }
+
+dependencies:
+  runtime:
+    typeorm: ^0.3
+    reflect-metadata: ^0.2
+
+choose:
+  js.package_manager: { options: [pnpm, npm, bun, yarn] }
+
+selections:
+  entities:
+    subject: schema
+    filter:
+      all: { role: entity }
+    scope: each
+
+templates:
+  entity:
+    $ref: "#/selections/entities"
+    output:
+      name: $(subject.name.kebab)
+      symbol: $(subject.name.pascal)Entity
+    imports:
+      - $ref: "#/templates/entity"
+
+provides:
+  schema.persistence: { $ref: "#/templates/entity" }
+
+actions:
+  format:
+    stage: files
+    extensions: [.ts]
+    commands:
+      - run: [(pnpm|yarn), exec, prettier, --write, $(files)]
+      - run: [npm, exec, --, prettier, --write, $(files)]
+      - run: [bun, x, prettier, --write, $(files)]
+
+  install:
+    stage: final
+    dependencies:
+      args:
+        - dev: { (pnpm|yarn): [-D], bun: [--dev], npm: [--save-dev] }
+        - $(name)@$(version)
+    commands:
+      - run: [(pnpm|bun|yarn), add]
+      - run: [npm, install]

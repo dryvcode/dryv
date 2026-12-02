@@ -1,0 +1,87 @@
+version: dryv.pack/v1alpha1
+key: unit.backend.nestjs
+
+layout: unit
+source: templates
+
+info:
+  title: NestJS Application
+  version: 0.1.0
+  description: Establishes an editable NestJS application and generated HTTP integration.
+
+  purpose: backend
+  summary: NestJS project shell with generated controllers and module wiring.
+  languages: [typescript]
+  frameworks: [nestjs]
+  tags: [backend, http]
+
+plugins:
+  - { name: handlebars, extensions: [.hbs] }
+
+inputs:
+  package_name: { type: string, required: true }
+
+dependencies:
+  runtime:
+    "@nestjs/common": ^11
+    "@nestjs/core": ^11
+    reflect-metadata: ^0.2
+    rxjs: ^7
+
+  dev:
+    prettier: ^3
+    typescript: ^5.8
+
+choose:
+  js.package_manager: { options: [pnpm, npm, bun, yarn] }
+
+selections:
+  controllers:
+    subject: operation
+    filter:
+      all: { facet: http }
+    scope: collects.feature
+
+templates:
+  controller:
+    $ref: "#/selections/controllers"
+    output:
+      name: $(feature.name.kebab)
+      path:
+        - $(group.name.kebab)
+        - $(feature.name.kebab)
+      symbol: $(feature.name.pascal)Controller
+    imports:
+      - $ref: "#/needs/schema.validation"
+      - $ref: "#/needs/schema.persistence"
+
+needs:
+  schema.validation: required
+  schema.persistence: required
+
+actions:
+  format:
+    stage: files
+    extensions: [.ts, .json]
+    commands:
+      - run: [(pnpm|yarn), exec, prettier, --write, $(files)]
+      - run: [npm, exec, --, prettier, --write, $(files)]
+      - run: [bun, x, prettier, --write, $(files)]
+
+  install:
+    stage: final
+    dependencies:
+      args:
+        - dev: { (pnpm|yarn): [-D], bun: [--dev], npm: [--save-dev] }
+        - $(name)@$(version)
+    commands:
+      - run: [(pnpm|bun|yarn), add]
+      - run: [npm, install]
+
+  typecheck:
+    stage: final
+    after: [install]
+    commands:
+      - run: [(pnpm|yarn), exec, tsc, --noEmit]
+      - run: [npm, exec, --, tsc, --noEmit]
+      - run: [bun, x, tsc, --noEmit]

@@ -1,0 +1,8 @@
+apiVersion: dryv.server/v1alpha1
+servers:
+  - kind: TEMPLATE_SERVER
+    name: mustache
+    url: http://127.0.0.1:8767
+    command:
+      - dryv-mustache
+      - serve

@@ -1,0 +1,123 @@
+name: engine image
+
+# CI runs only for main: pushes to main and pull requests into main.
+# Never add develop or other branches here (see README.md, CI section).
+# An `engine-v*` tag (not a branch) also publishes a versioned image.
+on:
+  push:
+    branches: [main]
+    tags: ["engine-v*"]
+    paths:
+      [
+        "source/engine/**",
+        "source/plugins/templating/**",
+        "sdk/deploy/engine/**",
+        "package.json",
+        "bun.lock",
+        ".dockerignore",
+        ".github/workflows/engine-image.yml",
+      ]
+  pull_request:
+    branches: [main]
+    paths:
+      [
+        "source/engine/**",
+        "source/plugins/templating/**",
+        "sdk/deploy/engine/**",
+        "package.json",
+        "bun.lock",
+        ".dockerignore",
+        ".github/workflows/engine-image.yml",
+      ]
+  workflow_dispatch:
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/dryv-engine
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+
+      # Build once into the local daemon and prove it works before publishing anything.
+      - name: Build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: sdk/deploy/engine/Dockerfile
+          load: true
+          tags: dryv-engine:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test
+        run: |
+          # The CI container has no database, so it runs the development mode (no keys).
+          docker run -d --name engine -p 8750:8750 dryv-engine:ci
+          for attempt in $(seq 1 30); do
+            status=$(docker inspect -f '{{.State.Health.Status}}' engine)
+            [ "$status" = healthy ] && break
+            sleep 2
+          done
+          docker logs engine | tail -20
+          test "$status" = healthy
+          curl -fsS http://127.0.0.1:8750/ | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['kind'] == 'DRYV_API', d"
+
+      - name: Image tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=main,enable=${{ github.ref == 'refs/heads/main' }}
+            type=sha,prefix=sha-
+            type=match,pattern=engine-v(.*),group=1
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/engine-v') }}
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: sdk/deploy/engine/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # GHCR shows this as the package description.
+          annotations: |
+            index:org.opencontainers.image.description=Dryv Engine: turns Dryv projects into generated code. Clients reach it through its HTTP API. Run: docker run -p 8750:8750 ghcr.io/dryvcode/dryv-engine
+          cache-from: type=gha
+
+  # A tag also gets a GitHub Release that names the published image.
+  release:
+    if: startsWith(github.ref, 'refs/tags/engine-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Version from the tag
+        id: version
+        run: echo "version=${GITHUB_REF_NAME#engine-v}" >> "$GITHUB_OUTPUT"
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: dryv-engine ${{ steps.version.outputs.version }}
+          generate_release_notes: true
+          body: |
+            ## Dryv Engine and API ${{ steps.version.outputs.version }}
+
+            ```bash
+            docker pull ghcr.io/${{ github.repository_owner }}/dryv-engine:${{ steps.version.outputs.version }}
+            ```
+
+            `:latest` points at this release. Every merge to `main` also publishes `:main`.

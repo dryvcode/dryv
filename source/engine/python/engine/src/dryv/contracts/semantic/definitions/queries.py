@@ -1,0 +1,118 @@
+from __future__ import annotations
+
+from typing import Annotated, Literal, TypeAlias
+
+from pydantic import Field
+
+from dryv.contracts.semantic.foundation.common import ContractModel, SemanticMetadata
+from dryv.contracts.semantic.foundation.refs import (
+    ExpressionRef,
+    FeatureRef,
+    GroupRef,
+    PropertyRef,
+    QueryRef,
+    SchemaFieldRef,
+    SchemaRef,
+    ValueRef,
+)
+
+
+class QueryRelation(ContractModel):
+    field: SchemaFieldRef
+    direction: Literal["forward", "reverse"]
+
+
+class QueryColumn(ContractModel):
+    path: list[QueryRelation] = Field(default_factory=list)
+    field: SchemaFieldRef
+
+
+class QueryParameter(ContractModel):
+    value: PropertyRef
+    optional: bool = False
+
+
+class QueryComparison(ContractModel):
+    kind: Literal["comparison"]
+    column: QueryColumn
+    operator: Literal[
+        "equal",
+        "less-than",
+        "less-than-or-equal",
+        "greater-than",
+        "greater-than-or-equal",
+        "prefix",
+    ]
+    parameter: str = Field(min_length=1)
+
+
+class QueryNullCheck(ContractModel):
+    kind: Literal["null"]
+    column: QueryColumn
+    is_null: bool = True
+
+
+QueryPredicate: TypeAlias = Annotated[QueryComparison | QueryNullCheck, Field(discriminator="kind")]
+
+
+class QueryOrder(ContractModel):
+    column: QueryColumn
+    direction: Literal["asc", "desc"]
+
+
+class QueryFieldSelection(ContractModel):
+    kind: Literal["field"]
+    column: QueryColumn
+
+
+class QueryExpressionSelection(ContractModel):
+    kind: Literal["expression"]
+    rule: ExpressionRef
+    value: ValueRef
+
+
+class QueryRelatedSelection(ContractModel):
+    kind: Literal["related"]
+    path: list[QueryRelation] = Field(min_length=1)
+    select: dict[str, QuerySelection] = Field(min_length=1)
+    order: list[QueryOrder] = Field(default_factory=list)
+
+
+class QueryCountSelection(ContractModel):
+    kind: Literal["count"]
+    path: list[QueryRelation] = Field(min_length=1)
+    value: PropertyRef
+    where: list[QueryPredicate] = Field(default_factory=list)
+
+
+QuerySelection: TypeAlias = Annotated[
+    QueryFieldSelection | QueryRelatedSelection | QueryCountSelection | QueryExpressionSelection,
+    Field(discriminator="kind"),
+]
+QueryRelatedSelection.model_rebuild()
+
+
+class QueryPage(ContractModel):
+    limit: str = Field(min_length=1)
+    offset: str = Field(min_length=1)
+    max_limit: int = Field(gt=0)
+
+
+class Query(SemanticMetadata):
+    """A named read over authored storage relations, independent of any SQL dialect."""
+
+    group: GroupRef
+    feature: FeatureRef | None = None
+    root: SchemaRef
+    rules: list[ExpressionRef] = Field(default_factory=list)
+    parameters: dict[str, QueryParameter] = Field(default_factory=dict)
+    where: list[QueryPredicate] = Field(default_factory=list)
+    select: dict[str, QuerySelection] = Field(min_length=1)
+    cardinality: Literal["many", "zero-or-one"]
+    order: list[QueryOrder] = Field(default_factory=list)
+    page: QueryPage | None = None
+
+
+class QueryResultSource(ContractModel):
+    query: QueryRef
+    selection_path: list[str] = Field(default_factory=list)

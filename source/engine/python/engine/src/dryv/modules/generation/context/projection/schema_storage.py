@@ -1,0 +1,207 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from dryv.contracts.semantic.definitions.schemas import (
+    SchemaStorage,
+    SchemaStorageConstraint,
+    SchemaStorageIndex,
+)
+from dryv.modules.generation.context.models import ContextTypeRef
+
+from .links import project_semantic_link, semantic_link_source
+from .models import (
+    ProjectedCollection,
+    ProjectedField,
+    ProjectedNull,
+    ProjectedObject,
+    ProjectedScalar,
+)
+from .requests import RequestedField, requested_children
+from .semantic_base import _object, _optional_scalar
+
+if TYPE_CHECKING:
+    from .semantic_schema import SemanticSchemaProjector
+
+
+def project_schema_storage(
+    self: SemanticSchemaProjector,
+    source: SchemaStorage,
+    namespace: str | None,
+    store: str | None,
+    primary_key: tuple[str, ...] | None,
+    indexes: tuple[SchemaStorageIndex, ...],
+    constraints: tuple[SchemaStorageConstraint, ...],
+    request: RequestedField,
+) -> ProjectedObject:
+    fields: list[ProjectedField] = []
+    for child in requested_children(request, ContextTypeRef("schema-storage")):
+        if child.name == "name":
+            fields.append(ProjectedField("name", _optional_scalar(source.name)))
+        elif child.name == "store":
+            fields.append(ProjectedField("store", _optional_scalar(store)))
+        elif child.name == "namespace":
+            fields.append(ProjectedField("namespace", _optional_scalar(namespace)))
+        elif child.name == "partitioning":
+            from dryv.modules.generation.migrations.partition_context import table_partition_context
+            from dryv.modules.generation.migrations.snapshot import storage_snapshot
+
+            from .partitioning import project_table_partitioning
+
+            table = (
+                None
+                if store is None
+                else next(
+                    (
+                        item
+                        for item in storage_snapshot(self.session.ir, store).tables
+                        if item.namespace == namespace and item.name == source.name
+                    ),
+                    None,
+                )
+            )
+            fields.append(
+                ProjectedField(
+                    "partitioning",
+                    ProjectedNull()
+                    if table is None or table.partitioning is None
+                    else project_table_partitioning(table_partition_context(table), child),
+                )
+            )
+        elif child.name == "kind":
+            fields.append(ProjectedField("kind", ProjectedScalar(source.kind)))
+        elif child.name == "primary_key":
+            # The effective key: the schema's own, else the one it inherits.
+            keys = []
+            for name in primary_key or source.primary_key or []:
+                keys.append(self.names.project(name, child))
+            fields.append(ProjectedField("primary_key", ProjectedCollection(tuple(keys))))
+        elif child.name == "indexes":
+            items = []
+            for index in indexes:
+                item_fields: list[ProjectedField] = []
+                for requested in requested_children(child, ContextTypeRef("schema-storage-index")):
+                    if requested.name == "name":
+                        item_fields.append(ProjectedField("name", _optional_scalar(index.name)))
+                    elif requested.name == "description":
+                        item_fields.append(
+                            ProjectedField("description", _optional_scalar(index.description))
+                        )
+                    elif requested.name == "fields":
+                        item_fields.append(
+                            ProjectedField(
+                                "fields",
+                                ProjectedCollection(
+                                    tuple(
+                                        self.names.project(name, requested) for name in index.fields
+                                    )
+                                ),
+                            )
+                        )
+                    elif requested.name == "nulls_not_distinct":
+                        item_fields.append(
+                            ProjectedField(
+                                "nulls_not_distinct",
+                                ProjectedScalar(index.nulls_not_distinct is True),
+                            )
+                        )
+                    elif requested.name == "unique":
+                        item_fields.append(
+                            ProjectedField("unique", ProjectedScalar(index.unique is True))
+                        )
+                    elif requested.name == "method":
+                        item_fields.append(
+                            ProjectedField("method", ProjectedScalar(index.method or "btree"))
+                        )
+                    elif requested.name == "where":
+                        item_fields.append(
+                            ProjectedField(
+                                "where",
+                                self._project_storage_predicate(index.where, requested),
+                            )
+                        )
+                items.append(_object(item_fields))
+            fields.append(ProjectedField("indexes", ProjectedCollection(tuple(items))))
+        elif child.name == "constraints":
+            constraint_items = []
+            for constraint in constraints:
+                constraint_fields: list[ProjectedField] = []
+                for requested in requested_children(
+                    child, ContextTypeRef("schema-storage-constraint")
+                ):
+                    if requested.name == "name":
+                        constraint_fields.append(
+                            ProjectedField("name", self.names.project(constraint.name, requested))
+                        )
+                    elif requested.name == "description":
+                        constraint_fields.append(
+                            ProjectedField("description", _optional_scalar(constraint.description))
+                        )
+                    elif requested.name == "kind":
+                        constraint_fields.append(
+                            ProjectedField("kind", ProjectedScalar(constraint.kind))
+                        )
+                    elif requested.name == "scope":
+                        constraint_fields.append(
+                            ProjectedField(
+                                "scope",
+                                ProjectedCollection(
+                                    tuple(
+                                        self.names.project(name, requested)
+                                        for name in constraint.scope
+                                    )
+                                ),
+                            )
+                        )
+                    elif requested.name in ("start", "end", "field"):
+                        value = getattr(constraint, requested.name)
+                        constraint_fields.append(
+                            ProjectedField(
+                                requested.name,
+                                ProjectedNull()
+                                if value is None
+                                else self.names.project(value, requested),
+                            )
+                        )
+                    elif requested.name in ("fields", "target_fields"):
+                        constraint_fields.append(
+                            ProjectedField(
+                                requested.name,
+                                ProjectedCollection(
+                                    tuple(
+                                        self.names.project(name, requested)
+                                        for name in getattr(constraint, requested.name)
+                                    )
+                                ),
+                            )
+                        )
+                    elif requested.name == "target":
+                        constraint_fields.append(
+                            ProjectedField(
+                                "target",
+                                ProjectedNull()
+                                if constraint.target is None
+                                else project_semantic_link(
+                                    semantic_link_source(constraint.target.ref),
+                                    requested,
+                                    self.names,
+                                ),
+                            )
+                        )
+                    elif requested.name == "match":
+                        constraint_fields.append(
+                            ProjectedField(
+                                "match",
+                                ProjectedCollection(
+                                    tuple(
+                                        self.names.project(name, requested)
+                                        for name in constraint.match
+                                    )
+                                ),
+                            )
+                        )
+                constraint_items.append(_object(constraint_fields))
+            fields.append(
+                ProjectedField("constraints", ProjectedCollection(tuple(constraint_items)))
+            )
+    return _object(fields)

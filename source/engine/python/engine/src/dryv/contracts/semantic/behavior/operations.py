@@ -1,0 +1,310 @@
+from __future__ import annotations
+
+from typing import Annotated, Literal, TypeAlias
+
+from pydantic import Field, model_validator
+
+from dryv.contracts.semantic.definitions.schemas import FieldArray
+from dryv.contracts.semantic.definitions.types import TypeExpression
+from dryv.contracts.semantic.foundation.common import ContractModel, SemanticMetadata
+from dryv.contracts.semantic.foundation.refs import (
+    EventRef,
+    ExpressionRef,
+    FailureRef,
+    FeatureRef,
+    GroupRef,
+    OperationPortRef,
+    OperationRef,
+    PolicyRef,
+    QueryRef,
+    SchemaFieldRef,
+    SchemaRef,
+    StoreRef,
+    ValueRef,
+    WorkflowRef,
+)
+from dryv.contracts.semantic.foundation.usage import Duration
+from dryv.contracts.semantic.interfaces.facets import OperationFacets
+
+from .execution import EventEmission
+from .persistence import DatabaseFailureBinding, Mutation, OperationCheck
+from .ports import ValuePort
+
+PolicyRole: TypeAlias = Literal[
+    "authentication", "authorization", "ownership", "rate", "feature-flag"
+]
+EventRole: TypeAlias = Literal["domain", "integration", "notification"]
+
+
+class PolicyContext(ContractModel):
+    requires: dict[str, ValueRef] | None = None
+    provides: dict[str, ValueRef] | None = None
+
+
+class PolicyProvidedValueRef(ContractModel):
+    """Reference to one named value a Policy declares in ``context.provides``."""
+
+    policy: PolicyRef
+    name: str = Field(min_length=1)
+
+
+class Policy(SemanticMetadata):
+    group: GroupRef
+    role: PolicyRole | None = None
+    feature: FeatureRef | None = None
+    description: str | None = None
+    context: PolicyContext | None = None
+    rule: ExpressionRef | None = None
+
+
+class Failure(SemanticMetadata):
+    group: GroupRef
+    feature: FeatureRef | None = None
+    code: str = Field(min_length=1)
+    description: str | None = None
+    payload: TypeExpression | None = None
+
+
+class EventOperationListener(ContractModel):
+    kind: Literal["operation"] = "operation"
+    operation: OperationRef
+
+
+class EventWorkflowListener(ContractModel):
+    kind: Literal["workflow"] = "workflow"
+    workflow: WorkflowRef
+
+
+EventListener: TypeAlias = Annotated[
+    EventOperationListener | EventWorkflowListener,
+    Field(discriminator="kind"),
+]
+
+
+class Event(SemanticMetadata):
+    group: GroupRef
+    role: EventRole | None = None
+    feature: FeatureRef | None = None
+    description: str | None = None
+    payload: ValueRef | None = None
+    listeners: list[EventListener] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def normalize_listeners(self) -> Event:
+        def key(listener: EventListener) -> tuple[str, str]:
+            if isinstance(listener, EventOperationListener):
+                return (listener.kind, listener.operation.ref)
+            return (listener.kind, listener.workflow.ref)
+
+        unique: dict[tuple[str, str], EventListener] = {}
+        for listener in self.listeners:
+            unique[key(listener)] = listener
+        object.__setattr__(self, "listeners", [unique[item] for item in sorted(unique)])
+        return self
+
+
+class Access(ContractModel):
+    authenticated: bool = False
+    policies: list[PolicyRef] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def normalize_policies(self) -> Access:
+        object.__setattr__(self, "policies", sorted(self.policies, key=lambda item: item.ref))
+        return self
+
+
+class OperationScopeBinding(ContractModel):
+    """Bind a persisted Schema field to one trusted Policy-provided value."""
+
+    target: SchemaFieldRef
+    source: PolicyProvidedValueRef
+
+
+class OperationScope(ContractModel):
+    """Trusted record constraints for an Operation selecting existing records."""
+
+    bindings: list[OperationScopeBinding] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def normalize_bindings(self) -> OperationScope:
+        object.__setattr__(
+            self,
+            "bindings",
+            sorted(
+                self.bindings,
+                key=lambda binding: (
+                    binding.target.ref,
+                    binding.target.field,
+                    binding.source.policy.ref,
+                    binding.source.name,
+                ),
+            ),
+        )
+        return self
+
+
+class RateLimit(ContractModel):
+    limit: int = Field(gt=0)
+    window: Duration
+
+
+class Cache(ContractModel):
+    ttl: Duration
+
+
+class Transaction(ContractModel):
+    required: bool = True
+
+
+class Retry(ContractModel):
+    max_attempts: int = Field(ge=1)
+    backoff: Duration | None = None
+
+
+class Idempotency(ContractModel):
+    key: OperationPortRef
+
+
+class Audit(ContractModel):
+    required: bool = True
+
+
+ExecutionMode: TypeAlias = Literal["sync", "async"]
+OperationRole: TypeAlias = Literal[
+    "create",
+    "update",
+    "delete",
+    "detail",
+    "list",
+    "search",
+    "validate",
+    "transform",
+    "action",
+]
+
+
+class Execution(ContractModel):
+    mode: ExecutionMode = "sync"
+    timeout: Duration | None = None
+    rate_limit: RateLimit | None = None
+    cache: Cache | None = None
+    transaction: Transaction | None = None
+    retry: Retry | None = None
+    idempotency: Idempotency | None = None
+    audit: Audit | None = None
+    invalidates: list[OperationRef] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def normalize_invalidates(self) -> Execution:
+        object.__setattr__(self, "invalidates", sorted(self.invalidates, key=lambda item: item.ref))
+        return self
+
+
+class OperationInput(ContractModel):
+    """An Operation's single input: named fields, or one schema whose fields are the input.
+
+    Like a component's props, every value an operation receives has a name, so bindings and
+    generated code use names, never positions.
+    """
+
+    fields: list[ValuePort] | None = None
+    schema_: SchemaRef | None = Field(
+        default=None, validation_alias="schema", serialization_alias="schema"
+    )
+
+    @model_validator(mode="after")
+    def validate_shape(self) -> OperationInput:
+        if (self.fields is None) == (self.schema_ is None):
+            raise ValueError("operation input declares exactly one of fields or schema")
+        if self.fields is not None:
+            if not self.fields:
+                raise ValueError("operation input fields must not be empty")
+            names = [port.name for port in self.fields]
+            if any(name is None for name in names):
+                raise ValueError("operation input fields must be named")
+            if len(set(names)) != len(names):
+                raise ValueError("operation input field names must be unique")
+        return self
+
+
+class OperationOutput(ContractModel):
+    """An Operation's single result."""
+
+    value: ValueRef
+    array: FieldArray | None = None
+
+
+class QueryInputBinding(ContractModel):
+    kind: Literal["input"]
+    port: OperationPortRef
+
+
+class QueryPolicyBinding(ContractModel):
+    kind: Literal["policy"]
+    source: PolicyProvidedValueRef
+
+
+QueryBinding: TypeAlias = Annotated[
+    QueryInputBinding | QueryPolicyBinding, Field(discriminator="kind")
+]
+
+
+class OperationQuery(ContractModel):
+    query: QueryRef
+    parameters: dict[str, QueryBinding] = Field(default_factory=dict)
+    envelope: dict[str, Literal["rows", "total", "limit", "offset"]] | None = None
+    missing: FailureRef | None = None
+
+
+class OperationEffects(ContractModel):
+    reads: list[StoreRef] = Field(default_factory=list)
+    writes: list[StoreRef] = Field(default_factory=list)
+    external: bool = False
+    transaction: Literal["participant", "forbidden"] = "forbidden"
+
+    @model_validator(mode="after")
+    def participant(self) -> OperationEffects:
+        if self.transaction == "participant" and self.external:
+            raise ValueError("transaction participants cannot perform external effects")
+        return self
+
+
+class Operation(SemanticMetadata):
+    effects: OperationEffects | None = None
+    group: GroupRef
+    feature: FeatureRef | None = None
+    description: str | None = None
+    role: OperationRole | None = None
+    input: OperationInput | None = None
+    output: OperationOutput | None = None
+    failures: list[FailureRef] = Field(default_factory=list)
+    emits: list[EventRef] = Field(default_factory=list)
+    emissions: list[EventEmission] = Field(default_factory=list)
+    access: Access = Field(default_factory=Access)
+    scope: OperationScope | None = None
+    query: OperationQuery | None = None
+    mutation: Mutation | None = None
+    checks: list[OperationCheck] = Field(default_factory=list)
+    database_failures: list[DatabaseFailureBinding] = Field(default_factory=list)
+    execution: Execution = Field(default_factory=Execution)
+    facets: OperationFacets = Field(default_factory=OperationFacets)
+
+    def value_refs(self) -> list[tuple[str, ValueRef]]:
+        """Every value the input and output refer to, with its IR-relative path."""
+        refs: list[tuple[str, ValueRef]] = []
+        if self.input is not None:
+            if self.input.schema_ is not None:
+                refs.append(("input/schema", self.input.schema_))
+            for port in self.input.fields or []:
+                refs.append((f"input/fields/{port.name}", port.value))
+        if self.output is not None:
+            refs.append(("output", self.output.value))
+        return refs
+
+    @model_validator(mode="after")
+    def normalize_refs(self) -> Operation:
+        if self.effects is not None and (self.query is not None or self.mutation is not None):
+            raise ValueError("custom effects cannot override a declarative query or mutation body")
+        object.__setattr__(self, "failures", sorted(self.failures, key=lambda item: item.ref))
+        object.__setattr__(self, "emits", sorted(self.emits, key=lambda item: item.ref))
+        return self

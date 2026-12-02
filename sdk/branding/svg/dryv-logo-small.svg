@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256" role="img" aria-label="dryv logo, small">
+<title>dryv logo, small</title>
+<rect width="64" height="64" rx="16" fill="#1B120E"/>
+<g transform="translate(32 32) scale(1.15) translate(-32 -34.0)">
+<rect x="18" y="14.75" width="28" height="8.5" rx="4.25" fill="#D18A52"/>
+<path d="M19 29H45L40 50H24Z" fill="#F7F1E7" stroke="#F7F1E7" stroke-width="4" stroke-linejoin="round"/>
+</g>
+</svg>

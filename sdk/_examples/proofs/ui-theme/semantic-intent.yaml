@@ -1,0 +1,24 @@
+# Research input only. This file is deliberately not dryv.ir/v1alpha1.
+# Existing canonical meaning comes from sdk/_examples/ir/dryv.ir.yaml.
+fixture: canonical-users
+view: UsersView
+questions:
+  destinations:
+    - users-list
+    - create-user
+  presentation:
+    collection: interactive-grid
+    detail: peer-panel
+    create: modal-on-wide-navigate-on-compact
+  feedback:
+    states: [loading, empty, validation-error, operation-error, success]
+  action_emphasis:
+    create: primary
+    suspend: danger
+  adaptation:
+    compact: single-pane-bottom-navigation
+    wide: navigation-rail-master-detail
+
+# Every question above must be classified in the guess log before it can become
+# a Runtime IR candidate. Target probes may implement these assumptions only to
+# expose cross-target pressure; they are not canonical declarations.

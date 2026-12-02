@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=../../../source/schemas/dryv.pack.schema.json
+version: dryv.pack/v1alpha1
+key: examples.nextjs-app-router
+source: templates
+info:
+  title: Next.js App Router
+  version: 0.1.0
+  description: Generates an app-router shell, View routes, HTTP client and semantic theme output.
+plugins:
+  - name: jinja
+    extensions: [.j2]
+selections:
+  web-views:
+    subject: view
+    scope: each
+  http-operations:
+    subject: operation
+    filter:
+      all: { facet: http }
+    scope: all
+templates:
+  route:
+    $ref: "#/selections/web-views"
+    output:
+      path: [$(subject.name.kebab)]
+  client:
+    $ref: "#/selections/http-operations"
+  layout: {}
+  home: {}

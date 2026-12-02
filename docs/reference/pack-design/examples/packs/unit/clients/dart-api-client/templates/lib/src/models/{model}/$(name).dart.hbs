@@ -1,0 +1,10 @@
+import 'package:json_annotation/json_annotation.dart';
+
+part '{{schema.name.snake}}.g.dart';
+
+@JsonSerializable()
+class {{schema.name.pascal}} {
+  const {{schema.name.pascal}}();
+
+  // The real pack would render fields and JSON methods from context.
+}

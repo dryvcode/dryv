@@ -1,0 +1,196 @@
+{#- The dependency a subject resolves to through one slot. -#}
+{%- macro symbol_for(link, slot) -%}
+{%- for dependency in file.dependencies -%}
+{%- if dependency.target.id == link.id and dependency.slot == slot -%}{{ dependency.symbol }}{%- endif -%}
+{%- endfor -%}
+{%- endmacro -%}
+{%- macro pack_for(link, slot) -%}
+{%- for dependency in file.dependencies -%}
+{%- if dependency.target.id == link.id and dependency.slot == slot -%}{{ dependency.pack }}{%- endif -%}
+{%- endfor -%}
+{%- endmacro -%}
+
+{#- Non-empty when some dependency comes through the slot (and, optionally, from the pack). -#}
+{%- macro has_slot(slot) -%}
+{%- for dependency in file.dependencies -%}{%- if dependency.slot == slot -%}x{%- endif -%}{%- endfor -%}
+{%- endmacro -%}
+{%- macro uses_pack(key) -%}
+{%- for dependency in file.dependencies -%}{%- if dependency.slot == 'schema.validation' and dependency.pack == key -%}x{%- endif -%}{%- endfor -%}
+{%- endmacro -%}
+{%- macro has_scoped_operations() -%}
+{%- for operation in operations -%}{%- if operation.scope -%}x{%- endif -%}{%- endfor -%}
+{%- endmacro -%}
+
+{%- macro ts_type(value) -%}
+{%- if value.is.schema -%}
+  {%- set pack = pack_for(value.schema, 'schema.validation') -%}
+  {%- if pack == 'examples.zod' -%}z.infer<typeof {{ symbol_for(value.schema, 'schema.validation') }}>
+  {%- elif pack == 'examples.joi' -%}Record<string, unknown>
+  {%- else -%}{{ symbol_for(value.schema, 'schema.validation') }}
+  {%- endif -%}
+{%- elif value.is.property and value.is.primitive -%}{{ value.property.primitive.type }}
+{%- elif value.is.property and value.is.enum -%}string
+{%- else -%}unknown
+{%- endif -%}
+{%- endmacro -%}
+
+{#- class-validator DTOs rely on Nest's global ValidationPipe; zod and Joi schemas get a pipe. -#}
+{%- macro body_pipe(value) -%}
+{%- if value.is.schema -%}
+  {%- set pack = pack_for(value.schema, 'schema.validation') -%}
+  {%- if pack == 'examples.zod' or pack == 'examples.joi' -%}new SchemaValidationPipe({{ symbol_for(value.schema, 'schema.validation') }})
+  {%- endif -%}
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro signature(operation) -%}
+{%- if operation.input %}{% if operation.input.kind == 'schema' %}input: {{ ts_type(operation.input.value) }}{% else %}{%- for field in operation.input.fields %}{{ field.name.camel }}: {{ ts_type(field.value) }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}{% endif -%}
+{%- endmacro -%}
+{%- macro result(operation) -%}
+Promise<{% if operation.output %}{{ ts_type(operation.output.value) }}{% else %}void{% endif %}>
+{%- endmacro -%}
+{%- macro scope_type(operation) -%}{{ operation.name.pascal }}ScopeContext{%- endmacro -%}
+{%- macro scope_parameter(operation) -%}
+{%- if operation.scope %}scope: {{ scope_type(operation) }}{% if operation.input %}, {% endif %}{% endif -%}
+{%- endmacro -%}
+
+{%- set zod = uses_pack('examples.zod') != '' -%}
+{%- set joi = uses_pack('examples.joi') != '' -%}
+{%- set persistence = has_slot('schema.persistence') != '' -%}
+{%- set scoped = has_scoped_operations() != '' -%}
+import {
+{% if scoped %}
+  BadRequestException,
+  Inject,
+  InternalServerErrorException,
+{% endif %}
+  Body,
+  Controller,
+  Delete,
+  type DynamicModule,
+  Get,
+  HttpCode,
+  Module,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Query,
+  type Type,
+} from "@nestjs/common";
+{%- if persistence %}
+import { TypeOrmModule } from "@nestjs/typeorm";
+{%- endif %}
+{%- if zod %}
+import type { z } from "zod";
+{%- endif %}
+{%- if zod or joi %}
+
+import { SchemaValidationPipe } from "{{ file.path.import_base or '#root/' ~ (file.path.workspace | replace(file.path.pack, '')) }}validation/schema-validation.pipe.ts";
+{%- endif %}
+{%- for dependency in file.dependencies %}{% if dependency.symbol %}
+import { {{ dependency.symbol }} } from "{{ dependency.path.prefixed or '#root/' ~ dependency.path.workspace }}";
+{%- endif %}{% endfor %}
+{% if scoped %}
+{% for operation in operations if operation.scope %}
+export interface {{ scope_type(operation) }} {
+{%- for binding in operation.scope.bindings %}
+  /** {{ binding.target.schema.name.qualified }}.{{ binding.target.field.raw }} from {{ binding.source.policy.name.qualified }}.{{ binding.source.name.raw }}. */
+  readonly binding{{ loop.index0 }}: {{ ts_type(binding.source.value) }};
+{%- endfor %}
+}
+{% endfor %}
+export interface {{ file.symbols.service }}ScopeResolver {
+{%- for operation in operations if operation.scope %}
+  /** Resolve attached Policy values from the application's evaluated Policy context. */
+  resolve{{ operation.name.pascal }}(): Promise<{{ scope_type(operation) }}>;
+{%- endfor %}
+}
+export const {{ file.symbols.service }}ScopeResolverToken = Symbol("{{ file.symbols.service }}ScopeResolver");
+{% endif %}
+
+/** What {{ feature.name.title }} needs from handwritten code. */
+export abstract class {{ file.symbols.service }} {
+{%- for operation in operations %}
+  /** {{ operation.description or operation.name.title }}{% if operation.role %} ({{ operation.role }}){% endif %}. */
+  abstract {{ operation.name.camel }}({{ scope_parameter(operation) }}{{ signature(operation) }}): {{ result(operation) }};
+{%- endfor %}
+}
+
+@Controller()
+export class {{ file.symbols.controller }} {
+{% if scoped %}
+  constructor(
+    private readonly service: {{ file.symbols.service }},
+    @Inject({{ file.symbols.service }}ScopeResolverToken)
+    private readonly scopeResolver: {{ file.symbols.service }}ScopeResolver,
+  ) {}
+{% else %}
+  constructor(private readonly service: {{ file.symbols.service }}) {}
+{% endif %}
+{%- for operation in operations %}
+{%- set http = operation.facets.http %}
+
+  @{{ http.method | lower | capitalize }}("{{ http.path.local | replace('{', ':') | replace('}', '') }}")
+{%- for binding in http.outputs %}
+  @HttpCode({{ binding.status }})
+{%- endfor %}
+  {% if operation.scope %}async {% endif %}{{ operation.name.camel }}(
+{%- for binding in http.inputs %}
+    {% if binding.is.path %}@Param("{{ binding.name }}"){% elif binding.is.query_object %}@Query({{ body_pipe(binding.port.value) }}){% elif binding.is.query %}@Query("{{ binding.name }}"{% if body_pipe(binding.port.value) %}, {{ body_pipe(binding.port.value) }}{% endif %}){% else %}@Body({{ body_pipe(binding.port.value) }}){% endif %} {{ binding.port.name.camel }}: {{ ts_type(binding.port.value) }},
+{%- endfor %}
+  ): {{ result(operation) }} {
+{% if operation.scope %}
+{% for client_field in operation.scope.client_fields %}
+{% if client_field.port %}{% set input_name = client_field.port.camel %}{% else %}{% set input_name = "input" %}{% endif %}
+    if ({{ input_name }} !== null && typeof {{ input_name }} === "object" && Object.prototype.hasOwnProperty.call({{ input_name }}, {{ client_field.name.raw | tojson }})) {
+      throw new BadRequestException({ code: "operation.scope_filter_forbidden", field: {{ client_field.name.raw | tojson }} });
+    }
+{% endfor %}
+    const scope = await this.scopeResolver.resolve{{ operation.name.pascal }}();
+{% for binding in operation.scope.bindings %}
+    if (scope.binding{{ loop.index0 }} === undefined) {
+      throw new InternalServerErrorException("trusted Operation scope value is missing");
+    }
+{% endfor %}
+    return this.service.{{ operation.name.camel }}(scope{% if operation.input %}, {% if operation.input.kind == 'schema' %}input{% else %}{% for field in operation.input.fields %}{{ field.name.camel }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}{% endif %});
+{% else %}
+    return this.service.{{ operation.name.camel }}({% if operation.input %}{% if operation.input.kind == 'schema' %}input{% else %}{% for field in operation.input.fields %}{{ field.name.camel }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}{% endif %});
+{% endif %}
+  }
+{%- endfor %}
+}
+
+/** Registers {{ feature.name.title }}: pass the class that implements {{ file.symbols.service }}. */
+@Module({})
+export class {{ file.symbols.module }} {
+  static register(
+    implementation: Type<{{ file.symbols.service }}>{% if scoped %},
+    scopeResolver: {{ file.symbols.service }}ScopeResolver{% endif %}
+  ): DynamicModule {
+{% if scoped %}
+    if (scopeResolver === undefined || scopeResolver === null) {
+      throw new Error("a scope resolver is required for scoped Operations");
+    }
+{% endif %}
+    return {
+      module: {{ file.symbols.module }},
+{%- if persistence %}
+      imports: [
+        TypeOrmModule.forFeature([
+{%- for entity in file.dependencies %}{% if entity.slot == 'schema.persistence' %}
+          {{ entity.symbol }},
+{%- endif %}{% endfor %}
+        ]),
+      ],
+{%- endif %}
+      controllers: [{{ file.symbols.controller }}],
+      providers: [
+        { provide: {{ file.symbols.service }}, useClass: implementation },
+{% if scoped %}
+        { provide: {{ file.symbols.service }}ScopeResolverToken, useValue: scopeResolver },
+{% endif %}
+      ],
+    };
+  }
+}

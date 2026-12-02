@@ -1,0 +1,15 @@
+{
+  "name": "class-validator-fixture",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "class-transformer": "^0.5",
+    "class-validator": "^0.14",
+    "reflect-metadata": "^0.2"
+  },
+  "devDependencies": {
+    "@types/bun": "^1",
+    "typescript": "^5.8"
+  }
+}

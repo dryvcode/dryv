@@ -1,0 +1,90 @@
+# yaml-language-server: $schema=../../../source/schemas/dryv.pack.schema.json
+version: dryv.pack/v1alpha1
+key: examples.flutter-app-router
+source: templates
+info:
+  title: Flutter App Router
+  version: 0.1.0
+  description: Generates a Flutter application shell, destination navigation, HTTP client, models and semantic theme.
+plugins:
+  - name: jinja
+    extensions: [.j2]
+selections:
+  web-views:
+    subject: view
+    scope: each
+  http-operations:
+    subject: operation
+    filter:
+      all: { facet: http }
+    scope: collects.feature
+  feature-api:
+    subject: operation
+    filter:
+      all: { facet: http }
+    scope: collects.feature
+  schemas:
+    subject: schema
+    scope: each
+  enums:
+    subject: property.enum
+    scope: each
+  generics:
+    subject: property.generic
+    scope: each
+templates:
+  route:
+    $ref: "#/selections/web-views"
+    output:
+      path: [$(subject.name.snake)]
+      name: $(subject.name.snake)
+      symbol: $(subject.name.pascal)Page
+    imports:
+      - $ref: "#/templates/feature-api"
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/generic"
+  model:
+    $ref: "#/selections/schemas"
+    output:
+      path: [$(subject.name.snake)]
+      name: $(subject.name.snake)
+      symbol: $(subject.name.pascal)
+    imports:
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/generic"
+  enum:
+    $ref: "#/selections/enums"
+    output:
+      path: [$(subject.name.snake)]
+      name: $(subject.name.snake)
+      symbol: $(subject.name.pascal)
+  generic:
+    $ref: "#/selections/generics"
+    output:
+      path: [$(subject.name.snake)]
+      name: $(subject.name.snake)
+      symbol: $(subject.name.pascal)
+    imports:
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/generic"
+        transitive: true
+  feature-api:
+    $ref: "#/selections/feature-api"
+    output:
+      path: [$(group.name.snake), $(feature.name.snake)]
+      name: $(feature.name.snake)
+      symbol: $(group.name.pascal)$(feature.name.pascal)Api
+    imports:
+      - $ref: "#/templates/model"
+        transitive: true
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/generic"
+        transitive: true
+  client:
+    output:
+      symbol: DryvTransport
+  theme: {}
+  main: {}

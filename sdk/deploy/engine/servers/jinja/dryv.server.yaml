@@ -1,0 +1,8 @@
+apiVersion: dryv.server/v1alpha1
+servers:
+  - kind: TEMPLATE_SERVER
+    name: jinja
+    url: http://127.0.0.1:8765
+    command:
+      - dryv-jinja
+      - serve

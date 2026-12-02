@@ -1,0 +1,112 @@
+version: dryv.ir/v1alpha1
+key: nested-structure
+info:
+  title: Nested structure fixture
+  version: "1"
+groups:
+  core: {}
+  accounts:
+    parent:
+      $ref: "#/groups/core"
+properties:
+  primitives:
+    AccountId:
+      group:
+        $ref: "#/groups/accounts"
+      feature:
+        $ref: "#/features/accounts.Accounts"
+      type: string
+      kind: format
+      format: uuid
+  enums:
+    AccountState:
+      group:
+        $ref: "#/groups/accounts"
+      feature:
+        $ref: "#/features/accounts.Accounts"
+      values:
+        active:
+          value: active
+  composites:
+    AccountLabel:
+      group:
+        $ref: "#/groups/accounts"
+      fields:
+        state:
+          kind: property
+          $ref: "#/properties/enums/AccountState"
+  literals:
+    Active:
+      group:
+        $ref: "#/groups/core"
+      value: active
+  unions:
+    AccountKey:
+      group:
+        $ref: "#/groups/core"
+      discriminant: kind
+      members:
+        id:
+          kind: reference
+          $ref: "#/properties/primitives/AccountId"
+        active:
+          kind: reference
+          $ref: "#/properties/literals/Active"
+  records:
+    Tags:
+      group:
+        $ref: "#/groups/core"
+      keys:
+        kind: primitive
+        name: string
+      values:
+        kind: primitive
+        name: string
+  tuples:
+    Coordinate:
+      group:
+        $ref: "#/groups/core"
+      items:
+        - kind: primitive
+          name: number
+        - kind: primitive
+          name: number
+  temporal:
+    CreatedAt:
+      group:
+        $ref: "#/groups/core"
+      kind: instant
+      precision: millisecond
+schemas:
+  Account:
+    group:
+      $ref: "#/groups/accounts"
+    feature:
+      $ref: "#/features/accounts.Accounts"
+    fields:
+      id:
+        kind: property
+        $ref: "#/properties/primitives/AccountId"
+      state:
+        kind: property
+        $ref: "#/properties/enums/AccountState"
+        default: active
+      parent:
+        kind: schema
+        $ref: "#/schemas/Account"
+        optional: true
+        nullable: true
+      opaque:
+        kind: unknown
+        optional: true
+      runtime:
+        kind: dynamic
+        optional: true
+features:
+  accounts.Accounts:
+    group:
+      $ref: "#/groups/accounts"
+applications:
+  AccountsApp:
+    groups:
+      - $ref: "#/groups/core"

@@ -1,0 +1,43 @@
+version: dryv/v1alpha1
+
+sources:
+  authoring:
+    ir: { type: ir, path: dryv.ir.yaml }
+
+  packs:
+    dryv:
+      repository: https://github.com/dryvcode/packs
+      ref: develop
+      root: packs
+
+    private:
+      repository: https://github.com/example/private-dryv-packs
+      ref: develop
+      root: packs
+
+destinations:
+  api-client:
+    path: packages/shop_api
+    choose: { dart.sdk: dart }
+
+  # Existing handwritten Flutter project.
+  mobile:
+    path: apps/mobile
+
+authoring:
+  source: { $ref: "#/sources/authoring/ir" }
+
+packs:
+  api-client:
+    source: { $ref: "#/sources/packs/dryv", path: package/clients/dart-api-client }
+    destination: { $ref: "#/destinations/api-client" }
+    inputs:
+      package_name: shop_api
+
+  # No project-layout pack owns apps/mobile.
+  # An inject pack can still contribute managed generated files into it.
+  mobile-api-adapter:
+    source: { $ref: "#/sources/packs/private", path: inject/frontend/flutter-api-adapter }
+    destination: { $ref: "#/destinations/mobile" }
+    bind:
+      operation.client: { $ref: "#/packs/api-client" }

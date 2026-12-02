@@ -1,0 +1,48 @@
+name: Feature request
+description: Suggest a new capability or an improvement for the engine, SDKs, template servers, schemas or packs.
+title: "feat: "
+labels: ["enhancement", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Features for the `dryv` CLI, the VS Code extension or the Platform are not tracked here; see [SUPPORT.md](https://github.com/dryvcode/dryv/blob/main/SUPPORT.md).
+        Dryv's architecture is `Authoring -> canonical Runtime IR -> packs -> output`. Say which part should own the behaviour (see [AGENTS.md](https://github.com/dryvcode/dryv/blob/main/AGENTS.md)).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+      description: Describe the situation, not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: What should Dryv do? Include a small example of the input (authoring source, Runtime IR) and the output you want.
+    validations:
+      required: true
+  - type: dropdown
+    id: owner
+    attributes:
+      label: Which system should own it?
+      options:
+        - Authoring (SDK or compiler)
+        - Runtime IR or schemas
+        - Engine
+        - API
+        - Template server
+        - A pack
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to work on this myself.

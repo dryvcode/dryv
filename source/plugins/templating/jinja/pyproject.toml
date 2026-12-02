@@ -1,0 +1,73 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "dryv-jinja"
+version = "0.1.0"
+description = "Jinja rendering plugin for Dryv"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+dependencies = [
+  "aiohttp>=3.11,<4",
+  "Jinja2>=3.1,<4",
+  "dryv-api==0.1.0",
+]
+
+[dependency-groups]
+dev = [
+  "mypy>=1.17,<2",
+  "pytest>=8.4",
+  "ruff>=0.12",
+]
+
+[project.scripts]
+dryv-jinja = "dryv_jinja.cli.serve:main"
+
+[tool.uv.sources]
+dryv-api = { path = "../../../engine/python/api", editable = true }
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/dryv_jinja"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "TID252",
+  "E4",
+  "E7",
+  "E9",
+  "F",
+  "I",
+  "UP",
+  "B",
+  "SIM",
+  "RUF",
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+docstring-code-format = true
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["src", "tests"]
+pretty = true
+show_error_codes = true
+warn_unreachable = true
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "../../../engine/python/api/src", "../../../engine/python/engine/src"]
+testpaths = ["tests"]
+addopts = ["--strict-config", "--strict-markers", "-ra"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "parents"

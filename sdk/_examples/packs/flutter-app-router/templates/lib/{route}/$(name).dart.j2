@@ -1,0 +1,125 @@
+import 'package:flutter/material.dart';
+import 'package:dryv_flutter_app/transport.dart';
+{% for dependency in file.dependencies %}{% if dependency.symbol and dependency.target.subject == 'operation' %}import '{{ dependency.path.prefixed or 'package:dryv_flutter_app/' ~ (dependency.path.pack | replace('lib/', '')) }}';
+{% elif dependency.symbol and dependency.target.subject == 'schema' %}import '{{ dependency.path.prefixed or 'package:dryv_flutter_app/' ~ (dependency.path.pack | replace('lib/', '')) }}';
+{% elif dependency.symbol and dependency.target.subject == 'property.enum' %}import '{{ dependency.path.prefixed or 'package:dryv_flutter_app/' ~ (dependency.path.pack | replace('lib/', '')) }}';
+{% endif %}{% endfor %}
+import 'package:dryv_flutter_app/user_query/user_query.dart';
+import 'package:dryv_flutter_app/user_read/user_read.dart';
+import 'package:dryv_flutter_app/user_status/user_status.dart';
+import 'package:dryv_flutter_app/user_profile/user_profile.dart';
+
+class {{ file.symbol }} extends StatefulWidget {
+  const {{ file.symbol }}({super.key, this.api});
+  final {{ view.group.name.pascal }}{{ view.feature.name.pascal }}Api? api;
+  @override
+  State<{{ file.symbol }}> createState() => _{{ file.symbol }}State();
+}
+
+class _{{ file.symbol }}State extends State<{{ file.symbol }}> {
+  late final {{ view.group.name.pascal }}{{ view.feature.name.pascal }}Api _api = widget.api ??
+      {{ view.group.name.pascal }}{{ view.feature.name.pascal }}Api(
+        DryvTransport(const String.fromEnvironment('DRYV_API_URL', defaultValue: 'http://localhost:3000')),
+      );
+  bool _loading = true;
+  Object? _error;
+  List<UserRead> _users = [];
+
+  @override
+  void initState() { super.initState(); _loadUsers(); }
+
+  Future<void> _loadUsers() async {
+    try {
+      final page = await _api.listUsers(input: const UserQuery());
+      if (!mounted) return;
+      setState(() { _users = page.items; _loading = false; _error = null; });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() { _loading = false; _error = error; });
+    }
+  }
+
+  Future<void> _createUser() async {
+    final formKey = GlobalKey<FormState>();
+    final displayName = TextEditingController();
+    final externalCustomerId = TextEditingController();
+    final created = await showDialog<UserProfile>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Create User'),
+        content: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextFormField(controller: displayName, decoration: const InputDecoration(labelText: 'Display name'), validator: (value) => value == null || value.trim().isEmpty ? 'Enter a display name' : null),
+          TextFormField(controller: externalCustomerId, decoration: const InputDecoration(labelText: 'External customer ID'), validator: (value) => value == null || value.trim().isEmpty ? 'Enter an external customer ID' : null),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          FilledButton(onPressed: () async {
+            if (!formKey.currentState!.validate()) return;
+            try {
+              final user = await _api.createUser(input: CreateUserRequest(displayName: displayName.text.trim(), externalCustomerId: externalCustomerId.text.trim()));
+              if (dialogContext.mounted) Navigator.pop(dialogContext, user);
+            } catch (error) {
+              if (dialogContext.mounted) ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(content: Text('Could not create user: $error')));
+            }
+          }, child: const Text('Create')),
+        ],
+      ),
+    );
+    displayName.dispose();
+    externalCustomerId.dispose();
+    if (created != null) {
+      await _loadUsers();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Created ${created.displayName}')));
+    }
+  }
+
+  Future<void> _editUser(UserRead user) async {
+    final formKey = GlobalKey<FormState>();
+    final displayName = TextEditingController(text: user.displayName);
+    var status = user.status;
+    final updated = await showDialog<UserRead>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
+        title: const Text('Edit User'),
+        content: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextFormField(controller: displayName, decoration: const InputDecoration(labelText: 'Display name'), validator: (value) => value == null || value.trim().isEmpty ? 'Enter a display name' : null),
+          DropdownButtonFormField<UserStatus>(initialValue: status, decoration: const InputDecoration(labelText: 'Status'), items: UserStatus.values.map((value) => DropdownMenuItem(value: value, child: Text(value.value))).toList(), onChanged: (value) { if (value != null) setDialogState(() { status = value; }); }),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          FilledButton(onPressed: () async {
+            if (!formKey.currentState!.validate()) return;
+            try {
+              final result = await _api.updateUser(id: user.id, update: UpdateUserRequest(displayName: displayName.text.trim(), status: status));
+              if (dialogContext.mounted) Navigator.pop(dialogContext, result);
+            } catch (error) {
+              if (dialogContext.mounted) ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(content: Text('Could not update user: $error')));
+            }
+          }, child: const Text('Save')),
+        ],
+      )),
+    );
+    if (updated != null) {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      await _loadUsers();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Updated ${updated.displayName}')));
+    }
+    displayName.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Users')),
+    floatingActionButton: FloatingActionButton.extended(onPressed: _createUser, icon: const Icon(Icons.person_add), label: const Text('Create user')),
+    body: RefreshIndicator(onRefresh: _loadUsers, child: _loading
+      ? const Center(child: CircularProgressIndicator())
+      : _error != null
+        ? ListView(children: [const SizedBox(height: 80), Center(child: Text('Could not load users: $_error')), Center(child: TextButton(onPressed: _loadUsers, child: const Text('Retry')))])
+        : _users.isEmpty
+          ? ListView(children: const [SizedBox(height: 80), Center(child: Text('No users yet. Create the first user.'))])
+          : ListView.builder(itemCount: _users.length, itemBuilder: (context, index) {
+              final user = _users[index];
+              return ListTile(leading: CircleAvatar(child: Text(user.displayName.isEmpty ? '?' : user.displayName[0].toUpperCase())), title: Text(user.displayName), subtitle: Text(user.externalCustomerId), trailing: TextButton(onPressed: () => _editUser(user), child: const Text('Edit')));
+            })),
+  );
+}

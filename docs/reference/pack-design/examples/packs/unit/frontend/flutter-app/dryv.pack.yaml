@@ -1,0 +1,71 @@
+version: dryv.pack/v1alpha1
+key: unit.frontend.flutter-app
+
+layout: unit
+source: templates
+
+info:
+  title: Flutter Application
+  version: 0.1.0
+  description: Establishes an editable Flutter application with Dryv-managed generated features.
+
+  purpose: frontend
+  summary: Flutter project shell, routes and generated feature integration.
+  languages: [dart]
+  frameworks: [flutter]
+  tags: [frontend, mobile]
+
+plugins:
+  - { name: handlebars, extensions: [.hbs] }
+
+inputs:
+  app_name: { type: string, required: true }
+
+selections:
+  operations:
+    subject: operation
+    filter:
+      all: { facet: http }
+    scope: each
+
+  views:
+    subject: view
+    scope: each
+
+templates:
+  operation_adapter:
+    $ref: "#/selections/operations"
+    output:
+      name: $(subject.name.snake)
+      symbol: $(subject.name.pascal)Action
+    imports:
+      - $ref: "#/needs/operation.client"
+
+  screen:
+    $ref: "#/selections/views"
+    output:
+      name: $(subject.name.snake)
+      path:
+        - $(feature.name.snake)
+      symbol: $(subject.name.pascal)Screen
+
+needs:
+  operation.client: required
+
+actions:
+  format:
+    stage: files
+    extensions: [.dart]
+    commands:
+      - run: [dart, format, $(files)]
+
+  install:
+    stage: final
+    commands:
+      - run: [flutter, pub, get]
+
+  analyze:
+    stage: final
+    after: [install]
+    commands:
+      - run: [flutter, analyze]

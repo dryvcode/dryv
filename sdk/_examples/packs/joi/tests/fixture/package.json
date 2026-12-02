@@ -1,0 +1,13 @@
+{
+  "name": "joi-fixture",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "joi": "^17"
+  },
+  "devDependencies": {
+    "@types/bun": "^1",
+    "typescript": "^5.8"
+  }
+}

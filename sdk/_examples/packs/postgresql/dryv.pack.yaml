@@ -1,0 +1,24 @@
+version: dryv.pack/v1alpha1
+key: postgresql
+capabilities:
+  { persistence: true, stores: true, references: true, partitioning: true }
+info: { title: PostgreSQL reviewed migrations, version: 0.1.0 }
+source: migrations
+migrations:
+  dialect: postgresql
+  renderer: jinja
+  up: migrations/up.sql.j2
+  supports:
+    [
+      add-check,
+      drop-check,
+      set-comment,
+      create-table,
+      create-partition,
+      add-column,
+      create-index,
+      add-foreign-key,
+      create-view,
+      drop-view,
+      create-extension,
+    ]

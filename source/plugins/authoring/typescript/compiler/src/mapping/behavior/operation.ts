@@ -1,0 +1,214 @@
+import { CompilerError, ErrorCode } from "#/errors";
+import { compilePersistence } from "#/mapping/behavior/persistence";
+import type { ExecutionValueState, OperationState } from "@dryvcode/author";
+import type { RegistryIndex } from "#/mapping/context/resolver";
+import { compileFacet } from "#/mapping/interfaces/facet";
+import {
+  group,
+  operationPortRef,
+  ref,
+  semanticMetadata,
+  valueRef,
+} from "#/mapping/shared";
+import type { JsonObject, JsonValue } from "#/protocol/contracts";
+
+function emissionValue(
+  value: ExecutionValueState,
+  resolver: RegistryIndex,
+): JsonObject {
+  switch (value.kind) {
+    case "input":
+    case "output":
+      return { kind: value.kind, path: [...value.path] };
+    case "literal":
+      return { kind: value.kind, value: value.value as JsonValue };
+    case "policy":
+      return {
+        kind: value.kind,
+        policy: ref(resolver.pointer(value.policy, "policy")),
+        name: value.name,
+        path: [...value.path],
+      };
+    case "object":
+      return {
+        kind: value.kind,
+        fields: Object.fromEntries(
+          Object.entries(value.fields).map(([key, item]) => [
+            key,
+            emissionValue(item, resolver),
+          ]),
+        ),
+      };
+  }
+}
+export function compileOperation(
+  value: OperationState,
+  resolver: RegistryIndex,
+): JsonObject {
+  const execution: Record<string, JsonValue> = { mode: value.execution.mode };
+  if (value.execution.timeout !== undefined) {
+    execution.timeout = { seconds: value.execution.timeout.seconds };
+  }
+  if (value.execution.rateLimit !== undefined) {
+    execution.rate_limit = {
+      limit: value.execution.rateLimit.limit,
+      window: { seconds: value.execution.rateLimit.window.seconds },
+    };
+  }
+  if (value.execution.cache !== undefined) {
+    execution.cache = { ttl: { seconds: value.execution.cache.ttl.seconds } };
+  }
+  if (value.execution.transaction !== undefined) {
+    execution.transaction = { required: value.execution.transaction.required };
+  }
+  if (value.execution.retry !== undefined) {
+    execution.retry = {
+      max_attempts: value.execution.retry.maxAttempts,
+      ...(value.execution.retry.backoff === undefined
+        ? {}
+        : { backoff: { seconds: value.execution.retry.backoff.seconds } }),
+    };
+  }
+  if (value.execution.idempotency !== undefined) {
+    execution.idempotency = {
+      key: operationPortRef(value.execution.idempotency.key, resolver),
+    };
+  }
+  if (value.execution.audit !== undefined) {
+    execution.audit = { required: value.execution.audit.required };
+  }
+  execution.invalidates = value.execution.invalidates.map((item) =>
+    ref(resolver.pointer(item, "operation")),
+  );
+
+  const facets: Record<string, JsonValue> = {};
+  for (const kind of ["http", "websocket", "schedule"] as const) {
+    const facet = value.facets[kind];
+    if (facet !== undefined) facets[kind] = compileFacet(facet, resolver);
+  }
+
+  const result: Record<string, JsonValue> = {
+    ...compilePersistence(value, resolver),
+    ...(value.input === undefined
+      ? {}
+      : {
+          input:
+            value.input.kind === "schema"
+              ? { schema: ref(resolver.pointer(value.input.schema, "schema")) }
+              : {
+                  fields: value.input.fields.map((item) => ({
+                    name: item.name,
+                    value: valueRef(item.value, resolver),
+                  })),
+                },
+        }),
+    ...(value.output === undefined
+      ? {}
+      : {
+          output: {
+            value: valueRef(value.output.value, resolver),
+            ...(value.output.array ? { array: {} } : {}),
+          },
+        }),
+    failures: value.failures.map((item) =>
+      ref(resolver.pointer(item, "failure")),
+    ),
+    emits: value.emits.map((item) => ref(resolver.pointer(item, "event"))),
+    ...(value.emissions?.length
+      ? {
+          emissions: value.emissions.map((item) => ({
+            event: ref(resolver.pointer(item.event, "event")),
+            payload: emissionValue(item.payload, resolver),
+          })),
+        }
+      : {}),
+    access: {
+      authenticated: value.access.authenticated,
+      policies: value.access.policies.map((item) =>
+        ref(resolver.pointer(item, "policy")),
+      ),
+    },
+    ...(value.scope === undefined
+      ? {}
+      : {
+          scope: {
+            bindings: value.scope.bindings
+              .map((binding) => ({
+                target: {
+                  $ref: resolver.pointer(binding.target.schema, "schema"),
+                  field: binding.target.field,
+                },
+                source: {
+                  policy: ref(
+                    resolver.pointer(binding.source.policy, "policy"),
+                  ),
+                  name: binding.source.name,
+                },
+              }))
+              .sort((left, right) => {
+                const a = `${left.target.$ref}\u0000${left.target.field}\u0000${left.source.policy.$ref}\u0000${left.source.name}`;
+                const b = `${right.target.$ref}\u0000${right.target.field}\u0000${right.source.policy.$ref}\u0000${right.source.name}`;
+                return a < b ? -1 : a > b ? 1 : 0;
+              }),
+          },
+        }),
+    execution,
+    facets,
+  };
+  if (value.query !== undefined) {
+    const query = value.query;
+    const parameters: Record<string, JsonValue> = {};
+    for (const [name, item] of Object.entries(query.parameters)) {
+      parameters[name] =
+        item.kind === "input"
+          ? { kind: item.kind, port: operationPortRef(item.port, resolver) }
+          : {
+              kind: item.kind,
+              source: {
+                policy: ref(resolver.pointer(item.source.policy, "policy")),
+                name: item.source.name,
+              },
+            };
+    }
+    if (query.bindInputSchema) {
+      const definition = resolver.queryDefinition(query.query);
+      if (
+        !definition.inputSchema ||
+        value.input?.kind !== "schema" ||
+        value.input.schema.identity !== definition.inputSchema.identity
+      ) {
+        throw new CompilerError(
+          ErrorCode.REPRESENTATION_INVALID,
+          "queryFromInput requires the same registered schema on the operation and query",
+        );
+      }
+      for (const name of Object.keys(resolver.queryParameters(definition))) {
+        parameters[name] = {
+          kind: "input",
+          port: operationPortRef(
+            {
+              operation: { kind: "operation", identity: value.identity },
+              direction: "input",
+              field: name,
+            },
+            resolver,
+          ),
+        };
+      }
+    }
+    result.query = {
+      query: ref(resolver.pointer(query.query, "query")),
+      parameters,
+      ...(query.envelope === undefined
+        ? {}
+        : { envelope: { ...query.envelope } }),
+      ...(query.missing === undefined
+        ? {}
+        : { missing: ref(resolver.pointer(query.missing, "failure")) }),
+    };
+  }
+  if (value.role !== undefined) result.role = value.role;
+  semanticMetadata(value, result);
+  group(value, resolver, result);
+  return result;
+}

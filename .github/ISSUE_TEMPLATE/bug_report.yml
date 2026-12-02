@@ -1,0 +1,66 @@
+name: Bug report
+description: Something in the engine, API, authoring SDKs, compilers, template servers, schemas, packs or examples does not work.
+title: "bug: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. This repository does **not** contain the `dryv` CLI, the VS Code extension, the website or the Platform; problems with those go to the channel in [SUPPORT.md](https://github.com/dryvcode/dryv/blob/main/SUPPORT.md). For a security problem, do not file an issue: see [SECURITY.md](https://github.com/dryvcode/dryv/security/policy).
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Engine (dryv)
+        - API (dryv_api)
+        - Author SDK or compiler (TypeScript)
+        - Author SDK or compiler (Python)
+        - Template server (Jinja)
+        - Template server (Handlebars, Liquid or Mustache)
+        - Schemas
+        - A pack
+        - Examples or scripts
+        - Container images
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what did you expect?
+      description: Paste the full error text or the engine diagnostics.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Exact commands, and the smallest project or Runtime IR that shows the problem. `scripts/engine_sample.py` and `sdk/_examples/projects/quickstart` make a good base.
+      placeholder: |
+        1. bun run setup
+        2. bun run dev
+        3. python3 scripts/engine_sample.py ./my-repro
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: "0.1.0, or the git commit you built from"
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, `bun --version`, `uv --version`, Python version, and the CLI version if one was involved.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched existing issues and did not find this one.
+          required: true
+        - label: This is not a security vulnerability.
+          required: true

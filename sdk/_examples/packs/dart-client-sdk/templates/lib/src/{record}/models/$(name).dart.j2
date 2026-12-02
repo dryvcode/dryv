@@ -1,0 +1,30 @@
+{%- macro type_of(value) -%}
+{%- if value.kind == 'primitive' -%}{% if value.name == 'string' %}String{% elif value.name == 'boolean' %}bool{% else %}num{% endif %}
+{%- elif value.kind == 'reference' -%}{{ value.target.name.pascal }}
+{%- else -%}Never
+{%- endif -%}
+{%- endmacro -%}
+import 'dart:collection';
+{%- for dependency in file.dependencies if property.record.values.kind == 'reference' and dependency.target.id == property.record.values.target.id and dependency.symbol != file.symbol %}
+import '{{ dependency.path.prefixed or 'package:dryv_client/' ~ (dependency.path.pack | replace('lib/', '')) }}';
+{%- endfor %}
+
+/// {{ property.record.description or property.record.name.title }}.
+class {{ file.symbol }} extends MapBase<String, {{ type_of(property.record.values) }}> {
+  {{ file.symbol }}(Map<String, {{ type_of(property.record.values) }}> values) : _values = Map.of(values);
+  final Map<String, {{ type_of(property.record.values) }}> _values;
+  factory {{ file.symbol }}.fromJson(Map<String, Object?> json) => {{ file.symbol }}({
+    for (final entry in json.entries) entry.key:
+{%- if property.record.values.kind == 'reference' %}
+      {{ type_of(property.record.values) }}.fromJson(entry.value{% if property.record.values.target.subject == 'schema' or property.record.values.target.subject == 'property.composite' or property.record.values.target.subject == 'property.record' %} as Map<String, Object?>{% else %} as String{% endif %}),
+{%- else %}
+      entry.value as {{ type_of(property.record.values) }},
+{%- endif %}
+  });
+  Map<String, Object?> toJson() => { for (final entry in entries) entry.key: entry.value{% if property.record.values.kind == 'reference' %}.toJson(){% endif %} };
+  @override {{ type_of(property.record.values) }}? operator [](Object? key) => _values[key];
+  @override void operator []=(String key, {{ type_of(property.record.values) }} value) => _values[key] = value;
+  @override Iterable<String> get keys => _values.keys;
+  @override void clear() => _values.clear();
+  @override {{ type_of(property.record.values) }}? remove(Object? key) => _values.remove(key);
+}

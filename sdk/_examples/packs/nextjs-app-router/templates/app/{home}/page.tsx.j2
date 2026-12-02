@@ -1,0 +1,9 @@
+import Link from "next/link";
+
+export default function Home() {
+  return <main><h1>{{ application.name.title }}</h1><ul>
+{%- for destination in application.destinations %}
+    <li><Link href="/{{ destination.view.name.kebab }}">{{ destination.name.title }}</Link></li>
+{%- endfor %}
+  </ul></main>;
+}

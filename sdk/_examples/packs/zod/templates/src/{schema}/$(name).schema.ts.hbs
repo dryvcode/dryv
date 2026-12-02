@@ -1,0 +1,83 @@
+import { z } from "zod";
+{{#each file.dependencies}}
+{{#if symbol}}
+import { {{{symbol}}} } from "{{#if path.prefixed}}{{{path.prefixed}}}{{else}}#root/{{{path.workspace}}}{{/if}}";
+{{/if}}
+{{/each}}
+
+/**
+ * {{#if schema.description}}{{{schema.description}}}{{else}}{{{schema.name.title}}}{{/if}}{{#if schema.role}} ({{{schema.role}}}){{/if}}
+{{#if schema.source}}
+ *
+ * Derived from {{{schema.source.schema.name.pascal}}} for {{{schema.source.purpose}}}.
+{{/if}}
+ */
+export const {{{file.symbol}}} = z
+  .object({
+{{#each schema.fields}}
+    {{{name.camel}}}: {{#if array}}z.array({{/if~}}
+{{#with value~}}
+{{#if is.schema}}z.lazy(() => {{{schema.name.pascal}}}Schema)
+{{~else if is.boolean}}z.boolean()
+{{~else if is.number}}z.number()
+  {{~#if is.integer}}.int(){{/if~}}
+  {{~#with property.primitive.constraints~}}
+    {{~#if range}}{{#if range.has_min}}.min({{{range.min}}}){{/if}}{{#if range.has_max}}.max({{{range.max}}}){{/if}}{{/if~}}
+    {{~#if has_multiple_of}}.multipleOf({{{multiple_of}}}){{/if~}}
+  {{~/with~}}
+{{~else if is.string}}z.string()
+  {{~#if is.uuid}}.uuid(){{/if~}}
+  {{~#if is.ulid}}.ulid(){{/if~}}
+  {{~#if is.email}}.email(){{/if~}}
+  {{~#if is.url}}.url(){{/if~}}
+  {{~#if is.uri}}.url(){{/if~}}
+  {{~#if is.ipv4}}.ip({ version: "v4" }){{/if~}}
+  {{~#if is.ipv6}}.ip({ version: "v6" }){{/if~}}
+  {{~#if is.base64}}.base64(){{/if~}}
+  {{~#if is.hostname}}.regex(/^(?=.{1,253}$)(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/){{/if~}}
+  {{~#if is.phone}}.regex(/^\+?[0-9 ().-]{7,20}$/){{/if~}}
+  {{~#if is.e164}}.regex(/^\+[1-9][0-9]{1,14}$/){{/if~}}
+  {{~#if is.slug}}.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/){{/if~}}
+  {{~#if is.hex_color}}.regex(/^#(?:[0-9a-fA-F]{3}){1,2}$/){{/if~}}
+  {{~#if is.hex}}.regex(/^[0-9a-fA-F]+$/){{/if~}}
+  {{~#if is.jwt}}.regex(/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$/){{/if~}}
+  {{~#if is.semver}}.regex(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/){{/if~}}
+  {{~#if is.country_code}}.regex(/^[A-Z]{2}$/){{/if~}}
+  {{~#if is.currency_code}}.regex(/^[A-Z]{3}$/){{/if~}}
+  {{~#with property.primitive.constraints~}}
+    {{~#if length~}}
+      {{~#if length.has_exact}}.length({{{length.exact}}})
+      {{~else}}{{#if length.has_min}}.min({{{length.min}}}){{/if}}{{#if length.has_max}}.max({{{length.max}}}){{/if}}{{/if~}}
+    {{~/if~}}
+    {{~#if pattern}}{{#each pattern.match_json}}.regex(new RegExp({{{this}}})){{/each}}{{/if~}}
+  {{~/with~}}
+{{~else if is.enum}}{{{property.enum.name.pascal}}}Schema
+{{~else if is.date}}z.string().date()
+{{~else if is.time}}z.string().time()
+{{~else if is.temporal}}z.string().datetime({ offset: true })
+{{~else if is.record}}z.record(z.string(), z.unknown())
+{{~else}}z.unknown()
+{{~/if~}}
+{{~/with~}}
+{{#if array}}){{#if array.has_min}}.min({{{array.min}}}){{/if}}{{#if array.has_max}}.max({{{array.max}}}){{/if}}{{/if~}}
+{{#if nullable}}.nullable(){{/if~}}
+{{#if default}}{{#if default.value_json}}.default({{{default.value_json}}}){{else}}{{#if optional}}.optional(){{/if}}{{/if}}{{else}}{{#if optional}}.optional(){{/if}}{{/if}},
+{{/each}}
+  }){{#each schema.invariants}}{{#if form.is.opaque}}
+  // Invariant "{{{name.raw}}}" has no simple form, so it isn't checked here.{{else}}
+  .superRefine((value, context) => {
+    if (!({{#each form.comparisons~}}
+{{#with left}}{{#if is.field}}value.{{{field.camel}}}{{else if is.literal}}{{{value_json}}}{{else}}({{#each terms}}{{#if field}}value.{{{field.camel}}}{{else}}{{{value_json}}}{{/if}}{{#unless @last}} {{#if ../operator_is.add}}+{{else if ../operator_is.subtract}}-{{else if ../operator_is.multiply}}*{{else}}/{{/if}} {{/unless}}{{/each}}){{/if}}{{/with}}
+{{~#if is.equal}} === {{else if is.not_equal}} !== {{else if is.less_than}} < {{else if is.less_than_or_equal}} <= {{else if is.greater_than}} > {{else}} >= {{/if~}}
+{{#with right}}{{#if is.field}}value.{{{field.camel}}}{{else if is.literal}}{{{value_json}}}{{else}}({{#each terms}}{{#if field}}value.{{{field.camel}}}{{else}}{{{value_json}}}{{/if}}{{#unless @last}} {{#if ../operator_is.add}}+{{else if ../operator_is.subtract}}-{{else if ../operator_is.multiply}}*{{else}}/{{/if}} {{/unless}}{{/each}}){{/if}}{{/with}}
+{{~#unless @last}}{{#if ../form.is.all}} && {{else}} || {{/if}}{{/unless~}}
+{{/each}})) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: {{#if message_json}}{{{message_json}}}{{else}}"{{{name.title}}}"{{/if}},
+        path: [{{#each form.comparisons}}{{#if @first}}{{#if left.is.field}}"{{{left.field.camel}}}"{{/if}}{{/if}}{{/each}}],
+      });
+    }
+  }){{/if}}{{/each}};
+
+export type {{{schema.name.pascal}}} = z.infer<typeof {{{file.symbol}}}>;

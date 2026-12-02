@@ -1,0 +1,2003 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Dryv Pack",
+  "description": "Design-time JSON Schema for dryv.pack/v1alpha1. Validates the locked Task 01 pack grammar, typed selections/filters, reference kinds, and finite planning interpolation syntax.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "key",
+    "source",
+    "info"
+  ],
+  "properties": {
+    "version": {
+      "const": "dryv.pack/v1alpha1",
+      "description": "Dryv pack document version."
+    },
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+      "description": "Portable pack key."
+    },
+    "source": {
+      "$ref": "#/$defs/packSourcePath"
+    },
+    "info": {
+      "$ref": "#/$defs/info"
+    },
+    "plugins": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/requirement"
+      },
+      "description": "Flat Dryv capability/provider requirements needed to understand or render this pack. External project tools belong in an optional sibling dryv.yaml kind: pack pipeline."
+    },
+    "layout": {
+      "enum": [
+        "inject",
+        "unit"
+      ],
+      "default": "inject"
+    },
+    "package": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "$ref"
+          ],
+          "properties": {
+            "$ref": {
+              "type": "string",
+              "pattern": "^#/inputs/[a-z][a-z0-9_]*$"
+            }
+          }
+        },
+        "import_root": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "selections": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/key"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/selection"
+      },
+      "description": "Named semantic selections."
+    },
+    "templates": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/key"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/template"
+      },
+      "description": "Template registry. Filesystem {template-key} directories bind discovered resources to these entries."
+    },
+    "inputs": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/contextKey"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/packInputDeclaration"
+      },
+      "description": "Typed configuration values accepted from the consuming project's dryv.yaml pack activation."
+    },
+    "provides": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/slotName"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/slotProvision"
+          },
+          {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/slotProvision"
+            }
+          }
+        ]
+      },
+      "description": "Slots this pack fills for other packs. Each slot names one selection template that declares output.symbol; a slot covering several subjects (property.types) may list one template per subject."
+    },
+    "needs": {
+      "$ref": "#/$defs/needs"
+    },
+    "dependencies": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "runtime": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "dev": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "choose": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/choiceGroup"
+      }
+    },
+    "actions": {
+      "$ref": "#/$defs/actions"
+    },
+    "capabilities": {
+      "$ref": "#/$defs/PackCapabilities"
+    },
+    "migrations": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MigrationPackDefinition"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "$defs": {
+    "choiceGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "options"
+      ],
+      "properties": {
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "actionCommand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run"
+      ],
+      "properties": {
+        "run": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "group": {
+          "type": "string",
+          "minLength": 1
+        },
+        "optional": {
+          "type": "boolean"
+        }
+      }
+    },
+    "dependencyArg": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pinned",
+            "any"
+          ],
+          "properties": {
+            "pinned": {
+              "type": "string",
+              "minLength": 1
+            },
+            "any": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "required": [
+                "runtime"
+              ]
+            },
+            {
+              "required": [
+                "dev"
+              ]
+            }
+          ],
+          "properties": {
+            "runtime": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "dev": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stage"
+      ],
+      "properties": {
+        "stage": {
+          "enum": [
+            "files",
+            "final"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\.[A-Za-z0-9][A-Za-z0-9.]*$"
+          }
+        },
+        "dependencies": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "args"
+          ],
+          "properties": {
+            "args": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/dependencyArg"
+              }
+            }
+          }
+        },
+        "after": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          }
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/actionCommand"
+          }
+        }
+      }
+    },
+    "actions": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/action"
+      }
+    },
+    "key": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+    },
+    "contextKey": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "info": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "version"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "purpose": {
+          "$ref": "#/$defs/catalogWord"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/catalogWord"
+          }
+        },
+        "frameworks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/catalogWord"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/catalogWord"
+          }
+        }
+      }
+    },
+    "catalogWord": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.+-]*$"
+    },
+    "needs": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/slotName"
+      },
+      "additionalProperties": {
+        "enum": [
+          "required",
+          "recommended",
+          "optional"
+        ]
+      },
+      "description": "Capability slots this pack imports, keyed by stable semantic slot name so refs such as #/needs/schema.validation resolve directly."
+    },
+    "requirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Dryv capability/provider name, for example jinja. Do not use this for arbitrary project executables such as prettier.",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+          "examples": [
+            "jinja",
+            "handlebars",
+            "mustache"
+          ]
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional compatibility constraint."
+        },
+        "extensions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^\\.[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "description": "Terminal renderer extension including the leading dot."
+          },
+          "description": "Optional renderer extensions used by this pack, for example .j2."
+        }
+      }
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "each",
+        "all",
+        "collects.feature",
+        "collects.group"
+      ],
+      "description": "How matched subjects become template invocation partitions.",
+      "examples": [
+        "each",
+        "all",
+        "collects.feature",
+        "collects.group"
+      ]
+    },
+    "tagsValue": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Semantic tags. Bucket semantics determine all/any/not matching."
+    },
+    "schemaRoleValue": {
+      "oneOf": [
+        {
+          "enum": [
+            "command",
+            "config",
+            "entity",
+            "event",
+            "filter",
+            "query",
+            "request",
+            "response",
+            "value",
+            "view-model"
+          ]
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "command",
+              "config",
+              "entity",
+              "event",
+              "filter",
+              "query",
+              "request",
+              "response",
+              "value",
+              "view-model"
+            ]
+          }
+        }
+      ]
+    },
+    "operationRoleValue": {
+      "oneOf": [
+        {
+          "enum": [
+            "action",
+            "create",
+            "delete",
+            "detail",
+            "list",
+            "search",
+            "transform",
+            "update",
+            "validate"
+          ]
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "action",
+              "create",
+              "delete",
+              "detail",
+              "list",
+              "search",
+              "transform",
+              "update",
+              "validate"
+            ]
+          }
+        }
+      ]
+    },
+    "schemaFacetValue": {
+      "description": "Schema semantic facet.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "storage"
+          ],
+          "description": "One allowed classifier value."
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "storage"
+            ]
+          },
+          "description": "One or more allowed classifier values; array matching semantics are defined by the filter bucket."
+        }
+      ]
+    },
+    "operationFacetValue": {
+      "description": "Operation semantic facet.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "http",
+            "websocket",
+            "schedule"
+          ],
+          "description": "One allowed classifier value."
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "http",
+              "websocket",
+              "schedule"
+            ]
+          },
+          "description": "One or more allowed classifier values; array matching semantics are defined by the filter bucket."
+        }
+      ]
+    },
+    "surfaceKindValue": {
+      "description": "Surface discriminated kind.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "web",
+            "mobile",
+            "desktop",
+            "cli",
+            "embedded"
+          ],
+          "description": "One allowed classifier value."
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "web",
+              "mobile",
+              "desktop",
+              "cli",
+              "embedded"
+            ]
+          },
+          "description": "One or more allowed classifier values; array matching semantics are defined by the filter bucket."
+        }
+      ]
+    },
+    "commonClause": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "tags": {
+          "$ref": "#/$defs/tagsValue"
+        }
+      }
+    },
+    "schemaClause": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "tags": {
+          "$ref": "#/$defs/tagsValue"
+        },
+        "role": {
+          "$ref": "#/$defs/schemaRoleValue"
+        },
+        "facet": {
+          "$ref": "#/$defs/schemaFacetValue"
+        }
+      }
+    },
+    "operationClause": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "tags": {
+          "$ref": "#/$defs/tagsValue"
+        },
+        "role": {
+          "$ref": "#/$defs/operationRoleValue"
+        },
+        "facet": {
+          "$ref": "#/$defs/operationFacetValue"
+        }
+      }
+    },
+    "surfaceClause": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "tags": {
+          "$ref": "#/$defs/tagsValue"
+        },
+        "kind": {
+          "$ref": "#/$defs/surfaceKindValue"
+        }
+      }
+    },
+    "commonFilter": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "all": {
+          "$ref": "#/$defs/commonClause"
+        },
+        "any": {
+          "$ref": "#/$defs/commonClause"
+        },
+        "not": {
+          "$ref": "#/$defs/commonClause"
+        }
+      }
+    },
+    "schemaFilter": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "all": {
+          "$ref": "#/$defs/schemaClause"
+        },
+        "any": {
+          "$ref": "#/$defs/schemaClause"
+        },
+        "not": {
+          "$ref": "#/$defs/schemaClause"
+        }
+      }
+    },
+    "operationFilter": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "all": {
+          "$ref": "#/$defs/operationClause"
+        },
+        "any": {
+          "$ref": "#/$defs/operationClause"
+        },
+        "not": {
+          "$ref": "#/$defs/operationClause"
+        }
+      }
+    },
+    "surfaceFilter": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "all": {
+          "$ref": "#/$defs/surfaceClause"
+        },
+        "any": {
+          "$ref": "#/$defs/surfaceClause"
+        },
+        "not": {
+          "$ref": "#/$defs/surfaceClause"
+        }
+      }
+    },
+    "selection": {
+      "description": "Typed bounded semantic selection. Structural aggregators application/group/feature are intentionally not selectable; application is global metadata and group/feature are collection-scope metadata.",
+      "oneOf": [
+        {
+          "title": "property.primitive selection",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subject",
+            "scope"
+          ],
+          "properties": {
+            "subject": {
+              "const": "property.primitive"
+            },
+            "filter": {
+              "$ref": "#/$defs/commonFilter"
+            },
+            "scope": {
+              "$ref": "#/$defs/scope"
+            }
+          }
+        },
+        {
+          "title": "property.enum selection",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subject",
+            "scope"
+          ],
+          "properties": {
+            "subject": {
+              "const": "property.enum"
+            },
+            "filter": {
+              "$ref": "#/$defs/commonFilter"
+            },
+            "scope": {
+              "$ref": "#/$defs/scope"
+            }
+          }
+        },
+        {
+          "title": "property.composite selection",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subject",
+            "scope"
+          ],
+          "properties": {
+            "subject": {
+              "const": "property.composite"
+            },
+            "filter": {
+              "$ref": "#/$defs/commonFilter"
+            },
+            "scope": {
+              "$ref": "#/$defs/scope"
+            }
+          }
+        },
+        {
+          "title": "property.literal selection",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subject",
+            "scope"
+          ],
+          "properties": {
+            "subject": {
+              "const": "property.literal"
+            },
+            "filter": {
+              "$ref": "#/$defs/commonFilter"
+            },
+            "scope": {
+              "$ref": "#/$defs/scope"
+            }
+          }
+        },
+        {
+          "title": "property.union selection",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subject",
+            "scope"
+          ],
+          "properties": {
+            "subject": {
+              "const": "property.union"
+            },
+            "filter": {
+              "$ref": "#/$defs/commonFilter"
+            },
+            "scope": {
+              "$ref": "#/$defs/scope"
+            }
+          }
+        },
+        {
+          "title": "property.record selection",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subject",
+            "scope"
+          ],
+          "properties": {
+            "subject": {
+              "const": "property.record"
+            },
+            "filter": {
+              "$ref": "#/$defs/commonFilter"
+            },
+            "scope": {
+              "$ref": "#/$defs/scope"
+            }
+          }
+        },
+        {
+          "title": "property.tuple selection",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subject",
+            "scope"
+          ],
+          "properties": {
+            "subject": {
+              "const": "property.tuple"
+            },
+            "filter": {
+              "$ref": "#/$defs/commonFilter"
+            },
+            "scope": {
+              "$ref": "#/$defs/scope"
+            }
+          }
+        },
+        {
+          "title": "property.generic selection",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subject",
+            "scope"
+          ],
+          "properties": {
+            "subject": {
+              "const": "property.generic"
+            },
+            "filter": {
+              "$ref": "#/$defs/commonFilter"
+            },
+            "scope": {
+              "$ref": "#/$defs/scope"
+            }
+          }
+        },
+        {
+          "title": "property.temporal selection",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subject",
+            "scope"
+          ],
+          "properties": {
+            "subject": {
+              "const": "property.temporal"
+            },
+            "filter": {
+              "$ref": "#/$defs/commonFilter"
+            },
+            "scope": {
+              "$ref": "#/$defs/scope"
+            }
+          }
+        },
+        {
+          "title": "schema selection",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subject",
+            "scope"
+          ],
+          "properties": {
+            "subject": {
+              "const": "schema"
+            },
+            "filter": {
+              "$ref": "#/$defs/schemaFilter"
+            },
+            "scope": {
+              "$ref": "#/$defs/scope"
+            }
+          }
+        },
+        {
+          "title": "expression selection",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subject",
+            "scope"
+          ],
+          "properties": {
+            "subject": {
+              "const": "expression"
+            },
+            "filter": {
+              "$ref": "#/$defs/commonFilter"
+            },
+            "scope": {
+              "$ref": "#/$defs/scope"
+            }
+          }
+        },
+        {
+          "title": "policy selection",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subject",
+            "scope"
+          ],
+          "properties": {
+            "subject": {
+              "const": "policy"
+            },
+            "filter": {
+              "$ref": "#/$defs/policyFilter"
+            },
+            "scope": {
+              "$ref": "#/$defs/scope"
+            }
+          }
+        },
+        {
+          "title": "failure selection",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subject",
+            "scope"
+          ],
+          "properties": {
+            "subject": {
+              "const": "failure"
+            },
+            "filter": {
+              "$ref": "#/$defs/commonFilter"
+            },
+            "scope": {
+              "$ref": "#/$defs/scope"
+            }
+          }
+        },
+        {
+          "title": "event selection",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subject",
+            "scope"
+          ],
+          "properties": {
+            "subject": {
+              "const": "event"
+            },
+            "filter": {
+              "$ref": "#/$defs/eventFilter"
+            },
+            "scope": {
+              "$ref": "#/$defs/scope"
+            }
+          }
+        },
+        {
+          "title": "operation selection",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subject",
+            "scope"
+          ],
+          "properties": {
+            "subject": {
+              "const": "operation"
+            },
+            "filter": {
+              "$ref": "#/$defs/operationFilter"
+            },
+            "scope": {
+              "$ref": "#/$defs/scope"
+            }
+          }
+        },
+        {
+          "title": "view selection",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subject",
+            "scope"
+          ],
+          "properties": {
+            "subject": {
+              "const": "view"
+            },
+            "filter": {
+              "$ref": "#/$defs/viewFilter"
+            },
+            "scope": {
+              "$ref": "#/$defs/scope"
+            }
+          }
+        },
+        {
+          "title": "view.part selection",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subject",
+            "scope"
+          ],
+          "properties": {
+            "subject": {
+              "const": "view.part"
+            },
+            "filter": {
+              "$ref": "#/$defs/commonFilter"
+            },
+            "scope": {
+              "$ref": "#/$defs/scope"
+            }
+          }
+        },
+        {
+          "title": "workflow selection",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subject",
+            "scope"
+          ],
+          "properties": {
+            "subject": {
+              "const": "workflow"
+            },
+            "filter": {
+              "$ref": "#/$defs/workflowFilter"
+            },
+            "scope": {
+              "$ref": "#/$defs/scope"
+            }
+          }
+        },
+        {
+          "title": "surface selection",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subject",
+            "scope"
+          ],
+          "properties": {
+            "subject": {
+              "const": "surface"
+            },
+            "filter": {
+              "$ref": "#/$defs/surfaceFilter"
+            },
+            "scope": {
+              "$ref": "#/$defs/scope"
+            }
+          }
+        }
+      ]
+    },
+    "selectionRef": {
+      "type": "string",
+      "pattern": "^#/selections/[A-Za-z][A-Za-z0-9_-]*$",
+      "description": "Internal reference to a named selection. The reference kind/prefix is statically validated; existence of the target key requires Dryv semantic validation.",
+      "examples": [
+        "#/selections/entities",
+        "#/selections/httpOperations"
+      ],
+      "title": "Selection reference"
+    },
+    "templateRef": {
+      "type": "string",
+      "pattern": "^#/templates/[A-Za-z][A-Za-z0-9_-]*$",
+      "description": "Internal reference to a named template. The reference kind/prefix is statically validated; existence of the target key requires Dryv semantic validation.",
+      "examples": [
+        "#/templates/entity",
+        "#/templates/controller"
+      ],
+      "title": "Template reference"
+    },
+    "templateReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "$ref"
+      ],
+      "properties": {
+        "$ref": {
+          "$ref": "#/$defs/templateRef"
+        }
+      }
+    },
+    "importTemplateReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "$ref"
+      ],
+      "properties": {
+        "$ref": {
+          "$ref": "#/$defs/templateRef"
+        },
+        "members": {
+          "type": "boolean",
+          "description": "Also import the producer files that represent this template's own subjects (an aggregate importing its members)."
+        },
+        "transitive": {
+          "type": "boolean",
+          "description": "Link every subject the consumer's references reach, through schemas and projection sources."
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/planningInterpolatedSegment",
+          "description": "Reusable planned output name. Any $() token must use the finite Dryv planning-expression vocabulary. Static-only values remain structurally valid but should be represented in the filesystem; Engine may warn."
+        },
+        "path": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/planningInterpolatedSegment"
+          },
+          "prefixItems": [
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/planningInterpolatedSegment"
+                },
+                {
+                  "type": "string",
+                  "pattern": "\\$\\("
+                }
+              ]
+            }
+          ],
+          "description": "Output-directory segments inserted at the {template-key} boundary. The first segment must be semantic; later segments may be static pack-local directories."
+        },
+        "symbol": {
+          "$ref": "#/$defs/planningInterpolatedText",
+          "description": "One primary generated symbol. Static symbols are valid; interpolations must use approved finite tokens."
+        },
+        "symbols": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/contextKey"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/planningInterpolatedText"
+          },
+          "description": "Named generated symbols. Values may be static or use only approved finite interpolation tokens."
+        },
+        "destination": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "description": "A named output slot. Usage maps it with packs.<key>.destinations.<slot>; templates without one write to the activation's destination."
+        }
+      },
+      "not": {
+        "required": [
+          "symbol",
+          "symbols"
+        ]
+      }
+    },
+    "selectionTemplate": {
+      "title": "Selection-driven template",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "$ref"
+      ],
+      "properties": {
+        "$ref": {
+          "$ref": "#/$defs/selectionRef"
+        },
+        "output": {
+          "$ref": "#/$defs/output"
+        },
+        "imports": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/importTemplateReference"
+              },
+              {
+                "$ref": "#/$defs/needReference"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "exportTemplate": {
+      "title": "Export/barrel template",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exports"
+      ],
+      "properties": {
+        "output": {
+          "$ref": "#/$defs/output"
+        },
+        "barrel": {
+          "type": "string",
+          "enum": [
+            "all",
+            "each"
+          ],
+          "default": "all",
+          "description": "Artifact aggregation cardinality. Omit for default all."
+        },
+        "exports": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/templateReference"
+          }
+        }
+      }
+    },
+    "globalTemplate": {
+      "title": "Global template",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "output": {
+          "$ref": "#/$defs/output"
+        }
+      }
+    },
+    "template": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/selectionTemplate"
+        },
+        {
+          "$ref": "#/$defs/exportTemplate"
+        },
+        {
+          "$ref": "#/$defs/globalTemplate"
+        }
+      ]
+    },
+    "packSourcePath": {
+      "description": "Portable pack-relative source directory. Use '.' for the pack root. Absolute paths, backslashes, empty segments, '.' segments, and '..' traversal are rejected.",
+      "anyOf": [
+        {
+          "const": "."
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^/\\\\\\\\]+(?:/[^/\\\\\\\\]+)*$",
+          "allOf": [
+            {
+              "not": {
+                "pattern": "(^|/)\\\\.\\\\.?(/|$)"
+              }
+            }
+          ],
+          "examples": [
+            "templates",
+            "src/templates"
+          ]
+        }
+      ]
+    },
+    "planningNameVariant": {
+      "type": "string",
+      "enum": [
+        "raw",
+        "local",
+        "qualified",
+        "camel",
+        "pascal",
+        "snake",
+        "kebab",
+        "constant",
+        "title",
+        "scoped"
+      ],
+      "description": "Finite Dryv name transformation available to planning interpolation."
+    },
+    "planningExpressionToken": {
+      "type": "string",
+      "enum": [
+        "$(subject.name.raw)",
+        "$(subject.name.local)",
+        "$(subject.name.qualified)",
+        "$(subject.name.camel)",
+        "$(subject.name.pascal)",
+        "$(subject.name.snake)",
+        "$(subject.name.kebab)",
+        "$(subject.name.constant)",
+        "$(subject.name.title)",
+        "$(feature.name.raw)",
+        "$(feature.name.local)",
+        "$(feature.name.qualified)",
+        "$(feature.name.camel)",
+        "$(feature.name.pascal)",
+        "$(feature.name.snake)",
+        "$(feature.name.kebab)",
+        "$(feature.name.constant)",
+        "$(feature.name.title)",
+        "$(group.name.raw)",
+        "$(group.name.local)",
+        "$(group.name.qualified)",
+        "$(group.name.camel)",
+        "$(group.name.pascal)",
+        "$(group.name.snake)",
+        "$(group.name.kebab)",
+        "$(group.name.constant)",
+        "$(group.name.title)"
+      ],
+      "description": "Finite planning interpolation tokens currently supported inside dryv.pack.yaml output values.",
+      "examples": [
+        "$(subject.name.kebab)",
+        "$(feature.name.snake)",
+        "$(group.name.pascal)"
+      ]
+    },
+    "planningInterpolatedText": {
+      "description": "Static text optionally composed with only approved Dryv planning interpolation tokens. '$' and parentheses are reserved for valid $(...) tokens, so malformed or unclosed expressions are rejected.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/planningExpressionToken"
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?:[^$()]|\\$\\((?:subject|feature|group)\\.name\\.(?:raw|local|qualified|camel|pascal|snake|kebab|constant|title|scoped)\\))+$",
+          "examples": [
+            "router",
+            "$(subject.name.pascal)Entity",
+            "$(feature.name.pascal)Controller"
+          ]
+        }
+      ]
+    },
+    "planningInterpolatedSegment": {
+      "description": "One portable output name/path segment. Supports only approved Dryv planning interpolation tokens and forbids '/', '\\\\', stray '$', and unmatched parentheses.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/planningExpressionToken"
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?:[^\\\\$()/]|\\$\\((?:subject|feature|group)\\.name\\.(?:raw|local|qualified|camel|pascal|snake|kebab|constant|title|scoped)\\))+$",
+          "examples": [
+            "$(subject.name.kebab)",
+            "$(group.name.kebab)-generated",
+            "entities"
+          ]
+        }
+      ]
+    },
+    "packInputDeclaration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "string",
+            "number",
+            "boolean",
+            "string[]",
+            "number[]",
+            "boolean[]"
+          ]
+        },
+        "required": {
+          "type": "boolean",
+          "default": false
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "default": {
+          "$ref": "#/$defs/inputValue"
+        },
+        "allowed": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/inputValue"
+          }
+        }
+      },
+      "description": "Typed project-supplied pack input. Semantic validation ensures default and allowed values match the declared type."
+    },
+    "inputValue": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
+        }
+      ]
+    },
+    "viewRoleValue": {
+      "oneOf": [
+        {
+          "enum": [
+            "dashboard",
+            "detail",
+            "form",
+            "list",
+            "search",
+            "wizard"
+          ]
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "dashboard",
+              "detail",
+              "form",
+              "list",
+              "search",
+              "wizard"
+            ]
+          }
+        }
+      ]
+    },
+    "viewClause": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "tags": {
+          "$ref": "#/$defs/tagsValue"
+        },
+        "role": {
+          "$ref": "#/$defs/viewRoleValue"
+        }
+      }
+    },
+    "viewFilter": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "all": {
+          "$ref": "#/$defs/viewClause"
+        },
+        "any": {
+          "$ref": "#/$defs/viewClause"
+        },
+        "not": {
+          "$ref": "#/$defs/viewClause"
+        }
+      }
+    },
+    "policyRoleValue": {
+      "oneOf": [
+        {
+          "enum": [
+            "authentication",
+            "authorization",
+            "feature-flag",
+            "ownership",
+            "rate"
+          ]
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "authentication",
+              "authorization",
+              "feature-flag",
+              "ownership",
+              "rate"
+            ]
+          }
+        }
+      ]
+    },
+    "policyClause": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "tags": {
+          "$ref": "#/$defs/tagsValue"
+        },
+        "role": {
+          "$ref": "#/$defs/policyRoleValue"
+        }
+      }
+    },
+    "policyFilter": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "all": {
+          "$ref": "#/$defs/policyClause"
+        },
+        "any": {
+          "$ref": "#/$defs/policyClause"
+        },
+        "not": {
+          "$ref": "#/$defs/policyClause"
+        }
+      }
+    },
+    "eventRoleValue": {
+      "oneOf": [
+        {
+          "enum": [
+            "domain",
+            "integration",
+            "notification"
+          ]
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "domain",
+              "integration",
+              "notification"
+            ]
+          }
+        }
+      ]
+    },
+    "eventClause": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "tags": {
+          "$ref": "#/$defs/tagsValue"
+        },
+        "role": {
+          "$ref": "#/$defs/eventRoleValue"
+        }
+      }
+    },
+    "eventFilter": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "all": {
+          "$ref": "#/$defs/eventClause"
+        },
+        "any": {
+          "$ref": "#/$defs/eventClause"
+        },
+        "not": {
+          "$ref": "#/$defs/eventClause"
+        }
+      }
+    },
+    "workflowRoleValue": {
+      "oneOf": [
+        {
+          "enum": [
+            "approval",
+            "process",
+            "saga",
+            "scheduled"
+          ]
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "approval",
+              "process",
+              "saga",
+              "scheduled"
+            ]
+          }
+        }
+      ]
+    },
+    "workflowClause": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "tags": {
+          "$ref": "#/$defs/tagsValue"
+        },
+        "role": {
+          "$ref": "#/$defs/workflowRoleValue"
+        }
+      }
+    },
+    "workflowFilter": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "all": {
+          "$ref": "#/$defs/workflowClause"
+        },
+        "any": {
+          "$ref": "#/$defs/workflowClause"
+        },
+        "not": {
+          "$ref": "#/$defs/workflowClause"
+        }
+      }
+    },
+    "slotProvision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "$ref"
+      ],
+      "properties": {
+        "$ref": {
+          "$ref": "#/$defs/templateRef"
+        }
+      }
+    },
+    "slotName": {
+      "enum": [
+        "schema.types",
+        "schema.entity.types",
+        "schema.validation",
+        "schema.persistence",
+        "schema.examples",
+        "property.enum.types",
+        "property.types",
+        "operation.client",
+        "operation.server",
+        "operation.implementation",
+        "operation.usecase",
+        "module.provider"
+      ],
+      "description": "A capability slot from the Dryv catalogue (decision 0014)."
+    },
+    "needRef": {
+      "type": "string",
+      "pattern": "^#/needs/(schema\\.types|schema\\.validation|schema\\.persistence|property\\.enum\\.types|operation\\.client|operation\\.server)$"
+    },
+    "needReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "$ref"
+      ],
+      "properties": {
+        "$ref": {
+          "$ref": "#/$defs/needRef"
+        },
+        "transitive": {
+          "type": "boolean",
+          "description": "Link every reachable subject the bound pack represents, best effort."
+        }
+      },
+      "description": "Import another pack's files through a slot this pack needs."
+    },
+    "actionId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "PackCapabilities": {
+      "additionalProperties": false,
+      "properties": {
+        "persistence": {
+          "default": false,
+          "title": "Persistence",
+          "type": "boolean"
+        },
+        "stores": {
+          "default": false,
+          "title": "Stores",
+          "type": "boolean"
+        },
+        "references": {
+          "default": false,
+          "title": "References",
+          "type": "boolean"
+        },
+        "partitioning": {
+          "default": false,
+          "title": "Partitioning",
+          "type": "boolean"
+        },
+        "transaction_queries": {
+          "default": false,
+          "title": "Transaction Queries",
+          "type": "boolean"
+        },
+        "backend": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BackendCapabilities"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "PackCapabilities",
+      "type": "object"
+    },
+    "MigrationPackDefinition": {
+      "additionalProperties": false,
+      "properties": {
+        "dialect": {
+          "const": "postgresql",
+          "default": "postgresql",
+          "title": "Dialect",
+          "type": "string"
+        },
+        "renderer": {
+          "default": "jinja",
+          "title": "Renderer",
+          "type": "string"
+        },
+        "up": {
+          "minLength": 1,
+          "title": "Up",
+          "type": "string"
+        },
+        "supports": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Supports",
+          "type": "array"
+        }
+      },
+      "required": [
+        "up",
+        "supports"
+      ],
+      "title": "MigrationPackDefinition",
+      "type": "object"
+    },
+    "BackendCapabilities": {
+      "additionalProperties": false,
+      "properties": {
+        "backend": {
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "title": "Backend",
+          "type": "string"
+        },
+        "queries": {
+          "items": {
+            "enum": [
+              "fields",
+              "filters",
+              "relations",
+              "nested",
+              "counts",
+              "expressions"
+            ],
+            "type": "string"
+          },
+          "title": "Queries",
+          "type": "array"
+        },
+        "foreign_keys": {
+          "default": false,
+          "title": "Foreign Keys",
+          "type": "boolean"
+        },
+        "related_filters": {
+          "default": false,
+          "title": "Related Filters",
+          "type": "boolean"
+        },
+        "related_order": {
+          "default": false,
+          "title": "Related Order",
+          "type": "boolean"
+        },
+        "transactions": {
+          "default": false,
+          "title": "Transactions",
+          "type": "boolean"
+        },
+        "transaction_baseline": {
+          "anyOf": [
+            {
+              "enum": [
+                "read-committed",
+                "repeatable-read",
+                "serializable",
+                "snapshot"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Transaction Baseline"
+        },
+        "isolation": {
+          "items": {
+            "enum": [
+              "read-committed",
+              "repeatable-read",
+              "serializable",
+              "snapshot"
+            ],
+            "type": "string"
+          },
+          "title": "Isolation",
+          "type": "array"
+        },
+        "savepoints": {
+          "default": false,
+          "title": "Savepoints",
+          "type": "boolean"
+        },
+        "routines": {
+          "items": {
+            "enum": [
+              "function",
+              "procedure"
+            ],
+            "type": "string"
+          },
+          "title": "Routines",
+          "type": "array"
+        },
+        "views": {
+          "default": false,
+          "title": "Views",
+          "type": "boolean"
+        },
+        "materialization": {
+          "default": false,
+          "title": "Materialization",
+          "type": "boolean"
+        },
+        "hook_timings": {
+          "items": {
+            "enum": [
+              "before",
+              "after",
+              "after-commit"
+            ],
+            "type": "string"
+          },
+          "title": "Hook Timings",
+          "type": "array"
+        },
+        "hook_coverage": {
+          "items": {
+            "enum": [
+              "managed-writes",
+              "all-writes"
+            ],
+            "type": "string"
+          },
+          "title": "Hook Coverage",
+          "type": "array"
+        },
+        "index_nulls_not_distinct": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "backend"
+      ],
+      "title": "BackendCapabilities",
+      "type": "object"
+    }
+  },
+  "$id": "https://dryvcode.com/schemas/dryv.pack.schema.json"
+}

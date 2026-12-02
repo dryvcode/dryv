@@ -1,0 +1,20 @@
+/**
+ * Repository configuration for {{operation.name.qualified}}
+ * Generated from: {{operation.id}}
+ *
+ * This configuration is derived from the Runtime IR and should not be manually edited.
+ * To update: modify the IR source, then regenerate.
+ */
+export const {{operation.name.pascal}}Config = {
+  /**
+   * Operation identifier in the Runtime IR
+   */
+  operation: "{{operation.id}}",
+
+  /**
+   * Human-readable operation name
+   */
+  operationName: "{{operation.name.qualified}}",
+} as const;
+
+export type {{operation.name.pascal}}ConfigType = typeof {{operation.name.pascal}}Config;

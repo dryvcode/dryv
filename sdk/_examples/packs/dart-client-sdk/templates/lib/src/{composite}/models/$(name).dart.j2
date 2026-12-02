@@ -1,0 +1,88 @@
+{%- macro dart_type(value) -%}
+{%- if value.is.schema -%}{{ value.schema.name.pascal }}
+{%- elif value.is.property and value.is.enum -%}{{ value.property.enum.name.pascal }}
+{%- elif value.is.property and value.is.primitive and value.property.primitive.is.boolean -%}bool
+{%- elif value.is.property and value.is.primitive and value.property.primitive.is.number and value.property.primitive.is.integer -%}int
+{%- elif value.is.property and value.is.primitive and value.property.primitive.is.number -%}double
+{%- elif value.is.property and value.is.primitive -%}String
+{%- elif value.is.property and value.is.record -%}{{ value.property.record.name.pascal }}
+{%- elif value.is.property and value.is.composite -%}{{ value.property.composite.name.pascal }}
+{%- elif value.is.geometry -%}GeoJson
+{%- elif value.is.property and value.is.temporal -%}{% if value.property.temporal.kind == 'instant' or value.property.temporal.kind == 'date-time' %}DateTime{% else %}String{% endif %}
+{%- else -%}Object
+{%- endif -%}
+{%- endmacro -%}
+{%- macro raw(key, item) -%}{% if item %}item{% else %}json['{{ key }}']{% endif %}{%- endmacro -%}
+{%- macro decode(value, key, item) -%}
+{%- if value.is.schema -%}{{ value.schema.name.pascal }}.fromJson({{ raw(key, item) }} as Map<String, Object?>)
+{%- elif value.is.enum -%}{{ value.property.enum.name.pascal }}.fromJson({{ raw(key, item) }} as String)
+{%- elif value.is.record -%}{{ value.property.record.name.pascal }}.fromJson({{ raw(key, item) }} as Map<String, Object?>)
+{%- elif value.is.composite -%}{{ value.property.composite.name.pascal }}.fromJson({{ raw(key, item) }} as Map<String, Object?>)
+{%- elif value.is.geometry -%}GeoJson.fromJson({{ raw(key, item) }} as Map<String, Object?>)
+{%- elif value.is.boolean -%}{{ raw(key, item) }} as bool
+{%- elif value.is.integer -%}({{ raw(key, item) }} as num).toInt()
+{%- elif value.is.number -%}({{ raw(key, item) }} as num).toDouble()
+{%- elif value.is.temporal and (value.property.temporal.kind == 'instant' or value.property.temporal.kind == 'date-time') -%}DateTime.parse({{ raw(key, item) }} as String)
+{%- elif value.is.primitive or value.is.temporal -%}{{ raw(key, item) }} as String
+{%- else -%}{{ raw(key, item) }} as Object
+{%- endif -%}
+{%- endmacro -%}
+{%- macro encode(value, name, nullable) -%}
+{%- if value.is.schema or value.is.geometry or (value.is.property and (value.is.enum or value.is.record or value.is.composite)) -%}{{ name }}{% if nullable %}?{% endif %}.toJson()
+{%- elif value.is.property and value.is.temporal and (value.property.temporal.kind == 'instant' or value.property.temporal.kind == 'date-time') -%}{{ name }}{% if nullable %}?{% endif %}.toIso8601String()
+{%- else -%}{{ name }}
+{%- endif -%}
+{%- endmacro -%}
+{#- Non-empty when a field's type is the dependency's subject (relations only reference ids). -#}
+{%- macro used(dependency) -%}
+{%- for field in property.composite.fields -%}
+{%- if field.value.is.schema and field.value.schema.id == dependency.target.id -%}x{%- endif -%}
+{%- if field.value.is.property and field.value.is.enum and field.value.property.enum.id == dependency.target.id -%}x{%- endif -%}
+{%- if field.value.is.property and field.value.is.record and field.value.property.record.id == dependency.target.id -%}x{%- endif -%}
+{%- if field.value.is.property and field.value.is.composite and field.value.property.composite.id == dependency.target.id -%}x{%- endif -%}
+{%- endfor -%}
+{%- endmacro -%}
+{%- for field in property.composite.fields if field.value.is.geometry %}{% if loop.first %}
+import 'package:dryv_client/src/geo_json.dart';
+{% endif %}{% endfor %}
+{%- for dependency in file.dependencies %}{% if dependency.symbol and dependency.symbol != file.symbol and used(dependency) %}
+import '{{ dependency.path.prefixed or 'package:dryv_client/' ~ (dependency.path.pack | replace('lib/', '')) }}';
+{%- endif %}{% endfor %}
+
+/// {{ property.composite.description or property.composite.name.title }}
+
+class {{ file.symbol }} {
+  const {{ file.symbol }}({
+{%- for field in property.composite.fields %}
+    {% if not field.optional %}required {% endif %}this.{{ field.name.camel }},
+{%- endfor %}
+  });
+
+  factory {{ file.symbol }}.fromJson(Map<String, Object?> json) => {{ file.symbol }}(
+{%- for field in property.composite.fields %}
+{%- if field.array is not none %}
+        {{ field.name.camel }}: {% if field.optional or field.nullable %}json['{{ field.name.raw }}'] == null ? null : {% endif %}[for (final item in json['{{ field.name.raw }}'] as List<Object?>) {{ decode(field.value, field.name.raw, true) }}],
+{%- elif field.optional or field.nullable %}
+        {{ field.name.camel }}: json['{{ field.name.raw }}'] == null ? null : {{ decode(field.value, field.name.raw, false) }},
+{%- else %}
+        {{ field.name.camel }}: {{ decode(field.value, field.name.raw, false) }},
+{%- endif %}
+{%- endfor %}
+      );
+{% for field in property.composite.fields %}
+  final {% if field.array is not none %}List<{% endif %}{{ dart_type(field.value) }}{% if field.array is not none %}>{% endif %}{% if field.optional or field.nullable %}?{% endif %} {{ field.name.camel }};
+{%- endfor %}
+
+  Map<String, Object?> toJson() => {
+{%- for field in property.composite.fields %}
+{%- if field.array is not none %}
+        '{{ field.name.raw }}': {{ field.name.camel }}{% if field.optional or field.nullable %}?{% endif %}.map((item) => {{ encode(field.value, 'item', false) }}).toList(),
+{%- elif field.optional or field.nullable %}
+        '{{ field.name.raw }}': {{ encode(field.value, field.name.camel, true) }},
+{%- else %}
+        '{{ field.name.raw }}': {{ encode(field.value, field.name.camel, false) }},
+{%- endif %}
+{%- endfor %}
+      };
+}
+

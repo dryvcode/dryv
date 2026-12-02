@@ -1,0 +1,2 @@
+{% for field in schema.fields %}{% if field.value.is.uuid %}uuid{% endif %}{% set length = field.value.property.primitive.constraints.length %}{% if length.has_min %}{{ length.min }}{% endif %}{{ field.value.generated.schema_validation.symbol }}{% endfor %}
+{% for operation in operations %}{% for binding in operation.facets.http.input_groups.body %}{{ binding.port.name.camel }}{% endfor %}{% for segment in operation.facets.http.path.segments %}{% if segment.is.parameter %}{{ segment.parameter.camel }}{% else %}{{ segment.literal }}{% endif %}{% endfor %}{% endfor %}

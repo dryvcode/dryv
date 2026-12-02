@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+from typing import assert_never
+
+from dryv.contracts.semantic import Dependency, DryvIR
+from dryv.contracts.semantic.definitions.expressions import (
+    ArithmeticExpression,
+    ComparisonExpression,
+    ContextExpression,
+    DateExpression,
+    DateTimeExpression,
+    DurationExpression,
+    ExpressionValue,
+    InstantExpression,
+    InTimeZoneExpression,
+    LiteralExpression,
+    LogicalExpression,
+    NowExpression,
+    SpatialExpression,
+    TimeExpression,
+    UnaryExpression,
+    YearMonthExpression,
+)
+from dryv.contracts.semantic.foundation.refs import ExpressionRef
+
+
+def _inspect_expression_value(
+    expression: ExpressionValue,
+    *,
+    source: str,
+    dependencies: list[Dependency],
+) -> None:
+    node = expression.root
+    if isinstance(node, ExpressionRef):
+        dependencies.append(Dependency(source=source, target=node.ref, reason="source"))
+        return
+    if isinstance(
+        node,
+        (
+            LiteralExpression,
+            ContextExpression,
+            DurationExpression,
+            NowExpression,
+            SpatialExpression,
+        ),
+    ):
+        return
+    if isinstance(node, ComparisonExpression):
+        _inspect_expression_value(node.left, source=source, dependencies=dependencies)
+        _inspect_expression_value(node.right, source=source, dependencies=dependencies)
+        return
+    if isinstance(node, (ArithmeticExpression, LogicalExpression)):
+        for value in node.values:
+            _inspect_expression_value(value, source=source, dependencies=dependencies)
+        return
+    if isinstance(
+        node,
+        (
+            UnaryExpression,
+            InTimeZoneExpression,
+            DateExpression,
+            TimeExpression,
+            DateTimeExpression,
+            InstantExpression,
+            YearMonthExpression,
+        ),
+    ):
+        _inspect_expression_value(node.value, source=source, dependencies=dependencies)
+        return
+    assert_never(node)
+
+
+def _inspect_expressions(ir: DryvIR, dependencies: list[Dependency]) -> None:
+    for name, expression in ir.expressions.items():
+        _inspect_expression_value(
+            expression.value,
+            source=f"#/expressions/{name}",
+            dependencies=dependencies,
+        )

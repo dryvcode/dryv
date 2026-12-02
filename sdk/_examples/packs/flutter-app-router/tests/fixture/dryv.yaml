@@ -1,0 +1,14 @@
+version: dryv/v1alpha1
+sources:
+  authoring:
+    main: {type: ir, path: dryv.ir.yaml}
+  packs:
+    local: {path: packs}
+destinations:
+  app: {path: out}
+authoring:
+  source: {$ref: "#/sources/authoring/main"}
+packs:
+  flutter:
+    source: {$ref: "#/sources/packs/local", path: flutter-app-router}
+    destination: {$ref: "#/destinations/app"}

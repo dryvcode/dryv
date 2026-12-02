@@ -1,0 +1,9 @@
+# Dart client SDK pack
+
+Generates a Dart library from canonical Runtime IR with one model per Schema, wire-value enums, one API client per HTTP Feature, and a root library that exports the generated models and feature APIs. Each API delegates requests to the generated `DryvTransport` interface, so an application can supply `package:http`, Dio, or a test double without making the pack choose an HTTP dependency or own authentication, retries, persistence, or endpoint configuration.
+
+The generated client maps HTTP path inputs to required method parameters and URL-encodes substituted path values. Query and body bindings are emitted from Engine-projected HTTP context. Schema, composite, keyed scalar/reference record and enum values use generated model types and serializers. Named models can nest without template expansion caps. Geometry fields use the validated GeoJson wire model. Array outputs preserve their element models. Calendar dates remain strings so serialization does not change their wire shape; instants use DateTime. Structural inline record values require a named type mapping. Localization schemas and language fallback remain project-owned.
+
+Run `bun sdk/scripts/test-pack.ts dart-client-sdk` to generate the fixture and run the pack check. When Dart is installed, the check resolves dependencies and runs `dart analyze` with strict casts and inference; it currently does not format generated output or exercise a live transport/backend. `source/engine/python/engine/tests/integration/test_real_pack_proofs.py` also plans the pack against the flagship IR and checks generated paths, symbols, dependencies, exports and syntax.
+
+The pack owns Dart representation and serialization glue. Canonical Runtime IR owns schemas, enums, Operations, HTTP binding locations and values. The target application owns transport implementation, API URL, credentials, error/retry policy and runtime use cases.

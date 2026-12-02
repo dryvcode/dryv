@@ -1,0 +1,48 @@
+{
+  "name": "@dryvcode/handlebars",
+  "version": "0.0.0",
+  "description": "TypeScript Handlebars template server for Dryv",
+  "type": "module",
+  "packageManager": "bun@1.3.14",
+  "bin": {
+    "dryv-handlebars": "./dist/bin/dryv-handlebars.js"
+  },
+  "engines": {
+    "bun": ">=1.3.14"
+  },
+  "scripts": {
+    "start": "bun ./bin/dryv-handlebars.ts serve",
+    "build": "bunx --bun tsc -p tsconfig.build.json",
+    "typecheck": "bunx --bun tsc --noEmit -p tsconfig.json",
+    "test": "bun test",
+    "check": "bun run typecheck && bun test && bun run build",
+    "prepare": "bun run build"
+  },
+  "dependencies": {
+    "@fastify/websocket": "11.3.0",
+    "fastify": "5.12.3",
+    "handlebars": "4.7.9"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.1",
+    "@types/node": "26.4.1",
+    "@types/ws": "8.18.1",
+    "typescript": "7.0.2",
+    "ws": "8.21.3"
+  },
+  "license": "Apache-2.0",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "dryv.server.yaml"
+  ],
+  "imports": {
+    "#root/*": {
+      "types": "./dist/*",
+      "development": "./*",
+      "default": "./dist/*"
+    }
+  }
+}

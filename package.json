@@ -1,0 +1,54 @@
+{
+  "name": "dryv-repository",
+  "license": "Apache-2.0",
+  "private": true,
+  "packageManager": "bun@1.4.2",
+  "workspaces": [
+    "source/plugins/authoring/typescript/author",
+    "source/plugins/authoring/typescript/compiler",
+    "source/plugins/templating/handlebars",
+    "source/plugins/templating/liquid",
+    "source/plugins/templating/mustache",
+    "sdk/_examples/proofs/typed-database"
+  ],
+  "scripts": {
+    "setup": "bun install && bun scripts/orchestrate.ts setup-python",
+    "dev": "bun scripts/dev.ts",
+    "dev:engine": "bun scripts/dev.ts --engine-only",
+    "format": "bun scripts/orchestrate.ts format",
+    "format:check": "bun scripts/orchestrate.ts format:check",
+    "lint": "bun scripts/orchestrate.ts lint",
+    "typecheck": "bun scripts/orchestrate.ts typecheck",
+    "test": "bun scripts/orchestrate.ts test",
+    "check": "bun scripts/orchestrate.ts check",
+    "check:examples": "bun scripts/orchestrate.ts examples",
+    "check:infra": "bun scripts/orchestrate.ts infra",
+    "check:all": "bun scripts/orchestrate.ts all",
+    "test:orchestration": "bun test scripts/orchestrate.test.ts",
+    "source": "bun scripts/source.ts",
+    "release": "bun scripts/release.ts",
+    "check:imports": "bun scripts/check-imports.ts",
+    "typecheck:python": "bun scripts/check-python-types.ts",
+    "typecheck:python:editor": "bun scripts/check-python-types.ts --editor-only"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.15",
+    "prettier": "3.9.10",
+    "pyright": "1.1.414",
+    "typescript": "7.0.2",
+    "typescript-parser": "npm:typescript@5.9.3",
+    "yaml": "^2.8.1",
+    "ignore": "^7.0.5"
+  },
+  "overrides": {
+    "@dryvcode/author": "workspace:*"
+  },
+  "imports": {
+    "#root/*": {
+      "types": "./dist/*",
+      "development": "./*",
+      "default": "./dist/*"
+    },
+    "#repo/*": "./*"
+  }
+}

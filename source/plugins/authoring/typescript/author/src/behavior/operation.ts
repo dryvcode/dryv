@@ -1,0 +1,652 @@
+import {
+  appliesToWrite,
+  type FailureProfile,
+  mergeFailureMappings,
+} from "#/behavior/failure-profile";
+import type { MutationDeclaration } from "#/behavior/persistence";
+import type {
+  MutationState,
+  OperationCheckState,
+  DatabaseFailureState,
+} from "#/contracts/persistence";
+import { type DurationInput, resolveDuration } from "#/behavior/duration";
+import type {
+  AccessState,
+  AuditState,
+  DeclarationRef,
+  ExecutionMode,
+  ExecutionState,
+  ExplanationKindState,
+  ExplanationState,
+  HttpFacetState,
+  OperationInputState,
+  OperationQueryState,
+  OperationRoleState,
+  OperationScopeBindingState,
+  OperationState,
+  RetryState,
+  ScheduleFacetState,
+  ValueRefState,
+  WebSocketFacetState,
+} from "#/contracts/index";
+import { Declaration } from "#/foundation/declaration";
+import {
+  explanation,
+  normalizeTags,
+  optionalDescription,
+  optionalOrigin,
+  optionalOwner,
+  optionalSemanticMetadata,
+  requireText,
+} from "#/foundation/metadata";
+import type {
+  ArrayOperationOutput,
+  EventRef,
+  ExpressionRef,
+  FailureRef,
+  InferRefField,
+  InferValueRef,
+  InputFieldMap,
+  OperationInputRefs,
+  OperationInputSpec,
+  OperationOutputRef,
+  OperationOutputSpec,
+  OperationPortRef,
+  OperationRef,
+  PolicyRef,
+  QueryRef,
+  RefFieldMap,
+  SchemaFieldRef,
+  SchemaRef,
+  ValueRef,
+} from "#/foundation/ref";
+import {
+  OperationPortRef as OperationPort,
+  operationInputRefs,
+} from "#/foundation/ref";
+import type { FacetDeclaration } from "#/interfaces/facet";
+
+export interface OperationFacetsInput {
+  readonly http?: FacetDeclaration;
+  readonly websocket?: FacetDeclaration;
+  readonly schedule?: FacetDeclaration;
+}
+
+export interface OperationFacetPorts<TInput, TOutput> {
+  readonly input: OperationInputRefs<TInput>;
+  readonly output: OperationOutputRef<TOutput>;
+  readonly inputField: <K extends InputFieldName<TInput>>(
+    name: K,
+  ) => OperationPortRef<InputFieldValue<TInput, K>, "input">;
+}
+
+export interface OperationScopeBindingInput {
+  readonly target: SchemaFieldRef;
+  readonly source: { readonly policy: PolicyRef; readonly name: string };
+}
+
+export interface OperationQueryInput {
+  readonly parameters?: Readonly<
+    Record<
+      string,
+      OperationPortRef<unknown, "input"> | OperationScopeBindingInput["source"]
+    >
+  >;
+  readonly envelope?: OperationQueryState["envelope"];
+  readonly missing?: FailureRef;
+}
+
+export class OperationDeclaration<
+  TInput extends OperationInputSpec | undefined = undefined,
+  TOutput extends OperationOutputSpec | undefined = undefined,
+> extends Declaration<"operation"> {
+  declare readonly __input?: TInput;
+  declare readonly __output?: TOutput;
+  private _effects?: import("#/contracts/behavior").OperationEffectsState;
+  effects(value: {
+    reads?: readonly string[];
+    writes?: readonly string[];
+    external?: boolean;
+    transaction?: "participant" | "forbidden";
+  }): this {
+    if (value.external && value.transaction === "participant")
+      throw new TypeError(
+        "Transaction participants cannot perform external effects",
+      );
+    this._effects = {
+      reads: [...new Set(value.reads ?? [])].sort(),
+      writes: [...new Set(value.writes ?? [])].sort(),
+      external: value.external ?? false,
+      transaction: value.transaction ?? "forbidden",
+    };
+    return this;
+  }
+  private _description?: string;
+  private _role?: OperationRoleState;
+  private _tags: string[] = [];
+  private _explanations: ExplanationState[] = [];
+  private _input?: OperationInputState;
+  private _output?: ValueRef;
+  private _outputArray = false;
+  private _query?: OperationQueryState;
+  private _mutation?: MutationState;
+  private _checks: OperationCheckState[] = [];
+  private readonly failureProfiles: FailureProfile[] = [];
+
+  useFailures(...profiles: readonly FailureProfile[]): this {
+    this.failureProfiles.push(...profiles);
+    return this;
+  }
+
+  private _databaseFailures: DatabaseFailureState[] = [];
+  private _failures: FailureRef[] = [];
+  private _emits: EventRef[] = [];
+  private _emissions: import("#/contracts/index").EventEmissionState[] = [];
+  private _authenticated = false;
+  private _policies: PolicyRef[] = [];
+  private _scope?: readonly OperationScopeBindingState[];
+  private _mode: ExecutionMode = "sync";
+  private _timeout?: import("#/contracts/index").DurationState;
+  private _rateLimit?: {
+    limit: number;
+    window: import("#/contracts/index").DurationState;
+  };
+  private _cache?: { ttl: import("#/contracts/index").DurationState };
+  private _transaction?: { required: boolean };
+  private _retry?: RetryState;
+  private _idempotency?: {
+    key: import("#/contracts/index").OperationPortRefState;
+  };
+  private _audit?: AuditState;
+  private _invalidates: OperationRef[] = [];
+  private _facets: OperationFacetsInput = {};
+
+  constructor() {
+    super("operation");
+  }
+
+  description(value: string): this {
+    this._description = requireText(value, "operation description");
+    return this;
+  }
+
+  role(value: OperationRoleState): this {
+    this._role = value;
+    return this;
+  }
+
+  tags(...values: readonly string[]): this {
+    this._tags = [...normalizeTags(values, "operation tags")];
+    return this;
+  }
+
+  explain(kind: ExplanationKindState, text: string): this {
+    this._explanations.push(explanation(kind, text, "operation explanation"));
+    return this;
+  }
+
+  /**
+   * The operation's single input, like a component's props: named fields
+   * (`.input({ userId: properties.Id, changes: schemas.UpdateUser })`) or one schema
+   * (`.input(schemas.UserListQuery)`) whose fields are the input.
+   */
+  input<const T extends OperationInputSpec>(
+    value: T,
+  ): OperationDeclaration<T, TOutput> {
+    this._input = operationInputState(value);
+    return this as unknown as OperationDeclaration<T, TOutput>;
+  }
+
+  /** The operation's single result. */
+  output<const T extends ValueRef>(value: T): OperationDeclaration<TInput, T>;
+  output<const T extends ValueRef>(
+    value: T,
+    options: { readonly array: true },
+  ): OperationDeclaration<TInput, ArrayOperationOutput<T>>;
+  output<const T extends ValueRef>(
+    value: T,
+    options?: { readonly array: true },
+  ): OperationDeclaration<TInput, T | ArrayOperationOutput<T>> {
+    this._output = value;
+    this._outputArray = options?.array === true;
+    return this as unknown as OperationDeclaration<
+      TInput,
+      T | ArrayOperationOutput<T>
+    >;
+  }
+
+  /** Bind every effective field from the same registered input schema. */
+  queryFromInput<const Input extends TInput>(
+    query: QueryRef<RefFieldMap, Input> &
+      (TInput extends Input ? unknown : never),
+    options: Pick<OperationQueryInput, "envelope" | "missing"> = {},
+  ): this {
+    this.query(query, options);
+    if (this._query) this._query = { ...this._query, bindInputSchema: true };
+    return this;
+  }
+
+  query(
+    query: QueryRef,
+    configure:
+      | OperationQueryInput
+      | ((
+          ports: OperationFacetPorts<TInput, TOutput>,
+        ) => OperationQueryInput) = {},
+  ): this {
+    const values =
+      typeof configure === "function"
+        ? configure({
+            input: this.in,
+            output: this.out,
+            inputField: (name) => this.inputField(name),
+          })
+        : configure;
+    const parameters: Record<
+      string,
+      OperationQueryState["parameters"][string]
+    > = {};
+    for (const [name, source] of Object.entries(values.parameters ?? {})) {
+      parameters[name] =
+        source instanceof OperationPort
+          ? { kind: "input", port: source.toState() }
+          : {
+              kind: "policy",
+              source: { policy: source.policy.ref(), name: source.name },
+            };
+    }
+    this._query = {
+      query: query.ref(),
+      parameters,
+      ...(values.envelope === undefined ? {} : { envelope: values.envelope }),
+      ...(values.missing === undefined
+        ? {}
+        : { missing: values.missing.ref() }),
+    };
+    return this;
+  }
+
+  mutation(
+    configure:
+      | MutationDeclaration
+      | ((ports: OperationFacetPorts<TInput, TOutput>) => MutationDeclaration),
+  ): this {
+    const declaration =
+      typeof configure === "function"
+        ? configure({
+            input: this.in,
+            output: this.out,
+            inputField: (name) => this.inputField(name),
+          })
+        : configure;
+    this._mutation = declaration.toState();
+    return this;
+  }
+
+  check(rule: ExpressionRef<boolean>, failure: FailureRef): this {
+    this._checks.push({ rule: rule.ref(), failure: failure.ref() });
+    return this;
+  }
+
+  databaseFailures(...bindings: readonly DatabaseFailureState[]): this {
+    this._databaseFailures = [...bindings];
+    return this;
+  }
+
+  /** Refs to the input: `Op.in.userId`, or `Op.in` for a whole schema input. */
+  get in(): OperationInputRefs<TInput> {
+    return operationInputRefs(this.ref()) as OperationInputRefs<TInput>;
+  }
+
+  /** Ref to the output. */
+  get out(): OperationOutputRef<TOutput> {
+    return new OperationPort(
+      this.ref(),
+      "output",
+    ) as OperationOutputRef<TOutput>;
+  }
+
+  /** Refer to a named field of a whole-schema input without changing its HTTP binding. */
+  inputField<K extends InputFieldName<TInput>>(
+    name: K,
+  ): OperationPortRef<InputFieldValue<TInput, K>, "input"> {
+    return new OperationPort(this.ref(), "input", name);
+  }
+
+  failures(...values: readonly FailureRef[]): this {
+    this._failures = [...values];
+    return this;
+  }
+
+  emission(
+    event: EventRef,
+    payload: import("#/contracts/index").ExecutionValueState,
+  ): this {
+    if (!this._emits.includes(event)) this._emits.push(event);
+    this._emissions.push({ event: event.ref(), payload });
+    return this;
+  }
+  emits(...values: readonly EventRef[]): this {
+    this._emits = [...values];
+    return this;
+  }
+
+  authenticated(value = true): this {
+    this._authenticated = value;
+    return this;
+  }
+
+  requires(...values: readonly PolicyRef[]): this {
+    this._policies = [...values];
+    return this;
+  }
+
+  scope(...bindings: readonly OperationScopeBindingInput[]): this {
+    if (bindings.length === 0)
+      throw new TypeError("operation scope requires at least one binding");
+    this._scope = bindings.map((binding) => {
+      if (!binding.source.name.trim())
+        throw new TypeError("scope value name must not be empty");
+      return {
+        target: binding.target.toState(),
+        source: {
+          policy: binding.source.policy.ref(),
+          name: binding.source.name,
+        },
+      };
+    });
+    return this;
+  }
+
+  mode(value: ExecutionMode): this {
+    this._mode = value;
+    return this;
+  }
+
+  async(value = true): this {
+    this._mode = value ? "async" : "sync";
+    return this;
+  }
+
+  timeout(value: DurationInput): this {
+    this._timeout = resolveDuration(value, "operation timeout");
+    return this;
+  }
+
+  rateLimit(options: {
+    readonly limit: number;
+    readonly window: DurationInput;
+  }): this {
+    if (!Number.isInteger(options.limit) || options.limit <= 0) {
+      throw new TypeError("rate limit must be a positive integer");
+    }
+    this._rateLimit = {
+      limit: options.limit,
+      window: resolveDuration(options.window, "rate limit window"),
+    };
+    return this;
+  }
+
+  cache(options: { readonly ttl: DurationInput }): this {
+    this._cache = { ttl: resolveDuration(options.ttl, "cache ttl") };
+    return this;
+  }
+
+  transactional(required = true): this {
+    this._transaction = { required };
+    return this;
+  }
+
+  retry(options: {
+    readonly maxAttempts: number;
+    readonly backoff?: DurationInput;
+  }): this {
+    if (!Number.isInteger(options.maxAttempts) || options.maxAttempts < 1) {
+      throw new TypeError("retry maxAttempts must be >= 1");
+    }
+    this._retry = {
+      maxAttempts: options.maxAttempts,
+      ...(options.backoff === undefined
+        ? {}
+        : { backoff: resolveDuration(options.backoff, "retry backoff") }),
+    };
+    return this;
+  }
+
+  /** Idempotent by one named input field. */
+  idempotentBy(field: InputFieldName<TInput>): this {
+    this._idempotency = {
+      key: new OperationPort(this.ref(), "input", field).toState(),
+    };
+    return this;
+  }
+
+  audit(required = true): this {
+    this._audit = { required };
+    return this;
+  }
+
+  invalidates(...values: readonly OperationRef[]): this {
+    this._invalidates = [...values];
+    return this;
+  }
+
+  /** Operation reachability, at most one facet per kind (decision 0012). */
+  facets(
+    configure:
+      | OperationFacetsInput
+      | ((ports: OperationFacetPorts<TInput, TOutput>) => OperationFacetsInput),
+  ): this {
+    const values =
+      typeof configure === "function"
+        ? configure({
+            input: this.in,
+            output: this.out,
+            inputField: (name) => this.inputField(name),
+          })
+        : configure;
+    for (const [kind, facet] of Object.entries(values)) {
+      if (facet !== undefined && facet.toState().kind !== kind) {
+        throw new TypeError(`facets.${kind} must be a ${kind} facet`);
+      }
+    }
+    this._facets = { ...values };
+    return this;
+  }
+
+  override toState(): OperationState {
+    const access: AccessState = {
+      authenticated: this._authenticated,
+      policies: this._policies.map((value) => value.ref()),
+    };
+    const execution: ExecutionState = {
+      mode: this._mode,
+      ...(this._timeout === undefined ? {} : { timeout: this._timeout }),
+      ...(this._rateLimit === undefined ? {} : { rateLimit: this._rateLimit }),
+      ...(this._cache === undefined ? {} : { cache: this._cache }),
+      ...(this._transaction === undefined
+        ? {}
+        : { transaction: this._transaction }),
+      ...(this._retry === undefined ? {} : { retry: this._retry }),
+      ...(this._idempotency === undefined
+        ? {}
+        : { idempotency: this._idempotency }),
+      ...(this._audit === undefined ? {} : { audit: this._audit }),
+      invalidates: this._invalidates.map((value) => value.ref()),
+    };
+    const facets = {
+      ...(this._facets.http === undefined
+        ? {}
+        : { http: this._facets.http.toState() as HttpFacetState }),
+      ...(this._facets.websocket === undefined
+        ? {}
+        : {
+            websocket: this._facets.websocket.toState() as WebSocketFacetState,
+          }),
+      ...(this._facets.schedule === undefined
+        ? {}
+        : { schedule: this._facets.schedule.toState() as ScheduleFacetState }),
+    };
+    const profiles = [
+      ...(this._feature?._failureProfiles(this._mutation !== undefined) ?? []),
+      ...this.failureProfiles,
+    ];
+    const mutation = this._mutation;
+    const database = mergeFailureMappings(
+      mutation
+        ? profiles
+            .flatMap((profile) => profile.databaseMappings)
+            .filter(
+              (mapping) =>
+                appliesToWrite(mapping, mutation.kind) &&
+                (!mapping.field ||
+                  mapping.field.schema.identity === mutation.target.identity),
+            )
+        : [],
+      this._databaseFailures,
+      (mapping) =>
+        JSON.stringify([
+          mapping.kind,
+          mapping.constraint,
+          mapping.field?.field,
+        ]),
+      (a, b) =>
+        a.failure.identity === b.failure.identity &&
+        a.field?.schema.identity === b.field?.schema.identity,
+    ).sort(
+      (a, b) =>
+        2 * (Number(!!b.constraint) - Number(!!a.constraint)) +
+        Number(!!b.field) -
+        Number(!!a.field),
+    );
+    const failures = new Map(
+      this._failures.map((failure) => [failure.ref().identity, failure.ref()]),
+    );
+    if (profiles.length) {
+      for (const failure of [
+        this._query?.missing,
+        mutation?.missing,
+        ...this._checks.map((check) => check.failure),
+        ...database.map((mapping) => mapping.failure),
+      ]) {
+        if (failure) failures.set(failure.identity, failure);
+      }
+      if (facets.http) {
+        facets.http = {
+          ...facets.http,
+          failures: mergeFailureMappings(
+            profiles
+              .flatMap((profile) => profile.httpMappings)
+              .filter((mapping) => failures.has(mapping.failure.identity)),
+            facets.http.failures,
+            (mapping) => mapping.failure.identity,
+            (a, b) =>
+              a.status === b.status &&
+              JSON.stringify(a.representation) ===
+                JSON.stringify(b.representation),
+          ),
+        };
+      }
+    }
+    return {
+      identity: this.identity,
+      kind: "operation",
+      ...(this._role === undefined ? {} : { role: this._role }),
+      ...(this._input === undefined ? {} : { input: this._input }),
+      ...(this._output === undefined
+        ? {}
+        : {
+            output: {
+              value: this._output.ref() as ValueRefState,
+              ...(this._outputArray ? { array: true } : {}),
+            },
+          }),
+      failures: [...failures.values()],
+      emits: this._emits.map((value) => value.ref()),
+      ...(this._emissions.length ? { emissions: [...this._emissions] } : {}),
+      access,
+      ...(this._scope === undefined
+        ? {}
+        : { scope: { bindings: this._scope } }),
+      ...(this._query === undefined ? {} : { query: this._query }),
+      ...(this._mutation === undefined ? {} : { mutation: this._mutation }),
+      ...(this._effects === undefined ? {} : { effects: this._effects }),
+      ...(this._checks.length ? { checks: this._checks } : {}),
+      ...(database.length ? { databaseFailures: database } : {}),
+      execution,
+      facets,
+      ...optionalDescription(this._description),
+      ...optionalSemanticMetadata(this._tags, this._explanations),
+      ...optionalOwner(this._group, this._feature),
+      ...optionalOrigin(this._origin),
+    };
+  }
+}
+
+export function operation(): OperationDeclaration {
+  return new OperationDeclaration();
+}
+
+export type OperationInput<T> =
+  T extends OperationDeclaration<infer I, infer _O>
+    ? I
+    : T extends OperationRef<infer I, infer _O>
+      ? I
+      : never;
+
+export type OperationOutput<T> =
+  T extends OperationDeclaration<infer _I, infer O>
+    ? O
+    : T extends OperationRef<infer _I, infer O>
+      ? O
+      : never;
+
+/** The names of an operation's input fields (the schema's fields for a schema input). */
+export type InputFieldName<T> =
+  T extends SchemaRef<infer F>
+    ? Extract<keyof F, string>
+    : T extends InputFieldMap
+      ? Extract<keyof T, string>
+      : never;
+
+type InputFieldValue<T, K extends PropertyKey> =
+  T extends SchemaRef<infer F>
+    ? K extends keyof F
+      ? InferRefField<F[K]>
+      : never
+    : K extends keyof T
+      ? InferValueRef<T[K]>
+      : never;
+
+function isValueRef(value: unknown): value is ValueRef {
+  return typeof (value as { ref?: unknown } | null)?.ref === "function";
+}
+
+function operationInputState(value: OperationInputSpec): OperationInputState {
+  if (isValueRef(value)) {
+    const ref = value.ref();
+    if (ref.kind !== "schema") {
+      throw new TypeError(
+        "a single operation input must be a schema; name other values: .input({ id: properties.Id })",
+      );
+    }
+    return { kind: "schema", schema: ref as DeclarationRef<"schema"> };
+  }
+  const entries = Object.entries(value);
+  if (entries.length === 0)
+    throw new TypeError(
+      "operation input must declare at least one field; omit .input(...) for an operation without input",
+    );
+  return {
+    kind: "fields",
+    fields: entries.map(([name, field]) => {
+      requireText(name, "operation input field name");
+      if (!isValueRef(field)) {
+        throw new TypeError(
+          `operation input field ${name} must be a property or schema`,
+        );
+      }
+      return { name, value: field.ref() as ValueRefState };
+    }),
+  };
+}

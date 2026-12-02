@@ -1,0 +1,62 @@
+version: dryv/v1alpha1
+sources:
+  authoring:
+    main:
+      type: ir
+      path: dryv.ir.yaml
+  packs:
+    local:
+      path: packs
+destinations:
+  dtos:
+    path: out/dtos
+  entities:
+    path: out/entities
+  zod:
+    path: out/zod
+  server:
+    path: out/server
+  serverZod:
+    path: out/server-zod
+authoring:
+  source:
+    $ref: "#/sources/authoring/main"
+packs:
+  dtos:
+    source:
+      $ref: "#/sources/packs/local"
+      path: class-validator
+    destination:
+      $ref: "#/destinations/dtos"
+  entities:
+    source:
+      $ref: "#/sources/packs/local"
+      path: typeorm
+    destination:
+      $ref: "#/destinations/entities"
+  zod:
+    source:
+      $ref: "#/sources/packs/local"
+      path: zod
+    destination:
+      $ref: "#/destinations/zod"
+  server:
+    source:
+      $ref: "#/sources/packs/local"
+      path: nestjs
+    destination:
+      $ref: "#/destinations/server"
+    bind:
+      schema.validation:
+        $ref: "#/packs/dtos"
+      schema.persistence:
+        $ref: "#/packs/entities"
+  server-zod:
+    source:
+      $ref: "#/sources/packs/local"
+      path: nestjs
+    destination:
+      $ref: "#/destinations/serverZod"
+    bind:
+      schema.validation:
+        $ref: "#/packs/zod"

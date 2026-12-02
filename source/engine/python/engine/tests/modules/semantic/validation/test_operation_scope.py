@@ -1,0 +1,219 @@
+from __future__ import annotations
+
+from copy import deepcopy
+from typing import Any, Literal
+
+import pytest
+
+from dryv.contracts.semantic import DryvIR
+from dryv.modules.semantic.validation import validate_runtime_ir
+
+RecordRole = Literal["detail", "list", "search", "update", "delete"]
+
+
+def _base(role: RecordRole = "list") -> dict[str, Any]:
+    operation: dict[str, Any] = {
+        "group": {"$ref": "#/groups/orders"},
+        "role": role,
+        "access": {"policies": [{"$ref": "#/policies/orders.CurrentTenant"}]},
+        "scope": {
+            "bindings": [
+                {
+                    "target": {
+                        "$ref": "#/schemas/orders.Order",
+                        "field": "tenantId",
+                    },
+                    "source": {
+                        "policy": {"$ref": "#/policies/orders.CurrentTenant"},
+                        "name": "tenantId",
+                    },
+                }
+            ]
+        },
+    }
+    if role in {"list", "search"}:
+        operation["input"] = {"schema": {"$ref": "#/schemas/orders.OrderQuery"}}
+        operation["output"] = {"value": {"$ref": "#/schemas/orders.OrderRead"}}
+    elif role == "update":
+        operation["input"] = {
+            "fields": [
+                {"name": "id", "value": {"$ref": "#/properties/primitives/orders.Id"}},
+                {"name": "body", "value": {"$ref": "#/schemas/orders.OrderEdit"}},
+            ]
+        }
+        operation["output"] = {"value": {"$ref": "#/schemas/orders.OrderRead"}}
+    elif role == "detail":
+        operation["input"] = {
+            "fields": [{"name": "id", "value": {"$ref": "#/properties/primitives/orders.Id"}}]
+        }
+        operation["output"] = {"value": {"$ref": "#/schemas/orders.OrderRead"}}
+    else:
+        operation["input"] = {
+            "fields": [{"name": "id", "value": {"$ref": "#/properties/primitives/orders.Id"}}]
+        }
+    return {
+        "version": "dryv.ir/v1alpha1",
+        "key": "operation-scope",
+        "info": {"title": "Operation scope", "version": "1"},
+        "groups": {"orders": {}},
+        "properties": {
+            "primitives": {
+                "orders.Id": {
+                    "group": {"$ref": "#/groups/orders"},
+                    "type": "string",
+                    "kind": "format",
+                    "format": "uuid",
+                },
+                "orders.Text": {
+                    "group": {"$ref": "#/groups/orders"},
+                    "type": "string",
+                    "kind": "text",
+                },
+                "orders.Count": {
+                    "group": {"$ref": "#/groups/orders"},
+                    "type": "number",
+                    "kind": "integer",
+                },
+            }
+        },
+        "schemas": {
+            "orders.Order": {
+                "group": {"$ref": "#/groups/orders"},
+                "facets": {"storage": {"name": "Orders"}},
+                "fields": {
+                    "tenantId": {
+                        "kind": "property",
+                        "$ref": "#/properties/primitives/orders.Text",
+                        "query": {"filter": ["equal"]},
+                    },
+                    "status": {
+                        "kind": "property",
+                        "$ref": "#/properties/primitives/orders.Text",
+                        "query": {"filter": ["equal"]},
+                    },
+                },
+            },
+            "orders.OrderQuery": {
+                "group": {"$ref": "#/groups/orders"},
+                "projection": {
+                    "source": {"$ref": "#/schemas/orders.Order"},
+                    "purpose": "query",
+                    "fields": {
+                        "tenant": {"from": "tenantId"},
+                        "status": {"from": "status"},
+                    },
+                },
+            },
+            "orders.OrderRead": {
+                "group": {"$ref": "#/groups/orders"},
+                "projection": {
+                    "source": {"$ref": "#/schemas/orders.Order"},
+                    "purpose": "read",
+                    "fields": {
+                        "tenantId": {"from": "tenantId"},
+                        "status": {"from": "status"},
+                    },
+                },
+            },
+            "orders.OrderEdit": {
+                "group": {"$ref": "#/groups/orders"},
+                "projection": {
+                    "source": {"$ref": "#/schemas/orders.Order"},
+                    "purpose": "edit",
+                    "fields": {"status": {"from": "status"}},
+                },
+            },
+        },
+        "policies": {
+            "orders.CurrentTenant": {
+                "group": {"$ref": "#/groups/orders"},
+                "context": {
+                    "provides": {"tenantId": {"$ref": "#/properties/primitives/orders.Text"}}
+                },
+            }
+        },
+        "operations": {"orders.FindOrders": operation},
+    }
+
+
+def _diagnostic_codes(data: dict[str, Any]) -> set[str]:
+    return {item.code for item in validate_runtime_ir(DryvIR.model_validate(data)).diagnostics}
+
+
+@pytest.mark.parametrize("role", ["detail", "list", "search", "update", "delete"])
+def test_operation_scope_accepts_record_selecting_roles(role: RecordRole) -> None:
+    result = validate_runtime_ir(DryvIR.model_validate(_base(role)))
+
+    assert result.valid, result.diagnostics
+
+
+def test_operation_scope_does_not_require_query_projection_for_detail_update_or_delete() -> None:
+    for role in ("detail", "update", "delete"):
+        result = validate_runtime_ir(DryvIR.model_validate(_base(role)))
+        assert result.valid, result.diagnostics
+
+
+def test_unscoped_operations_keep_existing_behavior() -> None:
+    data = _base()
+    del data["operations"]["orders.FindOrders"]["scope"]
+
+    result = validate_runtime_ir(DryvIR.model_validate(data))
+
+    assert result.valid, result.diagnostics
+
+
+def test_operation_scope_rejects_create_role() -> None:
+    data = _base("delete")
+    operation = data["operations"]["orders.FindOrders"]
+    operation["role"] = "create"
+    operation["input"] = {
+        "fields": [{"name": "id", "value": {"$ref": "#/properties/primitives/orders.Id"}}]
+    }
+    operation.pop("output", None)
+
+    assert "ir.operation.scope_role_invalid" in _diagnostic_codes(data)
+
+
+def test_operation_scope_requires_persistent_target_schema() -> None:
+    data = _base()
+    del data["schemas"]["orders.Order"]["facets"]
+
+    assert "ir.operation.scope_target_not_persistent" in _diagnostic_codes(data)
+
+
+def test_operation_scope_requires_resolved_target_field() -> None:
+    data = _base()
+    data["operations"]["orders.FindOrders"]["scope"]["bindings"][0]["target"]["field"] = "missing"
+
+    assert "ir.operation.scope_target_field_unresolved" in _diagnostic_codes(data)
+
+
+def test_operation_scope_policy_must_be_attached_to_operation() -> None:
+    data = _base()
+    data["operations"]["orders.FindOrders"]["access"]["policies"] = []
+
+    assert "ir.operation.scope_policy_not_attached" in _diagnostic_codes(data)
+
+
+def test_operation_scope_policy_must_provide_named_value() -> None:
+    data = _base()
+    data["operations"]["orders.FindOrders"]["scope"]["bindings"][0]["source"]["name"] = "missing"
+
+    assert "ir.operation.scope_value_unprovided" in _diagnostic_codes(data)
+
+
+def test_operation_scope_requires_value_type_to_match_target() -> None:
+    data = _base()
+    data["policies"]["orders.CurrentTenant"]["context"]["provides"]["tenantId"] = {
+        "$ref": "#/properties/primitives/orders.Count"
+    }
+
+    assert "ir.operation.scope_value_type_mismatch" in _diagnostic_codes(data)
+
+
+def test_operation_scope_rejects_duplicate_target_bindings() -> None:
+    data = _base()
+    bindings = data["operations"]["orders.FindOrders"]["scope"]["bindings"]
+    bindings.append(deepcopy(bindings[0]))
+
+    assert "ir.operation.scope_target_duplicate" in _diagnostic_codes(data)

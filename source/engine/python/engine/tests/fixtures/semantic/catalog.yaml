@@ -1,0 +1,28 @@
+version: dryv.test-fixtures/v1alpha1
+fixtures:
+  - id: dangling-reference
+    file: dangling-reference.yaml
+    classification: negative
+    valid: false
+    diagnosticCodes:
+      - ir.group.unresolved_reference
+    covers:
+      - invalid-reference
+  - id: flagship-vocabulary
+    file: ../../../../../../../sdk/_examples/ir/dryv.ir.yaml
+    classification: existing
+    valid: true
+    covers:
+      - behavior
+      - experience
+      - file-planning-subjects
+      - all-property-registries
+  - id: nested-structure
+    file: nested-structure.yaml
+    classification: existing
+    valid: true
+    covers:
+      - nested-groups
+      - property-variants
+      - schema-field-variants
+      - feature-application-scope

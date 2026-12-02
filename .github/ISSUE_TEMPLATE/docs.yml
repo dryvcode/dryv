@@ -1,0 +1,30 @@
+name: Documentation
+description: Something in the docs or a README is wrong, missing or unclear.
+title: "docs: "
+labels: ["documentation", "triage"]
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Where is it?
+      description: The file path (for example `docs/guide/architecture.md`) or the link.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong or missing?
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested fix
+      description: If you can, say what it should say. A pull request is welcome; run `python3 scripts/check_docs.py` first.
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - label: This is about a document in this repository, not the CLI, the VS Code extension or the Platform.
+          required: true

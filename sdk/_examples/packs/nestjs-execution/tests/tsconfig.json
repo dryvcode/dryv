@@ -1,0 +1,56 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "Preserve",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": [
+      "bun"
+    ],
+    "paths": {
+      "#execution/*": [
+        "./.dryv/runtime/*"
+      ],
+      "#dryv-persistence/*": [
+        "./.dryv/persistence/*"
+      ],
+      "ajv": [
+        "./node_modules/ajv"
+      ],
+      "typeorm": [
+        "./node_modules/typeorm"
+      ],
+      "@nestjs/common": [
+        "./node_modules/@nestjs/common"
+      ],
+      "#generated/*": [
+        "./.dryv/*"
+      ],
+      "ajv/*": [
+        "./node_modules/ajv/*"
+      ],
+      "#dryv-execution/*": [
+        "./.dryv/*"
+      ],
+      "mongodb": [
+        "./node_modules/mongodb"
+      ],
+      "#dryv-execution/execution.types": [
+        "./.dryv/runtime/execution.types.ts"
+      ],
+      "#dryv-mongodb/*": [
+        "./.dryv/mongo/*"
+      ],
+      "#mongo-execution/*": [
+        "./.dryv/mongo-execution/*"
+      ]
+    },
+    "experimentalDecorators": true
+  },
+  "include": [
+    "*.ts",
+    ".dryv/**/*.ts"
+  ]
+}

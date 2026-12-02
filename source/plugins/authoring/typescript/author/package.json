@@ -1,0 +1,57 @@
+{
+  "name": "@dryvcode/author",
+  "version": "0.1.0",
+  "description": "Strongly typed TypeScript authoring SDK for Dryv",
+  "type": "module",
+  "packageManager": "bun@1.3.14",
+  "engines": {
+    "node": ">=22.18",
+    "bun": ">=1.3.14"
+  },
+  "imports": {
+    "#/*": "./src/*.ts",
+    "#root/*": {
+      "types": "./dist/*",
+      "development": "./*",
+      "default": "./dist/*"
+    }
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "bunx --bun tsc -p tsconfig.build.json && bunx --bun tsc-alias -p tsconfig.build.json",
+    "typecheck": "bunx --bun tsc --noEmit -p tsconfig.json",
+    "test": "bun test",
+    "smoke": "bun -e \"import('./dist/index.js').then((m) => { if (typeof m.dryv !== 'object' || m.dryv === null || typeof m.dryv.group !== 'function' || typeof m.dryv.app !== 'function') throw new Error('invalid dist export'); })\"",
+    "format": "bunx --bun @biomejs/biome format --write src tests",
+    "format:check": "bunx --bun @biomejs/biome format src tests",
+    "check": "bun run format:check && bun run typecheck && bun test && bun run build && bun run smoke",
+    "prepare": "bun run build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.15",
+    "prettier": "3.9.10",
+    "tsc-alias": "1.9.4",
+    "typescript": "7.0.2",
+    "@types/bun": "1.4.1"
+  },
+  "license": "Apache-2.0",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dryvcode/dryv.git",
+    "directory": "plugins/authoring/typescript/author"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

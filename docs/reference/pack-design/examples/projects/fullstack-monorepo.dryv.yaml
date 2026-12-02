@@ -1,0 +1,58 @@
+version: dryv/v1alpha1
+
+sources:
+  authoring:
+    ir: { type: ir, path: dryv.ir.yaml }
+
+  packs:
+    dryv:
+      repository: https://github.com/dryvcode/packs
+      ref: develop
+      root: packs
+
+destinations:
+  backend:
+    path: apps/backend
+    choose: { js.package_manager: pnpm }
+
+  api-client:
+    path: packages/shop_api
+    choose: { dart.sdk: dart }
+
+  mobile:
+    path: apps/mobile
+
+authoring:
+  source: { $ref: "#/sources/authoring/ir" }
+
+packs:
+  entities:
+    source: { $ref: "#/sources/packs/dryv", path: inject/persistence/typeorm }
+    destination: { $ref: "#/destinations/backend" }
+
+  validation:
+    source: { $ref: "#/sources/packs/dryv", path: inject/validation/class-validator }
+    destination: { $ref: "#/destinations/backend" }
+
+  backend:
+    source: { $ref: "#/sources/packs/dryv", path: unit/backend/nestjs }
+    destination: { $ref: "#/destinations/backend" }
+    inputs:
+      package_name: "@shop/backend"
+    bind:
+      schema.validation: { $ref: "#/packs/validation" }
+      schema.persistence: { $ref: "#/packs/entities" }
+
+  api-client:
+    source: { $ref: "#/sources/packs/dryv", path: package/clients/dart-api-client }
+    destination: { $ref: "#/destinations/api-client" }
+    inputs:
+      package_name: shop_api
+
+  mobile:
+    source: { $ref: "#/sources/packs/dryv", path: project/frontend/flutter-app }
+    destination: { $ref: "#/destinations/mobile" }
+    inputs:
+      app_name: shop
+    bind:
+      operation.client: { $ref: "#/packs/api-client" }

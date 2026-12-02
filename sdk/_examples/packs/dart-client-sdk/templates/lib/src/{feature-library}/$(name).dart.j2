@@ -1,0 +1,4 @@
+{% for item in file.exports %}
+export '{{ item.path.prefixed or 'package:dryv_client/' ~ (item.path.pack | replace('lib/', '')) }}';
+{%- endfor %}
+

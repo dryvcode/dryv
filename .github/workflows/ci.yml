@@ -1,0 +1,148 @@
+name: ci
+
+# Runs on pushes to main and on pull requests into main (see AGENTS.md, CI). It runs only what works
+# from this repository alone: no `dryv` CLI, no Platform, no secrets. The pack and example checks that
+# drive a CLI are in packs.yml and skip when no CLI is configured (DRYV_CLI).
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Fail rather than rewrite a lockfile.
+  UV_LOCKED: "1"
+
+jobs:
+  format-lint:
+    name: format and lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - uses: astral-sh/setup-uv@v6
+      - run: bun install --frozen-lockfile
+      - run: bun scripts/orchestrate.ts setup-python
+      - run: bun run format:check
+      - run: bun run lint
+
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - uses: astral-sh/setup-uv@v6
+      - run: bun install --frozen-lockfile
+      - run: bun scripts/orchestrate.ts setup-python
+      - run: bun run typecheck
+
+  python-tests:
+    name: python ${{ matrix.directory }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        directory:
+          - source/engine/python/engine
+          - source/engine/python/api
+          - source/plugins/authoring/python/author
+          - source/plugins/authoring/python/compiler
+          - source/plugins/templating/jinja
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync
+        working-directory: ${{ matrix.directory }}
+      - run: uv run pytest -q
+        working-directory: ${{ matrix.directory }}
+
+  typescript-tests:
+    name: typescript ${{ matrix.directory }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        directory:
+          - source/plugins/authoring/typescript/author
+          - source/plugins/authoring/typescript/compiler
+          - source/plugins/templating/handlebars
+          - source/plugins/templating/liquid
+          - source/plugins/templating/mustache
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - run: bun install --frozen-lockfile
+      # The compiler and the template servers build against the author's output.
+      - run: bun run build
+        working-directory: source/plugins/authoring/typescript/author
+      - run: bun run test
+        working-directory: ${{ matrix.directory }}
+
+  scripts-and-docs:
+    name: scripts and docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - run: bun install --frozen-lockfile
+      - run: python3 scripts/check_docs.py
+      - run: bun run test:orchestration
+      - run: bun run check:imports
+
+  engine-smoke:
+    name: engine smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - uses: astral-sh/setup-uv@v6
+      - run: bun install --frozen-lockfile
+      - run: bun scripts/orchestrate.ts setup-python
+      - name: Start the engine with its template servers
+        run: |
+          bun run dev > dev.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:8750/ > health.json 2>/dev/null && break
+            sleep 1
+          done
+          python3 -c "import json; d = json.load(open('health.json')); assert d['kind'] == 'DRYV_API', d; assert all(s['ready'] for s in d['template_servers']) and len(d['template_servers']) == 4, d"
+      - name: Send the quickstart project through the engine API
+        run: python3 scripts/engine_sample.py sdk/_examples/projects/quickstart
+      - name: Engine log
+        if: failure()
+        run: cat dev.log
+
+  examples:
+    name: example projects
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - uses: astral-sh/setup-uv@v6
+      - run: bun install --frozen-lockfile
+      - run: bun scripts/orchestrate.ts setup-python
+      # Installs and checks every example project. The steps that run `dryv generate` skip without a CLI.
+      - run: bun run check:examples

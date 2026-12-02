@@ -1,0 +1,7 @@
+version: dryv.pack/v1alpha1
+key: application-summary
+info: { title: Independent application example, version: 0.1.0 }
+source: templates
+plugins: [{ name: jinja, extensions: [.j2] }]
+templates:
+  application: {}

@@ -1,0 +1,22 @@
+import type { CSSProperties, ReactNode } from "react";
+import Link from "next/link";
+import "./custom.css";
+
+const theme = {
+{%- if application.theme %}{% for role in application.theme.roles %}
+  "--{{ role.role | replace('.', '-') }}": {{ role.token.value_json }},
+{%- endfor %}{% endif %}
+} as CSSProperties;
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return <html lang="en"><head><style>{`{% if application.theme %}{% for mode in application.theme.modes %}{% if mode.color_scheme == "dark" %}@media (prefers-color-scheme: dark) {
+  :root {
+{% for role in mode.roles %}    --{{ role.role | replace('.', '-') }}: {{ role.token.value_json }};
+{% endfor %}  }
+}
+{% endif %}{% endfor %}{% endif %}`}</style></head><body style={theme}><nav aria-label="Primary">
+{%- for destination in application.destinations %}
+    <Link href="/{{ destination.view.name.kebab }}">{{ destination.name.title }}</Link>
+{%- endfor %}
+  </nav>{children}</body></html>;
+}

@@ -1,0 +1,45 @@
+kind: dryv.author
+manifestVersion: 1
+
+id: dryv.typescript
+version: 0.1.0
+
+language:
+  id: typescript
+  extensions:
+    - .ts
+
+author:
+  ecosystem: npm
+  package: "@dryvcode/author"
+  versions:
+    supported: ">=0.1.0,<0.2"
+
+compiler:
+  ecosystem: npm
+  package: "@dryvcode/compiler"
+  version: 0.1.0
+  executable: dryv-ts
+  authorCompatibility: ">=0.1.0,<0.2"
+
+protocol:
+  name: dryv-authoring
+  versions:
+    - dryv.authoring/v1alpha1
+
+runtimeIR:
+  emits:
+    - dryv.ir/v1alpha1
+
+execution:
+  transport: stdio
+  framing: jsonl
+
+projectRuntime:
+  required: true
+  discovery: compiler
+
+capabilities:
+  streaming: true
+  batching: true
+  sourceLocations: true

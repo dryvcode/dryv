@@ -1,0 +1,34 @@
+version: dryv/v1alpha1
+
+sources:
+  authoring:
+    model:
+      type: typescript
+      path: dryv/contracts
+      entrypoint: index.ts
+
+  packs:
+    dryv:
+      repository: https://github.com/dryvcode/packs
+      ref: develop
+      root: packs
+
+destinations:
+  ir:
+    compiled:
+      path: build/dryv.ir.yaml
+
+  backend:
+    path: apps/backend
+    choose: { js.package_manager: pnpm }
+
+authoring:
+  source: { $ref: "#/sources/authoring/model" }
+  destination: { $ref: "#/destinations/ir/compiled" }
+
+packs:
+  backend:
+    source: { $ref: "#/sources/packs/dryv", path: unit/backend/nestjs }
+    destination: { $ref: "#/destinations/backend" }
+    inputs:
+      package_name: "@example/backend"

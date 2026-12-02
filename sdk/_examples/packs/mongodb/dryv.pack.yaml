@@ -1,0 +1,43 @@
+version: dryv.pack/v1alpha1
+key: examples.mongodb
+source: templates
+info:
+  title: Typed MongoDB operations
+  version: 0.1.0
+  description: Executes canonical read/write programs using explicit native MongoDB sessions.
+plugins: [{ name: jinja, extensions: [.j2] }]
+capabilities:
+  transaction_queries: true
+  backend:
+    backend: mongodb
+    hook_timings: [before, after, after-commit]
+    hook_coverage: [managed-writes, all-writes]
+    queries: [fields, filters, relations, nested, counts, expressions]
+    transactions: true
+    transaction_baseline: snapshot
+    isolation: [snapshot]
+    savepoints: false
+    views: false
+    materialization: false
+needs:
+  schema.validation: required
+dependencies:
+  runtime: { mongodb: ^6.20.0, ajv: ^8 }
+selections:
+  operations:
+    subject: operation
+    scope: each
+    filter: { all: { facet: http } }
+templates:
+  runtime: {}
+  repository:
+    $ref: "#/selections/operations"
+    output:
+      name: $(subject.name.kebab)
+      path: [$(group.name.kebab), features, $(feature.name.kebab)]
+      symbol: $(subject.name.pascal)UseCase
+    imports:
+      - { $ref: "#/templates/runtime" }
+      - { $ref: "#/needs/schema.validation", transitive: true }
+provides:
+  operation.usecase: { $ref: "#/templates/repository" }

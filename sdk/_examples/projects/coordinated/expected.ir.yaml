@@ -1,0 +1,244 @@
+applications:
+  api:
+    consumes:
+      - application:
+          $ref: "#/applications/database"
+        operation:
+          $ref: "#/operations/domain.CreateOrder"
+    destinations: {}
+    groups:
+      - $ref: "#/groups/api.interfaces"
+      - $ref: "#/groups/domain"
+    policies: []
+    provides:
+      - $ref: "#/operations/domain.CreateOrder"
+    stores: []
+    surfaces: []
+    transitions: {}
+  database:
+    consumes: []
+    destinations: {}
+    groups:
+      - $ref: "#/groups/domain"
+      - $ref: "#/groups/operational"
+    policies: []
+    provides:
+      - $ref: "#/operations/domain.CreateOrder"
+      - $ref: "#/operations/domain.ResolveCustomer"
+    stores:
+      - read: true
+        store:
+          $ref: "#/stores/main"
+        write: true
+      - read: true
+        store:
+          $ref: "#/stores/operations"
+        write: true
+    surfaces: []
+    transitions: {}
+  web:
+    consumes:
+      - application:
+          $ref: "#/applications/api"
+        operation:
+          $ref: "#/operations/domain.CreateOrder"
+    destinations: {}
+    groups:
+      - $ref: "#/groups/domain"
+    policies: []
+    provides: []
+    stores: []
+    surfaces: []
+    transitions: {}
+events: {}
+expressions:
+  domain.Allowed:
+    group:
+      $ref: "#/groups/domain"
+    value:
+      value: true
+failures: {}
+features: {}
+groups:
+  api.interfaces:
+    policies: []
+  domain:
+    facets:
+      storage:
+        namespace: domain
+        store:
+          $ref: "#/stores/main"
+    policies: []
+  operational:
+    facets:
+      storage:
+        namespace: operational
+        store:
+          $ref: "#/stores/operations"
+    policies: []
+info:
+  title: coordinated
+  version: 0.1.0
+key: coordinated
+operations:
+  domain.CreateOrder:
+    access:
+      authenticated: false
+      policies:
+        - $ref: "#/policies/domain.Authorized"
+    emits: []
+    execution:
+      invalidates: []
+      mode: sync
+    facets: {}
+    failures: []
+    group:
+      $ref: "#/groups/domain"
+    input:
+      schema:
+        $ref: "#/schemas/domain.CustomerRequest"
+    output:
+      value:
+        $ref: "#/schemas/domain.Order"
+  domain.ResolveCustomer:
+    access:
+      authenticated: false
+      policies: []
+    emits: []
+    execution:
+      invalidates: []
+      mode: sync
+    facets: {}
+    failures: []
+    group:
+      $ref: "#/groups/domain"
+    input:
+      fields:
+        - name: id
+          value:
+            $ref: "#/properties/primitives/domain.Id"
+    output:
+      value:
+        $ref: "#/schemas/domain.Customer"
+policies:
+  domain.Authorized:
+    group:
+      $ref: "#/groups/domain"
+    rule:
+      $ref: "#/expressions/domain.Allowed"
+properties:
+  composites: {}
+  enums: {}
+  generics: {}
+  literals: {}
+  primitives:
+    domain.Id:
+      examples: []
+      format: uuid
+      group:
+        $ref: "#/groups/domain"
+      kind: format
+      removed: false
+      type: string
+    domain.Name:
+      examples: []
+      group:
+        $ref: "#/groups/domain"
+      kind: text
+      removed: false
+      type: string
+  records: {}
+  temporal: {}
+  tuples: {}
+  unions: {}
+schemas:
+  domain.Customer:
+    facets:
+      storage:
+        kind: persistent
+        name: customers
+        primary_key:
+          - id
+    fields:
+      id:
+        $ref: "#/properties/primitives/domain.Id"
+        kind: property
+        mutation: system
+      name:
+        $ref: "#/properties/primitives/domain.Name"
+        kind: property
+    group:
+      $ref: "#/groups/domain"
+    role: entity
+  domain.CustomerRequest:
+    fields: {}
+    group:
+      $ref: "#/groups/domain"
+    projection:
+      fields:
+        name:
+          from: name
+      purpose: create
+      source:
+        $ref: "#/schemas/domain.Customer"
+  domain.Order:
+    facets:
+      storage:
+        kind: persistent
+        name: orders
+        primary_key:
+          - id
+    fields:
+      customerId:
+        $ref: "#/properties/primitives/domain.Id"
+        kind: property
+        relation:
+          cardinality: many-to-one
+          enforcement: foreign-key
+          target:
+            $ref: "#/schemas/domain.Customer"
+            field: id
+      id:
+        $ref: "#/properties/primitives/domain.Id"
+        kind: property
+        mutation: system
+    group:
+      $ref: "#/groups/domain"
+    role: entity
+  operational.Publication:
+    facets:
+      storage:
+        kind: persistent
+        name: publications
+        primary_key:
+          - id
+    fields:
+      customerId:
+        $ref: "#/properties/primitives/domain.Id"
+        kind: property
+        relation:
+          cardinality: many-to-one
+          enforcement: reference
+          resolver:
+            application:
+              $ref: "#/applications/database"
+            operation:
+              $ref: "#/operations/domain.ResolveCustomer"
+          target:
+            $ref: "#/schemas/domain.Customer"
+            field: id
+      id:
+        $ref: "#/properties/primitives/domain.Id"
+        kind: property
+        mutation: system
+    group:
+      $ref: "#/groups/operational"
+    role: entity
+stores:
+  main: {}
+  operations: {}
+surfaces: {}
+themes: {}
+version: dryv.ir/v1alpha1
+views: {}
+workflows: {}

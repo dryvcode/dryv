@@ -1,0 +1,126 @@
+from __future__ import annotations
+
+import re
+from pathlib import PurePosixPath
+from typing import Annotated, Literal, Self, TypeAlias
+
+from pydantic import AfterValidator, Field, StringConstraints, field_validator, model_validator
+
+from dryv.contracts.semantic.common import ContractModel
+
+RegistryKey: TypeAlias = Annotated[
+    str,
+    StringConstraints(pattern=r"^[A-Za-z][A-Za-z0-9_-]*$"),
+]
+ContextKey: TypeAlias = Annotated[
+    str,
+    StringConstraints(pattern=r"^[a-z][a-z0-9_]*$"),
+]
+
+PackInputType: TypeAlias = Literal[
+    "string",
+    "number",
+    "boolean",
+    "string[]",
+    "number[]",
+    "boolean[]",
+]
+PackInputScalar: TypeAlias = str | int | float | bool
+PackInputValue: TypeAlias = PackInputScalar | list[str] | list[int | float] | list[bool]
+
+_EXTENSION_PATTERN = re.compile(r"^\.[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+
+def _validate_pack_source(value: str) -> str:
+    if not value.strip():
+        raise ValueError("pack source must not be empty")
+    if "\\" in value:
+        raise ValueError("pack source must use '/' as the portable separator")
+    if value == ".":
+        return value
+    segments = value.split("/")
+    if any(segment in {"", ".", ".."} for segment in segments):
+        raise ValueError("pack source must not contain empty, '.' or '..' segments")
+    if PurePosixPath(value).is_absolute():
+        raise ValueError("pack source must be relative to the pack root")
+    return value
+
+
+PackSourceRoot: TypeAlias = Annotated[str, AfterValidator(_validate_pack_source)]
+
+
+def _matches_input_type(value: PackInputValue, input_type: PackInputType) -> bool:
+    if input_type == "string":
+        return isinstance(value, str)
+    if input_type == "number":
+        return type(value) is int or isinstance(value, float)
+    if input_type == "boolean":
+        return isinstance(value, bool)
+    if not isinstance(value, list):
+        return False
+    if input_type == "string[]":
+        return all(isinstance(item, str) for item in value)
+    if input_type == "number[]":
+        return all(type(item) is int or isinstance(item, float) for item in value)
+    return all(isinstance(item, bool) for item in value)
+
+
+CatalogWord = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9.+-]*$")]
+
+
+class PackInfo(ContractModel):
+    title: str = Field(min_length=1)
+    version: str = Field(min_length=1)
+    description: str | None = None
+    purpose: CatalogWord | None = None
+    summary: str | None = Field(default=None, min_length=1)
+    languages: list[CatalogWord] = Field(default_factory=list)
+    frameworks: list[CatalogWord] = Field(default_factory=list)
+    tags: list[CatalogWord] = Field(default_factory=list)
+
+
+class PackPlugin(ContractModel):
+    name: str = Field(min_length=1, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+    version: str | None = Field(default=None, min_length=1)
+    extensions: list[str] | None = None
+
+    @field_validator("extensions")
+    @classmethod
+    def validate_extensions(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        if not value:
+            raise ValueError("renderer extensions must not be empty")
+        if len(value) != len(set(value)):
+            raise ValueError("renderer extensions must be unique")
+        for extension in value:
+            if _EXTENSION_PATTERN.fullmatch(extension) is None:
+                raise ValueError("renderer extensions must be terminal suffixes beginning with '.'")
+        return value
+
+
+# Internal source compatibility for code that only names the contract class;
+# the manifest spelling is `plugins`.
+PackRequirement = PackPlugin
+
+
+class PackInputDeclaration(ContractModel):
+    type: PackInputType
+    required: bool = False
+    description: str | None = Field(default=None, min_length=1)
+    default: PackInputValue | None = None
+    allowed: list[PackInputValue] | None = None
+
+    @model_validator(mode="after")
+    def validate_constraints(self) -> Self:
+        if self.default is not None and not _matches_input_type(self.default, self.type):
+            raise ValueError(f"default does not match declared type {self.type!r}")
+        if self.allowed is not None:
+            if not self.allowed:
+                raise ValueError("allowed values must not be empty")
+            for item in self.allowed:
+                if not _matches_input_type(item, self.type):
+                    raise ValueError(f"allowed value does not match declared type {self.type!r}")
+            if self.default is not None and self.default not in self.allowed:
+                raise ValueError("default must be one of the allowed values")
+        return self

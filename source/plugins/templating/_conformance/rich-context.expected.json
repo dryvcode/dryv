@@ -1,0 +1,10 @@
+[
+  "operations[].facets.http.input_groups.body[].port.name.camel",
+  "operations[].facets.http.path.segments[].is.parameter",
+  "operations[].facets.http.path.segments[].literal",
+  "operations[].facets.http.path.segments[].parameter.camel",
+  "schema.fields[].value.generated.schema_validation.symbol",
+  "schema.fields[].value.is.uuid",
+  "schema.fields[].value.property.primitive.constraints.length.has_min",
+  "schema.fields[].value.property.primitive.constraints.length.min"
+]

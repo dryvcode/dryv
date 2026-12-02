@@ -1,0 +1,10 @@
+[package]
+name = "dryv-database-proof"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+dryv_axum_backend = { path = "../server" }
+axum = "0.8"
+async-trait = "0.1"
+sea-orm = { version = "=2.0.4", default-features = false, features = ["sqlx-postgres", "runtime-tokio-rustls"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }

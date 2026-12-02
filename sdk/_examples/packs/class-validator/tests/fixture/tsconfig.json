@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {"paths": {"#root/*": ["./*"]},
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": false,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["bun"]
+  },
+  "include": ["out/**/*.ts", "dtos.test.ts"]
+}

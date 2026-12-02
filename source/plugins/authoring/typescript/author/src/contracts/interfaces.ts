@@ -1,0 +1,110 @@
+import type { SemanticMetadataState } from "#/contracts/foundation";
+import type {
+  AuthorSourceLocation,
+  DeclarationRef,
+  OperationPortRefState,
+} from "#/contracts/foundation";
+import type { DurationState } from "#/contracts/behavior";
+
+export type RepresentationKind =
+  | "json"
+  | "xml"
+  | "csv"
+  | "text"
+  | "bytes"
+  | "event-stream";
+
+export interface RepresentationState {
+  readonly kind: RepresentationKind;
+  readonly mediaType?: string;
+}
+
+export type HttpInputState =
+  | {
+      readonly kind:
+        | "path"
+        | "query"
+        | "header"
+        | "cookie"
+        | "multipart"
+        | "form";
+      readonly name: string;
+    }
+  | { readonly kind: "query-object" }
+  | { readonly kind: "body"; readonly representation: RepresentationState };
+
+export interface HttpInputBindingState {
+  readonly port: OperationPortRefState;
+  readonly source: HttpInputState;
+}
+
+export interface HttpOutputState {
+  readonly status: number;
+  readonly representations: readonly RepresentationState[];
+}
+
+export interface HttpOutputBindingState {
+  readonly port: OperationPortRefState;
+  readonly response: HttpOutputState;
+}
+
+export interface HttpFailureState {
+  readonly failure: DeclarationRef<"failure">;
+  readonly status: number;
+  readonly representation?: RepresentationState;
+}
+
+export interface HttpFacetState {
+  readonly kind: "http";
+  readonly description?: string;
+  readonly method:
+    | "GET"
+    | "POST"
+    | "PUT"
+    | "PATCH"
+    | "DELETE"
+    | "HEAD"
+    | "OPTIONS"
+    | "TRACE";
+  readonly path: string;
+  readonly inputs: readonly HttpInputBindingState[];
+  readonly outputs: readonly HttpOutputBindingState[];
+  readonly failures: readonly HttpFailureState[];
+}
+
+export interface WebSocketFacetState {
+  readonly kind: "websocket";
+  readonly description?: string;
+  readonly path: string;
+}
+
+export type ScheduleState =
+  | { readonly kind: "interval"; readonly every: DurationState }
+  | {
+      readonly kind: "daily";
+      readonly hour: number;
+      readonly minute: number;
+      readonly timezone: string;
+    };
+
+export interface ScheduleFacetState {
+  readonly kind: "schedule";
+  readonly description?: string;
+  readonly schedule: ScheduleState;
+}
+
+export type FacetState =
+  | HttpFacetState
+  | WebSocketFacetState
+  | ScheduleFacetState;
+
+export type SurfaceKind = "web" | "mobile" | "desktop" | "cli" | "embedded";
+
+export interface SurfaceState extends SemanticMetadataState {
+  readonly identity: symbol;
+  readonly kind: "surface";
+  readonly surfaceKind: SurfaceKind;
+  readonly description?: string;
+  readonly group?: DeclarationRef<"group">;
+  readonly origin?: AuthorSourceLocation;
+}

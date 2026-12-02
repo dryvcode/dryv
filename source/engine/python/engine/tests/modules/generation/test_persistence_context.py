@@ -1,0 +1,80 @@
+from __future__ import annotations
+
+from dryv.contracts.generation.context.persistence import PersistencePlan, SelectionPlan
+from dryv.contracts.semantic import DryvIR, SchemaField
+from dryv.modules.generation.context.projection.behavior_operations import persistence_selections
+from dryv.modules.generation.persistence.planning import persistence_plan
+from tests.modules.semantic.validation.test_queries import _ir, _related_ir
+
+
+def test_typed_plan_preserves_sources_and_execution_and_flattens_deep_selections() -> None:
+    ir = _ir()
+    operation = ir.operations["reference.List"]
+    plan = persistence_plan(ir, "reference.List", operation)
+    assert plan.read is not None
+    assert plan.read.parameters[0].source.kind == "input"
+    assert plan.schemas[0].table == "schemes"
+    selection = plan.read.select[0]
+    for depth in range(12):
+        selection = SelectionPlan(name=f"level{depth}", kind="related", select=[selection])
+    plan = plan.model_copy(update={"read": plan.read.model_copy(update={"select": [selection]})})
+    projected = persistence_selections(plan)
+    assert len(projected.items) == 13
+
+
+def test_stored_geometry_does_not_block_a_typed_read_plan() -> None:
+    ir = _ir()
+    schema = ir.schemas["reference.Scheme"]
+    geometry = SchemaField.model_validate(
+        {"kind": "geometry", "geometry": {"shape": "point", "srid": 4326}}
+    )
+    ir = ir.model_copy(
+        update={
+            "schemas": {
+                **ir.schemas,
+                "reference.Scheme": schema.model_copy(
+                    update={"fields": {**schema.fields, "location": geometry}}
+                ),
+            }
+        }
+    )
+    plan = persistence_plan(ir, "reference.List", ir.operations["reference.List"])
+    field = next(item for item in plan.schemas[0].fields if item.name == "location")
+    assert field.scalar == "geometry"
+    assert field.geometry is not None and field.geometry.srid == 4326
+    assert PersistencePlan.model_validate_json(plan.model_dump_json()) == plan
+
+
+def test_composite_country_relation_survives_query_path_lowering() -> None:
+    ir, _ = _related_ir(ordered=True)
+    raw = ir.model_dump(mode="json", by_alias=True, exclude_none=True)
+    for name in ("reference.Scheme", "reference.Value"):
+        raw["schemas"][name]["fields"]["country"] = {
+            "kind": "property",
+            "$ref": "#/properties/primitives/reference.Code",
+        }
+    raw["schemas"]["reference.Value"]["facets"]["storage"]["constraints"] = [
+        {
+            "name": "same_country",
+            "kind": "references",
+            "fields": ["schemeCode", "country"],
+            "target": {"$ref": "#/schemas/reference.Scheme"},
+            "target_fields": ["code", "country"],
+        }
+    ]
+    ir = DryvIR.model_validate(raw)
+    plan = persistence_plan(ir, "reference.List", ir.operations["reference.List"])
+    assert plan.read is not None
+    related = next(item for item in plan.read.select if item.kind == "related")
+    assert [(pair.source_field, pair.target_field) for pair in related.path[0].matches] == [
+        ("country", "country")
+    ]
+
+
+def test_persistence_plan_keeps_the_selected_root_store() -> None:
+    ir = _ir()
+    raw = ir.model_dump(mode="json", by_alias=True, exclude_none=True)
+    raw["stores"] = {"main": {}}
+    raw["schemas"]["reference.Scheme"]["facets"]["storage"]["store"] = {"$ref": "#/stores/main"}
+    ir = DryvIR.model_validate(raw)
+    assert persistence_plan(ir, "reference.List", ir.operations["reference.List"]).store == "main"

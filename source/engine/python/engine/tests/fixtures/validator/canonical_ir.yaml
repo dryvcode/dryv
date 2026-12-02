@@ -1,0 +1,480 @@
+version: dryv.ir/v1alpha1
+key: validator-canonical-fixture
+info:
+  title: Validator canonical IR fixture
+  version: 1.0.0
+groups:
+  platform:
+    description: Shared platform
+  requests:
+    parent:
+      $ref: "#/groups/platform"
+properties:
+  primitives:
+    uuid:
+      group:
+        $ref: "#/groups/platform"
+      type: string
+      kind: format
+      format: uuid
+    name:
+      group:
+        $ref: "#/groups/platform"
+      type: string
+      kind: text
+      length:
+        min: 2
+    requestKey:
+      group:
+        $ref: "#/groups/requests"
+      type: string
+      kind: text
+      length:
+        min: 1
+    latitude:
+      group:
+        $ref: "#/groups/platform"
+      type: number
+      kind: number
+      format: latitude
+      range:
+        min: -90
+        max: 90
+    longitude:
+      group:
+        $ref: "#/groups/platform"
+      type: number
+      kind: number
+      format: longitude
+      range:
+        min: -180
+        max: 180
+  enums:
+    requestStatus:
+      group:
+        $ref: "#/groups/requests"
+      ordered: true
+      values:
+        pending:
+          value: pending
+        complete:
+          value: complete
+      examples:
+        - complete
+  composites:
+    geoPoint:
+      group:
+        $ref: "#/groups/platform"
+      fields:
+        latitude:
+          kind: property
+          $ref: "#/properties/primitives/latitude"
+        longitude:
+          kind: property
+          $ref: "#/properties/primitives/longitude"
+      invariants: []
+      examples:
+        - latitude: 1.0
+          longitude: 2.0
+  records:
+    StringMap:
+      group:
+        $ref: "#/groups/platform"
+      keys:
+        kind: primitive
+        name: string
+      values:
+        kind: primitive
+        name: string
+      examples:
+        - a: b
+  temporal:
+    CreatedAt:
+      group:
+        $ref: "#/groups/platform"
+      kind: instant
+      precision: millisecond
+schemas:
+  Provider:
+    group:
+      $ref: "#/groups/platform"
+    fields:
+      id:
+        kind: property
+        $ref: "#/properties/primitives/uuid"
+        mutation: create-only
+      name:
+        kind: property
+        $ref: "#/properties/primitives/name"
+        query:
+          filter:
+            - equal
+            - contains
+          search: true
+    examples:
+      - id: 550e8400-e29b-41d4-a716-446655440000
+        name: Garage
+  ProviderList:
+    group:
+      $ref: "#/groups/platform"
+    fields:
+      providers:
+        kind: schema
+        $ref: "#/schemas/Provider"
+        array: {}
+  ProviderUpdate:
+    group:
+      $ref: "#/groups/platform"
+    projection:
+      source:
+        $ref: "#/schemas/Provider"
+      purpose: edit
+      fields:
+        name:
+          from: name
+          optional: true
+  ServiceRequest:
+    group:
+      $ref: "#/groups/requests"
+    feature:
+      $ref: "#/features/requests.Requests"
+    fields:
+      id:
+        kind: property
+        $ref: "#/properties/primitives/uuid"
+        mutation: system
+      providerId:
+        kind: property
+        $ref: "#/properties/primitives/uuid"
+        sources:
+          providerOptions:
+            purpose: options
+            output:
+              $ref: "#/operations/ListProviders"
+              direction: output
+      status:
+        kind: property
+        $ref: "#/properties/enums/requestStatus"
+        default: pending
+        query:
+          filter:
+            - equal
+            - in
+            - before
+      createdAt:
+        kind: property
+        $ref: "#/properties/temporal/CreatedAt"
+        optional: true
+        query:
+          filter:
+            - equal
+            - before
+            - after
+            - between
+    facets:
+      storage:
+        name: service_requests
+        primary_key:
+          - id
+        indexes:
+          - name: requests_provider_status
+            fields:
+              - providerId
+              - status
+policies:
+  requests.CanCreateRequest:
+    group:
+      $ref: "#/groups/requests"
+    feature:
+      $ref: "#/features/requests.Requests"
+    description: May create a request
+failures:
+  ProviderUnavailable:
+    group:
+      $ref: "#/groups/requests"
+    feature:
+      $ref: "#/features/requests.Requests"
+    code: provider_unavailable
+    payload:
+      kind: reference
+      $ref: "#/properties/primitives/uuid"
+events:
+  RequestCreated:
+    group:
+      $ref: "#/groups/requests"
+    feature:
+      $ref: "#/features/requests.Requests"
+    payload:
+      $ref: "#/schemas/ServiceRequest"
+    listeners:
+      - kind: operation
+        operation:
+          $ref: "#/operations/IndexCreatedRequest"
+operations:
+  ListProviders:
+    group:
+      $ref: "#/groups/platform"
+    feature:
+      $ref: "#/features/platform.Providers"
+    role: list
+    execution:
+      mode: sync
+      cache:
+        ttl:
+          seconds: 30
+    facets:
+      http:
+        method: GET
+        path: /providers
+        outputs:
+          - port:
+              $ref: "#/operations/ListProviders"
+              direction: output
+            response:
+              status: 200
+              representations:
+                - kind: json
+      schedule:
+        schedule:
+          kind: interval
+          every:
+            seconds: 300
+    output:
+      value:
+        $ref: "#/schemas/ProviderList"
+  IndexCreatedRequest:
+    group:
+      $ref: "#/groups/requests"
+    feature:
+      $ref: "#/features/requests.Requests"
+    role: action
+    input:
+      schema:
+        $ref: "#/schemas/ServiceRequest"
+  CreateRequest:
+    group:
+      $ref: "#/groups/requests"
+    feature:
+      $ref: "#/features/requests.Requests"
+    role: create
+    failures:
+      - $ref: "#/failures/ProviderUnavailable"
+    emits:
+      - $ref: "#/events/RequestCreated"
+    access:
+      authenticated: true
+      policies:
+        - $ref: "#/policies/requests.CanCreateRequest"
+    execution:
+      mode: sync
+      timeout:
+        seconds: 10
+      rate_limit:
+        limit: 60
+        window:
+          seconds: 60
+      transaction:
+        required: true
+      retry:
+        max_attempts: 2
+        backoff:
+          seconds: 1
+      idempotency:
+        key:
+          $ref: "#/operations/CreateRequest"
+          direction: input
+          field: requestKey
+      audit:
+        required: true
+      invalidates:
+        - $ref: "#/operations/ListProviders"
+    facets:
+      http:
+        method: POST
+        path: /requests
+        inputs:
+          - port:
+              $ref: "#/operations/CreateRequest"
+              direction: input
+              field: uuid
+            source:
+              kind: body
+              representation:
+                kind: json
+          - port:
+              $ref: "#/operations/CreateRequest"
+              direction: input
+              field: requestKey
+            source:
+              kind: header
+              name: Idempotency-Key
+        outputs:
+          - port:
+              $ref: "#/operations/CreateRequest"
+              direction: output
+            response:
+              status: 201
+              representations:
+                - kind: json
+        failures:
+          - failure:
+              $ref: "#/failures/ProviderUnavailable"
+            status: 409
+            representation:
+              kind: json
+      websocket:
+        path: /requests/socket
+    input:
+      fields:
+        - name: uuid
+          value:
+            $ref: "#/properties/primitives/uuid"
+        - name: requestKey
+          value:
+            $ref: "#/properties/primitives/requestKey"
+    output:
+      value:
+        $ref: "#/schemas/ServiceRequest"
+views:
+  RequestCreate:
+    group:
+      $ref: "#/groups/requests"
+    feature:
+      $ref: "#/features/requests.Requests"
+    parts:
+      provider:
+        kind: collect
+        target:
+          port:
+            $ref: "#/operations/CreateRequest"
+            direction: input
+            field: uuid
+      key:
+        kind: collect
+        target:
+          port:
+            $ref: "#/operations/CreateRequest"
+            direction: input
+            field: requestKey
+      result:
+        kind: present
+        source:
+          port:
+            $ref: "#/operations/CreateRequest"
+            direction: output
+          select:
+            - - id
+            - - providerId
+            - - status
+      reindex:
+        kind: invoke
+        operation:
+          $ref: "#/operations/IndexCreatedRequest"
+        context:
+          - target:
+              $ref: "#/operations/IndexCreatedRequest"
+              direction: input
+            source:
+              $ref: "#/views/RequestCreate"
+              context: currentRequest
+    context:
+      providerId:
+        $ref: "#/properties/primitives/uuid"
+      requestKey:
+        $ref: "#/properties/primitives/requestKey"
+      currentRequest:
+        $ref: "#/schemas/ServiceRequest"
+    presentations:
+      mobile:
+        surface:
+          $ref: "#/surfaces/mobile"
+      web:
+        surface:
+          $ref: "#/surfaces/web"
+workflows:
+  RequestIntake:
+    group:
+      $ref: "#/groups/requests"
+    feature:
+      $ref: "#/features/requests.Requests"
+    inputs:
+      - value:
+          $ref: "#/properties/primitives/uuid"
+      - value:
+          $ref: "#/properties/primitives/requestKey"
+    outputs:
+      - value:
+          $ref: "#/schemas/ServiceRequest"
+    output_bindings:
+      - target:
+          $ref: "#/workflows/RequestIntake"
+          direction: output
+          index: 0
+        source:
+          kind: step-output
+          step:
+            $ref: "#/workflows/RequestIntake"
+            step: create
+          index: 0
+    start:
+      $ref: "#/workflows/RequestIntake"
+      step: create
+    steps:
+      create:
+        kind: operation
+        operation:
+          $ref: "#/operations/CreateRequest"
+        inputs:
+          - target: 0
+            source:
+              kind: workflow-input
+              port:
+                $ref: "#/workflows/RequestIntake"
+                direction: input
+                index: 0
+          - target: 1
+            source:
+              kind: workflow-input
+              port:
+                $ref: "#/workflows/RequestIntake"
+                direction: input
+                index: 1
+      created:
+        kind: wait
+        event:
+          $ref: "#/events/RequestCreated"
+        timeout:
+          seconds: 30
+    transitions:
+      - from:
+          $ref: "#/workflows/RequestIntake"
+          step: create
+        to:
+          $ref: "#/workflows/RequestIntake"
+          step: created
+surfaces:
+  mobile:
+    kind: mobile
+    group:
+      $ref: "#/groups/platform"
+  web:
+    kind: web
+    group:
+      $ref: "#/groups/platform"
+features:
+  platform.Providers:
+    group:
+      $ref: "#/groups/platform"
+  requests.Requests:
+    group:
+      $ref: "#/groups/requests"
+applications:
+  ValidatorFixture:
+    group:
+      $ref: "#/groups/platform"
+    groups:
+      - $ref: "#/groups/platform"
+      - $ref: "#/groups/requests"
+    surfaces:
+      - $ref: "#/surfaces/mobile"
+      - $ref: "#/surfaces/web"

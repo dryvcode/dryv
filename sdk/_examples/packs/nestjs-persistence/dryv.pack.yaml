@@ -1,0 +1,45 @@
+version: dryv.pack/v1alpha1
+key: examples.nestjs-persistence
+source: templates
+info:
+  title: Typed NestJS PostgreSQL repositories
+  version: 0.1.0
+  description: Executes canonical reads and writes through an explicitly injected TypeORM connection.
+plugins: [{ name: jinja, extensions: [.j2] }]
+capabilities:
+  transaction_queries: true
+  backend:
+    backend: postgresql
+    foreign_keys: true
+    hook_timings: [before, after, after-commit]
+    hook_coverage: [managed-writes, all-writes]
+    queries: [fields, filters, relations, nested, counts, expressions]
+    related_filters: true
+    related_order: true
+    transactions: true
+    transaction_baseline: read-committed
+    isolation: [read-committed, repeatable-read, serializable, snapshot]
+    savepoints: true
+    routines: [function, procedure]
+dependencies:
+  runtime: { ajv: ^8, typeorm: ^0.3 }
+needs:
+  schema.validation: required
+selections:
+  operations:
+    subject: operation
+    scope: each
+    filter: { all: { facet: http } }
+templates:
+  runtime: {}
+  repository:
+    $ref: "#/selections/operations"
+    output:
+      name: $(subject.name.kebab)
+      path: [$(group.name.kebab), features, $(feature.name.kebab)]
+      symbol: $(subject.name.pascal)UseCase
+    imports:
+      - { $ref: "#/templates/runtime" }
+      - { $ref: "#/needs/schema.validation", transitive: true }
+provides:
+  operation.usecase: { $ref: "#/templates/repository" }

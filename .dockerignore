@@ -1,0 +1,19 @@
+# Keep the image build context small: only sources, never local environments or build output.
+**/.venv
+**/node_modules
+**/.env
+**/.env.*
+**/dist
+**/.next
+**/.turbo
+**/coverage
+**/.vscode-test
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.dart_tool
+**/.dryv/.cache
+**/.dryv/materialized
+.git
+sdk/_examples

@@ -1,0 +1,9 @@
+version: dryv.ir/v1alpha1
+key: dangling-reference
+info:
+  title: Dangling reference fixture
+  version: "1"
+groups:
+  child:
+    parent:
+      $ref: "#/groups/missing"

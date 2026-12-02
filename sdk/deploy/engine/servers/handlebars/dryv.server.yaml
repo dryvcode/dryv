@@ -1,0 +1,11 @@
+apiVersion: dryv.server/v1alpha1
+servers:
+  - kind: TEMPLATE_SERVER
+    name: handlebars
+    url: http://127.0.0.1:8766
+    command:
+      - bun
+      # The image ships sources, not dist/: resolve #root/* through the package's development condition.
+      - --conditions=development
+      - /repo/source/plugins/templating/handlebars/bin/dryv-handlebars.ts
+      - serve

@@ -1,0 +1,22 @@
+version: dryv/v1alpha1
+sources:
+  authoring:
+    main:
+      type: ir
+      path: dryv.ir.yaml
+  packs:
+    local:
+      path: packs
+destinations:
+  out:
+    path: out
+authoring:
+  source:
+    $ref: "#/sources/authoring/main"
+packs:
+  schemas:
+    source:
+      $ref: "#/sources/packs/local"
+      path: zod
+    destination:
+      $ref: "#/destinations/out"

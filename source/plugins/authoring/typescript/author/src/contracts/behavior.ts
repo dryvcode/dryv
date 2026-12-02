@@ -1,0 +1,210 @@
+import type {
+  MutationState,
+  OperationCheckState,
+  DatabaseFailureState,
+} from "#/contracts/persistence";
+import type { SchemaFieldRefState } from "#/contracts/definitions";
+import type {
+  AuthorSourceLocation,
+  DeclarationRef,
+  EventRoleState,
+  ExecutionMode,
+  OperationPortRefState,
+  PolicyRoleState,
+  SemanticMetadataState,
+  TypeExpressionState,
+  ValueRefState,
+  ValueTargetRef,
+} from "#/contracts/foundation";
+import type {
+  HttpFacetState,
+  ScheduleFacetState,
+  WebSocketFacetState,
+} from "#/contracts/interfaces";
+
+export interface PolicyContextState {
+  readonly requires?: Readonly<Record<string, ValueTargetRef>>;
+  readonly provides?: Readonly<Record<string, ValueTargetRef>>;
+}
+
+export interface PolicyState extends SemanticMetadataState {
+  readonly role?: PolicyRoleState;
+  readonly identity: symbol;
+  readonly kind: "policy";
+  readonly description?: string;
+  readonly context?: PolicyContextState;
+  readonly rule?: DeclarationRef<"expression">;
+  readonly group?: DeclarationRef<"group">;
+  readonly feature?: DeclarationRef<"feature">;
+  readonly origin?: AuthorSourceLocation;
+}
+
+export interface FailureState extends SemanticMetadataState {
+  readonly identity: symbol;
+  readonly kind: "failure";
+  readonly code: string;
+  readonly description?: string;
+  readonly payload?: TypeExpressionState;
+  readonly group?: DeclarationRef<"group">;
+  readonly feature?: DeclarationRef<"feature">;
+  readonly origin?: AuthorSourceLocation;
+}
+
+export type EventListenerState =
+  | {
+      readonly kind: "operation";
+      readonly operation: DeclarationRef<"operation">;
+    }
+  | {
+      readonly kind: "workflow";
+      readonly workflow: DeclarationRef<"workflow">;
+    };
+
+export interface EventState extends SemanticMetadataState {
+  readonly role?: EventRoleState;
+  readonly identity: symbol;
+  readonly kind: "event";
+  readonly description?: string;
+  readonly payload?: ValueRefState;
+  readonly listeners: readonly EventListenerState[];
+  readonly group?: DeclarationRef<"group">;
+  readonly feature?: DeclarationRef<"feature">;
+  readonly origin?: AuthorSourceLocation;
+}
+
+export interface DurationState {
+  readonly seconds: number;
+}
+
+export interface AccessState {
+  readonly authenticated: boolean;
+  readonly policies: readonly DeclarationRef<"policy">[];
+}
+
+export interface RateLimitState {
+  readonly limit: number;
+  readonly window: DurationState;
+}
+
+export interface CacheState {
+  readonly ttl: DurationState;
+}
+
+export interface TransactionState {
+  readonly required: boolean;
+}
+
+export interface RetryState {
+  readonly maxAttempts: number;
+  readonly backoff?: DurationState;
+}
+
+export interface IdempotencyState {
+  readonly key: OperationPortRefState;
+}
+
+export interface AuditState {
+  readonly required: boolean;
+}
+
+export interface ExecutionState {
+  readonly mode: ExecutionMode;
+  readonly timeout?: DurationState;
+  readonly rateLimit?: RateLimitState;
+  readonly cache?: CacheState;
+  readonly transaction?: TransactionState;
+  readonly retry?: RetryState;
+  readonly idempotency?: IdempotencyState;
+  readonly audit?: AuditState;
+  readonly invalidates: readonly DeclarationRef<"operation">[];
+}
+
+export type OperationRoleState =
+  | "create"
+  | "update"
+  | "delete"
+  | "detail"
+  | "list"
+  | "search"
+  | "validate"
+  | "transform"
+  | "action";
+
+/** Named fields in declaration order, or one schema whose fields are the input. */
+export type OperationInputState =
+  | {
+      readonly kind: "fields";
+      readonly fields: readonly {
+        readonly name: string;
+        readonly value: ValueRefState;
+      }[];
+    }
+  | { readonly kind: "schema"; readonly schema: DeclarationRef<"schema"> };
+
+export interface OperationOutputState {
+  readonly value: ValueRefState;
+  readonly array?: true;
+}
+
+export type OperationQuerySourceState =
+  | { readonly kind: "input"; readonly port: OperationPortRefState }
+  | {
+      readonly kind: "policy";
+      readonly source: OperationScopeBindingState["source"];
+    };
+
+export interface OperationQueryState {
+  readonly query: DeclarationRef<"query">;
+  readonly bindInputSchema?: true;
+  readonly parameters: Readonly<Record<string, OperationQuerySourceState>>;
+  readonly envelope?: Readonly<
+    Record<string, "rows" | "total" | "limit" | "offset">
+  >;
+  readonly missing?: DeclarationRef<"failure">;
+}
+
+export interface OperationScopeBindingState {
+  readonly target: SchemaFieldRefState;
+  readonly source: {
+    readonly policy: DeclarationRef<"policy">;
+    readonly name: string;
+  };
+}
+
+export interface OperationScopeState {
+  readonly bindings: readonly OperationScopeBindingState[];
+}
+
+export interface OperationEffectsState {
+  readonly reads: readonly string[];
+  readonly writes: readonly string[];
+  readonly external: boolean;
+  readonly transaction: "participant" | "forbidden";
+}
+export interface OperationState extends SemanticMetadataState {
+  readonly effects?: OperationEffectsState;
+  readonly identity: symbol;
+  readonly kind: "operation";
+  readonly description?: string;
+  readonly group?: DeclarationRef<"group">;
+  readonly feature?: DeclarationRef<"feature">;
+  readonly role?: OperationRoleState;
+  readonly input?: OperationInputState;
+  readonly output?: OperationOutputState;
+  readonly failures: readonly DeclarationRef<"failure">[];
+  readonly emits: readonly DeclarationRef<"event">[];
+  readonly emissions?: readonly import("#/contracts/execution").EventEmissionState[];
+  readonly access: AccessState;
+  readonly scope?: OperationScopeState;
+  readonly query?: OperationQueryState;
+  readonly mutation?: MutationState;
+  readonly checks?: readonly OperationCheckState[];
+  readonly databaseFailures?: readonly DatabaseFailureState[];
+  readonly execution: ExecutionState;
+  readonly facets: {
+    readonly http?: HttpFacetState;
+    readonly websocket?: WebSocketFacetState;
+    readonly schedule?: ScheduleFacetState;
+  };
+  readonly origin?: AuthorSourceLocation;
+}

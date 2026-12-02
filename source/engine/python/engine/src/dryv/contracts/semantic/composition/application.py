@@ -1,0 +1,116 @@
+from __future__ import annotations
+
+from typing import Annotated, Literal, TypeAlias
+
+from pydantic import Field, model_validator
+
+from dryv.contracts.semantic.foundation.common import ContractModel, SemanticMetadata
+from dryv.contracts.semantic.foundation.refs import (
+    ApplicationRef,
+    GroupRef,
+    OperationRef,
+    PolicyRef,
+    SurfaceRef,
+    ThemeRef,
+    ViewRef,
+)
+from dryv.contracts.semantic.foundation.scopes import ScopeFacets
+
+from .execution import ApplicationExecution
+from .stores import StoreAccess
+
+
+class WebSurface(SemanticMetadata):
+    kind: Literal["web"] = "web"
+    group: GroupRef | None = None
+    description: str | None = None
+
+
+class MobileSurface(SemanticMetadata):
+    kind: Literal["mobile"] = "mobile"
+    group: GroupRef | None = None
+    description: str | None = None
+
+
+class DesktopSurface(SemanticMetadata):
+    kind: Literal["desktop"] = "desktop"
+    group: GroupRef | None = None
+    description: str | None = None
+
+
+class CliSurface(SemanticMetadata):
+    kind: Literal["cli"] = "cli"
+    group: GroupRef | None = None
+    description: str | None = None
+
+
+class EmbeddedSurface(SemanticMetadata):
+    kind: Literal["embedded"] = "embedded"
+    group: GroupRef | None = None
+    description: str | None = None
+
+
+Surface: TypeAlias = Annotated[
+    WebSurface | MobileSurface | DesktopSurface | CliSurface | EmbeddedSurface,
+    Field(discriminator="kind"),
+]
+
+
+class ApplicationDestination(ContractModel):
+    view: ViewRef
+    presentation: str | None = Field(default=None, min_length=1)
+
+
+class ApplicationTransition(ContractModel):
+    source: str = Field(validation_alias="from", serialization_alias="from", min_length=1)
+    target: str = Field(validation_alias="to", serialization_alias="to", min_length=1)
+    operation: OperationRef | None = None
+    kind: Literal["replace", "overlay"] = "replace"
+
+
+class Feature(SemanticMetadata):
+    """Cohesive unit of meaning owned by exactly one Group.
+
+    Features are flat inside their Group. Declarations name their owning Feature
+    through ``feature``; membership is a derived reverse index, never authored here.
+    """
+
+    group: GroupRef
+    description: str | None = None
+
+
+class ConsumedOperation(ContractModel):
+    application: ApplicationRef
+    operation: OperationRef
+
+
+class Application(SemanticMetadata):
+    """Top semantic scope for one application composition."""
+
+    group: GroupRef | None = None
+    description: str | None = None
+    execution: ApplicationExecution | None = None
+    stores: list[StoreAccess] = Field(default_factory=list)
+    provides: list[OperationRef] = Field(default_factory=list)
+    consumes: list[ConsumedOperation] = Field(default_factory=list)
+    groups: list[GroupRef] = Field(default_factory=list)
+    policies: list[PolicyRef] = Field(default_factory=list)
+    facets: ScopeFacets | None = None
+    surfaces: list[SurfaceRef] = Field(default_factory=list)
+    theme: ThemeRef | None = None
+    destinations: dict[str, ApplicationDestination] = Field(default_factory=dict)
+    transitions: dict[str, ApplicationTransition] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def normalize_refs(self) -> Application:
+        for name in ("groups", "policies", "surfaces", "provides"):
+            values = getattr(self, name)
+            unique = {item.ref: item for item in values}
+            object.__setattr__(self, name, [unique[ref] for ref in sorted(unique)])
+        unique_connections = {
+            (item.application.ref, item.operation.ref): item for item in self.consumes
+        }
+        object.__setattr__(
+            self, "consumes", [unique_connections[key] for key in sorted(unique_connections)]
+        )
+        return self

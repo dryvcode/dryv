@@ -1,0 +1,2 @@
+{{#each schema.fields as |field|}}{{#if field.value.is.uuid}}uuid{{/if}}{{#with field.value.property.primitive.constraints.length}}{{#if has_min}}{{min}}{{/if}}{{/with}}{{field.value.generated.schema_validation.symbol}}{{/each}}
+{{#each operations as |operation|}}{{#each operation.facets.http.input_groups.body as |binding|}}{{binding.port.name.camel}}{{/each}}{{#each operation.facets.http.path.segments as |segment|}}{{#if segment.is.parameter}}{{segment.parameter.camel}}{{else}}{{segment.literal}}{{/if}}{{/each}}{{/each}}

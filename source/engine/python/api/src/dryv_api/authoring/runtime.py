@@ -1,0 +1,107 @@
+from __future__ import annotations
+
+import hashlib
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+
+from dryv.contracts.engine import EngineProject
+from dryv.contracts.generation.usage import DryvUsage
+from dryv.contracts.semantic import DryvIR
+from dryv.modules.authoring import AuthoringIngestionManager, materialize_authored_project
+from dryv.modules.semantic.loading import load_project_entrypoint
+
+from .stream import AuthoringIngestionCompletion
+
+
+def _runtime_resource_name(session_id: str, build_id: str) -> str:
+    correlation = f"{session_id}\0{build_id}".encode()
+    token = hashlib.sha256(correlation).hexdigest()[:24]
+    return f".dryv/runtime/{token}.ir.json"
+
+
+@dataclass(slots=True)
+class RuntimeAuthoringIngestionAdapter:
+    """API-facing async adapter over Engine-owned authoring Runtime behavior."""
+
+    manager: AuthoringIngestionManager = field(default_factory=AuthoringIngestionManager)
+
+    async def ingest_frame(self, session_id: str, build_id: str, frame: str) -> None:
+        self.manager.ingest_frame(session_id, build_id, frame)
+
+    async def finalize(self, session_id: str, build_id: str) -> AuthoringIngestionCompletion:
+        completion = self.manager.finalize(session_id, build_id)
+        return AuthoringIngestionCompletion(
+            completed=completion.completed,
+            item_count=completion.item_count,
+            digest=completion.digest,
+        )
+
+    async def cancel(self, session_id: str, build_id: str) -> None:
+        self.manager.cancel(session_id, build_id)
+
+    def document(self, session_id: str, build_id: str) -> DryvIR:
+        """Return one completed authored document without consuming its build continuation."""
+
+        completion = self.manager.completed(session_id, build_id)
+        if completion is None:
+            raise RuntimeError("completed authoring document is not available")
+        return completion.document
+
+    def take_document(self, session_id: str, build_id: str) -> DryvIR:
+        return self.manager.take_document(session_id, build_id)
+
+    def materialize_project(
+        self,
+        project: EngineProject,
+        session_id: str,
+        build_id: str,
+        *,
+        source_name: str | None = None,
+    ) -> EngineProject:
+        """Consume one completed authored IR and create its downstream project view."""
+
+        runtime_ir = self.take_document(session_id, build_id)
+        return materialize_authored_project(
+            project,
+            runtime_ir,
+            runtime_path=_runtime_resource_name(session_id, build_id),
+            source_name=source_name,
+        )
+
+    def materialize_builds(
+        self,
+        project: EngineProject,
+        session_id: str,
+        build_id: str,
+        *,
+        source_name: str | None = None,
+        source_builds: Mapping[str, str] | None = None,
+    ) -> EngineProject:
+        """Validate the complete continuation before consuming any completed build."""
+        usage = load_project_entrypoint(project)
+        if not isinstance(usage, DryvUsage):
+            raise ValueError("authored builds require a usage document")
+        primary = source_name if source_name is not None else usage.authoring_source_name
+        builds = dict(source_builds or {})
+        if primary in builds:
+            raise ValueError(f"duplicate authored source build for {primary!r}")
+        builds[primary] = build_id
+        if len(set(builds.values())) != len(builds):
+            raise ValueError("each authoring source requires a distinct build")
+        # Engine materialization validates source names, source kinds and path collisions.
+        # Nothing is consumed if any member is missing or invalid.
+        for name in sorted(builds):
+            project = materialize_authored_project(
+                project,
+                self.document(session_id, builds[name]),
+                runtime_path=_runtime_resource_name(session_id, builds[name]),
+                source_name=name,
+            )
+        for name in sorted(builds):
+            self.take_document(session_id, builds[name])
+        return project
+
+    def discard(self, session_id: str, build_id: str) -> None:
+        """Release an active or completed authoring result."""
+
+        self.manager.cancel(session_id, build_id)

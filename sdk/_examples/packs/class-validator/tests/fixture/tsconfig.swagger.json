@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["out/**/*.ts", "swagger-out/**/*.ts", "dtos.test.ts", "swagger.test.ts"]
+}

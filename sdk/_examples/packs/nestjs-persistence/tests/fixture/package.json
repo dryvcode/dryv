@@ -1,0 +1,22 @@
+{
+  "license": "Apache-2.0",
+  "name": "generated-persistence-proof",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@types/bun": "^1",
+    "@nestjs/common": "^11",
+    "reflect-metadata": "^0.2",
+    "rxjs": "^7",
+    "typeorm": "^0.3",
+    "ajv": "^8",
+    "pg": "^8",
+    "class-transformer": "^0.5",
+    "class-validator": "^0.14",
+    "typescript": "^5.9"
+  },
+  "imports": {
+    "#root/*": "./*",
+    "#runtime/*": "./out/repository/*"
+  }
+}

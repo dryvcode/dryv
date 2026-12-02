@@ -1,0 +1,38 @@
+version: dryv.ir/v1alpha1
+key: quickstart
+info:
+  title: Quickstart
+  version: "1"
+groups:
+  users: {}
+features:
+  users.Directory:
+    group:
+      $ref: "#/groups/users"
+schemas:
+  users.User:
+    group:
+      $ref: "#/groups/users"
+  users.Account:
+    group:
+      $ref: "#/groups/users"
+operations:
+  users.ListUsers:
+    group:
+      $ref: "#/groups/users"
+    feature:
+      $ref: "#/features/users.Directory"
+    role: list
+    output:
+      value:
+        $ref: "#/schemas/users.User"
+    facets:
+      http:
+        method: GET
+        path: /users
+        outputs:
+          - port:
+              $ref: "#/operations/users.ListUsers"
+              direction: output
+            response:
+              status: 200

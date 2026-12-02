@@ -1,0 +1,9 @@
+export default function {{ view.name.pascal }}Page() {
+  return <main data-view="{{ view.id }}"><h1>{{ view.name.title }}</h1>
+{%- for part in view.parts %}
+    <section data-part="{{ part.kind }}"{% if part.present and part.present.collection %} data-collection="{{ part.present.collection }}"{% endif %}{% if part.collect and part.collect.flow %} data-flow="{{ part.collect.flow }}"{% endif %}{% if part.invoke and part.invoke.emphasis %} data-emphasis="{{ part.invoke.emphasis }}"{% endif %}>
+      <h2>{{ part.name.title }}</h2>
+    </section>
+{%- endfor %}
+  </main>;
+}

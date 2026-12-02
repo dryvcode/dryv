@@ -1,0 +1,310 @@
+import type {
+  QueryColumnState,
+  QueryComparisonOperator,
+  QueryOrderState,
+  QueryPredicateState,
+  QueryRelationState,
+  QuerySelectionState,
+  ReadQueryState,
+} from "#/contracts/index";
+import { Declaration } from "#/foundation/declaration";
+import { optionalOrigin, optionalOwner } from "#/foundation/metadata";
+import type {
+  ExpressionRef,
+  ValueRef,
+  InferValueRef,
+  InferRefField,
+  InferRefFields,
+  PropertyRef,
+  RefFieldMap,
+  SchemaFieldRef,
+  SchemaRef,
+} from "#/foundation/ref";
+
+class QueryArgument<T> {
+  declare readonly __value: T;
+
+  constructor(readonly name: string) {}
+}
+
+export class QuerySelection<T = unknown> {
+  declare readonly __value?: T;
+
+  constructor(readonly state: QuerySelectionState) {}
+}
+
+export class QueryColumn<T> extends QuerySelection<T> {
+  constructor(readonly column: QueryColumnState) {
+    super({ kind: "field", column });
+  }
+
+  compare(
+    operator: QueryComparisonOperator,
+    parameter: QueryArgument<NonNullable<T>>,
+  ): QueryPredicateState {
+    return {
+      kind: "comparison",
+      column: this.column,
+      operator,
+      parameter: parameter.name,
+    };
+  }
+
+  eq(parameter: QueryArgument<NonNullable<T>>): QueryPredicateState {
+    return this.compare("equal", parameter);
+  }
+
+  isNull(isNull = true): QueryPredicateState {
+    return { kind: "null", column: this.column, isNull };
+  }
+
+  order(direction: QueryOrderState["direction"]): QueryOrderState {
+    return { column: this.column, direction };
+  }
+}
+
+type Selection = Readonly<Record<string, QuerySelection>>;
+type QueryFields<F extends RefFieldMap> = {
+  readonly [K in keyof F]: QueryColumn<InferRefField<F[K]>>;
+};
+
+function selectionState(select: Selection): ReadQueryState["select"] {
+  return Object.fromEntries(
+    Object.entries(select).map(([name, item]) => [name, item.state]),
+  );
+}
+
+export class QueryRow<F extends RefFieldMap> {
+  readonly fields: QueryFields<F>;
+
+  constructor(
+    readonly schema: SchemaRef<F>,
+    readonly path: readonly QueryRelationState[] = [],
+  ) {
+    this.fields = new Proxy(
+      {},
+      {
+        get: (_, key: string | symbol) => {
+          if (typeof key !== "string") return undefined;
+          return new QueryColumn({
+            path,
+            field: { schema: schema.ref(), field: key },
+          });
+        },
+      },
+    ) as QueryFields<F>;
+  }
+
+  compute<V extends ValueRef>(
+    rule: ExpressionRef,
+    value: V,
+  ): QuerySelection<InferValueRef<V>> {
+    if (this.path.length)
+      throw new TypeError(
+        "Compute inside a related selection's local row callback",
+      );
+    return new QuerySelection({
+      kind: "expression",
+      rule: rule.ref(),
+      value: value.ref(),
+    });
+  }
+  follow<T extends RefFieldMap>(
+    field: SchemaFieldRef,
+    target: SchemaRef<T>,
+  ): QueryRow<T> {
+    return new QueryRow(target, [
+      ...this.path,
+      { field: field.toState(), direction: "forward" },
+    ]);
+  }
+
+  reverse<T extends RefFieldMap>(
+    field: SchemaFieldRef,
+    owner: SchemaRef<T>,
+  ): QueryRow<T> {
+    return new QueryRow(owner, [
+      ...this.path,
+      { field: field.toState(), direction: "reverse" },
+    ]);
+  }
+
+  select<const S extends Selection>(
+    select: (row: QueryRow<F>) => S,
+    order?: (row: QueryRow<F>) => readonly QueryOrderState[],
+  ): QuerySelection<InferRefFields<S> | readonly InferRefFields<S>[] | null> {
+    const row = new QueryRow(this.schema);
+    return new QuerySelection({
+      kind: "related",
+      path: this.path,
+      select: selectionState(select(row)),
+      order: order?.(row) ?? [],
+    });
+  }
+
+  count(
+    value: PropertyRef<"primitive", number>,
+    where?: (row: QueryRow<F>) => readonly QueryPredicateState[],
+  ): QuerySelection<number> {
+    const row = new QueryRow(this.schema);
+    return new QuerySelection({
+      kind: "count",
+      path: this.path,
+      value: value.ref(),
+      where: where?.(row) ?? [],
+    });
+  }
+}
+
+type Parameter =
+  | PropertyRef
+  | { readonly value: PropertyRef; readonly optional: true };
+type Parameters = Readonly<Record<string, Parameter>>;
+type Arguments<P> =
+  P extends SchemaRef<infer Fields>
+    ? {
+        readonly [K in keyof Fields]: QueryArgument<
+          NonNullable<InferRefField<Fields[K]>>
+        >;
+      }
+    : {
+        readonly [K in keyof P]: QueryArgument<
+          P[K] extends { readonly value: infer V }
+            ? InferRefField<V>
+            : InferRefField<P[K]>
+        >;
+      };
+
+export class QueryDeclaration<
+  F extends RefFieldMap,
+  P = {},
+  S extends Selection = {},
+> extends Declaration<"query"> {
+  declare readonly __fields?: S;
+  declare readonly __input: P extends SchemaRef ? P : unknown;
+  #inputSchema: SchemaRef | undefined;
+  readonly #row: QueryRow<F>;
+  #parameters: ReadQueryState["parameters"] = {};
+  #arguments: unknown = {};
+  #where: ReadQueryState["where"] = [];
+  #rules: NonNullable<ReadQueryState["rules"]> = [];
+  rules(...values: readonly ExpressionRef<boolean>[]): this {
+    this.#rules = values.map((value) => value.ref());
+    return this;
+  }
+  #select: ReadQueryState["select"] = {};
+  #order: ReadQueryState["order"] = [];
+  #cardinality: ReadQueryState["cardinality"] = "many";
+  #page?: ReadQueryState["page"];
+
+  constructor(root: SchemaRef<F>) {
+    super("query");
+    this.#row = new QueryRow(root);
+  }
+
+  params<const Next extends Parameters>(
+    values: Next,
+  ): QueryDeclaration<F, Next, S> {
+    this.#inputSchema = undefined;
+    this.#parameters = Object.fromEntries(
+      Object.entries(values).map(([name, parameter]) => [
+        name,
+        "optional" in parameter
+          ? { value: parameter.value.ref(), optional: true }
+          : { value: parameter.ref(), optional: false },
+      ]),
+    );
+    this.#arguments = Object.fromEntries(
+      Object.keys(values).map((name) => [name, new QueryArgument(name)]),
+    );
+    return this as unknown as QueryDeclaration<F, Next, S>;
+  }
+
+  input<const Input extends SchemaRef>(
+    schema: Input,
+  ): QueryDeclaration<F, Input, S> {
+    this.#inputSchema = schema;
+    this.#parameters = {};
+    this.#arguments = new Proxy(
+      {},
+      {
+        get: (_target, name: string | symbol) =>
+          typeof name === "string" ? new QueryArgument(name) : undefined,
+      },
+    );
+    return this as unknown as QueryDeclaration<F, Input, S>;
+  }
+
+  where(
+    configure: (
+      row: QueryRow<F>,
+      args: Arguments<P>,
+    ) => readonly QueryPredicateState[],
+  ): this {
+    this.#where = configure(this.#row, this.#arguments as Arguments<P>);
+    return this;
+  }
+
+  select<const Next extends Selection>(
+    configure: (row: QueryRow<F>, args: Arguments<P>) => Next,
+  ): QueryDeclaration<F, P, Next> {
+    this.#select = selectionState(
+      configure(this.#row, this.#arguments as Arguments<P>),
+    );
+    return this as unknown as QueryDeclaration<F, P, Next>;
+  }
+
+  orderBy(configure: (row: QueryRow<F>) => readonly QueryOrderState[]): this {
+    this.#order = configure(this.#row);
+    return this;
+  }
+
+  page(
+    configure: (args: Arguments<P>) => {
+      readonly limit: QueryArgument<number>;
+      readonly offset: QueryArgument<number>;
+      readonly maxLimit: number;
+    },
+  ): this {
+    const { limit, offset, maxLimit } = configure(
+      this.#arguments as Arguments<P>,
+    );
+    this.#page = { limit: limit.name, offset: offset.name, maxLimit };
+    return this;
+  }
+
+  zeroOrOne(): this {
+    this.#cardinality = "zero-or-one";
+    return this;
+  }
+
+  override toState(): ReadQueryState {
+    return {
+      kind: "query",
+      identity: this.identity,
+      root: this.#row.schema.ref(),
+      parameters: this.#parameters,
+      ...(this.#inputSchema ? { inputSchema: this.#inputSchema.ref() } : {}),
+      where: this.#where,
+      ...(this.#rules.length ? { rules: this.#rules } : {}),
+      select: this.#select,
+      cardinality: this.#cardinality,
+      order: this.#order,
+      ...(this.#page === undefined ? {} : { page: this.#page }),
+      ...optionalOwner(this._group, this._feature),
+      ...optionalOrigin(this._origin),
+    };
+  }
+}
+
+export const readQuery = {
+  from<F extends RefFieldMap>(root: SchemaRef<F>): QueryDeclaration<F> {
+    return new QueryDeclaration(root);
+  },
+};
+
+export function all(
+  ...predicates: readonly QueryPredicateState[]
+): readonly QueryPredicateState[] {
+  return predicates;
+}

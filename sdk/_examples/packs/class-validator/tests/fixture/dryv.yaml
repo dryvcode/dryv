@@ -1,0 +1,32 @@
+version: dryv/v1alpha1
+sources:
+  authoring:
+    main:
+      type: ir
+      path: dryv.ir.yaml
+  packs:
+    local:
+      path: packs
+destinations:
+  out:
+    path: out
+  swagger_out:
+    path: swagger-out
+authoring:
+  source:
+    $ref: "#/sources/authoring/main"
+packs:
+  dtos:
+    source:
+      $ref: "#/sources/packs/local"
+      path: class-validator
+    destination:
+      $ref: "#/destinations/out"
+  swagger_dtos:
+    source:
+      $ref: "#/sources/packs/local"
+      path: class-validator
+    destination:
+      $ref: "#/destinations/swagger_out"
+    inputs:
+      swagger: true

@@ -1,0 +1,1222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dryvcode.com/schemas/dryv.schema.json",
+  "title": "Dryv Usage",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "sources",
+    "destinations",
+    "authoring"
+  ],
+  "properties": {
+    "version": {
+      "const": "dryv/v1alpha1"
+    },
+    "sources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authoring",
+        "packs"
+      ],
+      "properties": {
+        "authoring": {
+          "type": "object",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "type",
+                  "path"
+                ],
+                "properties": {
+                  "type": {
+                    "const": "ir"
+                  },
+                  "path": {
+                    "$ref": "#/$defs/path"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "type",
+                  "path",
+                  "entrypoint"
+                ],
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "python",
+                      "typescript"
+                    ]
+                  },
+                  "path": {
+                    "$ref": "#/$defs/path"
+                  },
+                  "entrypoint": {
+                    "$ref": "#/$defs/path"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "packs": {
+          "type": "object",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "$ref": "#/$defs/path"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "repository",
+                  "ref"
+                ],
+                "properties": {
+                  "repository": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "ref": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "root": {
+                    "$ref": "#/$defs/path"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "actions": {
+      "$ref": "#/$defs/actions"
+    },
+    "destinations": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ir": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/irDestination"
+          }
+        }
+      },
+      "patternProperties": {
+        "^[A-Za-z][A-Za-z0-9_-]*$": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/destination"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "choose": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                },
+                "actions": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/usageActionRef"
+                  }
+                },
+                "imports": {
+                  "$ref": "#/$defs/importAddressing"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "authoring": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source"
+      ],
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/authoringSourceRef"
+        },
+        "destination": {
+          "$ref": "#/$defs/irDestinationRef"
+        }
+      }
+    },
+    "packs": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/activation"
+      }
+    },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cache": {
+          "enum": [
+            "reuse",
+            "refresh",
+            "disabled"
+          ]
+        },
+        "default_action": {
+          "enum": [
+            "plan",
+            "generate"
+          ]
+        },
+        "selection": {
+          "$ref": "#/$defs/BuildSelection"
+        }
+      }
+    },
+    "applications": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ApplicationActivation"
+      },
+      "title": "Applications",
+      "type": "object"
+    },
+    "stores": {
+      "additionalProperties": {
+        "$ref": "#/$defs/StoreConnection"
+      },
+      "title": "Stores",
+      "type": "object"
+    },
+    "checkpoints": {
+      "$ref": "#/$defs/CheckpointSettings"
+    },
+    "migrations": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MigrationSettings"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "workspace": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?![A-Za-z]:)(?!.*\\\\)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^/]+(?:/[^/]+)*$",
+          "default": "dryv"
+        }
+      }
+    },
+    "servers": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "api": {
+          "type": "string",
+          "pattern": "^https?://[^\\s/@]+(?::[0-9]+)?(?:/[^\\s]*)?$"
+        },
+        "templates": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "url"
+            ],
+            "properties": {
+              "url": {
+                "type": "string",
+                "pattern": "^https?://[^\\s/@]+(?::[0-9]+)?(?:/[^\\s]*)?$"
+              },
+              "command": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ignore": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Gitignore-style patterns for client project file collection; separate from pack resource ignores."
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "run"
+        ],
+        "properties": {
+          "run": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "group": {
+            "type": "string"
+          },
+          "optional": {
+            "type": "boolean"
+          }
+        }
+      },
+      "description": "Reusable project argv declarations with unique IDs; actions reference these IDs."
+    },
+    "tasks": {
+      "$ref": "#/$defs/tasksSettings"
+    }
+  },
+  "$defs": {
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^/\\\\]+(?:/[^/\\\\]+)*$",
+      "not": {
+        "pattern": "(^|/)\\.{1,2}(?:/|$)"
+      }
+    },
+    "destination": {
+      "type": "object",
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/path"
+        }
+      }
+    },
+    "importAddressing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "prefix"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "root"
+          ]
+        },
+        {
+          "required": [
+            "path"
+          ]
+        }
+      ],
+      "properties": {
+        "root": {
+          "$ref": "#/$defs/path",
+          "description": "Import root relative to the destination."
+        },
+        "path": {
+          "$ref": "#/$defs/path",
+          "description": "Import root relative to the project, so one alias serves every destination beneath it."
+        },
+        "prefix": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Alias that starts every address, for example #/, @/ or @gen."
+        },
+        "separator": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path separator in addresses (default /; . for Python modules, :: for Rust)."
+        },
+        "extension": {
+          "enum": [
+            "keep",
+            "strip"
+          ],
+          "description": "Keep or strip the file extension (default keep)."
+        }
+      }
+    },
+    "irDestination": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "not": {
+            "pattern": "[/\\\\]"
+          }
+        },
+        "formats": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "yaml",
+              "json",
+              "jsonl"
+            ]
+          }
+        }
+      }
+    },
+    "authoringSourceRef": {
+      "$ref": "#/$defs/reference",
+      "properties": {
+        "$ref": {
+          "pattern": "^#/sources/authoring/[^/]+$"
+        }
+      }
+    },
+    "packSourceRef": {
+      "$ref": "#/$defs/reference",
+      "properties": {
+        "$ref": {
+          "pattern": "^#/sources/packs/[^/]+$"
+        }
+      }
+    },
+    "packActivationSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "$ref",
+        "path"
+      ],
+      "properties": {
+        "$ref": {
+          "type": "string",
+          "pattern": "^#/sources/packs/[^/]+$"
+        },
+        "path": {
+          "$ref": "#/$defs/path"
+        }
+      }
+    },
+    "irDestinationRef": {
+      "$ref": "#/$defs/reference",
+      "properties": {
+        "$ref": {
+          "pattern": "^#/destinations/ir/[^/]+$"
+        }
+      }
+    },
+    "codeDestinationRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "$ref"
+      ],
+      "properties": {
+        "$ref": {
+          "type": "string",
+          "pattern": "^#/destinations/[^/]+$"
+        },
+        "root": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pathSegment"
+          }
+        }
+      }
+    },
+    "packRef": {
+      "$ref": "#/$defs/reference",
+      "properties": {
+        "$ref": {
+          "pattern": "^#/packs/[^/]+$"
+        }
+      }
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "$ref"
+      ],
+      "properties": {
+        "$ref": {
+          "type": "string"
+        }
+      }
+    },
+    "pathSegment": {
+      "type": "string",
+      "minLength": 1,
+      "not": {
+        "pattern": "[/\\\\]|^\\.{1,2}$"
+      }
+    },
+    "usageActionRef": {
+      "$ref": "#/$defs/reference",
+      "properties": {
+        "$ref": {
+          "pattern": "^#/actions/[a-z][a-z0-9-]*$"
+        }
+      }
+    },
+    "activation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "destination"
+      ],
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/packActivationSource"
+        },
+        "destination": {
+          "$ref": "#/$defs/codeDestinationRef"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "destinations": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/codeDestinationRef"
+          }
+        },
+        "imports": {
+          "$ref": "#/$defs/importAddressing",
+          "description": "This pack's own import alias; overrides the destination's."
+        },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "outputs": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/output"
+          }
+        },
+        "bind": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/packRef"
+          }
+        },
+        "store": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StoreRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "operations": {
+          "default": "provided",
+          "enum": [
+            "provided",
+            "consumed",
+            "all"
+          ],
+          "title": "Operations",
+          "type": "string"
+        },
+        "implementations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OperationImplementationBinding"
+          }
+        }
+      }
+    },
+    "actions": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/action"
+      }
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stage"
+      ],
+      "properties": {
+        "stage": {
+          "enum": [
+            "files",
+            "final"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "after": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "dependencies": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "args"
+          ],
+          "properties": {
+            "args": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/dependencyArg"
+              }
+            }
+          }
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "run"
+                ],
+                "properties": {
+                  "run": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "group": {
+                    "type": "string"
+                  },
+                  "optional": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "path": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 1
+        },
+        "symbols": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "dependencyArg": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pinned",
+            "any"
+          ],
+          "properties": {
+            "pinned": {
+              "type": "string",
+              "minLength": 1
+            },
+            "any": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "required": [
+                "runtime"
+              ]
+            },
+            {
+              "required": [
+                "dev"
+              ]
+            }
+          ],
+          "properties": {
+            "runtime": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "dev": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ApplicationActivation": {
+      "additionalProperties": false,
+      "properties": {
+        "authoring": {
+          "$ref": "#/$defs/AuthoringSourceRef"
+        },
+        "application": {
+          "$ref": "#/$defs/ApplicationRef"
+        },
+        "packs": {
+          "items": {
+            "$ref": "#/$defs/PackActivationRef"
+          },
+          "title": "Packs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "authoring",
+        "application"
+      ],
+      "title": "ApplicationActivation",
+      "type": "object"
+    },
+    "PackActivationRef": {
+      "additionalProperties": false,
+      "properties": {
+        "$ref": {
+          "minLength": 3,
+          "title": "$Ref",
+          "type": "string",
+          "pattern": "^#/packs/[^/]+$"
+        }
+      },
+      "required": [
+        "$ref"
+      ],
+      "title": "PackActivationRef",
+      "type": "object"
+    },
+    "ApplicationRef": {
+      "additionalProperties": false,
+      "properties": {
+        "$ref": {
+          "minLength": 3,
+          "title": "$Ref",
+          "type": "string",
+          "pattern": "^#/applications/[^/]+$"
+        }
+      },
+      "required": [
+        "$ref"
+      ],
+      "title": "ApplicationRef",
+      "type": "object"
+    },
+    "AuthoringSourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "$ref": {
+          "minLength": 3,
+          "title": "$Ref",
+          "type": "string",
+          "pattern": "^#/sources/authoring/[^/]+$"
+        }
+      },
+      "required": [
+        "$ref"
+      ],
+      "title": "AuthoringSourceRef",
+      "type": "object"
+    },
+    "StoreConnection": {
+      "additionalProperties": false,
+      "properties": {
+        "driver": {
+          "type": "string",
+          "default": "postgresql",
+          "pattern": "^[a-z][a-z0-9_-]*$"
+        },
+        "database": {
+          "minLength": 1,
+          "title": "Database",
+          "type": "string"
+        },
+        "runtime_env": {
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "title": "Runtime Env",
+          "type": "string"
+        },
+        "admin_env": {
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "title": "Admin Env",
+          "type": "string"
+        }
+      },
+      "required": [
+        "database",
+        "runtime_env",
+        "admin_env"
+      ],
+      "title": "StoreConnection",
+      "type": "object"
+    },
+    "CheckpointSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "storage": {
+          "default": "local",
+          "enum": [
+            "local",
+            "repository"
+          ],
+          "title": "Storage",
+          "type": "string"
+        },
+        "path": {
+          "default": "dryv/.dryv/checkpoints",
+          "title": "Path",
+          "type": "string"
+        },
+        "track": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Track",
+          "type": "array"
+        }
+      },
+      "title": "CheckpointSettings",
+      "type": "object"
+    },
+    "MigrationSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "pack": {
+          "$ref": "#/$defs/PackActivationSource"
+        },
+        "directory": {
+          "default": "dryv/migrations",
+          "title": "Directory",
+          "type": "string"
+        }
+      },
+      "required": [
+        "pack"
+      ],
+      "title": "MigrationSettings",
+      "type": "object"
+    },
+    "PackActivationSource": {
+      "additionalProperties": false,
+      "properties": {
+        "$ref": {
+          "minLength": 3,
+          "title": "$Ref",
+          "type": "string",
+          "pattern": "^#/sources/packs/[^/]+$"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "$ref",
+        "path"
+      ],
+      "title": "PackActivationSource",
+      "type": "object"
+    },
+    "BuildSelection": {
+      "additionalProperties": false,
+      "properties": {
+        "apps": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Apps",
+          "type": "array"
+        },
+        "packs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Packs",
+          "type": "array"
+        },
+        "stores": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Stores",
+          "type": "array"
+        },
+        "with_dependencies": {
+          "default": false,
+          "title": "With Dependencies",
+          "type": "boolean"
+        }
+      },
+      "title": "BuildSelection",
+      "type": "object"
+    },
+    "StoreRef": {
+      "additionalProperties": false,
+      "properties": {
+        "$ref": {
+          "minLength": 3,
+          "title": "$Ref",
+          "type": "string",
+          "pattern": "^#/stores/[^/]+$"
+        }
+      },
+      "required": [
+        "$ref"
+      ],
+      "title": "StoreRef",
+      "type": "object"
+    },
+    "OperationRef": {
+      "additionalProperties": false,
+      "properties": {
+        "$ref": {
+          "minLength": 3,
+          "title": "$Ref",
+          "type": "string"
+        }
+      },
+      "required": [
+        "$ref"
+      ],
+      "title": "OperationRef",
+      "type": "object"
+    },
+    "OperationImplementationBinding": {
+      "additionalProperties": false,
+      "properties": {
+        "provided": {
+          "default": false,
+          "title": "Provided",
+          "type": "boolean"
+        },
+        "operation": {
+          "$ref": "#/$defs/OperationRef"
+        },
+        "target": {
+          "default": "application",
+          "enum": [
+            "application",
+            "function",
+            "procedure"
+          ],
+          "title": "Target",
+          "type": "string"
+        },
+        "module": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Module"
+        },
+        "symbol": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Symbol"
+        },
+        "namespace": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Namespace"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        }
+      },
+      "required": [
+        "operation"
+      ],
+      "title": "OperationImplementationBinding",
+      "type": "object"
+    },
+    "tasksSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional task workspace settings used by clients. The Engine does not read them; they are validated for shape only. task.yaml stays a fallback when this block is absent.",
+      "properties": {
+        "workspace": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?![A-Za-z]:)(?!.*\\\\)(?!\\.$)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!/)[^/]+(?:/[^/]+)*$",
+          "default": "tasks",
+          "description": "Folder holding the task records, relative to the project root; not the root itself."
+        },
+        "idPrefix": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "Prefix for new task identifiers."
+        },
+        "documents": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?![A-Za-z]:)(?!.*\\\\)(?!\\.$)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!/)[^/]+(?:/[^/]+)*$"
+          },
+          "description": "Roots whose Markdown files are registered in dryv.task.yaml. Frontmatter is optional."
+        },
+        "identity": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "quality": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "enum": [
+                "reject",
+                "warn",
+                "off"
+              ]
+            },
+            "minTaskWords": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minChecklistItems": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minGroupDocWords": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "organization": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "weekStart": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            "autoArchiveAfterDays": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            }
+          }
+        },
+        "tracking": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            }
+          }
+        },
+        "sync": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "ignore": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Extra ignore patterns on top of the built-in secrets rules."
+            }
+          }
+        },
+        "git": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "track": {
+              "type": "boolean",
+              "default": false,
+              "description": "true keeps the workspace visible to git; default is a local git exclusion."
+            }
+          }
+        }
+      }
+    }
+  }
+}

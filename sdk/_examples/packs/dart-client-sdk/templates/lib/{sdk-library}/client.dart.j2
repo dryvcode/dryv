@@ -1,0 +1,6 @@
+export 'src/geo_json.dart';
+export 'src/transport.dart';
+{% for item in file.exports %}
+export '{{ item.path.prefixed or 'package:dryv_client/' ~ (item.path.pack | replace('lib/', '')) }}';
+{%- endfor %}
+

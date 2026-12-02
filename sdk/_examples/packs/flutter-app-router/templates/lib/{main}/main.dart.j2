@@ -1,0 +1,19 @@
+import 'package:flutter/material.dart';
+
+import 'theme.dart';
+{% for destination in application.destinations %}import '{{ destination.view.name.snake }}/{{ destination.view.name.snake }}.dart';
+{% endfor %}
+void main() => runApp(const DryvApplication());
+
+class DryvApplication extends StatelessWidget {
+  const DryvApplication({super.key});
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: '{{ application.name.title }}',
+    theme: buildDryvLightTheme(),
+    darkTheme: buildDryvDarkTheme(),
+    themeMode: ThemeMode.system,
+    home: {% if application.destinations %}const {{ application.destinations[0].view.name.pascal }}Page(){% else %}const Scaffold(body: Center(child: Text('{{ application.name.title }}'))){% endif %},
+  );
+}

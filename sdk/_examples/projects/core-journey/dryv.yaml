@@ -1,0 +1,32 @@
+version: dryv/v1alpha1
+sources:
+  authoring:
+    main: { type: typescript, path: contracts, entrypoint: index.ts }
+  packs:
+    local: { path: packs }
+destinations:
+  ir:
+    compiled: { path: .dryv/ir }
+  dtos: { path: out/backend/dtos }
+  entities: { path: out/backend/entities }
+  server: { path: out/backend/server }
+  web: { path: out/web }
+authoring:
+  source: { $ref: "#/sources/authoring/main" }
+  destination: { $ref: "#/destinations/ir/compiled" }
+packs:
+  dtos:
+    source: { $ref: "#/sources/packs/local", path: class-validator }
+    destination: { $ref: "#/destinations/dtos" }
+  entities:
+    source: { $ref: "#/sources/packs/local", path: typeorm }
+    destination: { $ref: "#/destinations/entities" }
+  server:
+    source: { $ref: "#/sources/packs/local", path: nestjs }
+    destination: { $ref: "#/destinations/server" }
+    bind:
+      schema.validation: { $ref: "#/packs/dtos" }
+      schema.persistence: { $ref: "#/packs/entities" }
+  web:
+    source: { $ref: "#/sources/packs/local", path: nextjs-app-router }
+    destination: { $ref: "#/destinations/web" }

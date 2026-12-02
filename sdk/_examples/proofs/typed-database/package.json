@@ -1,0 +1,7 @@
+{
+  "license": "Apache-2.0",
+  "name": "dryv-typed-database-proof",
+  "private": true,
+  "type": "module",
+  "devDependencies": { "@dryvcode/author": "workspace:*" }
+}

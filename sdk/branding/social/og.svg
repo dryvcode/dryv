@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+<rect width="1200" height="630" fill="#1B120E"/>
+<rect x="0" y="622" width="1200" height="8" fill="#D18A52"/>
+<!-- Light logo, 280 px -->
+<g transform="translate(96 175) scale(4.375)">
+  <rect width="64" height="64" rx="16" fill="#F7F1E7"/>
+  <g transform="translate(32 32) scale(1.15) translate(-32 -34.0)">
+    <rect x="19" y="16" width="26" height="6" rx="3" fill="#D18A52"/>
+    <path d="M19 29H45L40 50H24Z" fill="#1B120E" stroke="#1B120E" stroke-width="4" stroke-linejoin="round"/>
+    <path transform="translate(0 2.5)" d="M24 38C26.5 32.5 29.5 32.5 32 37C34.5 41.5 37.5 41.5 40 36" fill="none" stroke="#F7F1E7" stroke-width="3.4" stroke-linecap="round"/>
+  </g>
+</g>
+<text x="436" y="320" font-family="JetBrains Mono" font-weight="800" font-size="150" letter-spacing="-4.5" fill="#F7F1E7">dryv</text>
+<text x="442" y="390" font-family="IBM Plex Sans" font-size="38" fill="#CDBFB0">Define intent once.</text>
+<text x="442" y="438" font-family="IBM Plex Sans" font-size="38" fill="#CDBFB0">Drive implementation anywhere.</text>
+<text x="442" y="505" font-family="JetBrains Mono" font-weight="800" font-size="26" fill="#D18A52">dryvcode.com</text>
+</svg>

@@ -1,0 +1,71 @@
+services:
+  api:
+    image: dryv-engine:compose
+    build:
+      context: ../../..
+      dockerfile: sdk/deploy/engine/Dockerfile
+    entrypoint: ["python", "/opt/dryv-compose/start_api.py"]
+    restart: unless-stopped
+    ports:
+      - "${DRYV_API_HOST:-127.0.0.1}:${DRYV_API_PORT:-8750}:8750"
+    environment:
+      DRYV_API_MAX_REQUEST_SIZE_MB: ${DRYV_API_MAX_REQUEST_SIZE_MB:-64}
+      DRYV_TEMPLATE_SERVER_JINJA_URL: ${DRYV_TEMPLATE_SERVER_JINJA_URL:-http://jinja:8765}
+      DRYV_TEMPLATE_SERVER_HANDLEBARS_URL: ${DRYV_TEMPLATE_SERVER_HANDLEBARS_URL:-http://handlebars:8766}
+      DRYV_TEMPLATE_SERVER_MUSTACHE_URL: ${DRYV_TEMPLATE_SERVER_MUSTACHE_URL:-http://mustache:8767}
+      DRYV_TEMPLATE_SERVER_LIQUID_URL: ${DRYV_TEMPLATE_SERVER_LIQUID_URL:-http://liquid:8768}
+    volumes:
+      - ./start_api.py:/opt/dryv-compose/start_api.py:ro
+    depends_on:
+      jinja:
+        condition: service_healthy
+      handlebars:
+        condition: service_healthy
+      mustache:
+        condition: service_healthy
+      liquid:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8750/', timeout=4)",
+        ]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+  jinja:
+    image: dryv-jinja:compose
+    build:
+      context: ../../..
+      dockerfile: sdk/deploy/template-servers/jinja/Dockerfile
+    restart: unless-stopped
+    expose: ["8765"]
+
+  handlebars:
+    image: dryv-handlebars:compose
+    build:
+      context: ../../..
+      dockerfile: sdk/deploy/template-servers/handlebars/Dockerfile
+    restart: unless-stopped
+    expose: ["8766"]
+
+  mustache:
+    image: dryv-mustache:compose
+    build:
+      context: ../../..
+      dockerfile: sdk/deploy/template-servers/mustache/Dockerfile
+    restart: unless-stopped
+    expose: ["8767"]
+
+  liquid:
+    image: dryv-liquid:compose
+    build:
+      context: ../../..
+      dockerfile: sdk/deploy/template-servers/liquid/Dockerfile
+    restart: unless-stopped
+    expose: ["8768"]

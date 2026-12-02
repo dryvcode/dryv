@@ -1,0 +1,201 @@
+import type {
+  QueryColumnState,
+  QueryOrderState,
+  QueryPredicateState,
+  QueryRelationState,
+  QuerySelectionState,
+  QueryState,
+  SchemaFieldRefState,
+} from "@dryvcode/author";
+import type { RegistryIndex } from "#/mapping/context/resolver";
+import { ref } from "#/mapping/shared";
+import type { JsonObject, JsonValue } from "#/protocol/contracts";
+
+export function compileQuery(
+  query: QueryState,
+  resolver: RegistryIndex,
+): JsonObject {
+  if ("transaction" in query) {
+    const source = (
+      value: import("@dryvcode/author").TransactionValueState,
+    ): JsonObject => ({
+      kind: value.kind,
+      ...(value.path ? { path: [...value.path] } : {}),
+      ...(value.step ? { step: value.step } : {}),
+      ...(value.policy
+        ? {
+            policy: ref(resolver.pointer(value.policy, "policy")),
+            name: value.name ?? "",
+          }
+        : {}),
+      ...(value.kind === "literal" ? { value: value.value as JsonValue } : {}),
+      ...(value.fields
+        ? {
+            fields: Object.fromEntries(
+              Object.entries(value.fields).map(([key, item]) => [
+                key,
+                source(item),
+              ]),
+            ),
+          }
+        : {}),
+    });
+    const steps = (
+      values: readonly import("@dryvcode/author").TransactionStepState[],
+    ): JsonValue[] =>
+      values.map((item) => ({
+        name: item.name,
+        kind: item.kind,
+        input: source(item.input),
+        ...(item.operation
+          ? { operation: ref(resolver.pointer(item.operation, "operation")) }
+          : {}),
+        ...(item.rule
+          ? { rule: ref(resolver.pointer(item.rule, "expression")) }
+          : {}),
+        ...(item.failure
+          ? { failure: ref(resolver.pointer(item.failure, "failure")) }
+          : {}),
+        ...(item.output
+          ? { output: ref(resolver.valuePointer(item.output)) }
+          : {}),
+        steps: steps(item.steps ?? []),
+        otherwise: steps(item.otherwise ?? []),
+        recover: (item.recover ?? []).map((value) =>
+          ref(resolver.pointer(value, "failure")),
+        ),
+      }));
+    return {
+      kind: "transaction",
+      ...(query.group
+        ? { group: ref(resolver.pointer(query.group, "group")) }
+        : {}),
+      ...(query.feature
+        ? { feature: ref(resolver.pointer(query.feature, "feature")) }
+        : {}),
+      store: ref(`#/stores/${query.store}`),
+      ...(query.isolation === undefined ? {} : { isolation: query.isolation }),
+      read_only: query.readOnly,
+      input: ref(resolver.pointer(query.inputSchema, "schema")),
+      output: ref(resolver.pointer(query.outputSchema, "schema")),
+      steps: steps(query.steps),
+      result: source(query.result),
+    };
+  }
+  const field = (value: SchemaFieldRefState): JsonObject => ({
+    $ref: resolver.pointer(value.schema, "schema"),
+    field: value.field,
+  });
+  const relationPath = (path: readonly QueryRelationState[]) =>
+    path.map((step) => ({
+      field: field(step.field),
+      direction: step.direction,
+    }));
+  const column = (value: QueryColumnState): JsonObject => ({
+    path: relationPath(value.path),
+    field: field(value.field),
+  });
+  const order = (items: readonly QueryOrderState[]) =>
+    items.map((item) => ({
+      column: column(item.column),
+      direction: item.direction,
+    }));
+  const predicates = (items: readonly QueryPredicateState[]): JsonObject[] =>
+    items.map(
+      (item): JsonObject =>
+        item.kind === "null"
+          ? {
+              kind: item.kind,
+              column: column(item.column),
+              is_null: item.isNull,
+            }
+          : {
+              kind: item.kind,
+              column: column(item.column),
+              operator: item.operator,
+              parameter: item.parameter,
+            },
+    );
+  function selections(
+    values: Readonly<Record<string, QuerySelectionState>>,
+  ): JsonObject {
+    return Object.fromEntries(
+      Object.entries(values).map(([name, item]) => {
+        switch (item.kind) {
+          case "expression":
+            return [
+              name,
+              {
+                kind: item.kind,
+                rule: ref(resolver.pointer(item.rule, "expression")),
+                value: ref(resolver.valuePointer(item.value)),
+              },
+            ];
+          case "field":
+            return [name, { kind: item.kind, column: column(item.column) }];
+          case "related":
+            return [
+              name,
+              {
+                kind: item.kind,
+                path: relationPath(item.path),
+                select: selections(item.select),
+                order: order(item.order),
+              },
+            ];
+          case "count":
+            return [
+              name,
+              {
+                kind: item.kind,
+                path: relationPath(item.path),
+                value: ref(resolver.valuePointer(item.value)),
+                where: predicates(item.where),
+              },
+            ];
+          default:
+            throw new Error("Unsupported query selection");
+        }
+      }),
+    );
+  }
+
+  return {
+    ...(query.group === undefined
+      ? {}
+      : { group: ref(resolver.pointer(query.group, "group")) }),
+    ...(query.feature === undefined
+      ? {}
+      : { feature: ref(resolver.pointer(query.feature, "feature")) }),
+    root: ref(resolver.pointer(query.root, "schema")),
+    parameters: Object.fromEntries(
+      Object.entries(resolver.queryParameters(query)).map(([name, item]) => [
+        name,
+        {
+          value: ref(resolver.valuePointer(item.value)),
+          optional: item.optional,
+        },
+      ]),
+    ),
+    where: predicates(query.where),
+    ...(query.rules?.length
+      ? {
+          rules: query.rules.map((rule) =>
+            ref(resolver.pointer(rule, "expression")),
+          ),
+        }
+      : {}),
+    select: selections(query.select),
+    cardinality: query.cardinality,
+    order: order(query.order),
+    ...(query.page === undefined
+      ? {}
+      : {
+          page: {
+            limit: query.page.limit,
+            offset: query.page.offset,
+            max_limit: query.page.maxLimit,
+          },
+        }),
+  };
+}

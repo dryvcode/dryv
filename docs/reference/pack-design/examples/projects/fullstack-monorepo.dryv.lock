@@ -1,0 +1,26 @@
+version: dryv.lock/v1alpha1
+
+sources:
+  packs:
+    dryv:
+      commit: "<resolved-commit>"
+
+  authoring:
+    ir:
+      digest: "sha256:<ir-source-digest>"
+
+packs:
+  entities:
+    digest: "sha256:<pack-digest>"
+
+  validation:
+    digest: "sha256:<pack-digest>"
+
+  backend:
+    digest: "sha256:<pack-digest>"
+
+  api-client:
+    digest: "sha256:<pack-digest>"
+
+  mobile:
+    digest: "sha256:<pack-digest>"

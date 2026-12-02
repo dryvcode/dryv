@@ -1,0 +1,33 @@
+apiVersion: dryv.server/v1alpha1
+servers:
+  - kind: TEMPLATE_SERVER
+    name: jinja
+    url: http://127.0.0.1:8765
+    command:
+      - uv
+      - run
+      - --project
+      - ../../../plugins/templating/jinja
+      - dryv-jinja
+      - serve
+  - kind: TEMPLATE_SERVER
+    name: handlebars
+    url: http://127.0.0.1:8766
+    command:
+      - bun
+      - ../../../plugins/templating/handlebars/bin/dryv-handlebars.ts
+      - serve
+  - kind: TEMPLATE_SERVER
+    name: mustache
+    url: http://127.0.0.1:8767
+    command:
+      - bun
+      - ../../../plugins/templating/mustache/bin/dryv-mustache.ts
+      - serve
+  - kind: TEMPLATE_SERVER
+    name: liquid
+    url: http://127.0.0.1:8768
+    command:
+      - bun
+      - ../../../plugins/templating/liquid/bin/dryv-liquid.ts
+      - serve

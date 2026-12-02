@@ -1,0 +1,201 @@
+from __future__ import annotations
+
+from dryv.contracts.semantic import DryvIR, HttpFacet
+from dryv.modules.semantic.operations import operation_input_fields
+from dryv.modules.semantic.validation.common import (
+    _PATH_PARAMETER,
+    _child,
+    _error,
+    _reference_kind,
+    _registry_name,
+    _require,
+)
+from dryv.modules.semantic.validation.runtime import RuntimeIRDiagnostic
+
+
+def _validate_http(
+    ir: DryvIR,
+    operation_name: str,
+    facet_name: str,
+    facet: HttpFacet,
+) -> list[RuntimeIRDiagnostic]:
+    diagnostics: list[RuntimeIRDiagnostic] = []
+    operation = ir.operations[operation_name]
+    path = _child("#/operations", operation_name, "facets", facet_name)
+
+    placeholders = set(_PATH_PARAMETER.findall(facet.path))
+    bound_placeholders: set[str] = set()
+    fields = {item.name: item for item in operation_input_fields(ir, operation)}
+    whole_input_bound = False
+    seen_inputs: set[str] = set()
+    for index, input_binding in enumerate(facet.inputs):
+        binding_path = _child(path, "inputs", str(index))
+        port = input_binding.port
+        target_name = _registry_name(port.ref, "operations")
+        whole = port.field is None
+        valid = (
+            target_name == operation_name
+            and port.direction == "input"
+            and operation.input is not None
+            and (
+                (whole and operation.input.schema_ is not None)
+                or (not whole and port.field in fields)
+            )
+        )
+        if not valid:
+            diagnostics.append(
+                _error(
+                    "ir.facet.input_port_invalid",
+                    "HTTP input binding must target an input field of its owning operation, "
+                    "or its whole input when the input is a schema",
+                    _child(binding_path, "port"),
+                )
+            )
+            continue
+        key = port.field or ""
+        if (whole and whole_input_bound) or (not whole and key in seen_inputs):
+            diagnostics.append(
+                _error(
+                    "ir.facet.input_port_duplicate",
+                    f"operation input {port.field or '(whole input)'!r} is bound more than once",
+                    _child(binding_path, "port"),
+                )
+            )
+            continue
+        if whole:
+            whole_input_bound = True
+        else:
+            seen_inputs.add(key)
+
+        source = input_binding.source
+        if source.kind == "path":
+            if source.name not in placeholders:
+                diagnostics.append(
+                    _error(
+                        "ir.http.path_binding_unknown",
+                        f"path binding {source.name!r} is not declared by the path",
+                        _child(binding_path, "source"),
+                    )
+                )
+            else:
+                bound_placeholders.add(source.name)
+        elif source.kind == "query-object":
+            value = operation.input.schema_ if whole and operation.input else fields[key].value
+            target = None if value is None else _reference_kind(value.ref)
+            if target is None or target[0] not in {"schema", "composite"}:
+                diagnostics.append(
+                    _error(
+                        "ir.http.query_object_type_invalid",
+                        "query-object binding requires a schema or composite Operation input",
+                        _child(binding_path, "source"),
+                    )
+                )
+
+    if whole_input_bound and seen_inputs:
+        # A whole-input binding (such as a query object) already carries every field of the input, so binding one of its
+        # fields again (a path parameter that is also a field of the query schema) is validated twice and the field is
+        # then demanded in the query string as well. Bind the fields one by one instead.
+        diagnostics.append(
+            _error(
+                "ir.facet.input_port_overlap",
+                f"the whole operation input is bound and so are its fields {sorted(seen_inputs)!r}; bind the fields "
+                "individually or bind the whole input only",
+                _child(path, "inputs"),
+            )
+        )
+
+    if not whole_input_bound:
+        for name, item in fields.items():
+            optional = item.field is not None and item.field.optional is True
+            if name not in seen_inputs and not optional:
+                diagnostics.append(
+                    _error(
+                        "ir.http.required_input_unbound",
+                        f"operation input field {name!r} is not bound by HTTP",
+                        _child(path, "inputs"),
+                    )
+                )
+
+    for placeholder in sorted(placeholders - bound_placeholders):
+        diagnostics.append(
+            _error(
+                "ir.http.path_placeholder_unbound",
+                f"path placeholder {placeholder!r} is not bound",
+                _child(path, "path"),
+            )
+        )
+
+    output_bound = False
+    for index, output_binding in enumerate(facet.outputs):
+        binding_path = _child(path, "outputs", str(index))
+        port = output_binding.port
+        target_name = _registry_name(port.ref, "operations")
+        if target_name != operation_name or port.direction != "output" or operation.output is None:
+            diagnostics.append(
+                _error(
+                    "ir.facet.output_port_invalid",
+                    "HTTP output binding must target the output of its owning operation",
+                    _child(binding_path, "port"),
+                )
+            )
+            continue
+        if output_bound:
+            diagnostics.append(
+                _error(
+                    "ir.facet.output_port_duplicate",
+                    "the operation output is mapped more than once",
+                    _child(binding_path, "port"),
+                )
+            )
+            continue
+        output_bound = True
+
+    declared_failures = {reference.ref for reference in operation.failures}
+    seen_failures: set[str] = set()
+    for index, mapping in enumerate(facet.failures):
+        failure_path = _child(path, "failures", str(index))
+        diagnostics.extend(
+            _require(
+                mapping.failure,
+                ir.failures,
+                registry_name="failures",
+                kind="failure",
+                code="ir.failure.unresolved_reference",
+                path=_child(failure_path, "failure"),
+            )
+        )
+        if mapping.failure.ref not in declared_failures:
+            diagnostics.append(
+                _error(
+                    "ir.http.failure_not_declared",
+                    f"failure {mapping.failure.ref!r} is not declared by the operation",
+                    _child(failure_path, "failure"),
+                )
+            )
+        if mapping.failure.ref in seen_failures:
+            diagnostics.append(
+                _error(
+                    "ir.http.failure_duplicate",
+                    f"failure {mapping.failure.ref!r} is mapped more than once",
+                    failure_path,
+                )
+            )
+        seen_failures.add(mapping.failure.ref)
+    return diagnostics
+
+
+def _validate_facets(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
+    diagnostics: list[RuntimeIRDiagnostic] = []
+    for operation_name, operation in ir.operations.items():
+        if operation.facets.http is not None:
+            if operation.feature is None:
+                diagnostics.append(
+                    _error(
+                        "ir.http.feature_required",
+                        f"operation {operation_name!r} has an HTTP facet but no owning feature; "
+                        "HTTP operations must belong to a feature",
+                        f"operations.{operation_name}.feature",
+                    )
+                )
+            diagnostics.extend(_validate_http(ir, operation_name, "http", operation.facets.http))
+    return diagnostics

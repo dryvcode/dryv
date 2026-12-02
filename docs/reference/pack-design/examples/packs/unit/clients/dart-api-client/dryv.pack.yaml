@@ -1,0 +1,116 @@
+version: dryv.pack/v1alpha1
+key: unit.clients.dart-api-client
+
+layout: unit
+
+package:
+  name: { $ref: "#/inputs/package_name" }
+  import_root: lib
+
+source: templates
+
+info:
+  title: Dart API Client
+  version: 0.1.0
+  description: Generates a complete typed Dart package for the application's HTTP API.
+
+  purpose: clients
+  summary: Managed Dart API package with models and callable operations.
+  languages: [dart]
+  frameworks: [json-serializable, http]
+  tags: [client, sdk]
+
+plugins:
+  - { name: handlebars, extensions: [.hbs] }
+
+inputs:
+  package_name: { type: string, required: true, description: Public Dart package name. }
+
+dependencies:
+  runtime:
+    http: ^1
+    json_annotation: ^4
+
+  dev:
+    build_runner: ^2
+    json_serializable: ^6
+
+choose:
+  dart.sdk: { options: [dart, flutter] }
+
+selections:
+  enums:
+    subject: property.enum
+    scope: each
+
+  models:
+    subject: schema
+    scope: each
+
+  operations:
+    subject: operation
+    filter:
+      all: { facet: http }
+    scope: each
+
+templates:
+  enum:
+    $ref: "#/selections/enums"
+    output:
+      name: $(subject.name.snake)
+      symbol: $(subject.name.pascal)
+
+  model:
+    $ref: "#/selections/models"
+    output:
+      name: $(subject.name.snake)
+      symbol: $(subject.name.pascal)
+    imports:
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/model"
+
+  operation:
+    $ref: "#/selections/operations"
+    output:
+      name: $(subject.name.snake)
+      symbol: $(subject.name.pascal)Operation
+    imports:
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/enum"
+
+  library:
+    exports:
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/operation"
+
+provides:
+  schema.types: { $ref: "#/templates/model" }
+  property.enum.types: { $ref: "#/templates/enum" }
+  operation.client: { $ref: "#/templates/operation" }
+
+actions:
+  format:
+    stage: files
+    extensions: [.dart]
+    commands:
+      - run: [dart, format, $(files)]
+
+  install:
+    stage: final
+    commands:
+      - run: [(dart|flutter), pub, get]
+
+  build-runner:
+    stage: final
+    name: Generate serializers
+    description: Run json_serializable companion generation.
+    after: [install]
+    commands:
+      - run: [dart, run, build_runner, build, --delete-conflicting-outputs]
+
+  analyze:
+    stage: final
+    after: [build-runner]
+    commands:
+      - run: [(dart|flutter), analyze]

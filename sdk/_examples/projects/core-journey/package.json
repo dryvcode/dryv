@@ -1,0 +1,29 @@
+{
+  "license": "Apache-2.0",
+  "name": "dryv-core-journey",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@nestjs/common": "^11",
+    "@nestjs/core": "^11",
+    "@nestjs/platform-express": "^11",
+    "@nestjs/testing": "^11",
+    "@nestjs/typeorm": "^11",
+    "class-transformer": "^0.5",
+    "class-validator": "^0.14",
+    "reflect-metadata": "^0.2",
+    "rxjs": "^7",
+    "typeorm": "^0.3"
+  },
+  "devDependencies": {
+    "@types/bun": "^1",
+    "typescript": "^5.8"
+  },
+  "imports": {
+    "#root/*": {
+      "types": "./dist/*",
+      "development": "./*",
+      "default": "./dist/*"
+    }
+  }
+}

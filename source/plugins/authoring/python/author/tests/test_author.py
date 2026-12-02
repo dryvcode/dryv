@@ -1,0 +1,227 @@
+from __future__ import annotations
+
+import pytest
+
+from dryv_author import (
+    AuthoringError,
+    dryv,
+    expression,
+    feature,
+    field,
+    operation,
+    output_from,
+    part,
+    policy,
+    prop,
+    schema,
+    scope_binding,
+    view,
+)
+from dryv_author.state import (
+    DeclRef,
+    LiteralExpressionState,
+    OperationInputBindingState,
+    OperationPortRefState,
+    PolicyState,
+    PresentPartState,
+    SchemaState,
+)
+
+
+def _state(name: str, registry: str, *groups: object) -> object:
+    app = dryv.app("test").groups(*groups)  # type: ignore[arg-type]
+    return next(
+        item.state
+        for item in app.snapshot().declarations
+        if item.name == name and item.registry == registry
+    )
+
+
+def test_feature_registration_names_group_and_feature() -> None:
+    users = dryv.group("users")
+    accounts = users.feature("Accounts")
+    ids = accounts.properties({"Id": prop.string.uuid()})
+    accounts.schemas({"User": schema({"id": field(ids.Id)})})
+    users.schemas({"Audit": schema({"id": field(ids.Id)})})
+
+    user = _state("User", "schemas", users)
+    audit = _state("Audit", "schemas", users)
+
+    assert isinstance(user, SchemaState) and isinstance(audit, SchemaState)
+    assert user.group == users.ref()
+    assert user.feature is not None and user.feature.kind == "feature"
+    assert audit.feature is None
+
+
+def test_unregistered_feature_cannot_own_declarations() -> None:
+    with pytest.raises(AuthoringError, match="registered on a Group"):
+        feature().schemas({"User": schema()})
+
+
+def test_declaration_cannot_belong_to_two_features() -> None:
+    users = dryv.group("users")
+    user = schema()
+    users.feature("Accounts").schemas({"User": user})
+
+    with pytest.raises(AuthoringError):
+        users.feature("Billing").schemas({"Other": user})
+
+
+def test_group_registration_names_are_unique_across_feature_and_group() -> None:
+    users = dryv.group("users")
+    users.feature("Accounts").schemas({"User": schema()})
+
+    with pytest.raises(AuthoringError, match=r"duplicate users\.schemas"):
+        users.schemas({"User": schema()})
+
+
+def test_policies_register_a_mapping_or_set_scope_policies() -> None:
+    users = dryv.group("users")
+    registered = users.policies({"Admin": policy().description("Administrators")})
+    assert users.policies(registered.Admin) is users
+
+    state = _state("Admin", "policies", users)
+    assert isinstance(state, PolicyState) and state.description == "Administrators"
+    assert users.to_state().policies == (registered.Admin.ref(),)
+
+
+def test_operation_scope_requires_explicit_policy_value_bindings() -> None:
+    users = dryv.group("users")
+    ids = users.properties({"Id": prop.string.uuid()})
+    models = users.schemas({"User": schema({"id": field(ids.Id)})})
+    policies = users.policies({"CurrentUser": policy().provides({"id": ids.Id})})
+
+    binding = scope_binding(models.User.field("id"), policies.CurrentUser, "id")
+    state = operation().requires(policies.CurrentUser).scope(binding).to_state()
+
+    assert state.scope is not None
+    assert state.scope.bindings[0].target.schema == models.User.ref()
+    assert state.scope.bindings[0].source.policy == policies.CurrentUser.ref()
+    with pytest.raises(AuthoringError, match="scope value name"):
+        scope_binding(models.User.field("id"), policies.CurrentUser, " ")
+    with pytest.raises(AuthoringError, match="at least one binding"):
+        operation().scope()
+
+
+def test_operation_handles_expose_typed_ports() -> None:
+    core = dryv.group("core")
+    ops = core.operations({"Ping": operation()})
+
+    port = ops.Ping.output(0)
+
+    assert port == OperationPortRefState(ops.Ping.ref(), "output", 0)
+    with pytest.raises(AuthoringError):
+        ops.Ping.input(-1)
+
+
+def test_expression_declarations_inline_and_handles_reference() -> None:
+    core = dryv.group("core")
+    refs = core.expressions({"Yes": expression.value(True)})
+
+    inline = expression.equal(expression.value(1), expression.value(1)).node()
+    referenced = expression.not_(refs.Yes).node()
+
+    assert inline.left == LiteralExpressionState(1)  # type: ignore[union-attr]
+    assert isinstance(referenced.value, DeclRef)  # type: ignore[union-attr]
+
+
+def test_explicit_group_components_preserve_names() -> None:
+    assert dryv.group("a.b").group_name() == "a.b"
+    with pytest.raises(AuthoringError, match="must not be empty"):
+        dryv.group("a..b")
+
+
+def test_string_formats_are_a_closed_vocabulary() -> None:
+    assert prop.string.email().to_state().format == "email"
+    with pytest.raises(AuthoringError, match="use text with a pattern instead"):
+        prop.string.format("postcode")  # type: ignore[arg-type]
+
+
+def test_feature_failure_defaults_distinguish_reads_from_mutations() -> None:
+    from dryv_author import database_failure, failure, failure_profile, http, map_failure, mutation
+
+    group = dryv.group("folders")
+    failures = group.failures({"Missing": failure("missing"), "Conflict": failure("conflict")})
+    folder = group.schemas({"Folder": schema({})}).Folder
+    folders = group.feature("Folders").failure_defaults(
+        failure_profile().http(
+            map_failure(failures.Missing, 404), map_failure(failures.Conflict, 409)
+        ),
+        writes=failure_profile().database(database_failure("referenced", failures.Conflict)),
+    )
+    read = operation().facets(http=http("GET", "/folders"))
+    folders.operation("List", read)
+    read_http = read.to_state().facets.http
+    assert read_http is not None and not read_http.failures
+
+    delete = operation().mutation(mutation.delete(folder).missing(failures.Missing))
+    delete.facets(http=http("DELETE", "/folders").failure(failures.Conflict, 422))
+    folders.operation("Delete", delete)
+    state = delete.to_state()
+    assert set(state.failures) == {failures.Conflict.ref(), failures.Missing.ref()}
+    assert state.facets.http is not None
+    assert [item.status for item in state.facets.http.failures] == [422, 404]
+
+
+def test_enum_list_matches_explicit_identity_mapping() -> None:
+    assert (
+        prop.enum(["active", "disabled"]).to_state().values
+        == prop.enum({"active": "active", "disabled": "disabled"}).to_state().values
+    )
+    assert prop.enum({"InProgress": "in-progress"}).to_state().values["InProgress"].value == (
+        "in-progress"
+    )
+
+
+def test_enum_rejects_invalid_keys_and_duplicate_list_entries() -> None:
+    for invalid in ("1st", "1-in-progress", "-pending", ".pending", "$pending"):
+        with pytest.raises(AuthoringError, match="invalid enum member key"):
+            prop.enum([invalid])
+    with pytest.raises(AuthoringError, match="invalid enum member key"):
+        prop.enum({"1st": 1})
+    with pytest.raises(AuthoringError, match="duplicate enum member"):
+        prop.enum(["active", "active"])
+
+
+def test_enum_list_normalizes_kebab_case_keys() -> None:
+    members = prop.enum(["in-progress", "waiting-for-review"]).to_state().values
+    assert {key: member.value for key, member in members.items()} == {
+        "in_progress": "in-progress",
+        "waiting_for_review": "waiting-for-review",
+    }
+    with pytest.raises(AuthoringError, match="duplicate enum member"):
+        prop.enum(["in-progress", "in_progress"])
+
+
+def test_present_part_supplies_operation_inputs_from_view_context() -> None:
+    core = dryv.group("core")
+    ids = core.properties({"Id": prop.string.uuid()})
+    ops = core.operations({"Find": operation()})
+    detail = (
+        view()
+        .contexts({"orderId": ids.Id})
+        .parts({"found": part.present(output_from(ops.Find.output(0))).context({0: "orderId"})})
+    )
+    core.views({"Detail": detail})
+
+    state = detail.to_state().parts["found"]
+
+    assert isinstance(state, PresentPartState)
+    assert state.context == (
+        OperationInputBindingState(
+            OperationPortRefState(ops.Find.ref(), "input", 0),
+            detail.context_ref("orderId"),
+        ),
+    )
+
+
+def test_present_part_rejects_an_unknown_view_context() -> None:
+    core = dryv.group("core")
+    ops = core.operations({"Find": operation()})
+    detail = view().parts(
+        {"found": part.present(output_from(ops.Find.output(0))).context({0: "missing"})}
+    )
+    core.views({"Detail": detail})
+
+    with pytest.raises(AuthoringError):
+        detail.to_state()

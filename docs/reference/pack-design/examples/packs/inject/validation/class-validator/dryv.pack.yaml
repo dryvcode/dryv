@@ -1,0 +1,63 @@
+version: dryv.pack/v1alpha1
+key: inject.validation.class-validator
+
+source: templates
+
+info:
+  title: class-validator DTOs
+  version: 0.1.0
+  description: Adds managed DTO classes to an existing TypeScript unit.
+
+  purpose: validation
+  summary: DTO classes with class-validator and class-transformer decorators.
+  languages: [typescript]
+  frameworks: [class-validator, class-transformer]
+  tags: [validation, dto]
+
+plugins:
+  - { name: handlebars, extensions: [.hbs] }
+
+dependencies:
+  runtime:
+    class-validator: ^0.14
+    class-transformer: ^0.5
+    reflect-metadata: ^0.2
+
+choose:
+  js.package_manager: { options: [pnpm, npm, bun, yarn] }
+
+selections:
+  schemas:
+    subject: schema
+    scope: each
+
+templates:
+  dto:
+    $ref: "#/selections/schemas"
+    output:
+      name: $(subject.name.kebab)
+      symbol: $(subject.name.pascal)Dto
+    imports:
+      - $ref: "#/templates/dto"
+
+provides:
+  schema.validation: { $ref: "#/templates/dto" }
+
+actions:
+  format:
+    stage: files
+    extensions: [.ts]
+    commands:
+      - run: [(pnpm|yarn), exec, prettier, --write, $(files)]
+      - run: [npm, exec, --, prettier, --write, $(files)]
+      - run: [bun, x, prettier, --write, $(files)]
+
+  install:
+    stage: final
+    dependencies:
+      args:
+        - dev: { (pnpm|yarn): [-D], bun: [--dev], npm: [--save-dev] }
+        - $(name)@$(version)
+    commands:
+      - run: [(pnpm|bun|yarn), add]
+      - run: [npm, install]

@@ -1,0 +1,6 @@
+version: dryv.ir/v1alpha1
+key: reporting
+info: { title: Reporting, version: 0.1.0 }
+groups: { reporting: {} }
+applications:
+  reporting: { groups: [{ $ref: "#/groups/reporting" }] }

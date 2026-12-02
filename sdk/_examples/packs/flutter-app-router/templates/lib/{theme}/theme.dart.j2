@@ -1,0 +1,42 @@
+import 'package:flutter/material.dart';
+
+Color _dryvColor(String value) {
+  final hex = value.replaceFirst('#', '');
+  if (hex.length == 6) { return Color(int.parse('ff$hex', radix: 16)); }
+  if (hex.length == 8) { return Color(int.parse('${hex.substring(6)}${hex.substring(0, 6)}', radix: 16)); }
+  throw FormatException('Unsupported Dryv color token: $value');
+}
+
+ThemeData buildDryvLightTheme() {
+  final scheme = ColorScheme.fromSeed(seedColor: const Color(0xff6750a4)).copyWith(
+{% for role in application.theme.roles %}{% if role.role == 'content.primary' %}    onSurface: _dryvColor({{ role.token.value_json }}),
+{% elif role.role == 'content.inverse' %}    onPrimary: _dryvColor({{ role.token.value_json }}),
+{% elif role.role == 'surface.background' %}    surface: _dryvColor({{ role.token.value_json }}),
+{% elif role.role == 'surface.elevated' %}    surfaceContainerHighest: _dryvColor({{ role.token.value_json }}),
+{% elif role.role == 'action.primary' %}    primary: _dryvColor({{ role.token.value_json }}),
+{% elif role.role == 'action.danger' %}    error: _dryvColor({{ role.token.value_json }}),
+{% elif role.role == 'border.default' %}    outline: _dryvColor({{ role.token.value_json }}),
+{% elif role.role == 'focus.indicator' %}    secondary: _dryvColor({{ role.token.value_json }}),
+{% endif %}{% endfor %}  );
+  return ThemeData(
+    colorScheme: scheme,
+    scaffoldBackgroundColor: scheme.surface,
+    focusColor: scheme.secondary,
+  );
+}
+
+ThemeData buildDryvDarkTheme() {
+  final light = buildDryvLightTheme();
+  final scheme = light.colorScheme.copyWith(
+    brightness: Brightness.dark,
+{% for mode in application.theme.modes %}{% if mode.color_scheme == 'dark' %}{% for role in mode.roles %}{% if role.role == 'content.primary' %}    onSurface: _dryvColor({{ role.token.value_json }}),
+{% elif role.role == 'content.inverse' %}    onPrimary: _dryvColor({{ role.token.value_json }}),
+{% elif role.role == 'surface.background' %}    surface: _dryvColor({{ role.token.value_json }}),
+{% elif role.role == 'surface.elevated' %}    surfaceContainerHighest: _dryvColor({{ role.token.value_json }}),
+{% elif role.role == 'action.primary' %}    primary: _dryvColor({{ role.token.value_json }}),
+{% elif role.role == 'action.danger' %}    error: _dryvColor({{ role.token.value_json }}),
+{% elif role.role == 'border.default' %}    outline: _dryvColor({{ role.token.value_json }}),
+{% elif role.role == 'focus.indicator' %}    secondary: _dryvColor({{ role.token.value_json }}),
+{% endif %}{% endfor %}{% endif %}{% endfor %}  );
+  return light.copyWith(colorScheme: scheme, brightness: Brightness.dark, scaffoldBackgroundColor: scheme.surface);
+}

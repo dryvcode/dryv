@@ -1,0 +1,82 @@
+import type {
+  FacetState,
+  HttpInputState,
+  RepresentationState,
+} from "@dryvcode/author";
+import type { JsonObject, JsonValue } from "#/protocol/contracts";
+import type { RegistryIndex } from "#/mapping/context/resolver";
+import { operationPortRef, ref } from "#/mapping/shared";
+
+function representation(value: RepresentationState): JsonObject {
+  return {
+    kind: value.kind,
+    ...(value.mediaType === undefined ? {} : { media_type: value.mediaType }),
+  };
+}
+
+function input(value: HttpInputState): JsonObject {
+  if (value.kind === "body") {
+    return {
+      kind: "body",
+      representation: representation(value.representation),
+    };
+  }
+  if (value.kind === "query-object") {
+    return { kind: "query-object" };
+  }
+  return { kind: value.kind, name: value.name };
+}
+
+export function compileFacet(
+  exposure: FacetState,
+  resolver: RegistryIndex,
+): JsonObject {
+  // The facet's key on the Operation is its kind, so the canonical facet has no kind field.
+  const result: Record<string, JsonValue> = {};
+  if (exposure.description !== undefined) {
+    result.description = exposure.description;
+  }
+
+  switch (exposure.kind) {
+    case "http":
+      result.method = exposure.method;
+      result.path = exposure.path;
+      result.inputs = exposure.inputs.map((item) => ({
+        port: operationPortRef(item.port, resolver),
+        source: input(item.source),
+      }));
+      result.outputs = exposure.outputs.map((item) => ({
+        port: operationPortRef(item.port, resolver),
+        response: {
+          status: item.response.status,
+          representations: item.response.representations.map(representation),
+        },
+      }));
+      result.failures = exposure.failures.map((item) => ({
+        failure: ref(resolver.pointer(item.failure, "failure")),
+        status: item.status,
+        ...(item.representation === undefined
+          ? {}
+          : { representation: representation(item.representation) }),
+      }));
+      break;
+    case "websocket":
+      result.path = exposure.path;
+      break;
+    case "schedule":
+      result.schedule =
+        exposure.schedule.kind === "interval"
+          ? {
+              kind: "interval",
+              every: { seconds: exposure.schedule.every.seconds },
+            }
+          : {
+              kind: "daily",
+              hour: exposure.schedule.hour,
+              minute: exposure.schedule.minute,
+              time_zone: exposure.schedule.timezone,
+            };
+      break;
+  }
+  return result;
+}

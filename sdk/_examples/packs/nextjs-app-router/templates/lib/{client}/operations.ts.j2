@@ -1,0 +1,15 @@
+const API_BASE = process.env.NEXT_PUBLIC_DRYV_API_URL ?? "http://localhost:3001";
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${API_BASE}${path}`, init);
+  if (!response.ok) throw new Error(`Dryv API request failed: ${response.status}`);
+  return response.json() as Promise<T>;
+}
+{%- for operation in operations %}{% if operation.facets.http.method %}
+
+export function {{ operation.name.camel }}({% for binding in operation.facets.http.input_groups.path %}{{ binding.port.name.camel }}: string, {% endfor %}init?: RequestInit): Promise<unknown> {
+  const path = {{ operation.facets.http.path.effective | tojson }}{% for binding in operation.facets.http.input_groups.path %}
+    .replace("{{ "{" ~ binding.name ~ "}" }}", encodeURIComponent(String({{ binding.port.name.camel }}))){% endfor %};
+  return request(path, { ...init, method: "{{ operation.facets.http.method }}" });
+}
+{%- endif %}{% endfor %}

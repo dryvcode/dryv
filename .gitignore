@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+build/
+dist/
+generated/
+# Node / editors
+node_modules/
+.vscode-test/
+.idea
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store
+Thumbs.db
+state/projects
+# Dryv local cache and materialized resources
+.dryv/
+state/
+cache/
+# Scratch copies made by sdk/scripts/check-examples.ts
+.dryv-check-*/

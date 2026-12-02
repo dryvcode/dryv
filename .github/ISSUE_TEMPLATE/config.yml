@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/dryvcode/dryv/security/policy
+    about: Do not open a public issue. Follow the private reporting steps in SECURITY.md.
+  - name: CLI, VS Code extension, website, accounts or registry problem
+    url: https://github.com/dryvcode/dryv/blob/main/SUPPORT.md
+    about: These ship with the Dryv Platform and are not tracked in this repository. SUPPORT.md says where to go.
+  - name: Contributing guide
+    url: https://github.com/dryvcode/dryv/blob/main/CONTRIBUTING.md
+    about: Setup, checks, commit style and how pull requests are reviewed.

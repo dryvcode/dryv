@@ -1,0 +1,4 @@
+
+{{#each file.exports}}
+export * from "{{#if path.prefixed}}{{{path.prefixed}}}{{else}}#root/{{{path.workspace}}}{{/if}}";
+{{/each}}

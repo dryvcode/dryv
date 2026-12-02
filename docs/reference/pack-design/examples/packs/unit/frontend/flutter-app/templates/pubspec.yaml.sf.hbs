@@ -1,0 +1,15 @@
+name: {{pack.inputs.app_name}}
+publish_to: none
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  {{pack.bindings.operation_client.package.name}}:
+    path: {{pack.bindings.operation_client.unit.path.relative}}
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

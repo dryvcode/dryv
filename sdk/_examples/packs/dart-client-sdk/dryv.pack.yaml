@@ -1,0 +1,107 @@
+# yaml-language-server: $schema=../../../source/schemas/dryv.pack.schema.json
+
+version: dryv.pack/v1alpha1
+key: examples.dart-client-sdk
+
+source: templates
+
+info:
+  title: Dart Client SDK
+  version: 0.2.0
+  description: Generates typed Dart models, enums, feature API clients, feature libraries, and a root SDK library.
+
+plugins:
+  - name: jinja
+    extensions: [.j2]
+
+selections:
+  enums:
+    subject: property.enum
+    scope: each
+
+  records:
+    subject: property.record
+    scope: each
+
+  composites:
+    subject: property.composite
+    scope: each
+
+  models:
+    subject: schema
+    scope: each
+
+  # A client SDK can only call operations that are reachable over HTTP.
+  api:
+    subject: operation
+    filter:
+      all: { facet: http }
+    scope: collects.feature
+
+templates:
+  enum:
+    $ref: "#/selections/enums"
+    output:
+      name: $(subject.name.snake)
+      symbol: $(subject.name.pascal)
+
+  record:
+    $ref: "#/selections/records"
+    output: { name: $(subject.name.snake), symbol: $(subject.name.pascal) }
+    imports:
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/record"
+      - $ref: "#/templates/composite"
+
+  composite:
+    $ref: "#/selections/composites"
+    output: { name: $(subject.name.snake), symbol: $(subject.name.pascal) }
+    imports:
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/record"
+      - $ref: "#/templates/composite"
+
+  model:
+    $ref: "#/selections/models"
+    output:
+      name: $(subject.name.snake)
+      symbol: $(subject.name.pascal)
+    imports:
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/record"
+      - $ref: "#/templates/composite"
+      - $ref: "#/templates/model"
+
+  api:
+    $ref: "#/selections/api"
+    output:
+      name: $(feature.name.snake)
+      path:
+        - $(group.name.snake)
+        - $(feature.name.snake)
+      symbol: $(group.name.pascal)$(feature.name.pascal)Api
+    imports:
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/record"
+      - $ref: "#/templates/composite"
+
+  feature-library:
+    output:
+      name: $(feature.name.snake)
+      path:
+        - $(group.name.snake)
+        - $(feature.name.snake)
+    barrel: each
+    exports:
+      - $ref: "#/templates/api"
+
+  sdk-library:
+    exports:
+      - $ref: "#/templates/feature-library"
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/record"
+      - $ref: "#/templates/composite"

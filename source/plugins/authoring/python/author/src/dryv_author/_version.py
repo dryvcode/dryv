@@ -1,0 +1,6 @@
+AUTHOR_VERSION = "0.1.0"
+AUTHOR_REPRESENTATION_VERSION = "dryv.author.python/v1alpha5"
+
+__version__ = AUTHOR_VERSION
+
+__all__ = ["AUTHOR_REPRESENTATION_VERSION", "AUTHOR_VERSION", "__version__"]

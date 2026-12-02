@@ -1,0 +1,174 @@
+from __future__ import annotations
+
+from typing import Annotated, Literal, TypeAlias
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from pydantic import Field, field_validator
+
+from dryv.contracts.semantic.foundation.common import ContractModel
+from dryv.contracts.semantic.foundation.refs import FailureRef, OperationPortRef
+from dryv.contracts.semantic.foundation.usage import Duration
+
+HttpMethod: TypeAlias = Literal[
+    "GET",
+    "POST",
+    "PUT",
+    "PATCH",
+    "DELETE",
+    "HEAD",
+    "OPTIONS",
+    "TRACE",
+]
+RepresentationKind: TypeAlias = Literal[
+    "json",
+    "xml",
+    "csv",
+    "text",
+    "bytes",
+    "event-stream",
+]
+
+
+class Representation(ContractModel):
+    kind: RepresentationKind
+    media_type: str | None = Field(default=None, min_length=1)
+
+
+class PathInput(ContractModel):
+    kind: Literal["path"] = "path"
+    name: str = Field(min_length=1)
+
+
+class QueryInput(ContractModel):
+    kind: Literal["query"] = "query"
+    name: str = Field(min_length=1)
+
+
+class QueryObjectInput(ContractModel):
+    """Bind one structured Operation input to the HTTP query parameter object."""
+
+    kind: Literal["query-object"] = "query-object"
+
+
+class HeaderInput(ContractModel):
+    kind: Literal["header"] = "header"
+    name: str = Field(min_length=1)
+
+
+class CookieInput(ContractModel):
+    kind: Literal["cookie"] = "cookie"
+    name: str = Field(min_length=1)
+
+
+class BodyInput(ContractModel):
+    kind: Literal["body"] = "body"
+    representation: Representation = Field(default_factory=lambda: Representation(kind="json"))
+
+
+class MultipartInput(ContractModel):
+    kind: Literal["multipart"] = "multipart"
+    name: str = Field(min_length=1)
+
+
+class FormInput(ContractModel):
+    kind: Literal["form"] = "form"
+    name: str = Field(min_length=1)
+
+
+HttpInput: TypeAlias = Annotated[
+    PathInput
+    | QueryInput
+    | QueryObjectInput
+    | HeaderInput
+    | CookieInput
+    | BodyInput
+    | MultipartInput
+    | FormInput,
+    Field(discriminator="kind"),
+]
+
+
+class HttpInputBinding(ContractModel):
+    port: OperationPortRef
+    source: HttpInput
+
+
+class HttpOutput(ContractModel):
+    status: int = Field(default=200, ge=100, le=599)
+    representations: list[Representation] = Field(
+        default_factory=lambda: [Representation(kind="json")]
+    )
+
+
+class HttpOutputBinding(ContractModel):
+    port: OperationPortRef
+    response: HttpOutput
+
+
+class HttpFailure(ContractModel):
+    failure: FailureRef
+    status: int = Field(ge=100, le=599)
+    representation: Representation | None = None
+
+
+class HttpFacet(ContractModel):
+    """How an Operation is reachable over HTTP."""
+
+    description: str | None = None
+    method: HttpMethod
+    path: str = Field(min_length=1)
+    inputs: list[HttpInputBinding] = Field(default_factory=list)
+    outputs: list[HttpOutputBinding] = Field(default_factory=list)
+    failures: list[HttpFailure] = Field(default_factory=list)
+
+
+class WebSocketFacet(ContractModel):
+    """Operation-owned WebSocket reachability.
+
+    Event emission/listening stays on Operation/Event rather than being duplicated here.
+    """
+
+    description: str | None = None
+    path: str = Field(min_length=1)
+
+
+class IntervalSchedule(ContractModel):
+    kind: Literal["interval"] = "interval"
+    every: Duration
+
+
+class DailySchedule(ContractModel):
+    kind: Literal["daily"] = "daily"
+    hour: int = Field(ge=0, le=23)
+    minute: int = Field(default=0, ge=0, le=59)
+    time_zone: str = Field(default="UTC", min_length=1)
+
+    @field_validator("time_zone")
+    @classmethod
+    def validate_time_zone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except ZoneInfoNotFoundError as exc:
+            raise ValueError(f"unknown IANA timezone {value!r}") from exc
+        return value
+
+
+Schedule: TypeAlias = Annotated[
+    IntervalSchedule | DailySchedule,
+    Field(discriminator="kind"),
+]
+
+
+class ScheduleFacet(ContractModel):
+    """Invokes an Operation on a schedule."""
+
+    description: str | None = None
+    schedule: Schedule
+
+
+class OperationFacets(ContractModel):
+    """Operation reachability, at most one facet per kind (decision 0012)."""
+
+    http: HttpFacet | None = None
+    websocket: WebSocketFacet | None = None
+    schedule: ScheduleFacet | None = None
