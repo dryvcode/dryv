@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Changed
+- The Engine needs no keys, tokens or database. It keeps sessions in memory and applies process-wide generation limits. The pack registry and the knowledge base (vocabulary, docs) are served by the Dryv Platform API, not by the Engine.
 - The pack and example checks that run `dryv generate` skip cleanly (exit 0) when no CLI is found; `DRYV_REQUIRE_CLI=1` makes that a failure.
 - The whole repository is now licensed under the Apache License 2.0. You may use and modify Dryv freely; keep the `LICENSE` and `NOTICE` files and mark files you changed.
 
@@ -14,7 +15,7 @@
 
 ## 0.1.0
 
-The first public release of Dryvcode. Every package, image and extension is versioned 0.1.0, and each has a tag and a GitHub Release.
+The first public release of Dryvcode. The authors and compilers are published at 0.1.0 on npm and PyPI.
 
 ### Author and compile
 - **TypeScript author** (`@dryvcode/author`) and **Python author** (`dryv-author`): describe schemas, operations, events, failures, policies, workflows, views and themes once. Both compile to the same canonical Runtime IR.
@@ -30,8 +31,6 @@ The first public release of Dryvcode. Every package, image and extension is vers
 
 ### Engine and API (`ghcr.io/dryvcode/dryv-engine`)
 - Deterministic planning and rendering through Jinja, Handlebars, Liquid and Mustache template servers.
-- **Postgres-only storage** in named schemas (`meta`, `auth`, `usage`, `registry`, `knowledge`): API keys with rate limits, a request usage log with W3C trace and span ids, the pack registry, and a seeded knowledge base (vocabulary, docs manifest, guides, error codes) served under `/v1/knowledge`.
-- Pack registry endpoints under `/v1/registry`: public reads; key-protected publish, rename, retire and restore. Packs are retired, never deleted.
 - `/health` endpoint, `traceparent` and `X-Request-Id` on every response.
 
 ### Packs
