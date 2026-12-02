@@ -29,6 +29,8 @@ The Engine API needs no key or token anywhere. It runs locally on the user's mac
 
 Process-wide limits protect the Engine itself: at most two generations run at once and each times out after five minutes by default (`DRYV_API_CONCURRENT_GENERATIONS` / `--concurrent-generations`, `DRYV_API_GENERATION_TIMEOUT_SECONDS` / `--generation-timeout-seconds`). The request-size ceiling uses `DRYV_API_MAX_REQUEST_SIZE_MB`. `tests/server/test_generation_limits.py` covers keyless access, the concurrency limit and the generation timeout.
 
+Because the Engine has no key, it refuses requests a web page could send to it. Only loopback `Host` values (`localhost`, `*.localhost`, `127.0.0.0/8`, `::1`) are served, which stops DNS rebinding; list any other host the Engine is reached by, such as the Playground's internal `engine` host, in `DRYV_API_ALLOWED_HOSTS` (comma or space separated). Requests without an `Origin` header (the CLI, the extension host, server-to-server calls) are allowed; a browser `Origin` must be a loopback page, an allowed host, or a local app shell (`vscode-webview:`, `vscode-file:`, `tauri:`). Anything else gets `421 host_not_allowed` or `403 origin_not_allowed`, on HTTP and WebSocket upgrades alike. `tests/server/test_request_origin.py` covers both checks.
+
 The API uses Engine-owned contracts from `dryv.contracts.engine`, `dryv.contracts.engine.environment`, and the Runtime-owned authoring ingestion implementation. It does not define competing validation, planning, or Runtime IR semantics.
 
 ## Virtual project boundary

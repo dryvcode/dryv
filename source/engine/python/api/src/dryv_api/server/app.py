@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 
 from aiohttp import web
 from aiohttp.typedefs import Middleware
@@ -21,6 +21,7 @@ from dryv_api.server.limits import GenerationLimits, GenerationSlots
 from dryv_api.workspace_sync import WorkspaceSyncStore
 
 from .observability import log, request_logging_middleware
+from .request_origin import RequestOriginPolicy, allowed_hosts_from_env, request_origin_middleware
 from .tracing import NullUsageRecorder, UsageRecorder, tracing_middleware
 from .transport import (
     create_authoring_routes,
@@ -41,7 +42,13 @@ def create_app(
     client_max_size: int = DEFAULT_CLIENT_MAX_SIZE_BYTES,
     generation_limits: GenerationLimits | None = None,
     usage_recorder: UsageRecorder | None = None,
+    allowed_hosts: Iterable[str] | None = None,
 ) -> web.Application:
+    """Build the API application.
+
+    ``allowed_hosts`` lists non-loopback host names the server answers to (for example the
+    internal ``engine`` host of a container network). ``None`` reads ``DRYV_API_ALLOWED_HOSTS``.
+    """
     if not isinstance(engine, EnginePort):
         raise TypeError("engine must satisfy EnginePort")
     if client_max_size <= 0:
@@ -51,6 +58,9 @@ def create_app(
     middlewares: list[Middleware] = [request_logging_middleware]
     recorder = usage_recorder if usage_recorder is not None else NullUsageRecorder()
     middlewares.insert(0, tracing_middleware(recorder))
+    # First: refuse foreign Host and cross-site Origin before any other work (HTTP and WebSocket).
+    hosts = allowed_hosts_from_env() if allowed_hosts is None else tuple(allowed_hosts)
+    middlewares.insert(0, request_origin_middleware(RequestOriginPolicy(hosts)))
     app = web.Application(
         middlewares=middlewares,
         client_max_size=client_max_size,
