@@ -27,5 +27,6 @@ cd out
 flutter pub get
 dart format .
 dart format --output=none --set-exit-if-changed .
-flutter analyze --no-pub
+# Infos (for example SDK deprecations in newer Flutter releases) are not generator defects; warnings and errors still fail.
+flutter analyze --no-pub --no-fatal-infos
 flutter test

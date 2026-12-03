@@ -24,11 +24,18 @@ const DEFAULT_API_URL = "http://127.0.0.1:8750";
 const API_URL = process.env.DRYV_API_URL ?? DEFAULT_API_URL;
 
 function packsWithTests(): string[] {
-  return readdirSync(PACKS, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .filter((name) => existsSync(join(PACKS, name, "tests", "check.sh")))
-    .sort();
+  return (
+    readdirSync(PACKS, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      // Only packs with a fixture to render; a pack whose tests prepare their own proof (mongodb) has none.
+      .filter(
+        (name) =>
+          existsSync(join(PACKS, name, "tests", "check.sh")) &&
+          existsSync(join(PACKS, name, "tests", "fixture")),
+      )
+      .sort()
+  );
 }
 
 async function apiResponse(): Promise<Response | null> {

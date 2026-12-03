@@ -55,14 +55,25 @@ async function isolatedProject(project: string): Promise<string> {
   const temp = await mkdtemp(join(PROJECTS, `.dryv-check-${name}-`));
   const excluded = new Set([".git", ".dryv", "node_modules", ".venv"]);
   try {
-    await cp(project, temp, {
-      recursive: true,
-      filter(source) {
-        const path = relative(project, source);
-        if (path === "") return true;
-        return !path.split(sep).some((segment) => excluded.has(segment));
-      },
-    });
+    const prepare = join(project, "prepare.py");
+    if (existsSync(prepare)) {
+      // A project with a preparer (it creates inputs such as main.ir.yaml) is built by it, as its README says.
+      await rm(temp, { recursive: true, force: true });
+      const prepared = Bun.spawnSync(["python3", prepare, temp], {
+        stdout: "ignore",
+        stderr: "inherit",
+      });
+      if (prepared.exitCode !== 0)
+        throw new Error(`prepare.py failed for isolated project ${name}`);
+    } else
+      await cp(project, temp, {
+        recursive: true,
+        filter(source) {
+          const path = relative(project, source);
+          if (path === "") return true;
+          return !path.split(sep).some((segment) => excluded.has(segment));
+        },
+      });
     for (const name of ["node_modules"]) {
       const source = join(project, name);
       if (existsSync(source)) {
