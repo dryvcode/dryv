@@ -1,6 +1,6 @@
 # Distribution: what this repository publishes
 
-Dryv is open source under Apache-2.0 (see [LICENSE](LICENSE) and [NOTICE](NOTICE)). This repository holds the engine, its HTTP API, the authoring SDKs and compilers, the template servers, schemas, packs and examples. The `dryv` CLI, editor extensions such as the VS Code extension, the website and hosted services (the Dryv Platform) are distributed separately; see https://docs.dryvcode.com. Nothing here needs them, and nothing here calls them.
+Dryv is open source under Apache-2.0 (see [LICENSE](LICENSE) and [NOTICE](NOTICE)). This repository holds the engine, its HTTP API, the authoring SDKs and compilers, the template servers, schemas, packs and examples. The Platform `dryv` CLI, editor extensions such as the VS Code extension, the website and hosted services (the Dryv Platform) are distributed separately; see https://docs.dryvcode.com. Nothing here needs them, and nothing here calls them. This repository also holds a starter CLI in [`source/cli`](source/cli/README.md): it is for cloning and running here, it talks only to the Engine, and it is never published (private package, no release wiring).
 
 ## What is published from here
 
@@ -30,6 +30,10 @@ docker build -f sdk/deploy/engine/Dockerfile -t dryv-engine .     # or build it
 
 The engine and API need no database, account, key or token. Run them on your own machine; there is no public hosted engine, and you should not expose one publicly.
 
-The pack and example checks in `sdk/scripts` (`test-pack.ts`, `check-examples.ts --verify-generated`, `test-core-journey.ts`) drive a `dryv` CLI, which is not in this repository. Point `DRYV_CLI` at one (an entry point or an executable), or put `dryv` on `PATH`. Without a CLI these skip with a message and exit 0 (`DRYV_REQUIRE_CLI=1` makes that a failure). Everything else works without a CLI, including `check-examples.ts` without `--verify-generated`.
+The pack and example checks in `sdk/scripts` (`test-pack.ts`, `check-examples.ts --verify-generated`, `test-core-journey.ts`) drive the starter CLI in `source/cli` by default. Point `DRYV_CLI` at another client (an entry point or an executable) to use that instead.
+
+```bash
+bun run dryvx plan --root sdk/_examples/projects/quickstart   # starts a temporary Engine if none runs
+```
 
 The documentation source is in [`docs/`](docs/README.md).

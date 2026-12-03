@@ -19,3 +19,4 @@ How Dryv works, from the idea down to each system. Start here.
 6. [Concepts](concepts/README.md): how authoring, Runtime IR, the Engine, templating, usage and execution behave.
 7. [Systems](systems/README.md): one page per system (Client, API, Engine, Author, Compiler, Template Server).
 8. [Applications, stores and evolution](applications-stores-and-evolution.md): composition, selection, portable approval and PostgreSQL migrations.
+9. [Starter CLI](starter-cli.md): clone and run the Engine-only CLI included in this repository.

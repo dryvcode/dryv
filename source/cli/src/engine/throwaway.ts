@@ -1,0 +1,144 @@
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+import { LOCAL_API_URL } from "#root/src/cli/defaults.js";
+import { describeProbe, probeEngine } from "./probe.ts";
+
+const START_ATTEMPTS = 120;
+const START_INTERVAL_MS = 500;
+
+let running: ReturnType<typeof Bun.spawn> | null = null;
+let logDirectory: string | null = null;
+const LOG_TAIL_BYTES = 2000;
+
+/** The last part of what the temporary Engine wrote, from its log file (bounded). */
+function engineLogTail(): string {
+  if (logDirectory === null) return "";
+  try {
+    const text = readFileSync(path.join(logDirectory, "engine.log"), "utf8");
+    return text.slice(-LOG_TAIL_BYTES).trim();
+  } catch {
+    return "";
+  }
+}
+
+/** The Engine package of this repository, found from this file (source/cli/src/engine). */
+export function engineProjectDirectory(): string {
+  return path.resolve(
+    import.meta.dir,
+    "..",
+    "..",
+    "..",
+    "..",
+    "source",
+    "engine",
+    "python",
+    "api",
+  );
+}
+
+/**
+ * Make sure an Engine answers at `url`. Only the default local URL, and only when the caller named no
+ * Engine themselves (`explicit`), may get a throwaway Engine started here; it stops with `stopThrowawayEngine`.
+ * A caller-provided URL is never replaced.
+ */
+export interface EnsureEngineOptions {
+  /** How long to wait for a busy Engine to answer; default `DRYV_ENGINE_WAIT_SECONDS` or 300 s. */
+  readonly waitMs?: number;
+}
+
+function defaultWaitMs(): number {
+  const seconds = Number(process.env.DRYV_ENGINE_WAIT_SECONDS);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 300_000;
+}
+
+export async function ensureEngine(
+  url: string,
+  explicit: boolean,
+  options: EnsureEngineOptions = {},
+): Promise<void> {
+  let probe = await probeEngine(url);
+  if (probe.state === "engine") return;
+  if (probe.state === "other")
+    throw new Error(
+      `${describeProbe(url, probe)}. Stop that server, or pass --api / set DRYV_API_URL to a Dryv Engine.`,
+    );
+  if (probe.state === "busy") {
+    // Something is listening: never start a second Engine. Wait, bounded, for it to answer.
+    const deadline = Date.now() + (options.waitMs ?? defaultWaitMs());
+    while (probe.state === "busy" && Date.now() < deadline)
+      probe = await probeEngine(url);
+    if (probe.state === "engine") return;
+    if (probe.state === "busy")
+      throw new Error(
+        `An Engine may be listening at ${url} but it is busy: ${describeProbe(url, probe)} (it may be running another plan). Try again later, raise DRYV_ENGINE_WAIT_SECONDS, or use --api to a different Engine.`,
+      );
+    if (probe.state === "other")
+      throw new Error(
+        `${describeProbe(url, probe)}. Stop that server, or pass --api / set DRYV_API_URL to a Dryv Engine.`,
+      );
+  }
+  if (explicit || url !== LOCAL_API_URL)
+    throw new Error(
+      `${describeProbe(url, probe)}. This URL was set by you, so no local Engine is started for it; start an Engine there (bun run dev:engine) or change --api / DRYV_API_URL.`,
+    );
+  await startThrowawayEngine(url);
+}
+
+async function startThrowawayEngine(url: string): Promise<void> {
+  const cwd = engineProjectDirectory();
+  if (!existsSync(cwd))
+    throw new Error(
+      `No Engine answers at ${url} and the Engine source was not found at ${cwd}. Start one with \`bun run dev:engine\`.`,
+    );
+  const port = new URL(url).port;
+  console.error(`No Dryv Engine at ${url}; starting a temporary local one…`);
+  logDirectory = mkdtempSync(path.join(os.tmpdir(), "dryv-engine-"));
+  const log = Bun.file(path.join(logDirectory, "engine.log"));
+  const child = Bun.spawn(["uv", "run", "dryv-api", "serve", "--port", port], {
+    cwd,
+    stdout: log,
+    stderr: log,
+  });
+  running = child;
+  process.once("exit", () => child.kill());
+  let portTaken = false;
+  for (let attempt = 0; attempt < START_ATTEMPTS; attempt += 1) {
+    if (child.exitCode !== null) {
+      // Our Engine exited: if something else answers on the port, it was taken.
+      portTaken = (await probeEngine(url)).state !== "down";
+      break;
+    }
+    const probe = await probeEngine(url);
+    if (probe.state === "engine") return;
+    if (probe.state === "other") {
+      portTaken = true;
+      break;
+    }
+    await Bun.sleep(START_INTERVAL_MS);
+  }
+  running?.kill();
+  await running?.exited;
+  const tail = engineLogTail();
+  await stopThrowawayEngine();
+  throw new Error(
+    `${portTaken ? `The temporary Engine could not start because port ${port} is already in use by another process. Stop it, or use --api to another Engine. ` : ""}The temporary Engine did not start at ${url}. Run \`bun run setup\`, or start one yourself with \`bun run dev:engine\`.${tail === "" ? "" : `\nEngine output (last ${LOG_TAIL_BYTES} bytes):\n${tail}`}`,
+  );
+}
+
+function cleanLog(): void {
+  if (logDirectory !== null)
+    rmSync(logDirectory, { recursive: true, force: true });
+  logDirectory = null;
+}
+
+export async function stopThrowawayEngine(): Promise<void> {
+  const child = running;
+  running = null;
+  if (child !== null) {
+    child.kill();
+    await child.exited;
+  }
+  cleanLog();
+}

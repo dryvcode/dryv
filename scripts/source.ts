@@ -98,6 +98,9 @@ const typescriptPackage = (
 };
 
 const components: Record<string, Component> = {
+  cli: typescriptPackage("Starter CLI", "@dryvcode/starter-cli", "source/cli", {
+    available: ["build", "check", "test", "typecheck"],
+  }),
   engine: pythonPackage("Python engine", "source/engine/python/engine", {
     build: true,
   }),

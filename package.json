@@ -4,6 +4,7 @@
   "private": true,
   "packageManager": "bun@1.4.2",
   "workspaces": [
+    "source/cli",
     "source/plugins/authoring/typescript/author",
     "source/plugins/authoring/typescript/compiler",
     "source/plugins/templating/handlebars",
@@ -29,7 +30,8 @@
     "release": "bun scripts/release.ts",
     "check:imports": "bun scripts/check-imports.ts",
     "typecheck:python": "bun scripts/check-python-types.ts",
-    "typecheck:python:editor": "bun scripts/check-python-types.ts --editor-only"
+    "typecheck:python:editor": "bun scripts/check-python-types.ts --editor-only",
+    "dryvx": "bun source/cli/bin/dryv.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",

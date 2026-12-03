@@ -2,7 +2,7 @@
 
 These rules apply to every AI agent working in this repository, and they are a good summary for human contributors too. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Detailed guides are in [`docs/agents/`](docs/agents/), and the full documentation index is [`docs/README.md`](docs/README.md).
 
-This repository is the open source part of Dryv (Apache-2.0): the engine, the API, the authoring SDKs and compilers, the template servers, schemas, packs and examples. The `dryv` CLI, editor extensions and hosted services are distributed separately (see [DISTRIBUTION.md](DISTRIBUTION.md)). Code here must not call, require or assume any of them.
+This repository is the open source part of Dryv (Apache-2.0): the engine, the API, the authoring SDKs and compilers, the template servers, schemas, packs and examples. The Platform `dryv` CLI, editor extensions and hosted services are distributed separately (see [DISTRIBUTION.md](DISTRIBUTION.md)). Code here must not call, require or assume any of them. The one CLI in this repository is the starter CLI in `source/cli` (run with `bun run dryvx <command>`, never published): it talks only to the Engine and must stay free of Platform login, Platform API calls and Engine keys or tokens.
 
 ## Workflow
 
@@ -19,7 +19,7 @@ This repository is the open source part of Dryv (Apache-2.0): the engine, the AP
 - GitHub Actions run only for `main`: pushes to `main` and pull requests into `main`.
 - Never edit `.github/workflows/` to run on `develop` or any other branch. Keep `branches: [main]` on every `push` and `pull_request` trigger.
 - Don't expect CI results on `develop`. Checks run when `develop` is merged into `main`; run `bun run check` locally before you open a pull request.
-- `.github/workflows/ci.yml` runs only what works from this repository alone: it needs no CLI and no hosted service. Checks that drive a `dryv` CLI (`sdk/scripts/test-pack.ts`, `check-examples.ts --verify-generated`, `test-core-journey.ts`) skip cleanly when no CLI is found; point `DRYV_CLI` at one to run them.
+- `.github/workflows/ci.yml` runs only what works from this repository alone: no hosted service. Checks that drive a `dryv` CLI (`sdk/scripts/test-pack.ts`, `check-examples.ts --verify-generated`, `test-core-journey.ts`) use the starter CLI in `source/cli`; set `DRYV_CLI` to use another.
 
 ## Architecture invariants
 

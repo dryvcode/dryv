@@ -14,9 +14,9 @@ This is the open source part of Dryv, licensed under [Apache-2.0](LICENSE).
 | JSON schemas, packs, examples and proofs                             | The Dryv Platform services (accounts, registry, hosting) |
 | Docs source (Markdown under `docs`), container recipes, repo scripts | Desktop and mobile apps                                  |
 
-Everything here builds, runs and is tested **without a Platform checkout and without the CLI**. The CLI, editor extensions and hosted services are distributed separately (installation: https://docs.dryvcode.com); see [DISTRIBUTION.md](DISTRIBUTION.md) for the full split. Issues about those products do not belong here: see [Where to report what](#where-to-report-what).
+Everything here builds, runs and is tested **without a Platform checkout**. The Platform CLI, editor extensions and hosted services are distributed separately (installation: https://docs.dryvcode.com); see [DISTRIBUTION.md](DISTRIBUTION.md) for the full split. Issues about those products do not belong here: see [Where to report what](#where-to-report-what).
 
-A few steps need a `dryv` CLI to run `dryv generate` (the pack fixtures and the generated-output checks). They skip cleanly when none is found. If you want to run them, install the released `dryv` CLI and point `DRYV_CLI` at it (see [Checks that need a CLI](#checks-that-need-a-cli)).
+A few steps run `dryv generate` (the pack fixtures and the generated-output checks). They use the starter CLI in `source/cli`; set `DRYV_CLI` to use another client (see [Checks that need a CLI](#checks-that-need-a-cli)).
 
 ## Set up
 
@@ -112,16 +112,16 @@ The TypeScript compiler builds against the author, so build the author first if 
 
 ### Checks that need a CLI
 
-`sdk/scripts/test-pack.ts`, `sdk/scripts/check-examples.ts --verify-generated` and `sdk/scripts/test-core-journey.ts` run `dryv trust|build|generate|plan|status`. They use the released `dryv` CLI, which is not part of this repository:
+`sdk/scripts/test-pack.ts`, `sdk/scripts/check-examples.ts --verify-generated` and `sdk/scripts/test-core-journey.ts` run `dryv trust|build|generate|plan|status`. They use the starter CLI in `source/cli` (Engine only, never published; it starts a temporary Engine when none runs):
 
 ```bash
-export DRYV_CLI=/path/to/dryv.ts     # a TypeScript entry point (run with Bun) or an executable
-# or put `dryv` on PATH
+# optional: use another client instead of the starter CLI
+# export DRYV_CLI=/path/to/dryv.ts   # a TypeScript entry point (run with Bun) or an executable
 bun sdk/scripts/test-pack.ts zod     # one pack fixture; --all runs every pack
 bun sdk/scripts/check-examples.ts --verify-generated
 ```
 
-Without a CLI they print `skipped, no dryv CLI found` and exit 0. Set `DRYV_REQUIRE_CLI=1` to make that a failure instead. A pull request that changes a pack should say whether you ran its fixture; if you cannot, a maintainer will.
+If the starter CLI cannot be found they print `skipped, no dryv CLI found` and exit 0; `DRYV_REQUIRE_CLI=1` makes that a failure. A pull request that changes a pack should say whether you ran its fixture; if you cannot, a maintainer will.
 
 ## Coding standards
 

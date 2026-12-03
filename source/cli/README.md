@@ -1,0 +1,37 @@
+# Dryv starter CLI
+
+A clone-and-run command-line client for the open-source Dryv Engine. It is **not published**: you run it from a checkout of this repository. It talks only to the Engine API. It needs no account, login, key or token and never calls the Dryv Platform.
+
+```bash
+bun run setup                                    # once: install dependencies and Python environments
+bun run dryvx validate --root sdk/_examples/projects/quickstart
+bun run dryvx plan --root sdk/_examples/projects/quickstart
+bun run dryvx generate --dry-run --root sdk/_examples/projects/quickstart
+```
+
+The command calls itself `dryv` in its help and messages; `bun run dryvx <command>` is how you start it from this repository.
+
+Step-by-step: [docs/guide/starter-cli.md](../../docs/guide/starter-cli.md). Where the code comes from and what changed: [PROVENANCE.md](PROVENANCE.md).
+
+## Commands
+
+`validate`, `plan`, `generate [--dry-run | --check] [--diff stat|names|full]`, `apply`, `undo`, `status`, `why <path>`, `explain change`, `build`, `init`, `configure`, `trust`, `doctor`, `clean`, `check`, `info`, `context`, `server`, `watch`, `ui`, `docs [topic]`, `ir` and the pack commands (`pack search | list | info | add | remove | update | validate | inspect | doctor | test | init`). Run `bun run dryvx --help`.
+
+For scripts and agents add `--json --no-input`. `generate --check` and `generate --dry-run` exit 2 when changes are pending.
+
+## The Engine
+
+If `--api`, `DRYV_API_URL` and `servers.api` in `dryv.yaml` all say nothing, the CLI uses `http://127.0.0.1:8750`. When nothing answers there it starts a throwaway local Engine (`uv run dryv-api serve`, no database, no key) and stops it when the command ends. A URL you set yourself is never replaced: if it does not answer, the command fails and says what answered (or that nothing did) and whether the server looks like a Dryv Engine. For repeated use start one yourself with `bun run dev:engine`.
+
+## The pack catalogue
+
+`pack search`, `list`, `info` and `add` read a packs checkout: a folder that contains `packs/<layout>/<purpose>/<pack>/dryv.pack.yaml`. It is found from `DRYV_PACKS_REPO` when set, otherwise the project root (`--root`) when it is itself a packs checkout, or a sibling folder named `packs` next to it. Parent directories are not searched. The shell's current directory matters only as the default for `--root`. The catalogue pins no ref: `pack add` needs `--ref <commit-or-tag>` when `dryv.yaml` has no pack source yet.
+
+## Development
+
+```bash
+bun run source cli typecheck
+bun run source cli test
+```
+
+Tests live in `tests/`; `tests/starter.test.ts` covers the pack path, Engine detection, the absence of Platform code, and plan and generate on the quickstart sample (it needs `uv`).

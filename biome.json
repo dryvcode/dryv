@@ -5,6 +5,7 @@
     "includes": [
       "package.json",
       "biome.json",
+      "source/cli/**/*.{ts,tsx,js,jsx,json}",
       "source/plugins/authoring/typescript/author/**/*.{ts,tsx,js,jsx,json}",
       "source/plugins/authoring/typescript/compiler/**/*.{ts,tsx,js,jsx,json}",
       "source/plugins/templating/handlebars/**/*.{ts,tsx,js,jsx,json}",
@@ -18,7 +19,8 @@
       "!**/.next",
       "!**/.dryv",
       "!**/_gen",
-      "!**/tests/fixture"
+      "!**/tests/fixture",
+      "!source/cli/tests/fixtures"
     ]
   },
   "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2 },

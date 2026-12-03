@@ -13,6 +13,7 @@ const sourcePython = [
 ].map((path) => join(root, path));
 const examplePython: string[] = [];
 const sourceBun = [
+  "source/cli",
   "source/plugins/authoring/typescript/author",
   "source/plugins/authoring/typescript/compiler",
   "source/plugins/templating/handlebars",
@@ -183,6 +184,7 @@ const biomePaths = [
   "package.json",
   "biome.json",
   "scripts",
+  "source/cli",
   "source/plugins/authoring/typescript/author",
   "source/plugins/authoring/typescript/compiler",
   "source/plugins/templating/handlebars",
@@ -194,6 +196,7 @@ const biomeSourcePaths = [
   "package.json",
   "biome.json",
   "scripts",
+  "source/cli",
   "source/plugins/authoring/typescript/author",
   "source/plugins/authoring/typescript/compiler",
   "source/plugins/templating/handlebars",
@@ -308,7 +311,7 @@ async function examples(): Promise<boolean> {
     // Generation needs a `dryv` CLI, which is not in this repository. Still install and check every
     // example project, and skip the steps that generate (see DRYV_CLI in .env.example).
     console.log(
-      "- pack and example generation: skipped, no dryv CLI found. Set DRYV_CLI to a CLI entry point (or put `dryv` on PATH) to run them.",
+      "- pack and example generation: skipped, no dryv CLI found. Run `bun run setup`, or set DRYV_CLI to a CLI entry point to run them.",
     );
     return group(
       "Example project checks (no generation)",

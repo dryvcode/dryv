@@ -16,7 +16,7 @@ import {
 
 describe("repository command inventory", () => {
   test("selects maintained source packages and examples", () => {
-    expect(selectedSourceBunProjects()).toHaveLength(5);
+    expect(selectedSourceBunProjects()).toHaveLength(6);
     expect(selectedSourcePythonProjects()).toHaveLength(5);
     expect(selectedExampleProjects()).toHaveLength(0);
   });

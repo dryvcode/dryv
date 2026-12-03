@@ -1,0 +1,88 @@
+---
+{
+  id: DOC-GUIDE-STARTER-CLI,
+  name: "Starter CLI",
+  type: documentation,
+  extra: { status: stable, updated: 2026-12-04 },
+}
+---
+
+# Starter CLI: clone and start
+
+The repository includes a small command-line client for the open-source Engine in [`source/cli`](../../source/cli/README.md). You clone the repository and run it with `bun run dryvx <command>`. It talks only to the Engine: **no keys, no login, no Platform**.
+
+Dryv is created and maintained by [Alidantech Org](https://alidantech.org) and licensed under Apache-2.0 (see the root `LICENSE` and `NOTICE`).
+
+## Prerequisites
+
+- [Bun](https://bun.sh) 1.4.2 (the version in `package.json`).
+- [uv](https://docs.astral.sh/uv/), which installs Python 3.11 or newer (the Engine's `requires-python`) for you.
+- git.
+
+## Copy-paste path
+
+```bash
+git clone https://github.com/dryvcode/dryv.git && cd dryv
+bun run setup                       # bun install, then uv sync in every Python project
+bun run dryvx --help                # every command
+```
+
+Try the loop on a scratch copy of the quickstart project, so nothing is written into the repository. The CLI reads a project through git, so the copy must be a git repository:
+
+```bash
+rm -rf /tmp/dryv-quickstart && cp -r sdk/_examples/projects/quickstart /tmp/dryv-quickstart
+git -C /tmp/dryv-quickstart init -q && git -C /tmp/dryv-quickstart add -A
+bun run dryvx trust --yes --root /tmp/dryv-quickstart            # once per project: allow local execution
+bun run dryvx validate --root /tmp/dryv-quickstart              # are the inputs valid?
+bun run dryvx plan --root /tmp/dryv-quickstart                   # what would be generated? writes no project files
+bun run dryvx generate --dry-run --root /tmp/dryv-quickstart     # the exact changes; writes nothing
+bun run dryvx generate --yes --root /tmp/dryv-quickstart         # writes generated/account.txt and generated/user.txt
+```
+
+`generate --dry-run` and `generate --check` exit with code 2 when changes are pending; that is a result, not a failure. For scripts and agents add `--json --no-input`.
+
+`trust` records, outside the project, that you allow Dryv to run what a project declares (builds, commands). Trust a project only after you have read its `dryv.yaml`.
+
+## The Engine
+
+- With no `--api`, no `DRYV_API_URL` and no `servers.api` (or `servers.api` equal to `http://127.0.0.1:8750`), the CLI uses `http://127.0.0.1:8750`.
+- If nothing answers there, it starts a **temporary local Engine** (`uv run dryv-api serve`; no database, no key) and stops it when the command ends. The first command in a session takes a few seconds longer for that.
+- For a long-running Engine use `bun run dev:engine` (`bun run dev` adds the template servers).
+- Your own Engine: `--api <url>` or `DRYV_API_URL=<url>`. A URL you set is **never replaced**: if it does not answer, the command stops and tells you.
+
+## Writing files, and one Engine at a time
+
+- With `--no-input`, `generate` only previews and reports `not-applied`. Add `--yes` to write files: `bun run dryvx generate --yes --no-input --root <project>`.
+- An Engine handles one long request at a time, so concurrent plans on one Engine queue up. A second command that finds a listening but busy Engine waits (up to `DRYV_ENGINE_WAIT_SECONDS`, default 300) and then says the Engine is busy; it never starts a second Engine on the same port. To run two things at once, start another Engine on another port and pass `--api`:
+
+```bash
+cd source/engine/python/api && uv run dryv-api serve --port 8751     # in another terminal
+bun run dryvx plan --api http://127.0.0.1:8751 --root <project>
+```
+
+## Packs
+
+`pack search`, `list`, `info` and `add` read a packs checkout: a folder that contains `packs/<layout>/<purpose>/<pack>/dryv.pack.yaml`.
+
+1. `DRYV_PACKS_REPO=/path/to/packs-checkout`, when set.
+2. Otherwise the project root (`--root`) if it is itself such a checkout, or a sibling folder named `packs` next to it. Parent directories are not searched.
+
+The catalogue pins no ref, so `pack add` needs `--ref <commit-or-tag>` when `dryv.yaml` has no pack source yet. Project packs (`sources.packs.<name>.path`) and Git pack sources in `dryv.yaml` need no catalogue.
+
+## Common errors
+
+| Message                                                                        | Meaning and fix                                                                                                          |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `DRYV_TRUST_REQUIRED`                                                          | The project is not trusted yet. Read its `dryv.yaml`, then run `bun run dryvx trust --yes --root <project>`.             |
+| `… answered HTTP 429 but does not look like a Dryv Engine …`                   | Something else owns that URL (or an old, unrelated server). Stop it, or point `--api` / `DRYV_API_URL` at a real Engine. |
+| `… answered and looks like a Dryv Engine (version …)` after an error           | The Engine is fine; the message after it is its own diagnostic.                                                          |
+| `nothing answered at … This URL was set by you, so no local Engine is started` | You named an Engine that is not running. Start it (`bun run dev:engine`) or fix the URL.                                 |
+| `The temporary Engine did not start …` followed by its output                  | Run `bun run setup`, or read the output shown (for example a busy port).                                                 |
+| `No packs checkout found from …`                                               | Set `DRYV_PACKS_REPO`, or put a `packs` checkout next to the project; the message lists where it looked.                 |
+| `dryv.yaml has no pack source … pass --ref`                                    | Give `pack add` a `--ref <commit-or-tag>`.                                                                               |
+
+## What it does not do
+
+It is not the Platform and does not call it: no sign-in, no registry or package download, no migrations, no docs publishing, no author or template-server scaffolding. It is **not published** (a private package in this repository) and is **not the official `dryv` command**: the command only calls itself `dryv` in its help. Package pack sources are rejected; use a local path or a Git source.
+
+How it differs from the Platform CLI: the Platform CLI is a separate, published product that signs in to the Platform and may use hosted services. This one is the open-source repository's own client for working with this Engine, started from a clone. See [PROVENANCE.md](../../source/cli/PROVENANCE.md) for what was kept and removed.
