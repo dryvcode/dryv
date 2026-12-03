@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Literal, TypeAlias
 
 from dryv.contracts.semantic.foundation.naming import is_qualified_name, split_qualified_name
@@ -84,7 +85,9 @@ def name_variant(value: str, variant: NameVariant) -> str | None:
     raise AssertionError(f"unhandled name variant {variant!r}")
 
 
+@lru_cache(maxsize=65536)
 def name_variants(value: str) -> NameVariants:
+    """Pure in `value` and the result is frozen, so equal names share one computed instance."""
     group: str | None = None
     local = value
     qualified: str | None = None

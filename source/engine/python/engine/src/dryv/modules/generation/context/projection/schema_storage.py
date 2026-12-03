@@ -44,9 +44,9 @@ def project_schema_storage(
             fields.append(ProjectedField("namespace", _optional_scalar(namespace)))
         elif child.name == "partitioning":
             from dryv.modules.generation.migrations.partition_context import table_partition_context
-            from dryv.modules.generation.migrations.snapshot import storage_snapshot
 
             from .partitioning import project_table_partitioning
+            from .storage_snapshots import request_storage_snapshot
 
             table = (
                 None
@@ -54,7 +54,7 @@ def project_schema_storage(
                 else next(
                     (
                         item
-                        for item in storage_snapshot(self.session.ir, store).tables
+                        for item in request_storage_snapshot(self.session.ir, store).tables
                         if item.namespace == namespace and item.name == source.name
                     ),
                     None,

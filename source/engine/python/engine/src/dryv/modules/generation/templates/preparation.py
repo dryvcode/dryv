@@ -14,6 +14,7 @@ from dryv.contracts.generation.templates import (
     TemplateResource,
     TemplateSnapshot,
 )
+from dryv.modules.generation.planning.graph.lookup import invocation_by_identity
 from dryv.modules.generation.planning.models import (
     ExportPartition,
     GenerationPlan,
@@ -66,9 +67,9 @@ def _invocation(
 ) -> TemplateInvocationPlan | None:
     if artifact.invocation is None:
         return None
-    for invocation in plan.invocations:
-        if invocation.identity == artifact.invocation:
-            return invocation
+    invocation = invocation_by_identity(plan, artifact.invocation)
+    if invocation is not None:
+        return invocation
     raise TemplatePreparationError(
         "generator.invocation_missing",
         (
@@ -189,6 +190,33 @@ def build_template_snapshot(
     )
 
 
+_inputs_cache: tuple[EngineProject, dict[str, tuple[DeclaredInput, ...]]] | None = None
+
+
+def _declared_inputs(project: EngineProject, manifest_path: str) -> tuple[DeclaredInput, ...]:
+    """The inputs a pack declares. Every artifact of a pack asks for the same manifest, so it is parsed
+    once per pack for the project in use instead of once per artifact."""
+    global _inputs_cache
+    cached = _inputs_cache
+    if cached is None or cached[0] is not project:
+        cached = (project, {})
+        _inputs_cache = cached
+    inputs = cached[1].get(manifest_path)
+    if inputs is None:
+        document = load_workspace_document(project.workspace, manifest_path)
+        if not isinstance(document, DryvPack):
+            raise TemplatePreparationError(
+                "generator.pack_invalid",
+                f"{manifest_path!r} no longer resolves to the planned Dryv pack",
+            )
+        inputs = tuple(
+            DeclaredInput(name, declaration)
+            for name, declaration in sorted(document.inputs.items())
+        )
+        cached[1][manifest_path] = inputs
+    return inputs
+
+
 def build_invocation_envelope(
     project: EngineProject,
     plan: GenerationPlan,
@@ -196,12 +224,7 @@ def build_invocation_envelope(
 ) -> InvocationEnvelope:
     pack = _planned_pack(plan, artifact)
     manifest_path = f"{pack.pack_root.rstrip('/')}/dryv.pack.yaml"
-    document = load_workspace_document(project.workspace, manifest_path)
-    if not isinstance(document, DryvPack):
-        raise TemplatePreparationError(
-            "generator.pack_invalid",
-            f"{manifest_path!r} no longer resolves to the planned Dryv pack",
-        )
+    declared_inputs = _declared_inputs(project, manifest_path)
 
     subject: SelectionSubject | None = None
     scope: SelectionScope | None = None
@@ -229,10 +252,7 @@ def build_invocation_envelope(
     return InvocationEnvelope(
         subject=subject,
         scope=scope,
-        inputs=tuple(
-            DeclaredInput(name, declaration)
-            for name, declaration in sorted(document.inputs.items())
-        ),
+        inputs=declared_inputs,
         symbol_keys=tuple(
             sorted(symbol.key for symbol in artifact.symbols if symbol.key is not None)
         ),

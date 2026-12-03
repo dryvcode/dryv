@@ -403,14 +403,38 @@ class RepresentationIndex:
         template: str,
         subject: SubjectIdentity,
     ) -> PlannedRepresentation | None:
-        for entry in self.entries:
-            if (
-                entry.key.pack == pack
-                and entry.key.template == template
-                and entry.key.subject == subject
-            ):
-                return entry
-        return None
+        return _representation_lookup(self).get((pack, template, subject))
+
+
+_representation_lookups: dict[
+    int,
+    tuple[
+        RepresentationIndex,
+        dict[tuple[str, str, SubjectIdentity], PlannedRepresentation],
+    ],
+] = {}
+_MAX_REPRESENTATION_LOOKUPS = 32
+
+
+def _representation_lookup(
+    index: RepresentationIndex,
+) -> dict[tuple[str, str, SubjectIdentity], PlannedRepresentation]:
+    """Key index of one RepresentationIndex, built on first use (the first entry for a key wins).
+
+    Dependency resolution asks `find` once per consumer and producer, so scanning `entries` each time made it
+    quadratic. The index object is frozen, so the lookup is kept by its identity (and the object is held so
+    the identity cannot be reused).
+    """
+    cached = _representation_lookups.get(id(index))
+    if cached is not None and cached[0] is index:
+        return cached[1]
+    lookup: dict[tuple[str, str, SubjectIdentity], PlannedRepresentation] = {}
+    for entry in index.entries:
+        lookup.setdefault((entry.key.pack, entry.key.template, entry.key.subject), entry)
+    if len(_representation_lookups) >= _MAX_REPRESENTATION_LOOKUPS:
+        _representation_lookups.clear()
+    _representation_lookups[id(index)] = (index, lookup)
+    return lookup
 
 
 @dataclass(frozen=True, slots=True)

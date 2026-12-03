@@ -27,8 +27,25 @@ class PlanningEnvironment:
     clashing: frozenset[str] = frozenset()
 
 
+_clashing_cache: tuple[SemanticIndexes, frozenset[str]] | None = None
+
+
 def _clashing_names(indexes: SemanticIndexes) -> frozenset[str]:
-    """Local names that two or more groups both own, so a symbol must carry its group to stay unique."""
+    """Local names that two or more groups both own, so a symbol must carry its group to stay unique.
+
+    A pure function of the (immutable) indexes, and one planning run asks for it once per invocation,
+    so the latest result is kept and reused while the same indexes are in use.
+    """
+    global _clashing_cache
+    cached = _clashing_cache
+    if cached is not None and cached[0] is indexes:
+        return cached[1]
+    result = _compute_clashing_names(indexes)
+    _clashing_cache = (indexes, result)
+    return result
+
+
+def _compute_clashing_names(indexes: SemanticIndexes) -> frozenset[str]:
     owners: dict[tuple[str, str], set[str]] = {}
     for identity, group_ref in indexes.ownership.group_by_subject.items():
         key = (identity.subject, name_variants(identity.local_name).local)

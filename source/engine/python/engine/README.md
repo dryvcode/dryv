@@ -459,3 +459,20 @@ generated directly. A populated default, or missing row evidence on a populated 
 the verified-relocation intervention gate. This does not authorize implicit data movement.
 
 Persistence projections include typed preorder selections and mandatory composite join companions. Packs must preserve every companion when joining partitioned references. The optional `schema.entity.types` slot covers entity-role schemas owned by another type pack; general `schema.types` providers can consume it without generating duplicate entities.
+
+## Performance notes
+
+Planning and generation do the same pure work for many artifacts, so the Engine keeps a few caches. Each holds the latest object it was built for and is checked by identity (`is`), so a different IR, plan, workspace or project always rebuilds it:
+
+- `planning/resolution/expressions.py`: clashing local names, per `SemanticIndexes`.
+- `planning/resolution/naming.py`: `name_variants` (`lru_cache`, pure and frozen).
+- `planning/graph/lookup.py`: artifact and invocation by identity, per `GenerationPlan`.
+- `planning/models.py`: `RepresentationIndex.find`, per index object (at most 32 kept).
+- `templates/preparation.py`: declared pack inputs, per `EngineProject`.
+- `templates/paths.py`: `validate_path` (`lru_cache`).
+- `semantic/loading/workspace.py`: path index of one `VirtualWorkspace`.
+- `context/projection/storage_snapshots.py`: storage snapshot per store, per IR, for projection only. `storage_snapshot` itself is not cached because migration planning edits IR documents in place.
+
+These assume the IR, plan and workspace of a request are not changed while it runs. `tests/modules/generation/test_planning_cost_guards.py` counts how often the work runs (no timing).
+
+Remaining cost on a large project (4287 artifacts, 1741 IR records): context projection runs again for every artifact, about 5 ms each, and the result is a large wire response (about 134 MB of JSON for that plan).

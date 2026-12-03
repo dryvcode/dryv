@@ -4,6 +4,7 @@ import posixpath
 from pathlib import PurePosixPath
 
 from dryv.contracts.generation.usage.build import ImportAddressing
+from dryv.modules.generation.planning.graph.lookup import artifact_by_identity
 from dryv.modules.generation.planning.models import (
     FileIdentity,
     GeneratedDependency,
@@ -35,10 +36,7 @@ def _artifact(
     session: ProjectionSession,
     identity: FileIdentity,
 ) -> PlannedFileArtifact:
-    artifact = next(
-        (item for item in session.plan.artifacts if item.identity == identity),
-        None,
-    )
+    artifact = artifact_by_identity(session.plan, identity)
     if artifact is None:
         raise ContextProjectionError(
             "context.projection.planned_artifact_missing",

@@ -35,10 +35,11 @@ def project_pack_connection(
     for child in requested_children(request, ContextTypeRef("pack-connection")):
         if child.name == "partitioning":
             from dryv.modules.generation.migrations.partition_context import table_partition_context
-            from dryv.modules.generation.migrations.snapshot import storage_snapshot
+
+            from .storage_snapshots import request_storage_snapshot
 
             assert store_name is not None
-            snapshot = storage_snapshot(session.ir, store_name)
+            snapshot = request_storage_snapshot(session.ir, store_name)
             fields.append(
                 ProjectedField(
                     "partitioning",

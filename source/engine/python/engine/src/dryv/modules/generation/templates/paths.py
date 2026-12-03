@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 
 from dryv.contracts.generation.packs import PackInputDeclaration, SelectionScope, SelectionSubject
 from dryv.contracts.generation.templates import ContextRequirementSet
@@ -137,7 +138,21 @@ def _root(path: ContextPath, envelope: InvocationEnvelope) -> tuple[ContextPath,
     raise ContextRequestError("context.request.invalid", path.canonical, "unknown context root")
 
 
+@lru_cache(maxsize=65536)
+def _validate_path_cached(
+    path: ContextPath, envelope: InvocationEnvelope, subtree: bool
+) -> ValidatedPath:
+    return _validate_path(path, envelope, subtree=subtree)
+
+
 def validate_path(
+    path: ContextPath, envelope: InvocationEnvelope, *, subtree: bool = False
+) -> ValidatedPath:
+    """Pure in its arguments; artifacts of one template share paths and envelopes, so equal calls share one result."""
+    return _validate_path_cached(path, envelope, subtree)
+
+
+def _validate_path(
     path: ContextPath, envelope: InvocationEnvelope, *, subtree: bool = False
 ) -> ValidatedPath:
     root, root_type = _root(path, envelope)
