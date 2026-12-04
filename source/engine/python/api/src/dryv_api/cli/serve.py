@@ -11,6 +11,7 @@ from pathlib import Path
 from aiohttp import web
 from dryv.runtime import create_engine
 
+from dryv_api.cli.port_owner import address_in_use_message
 from dryv_api.engine import (
     EngineFactoryError,
     EnginePort,
@@ -200,8 +201,9 @@ def main() -> None:
             log(
                 logging.ERROR,
                 "Bootstrap",
-                "Cannot bind %s — address already in use. Stop the existing Dryv API process or choose another --port.",
+                "Cannot bind %s: %s",
                 server_url,
+                address_in_use_message(args.host, args.port, server_url),
             )
             raise SystemExit(1) from None
         log(
