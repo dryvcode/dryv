@@ -176,3 +176,17 @@ test("failure profiles expose only reachable failures and respect local override
   );
   expect(() => create.toState()).toThrow("Conflicting failure defaults");
 });
+
+describe("feature registration", () => {
+  test("a feature name is registered once per group, with a message that names both", () => {
+    const users = author.dryv.group({ name: "users" });
+    users.feature("Accounts");
+    expect(() => users.feature("Accounts")).toThrow(
+      "duplicate users.features registration name: Accounts",
+    );
+    // The same feature name in another group is a different feature.
+    expect(() =>
+      author.dryv.group({ name: "billing" }).feature("Accounts"),
+    ).not.toThrow();
+  });
+});

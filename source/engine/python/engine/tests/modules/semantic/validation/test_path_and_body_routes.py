@@ -1,0 +1,74 @@
+"""A route can take a path parameter and body fields together: each input field binds to its own source."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from dryv.contracts.semantic import DryvIR
+from dryv.modules.semantic.validation import validate_runtime_ir
+
+_G = {"$ref": "#/groups/notes"}
+_OP = "#/operations/notes.Rename"
+
+
+def _prop(name: str) -> str:
+    return f"#/properties/primitives/notes.{name}"
+
+
+def _raw(bindings: list[dict[str, Any]]) -> dict[str, Any]:
+    return {
+        "version": "dryv.ir/v1alpha1",
+        "key": "path-and-body",
+        "info": {"title": "Path and body", "version": "1"},
+        "groups": {"notes": {}},
+        "features": {"notes.Edit": {"group": _G}},
+        "properties": {
+            "primitives": {
+                "notes.Id": {"group": _G, "type": "string", "kind": "text"},
+                "notes.Title": {"group": _G, "type": "string", "kind": "text"},
+                "notes.Body": {"group": _G, "type": "string", "kind": "text"},
+            }
+        },
+        "operations": {
+            "notes.Rename": {
+                "group": _G,
+                "feature": {"$ref": "#/features/notes.Edit"},
+                "role": "action",
+                "input": {
+                    "fields": [
+                        {"name": "id", "value": {"$ref": _prop("Id")}},
+                        {"name": "title", "value": {"$ref": _prop("Title")}},
+                        {"name": "text", "value": {"$ref": _prop("Body")}},
+                    ]
+                },
+                "facets": {"http": {"method": "PATCH", "path": "/notes/{id}", "inputs": bindings}},
+            }
+        },
+    }
+
+
+def _port(field: str) -> dict[str, Any]:
+    return {"$ref": _OP, "direction": "input", "field": field}
+
+
+def _codes(raw: dict[str, Any]) -> list[str]:
+    result = validate_runtime_ir(DryvIR.model_validate(raw))
+    return [item.code for item in result.diagnostics if item.severity == "error"]
+
+
+def test_a_path_parameter_and_body_fields_are_bound_field_by_field() -> None:
+    body = {"kind": "body", "representation": {"kind": "json"}}
+    bindings = [
+        {"port": _port("id"), "source": {"kind": "path", "name": "id"}},
+        {"port": _port("title"), "source": body},
+        {"port": _port("text"), "source": body},
+    ]
+    assert _codes(_raw(bindings)) == []
+
+
+def test_an_unbound_field_or_an_unbound_placeholder_is_still_reported() -> None:
+    body = {"kind": "body", "representation": {"kind": "json"}}
+    only_body = [{"port": _port("title"), "source": body}]
+    codes = _codes(_raw(only_body))
+    assert "ir.http.path_placeholder_unbound" in codes
+    assert "ir.http.required_input_unbound" in codes
