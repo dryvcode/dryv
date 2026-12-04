@@ -61,12 +61,12 @@ from .state import (
     RepresentationState,
     RequiredState,
     RetryState,
+    RpcFacetState,
     ScheduleFacetState,
     SchemaFieldRefState,
     StoreReferenceState,
     TypeExpressionState,
     ValuePortState,
-    RpcFacetState,
     WebSocketFacetState,
     WorkflowListenerState,
 )

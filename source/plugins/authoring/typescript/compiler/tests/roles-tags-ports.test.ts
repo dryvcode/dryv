@@ -113,12 +113,12 @@ describe("decision 0012 lowering", () => {
       dryv.app({ name: "rpc" }).groups(core).snapshot(),
       "/authoring/rpc.ts",
     );
-    const facets = (name: string) =>
-      (
-        records.find(
-          (record) => record.kind === "operation" && record.name === name,
-        )?.value as { facets: Record<string, unknown> }
-      ).facets;
+    const facets = (name: string): unknown => {
+      const record = records.find(
+        (item) => item.kind === "operation" && item.name === name,
+      );
+      return (record?.value as { facets?: unknown } | undefined)?.facets;
+    };
     expect(facets("core.Plain")).toEqual({ rpc: {} });
     expect(facets("core.Named")).toEqual({
       rpc: { description: "Named call", method: "core.named" },
