@@ -217,6 +217,8 @@ The build-specific plan route performs the same operation after Runtime material
 
 ## Generate
 
+Large generations (4000 or more planned artifacts) project template contexts in worker processes: `--projection-workers N` or `DRYV_ENGINE_PROJECTION_WORKERS` (default `min(4, CPUs - 1)`; `0` or `1` keeps everything in the Engine process). If a worker fails the request falls back to in-process projection with a warning; output never changes. See [Engine performance notes](../../../../docs/reference/performance-notes.md).
+
 Connect to `WS /v1/generate` or the build-specific generation route and send one `generation.start` message containing the canonical `GenerateRequest`.
 
 `generation.start` may also carry `options: { "omit_completion_trace": true }`. `generation.completed` repeats the same trace as `trace` and as `evidence.trace` (about 78 MB each for a 5000-artifact project), so a client that reads only `evidence.trace` can ask for `trace: null`. Without the option the message is unchanged. The starter CLI sets it.

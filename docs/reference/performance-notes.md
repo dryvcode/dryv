@@ -30,16 +30,17 @@ Equality checks used after every change: the content of all 5452 artifacts, the 
 
 ## Result
 
-| Measure (SokoBeauty, cold)           | Before    | After                     |
-| ------------------------------------ | --------- | ------------------------- |
-| `validate`                           | 1.44 s    | 1.46 s                    |
-| `plan`                               | 2.26 s    | 1.37 s                    |
-| `render` (context, templates, trace) | 27.5 s    | 10.7 s                    |
-| Engine log `total`                   | 29.9 s    | 12.1 s                    |
-| Client wall time, one `generate`     | 39.0 s    | 18.8 s                    |
-| `/v1/plan` request (3 runs)          | 4.6-4.9 s | 3.7-4.2 s                 |
-| Engine peak resident memory          | 1.16 GB   | 1.13 GB                   |
-| Engine test suite (988 / 1010 tests) | 4.1 s     | 4.0-4.2 s (22 more tests) |
+| Measure (SokoBeauty, cold)                         | Before    | After                             |
+| -------------------------------------------------- | --------- | --------------------------------- |
+| `validate`                                         | 1.44 s    | 1.46 s                            |
+| `plan`                                             | 2.26 s    | 1.37 s                            |
+| `render` (context, templates, trace)               | 27.5 s    | 10.7 s                            |
+| Engine log `total`                                 | 29.9 s    | 12.1 s                            |
+| Client wall time, one `generate`                   | 39.0 s    | 18.8 s                            |
+| `/v1/plan` request (3 runs)                        | 4.6-4.9 s | 3.7-4.2 s                         |
+| Engine log `total` with worker processes (default) | n/a       | 11.7 s (workers add about 700 MB) |
+| Engine peak resident memory                        | 1.16 GB   | 1.13 GB                           |
+| Engine test suite (988 / 1010 tests)               | 4.1 s     | 4.0-4.2 s (22 more tests)         |
 
 `validate` is dominated by parsing the 1.8 MB YAML once (0.94 s). Memory moves only with the opt-in below: it is set by the 175 MB completion event and the objects behind it.
 
@@ -89,7 +90,7 @@ Profiles used a sampling thread (main thread only, so it under-counts C code suc
 
 Ordered by expected gain; none needs a change to the Runtime IR.
 
-1. **Project contexts in worker processes** (proposal below, needs a decision).
+1. **Shorten the parent's per-artifact path** (see [Context projection in worker processes](#context-projection-in-worker-processes)): memoised snapshot JSON in render requests, digests in workers.
 2. **Cache schema and operation projections across artifacts.** The same schema is projected for many artifacts with the same requested subtree. A cache keyed by (subject, request subtree) would remove most `project_schema` work; it needs a proof that the projection depends on nothing else in the session (it reads `session.artifact` for some fields).
 3. **Slim the evidence further.** `evidence.trace` is still 78 MB: per artifact, `requestedPaths`, `materializedPaths` and `context[].path` repeat the same paths (54 MB of it). Sending evidence on request, or paths once, changes the contract. The CLI also sends the previous trace back (`previous_trace`, 78 MB) on the next run.
 4. **Stream the completion event** instead of building one string: `message.part` frames declare `total` up front, so streaming needs a new frame kind or an end marker, which clients must accept first. Peak memory would fall further than the opt-in already did.
@@ -98,21 +99,31 @@ Ordered by expected gain; none needs a change to the Runtime IR.
 7. **Turn off WebSocket compression for loopback.** aiohttp compresses frames (`zlib compress`, about 1.5% of main-thread time); the CLI and the Engine are usually on the same host.
 8. **Raise or measure `_RENDER_CONCURRENCY` (64).** With the Engine as the bottleneck it likely does not matter; it should be revisited if projection moves to processes.
 
-## Proposal: context projection in worker processes
+## Context projection in worker processes
 
-Not implemented, because it needs decisions that are not mine to make. It is the largest remaining gain: projection is about 40% of `render` (roughly 4 s of 10.7 s on the SokoBeauty run), pure Python on one thread, and the machine has idle cores. A conservative estimate is `render` 10.7 s to about 5 s with four workers, `total` 12.1 s to about 6.5 s.
+Built (`projection_pool.py`), with a smaller gain than the profile suggested. The estimate in the earlier proposal (`total` 12.1 s to about 6.5 s) did not hold.
 
-Shape: a `ProcessPoolExecutor` (spawn) owned by the Engine. On the first projection of a plan, each worker receives the project (workspace files, which are text) and the plan once, rebuilds the shared inputs (IR, indexes, pack documents, as `_shared_inputs` does now) and then serves `(artifact id, validated requirements)` requests, returning the context JSON and the evidence records. The parent keeps everything else (analysis, rendering, trace in plan order), so output order and content are unchanged.
+How it works: for a plan of 4000 or more artifacts the Engine starts worker processes in a background thread after planning (spawn; the parent waits on each new interpreter, about 0.7 s each, so this is off the event loop). Each worker plans the project itself and returns a fingerprint of the artifact order, which the parent compares with its own plan. Until the workers are ready, and for smaller plans, the Engine projects in-process exactly as before. Requests go to the workers in batches of 16 as `(artifact index, flattened requirements)`; the worker validates the requirements for the artifact's invocation, projects, and hashes the context, and the parent consumes results in plan order. A crash, a timeout, a mismatch or an unexpected error switches the rest of that request to in-process projection with a warning; output is unchanged. Projection errors are returned and raised in the parent as the same `ContextProjectionError`.
 
-Decisions needed:
+Settings: `--projection-workers N` on `dryv-api serve`, `DRYV_ENGINE_PROJECTION_WORKERS`, or `create_engine(projection_workers=N)`; default `min(4, CPUs - 1)`; 0 or 1 means in-process. Thresholds and test knobs: `DRYV_ENGINE_PROJECTION_MIN_ARTIFACTS` (default 4000) and `DRYV_ENGINE_PROJECTION_WAIT=1` (wait for the workers instead of projecting in-process meanwhile, so small projects go through them too).
 
-1. **Memory.** Each worker holds its own copy of the IR objects and indexes (about 300-400 MB for this project), so four workers add over 1 GB. Is that acceptable on the machines the Engine runs on, and should the worker count default to a small number (2) or to the cores?
-2. **Windows and macOS.** Spawn start-up costs about 1 s per worker and the plan must be pickled or rebuilt; is a fixed threshold ("only above N artifacts") the right trigger, so small projects never pay it?
-3. **Failure model.** A crashed worker must fail the generation with the same diagnostic a projection error gives today, not hang. Should the Engine fall back to in-process projection instead?
-4. **Determinism contract.** Projection must not read anything that differs between processes (hash seeds, working directory, environment). The existing byte-identical comparison on all example projects would be the gate; a test that runs the same plan in-process and in a pool and compares contexts byte for byte is the minimum.
-5. **Scope.** Whether `validate`/`plan` should use the same pool later (planning is 1.4 s).
+Measured (SokoBeauty, cold, 5452 artifacts, 4 workers):
 
-I stopped here as instructed; nothing of this is in the code.
+| Variant                                      | Engine `total` | `render` | Client wall | Notes                                                     |
+| -------------------------------------------- | -------------- | -------- | ----------- | --------------------------------------------------------- |
+| In-process (workers 0)                       | 12.2 s         | 10.85 s  | 18.3 s      |                                                           |
+| Workers started after planning (kept)        | 11.7 s         | 10.25 s  | 18.6 s      | workers ready about 5 s in; about 700 MB of worker memory |
+| Workers started before validation (not kept) | 11.0 s         | 9.4 s    | 18.0 s      | a 3315-artifact plan then paid +1.3 s (11.8 s to 13.2 s)  |
+
+A 3315-artifact plan starts no workers and takes 11.8 s either way. Quickstart and rpc-daemon never reach the threshold.
+
+Why the gain is small: the parent's own work per artifact is most of `render`. Projection itself was about 1.5-2 s of the 10.85 s (the `cProfile` shares overstated it by about 2x), and offloading it left the template analysis, the render request (the whole template snapshot is serialised and sent for every artifact), the render cache key and the trace records on one thread. Two mistakes found on the way, both fixed: passing the validated requirements to a worker cost about 1 ms to pickle per call (slotted frozen dataclasses), so only the flat path strings travel now; and a process pool costs the parent about as much per call as one projection, so calls are batched.
+
+Equality gate: artifacts, `/v1/plan` and the `generation.completed` event are identical with workers off, with the default, with the pool forced on (2 workers, waiting for them) for SokoBeauty and every example and pack fixture used above, and with a worker killed mid-run (the fallback warning is logged and the output is unchanged). Unit tests cover equality with in-process results in any order (in-process executor, and one real worker process), the failure fallback logging once, a plan mismatch, readiness, and the worker-count setting; they add about 0.8 s to the Engine suite (4.2 s to 5.0 s), nearly all of it one real interpreter.
+
+`validate` and `plan` were not moved to the pool: each is one computation, not a set of independent items, so workers would need the work split first, and the 1.4 s each is a single pass over the IR; there is no measured gain to chase there.
+
+What would help next (not done): the parent's per-artifact path. Serialising the template snapshot once per template instead of per request (memoised JSON spliced into the request), moving `record_rendered` digests and the render cache key into the workers, and sending render requests from the workers would shift most of the remaining serial work. That is the next measurement to make before adding more processes.
 
 ## Measuring again
 
