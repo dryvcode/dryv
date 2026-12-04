@@ -48,6 +48,10 @@ def _artifact(
 def _relative_path(current: str, target: str) -> str:
     directory = str(PurePosixPath(current).parent)
     start = "." if directory == "." else directory
+    if not target.startswith("/") and not start.startswith("/"):
+        # posixpath.relpath resolves relative paths against the working directory, a system call per path.
+        # Rooting both at "/" gives the same answer for workspace paths without it.
+        target, start = f"/{target}", f"/{start}"
     return posixpath.relpath(target, start=start)
 
 

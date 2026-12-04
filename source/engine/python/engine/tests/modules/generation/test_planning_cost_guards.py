@@ -196,3 +196,27 @@ def test_template_snapshot_resources_are_read_once_per_pack_template(
     ]
     assert calls == 1
     assert all(item is snapshots[0] for item in snapshots)
+
+
+@pytest.mark.parametrize(
+    ("current", "target", "expected"),
+    [
+        ("a/b/c.ts", "a/b/d.ts", "d.ts"),
+        ("a/b/c.ts", "a/x/d.ts", "../x/d.ts"),
+        ("c.ts", "a/d.ts", "a/d.ts"),
+        ("a/b/c.ts", "d.ts", "../../d.ts"),
+        ("/a/b/c.ts", "/a/d.ts", "../d.ts"),
+    ],
+)
+def test_relative_path_does_not_depend_on_the_working_directory(
+    current: str, target: str, expected: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import os
+
+    from dryv.modules.generation.context.projection.planning_values import _relative_path
+
+    def forbidden() -> str:
+        raise AssertionError("relative paths must not read the working directory")
+
+    monkeypatch.setattr(os, "getcwd", forbidden)
+    assert _relative_path(current, target) == expected
