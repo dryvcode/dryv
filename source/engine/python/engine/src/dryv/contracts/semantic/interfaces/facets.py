@@ -132,6 +132,22 @@ class WebSocketFacet(ContractModel):
     path: str = Field(min_length=1)
 
 
+RPC_METHOD_PATTERN = r"^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z][A-Za-z0-9_-]*)*$"
+
+
+class RpcFacet(ContractModel):
+    """Operation-owned JSON-RPC reachability.
+
+    The Operation's input is the call params, its output the result, its failures the error cases and the Events it
+    emits the notifications. The facet only names the method. Without `method`, the method is
+    `<group>.<operation>` (the Operation's group name and its own name). A method must not start with `rpc.`, which
+    JSON-RPC reserves. Framing and transport are a pack concern, not part of the facet.
+    """
+
+    description: str | None = None
+    method: str | None = Field(default=None, pattern=RPC_METHOD_PATTERN)
+
+
 class IntervalSchedule(ContractModel):
     kind: Literal["interval"] = "interval"
     every: Duration
@@ -171,4 +187,5 @@ class OperationFacets(ContractModel):
 
     http: HttpFacet | None = None
     websocket: WebSocketFacet | None = None
+    rpc: RpcFacet | None = None
     schedule: ScheduleFacet | None = None

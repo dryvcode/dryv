@@ -476,6 +476,8 @@ operations:
             status: 404
       websocket:
         path: /users/socket
+      rpc:
+        method: users.create
     input:
       schema:
         $ref: "#/schemas/CreateUserRequest"
@@ -523,6 +525,7 @@ operations:
           - failure:
               $ref: "#/failures/UserNotFound"
             status: 404
+      rpc: {}
     input:
       fields:
         - name: id

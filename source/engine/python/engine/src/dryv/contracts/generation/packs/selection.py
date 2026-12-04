@@ -52,7 +52,7 @@ SelectionRole: TypeAlias = (
     | _SemanticWorkflowRole
 )
 SchemaFacet: TypeAlias = Literal["storage"]
-OperationFacet: TypeAlias = Literal["http", "websocket", "schedule"]
+OperationFacet: TypeAlias = Literal["http", "websocket", "rpc", "schedule"]
 SelectionFacet: TypeAlias = SchemaFacet | OperationFacet
 SurfaceKind: TypeAlias = Literal["web", "mobile", "desktop", "cli", "embedded"]
 RoleValue: TypeAlias = SelectionRole | list[SelectionRole]

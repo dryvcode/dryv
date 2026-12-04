@@ -148,7 +148,9 @@ class BehaviorOperationProjector(BehaviorOperationExecutionProjector):
                 fields.append(ProjectedField("execution", self._project_execution(source, child)))
             elif child.name == "facets":
                 fields.append(
-                    ProjectedField("facets", self._project_operation_facets(source, child))
+                    ProjectedField(
+                        "facets", self._project_operation_facets(identity, source, child)
+                    )
                 )
             else:
                 self._unsupported("OperationContext", child.name)
@@ -470,6 +472,7 @@ class BehaviorOperationProjector(BehaviorOperationExecutionProjector):
 
     def _project_operation_facets(
         self,
+        identity: SubjectIdentity,
         source: Operation,
         request: RequestedField,
     ) -> ProjectedObject:

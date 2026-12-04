@@ -73,6 +73,7 @@ def classifier_facts(subject: IndexedSemanticSubject) -> SubjectClassifierFacts:
             for name, value in (
                 ("http", item.facets.http),
                 ("websocket", item.facets.websocket),
+                ("rpc", item.facets.rpc),
                 ("schedule", item.facets.schedule),
             )
             if value is not None

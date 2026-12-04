@@ -93,6 +93,7 @@ from dryv.contracts.generation.context.operation import (
     RepresentationContext,
     RetryContext,
     ScheduleFacetContext,
+    RpcFacetContext,
     SecondsContext,
     WebSocketFacetContext,
 )
@@ -318,6 +319,7 @@ SEMANTIC_CONTEXT_MODELS: tuple[type[BaseModel], ...] = (
     HttpPathSegmentContext,
     HttpFacetContext,
     WebSocketFacetContext,
+    RpcFacetContext,
     IntervalScheduleContext,
     DailyScheduleContext,
     ScheduleFacetContext,

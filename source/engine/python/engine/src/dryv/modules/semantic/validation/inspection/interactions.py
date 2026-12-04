@@ -157,6 +157,7 @@ def _inspect_interactions(ir: DryvIR, dependencies: list[Dependency]) -> None:
         for facet_name, facet in (
             ("http", facets.http),
             ("websocket", facets.websocket),
+            ("rpc", facets.rpc),
             ("schedule", facets.schedule),
         ):
             if facet is None:

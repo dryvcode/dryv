@@ -20,11 +20,13 @@ from dryv.contracts.semantic.interfaces.facets import (
     WebSocketFacet,
 )
 from dryv.modules.generation.context.models import ContextTypeRef
+from dryv.modules.generation.planning.models import SubjectIdentity
 
 from .application_scope import operation_application
 from .behavior_base import _object, _optional
 from .behavior_operations import BehaviorOperationProjector
 from .classification import project_flags
+from .behavior_operation_rpc import project_rpc
 from .links import project_semantic_link, semantic_link_source
 from .models import (
     ProjectedCollection,
@@ -41,6 +43,7 @@ from .session_error import ContextProjectionError
 class BehaviorOperationFacetProjector(BehaviorOperationProjector):
     def _project_operation_facets(
         self,
+        identity: SubjectIdentity,
         source: Operation,
         request: RequestedField,
     ) -> ProjectedObject:
@@ -69,6 +72,8 @@ class BehaviorOperationFacetProjector(BehaviorOperationProjector):
                         ),
                     )
                 )
+            elif child.name == "rpc":
+                fields.append(ProjectedField("rpc", project_rpc(identity, source, child)))
             elif child.name == "schedule":
                 fields.append(
                     ProjectedField(

@@ -1,0 +1,70 @@
+"""What a pack reads about the `rpc` facet: selection by `facet: rpc` and the method on the operation context."""
+
+from __future__ import annotations
+
+from typing import Any, cast
+
+from dryv.contracts.engine import TextFile
+from dryv.contracts.generation.templates import ContextRequirementSet, ExactContextRequirement
+from dryv.modules.generation.context.projection import DemandDrivenContextProjector
+from dryv.modules.generation.planning import plan_project
+from dryv.modules.generation.templates.paths import InvocationEnvelope, validate_requirements
+from dryv.resources.canonical_ir import load_canonical_ir_scenario
+from tests.modules.generation.planning.support import project_from_documents
+
+_PACK = """\
+version: dryv.pack/v1alpha1
+key: rpc.pack
+source: templates
+info:
+  title: Rpc
+  version: "1"
+selections:
+  rpc-operations:
+    subject: operation
+    filter:
+      all: { facet: rpc }
+    scope: each
+templates:
+  method:
+    $ref: '#/selections/rpc-operations'
+"""
+
+
+def _project() -> Any:
+    return project_from_documents(
+        ir=load_canonical_ir_scenario("complete").content,
+        manifests={"rpc": _PACK},
+        resources=(
+            TextFile(path="packs/rpc/templates/{method}/$(subject.name.kebab).txt", content="m"),
+        ),
+    )
+
+
+def test_a_pack_selects_operations_by_the_rpc_facet_and_reads_the_method() -> None:
+    project = _project()
+    plan = plan_project(project)
+    assert plan.success, plan.diagnostics
+    artifacts = [item for item in plan.artifacts if item.template_key == "method"]
+    assert sorted(item.workspace_path.rsplit("/", 1)[-1] for item in artifacts) == [
+        "create-user.txt",
+        "get-user.txt",
+    ]
+
+    methods: dict[str, str] = {}
+    for artifact in artifacts:
+        context = DemandDrivenContextProjector().project(
+            project,
+            plan,
+            artifact,
+            validate_requirements(
+                ContextRequirementSet(
+                    exact=(ExactContextRequirement(path="operation.facets.rpc.method"),)
+                ),
+                InvocationEnvelope(subject=cast(Any, "operation"), scope="each"),
+            ),
+        )
+        operation = cast(dict[str, Any], context.root)["operation"]
+        methods[artifact.workspace_path.rsplit("/", 1)[-1]] = operation["facets"]["rpc"]["method"]
+    # CreateUser names its method; GetUser takes the default `<group>.<operation>`.
+    assert methods == {"create-user.txt": "users.create", "get-user.txt": "core.GetUser"}

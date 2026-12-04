@@ -219,6 +219,12 @@ class WebSocketFacetContext(ContextModel):
     path: HttpPathContext
 
 
+class RpcFacetContext(ContextModel):
+    """`method` is the explicit method, or `<group>.<operation>` when the facet names none."""
+
+    method: str
+
+
 class IntervalScheduleContext(ContextModel):
     kind: Literal["interval"]
     every: SecondsContext
@@ -248,6 +254,7 @@ class ScheduleFacetContext(ContextModel):
 class OperationFacetsContext(ContextModel):
     http: HttpFacetContext | None
     websocket: WebSocketFacetContext | None
+    rpc: RpcFacetContext | None
     schedule: ScheduleFacetContext | None
 
 

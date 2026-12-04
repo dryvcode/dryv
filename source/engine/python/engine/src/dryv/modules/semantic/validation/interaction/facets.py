@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import re
+
 from dryv.contracts.semantic import DryvIR, HttpFacet
-from dryv.modules.semantic.operations import operation_input_fields
+from dryv.contracts.semantic.interfaces.facets import RPC_METHOD_PATTERN
+from dryv.modules.semantic.operations import operation_input_fields, rpc_method
 from dryv.modules.semantic.validation.common import (
     _PATH_PARAMETER,
     _child,
@@ -184,8 +187,49 @@ def _validate_http(
     return diagnostics
 
 
-def _validate_facets(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
+_RPC_METHOD = re.compile(RPC_METHOD_PATTERN)
+
+
+def _validate_rpc(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
     diagnostics: list[RuntimeIRDiagnostic] = []
+    owners: dict[str, str] = {}
+    for operation_name, operation in ir.operations.items():
+        method = rpc_method(operation_name, operation)
+        if method is None:
+            continue
+        path = _child("#/operations", operation_name, "facets", "rpc")
+        if operation.feature is None:
+            diagnostics.append(
+                _error(
+                    "ir.rpc.feature_required",
+                    f"operation {operation_name!r} has an rpc facet but no owning feature; "
+                    "rpc operations must belong to a feature",
+                    f"operations.{operation_name}.feature",
+                )
+            )
+        if _RPC_METHOD.fullmatch(method) is None or method.startswith("rpc."):
+            diagnostics.append(
+                _error(
+                    "ir.rpc.method_invalid",
+                    f"rpc method {method!r} must be dot-separated names of letters, digits, '_' and '-', "
+                    "and must not start with 'rpc.' (reserved by JSON-RPC)",
+                    _child(path, "method"),
+                )
+            )
+        first = owners.setdefault(method, operation_name)
+        if first != operation_name:
+            diagnostics.append(
+                _error(
+                    "ir.rpc.method_duplicate",
+                    f"rpc method {method!r} is already used by operation {first!r}",
+                    _child(path, "method"),
+                )
+            )
+    return diagnostics
+
+
+def _validate_facets(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
+    diagnostics: list[RuntimeIRDiagnostic] = _validate_rpc(ir)
     for operation_name, operation in ir.operations.items():
         if operation.facets.http is not None:
             if operation.feature is None:

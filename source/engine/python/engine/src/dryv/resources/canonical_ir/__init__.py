@@ -118,6 +118,7 @@ def canonical_ir_coverage_gaps(ir: DryvIR) -> tuple[str, ...]:
             for facet, present in (
                 ("http", item.facets.http is not None),
                 ("websocket", item.facets.websocket is not None),
+                ("rpc", item.facets.rpc is not None),
                 ("schedule", item.facets.schedule is not None),
             )
             if present
