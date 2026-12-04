@@ -30,17 +30,17 @@ Equality checks used after every change: the content of all 5452 artifacts, the 
 
 ## Result
 
-| Measure (SokoBeauty, cold)                         | Before    | After                             |
-| -------------------------------------------------- | --------- | --------------------------------- |
-| `validate`                                         | 1.44 s    | 1.46 s                            |
-| `plan`                                             | 2.26 s    | 1.37 s                            |
-| `render` (context, templates, trace)               | 27.5 s    | 10.7 s                            |
-| Engine log `total`                                 | 29.9 s    | 12.1 s                            |
-| Client wall time, one `generate`                   | 39.0 s    | 18.8 s                            |
-| `/v1/plan` request (3 runs)                        | 4.6-4.9 s | 3.7-4.2 s                         |
-| Engine log `total` with worker processes (default) | n/a       | 11.7 s (workers add about 700 MB) |
-| Engine peak resident memory                        | 1.16 GB   | 1.13 GB                           |
-| Engine test suite (988 / 1010 tests)               | 4.1 s     | 4.0-4.2 s (22 more tests)         |
+| Measure (SokoBeauty, cold)                      | Before    | After                                             |
+| ----------------------------------------------- | --------- | ------------------------------------------------- |
+| `validate`                                      | 1.44 s    | 1.46 s                                            |
+| `plan`                                          | 2.26 s    | 1.37 s                                            |
+| `render` (context, templates, trace)            | 27.5 s    | 10.7 s                                            |
+| Engine log `total`                              | 29.9 s    | 12.1 s                                            |
+| Client wall time, one `generate`                | 39.0 s    | 18.8 s                                            |
+| `/v1/plan` request (3 runs)                     | 4.6-4.9 s | 3.7-4.2 s                                         |
+| Engine log `total` with opt-in worker processes | n/a       | 11.7 s (workers add about 700 MB; off by default) |
+| Engine peak resident memory                     | 1.16 GB   | 1.13 GB                                           |
+| Engine test suite (988 / 1010 tests)            | 4.1 s     | 4.0-4.2 s (22 more tests)                         |
 
 `validate` is dominated by parsing the 1.8 MB YAML once (0.94 s). Memory moves only with the opt-in below: it is set by the 175 MB completion event and the objects behind it.
 
