@@ -73,6 +73,10 @@ class AnalysisIdentity(ContractModel):
     digest: str = Field(pattern=r"^sha256:[a-f0-9]{64}$")
 
 
+_IDENTITY_LIMIT = 4096
+_IDENTITIES: dict[int, tuple[TemplateSnapshot, AnalysisIdentity]] = {}
+
+
 class TemplateSnapshot(ContractModel):
     version: Literal["dryv.templates/v1alpha1"] = "dryv.templates/v1alpha1"
     vocabulary: Literal["dryv.context/v1alpha1"] = "dryv.context/v1alpha1"
@@ -92,11 +96,23 @@ class TemplateSnapshot(ContractModel):
 
     @property
     def identity(self) -> AnalysisIdentity:
-        # Hash only the transport representation, never semantic/planning models.
+        # Hash only the transport representation, never semantic/planning models. A snapshot is frozen, so
+        # its digest is kept per object (an object-keyed table, because private model attributes would take
+        # part in equality). The table holds the snapshots, so an id is never reused while it is listed.
+        cached = _IDENTITIES.get(id(self))
+        if cached is not None and cached[0] is self:
+            return cached[1]
         wire = json.dumps(
-            self.model_dump(mode="json"), sort_keys=True, separators=(",", ":"), ensure_ascii=False
+            self.model_dump(mode="json"),
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
         )
-        return AnalysisIdentity(digest=digest_text(wire))
+        identity = AnalysisIdentity(digest=digest_text(wire))
+        if len(_IDENTITIES) >= _IDENTITY_LIMIT:
+            _IDENTITIES.clear()
+        _IDENTITIES[id(self)] = (self, identity)
+        return identity
 
     def __hash__(self) -> int:
         return hash(self.model_dump_json())

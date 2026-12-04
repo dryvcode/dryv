@@ -150,3 +150,49 @@ def test_read_workspace_text_behaves_like_a_scan() -> None:
     other = VirtualWorkspace(files=[TextFile(path="a.yaml", content="changed")])
     assert read_workspace_text(other, "a.yaml") == "changed"
     assert read_workspace_text(workspace, "a.yaml") == "a"
+
+
+def test_template_snapshot_resources_are_read_once_per_pack_template(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from dryv.contracts.generation.templates import RendererProvider
+    from dryv.modules.generation.planning import plan_project
+    from dryv.modules.generation.templates import preparation
+    from dryv.resources.canonical_ir import load_canonical_ir_scenario
+    from tests.modules.generation.planning.support import project_from_documents
+
+    pack = (
+        "version: dryv.pack/v1alpha1\nkey: cost.pack\nsource: templates\n"
+        'info: {title: Cost, version: "1"}\nplugins: [{name: jinja, extensions: [.j2]}]\n'
+        "selections:\n  schemas: {subject: schema, scope: each}\n"
+        "templates:\n  schema:\n    $ref: '#/selections/schemas'\n"
+    )
+    project = project_from_documents(
+        ir=load_canonical_ir_scenario("complete").content,
+        manifests={"cost": pack},
+        resources=(
+            TextFile(
+                path="packs/cost/templates/{schema}/$(subject.name.kebab).txt.j2", content="x"
+            ),
+        ),
+    )
+    plan = plan_project(project)
+    assert plan.success and len(plan.artifacts) > 5
+
+    calls = 0
+    original = preparation._snapshot_resources
+
+    def counting(*args: Any) -> Any:
+        nonlocal calls
+        calls += 1
+        return original(*args)
+
+    monkeypatch.setattr(preparation, "_snapshot_resources", counting)
+    monkeypatch.setattr(preparation, "_snapshot_cache", None)
+    provider = RendererProvider(name="jinja", version="1")
+    snapshots = [
+        preparation.build_template_snapshot(project, plan, artifact, provider)
+        for artifact in plan.artifacts
+    ]
+    assert calls == 1
+    assert all(item is snapshots[0] for item in snapshots)

@@ -114,24 +114,27 @@ def _snapshot_source(
     )
 
 
-def build_template_snapshot(
+@dataclass(slots=True)
+class _SnapshotCache:
+    """Snapshot pieces shared by the artifacts of one plan (same project and plan objects).
+
+    Every artifact of a template sees the same resource closure, so reading and hashing it once per
+    (pack, template) instead of once per artifact keeps preparation linear in the plan size."""
+
+    project: EngineProject
+    plan: GenerationPlan
+    resources: dict[tuple[str, str | None], dict[str, TemplateResource]]
+    snapshots: dict[tuple[object, ...], TemplateSnapshot]
+
+
+_snapshot_cache: _SnapshotCache | None = None
+
+
+def _snapshot_resources(
     project: EngineProject,
     plan: GenerationPlan,
     artifact: PlannedFileArtifact,
-    provider: RendererProvider,
-) -> TemplateSnapshot:
-    if artifact.mode != "rendered" or artifact.renderer is None:
-        raise TemplatePreparationError(
-            "generator.template_not_rendered",
-            f"artifact {artifact.identity.stable_id!r} is not a rendered template artifact",
-        )
-    if provider.name != artifact.renderer:
-        raise TemplatePreparationError(
-            "generator.renderer_provider_mismatch",
-            f"artifact renderer {artifact.renderer!r} resolved provider {provider.name!r}",
-        )
-
-    invocation = _invocation(plan, artifact)
+) -> dict[str, TemplateResource]:
     resources_by_source: dict[str, TemplateResource] = {}
     physical_sources: set[str] = set()
 
@@ -174,6 +177,40 @@ def build_template_snapshot(
                 f"snapshot resource name {source!r} resolves to more than one pack resource",
             )
         resources_by_source[source] = resource
+    return resources_by_source
+
+
+def build_template_snapshot(
+    project: EngineProject,
+    plan: GenerationPlan,
+    artifact: PlannedFileArtifact,
+    provider: RendererProvider,
+) -> TemplateSnapshot:
+    global _snapshot_cache
+    if artifact.mode != "rendered" or artifact.renderer is None:
+        raise TemplatePreparationError(
+            "generator.template_not_rendered",
+            f"artifact {artifact.identity.stable_id!r} is not a rendered template artifact",
+        )
+    if provider.name != artifact.renderer:
+        raise TemplatePreparationError(
+            "generator.renderer_provider_mismatch",
+            f"artifact renderer {artifact.renderer!r} resolved provider {provider.name!r}",
+        )
+
+    cache = _snapshot_cache
+    if cache is None or cache.project is not project or cache.plan is not plan:
+        cache = _SnapshotCache(project, plan, {}, {})
+        _snapshot_cache = cache
+
+    invocation = _invocation(plan, artifact)
+    resource_key = (artifact.pack, artifact.template_key)
+    cached_resources = cache.resources.get(resource_key)
+    if cached_resources is None:
+        resources_by_source = _snapshot_resources(project, plan, artifact)
+        cache.resources[resource_key] = resources_by_source
+        cached_resources = resources_by_source
+    resources_by_source = cached_resources
 
     root = _snapshot_source(artifact, invocation)
     if root not in resources_by_source:
@@ -182,12 +219,26 @@ def build_template_snapshot(
             f"snapshot root {root!r} is not present in supplied resources",
         )
 
-    return TemplateSnapshot(
-        provider=provider,
-        configuration=RendererConfiguration(),
-        root=root,
-        resources=tuple(resources_by_source[key] for key in sorted(resources_by_source)),
+    snapshot_key = (
+        resource_key,
+        root,
+        provider.name,
+        provider.version,
+        provider.analysis,
+        provider.strict,
+        provider.hermetic,
+        provider.helpers_version,
     )
+    snapshot = cache.snapshots.get(snapshot_key)
+    if snapshot is None:
+        snapshot = TemplateSnapshot(
+            provider=provider,
+            configuration=RendererConfiguration(),
+            root=root,
+            resources=tuple(resources_by_source[key] for key in sorted(resources_by_source)),
+        )
+        cache.snapshots[snapshot_key] = snapshot
+    return snapshot
 
 
 _inputs_cache: tuple[EngineProject, dict[str, tuple[DeclaredInput, ...]]] | None = None
