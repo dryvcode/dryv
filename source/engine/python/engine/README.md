@@ -473,6 +473,8 @@ Planning and generation do the same pure work for many artifacts, so the Engine 
 - `semantic/loading/workspace.py`: path index of one `VirtualWorkspace`.
 - `context/projection/storage_snapshots.py`: storage snapshot per store, per IR, for projection only. `storage_snapshot` itself is not cached because migration planning edits IR documents in place.
 
+Later work adds more of the same kind (snapshots, requirements, request trees, public artifacts, parsed large documents); see [Engine performance notes](../../../../docs/reference/performance-notes.md) for what each bought and what is left.
+
 These assume the IR, plan and workspace of a request are not changed while it runs. `tests/modules/generation/test_planning_cost_guards.py` counts how often the work runs (no timing).
 
 Remaining cost on a large project (4287 artifacts, 1741 IR records): context projection runs again for every artifact, about 5 ms each, and the result is a large wire response (about 134 MB of JSON for that plan).
