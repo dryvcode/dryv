@@ -12,7 +12,9 @@ from dryv_api.server.protocol.encoding import _encode, encode_generation_event
 
 
 def _trace(value: int) -> GenerationTrace:
-    return GenerationTrace(metrics=[GenerationMetric(name="stage.render", value=value, unit="milliseconds")])
+    return GenerationTrace(
+        metrics=[GenerationMetric(name="stage.render", value=value, unit="milliseconds")]
+    )
 
 
 def test_a_shared_trace_is_encoded_once_and_matches_the_plain_encoding() -> None:
