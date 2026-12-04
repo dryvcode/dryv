@@ -15,7 +15,7 @@
 
 # RPC facet plan and gap audit
 
-A design note, not an implementation. It records what the Runtime IR and the Engine can express today for transports, events and HTTP bodies, and what adding a facet for JSON-RPC over stdio or a local socket would touch. Names are placeholders until the owner decides them: `<RPC>` is the facet kind, `<method>` the method-naming rule. Contracts stay `v1alpha1` and are extended in place ([AGENTS.md](../../../AGENTS.md)); no parallel contract family and no new version.
+A design note, not an implementation. It records what the Runtime IR and the Engine can express today for transports, events and HTTP bodies, and what adding a facet for JSON-RPC over stdio or a local socket would touch. The owner has decided the facet name (`rpc`), the framing, where the transport code lives and which packs come first (see [Decided](#decided)); the method-naming rule and the protocol-spec location are still open and keep placeholders (`<method>`). Contracts stay `v1alpha1` and are extended in place ([AGENTS.md](../../../AGENTS.md)); no parallel contract family and no new version.
 
 ## Audit
 
@@ -39,16 +39,16 @@ A design note, not an implementation. It records what the Runtime IR and the Eng
 
 ## Hop map
 
-How `websocket` is wired today, and what a new facet kind `<RPC>` must change at each hop, with the test that proves it. Paths are relative to the repository root.
+How `websocket` is wired today, and what a new facet kind `rpc` must change at each hop, with the test that proves it. Paths are relative to the repository root.
 
-| Hop                 | Files (today's `websocket` reference)                                                                                                                                                                                                                                    | Change for `<RPC>`                                                                                 | Proving test                                                                                                                            |
+| Hop                 | Files (today's `websocket` reference)                                                                                                                                                                                                                                    | Change for `rpc`                                                                                   | Proving test                                                                                                                            |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| IR contract         | `source/engine/python/engine/src/dryv/contracts/semantic/interfaces/facets.py` (`WebSocketFacet`, `OperationFacets`); exports in `contracts/semantic/__init__.py`                                                                                                        | New `<RPC>Facet` model and an `OperationFacets.<rpc>` field                                        | `tests/contracts/semantic` (add a facet round-trip case)                                                                                |
+| IR contract         | `source/engine/python/engine/src/dryv/contracts/semantic/interfaces/facets.py` (`WebSocketFacet`, `OperationFacets`); exports in `contracts/semantic/__init__.py`                                                                                                        | New `RpcFacet` model and an `OperationFacets.rpc` field                                            | `tests/contracts/semantic` (add a facet round-trip case)                                                                                |
 | Canonical sample    | `src/dryv/resources/canonical_ir/complete.yaml` (websocket at the `users` operation), `tests/fixtures/validator/canonical_ir.yaml`, coverage rule `canonical_ir_coverage_gaps` in `resources/canonical_ir/__init__.py`                                                   | Add an Operation that declares the facet so the canonical IR covers it                             | `tests/modules/semantic/validation/test_canonical_ir.py`                                                                                |
 | Validation          | `src/dryv/modules/semantic/validation/inspection/interactions.py:159` (facet dependencies), the `http` rules in `validation/interaction/facets.py` (`ir.http.feature_required`)                                                                                          | Add the facet to the dependency loop; decide rules (feature or group ownership, method uniqueness) | `tests/modules/semantic/validation` (add facet rule cases)                                                                              |
 | Pack selection      | `contracts/generation/packs/selection.py:55` (`OperationFacet`), `modules/generation/planning/selection/matching.py:75`, `source/schemas/dryv.pack.schema.json:580,593`                                                                                                  | Add the kind to the literal, the matcher and the schema enum                                       | `tests/contracts/generation/packs/test_selection.py`, `tests/modules/generation/planning/selection/test_matching.py`                    |
 | Context contract    | `contracts/generation/context/operation.py:250` (`websocket: WebSocketFacetContext`), `modules/generation/context/catalogue_models.py`                                                                                                                                   | Add the facet context type and the `operation-facets` field                                        | `tests/contracts/generation/context/test_subject_contracts.py:44`, `tests/modules/generation/context/test_documentation_consistency.py` |
-| Context projection  | `modules/generation/context/projection/behavior_operation_facets.py` (`_project_operation_facets`, `_single_facet`, `_project_websocket`)                                                                                                                                | Add a branch and a `_project_<rpc>`                                                                | A projection test shaped like `test_socket_and_event_context.py`                                                                        |
+| Context projection  | `modules/generation/context/projection/behavior_operation_facets.py` (`_project_operation_facets`, `_single_facet`, `_project_websocket`)                                                                                                                                | Add a branch and a `_project_rpc`                                                                  | A projection test shaped like `test_socket_and_event_context.py`                                                                        |
 | TypeScript author   | `source/plugins/authoring/typescript/author/src/interfaces/websocket.ts`, `interfaces/index.ts`, `contracts/interfaces.ts`, `contracts/behavior.ts:206`, `behavior/operation.ts:71,481`                                                                                  | New factory, state type, and the Operation `.facet(...)` handling                                  | Author tests (`source/plugins/authoring/typescript/author/tests`)                                                                       |
 | TypeScript compiler | `source/plugins/authoring/typescript/compiler/src/mapping/interfaces/facet.ts:63`, `mapping/behavior/operation.ts:85`                                                                                                                                                    | Add the `case` and the kind to the list                                                            | `source/plugins/authoring/typescript/compiler/tests/roles-tags-ports.test.ts`                                                           |
 | Python author       | `source/plugins/authoring/python/author/src/dryv_author/behavior.py:429,681-688`, `state.py:1237`, `__init__.py:52,245`                                                                                                                                                  | New factory, state class, export                                                                   | Python author tests                                                                                                                     |
@@ -59,21 +59,33 @@ How `websocket` is wired today, and what a new facet kind `<RPC>` must change at
 
 Template servers are unaffected: they render the context and do not know facet kinds.
 
-## Options for the owner
+## Decided
 
-None of these are chosen; the first is a prerequisite for the rest.
+Decisions by the owner (2026-12-04):
 
-1. **Facet kind name** (`<RPC>`): for example `rpc`, `jsonrpc`, `local-rpc`. Decision 0012 says the facet key is its kind and a pack filters with `facet: <kind>`.
-2. **Method naming rule** (`<method>`): derived from the Operation name (kebab, camel or dotted), derived from group and feature plus the Operation, or an explicit `method` field on the facet (as `http` has an explicit `method` and `path`).
-3. **Framing**: newline-delimited JSON, `Content-Length` headers as in LSP, or length-prefixed messages. This is a runtime concern; the IR only needs to say that the facet exists and, if framing is a contract, name it.
-4. **Transports** a facet can declare: stdio, a Unix socket or named pipe, or loopback TCP. Whether the facet lists them or the runtime picks.
-5. **Notifications versus requests**: whether an Operation is a request/response method, a notification, or both, and how its emitted Events become server notifications (this is the same gap as the missing socket-to-event mapping above).
-6. **Ownership rule**: like `http`, require a feature (`ir.http.feature_required`), or allow group-owned Operations.
+1. **Facet name:** `rpc`. The facet key is its kind ([decision 0012](../decisions/0012-facets-tags-roles-port-names.md)), so a pack filters with `facet: rpc`.
+2. **Framing:** newline-delimited JSON, the same on stdio and on the local socket (Unix socket, Windows named pipe).
+3. **Where transport code lives:** framing, request/response matching and transports are a small shared runtime per language (a Rust crate, an npm package, a Python package later) in the packs repository, and generated code depends on it. So the IR and Engine side only has to expose, per Operation, the **method, params, result, failures and emitted events** to packs. The facet does not need transport or framing fields.
+4. **Packs in scope now:** a TypeScript client, a Rust server and a Rust client. A Python client comes later. The packs-side plan is in the Platform architecture note `jsonrpc-pack-plan.md` (outside this repository).
 
-## Order of work once names are chosen
+What this means for the Engine side:
+
+- The facet stays small. It selects the Operation (`facet: rpc`) and carries at most a method name; params, result and failures come from the Operation's existing input, output and `failures`, and events from `emits` (already projected, see the audit above).
+- The context a pack reads is therefore: `operation.facets.rpc` (method), the Operation's input and output ports, its failures, and the Events it emits with their payloads. `Operation.emissions` (the payload binding) is still not projected and is needed only if a server must build the notification payload from the contract; that remains a shape decision below.
+
+## Still open
+
+1. **Method naming rule** (`<method>`). Default proposal: `<group>.<operation>`, with an optional explicit method name on the facet that overrides it. Other options: group and feature plus Operation, or always explicit (as `http` has an explicit `method` and `path`). Needs a rule for characters and collisions, and a validation code for duplicate methods.
+2. **Where the protocol spec lives**: the packs repository next to the runtime, or this repository under `docs/reference`. It covers framing, error shape, notification keys and cancellation.
+3. **Notifications versus requests**: whether an Operation is a request, a notification or both, and how emitted Events map to server notifications, including whether `Operation.emissions` is projected.
+4. **Ownership rule**: like `http`, require a feature (`ir.http.feature_required`), or allow group-owned Operations.
+
+## Order of work
 
 1. IR contract, canonical sample, validation (Engine).
 2. Pack selection and context contract and projection (Engine), with the projection test.
 3. Both authoring SDKs and both compilers, with their tests.
 4. Docs and a decision record.
-5. A pack that consumes the facet (in the packs repository, outside this one).
+5. Packs that consume the facet (in the packs repository, outside this one): the TypeScript client, the Rust server and the Rust client, each with its shared runtime.
+
+The method-naming rule must be chosen before step 1 (it fixes the validation and the context field).
