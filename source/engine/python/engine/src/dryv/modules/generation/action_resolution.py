@@ -339,8 +339,12 @@ def resolve_unit_actions(
                 )
                 and usage_definition is None
             ):
+                origins = ", ".join(sorted({entry[0].pack for entry in entries}))
                 raise ActionResolutionError(
-                    "actions.batch.conflict", f"{stage}.{action_id} has incompatible contributions"
+                    "actions.batch.conflict",
+                    f"{stage}.{action_id} has incompatible contributions from {origins}: their commands "
+                    f"or dependency arguments differ. Declare {stage}.{action_id} under `actions` in "
+                    "dryv.yaml to choose one definition.",
                 )
             effective = base.model_copy(
                 update={

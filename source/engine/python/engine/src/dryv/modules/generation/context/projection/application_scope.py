@@ -20,9 +20,12 @@ def active_application(session: ProjectionSession) -> tuple[str, Application]:
         return name, application
     if len(session.ir.applications) == 1:
         return next(iter(session.ir.applications.items()))
+    names = ", ".join(sorted(session.ir.applications)) or "none"
     raise ContextProjectionError(
         "context.projection.application_ambiguous",
-        "application context requires an explicit application activation when several applications exist",
+        "application context requires an explicit application activation when several applications "
+        f"exist: pack {session.pack.activation!r} reads the application, and the IR declares {names}. "
+        "Activate the pack under one of them (dryv.yaml `applications.<name>.packs`, or --app in the CLI).",
     )
 
 
