@@ -217,6 +217,8 @@ The build-specific plan route performs the same operation after Runtime material
 
 ## Generate
 
+Limits and timeouts, set by environment variable or flag: `DRYV_API_GENERATION_TIMEOUT_SECONDS` (default 300), `DRYV_API_MAX_REQUEST_SIZE_MB` (default 64; the starter CLI's temporary Engine raises it), `DRYV_TEMPLATE_SERVER_TIMEOUT_SECONDS` (one analysis or render request, default 60) and `--projection-workers`.
+
 Template context projection can run in worker processes for large generations (4000 or more planned artifacts). It is **off by default**: on a 5452-artifact project it saved about 4% of generation time for about 700 MB of memory. Opt in with `--projection-workers N`, `DRYV_ENGINE_PROJECTION_WORKERS` or `create_engine(projection_workers=N)` (`min(4, CPUs - 1)` is a sensible value; `0` or `1` keeps everything in the Engine process). If a worker fails the request falls back to in-process projection with a warning; output never changes. See [Engine performance notes](../../../../docs/reference/performance-notes.md).
 
 Connect to `WS /v1/generate` or the build-specific generation route and send one `generation.start` message containing the canonical `GenerateRequest`.
