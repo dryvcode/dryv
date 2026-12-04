@@ -804,7 +804,8 @@ QueryOperator: TypeAlias = Literal[
 class QueryComparisonState:
     column: QueryColumnState
     operator: QueryOperator
-    parameter: str
+    parameter: str | None = None
+    constant: bool | int | float | str | None = None
     kind: Literal["comparison"] = "comparison"
 
 
@@ -875,6 +876,13 @@ class QueryPageState:
 
 
 @dataclass(frozen=True, slots=True)
+class QueryKeysetState:
+    limit: str
+    after: tuple[str, ...]
+    max_limit: int
+
+
+@dataclass(frozen=True, slots=True)
 class QueryState:
     root: DeclRef
     parameters: dict[str, QueryParameterState]
@@ -886,6 +894,7 @@ class QueryState:
     group: DeclRef | None
     feature: DeclRef | None
     rules: tuple[DeclRef, ...] = ()
+    keyset: QueryKeysetState | None = None
 
 
 @dataclass(frozen=True, slots=True)

@@ -15,6 +15,7 @@ from .state import (
     QueryCountSelectionState,
     QueryExpressionSelectionState,
     QueryFieldSelectionState,
+    QueryKeysetState,
     QueryNullState,
     QueryOperator,
     QueryOrderState,
@@ -43,6 +44,10 @@ class QueryColumn:
 
     def eq(self, argument: QueryArgument) -> QueryComparisonState:
         return self.compare("equal", argument)
+
+    def eq_value(self, value: bool | int | float | str) -> QueryComparisonState:
+        """Compare with a fixed value instead of a parameter, so no caller can change it."""
+        return QueryComparisonState(self.state, "equal", None, value)
 
     def is_null(self, value: bool = True) -> QueryNullState:
         return QueryNullState(self.state, value)
@@ -126,6 +131,7 @@ class ReadQuery(Declaration):
         self._order: tuple[QueryOrderState, ...] = ()
         self._cardinality: Literal["many", "zero-or-one"] = "many"
         self._page: QueryPageState | None = None
+        self._keyset: QueryKeysetState | None = None
 
     def params(self, values: Mapping[str, Ref], *, optional: Sequence[str] = ()) -> Self:
         self._parameters = {
@@ -165,6 +171,11 @@ class ReadQuery(Declaration):
         self._page = QueryPageState(limit, offset, max_limit)
         return self
 
+    def keyset(self, *, limit: str, after: Sequence[str], max_limit: int) -> Self:
+        """Page by keyset: one optional cursor parameter per primary key column, in key order."""
+        self._keyset = QueryKeysetState(limit, tuple(after), max_limit)
+        return self
+
     def zero_or_one(self) -> Self:
         self._cardinality = "zero-or-one"
         return self
@@ -181,6 +192,7 @@ class ReadQuery(Declaration):
             self._owner_group(),
             self._owner_feature(),
             rules=self._rules,
+            keyset=self._keyset,
         )
 
 

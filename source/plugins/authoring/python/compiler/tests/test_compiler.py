@@ -1104,3 +1104,49 @@ def test_typescript_read_backed_guard_passes_engine_and_native_planning() -> Non
     validate_native_plan(plan)
     assert plan.atomic is not None
     assert [step.definition.kind for step in plan.atomic.steps] == ["call", "require"]
+
+
+def test_a_constant_predicate_and_a_keyset_compile_and_validate() -> None:
+    from dryv.modules.semantic.validation import validate_runtime_ir
+
+    group = dryv.group("catalogue")
+    values = group.properties(
+        {
+            "Region": prop.string(),
+            "Code": prop.string(),
+            "State": prop.string(),
+            "Count": prop.number.integer(),
+        }
+    )
+    item = group.schemas(
+        {
+            "Item": schema(
+                {
+                    "region": field(values.Region),
+                    "code": field(values.Code),
+                    "state": field(values.State),
+                }
+            ).facets(storage=storage("items").primary_key("region", "code"))
+        }
+    ).Item
+    query = (
+        read_query(item)
+        .params(
+            {
+                "limit": values.Count,
+                "afterRegion": values.Region,
+                "afterCode": values.Code,
+            },
+            optional=("afterRegion", "afterCode"),
+        )
+        .where(lambda row, _args: [row.column(item.field("state")).eq_value("published")])
+        .select(lambda row: {"code": row.column(item.field("code"))})
+        .keyset(limit="limit", after=["afterRegion", "afterCode"], max_limit=100)
+    )
+    group.queries({"Published": query})
+    ir = compile_ir(dryv.app("paging").groups(group).snapshot())
+    compiled = ir.queries["catalogue.Published"]
+    assert compiled.keyset is not None and compiled.keyset.after == ["afterRegion", "afterCode"]
+    [predicate] = compiled.where
+    assert predicate.constant == "published" and predicate.parameter is None  # type: ignore[union-attr]
+    assert not [d for d in validate_runtime_ir(ir).diagnostics if d.code == "ir.query.invalid"]
