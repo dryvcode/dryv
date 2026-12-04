@@ -35,8 +35,25 @@ class GeneratedAssignment(ContractModel):
     kind: Literal["uuid", "now", "default"]
 
 
+class IncrementAssignment(ContractModel):
+    """`field = field + by` in an update: a version bump or a counter, applied by the store, not read first."""
+
+    kind: Literal["increment"]
+    by: int = 1
+
+    @model_validator(mode="after")
+    def nonzero(self) -> IncrementAssignment:
+        if self.by == 0:
+            raise ValueError("an increment must not be zero")
+        return self
+
+
 Assignment: TypeAlias = Annotated[
-    InputAssignment | PolicyAssignment | LiteralAssignment | GeneratedAssignment,
+    InputAssignment
+    | PolicyAssignment
+    | LiteralAssignment
+    | GeneratedAssignment
+    | IncrementAssignment,
     Field(discriminator="kind"),
 ]
 

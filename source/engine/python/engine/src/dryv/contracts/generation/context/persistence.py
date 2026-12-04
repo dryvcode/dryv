@@ -120,7 +120,7 @@ class SelectionPlan(ContractModel):
 
 
 class SourcePlan(ContractModel):
-    kind: Literal["input", "policy", "literal", "uuid", "now", "default"]
+    kind: Literal["input", "policy", "literal", "uuid", "now", "default", "increment"]
     name: str = ""
     policy: str = ""
     value: CanonicalValue | None = None

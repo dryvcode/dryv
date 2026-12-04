@@ -10,19 +10,34 @@ from dryv.contracts.semantic import (
 from dryv.contracts.semantic.behavior.persistence import (
     Assignment,
     GeneratedAssignment,
+    IncrementAssignment,
     InputAssignment,
     LiteralAssignment,
     PolicyAssignment,
 )
+from dryv.contracts.semantic.foundation.common import CanonicalValue
 from dryv.modules.semantic.operations import operation_input_field, operation_input_fields
 from dryv.modules.semantic.query_paths import is_query_entity
 from dryv.modules.semantic.schemas import effective_field, effective_fields, effective_storage_store
+from dryv.modules.semantic.system_columns import system_fill
 from dryv.modules.semantic.validation.common import _child, _error
 from dryv.modules.semantic.validation.common.expressions import infer_expression
 from dryv.modules.semantic.validation.common.values import _matches
 from dryv.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 
 from .schema_storage import effective_primary_key, effective_storage_indexes
+
+
+def _literal_fits(ir: DryvIR, target: SchemaField, value: CanonicalValue) -> bool:
+    """A literal fits its field; for an array field every element must fit the element type."""
+    assert target.ref is not None
+    element = TypeExpression(root=ReferenceTypeExpression(ref=target.ref))
+    if target.array is not None:
+        items = value.root
+        return isinstance(items, list) and all(
+            _matches(ir, element, CanonicalValue.model_validate(item)) for item in items
+        )
+    return _matches(ir, element, value)
 
 
 def validate_assignment(
@@ -59,13 +74,24 @@ def validate_assignment(
         )
         if supplied is None or supplied.ref != target.ref:
             raise ValueError("policy-provided assignment has an incompatible type")
+    elif isinstance(value, IncrementAssignment):
+        number = ir.properties.primitives.get(
+            (target.ref or "").removeprefix("#/properties/primitives/")
+        )
+        if selector or operation.mutation is None or operation.mutation.kind != "update":
+            raise ValueError("an increment can only be assigned in an update")
+        if (
+            getattr(number, "kind", None) != "integer"
+            or target.nullable
+            or target.array
+            or target.generated is not None
+        ):
+            raise ValueError("an increment requires a required integer field")
     elif isinstance(value, LiteralAssignment):
         if value.value.root is None:
             if not target.nullable:
                 raise ValueError("null literal cannot be assigned to a non-null field")
-        elif target.ref is None or not _matches(
-            ir, TypeExpression(root=ReferenceTypeExpression(ref=target.ref)), value.value
-        ):
+        elif target.ref is None or not _literal_fits(ir, target, value.value):
             raise ValueError("literal does not satisfy the target field type")
     elif isinstance(value, GeneratedAssignment):
         if selector:
@@ -121,8 +147,10 @@ def _validate_mutation(ir: DryvIR, name: str, op: Operation) -> None:
             target = fields[item.field.field]
             if not selector and target.generated is not None:
                 raise ValueError("generated columns cannot be assigned")
-            if target.kind != "property" or target.array or target.related:
-                raise ValueError("mutations require scalar persisted fields")
+            if target.kind != "property" or target.related or (target.array and selector):
+                raise ValueError(
+                    "mutations require persisted property fields (arrays only as values)"
+                )
             if target.policy is not None:
                 required_policy = target.policy.read if selector else target.policy.write
                 if required_policy is not None and required_policy not in op.access.policies:
@@ -154,6 +182,7 @@ def _validate_mutation(ir: DryvIR, name: str, op: Operation) -> None:
             and not field.optional
             and not field.nullable
             and field.default is None
+            and system_fill(ir, field) is None
             for name, field in fields.items()
         ):
             raise ValueError("create must assign every required field without an authored default")

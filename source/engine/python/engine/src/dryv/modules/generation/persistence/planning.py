@@ -25,8 +25,10 @@ from dryv.contracts.semantic import DryvIR, Operation
 from dryv.contracts.semantic.behavior.operations import QueryInputBinding
 from dryv.contracts.semantic.behavior.persistence import (
     Assignment,
+    IncrementAssignment,
     InputAssignment,
     LiteralAssignment,
+    Mutation,
     PolicyAssignment,
 )
 from dryv.contracts.semantic.definitions.queries import (
@@ -42,6 +44,7 @@ from dryv.contracts.semantic.foundation.common import CanonicalValue
 from dryv.modules.semantic.operations import operation_input_fields
 from dryv.modules.semantic.query_paths import resolve_query_path
 from dryv.modules.semantic.schemas import effective_field, effective_fields, effective_storage_store
+from dryv.modules.semantic.system_columns import system_fill
 from dryv.modules.semantic.validation.definitions.schema_storage import (
     effective_primary_key,
     effective_storage_constraints,
@@ -175,9 +178,25 @@ def source_plan(value: Assignment) -> SourcePlan:
         return SourcePlan(kind="input", name=value.port.field or "")
     if isinstance(value, PolicyAssignment):
         return SourcePlan(kind="policy", policy=value.policy.ref, name=value.name)
+    if isinstance(value, IncrementAssignment):
+        return SourcePlan(kind="increment", value=CanonicalValue.model_validate(value.by))
     if isinstance(value, LiteralAssignment):
         return SourcePlan(kind="literal", value=value.value)
     return SourcePlan(kind=value.kind)
+
+
+def _system_fills(ir: DryvIR, mutation: Mutation) -> list[AssignmentPlan]:
+    """On create, the system columns the operation does not assign, filled as `system_fill` says."""
+    if mutation.kind != "create":
+        return []
+    root = mutation.target.ref.removeprefix("#/schemas/")
+    assigned = {item.field.field for item in mutation.set}
+    fills: list[AssignmentPlan] = []
+    for field_name, field in effective_fields(ir, root):
+        fill = None if field_name in assigned else system_fill(ir, field)
+        if fill is not None:
+            fills.append(AssignmentPlan(field=field_name, source=SourcePlan(kind=fill)))
+    return fills
 
 
 def persistence_plan(
@@ -283,7 +302,8 @@ def persistence_plan(
             set=[
                 AssignmentPlan(field=item.field.field, source=source_plan(item.value))
                 for item in mutation.set
-            ],
+            ]
+            + _system_fills(ir, mutation),
             returning=returning,
             envelope=mutation.envelope,
             missing=None if mutation.missing is None else failure(mutation.missing.ref),
