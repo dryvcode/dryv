@@ -45,3 +45,26 @@ def test_distinct_traces_are_not_merged() -> None:
     decoded = json.loads(encode_generation_event(event))
     assert decoded["trace"]["metrics"][0]["value"] == 1
     assert decoded["evidence"]["trace"]["metrics"][0]["value"] == 2
+
+
+def test_the_chunked_completion_encoding_matches_the_plain_one() -> None:
+    import asyncio
+
+    from dryv_api.server.protocol import encode_generation_event_async
+
+    trace = _trace(7)
+    shared = GenerationCompleted(
+        "r1", trace=trace, evidence=GenerationEvidence(trace=trace, artifacts=[])
+    )
+    distinct = GenerationCompleted(
+        "r1", trace=_trace(1), evidence=GenerationEvidence(trace=_trace(2), artifacts=[])
+    )
+    many = GenerationTrace(
+        metrics=[GenerationMetric(name=f"m{i}", value=i, unit="count") for i in range(250)]
+    )
+    sliced = GenerationCompleted(
+        "r1", trace=many, evidence=GenerationEvidence(trace=many, artifacts=[])
+    )
+    bare = GenerationCompleted("r1")
+    for event in (shared, distinct, sliced, bare):
+        assert asyncio.run(encode_generation_event_async(event)) == encode_generation_event(event)

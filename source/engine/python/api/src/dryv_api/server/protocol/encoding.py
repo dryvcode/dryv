@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
+from collections.abc import Callable, Sequence
+from typing import Any
 from uuid import uuid4
 
 from dryv.contracts.engine import (
@@ -11,6 +14,7 @@ from dryv.contracts.engine import (
     AuthorDeveloperTestResult,
     Diagnostic,
     EngineCapabilities,
+    GenerationTrace,
     PackDeveloperResult,
     PackDeveloperTestResult,
     PlannedArtifact,
@@ -27,6 +31,7 @@ from dryv.contracts.engine import (
     ValidationResult,
 )
 from dryv.contracts.engine.environment import EnvironmentRequest
+from pydantic import BaseModel
 
 from dryv_api.contracts.api import (
     API_PROTOCOL_VERSION,
@@ -329,6 +334,91 @@ def _encode_completed(event: GenerationCompleted, base: dict[str, str]) -> str:
     if not shared:
         return text
     return text.replace(json.dumps(placeholder), _encode(trace_wire))
+
+
+_CHUNK_ITEMS = 100
+
+
+async def _list_text(items: Sequence[object], convert: Callable[[Any], object]) -> str:
+    """JSON text of a list, encoded in slices with a pause between them so the event loop keeps running."""
+    pieces: list[str] = []
+    for start in range(0, len(items), _CHUNK_ITEMS):
+        chunk = [convert(item) for item in items[start : start + _CHUNK_ITEMS]]
+        pieces.append(_encode(chunk)[1:-1])
+        await asyncio.sleep(0)
+    return "[" + ",".join(pieces) + "]"
+
+
+def _dump_item(item: Any) -> object:
+    return item.model_dump(mode="json", by_alias=True)
+
+
+async def _trace_text(trace: GenerationTrace) -> str:
+    """The text `_encode(trace.model_dump(mode="json", by_alias=True))` gives, field by field."""
+    fields: list[str] = []
+    for name, field in type(trace).model_fields.items():
+        value = getattr(trace, name)
+        key = field.serialization_alias or name
+        if isinstance(value, list):
+            text = await _list_text(value, _dump_item)
+        elif isinstance(value, BaseModel):
+            text = _encode(_dump_item(value))
+        else:
+            text = _encode(value)
+        fields.append(f"{_encode(key)}:{text}")
+    return "{" + ",".join(fields) + "}"
+
+
+async def encode_generation_event_async(event: ApiGenerationEvent) -> str:
+    """`encode_generation_event`, but the large completion event is encoded in slices that yield to the loop.
+
+    Encoding 175 MB in one call holds the interpreter for seconds, long enough for a client's ping to time out.
+    The text is the same as the one `encode_generation_event` returns.
+    """
+    if not isinstance(event, GenerationCompleted):
+        return encode_generation_event(event)
+    trace = event.trace
+    evidence = event.evidence
+    base = {"api_version": API_PROTOCOL_VERSION, "request_id": event.request_id}
+    marks = {name: f"@@{name}:{uuid4().hex}@@" for name in ("trace", "etrace", "artifacts")}
+    payload: dict[str, object] = {
+        **base,
+        "type": "generation.completed",
+        "trace": marks["trace"] if trace is not None else None,
+        "evidence": (
+            {
+                "version": evidence.version,
+                "trace": marks["etrace"],
+                "artifacts": marks["artifacts"],
+            }
+            if evidence is not None
+            else None
+        ),
+        "changeAnalysis": (
+            event.change_analysis.model_dump(mode="json", by_alias=True)
+            if event.change_analysis is not None
+            else None
+        ),
+        **(
+            {"actions": [item.model_dump(mode="json") for item in event.actions]}
+            if event.actions
+            else {}
+        ),
+    }
+    text = _encode(payload)
+    shared = evidence is not None and trace is not None and evidence.trace is trace
+    trace_text = ""
+    if trace is not None:
+        trace_text = await _trace_text(trace)
+        text = text.replace(json.dumps(marks["trace"]), trace_text)
+    if evidence is not None:
+        etrace_text = (
+            trace_text if shared and trace is not None else await _trace_text(evidence.trace)
+        )
+        artifacts_text = await _list_text(evidence.artifacts, _wire_planned_artifact)
+        text = text.replace(json.dumps(marks["etrace"]), etrace_text)
+        text = text.replace(json.dumps(marks["artifacts"]), artifacts_text)
+    return text
 
 
 def encode_generation_event(event: ApiGenerationEvent) -> str:
