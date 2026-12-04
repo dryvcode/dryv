@@ -7,6 +7,7 @@ import { describeProbe, probeEngine } from "./probe.ts";
 
 const START_ATTEMPTS = 120;
 const START_INTERVAL_MS = 500;
+const LOCAL_MAX_REQUEST_SIZE_MB = "1024";
 
 let running: ReturnType<typeof Bun.spawn> | null = null;
 let logDirectory: string | null = null;
@@ -100,6 +101,13 @@ async function startThrowawayEngine(url: string): Promise<void> {
     cwd,
     stdout: log,
     stderr: log,
+    // A local, single-user Engine: allow large messages, since a big project's previous generation
+    // evidence is sent back with the next request and exceeds the 64 MiB default (WebSocket code 1009).
+    env: {
+      ...process.env,
+      DRYV_API_MAX_REQUEST_SIZE_MB:
+        process.env.DRYV_API_MAX_REQUEST_SIZE_MB ?? LOCAL_MAX_REQUEST_SIZE_MB,
+    },
   });
   running = child;
   process.once("exit", () => child.kill());

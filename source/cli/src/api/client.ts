@@ -640,9 +640,13 @@ export class DryvApiClient {
         (event) => {
           if (!terminal && !settled) {
             const reason = event.reason ? `: ${event.reason}` : "";
+            const hint =
+              event.code === 1009
+                ? ". The Engine refused a message as too large (a big project sends its previous generation evidence back); start the Engine with a higher --max-request-size-mb or DRYV_API_MAX_REQUEST_SIZE_MB"
+                : "";
             fail(
               new DryvApiError(
-                `Dryv API generation stream closed before completion (code ${event.code}${reason})`,
+                `Dryv API generation stream closed before completion (code ${event.code}${reason})${hint}`,
               ),
             );
           }
