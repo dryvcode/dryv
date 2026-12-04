@@ -219,6 +219,7 @@ def test_relative_path_does_not_depend_on_the_working_directory(
         raise AssertionError("relative paths must not read the working directory")
 
     monkeypatch.setattr(os, "getcwd", forbidden)
+    _relative_path.cache_clear()
     assert _relative_path(current, target) == expected
 
 

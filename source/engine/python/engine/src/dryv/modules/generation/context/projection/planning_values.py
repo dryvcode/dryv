@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import posixpath
+from functools import lru_cache
 from pathlib import PurePosixPath
 
 from dryv.contracts.generation.usage.build import ImportAddressing
@@ -45,6 +46,7 @@ def _artifact(
     return artifact
 
 
+@lru_cache(maxsize=65536)
 def _relative_path(current: str, target: str) -> str:
     directory = str(PurePosixPath(current).parent)
     start = "." if directory == "." else directory
@@ -65,6 +67,7 @@ def _prefixed_path(prefix: str, value: str, separator: str = "/") -> str:
     return f"{prefix}{separator}{value}"
 
 
+@lru_cache(maxsize=65536)
 def _within(base: PurePosixPath, path: str) -> str:
     target = PurePosixPath(path)
     if not _contains_path(base, target):
