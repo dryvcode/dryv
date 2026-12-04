@@ -30,19 +30,19 @@ Equality checks used after every change: the content of all 5452 artifacts, the 
 
 ## Result
 
-| Measure (SokoBeauty, cold)                      | Before    | After                                             |
-| ----------------------------------------------- | --------- | ------------------------------------------------- |
-| `validate`                                      | 1.44 s    | 1.46 s                                            |
-| `plan`                                          | 2.26 s    | 1.37 s                                            |
-| `render` (context, templates, trace)            | 27.5 s    | 10.7 s                                            |
-| Engine log `total`                              | 29.9 s    | 12.1 s                                            |
-| Client wall time, one `generate`                | 39.0 s    | 18.8 s                                            |
-| `/v1/plan` request (3 runs)                     | 4.6-4.9 s | 3.7-4.2 s                                         |
-| Engine log `total` with opt-in worker processes | n/a       | 11.7 s (workers add about 700 MB; off by default) |
-| Engine peak resident memory                     | 1.16 GB   | 1.13 GB                                           |
-| Engine test suite (988 / 1010 tests)            | 4.1 s     | 4.0-4.2 s (22 more tests)                         |
+| Measure (SokoBeauty, cold)                      | Before    | After                                               |
+| ----------------------------------------------- | --------- | --------------------------------------------------- |
+| `validate`                                      | 1.44 s    | 1.46 s                                              |
+| `plan`                                          | 2.26 s    | 1.37 s                                              |
+| `render` (context, templates, trace)            | 27.5 s    | 7.6 s                                               |
+| Engine log `total`                              | 29.9 s    | 8.2-8.3 s                                           |
+| Client wall time, one `generate`                | 39.0 s    | 13.7 s (12.1-12.4 s on later runs of one process)   |
+| `/v1/plan` request                              | 4.6-4.9 s | 2.9-3.3 s                                           |
+| Engine log `total` with opt-in worker processes | n/a       | 9.3-9.8 s (slower than without: see below)          |
+| Engine peak resident memory                     | 1.16 GB   | 1.24 GB (garbage collector paused during a request) |
+| Engine test suite (988 / 1019 tests)            | 4.1 s     | 4.8-4.9 s (31 more tests, one starts a real worker) |
 
-`validate` is dominated by parsing the 1.8 MB YAML once (0.94 s). Memory moves only with the opt-in below: it is set by the 175 MB completion event and the objects behind it.
+`validate` is dominated by parsing the 1.8 MB YAML once (0.94 s). Memory is set by the 175 MB completion event and the objects behind it; pausing the garbage collector (row 13) costs about 100 MB more at the peak, and three generations in one process show no growth.
 
 ## What was changed
 
@@ -63,8 +63,10 @@ Each change was measured alone (Engine `total`, cold, before then after the comm
 | 10 | Validation, planning and trace setup blocked the event loop for seconds (a pong waited 4.1 s at the start) | They run in worker threads (the parsed-document cache gets a lock). | worst wait at the start 4.1 s to 0.4 s; Engine total unchanged |
 | 11 | The 175 MB completion event was encoded in one call that held the interpreter for about 2 s | Trace and planned artifacts are encoded in slices of 100 items with a pause between; the text equals the single-call text (tested). | worst wait at the end 1.9 s to 0.4 s |
 | 12 | `trace` and `evidence.trace` are the same 78 MB | Opt-in `options.omit_completion_trace` on `generation.start`: `trace` is `null` when `evidence.trace` carries it. The starter CLI sets it. Without the option the message is unchanged. | 195 MB to 112 MB on the wire, memory 1.14 GB to 0.91 GB, wall 18.4 s to 17.4 s |
+| 13 | The cyclic garbage collector rescanned a heap growing by millions of long-lived objects (the trace alone is over a million): disabling the trace records gained 2.7 s of 10.9 s, and so does pausing the collector | `gc_paused()` pauses it (counted, safe for concurrent requests) from the start of `Engine.generate` until the completion event is sent, and for `Engine.plan`; resumed, not forced, afterwards. | Engine total 12.2 s to 8.6-8.8 s, render 10.9 s to 7.9-8.2 s, wall 18.3 s to 14.1-14.4 s; `/v1/plan` 4.2-5.0 s to 2.9-3.3 s |
+| 14 | The render cache key hashed the artifact's public form, snapshot and requirement digests and the context digest | A renderer receives only the snapshot and the context, so those two digests are the whole key (internal; the trace is unchanged). | render 7.9-8.15 s to 7.55-7.65 s (-5%) |
 
-Rows 9 to 12 are about responsiveness and message size more than Engine time. The ping fix has a regression test (`test_a_client_ping_is_answered_while_generation_runs`, which fails without the reader), the encoder has an equality test against the single-call encoder, and the option has parser and encoder tests.
+Tried and dropped for gaining under 3% of render time: serialising the template snapshot once per template in render requests (the 55 MB of render requests are small, 10 KB each, so no change), and building trace records with `model_construct` instead of validated constructors (no change once the collector no longer dominated). Rows 9 to 12 are about responsiveness and message size more than Engine time. The ping fix has a regression test (`test_a_client_ping_is_answered_while_generation_runs`, which fails without the reader), the encoder has an equality test against the single-call encoder, and the option has parser and encoder tests.
 
 Guards that do not depend on machine speed are in `tests/modules/generation/test_planning_cost_guards.py`, `tests/modules/semantic/loading/test_loader.py` and `source/engine/python/api/tests/server/test_completed_encoding.py`: they count how often the work runs or compare the spliced message with the plain one.
 
@@ -78,19 +80,19 @@ The authored-build path already sends JSON: the Engine materialises a build's IR
 
 ## Where the time goes now
 
-Profiles used a sampling thread (main thread only, so it under-counts C code such as `json.dumps`) and `cProfile` (which inflates small calls roughly 2x). Shares below are rough.
+After row 13 a cold SokoBeauty generate is about 8.2 s in the Engine (1.46 validate, 1.37 plan, about 1.4 trace setup, 7.6 render less overlap) plus about 5 s outside it: request parse, and encoding and sending the 195 MB completion event (112 MB with `omit_completion_trace`). The sampling and `cProfile` shares below were taken before row 13 and overstate everything that allocates.
 
-- **Context projection, about 40% of `render`.** Per artifact: projecting schemas and operations again (`project_schema`, about 25% of projection), generated dependency addressing, `_materialized_paths` and the evidence records.
-- **Trace, about 15%:** `record_rendered` per artifact (determinants, replay digests) and 1.4 s at the start to build the recorder (public artifacts, IR load, fingerprints, pack digests), which the logged `total` leaves out.
-- **Completion event: 2.0 s to encode and 0.5 s to send 175 MB**, after the work is done. Of that, 90 MB is `evidence.trace` content per artifact and 12 MB the planned artifacts again.
+- **Context projection, about 5.3 s of the 7.6 s render** (the per-artifact `phase.context` metrics add up to 5.3 s of real CPU): projecting schemas and operations again (`project_schema`, about 25% of projection), generated dependency addressing, `_materialized_paths` and the evidence records.
+- **Rest of the per-artifact path is small.** The render request is about 10 KB (55 MB in all for 5432 renders), the template analysis and render calls are mostly waiting on the Template Server, and Jinja used 6.5 s of CPU over the run, so Engine and server overlap. The cache key and trace records, which looked large in profiles, were mostly the collector (row 13).
 - **Validation and planning, about 3 s per generate:** one YAML parse of the IR (0.94 s) is the floor with YAML input; the rest is model construction and the rules.
-- **Template Servers are not the limit.** In a run part-way through this work (Engine `total` 18 s), Jinja used 6.5 s of CPU for the whole run and Handlebars 0.2 s; the Engine used 26 s. The Engine main thread is the bottleneck for projection. It no longer starves the connection: validation, planning and trace setup run in threads and the large encodes yield, so the worst pong wait is about 0.6 s.
+- **Completion event: about 2 s to encode and 0.5 s to send**, after the work is done.
+- **The Engine no longer starves the connection:** validation, planning and trace setup run in threads and the large encodes yield, so the worst pong wait is about 0.5 s.
 
 ## Ideas not implemented
 
 Ordered by expected gain; none needs a change to the Runtime IR.
 
-1. **Shorten the parent's per-artifact path** (see [Context projection in worker processes](#context-projection-in-worker-processes)): memoised snapshot JSON in render requests, digests in workers.
+1. **Make context projection cheaper per artifact** (5.3 s of the 7.6 s render). A cache of schema and operation projections across artifacts is the most promising; the per-artifact trace and render-request work is no longer worth chasing (rows tried and dropped above).
 2. **Cache schema and operation projections across artifacts.** The same schema is projected for many artifacts with the same requested subtree. A cache keyed by (subject, request subtree) would remove most `project_schema` work; it needs a proof that the projection depends on nothing else in the session (it reads `session.artifact` for some fields).
 3. **Slim the evidence further.** `evidence.trace` is still 78 MB: per artifact, `requestedPaths`, `materializedPaths` and `context[].path` repeat the same paths (54 MB of it). Sending evidence on request, or paths once, changes the contract. The CLI also sends the previous trace back (`previous_trace`, 78 MB) on the next run.
 4. **Stream the completion event** instead of building one string: `message.part` frames declare `total` up front, so streaming needs a new frame kind or an end marker, which clients must accept first. Peak memory would fall further than the opt-in already did.
@@ -115,7 +117,7 @@ Measured (SokoBeauty, cold, 5452 artifacts, 4 workers):
 | Workers started after planning (kept)        | 11.7 s         | 10.25 s  | 18.6 s      | workers ready about 5 s in; about 700 MB of worker memory |
 | Workers started before validation (not kept) | 11.0 s         | 9.4 s    | 18.0 s      | a 3315-artifact plan then paid +1.3 s (11.8 s to 13.2 s)  |
 
-A 3315-artifact plan starts no workers and takes 11.8 s either way. Quickstart and rpc-daemon never reach the threshold.
+After the collector was paused (row 13), opt-in workers made generation slower on this project (Engine total 9.3-9.8 s against 8.2-8.3 s without them), because the Engine process no longer pays the collector cost the workers had offloaded and still pays for starting four interpreters; this confirms leaving them off. A 3315-artifact plan starts no workers and took 11.8 s either way (before row 13). Quickstart and rpc-daemon never reach the threshold.
 
 Why the gain is small: the parent's own work per artifact is most of `render`. Projection itself was about 1.5-2 s of the 10.85 s (the `cProfile` shares overstated it by about 2x), and offloading it left the template analysis, the render request (the whole template snapshot is serialised and sent for every artifact), the render cache key and the trace records on one thread. Two mistakes found on the way, both fixed: passing the validated requirements to a worker cost about 1 ms to pickle per call (slotted frozen dataclasses), so only the flat path strings travel now; and a process pool costs the parent about as much per call as one projection, so calls are batched.
 
