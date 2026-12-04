@@ -96,6 +96,11 @@ class DryvEngine(PackDeveloperRuntimeMixin, AuthorDeveloperRuntimeMixin, Migrati
         return prepare_project(request)
 
     async def validate(self, request: ValidateRequest) -> ValidationResult:
+        # Validation is seconds of pure computation on a large project. It runs in a thread so the event loop
+        # keeps serving the connection (WebSocket pings, other requests) while it works.
+        return await asyncio.to_thread(self._validate_sync, request)
+
+    def _validate_sync(self, request: ValidateRequest) -> ValidationResult:
         try:
             entrypoint = load_project_entrypoint(request.project)
         except LoaderError as exc:
@@ -190,7 +195,7 @@ class DryvEngine(PackDeveloperRuntimeMixin, AuthorDeveloperRuntimeMixin, Migrati
                 diagnostics=list(validation.diagnostics),
             )
 
-        plan = plan_project(request.project)
+        plan = await asyncio.to_thread(plan_project, request.project)
         return PlanResult(
             request_id=request.request_id,
             success=plan.success,
@@ -283,7 +288,7 @@ class DryvEngine(PackDeveloperRuntimeMixin, AuthorDeveloperRuntimeMixin, Migrati
 
         validate_ms = (perf_counter() - validate_started) * 1000
         plan_started = perf_counter()
-        plan = plan_project(request.project)
+        plan = await asyncio.to_thread(plan_project, request.project)
         plan_ms = (perf_counter() - plan_started) * 1000
         if not plan.success:
             return GenerationResult(
@@ -292,7 +297,7 @@ class DryvEngine(PackDeveloperRuntimeMixin, AuthorDeveloperRuntimeMixin, Migrati
                 diagnostics=list(plan.diagnostics),
             )
 
-        trace = GenerationTraceRecorder(request.project, plan)
+        trace = await asyncio.to_thread(GenerationTraceRecorder, request.project, plan)
         trace.stage_duration("validate", validate_ms)
         trace.stage_duration("plan", plan_ms)
         render_started = perf_counter()

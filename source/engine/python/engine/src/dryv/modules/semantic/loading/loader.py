@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import threading
 from collections.abc import Mapping
 from pathlib import Path
 from typing import TypeVar, cast
@@ -96,6 +97,8 @@ def parse(payload: object) -> LoadedDocument:
 _PAYLOAD_CACHE_MIN_CHARS = 64 * 1024
 _PAYLOAD_CACHE_ENTRIES = 4
 _payload_cache: list[tuple[str, DocumentFormat, str]] = []
+# Validation and planning run in worker threads, so the list is guarded.
+_payload_lock = threading.Lock()
 
 
 def _is_json_plain(value: object) -> bool:
@@ -109,13 +112,17 @@ def _is_json_plain(value: object) -> bool:
 def _cached_payload(content: str, format: DocumentFormat) -> object:
     if len(content) < _PAYLOAD_CACHE_MIN_CHARS:
         return parse_text(content, format)
-    for text, cached_format, encoded in _payload_cache:
+    with _payload_lock:
+        entries = list(_payload_cache)
+    for text, cached_format, encoded in entries:
         if text is content and cached_format is format:
             return json.loads(encoded)
     payload = parse_text(content, format)
     if _is_json_plain(payload):
-        _payload_cache.append((content, format, json.dumps(payload)))
-        del _payload_cache[:-_PAYLOAD_CACHE_ENTRIES]
+        encoded = json.dumps(payload)
+        with _payload_lock:
+            _payload_cache.append((content, format, encoded))
+            del _payload_cache[:-_PAYLOAD_CACHE_ENTRIES]
     return payload
 
 
