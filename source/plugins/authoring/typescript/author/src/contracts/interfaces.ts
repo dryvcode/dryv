@@ -87,6 +87,12 @@ export type ScheduleState =
       readonly timezone: string;
     };
 
+export interface RpcFacetState {
+  readonly kind: "rpc";
+  readonly description?: string;
+  readonly method?: string;
+}
+
 export interface ScheduleFacetState {
   readonly kind: "schedule";
   readonly description?: string;
@@ -96,6 +102,7 @@ export interface ScheduleFacetState {
 export type FacetState =
   | HttpFacetState
   | WebSocketFacetState
+  | RpcFacetState
   | ScheduleFacetState;
 
 export type SurfaceKind = "web" | "mobile" | "desktop" | "cli" | "embedded";

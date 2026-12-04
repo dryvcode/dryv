@@ -25,6 +25,7 @@ import type {
   OperationScopeBindingState,
   OperationState,
   RetryState,
+  RpcFacetState,
   ScheduleFacetState,
   ValueRefState,
   WebSocketFacetState,
@@ -69,6 +70,7 @@ import type { FacetDeclaration } from "#/interfaces/facet";
 export interface OperationFacetsInput {
   readonly http?: FacetDeclaration;
   readonly websocket?: FacetDeclaration;
+  readonly rpc?: FacetDeclaration;
   readonly schedule?: FacetDeclaration;
 }
 
@@ -483,6 +485,9 @@ export class OperationDeclaration<
         : {
             websocket: this._facets.websocket.toState() as WebSocketFacetState,
           }),
+      ...(this._facets.rpc === undefined
+        ? {}
+        : { rpc: this._facets.rpc.toState() as RpcFacetState }),
       ...(this._facets.schedule === undefined
         ? {}
         : { schedule: this._facets.schedule.toState() as ScheduleFacetState }),

@@ -16,6 +16,7 @@ from dryv_author import (
     expression,
     field,
     http,
+    rpc,
     input_from,
     operation,
     output_from,
@@ -102,6 +103,26 @@ def test_named_read_compiles_to_query_schema_and_operation() -> None:
     assert ir.operations["reference.ListSchemes"].query is not None
     assert ir.operations["reference.ListSchemes"].output is not None
     assert semantic_ir_digest(ir) == semantic_ir_digest(_compile_typescript("query-parity"))
+
+
+def test_an_rpc_facet_compiles_validates_and_matches_the_typescript_author() -> None:
+    from dryv.modules.semantic.validation import validate_runtime_ir
+
+    files = dryv.group("files")
+    sync = files.feature("Sync")
+    values = files.properties({"Id": prop.string.uuid()})
+    models = files.schemas({"File": schema({"id": field(values.Id)}).role("entity")})
+    push = operation().inputs(id=values.Id).outputs(models.File).facets(rpc=rpc())
+    pull = operation().inputs(id=values.Id).outputs(models.File).facets(rpc=rpc("files.fetch"))
+    sync.operations({"Push": push, "Pull": pull})
+
+    ir = compile_ir(dryv.app("rpc-parity").groups(files).snapshot())
+    assert ir.operations["files.Push"].facets.rpc is not None
+    assert ir.operations["files.Push"].facets.rpc.method is None
+    assert ir.operations["files.Pull"].facets.rpc is not None
+    assert ir.operations["files.Pull"].facets.rpc.method == "files.fetch"
+    assert validate_runtime_ir(ir).valid
+    assert semantic_ir_digest(ir) == semantic_ir_digest(_compile_typescript("rpc-parity"))
 
 
 def test_query_star_expands_to_every_supported_operator_for_usage() -> None:

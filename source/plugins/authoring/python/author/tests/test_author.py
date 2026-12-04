@@ -13,6 +13,7 @@ from dryv_author import (
     part,
     policy,
     prop,
+    rpc,
     schema,
     scope_binding,
     view,
@@ -35,6 +36,18 @@ def _state(name: str, registry: str, *groups: object) -> object:
         for item in app.snapshot().declarations
         if item.name == name and item.registry == registry
     )
+
+
+def test_an_rpc_facet_keeps_an_optional_method_and_description() -> None:
+    plain = operation().facets(rpc=rpc())
+    named = operation().facets(rpc=rpc("files.fetch").description("Fetch a file"))
+    plain_rpc = plain.to_state().facets.rpc
+    named_rpc = named.to_state().facets.rpc
+    assert plain_rpc is not None and plain_rpc.method is None
+    assert named_rpc is not None
+    assert (named_rpc.method, named_rpc.description) == ("files.fetch", "Fetch a file")
+    with pytest.raises(AuthoringError):
+        rpc("  ")
 
 
 def test_feature_registration_names_group_and_feature() -> None:

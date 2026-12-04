@@ -82,7 +82,7 @@ export function compileOperation(
   );
 
   const facets: Record<string, JsonValue> = {};
-  for (const kind of ["http", "websocket", "schedule"] as const) {
+  for (const kind of ["http", "websocket", "rpc", "schedule"] as const) {
     const facet = value.facets[kind];
     if (facet !== undefined) facets[kind] = compileFacet(facet, resolver);
   }

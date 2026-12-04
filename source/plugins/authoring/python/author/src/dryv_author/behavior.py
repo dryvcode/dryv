@@ -66,6 +66,7 @@ from .state import (
     StoreReferenceState,
     TypeExpressionState,
     ValuePortState,
+    RpcFacetState,
     WebSocketFacetState,
     WorkflowListenerState,
 )
@@ -430,6 +431,25 @@ def websocket(path_value: str) -> WebSocketFacet:
     return WebSocketFacet(path_value)
 
 
+class RpcFacet:
+    def __init__(self, method: str | None = None) -> None:
+        self._method = None if method is None else require_text(method, "rpc method")
+        self._description: str | None = None
+
+    def description(self, value: str) -> RpcFacet:
+        self._description = require_text(value, "rpc facet description")
+        return self
+
+    def to_state(self) -> RpcFacetState:
+        return RpcFacetState(method=self._method, description=self._description)
+
+
+def rpc(method: str | None = None) -> RpcFacet:
+    """Expose an Operation over JSON-RPC. Without `method` it is `<group>.<operation>`."""
+
+    return RpcFacet(method)
+
+
 def interval(every: DurationInput) -> IntervalScheduleState:
     return IntervalScheduleState(_duration(every, "schedule interval"))
 
@@ -679,6 +699,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         *,
         http: HttpFacet | None = None,
         websocket: WebSocketFacet | None = None,
+        rpc: RpcFacet | None = None,
         schedule: ScheduleFacet | None = None,
     ) -> OperationDeclaration:
         """Operation reachability, at most one facet per kind (decision 0012)."""
@@ -686,6 +707,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         self._facets = OperationFacetsState(
             http=None if http is None else http.to_state(),
             websocket=None if websocket is None else websocket.to_state(),
+            rpc=None if rpc is None else rpc.to_state(),
             schedule=None if schedule is None else schedule.to_state(),
         )
         return self

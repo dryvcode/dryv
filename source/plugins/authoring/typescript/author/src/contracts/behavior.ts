@@ -18,6 +18,7 @@ import type {
 } from "#/contracts/foundation";
 import type {
   HttpFacetState,
+  RpcFacetState,
   ScheduleFacetState,
   WebSocketFacetState,
 } from "#/contracts/interfaces";
@@ -204,6 +205,7 @@ export interface OperationState extends SemanticMetadataState {
   readonly facets: {
     readonly http?: HttpFacetState;
     readonly websocket?: WebSocketFacetState;
+    readonly rpc?: RpcFacetState;
     readonly schedule?: ScheduleFacetState;
   };
   readonly origin?: AuthorSourceLocation;

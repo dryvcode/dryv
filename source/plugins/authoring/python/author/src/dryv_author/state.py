@@ -1210,6 +1210,12 @@ class WebSocketFacetState:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class RpcFacetState:
+    method: str | None = None
+    description: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class DailyScheduleState:
     hour: int
     minute: int = 0
@@ -1235,6 +1241,7 @@ class OperationFacetsState:
 
     http: HttpFacetState | None = None
     websocket: WebSocketFacetState | None = None
+    rpc: RpcFacetState | None = None
     schedule: ScheduleFacetState | None = None
 
 

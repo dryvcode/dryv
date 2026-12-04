@@ -63,6 +63,9 @@ export function compileFacet(
     case "websocket":
       result.path = exposure.path;
       break;
+    case "rpc":
+      if (exposure.method !== undefined) result.method = exposure.method;
+      break;
     case "schedule":
       result.schedule =
         exposure.schedule.kind === "interval"

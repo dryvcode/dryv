@@ -10,6 +10,7 @@ import {
   path,
   property,
   respond,
+  rpc,
   schema,
   surface,
   view,
@@ -96,5 +97,37 @@ describe("decision 0012 lowering", () => {
     expect(() =>
       operation().facets({ websocket: http("GET", "/x") as never }),
     ).toThrow("facets.websocket must be a websocket facet");
+  });
+
+  test("an rpc facet lowers to an optional explicit method", () => {
+    const core = dryv.group({ name: "core" });
+    const ids = core.properties({ Id: property.string.uuid() });
+    const ops = core.feature("Calls").operations({
+      Plain: operation().input({ id: ids.Id }).facets({ rpc: rpc() }),
+      Named: operation()
+        .input({ id: ids.Id })
+        .facets({ rpc: rpc("core.named").description("Named call") }),
+    });
+    expect(ops.Plain).toBeDefined();
+    const records = recordsFromState(
+      dryv.app({ name: "rpc" }).groups(core).snapshot(),
+      "/authoring/rpc.ts",
+    );
+    const facets = (name: string) =>
+      (
+        records.find(
+          (record) => record.kind === "operation" && record.name === name,
+        )?.value as { facets: Record<string, unknown> }
+      ).facets;
+    expect(facets("core.Plain")).toEqual({ rpc: {} });
+    expect(facets("core.Named")).toEqual({
+      rpc: { description: "Named call", method: "core.named" },
+    });
+  });
+
+  test("an rpc facet cannot be declared under another kind", () => {
+    expect(() => operation().facets({ http: rpc() as never })).toThrow(
+      "facets.http must be a http facet",
+    );
   });
 });
