@@ -52,9 +52,11 @@ describe("group semantic scope", () => {
 
 describe("mergeRegistrations", () => {
   test("merges maps and rejects a repeated name instead of overwriting it", () => {
-    expect(mergeRegistrations({ A: 1 }, { B: 2 })).toEqual({ A: 1, B: 2 });
-    expect(() => mergeRegistrations({ A: 1 }, { A: 2 })).toThrow(
-      'duplicate registration name "A"',
-    );
+    expect(
+      mergeRegistrations<Record<string, number>>({ A: 1 }, { B: 2 }),
+    ).toEqual({ A: 1, B: 2 });
+    expect(() =>
+      mergeRegistrations<Record<string, number>>({ A: 1 }, { A: 2 }),
+    ).toThrow('duplicate registration name "A"');
   });
 });

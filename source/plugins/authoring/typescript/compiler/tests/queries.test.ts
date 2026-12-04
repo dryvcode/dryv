@@ -208,12 +208,10 @@ test("a constant predicate and a keyset lower to the query contract", () => {
       max_limit: 100,
     },
   });
-  const where = (
-    records.find((item) => item.kind === "query")?.value as {
-      where: { parameter?: string }[];
-    }
-  ).where[0];
-  expect(where?.parameter).toBeUndefined();
+  const query = records.find((item) => item.kind === "query")?.value as {
+    where: { parameter?: string }[];
+  };
+  expect(query.where[0]?.parameter).toBeUndefined();
 });
 
 test("input(schema, extra) adds parameters beside the schema fields", () => {

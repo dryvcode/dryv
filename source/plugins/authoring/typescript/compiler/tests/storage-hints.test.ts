@@ -4,6 +4,7 @@ import {
   dryv,
   field,
   geometry,
+  type StorageFacet,
   property,
   schema,
   storage,
@@ -412,9 +413,7 @@ test("indexes(...) rejects a definition or a name that an earlier call already m
 });
 
 describe("index operator classes, full-text indexes, no-overlap predicates and geography", () => {
-  function compileStorage(
-    build: (open: unknown) => ReturnType<typeof storage>,
-  ) {
+  function compileStorage(build: (open: unknown) => StorageFacet<string>) {
     const group = dryv.group({ name: "places" });
     const props = group.properties({
       Name: property.string(),
@@ -430,7 +429,9 @@ describe("index operator classes, full-text indexes, no-overlap predicates and g
     const rules = group.expressions({
       IsOpen: places.check((row) => row.until.isNull()),
     });
-    group.schemas({ Place: places.facets({ storage: build(rules.IsOpen) }) });
+    group.schemas({
+      Place: places.facets({ storage: build(rules.IsOpen) as never }),
+    });
     return recordsFromState(
       dryv.app({ name: "places" }).groups(group).snapshot(),
       "places.ts",
