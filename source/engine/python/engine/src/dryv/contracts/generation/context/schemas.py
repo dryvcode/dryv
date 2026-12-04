@@ -341,6 +341,19 @@ class StorageViewContext(ContextModel):
     where: StorageViewPredicateContext | None
 
 
+ExampleOrigin: TypeAlias = Literal[
+    "authored-schema", "authored-property", "enum-value", "synthesised"
+]
+
+
+class SchemaExampleSourceContext(ContextModel):
+    """Where one part of `schema.example` came from: an authored example, an enum's first value, or a synthesis rule."""
+
+    field: str | None
+    origin: ExampleOrigin
+    rule: str | None
+
+
 class SchemaContext(OwnedSemanticContext):
     views: list[StorageViewContext]
     role: SchemaRole | None
@@ -352,3 +365,4 @@ class SchemaContext(OwnedSemanticContext):
     invariants: list[SchemaInvariantContext]
     examples: list[CanonicalValue]
     example: CanonicalValue | None
+    example_sources: list[SchemaExampleSourceContext]

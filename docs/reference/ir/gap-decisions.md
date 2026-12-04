@@ -71,3 +71,7 @@ The Platform daemon parity harness reaches generation for 7 of 39 fixtures. Asse
 ### Earlier decision: operation names across the API
 
 See A24: `mergeRegistrations` is the conservative answer; a validation rule requiring local names to be unique across groups would reject valid contracts (`a.List`, `b.List`) and was not added.
+
+### Decision: synthesised examples
+
+Packs read `schema.example`, but a project that authors no property examples (the Platform contracts had them for 11 of 306 schemas) left it null, and generated tests built their own placeholder values that broke the rules. The Engine now synthesises a witness from each property's format and constraints when it has no authored example, by one fixed rule set for every project ([rules](example-synthesis.md)). Authored examples always win; a constraint that cannot be read or met leaves the value unset instead of guessing; `schema.example_sources` records authored, enum-first or synthesised (with the rule) per field. Decided by the owner as option (a) over authoring examples in each project.

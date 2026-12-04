@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from dataclasses import dataclass
+from typing import Any, Literal
 
 from dryv.contracts.semantic import DryvIR
+from dryv.modules.generation.memo import ObjectMemo
+from dryv.modules.semantic.example_synthesis import Synthesised, synthesise
 from dryv.modules.semantic.schemas import (
     effective_fields,
     effective_invariants,
@@ -42,21 +45,52 @@ def invariant_violations(ir: DryvIR, schema_name: str, example: Mapping[str, Any
     return broken
 
 
-def _property_example(ir: DryvIR, ref: str | None) -> object | None:
+ExampleOrigin = Literal["authored-schema", "authored-property", "enum-value", "synthesised"]
+
+
+@dataclass(frozen=True, slots=True)
+class ExampleSource:
+    """Where one part of a derived example came from. `field` is None for a whole authored example."""
+
+    field: str | None
+    origin: ExampleOrigin
+    rule: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class DerivedExample:
+    value: dict[str, Any]
+    sources: tuple[ExampleSource, ...]
+
+
+_synthesised = ObjectMemo[object, Synthesised | None](synthesise)
+
+
+def _property_example(ir: DryvIR, ref: str | None) -> tuple[object, ExampleSource] | None:
+    """The authored example, else an enum's first value, else a synthesised witness; None when none is safe."""
     if ref is None:
         return None
+    name = ref.rsplit("/", 1)[-1]
     for registry in (ir.properties.primitives, ir.properties.temporal, ir.properties.enums):
-        name = ref.rsplit("/", 1)[-1]
         item = registry.get(name)
         if item is None:
             continue
         examples = getattr(item, "examples", None)
         if examples:
-            return _value(examples[0])
+            return _value(examples[0]), ExampleSource("", "authored-property")
         members = getattr(item, "values", None)
         if members:
-            return _value(next(iter(members.values())).value)
+            return _value(next(iter(members.values())).value), ExampleSource("", "enum-value")
+        made = _synthesised(item)
+        if made is not None:
+            return made.value, ExampleSource("", "synthesised", made.rule)
     return None
+
+
+def _ordered(
+    sources: dict[str, ExampleSource], example: dict[str, Any]
+) -> tuple[ExampleSource, ...]:
+    return tuple(sources[name] for name in example if name in sources)
 
 
 def _repairs(example: dict[str, Any], names: list[str], nullable: set[str]) -> list[dict[str, Any]]:
@@ -75,6 +109,12 @@ def _repairs(example: dict[str, Any], names: list[str], nullable: set[str]) -> l
 
 
 def derive_example(ir: DryvIR, schema_name: str) -> dict[str, Any] | None:
+    """The value of `derive_example_with_sources`."""
+    derived = derive_example_with_sources(ir, schema_name)
+    return None if derived is None else derived.value
+
+
+def derive_example_with_sources(ir: DryvIR, schema_name: str) -> DerivedExample | None:
     """A valid example of the schema, or None when one cannot be made safely.
 
     The first authored example wins when it satisfies the invariants. Otherwise every required field takes its
@@ -88,23 +128,25 @@ def derive_example(ir: DryvIR, schema_name: str) -> dict[str, Any] | None:
     for authored in schema.examples or []:
         candidate = _value(authored)
         if isinstance(candidate, dict) and not invariant_violations(ir, schema_name, candidate):
-            return candidate
+            return DerivedExample(candidate, (ExampleSource(None, "authored-schema"),))
     fields = dict(effective_fields(ir, schema_name))
     example: dict[str, Any] = {}
+    sources: dict[str, ExampleSource] = {}
     for name, field in fields.items():
         if field.optional or field.nullable or field.generated is not None:
             continue
         if field.kind != "property" or field.array is not None:
             return None
-        value = _property_example(ir, field.ref)
-        if value is None:
+        found = _property_example(ir, field.ref)
+        if found is None:
             return None
-        example[name] = value
+        example[name] = found[0]
+        sources[name] = ExampleSource(name, found[1].origin, found[1].rule)
     nullable = {name for name, field in fields.items() if field.nullable or field.optional}
     for _ in range(len(effective_invariants(ir, schema_name)) + 1):
         broken = invariant_violations(ir, schema_name, example)
         if not broken:
-            return example
+            return DerivedExample(example, _ordered(sources, example))
         fixed = False
         for invariant in effective_invariants(ir, schema_name):
             if invariant.name != broken[0]:
@@ -122,4 +164,6 @@ def derive_example(ir: DryvIR, schema_name: str) -> dict[str, Any] | None:
                     break
         if not fixed:
             return None
-    return example if not invariant_violations(ir, schema_name, example) else None
+    if invariant_violations(ir, schema_name, example):
+        return None
+    return DerivedExample(example, _ordered(sources, example))

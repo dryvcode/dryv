@@ -118,5 +118,11 @@ def test_the_first_valid_authored_example_is_used_and_a_schema_with_no_source_ha
         "byName": None,
     }
     raw = _raw()
-    del raw["properties"]["primitives"]["ranges.High"]["examples"]
+    # A property with no example and no safe witness (a jwt has none) leaves the schema without one.
+    raw["properties"]["primitives"]["ranges.High"] = {
+        "group": _G,
+        "type": "string",
+        "kind": "format",
+        "format": "jwt",
+    }
     assert derive_example(DryvIR.model_validate(raw), "ranges.Span") is None
