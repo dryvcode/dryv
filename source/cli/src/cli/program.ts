@@ -478,6 +478,9 @@ async function optionsWithResolvedApi<
 }
 
 export async function apiClient(apiUrl: string): Promise<DryvApiClient> {
+  // Commands that reach the Engine without resolving options first (context, info) still get the
+  // temporary local Engine when nothing answers at the default URL.
+  await ensureEngine(apiUrl, activeApiExplicit);
   return new DryvApiClient(apiUrl);
 }
 
