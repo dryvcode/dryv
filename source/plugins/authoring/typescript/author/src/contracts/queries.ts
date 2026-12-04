@@ -28,7 +28,9 @@ export type QueryPredicateState =
       readonly kind: "comparison";
       readonly column: QueryColumnState;
       readonly operator: QueryComparisonOperator;
-      readonly parameter: string;
+      readonly parameter?: string;
+      /** A fixed value instead of a parameter (only with `equal`). */
+      readonly constant?: string | number | boolean;
     }
   | {
       readonly kind: "null";
@@ -86,6 +88,12 @@ export interface ReadQueryState {
   readonly page?: {
     readonly limit: string;
     readonly offset: string;
+    readonly maxLimit: number;
+  };
+  /** Keyset paging: one optional cursor parameter per primary key column, in key order. */
+  readonly keyset?: {
+    readonly limit: string;
+    readonly after: readonly string[];
     readonly maxLimit: number;
   };
 }

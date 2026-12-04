@@ -113,7 +113,12 @@ export function compileQuery(
               kind: item.kind,
               column: column(item.column),
               operator: item.operator,
-              parameter: item.parameter,
+              ...(item.parameter === undefined
+                ? {}
+                : { parameter: item.parameter }),
+              ...(item.constant === undefined
+                ? {}
+                : { constant: item.constant }),
             },
     );
   function selections(
@@ -195,6 +200,15 @@ export function compileQuery(
             limit: query.page.limit,
             offset: query.page.offset,
             max_limit: query.page.maxLimit,
+          },
+        }),
+    ...(query.keyset === undefined
+      ? {}
+      : {
+          keyset: {
+            limit: query.keyset.limit,
+            after: [...query.keyset.after],
+            max_limit: query.keyset.maxLimit,
           },
         }),
   };

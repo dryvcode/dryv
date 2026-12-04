@@ -432,6 +432,15 @@ export class RegistryIndex {
         optional: field.optional === true,
       };
     }
+    for (const [name, item] of Object.entries(query.parameters)) {
+      if (parameters[name] !== undefined) {
+        throw new CompilerError(
+          ErrorCode.REPRESENTATION_INVALID,
+          `query parameter ${name} is also a field of the input schema`,
+        );
+      }
+      parameters[name] = item;
+    }
     return parameters;
   }
 

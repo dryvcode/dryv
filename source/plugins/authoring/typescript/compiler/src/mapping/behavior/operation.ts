@@ -182,7 +182,12 @@ export function compileOperation(
           "queryFromInput requires the same registered schema on the operation and query",
         );
       }
+      // Extra parameters (`input(schema, extra)`) are not input fields: the operation binds them itself.
+      const schemaFields = new Set(
+        Object.keys(resolver.effectiveSchemaFields(definition.inputSchema)),
+      );
       for (const name of Object.keys(resolver.queryParameters(definition))) {
+        if (!schemaFields.has(name)) continue;
         parameters[name] = {
           kind: "input",
           port: operationPortRef(

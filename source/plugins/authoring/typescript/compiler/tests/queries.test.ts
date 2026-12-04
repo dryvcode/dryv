@@ -156,3 +156,101 @@ test("query rules and computed selections reuse named typed expressions", () => 
     },
   });
 });
+
+function pagingGroup() {
+  const group = dryv.dryv.group({ name: "catalogue" });
+  const props = group.properties({
+    Region: dryv.property.string(),
+    Code: dryv.property.string(),
+    State: dryv.property.string(),
+    Count: dryv.property.number.integer(),
+  });
+  const entity = group
+    .schema("Item", {
+      region: dryv.field(props.Region),
+      code: dryv.field(props.Code),
+      state: dryv.field(props.State),
+    })
+    .facets({
+      storage: dryv.storage("items").primaryKey("region", "code"),
+    })
+    .asRef();
+  return { group, props, entity };
+}
+
+test("a constant predicate and a keyset lower to the query contract", () => {
+  const { group, props, entity } = pagingGroup();
+  group.queries({
+    Published: dryv.readQuery
+      .from(entity)
+      .params({
+        limit: props.Count,
+        afterRegion: { value: props.Region, optional: true },
+        afterCode: { value: props.Code, optional: true },
+      })
+      .where((row) => [row.fields.state.eqValue("published")])
+      .select((row) => ({ code: row.fields.code }))
+      .keyset((args) => ({
+        limit: args.limit,
+        after: [args.afterRegion, args.afterCode],
+        maxLimit: 100,
+      })),
+  });
+  const records = recordsFromState(
+    dryv.dryv.app({ name: "paging" }).groups(group).snapshot(),
+    "paging.ts",
+  );
+  expect(records.find((item) => item.kind === "query")?.value).toMatchObject({
+    where: [{ kind: "comparison", operator: "equal", constant: "published" }],
+    keyset: {
+      limit: "limit",
+      after: ["afterRegion", "afterCode"],
+      max_limit: 100,
+    },
+  });
+  const where = (
+    records.find((item) => item.kind === "query")?.value as {
+      where: { parameter?: string }[];
+    }
+  ).where[0];
+  expect(where?.parameter).toBeUndefined();
+});
+
+test("input(schema, extra) adds parameters beside the schema fields", () => {
+  const { group, props, entity } = pagingGroup();
+  const filter = group
+    .schema("Filter", { state: dryv.field(props.State) })
+    .asRef();
+  group.queries({
+    Scan: dryv.readQuery
+      .from(entity)
+      .input(filter, { afterCode: { value: props.Code, optional: true } })
+      .where((row, args) => [
+        row.fields.state.eq(args.state),
+        row.fields.code.compare("greater-than", args.afterCode),
+      ])
+      .select((row) => ({ code: row.fields.code })),
+  });
+  const query = recordsFromState(
+    dryv.dryv.app({ name: "extra" }).groups(group).snapshot(),
+    "extra.ts",
+  ).find((item) => item.kind === "query")?.value as {
+    parameters: Record<string, { optional: boolean }>;
+  };
+  expect(Object.keys(query.parameters).sort()).toEqual(["afterCode", "state"]);
+  expect(query.parameters.afterCode?.optional).toBe(true);
+  expect(query.parameters.state?.optional).toBe(false);
+});
+
+test("params(...) and input(schema) no longer drop each other silently", () => {
+  const { group, props, entity } = pagingGroup();
+  const filter = group
+    .schema("Filter", { state: dryv.field(props.State) })
+    .asRef();
+  expect(() =>
+    dryv.readQuery.from(entity).input(filter).params({ limit: props.Count }),
+  ).toThrow("input(schema, extra)");
+  expect(() =>
+    dryv.readQuery.from(entity).params({ limit: props.Count }).input(filter),
+  ).toThrow("input(schema, extra)");
+});
