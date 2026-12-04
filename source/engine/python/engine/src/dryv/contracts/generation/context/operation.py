@@ -258,12 +258,20 @@ class OperationFacetsContext(ContextModel):
     schedule: ScheduleFacetContext | None
 
 
+class OperationEmissionContext(ContextModel):
+    """An Event the Operation emits, with the Event's payload; one entry per `emits` Event."""
+
+    event: SemanticLinkContext
+    payload: SemanticValueContext | None
+
+
 class OperationContext(OwnedSemanticContext):
     role: OperationRole | None
     input: OperationInputContext | None
     output: OperationOutputContext | None
     failures: list[SemanticLinkContext]
     emits: list[SemanticLinkContext]
+    emissions: list[OperationEmissionContext]
     access: OperationAccessContext
     scope: OperationScopeContext | None
     execution: OperationExecutionContext

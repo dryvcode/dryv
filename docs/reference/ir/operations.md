@@ -284,7 +284,7 @@ Rules, checked by validation:
 - Like `http`, an `rpc` Operation must belong to a feature (`ir.rpc.feature_required`).
 - The facet has no framing or transport fields. Newline-delimited JSON, stdio and sockets are a pack and runtime concern.
 
-A pack selects these Operations with `facet: rpc` and reads `operation.facets.rpc.method`, `operation.input`, `operation.output`, `operation.failures` and `operation.emits` ([Operation context](../context/operation.md)). `Operation.emissions` (the payload an Operation sends with an Event) is not projected yet; a pack reads the Event payload from the Event itself.
+A pack selects these Operations with `facet: rpc` and reads `operation.facets.rpc.method`, `operation.input`, `operation.output`, `operation.failures` and `operation.emits` ([Operation context](../context/operation.md)). `operation.emissions` lists each emitted Event with its payload, so a pack can generate the notification types without selecting the Events separately. It follows the Operation's `emits` list; the IR `emissions` bindings (how the payload value is computed at run time) are not projected.
 
 Authoring: `rpc("method")` in TypeScript, `rpc(method="...")` in Python, passed to `.facets({ rpc: ... })` or `.facets(rpc=...)`. The example `sdk/_examples/projects/rpc-daemon` uses it.
 

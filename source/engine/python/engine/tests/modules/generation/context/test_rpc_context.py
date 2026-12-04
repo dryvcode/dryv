@@ -71,6 +71,36 @@ def test_a_pack_selects_operations_by_the_rpc_facet_and_reads_the_method() -> No
     assert methods == {"create-user.txt": "users.create", "get-user.txt": "core.GetUser"}
 
 
+def test_an_rpc_operation_exposes_its_emitted_events_with_their_payloads() -> None:
+    project = _project()
+    plan = plan_project(project)
+    artifact = next(
+        item for item in plan.artifacts if item.workspace_path.endswith("create-user.txt")
+    )
+    context = DemandDrivenContextProjector().project(
+        project,
+        plan,
+        artifact,
+        validate_requirements(
+            ContextRequirementSet(
+                exact=tuple(
+                    ExactContextRequirement(path=p)
+                    for p in (
+                        "operation.emissions[].event.name.raw",
+                        "operation.emissions[].payload.kind",
+                        "operation.emissions[].payload.schema.name.raw",
+                    )
+                )
+            ),
+            InvocationEnvelope(subject=cast(Any, "operation"), scope="each"),
+        ),
+    )
+    emissions = cast(dict[str, Any], context.root)["operation"]["emissions"]
+    assert [item["event"]["name"]["raw"] for item in emissions] == ["UserCreated"]
+    assert emissions[0]["payload"]["kind"] == "schema"
+    assert emissions[0]["payload"]["schema"]["name"]["raw"] == "UserProfile"
+
+
 def test_the_rpc_daemon_example_plans_one_file_per_rpc_operation() -> None:
     root = EXAMPLES_ROOT / "projects" / "rpc-daemon"
     project = project_from_documents(

@@ -16,6 +16,7 @@ from dryv.modules.semantic.operations import (
 from dryv.modules.semantic.schemas import effective_fields
 
 from .behavior_base import _object, _optional
+from .behavior_operation_emissions import project_emissions
 from .behavior_operation_execution import BehaviorOperationExecutionProjector
 from .behavior_selections import persistence_selections as persistence_selections
 from .links import project_semantic_link, semantic_link_source
@@ -73,6 +74,15 @@ class BehaviorOperationProjector(BehaviorOperationExecutionProjector):
                                 )
                                 for item in source.emits
                             )
+                        ),
+                    )
+                )
+            elif child.name == "emissions":
+                fields.append(
+                    ProjectedField(
+                        "emissions",
+                        project_emissions(
+                            self.session.ir, self.names, self.semantic, source, child
                         ),
                     )
                 )
