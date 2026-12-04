@@ -294,3 +294,9 @@ describe("hardened explicit mapping", () => {
     );
   });
 });
+
+test("a snapshot from an older author SDK says to update it instead of only naming a registry", () => {
+  expect(() =>
+    validateAuthorState({ ...fullState(), stores: [] } as never),
+  ).toThrow("older than this compiler");
+});
