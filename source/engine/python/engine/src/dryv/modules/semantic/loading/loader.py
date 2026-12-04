@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from pathlib import Path
 from typing import TypeVar, cast
@@ -86,10 +87,42 @@ def parse(payload: object) -> LoadedDocument:
     raise UnsupportedDocumentError(version, family, contract_available=False)
 
 
+# A request loads the same large document (the Runtime IR) several times: validation, planning, the trace and
+# context projection each read it from the workspace. Parsing YAML is about nine tenths of the cost, so the
+# decoded payload of the last large documents is kept as JSON text and decoded again for each caller. Each
+# caller gets fresh dicts and lists (nothing shared, so nothing can be edited in place by another), and only
+# payloads that survive a JSON round trip unchanged are kept. Keyed by the text object, which the workspace
+# keeps alive for the whole request.
+_PAYLOAD_CACHE_MIN_CHARS = 64 * 1024
+_PAYLOAD_CACHE_ENTRIES = 4
+_payload_cache: list[tuple[str, DocumentFormat, str]] = []
+
+
+def _is_json_plain(value: object) -> bool:
+    if isinstance(value, dict):
+        return all(isinstance(key, str) and _is_json_plain(item) for key, item in value.items())
+    if isinstance(value, list):
+        return all(_is_json_plain(item) for item in value)
+    return value is None or type(value) in (str, int, float, bool)
+
+
+def _cached_payload(content: str, format: DocumentFormat) -> object:
+    if len(content) < _PAYLOAD_CACHE_MIN_CHARS:
+        return parse_text(content, format)
+    for text, cached_format, encoded in _payload_cache:
+        if text is content and cached_format is format:
+            return json.loads(encoded)
+    payload = parse_text(content, format)
+    if _is_json_plain(payload):
+        _payload_cache.append((content, format, json.dumps(payload)))
+        del _payload_cache[:-_PAYLOAD_CACHE_ENTRIES]
+    return payload
+
+
 def loads(content: str, *, format: DocumentFormat) -> LoadedDocument:
     """Parse serialized text and return its typed Dryv document."""
 
-    return parse(parse_text(content, format))
+    return parse(_cached_payload(content, format))
 
 
 def load(path: str | Path) -> LoadedDocument:

@@ -272,3 +272,40 @@ def test_rejects_unknown_file_format(tmp_path: Path) -> None:
 
     with pytest.raises(UnsupportedDocumentFormatError):
         load(path)
+
+
+def test_large_documents_are_parsed_once_and_each_caller_gets_its_own_payload(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from dryv.modules.semantic.loading import loader, parsing
+    from dryv.modules.semantic.loading.types import DocumentFormat
+
+    parsed: list[str] = []
+    real = parsing.parse_text
+
+    def counting(content: str, format: DocumentFormat) -> object:
+        parsed.append(content)
+        return real(content, format)
+
+    monkeypatch.setattr(loader, "parse_text", counting)
+    monkeypatch.setattr(loader, "_payload_cache", [])
+    filler = "".join(f"# {index}\n" for index in range(20000))
+    text = (
+        "version: dryv.ir/v1alpha1\nkey: big\ninfo: {title: Big, version: '1'}\n"
+        "groups:\n  core: {description: first}\n" + filler
+    )
+    assert len(text) > loader._PAYLOAD_CACHE_MIN_CHARS
+
+    first = loader.loads(text, format=DocumentFormat.YAML)
+    second = loader.loads(text, format=DocumentFormat.YAML)
+    assert len(parsed) == 1
+    assert first == second and first is not second
+    assert first.groups["core"] is not second.groups["core"]  # type: ignore[union-attr]
+
+    # Another text object is parsed again, and small documents are never kept.
+    loader.loads(text + "# changed\n", format=DocumentFormat.YAML)
+    assert len(parsed) == 2
+    small = "version: dryv.ir/v1alpha1\nkey: s\ninfo: {title: S, version: '1'}\n"
+    loader.loads(small, format=DocumentFormat.YAML)
+    loader.loads(small, format=DocumentFormat.YAML)
+    assert len(parsed) == 4
