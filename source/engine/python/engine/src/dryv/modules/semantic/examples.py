@@ -8,7 +8,7 @@ from typing import Any, Literal
 
 from dryv.contracts.semantic import DryvIR
 from dryv.modules.generation.memo import ObjectMemo
-from dryv.modules.semantic.example_synthesis import Synthesised, synthesise
+from dryv.modules.semantic.example_synthesis import Synthesised, allows, shifted, synthesise
 from dryv.modules.semantic.schemas import (
     effective_fields,
     effective_invariants,
@@ -66,7 +66,7 @@ class DerivedExample:
 _synthesised = ObjectMemo[object, Synthesised | None](synthesise)
 
 
-def _property_example(ir: DryvIR, ref: str | None) -> tuple[object, ExampleSource] | None:
+def _property_example(ir: DryvIR, ref: str | None) -> tuple[object, ExampleSource, object] | None:
     """The authored example, else an enum's first value, else a synthesised witness; None when none is safe."""
     if ref is None:
         return None
@@ -77,13 +77,13 @@ def _property_example(ir: DryvIR, ref: str | None) -> tuple[object, ExampleSourc
             continue
         examples = getattr(item, "examples", None)
         if examples:
-            return _value(examples[0]), ExampleSource("", "authored-property")
+            return _value(examples[0]), ExampleSource("", "authored-property"), item
         members = getattr(item, "values", None)
         if members:
-            return _value(next(iter(members.values())).value), ExampleSource("", "enum-value")
+            return _value(next(iter(members.values())).value), ExampleSource("", "enum-value"), item
         made = _synthesised(item)
         if made is not None:
-            return made.value, ExampleSource("", "synthesised", made.rule)
+            return made.value, ExampleSource("", "synthesised", made.rule), item
     return None
 
 
@@ -93,7 +93,12 @@ def _ordered(
     return tuple(sources[name] for name in example if name in sources)
 
 
-def _repairs(example: dict[str, Any], names: list[str], nullable: set[str]) -> list[dict[str, Any]]:
+def _repairs(
+    example: dict[str, Any],
+    names: list[str],
+    nullable: set[str],
+    shiftable: dict[str, object],
+) -> list[dict[str, Any]]:
     """Candidate fixes for a broken rule: swap two of its fields' values, or null one that may be null."""
     candidates: list[dict[str, Any]] = []
     for index, left in enumerate(names):
@@ -101,6 +106,10 @@ def _repairs(example: dict[str, Any], names: list[str], nullable: set[str]) -> l
             swapped = dict(example)
             swapped[left], swapped[right] = example.get(right), example.get(left)
             candidates.append(swapped)
+        for step in (1, -1) if left in shiftable else ():
+            moved = shifted(example.get(left), step)
+            if moved is not None and allows(shiftable[left], moved):
+                candidates.append({**example, left: moved})
         if left in nullable:
             cleared = dict(example)
             cleared[left] = None
@@ -132,6 +141,7 @@ def derive_example_with_sources(ir: DryvIR, schema_name: str) -> DerivedExample 
     fields = dict(effective_fields(ir, schema_name))
     example: dict[str, Any] = {}
     sources: dict[str, ExampleSource] = {}
+    shiftable: dict[str, object] = {}
     for name, field in fields.items():
         if field.optional or field.nullable or field.generated is not None:
             continue
@@ -142,6 +152,8 @@ def derive_example_with_sources(ir: DryvIR, schema_name: str) -> DerivedExample 
             return None
         example[name] = found[0]
         sources[name] = ExampleSource(name, found[1].origin, found[1].rule)
+        if found[1].origin == "synthesised":
+            shiftable[name] = found[2]
     nullable = {name for name, field in fields.items() if field.nullable or field.optional}
     for _ in range(len(effective_invariants(ir, schema_name)) + 1):
         broken = invariant_violations(ir, schema_name, example)
@@ -158,7 +170,7 @@ def derive_example_with_sources(ir: DryvIR, schema_name: str) -> DerivedExample 
                     if access.context == "value" and access.path
                 }
             )
-            for candidate in _repairs(example, names, nullable):
+            for candidate in _repairs(example, names, nullable, shiftable):
                 if len(invariant_violations(ir, schema_name, candidate)) < len(broken):
                     example, fixed = {k: v for k, v in candidate.items() if v is not None}, True
                     break

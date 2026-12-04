@@ -181,3 +181,47 @@ def test_enum_uses_its_first_value_and_says_so() -> None:
     derived = derive_example_with_sources(DryvIR.model_validate(raw), "g.S")
     assert derived is not None and derived.value == {"p": "open"}
     assert derived.sources[0].origin == "enum-value"
+
+
+def _ordered(kind: dict[str, Any], section: str, operator: str) -> DryvIR:
+    raw = _ir({"type": "boolean"}).model_dump(mode="json", by_alias=True, exclude_none=True)
+    raw["properties"] = {section: {"g.P": {"group": _G, **kind}}}
+    ref = {"kind": "property", "$ref": f"#/properties/{section}/g.P"}
+    raw["schemas"]["g.S"] = {
+        "group": _G,
+        "fields": {"start": ref, "end": ref},
+        "invariants": [{"name": "Ordered", "rule": {"$ref": "#/expressions/g.Ordered"}}],
+    }
+    raw["expressions"] = {
+        "g.Ordered": {
+            "group": _G,
+            "value": {
+                "operator": operator,
+                "left": {"context": "value", "path": ["end"]},
+                "right": {"context": "value", "path": ["start"]},
+            },
+        }
+    }
+    return DryvIR.model_validate(raw)
+
+
+def test_a_strict_order_between_two_synthesised_values_is_made_to_hold() -> None:
+    later = derive_example(
+        _ordered({"kind": "instant", "precision": "second"}, "temporal", "greater-than"), "g.S"
+    )
+    assert later is not None and later["end"] > later["start"]
+    larger = derive_example(
+        _ordered({"type": "number", "kind": "integer"}, "primitives", "greater-than"), "g.S"
+    )
+    assert larger == {"start": 1, "end": 2}
+    earlier = derive_example(_ordered({"kind": "date"}, "temporal", "less-than"), "g.S")
+    assert earlier is not None and earlier["end"] < earlier["start"]
+
+
+def test_a_shift_never_leaves_the_property_bounds() -> None:
+    ir = _ordered(
+        {"type": "number", "kind": "integer", "range": {"min": 1, "max": 1}},
+        "primitives",
+        "greater-than",
+    )
+    assert derive_example(ir, "g.S") is None

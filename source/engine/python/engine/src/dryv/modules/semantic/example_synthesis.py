@@ -12,6 +12,7 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass
+from datetime import date, timedelta
 from typing import Any
 
 from dryv.contracts.semantic.definitions.properties import (
@@ -347,3 +348,58 @@ def _temporal(item: TemporalProperty) -> Synthesised | None:
         return Synthesised(f"2026-01-15T10:30:00{fraction}+03:00", "temporal:zoned-date-time")
     witness = TEMPORAL_WITNESSES.get(item.kind)
     return None if witness is None else Synthesised(witness, f"temporal:{item.kind}")
+
+
+_DATE_PREFIX = re.compile(r"^(\d{4}-\d\d-\d\d)(.*)$")
+
+
+def shifted(value: object, step: int) -> object | None:
+    """The next (step 1) or previous (step -1) value of a number, date or date-time, else None.
+
+    Used to put two equal witnesses in order when a rule asks for a strict order between them.
+    """
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return value + step
+    if isinstance(value, str):
+        match = _DATE_PREFIX.match(value)
+        if match is not None:
+            try:
+                moved = date.fromisoformat(match.group(1)) + timedelta(days=step)
+            except ValueError:
+                return None
+            return f"{moved.isoformat()}{match.group(2)}"
+    return None
+
+
+def allows(item: object, value: object) -> bool:
+    """Whether a number or temporal value still meets the property's own bounds (used after a shift)."""
+    if isinstance(item, NumberProperty):
+        if not isinstance(value, (int, float)) or isinstance(value, bool):
+            return False
+        low = item.range.min if item.range is not None else None
+        high = item.range.max if item.range is not None else None
+        limit_low, limit_high = _integer_limits(item)
+        low = limit_low if low is None else low if limit_low is None else max(low, limit_low)
+        high = limit_high if high is None else high if limit_high is None else min(high, limit_high)
+        if (low is not None and value < low) or (high is not None and value > high):
+            return False
+        if item.kind == "integer" and not float(value).is_integer():
+            return False
+        return item.multiple_of is None or (value / item.multiple_of).is_integer()
+    if isinstance(item, TemporalProperty):
+        if item.past is not None or item.future is not None:
+            return False
+        bounds = item.range
+        if bounds is None or not isinstance(value, str):
+            return bounds is None
+        for bound, below in ((bounds.min, True), (bounds.max, False)):
+            if bound is None:
+                continue
+            if not isinstance(bound.root, str):
+                return False
+            if (value < bound.root) if below else (value > bound.root):
+                return False
+        return True
+    return False

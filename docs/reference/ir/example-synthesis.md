@@ -36,3 +36,5 @@ A value is never guessed. It is checked against every constraint it was built fr
 | temporal range by expression  | None: the bound is a named expression.                                                                                                                                                                               |                                     |
 
 Whole-schema authored examples still come first when they satisfy the schema's invariants. Optional, nullable, generated and array fields are left out of the derived value, as before. The synthesis is cached per property object and runs only when a template asks for `schema.example` or `schema.example_sources`.
+
+When a rule asks for a strict order (`greater-than`, `less-than`) between two fields whose synthesised values are equal, the value of one field moves by one step (number +1, date or date-time +1 day) in the direction that satisfies the rule, but only if it still meets that property's own bounds. If no move works the schema has no derived example.
