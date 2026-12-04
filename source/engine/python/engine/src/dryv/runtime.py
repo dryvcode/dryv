@@ -193,6 +193,10 @@ class DryvEngine(
         )
 
     async def plan(self, request: PlanRequest) -> PlanResult:
+        with gc_paused():
+            return await self._plan(request)
+
+    async def _plan(self, request: PlanRequest) -> PlanResult:
         validation = await self.validate(
             ValidateRequest(request_id=f"{request.request_id}:validate", project=request.project)
         )
