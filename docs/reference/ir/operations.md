@@ -282,7 +282,7 @@ Rules, checked by validation:
 - A method is dot-separated names of letters, digits, `_` and `-`, each starting with a letter. It must not start with `rpc.`, which JSON-RPC reserves (`ir.rpc.method_invalid`).
 - Methods are unique across the project, defaults included (`ir.rpc.method_duplicate`).
 - Like `http`, an `rpc` Operation must belong to a feature (`ir.rpc.feature_required`).
-- The facet has no framing or transport fields. Newline-delimited JSON, stdio and sockets are a pack and runtime concern.
+- The facet has no framing or transport fields. Newline-delimited JSON, stdio and sockets are defined by the [JSON-RPC protocol](../rpc-protocol.md) and implemented by packs and their runtime.
 
 A pack selects these Operations with `facet: rpc` and reads `operation.facets.rpc.method`, `operation.input`, `operation.output`, `operation.failures` and `operation.emits` ([Operation context](../context/operation.md)). `operation.emissions` lists each emitted Event with its payload, so a pack can generate the notification types without selecting the Events separately. It follows the Operation's `emits` list; the IR `emissions` bindings (how the payload value is computed at run time) are not projected.
 
