@@ -66,3 +66,8 @@ def test_invalid_paths_have_stable_codes(path: str, code: str) -> None:
 def test_inspected_paths_are_the_paths_requirement_validation_accepts(path: str) -> None:
     assert context_path(path).info is not None
     validate_path(parse_path(path), InvocationEnvelope(subject="schema", scope="each"))
+
+
+def test_two_level_invariant_groups_are_reachable_from_templates() -> None:
+    result = context_path("schema.invariants[].form.groups[].comparisons[].left.field.camel")
+    assert result.error is None, result.error
