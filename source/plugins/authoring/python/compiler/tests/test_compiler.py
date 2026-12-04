@@ -1146,6 +1146,7 @@ def test_a_constant_predicate_and_a_keyset_compile_and_validate() -> None:
     group.queries({"Published": query})
     ir = compile_ir(dryv.app("paging").groups(group).snapshot())
     compiled = ir.queries["catalogue.Published"]
+    assert isinstance(compiled, Query)
     assert compiled.keyset is not None and compiled.keyset.after == ["afterRegion", "afterCode"]
     [predicate] = compiled.where
     assert predicate.constant == "published" and predicate.parameter is None  # type: ignore[union-attr]
