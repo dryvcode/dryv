@@ -31,6 +31,11 @@ properties:
       type: string
       kind: format
       format: url
+    accounts.Settings:
+      group: { $ref: '#/groups/accounts' }
+      type: string
+      kind: format
+      format: json
     accounts.Password:
       group: { $ref: '#/groups/accounts' }
       type: string
@@ -92,6 +97,7 @@ schemas:
       email: { kind: property, $ref: '#/properties/primitives/accounts.Email' }
       phone: { kind: property, $ref: '#/properties/primitives/accounts.Phone', optional: true }
       avatar: { kind: property, $ref: '#/properties/primitives/accounts.Url', optional: true }
+      settings: { kind: property, $ref: '#/properties/primitives/accounts.Settings', optional: true }
       password: { kind: property, $ref: '#/properties/primitives/accounts.Password' }
       confirmPassword: { kind: property, $ref: '#/properties/primitives/accounts.Password' }
       age: { kind: property, $ref: '#/properties/primitives/accounts.Age' }

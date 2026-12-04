@@ -11,6 +11,7 @@ const valid = {
   email: "ada@example.com",
   phone: "+254 712 345 678",
   avatar: "https://example.com/ada.png",
+  settings: '{"theme":"dark"}',
   password: "correct-horse",
   confirmPassword: "correct-horse",
   age: 36,
@@ -43,7 +44,13 @@ describe("generated class-validator DTOs", () => {
   });
 
   test("optional fields may be left out", async () => {
-    const { phone: _phone, avatar: _avatar, birthDate: _birthDate, ...required } = valid;
+    const {
+      phone: _phone,
+      avatar: _avatar,
+      settings: _settings,
+      birthDate: _birthDate,
+      ...required
+    } = valid;
     expect(await failures(required)).toEqual([]);
   });
 
@@ -54,6 +61,7 @@ describe("generated class-validator DTOs", () => {
     expect(await failures({ ...valid, age: 20.5 })).toEqual(["age:isInt"]);
     expect(await failures({ ...valid, role: "owner" })).toEqual(["role:isEnum"]);
     expect(await failures({ ...valid, avatar: "not a url" })).toEqual(["avatar:isUrl"]);
+    expect(await failures({ ...valid, settings: "{not json" })).toEqual(["settings:isJson"]);
     expect(await failures({ ...valid, birthDate: "10/12/1815" })).toEqual([
       "birthDate:isIso8601",
     ]);
