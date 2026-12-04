@@ -32,6 +32,8 @@ interface WireGenerationStart {
   type: "generation.start";
   api_version: typeof API_PROTOCOL_VERSION;
   request: WireEngineRequest;
+  /** The CLI reads the trace from `evidence`, so the Engine need not send it a second time. */
+  options: { omit_completion_trace: true };
 }
 
 function wireEngineRequest(
@@ -86,6 +88,7 @@ export function encodeGenerationStart(
       contentMode,
       previousEvidence,
     ),
+    options: { omit_completion_trace: true },
   };
   return JSON.stringify(payload);
 }

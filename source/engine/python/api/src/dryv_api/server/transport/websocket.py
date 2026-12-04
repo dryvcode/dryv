@@ -221,7 +221,10 @@ async def _stream_generation(
         async for event in operation.events(start):
             _log_generation_event(event)
             _publish_generation_event(activity, context, event)
-            for frame in _frames(await encode_generation_event_async(event), event.request_id):
+            encoded = await encode_generation_event_async(
+                event, omit_completion_trace=start.omit_completion_trace
+            )
+            for frame in _frames(encoded, event.request_id):
                 await socket.send_str(frame)
 
     # aiohttp answers a client's ping only while something is receiving, and generation only sends. Without a
@@ -343,7 +346,9 @@ def create_websocket_routes(
         try:
             project = materialize_build_request(request, start.request.project, runtime)
             engine_request = start.request.model_copy(update={"project": project})
-            resolved_start = GenerationStart(request=engine_request)
+            resolved_start = GenerationStart(
+                request=engine_request, omit_completion_trace=start.omit_completion_trace
+            )
         except Exception as exc:
             message = str(exc) or type(exc).__name__
             publish_activity(

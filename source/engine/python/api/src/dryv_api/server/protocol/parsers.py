@@ -177,7 +177,7 @@ def parse_generation_start(value: object) -> GenerationStart:
     data = _object(value, "generation message")
     _reject_unknown(
         data,
-        frozenset({"type", "api_version", "request"}),
+        frozenset({"type", "api_version", "request", "options"}),
         "generation message",
     )
     if _string(data.get("type"), "type") != "generation.start":
@@ -187,4 +187,14 @@ def parse_generation_start(value: object) -> GenerationStart:
         raise ValueError(
             f"unsupported API protocol version {api_version!r}; expected {API_PROTOCOL_VERSION!r}"
         )
-    return GenerationStart(request=parse_generate_request(data.get("request")))
+    omit_trace = False
+    if data.get("options") is not None:
+        options = _object(data.get("options"), "generation options")
+        _reject_unknown(options, frozenset({"omit_completion_trace"}), "generation options")
+        flag = options.get("omit_completion_trace", False)
+        if not isinstance(flag, bool):
+            raise ValueError("generation options.omit_completion_trace must be a boolean")
+        omit_trace = flag
+    return GenerationStart(
+        request=parse_generate_request(data.get("request")), omit_completion_trace=omit_trace
+    )

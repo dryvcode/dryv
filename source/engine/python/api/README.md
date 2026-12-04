@@ -219,6 +219,8 @@ The build-specific plan route performs the same operation after Runtime material
 
 Connect to `WS /v1/generate` or the build-specific generation route and send one `generation.start` message containing the canonical `GenerateRequest`.
 
+`generation.start` may also carry `options: { "omit_completion_trace": true }`. `generation.completed` repeats the same trace as `trace` and as `evidence.trace` (about 78 MB each for a 5000-artifact project), so a client that reads only `evidence.trace` can ask for `trace: null`. Without the option the message is unchanged. The starter CLI sets it.
+
 The API streams typed events:
 
 ```text

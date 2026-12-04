@@ -19,6 +19,8 @@ from dryv.contracts.engine import (
 @dataclass(frozen=True, slots=True)
 class GenerationStart:
     request: GenerateRequest
+    omit_completion_trace: bool = False
+    """Opt-in: send `trace: null` in `generation.completed` when `evidence.trace` carries the same trace."""
 
 
 @dataclass(frozen=True, slots=True)

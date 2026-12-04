@@ -68,3 +68,59 @@ def test_the_chunked_completion_encoding_matches_the_plain_one() -> None:
     bare = GenerationCompleted("r1")
     for event in (shared, distinct, sliced, bare):
         assert asyncio.run(encode_generation_event_async(event)) == encode_generation_event(event)
+
+
+def test_a_client_can_ask_for_the_completion_trace_only_once() -> None:
+    import asyncio
+
+    from dryv_api.server.protocol import encode_generation_event_async
+
+    trace = _trace(7)
+    event = GenerationCompleted(
+        "r1", trace=trace, evidence=GenerationEvidence(trace=trace, artifacts=[])
+    )
+    full = json.loads(encode_generation_event(event))
+    compact = json.loads(
+        asyncio.run(encode_generation_event_async(event, omit_completion_trace=True))
+    )
+    assert compact["trace"] is None
+    assert compact["evidence"] == full["evidence"]
+    assert {key: value for key, value in compact.items() if key != "trace"} == {
+        key: value for key, value in full.items() if key != "trace"
+    }
+    # Without evidence there is nothing to point to, so the trace stays.
+    bare = GenerationCompleted("r1", trace=trace)
+    kept = json.loads(asyncio.run(encode_generation_event_async(bare, omit_completion_trace=True)))
+    assert kept["trace"] == full["trace"]
+
+
+def test_generation_start_accepts_the_completion_option_and_rejects_unknown_ones() -> None:
+    import pytest
+    from dryv.contracts.engine import EngineProject, GenerateRequest, TextFile, VirtualWorkspace
+
+    from dryv_api.server.protocol import parse_generation_start_text
+
+    request = GenerateRequest(
+        request_id="r",
+        project=EngineProject(
+            workspace=VirtualWorkspace(files=[TextFile(path="dryv.yaml", content="x")])
+        ),
+    ).model_dump(mode="json")
+
+    def start(options: object) -> str:
+        message: dict[str, object] = {
+            "type": "generation.start",
+            "api_version": "dryv.api/v1alpha1",
+            "request": request,
+        }
+        if options is not None:
+            message["options"] = options
+        return json.dumps(message)
+
+    assert parse_generation_start_text(start(None)).omit_completion_trace is False
+    assert parse_generation_start_text(start({})).omit_completion_trace is False
+    assert parse_generation_start_text(start({"omit_completion_trace": True})).omit_completion_trace
+    with pytest.raises(ValueError):
+        parse_generation_start_text(start({"other": 1}))
+    with pytest.raises(ValueError):
+        parse_generation_start_text(start({"omit_completion_trace": "yes"}))

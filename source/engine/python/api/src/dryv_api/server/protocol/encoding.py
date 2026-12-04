@@ -369,7 +369,9 @@ async def _trace_text(trace: GenerationTrace) -> str:
     return "{" + ",".join(fields) + "}"
 
 
-async def encode_generation_event_async(event: ApiGenerationEvent) -> str:
+async def encode_generation_event_async(
+    event: ApiGenerationEvent, *, omit_completion_trace: bool = False
+) -> str:
     """`encode_generation_event`, but the large completion event is encoded in slices that yield to the loop.
 
     Encoding 175 MB in one call holds the interpreter for seconds, long enough for a client's ping to time out.
@@ -379,6 +381,9 @@ async def encode_generation_event_async(event: ApiGenerationEvent) -> str:
         return encode_generation_event(event)
     trace = event.trace
     evidence = event.evidence
+    if omit_completion_trace and evidence is not None and evidence.trace is trace:
+        # The client asked for the trace once: `evidence.trace` is the same trace, so top-level `trace` is null.
+        trace = None
     base = {"api_version": API_PROTOCOL_VERSION, "request_id": event.request_id}
     marks = {name: f"@@{name}:{uuid4().hex}@@" for name in ("trace", "etrace", "artifacts")}
     payload: dict[str, object] = {
