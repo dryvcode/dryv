@@ -2,7 +2,12 @@ from __future__ import annotations
 
 from dryv.contracts.semantic import DryvIR, NumberProperty, ReferenceTypeExpression, TypeExpression
 from dryv.modules.semantic.invariant_forms import spatial_calculation
-from dryv.modules.semantic.schemas import effective_fields, rule_context_paths
+from dryv.modules.semantic.schemas import (
+    effective_field,
+    effective_fields,
+    rule_context_paths,
+    rule_spatial_fields,
+)
 from dryv.modules.semantic.validation.common import _child, _error
 from dryv.modules.semantic.validation.common.expressions import (
     _context_path_type,
@@ -174,6 +179,16 @@ def _validate_expression_consumers(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
         for index, rule_decl in enumerate(schema.invariants or []):
             path = _child("#/schemas", name, "invariants", str(index), "rule")
             accesses = rule_context_paths(ir, rule_decl.rule)
+            for spatial in rule_spatial_fields(ir, rule_decl.rule):
+                target = effective_field(ir, name, spatial)
+                if target is None or target.geometry is None:
+                    diagnostics.append(
+                        _error(
+                            "ir.schema.invariant_unresolved_field",
+                            f"schema invariant reads {spatial!r} as a geometry, which is not a geometry field of schema {name!r}",
+                            path,
+                        )
+                    )
             problems = False
             for access in accesses:
                 if access.context != "value":

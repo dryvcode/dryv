@@ -163,13 +163,44 @@ def test_arithmetic_over_fields_and_literals_stays_simple() -> None:
     assert [term.kind for term in comparison.right.terms] == ["field", "literal"]
 
 
-def test_anything_deeper_is_opaque() -> None:
+def test_anything_deeper_than_two_levels_is_opaque() -> None:
     assert _form({"operator": "not", "value": _POSITIVE}).kind == "opaque"
-    nested = {
+    three = {
         "operator": "or",
-        "values": [{"operator": "and", "values": [_POSITIVE, _POSITIVE]}, _POSITIVE],
+        "values": [
+            {
+                "operator": "and",
+                "values": [{"operator": "or", "values": [_POSITIVE, _POSITIVE]}, _POSITIVE],
+            },
+            _POSITIVE,
+        ],
     }
-    assert _form(nested).kind == "opaque"
+    assert _form(three).kind == "opaque"
+
+
+def test_a_two_level_rule_has_a_bounded_form_with_groups() -> None:
+    """Exactly one of several keys is any-of-all; at most one is all-of-any. Neither is opaque any more."""
+    any_of_all = _form(
+        {
+            "operator": "or",
+            "values": [
+                {"operator": "and", "values": [_POSITIVE, _POSITIVE, _POSITIVE]},
+                {"operator": "and", "values": [_POSITIVE, _POSITIVE, _POSITIVE]},
+                {"operator": "and", "values": [_POSITIVE, _POSITIVE, _POSITIVE]},
+                {"operator": "and", "values": [_POSITIVE, _POSITIVE, _POSITIVE]},
+            ],
+        }
+    )
+    assert any_of_all.kind == "any-of-all"
+    assert [len(group) for group in any_of_all.groups] == [3, 3, 3, 3]
+    all_of_any = _form(
+        {
+            "operator": "and",
+            "values": [{"operator": "or", "values": [_POSITIVE, _POSITIVE]}, _POSITIVE],
+        }
+    )
+    assert all_of_any.kind == "all-of-any"
+    assert [len(group) for group in all_of_any.groups] == [2, 1]
 
 
 def _with_storage_index_predicate(ir: DryvIR, rule: dict[str, Any]) -> DryvIR:

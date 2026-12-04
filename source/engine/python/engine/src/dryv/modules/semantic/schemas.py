@@ -10,6 +10,7 @@ from dryv.contracts.semantic import (
     SchemaField,
     SchemaInvariant,
 )
+from dryv.contracts.semantic.definitions.expressions import SpatialExpression
 from dryv.contracts.semantic.definitions.queries import (
     QueryColumn,
     QueryCountSelection,
@@ -218,6 +219,33 @@ def effective_fields(ir: DryvIR, schema_name: str) -> tuple[tuple[str, SchemaFie
         if field is not None:
             resolved.append((name, field))
     return tuple(resolved)
+
+
+def rule_spatial_fields(
+    ir: DryvIR,
+    expression: ExpressionValue | ExpressionRef,
+    seen: frozenset[str] = frozenset(),
+) -> tuple[str, ...]:
+    """The fields of the schema's own value that spatial functions in an expression read."""
+
+    node = expression.root if isinstance(expression, ExpressionValue) else expression
+    if isinstance(node, ExpressionRef):
+        name = node.ref.removeprefix("#/expressions/")
+        declaration = ir.expressions.get(name)
+        if declaration is None or name in seen:
+            return ()
+        return rule_spatial_fields(ir, declaration.value, seen | {name})
+    if isinstance(node, SpatialExpression):
+        return (node.field,)
+    children: list[ExpressionValue] = []
+    for attribute in ("left", "right", "value"):
+        child = getattr(node, attribute, None)
+        if isinstance(child, ExpressionValue):
+            children.append(child)
+    values = getattr(node, "values", None)
+    if isinstance(values, list):
+        children.extend(item for item in values if isinstance(item, ExpressionValue))
+    return tuple(field for child in children for field in rule_spatial_fields(ir, child, seen))
 
 
 def rule_context_paths(

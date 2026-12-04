@@ -234,6 +234,33 @@ class SemanticSchemaProjector(SemanticSchemaFieldProjector):
                         ),
                     )
                 )
+            elif child.name == "groups":
+                fields.append(
+                    ProjectedField(
+                        "groups",
+                        ProjectedCollection(
+                            tuple(
+                                _object(
+                                    [
+                                        ProjectedField(
+                                            "comparisons",
+                                            ProjectedCollection(
+                                                tuple(
+                                                    self._project_comparison(item, grandchild)
+                                                    for item in group
+                                                )
+                                            ),
+                                        )
+                                        for grandchild in requested_children(
+                                            child, ContextTypeRef("invariant-group")
+                                        )
+                                    ]
+                                )
+                                for group in form.groups
+                            )
+                        ),
+                    )
+                )
             else:
                 self._unsupported("InvariantFormContext", child.name)
         return _object(fields)

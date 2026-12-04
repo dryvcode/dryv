@@ -200,7 +200,9 @@ class SchemaFieldContext(ContextModel):
     generated: GeneratedColumnContext | None
 
 
-InvariantFormKind: TypeAlias = Literal["comparison", "all", "any", "opaque"]
+InvariantFormKind: TypeAlias = Literal[
+    "comparison", "all", "any", "any-of-all", "all-of-any", "opaque"
+]
 InvariantComparisonOperator: TypeAlias = Literal[
     "equal",
     "not-equal",
@@ -247,6 +249,10 @@ class InvariantComparisonContext(ContextModel):
     right: InvariantOperandContext
 
 
+class InvariantGroupContext(ContextModel):
+    comparisons: list[InvariantComparisonContext]
+
+
 class InvariantFormContext(ContextModel):
     """The rule in a fixed-depth shape templates can render without recursion."""
 
@@ -257,6 +263,7 @@ class InvariantFormContext(ContextModel):
     )
     kind: InvariantFormKind
     comparisons: list[InvariantComparisonContext]
+    groups: list[InvariantGroupContext]
 
 
 class SchemaInvariantContext(ContextModel):

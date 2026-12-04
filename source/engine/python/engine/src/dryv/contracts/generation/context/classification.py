@@ -180,6 +180,8 @@ class InvariantFormClassificationContext(ContextModel):
     comparison: bool = False
     all: bool = False
     any: bool = False
+    any_of_all: bool = False
+    all_of_any: bool = False
     opaque: bool = False
 
 

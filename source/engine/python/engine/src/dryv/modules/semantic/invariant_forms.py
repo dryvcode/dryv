@@ -18,7 +18,7 @@ from dryv.contracts.semantic import (
 )
 from dryv.contracts.semantic.definitions.expressions import SpatialExpression
 
-FormKind: TypeAlias = Literal["comparison", "all", "any", "opaque"]
+FormKind: TypeAlias = Literal["comparison", "all", "any", "any-of-all", "all-of-any", "opaque"]
 ArithmeticOperator: TypeAlias = Literal["add", "subtract", "multiply", "divide"]
 
 
@@ -49,8 +49,13 @@ class InvariantComparison:
 
 @dataclass(frozen=True, slots=True)
 class InvariantForm:
+    """`any-of-all`: one of several groups of comparisons holds, each group needing all of its comparisons
+    (exactly one key set is any-of-all). `all-of-any` is the reverse (at most one key set). The groups are
+    in `groups`; a bare comparison among them is a group of one."""
+
     kind: FormKind
     comparisons: tuple[InvariantComparison, ...] = ()
+    groups: tuple[tuple[InvariantComparison, ...], ...] = ()
 
 
 OPAQUE = InvariantForm("opaque")
@@ -69,12 +74,30 @@ def invariant_form(ir: DryvIR, rule: ExpressionRef | ExpressionValue) -> Invaria
             return InvariantForm("comparison", (_comparison(ir, node),))
         if isinstance(node, LogicalExpression):
             comparisons = []
+            groups: list[tuple[InvariantComparison, ...]] = []
+            inner = "or" if node.operator == "and" else "and"
             for value in node.values:
                 child = _resolve(ir, value)
-                if not isinstance(child, ComparisonExpression):
+                if isinstance(child, ComparisonExpression):
+                    comparisons.append(_comparison(ir, child))
+                    groups.append((comparisons[-1],))
+                elif isinstance(child, LogicalExpression) and child.operator == inner:
+                    members = [_resolve(ir, item) for item in child.values]
+                    if not all(isinstance(item, ComparisonExpression) for item in members):
+                        return OPAQUE
+                    groups.append(
+                        tuple(
+                            _comparison(ir, item)
+                            for item in members
+                            if isinstance(item, ComparisonExpression)
+                        )
+                    )
+                else:
                     return OPAQUE
-                comparisons.append(_comparison(ir, child))
-            return InvariantForm("all" if node.operator == "and" else "any", tuple(comparisons))
+            if len(comparisons) == len(node.values):
+                return InvariantForm("all" if node.operator == "and" else "any", tuple(comparisons))
+            kind: FormKind = "all-of-any" if node.operator == "and" else "any-of-all"
+            return InvariantForm(kind, groups=tuple(groups))
     except _Opaque:
         return OPAQUE
     return OPAQUE
