@@ -20,6 +20,7 @@ from dryv.modules.generation.projection_pool import (
     _worker_init,
     configured_workers,
     plan_fingerprint,
+    suggested_workers,
 )
 from dryv.modules.generation.templates.paths import validate_requirements
 from dryv.modules.generation.templates.preparation import build_invocation_envelope
@@ -182,12 +183,11 @@ def test_real_worker_processes_give_the_same_contexts() -> None:
 
 def test_worker_count_setting(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("DRYV_ENGINE_PROJECTION_WORKERS", raising=False)
+    assert configured_workers() == 0  # off unless asked for
     monkeypatch.setattr("os.cpu_count", lambda: 8)
-    assert configured_workers() == 4
+    assert suggested_workers() == 4
     monkeypatch.setattr("os.cpu_count", lambda: 3)
-    assert configured_workers() == 2
-    monkeypatch.setattr("os.cpu_count", lambda: 2)
-    assert configured_workers() == 0  # one CPU left: not worth a worker
+    assert suggested_workers() == 2
     monkeypatch.setenv("DRYV_ENGINE_PROJECTION_WORKERS", "6")
     assert configured_workers() == 6
     assert configured_workers(3) == 3  # an explicit setting beats the environment

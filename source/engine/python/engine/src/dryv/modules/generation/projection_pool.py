@@ -51,7 +51,10 @@ BATCH_DELAY_SECONDS = 0.002
 
 
 def configured_workers(explicit: int | None = None) -> int:
-    """Worker count: the explicit setting, else the environment, else min(4, CPUs - 1). 0 or 1 means none."""
+    """Worker count: the explicit setting, else the environment, else none. 0 or 1 means none.
+
+    Off by default: on a 5452-artifact project the workers saved about 4% of generation time for about 700 MB.
+    `suggested_workers()` is the count to pass when opting in."""
     value = explicit
     if value is None:
         raw = os.environ.get(WORKERS_ENV, "").strip()
@@ -60,9 +63,12 @@ def configured_workers(explicit: int | None = None) -> int:
                 value = int(raw)
             except ValueError:
                 _logger.warning("ignoring %s=%r: not an integer", WORKERS_ENV, raw)
-    if value is None:
-        value = min(MAX_DEFAULT_WORKERS, (os.cpu_count() or 1) - 1)
-    return value if value >= 2 else 0
+    return value if value is not None and value >= 2 else 0
+
+
+def suggested_workers() -> int:
+    """min(4, CPUs - 1): what to use when opting in."""
+    return min(MAX_DEFAULT_WORKERS, (os.cpu_count() or 1) - 1)
 
 
 def _threshold(env: str, default: int) -> int:

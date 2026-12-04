@@ -75,7 +75,7 @@ class DryvEngine(
         self, renderer: RendererPort | None = None, *, projection_workers: int | None = None
     ) -> None:
         self._renderer = renderer
-        # None: the environment (DRYV_ENGINE_PROJECTION_WORKERS) or min(4, CPUs - 1); 0 or 1: in-process.
+        # None: the environment (DRYV_ENGINE_PROJECTION_WORKERS), else none. 0 or 1: in-process.
         self._projection_workers = projection_workers
         self._templates = TemplatePreparationService()
         self._contexts = DemandDrivenContextProjector()
