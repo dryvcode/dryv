@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+from uuid import uuid4
 
 from dryv.contracts.engine import (
     AuthorDeveloperResult,
@@ -289,6 +290,47 @@ def encode_plan_result(result: PlanResult) -> str:
     )
 
 
+def _encode_completed(event: GenerationCompleted, base: dict[str, str]) -> str:
+    """The completion event. Its `trace` and `evidence.trace` are the same trace, which is most of the message
+    (about 78 MB of 175 MB for 5000 artifacts), so it is dumped and encoded once and spliced in twice."""
+    trace = event.trace
+    evidence = event.evidence
+    trace_wire = trace.model_dump(mode="json", by_alias=True) if trace is not None else None
+    shared = evidence is not None and trace is not None and evidence.trace is trace
+    placeholder = f"@@trace:{uuid4().hex}@@"
+    payload: dict[str, object] = {
+        **base,
+        "type": "generation.completed",
+        "trace": placeholder if shared else trace_wire,
+        "evidence": (
+            {
+                "version": evidence.version,
+                "trace": (
+                    placeholder if shared else evidence.trace.model_dump(mode="json", by_alias=True)
+                ),
+                "artifacts": [_wire_planned_artifact(item) for item in evidence.artifacts],
+            }
+            if evidence is not None
+            else None
+        ),
+        "changeAnalysis": (
+            event.change_analysis.model_dump(mode="json", by_alias=True)
+            if event.change_analysis is not None
+            else None
+        ),
+        # Sent only when the project or its packs declare actions.
+        **(
+            {"actions": [item.model_dump(mode="json") for item in event.actions]}
+            if event.actions
+            else {}
+        ),
+    }
+    text = _encode(payload)
+    if not shared:
+        return text
+    return text.replace(json.dumps(placeholder), _encode(trace_wire))
+
+
 def encode_generation_event(event: ApiGenerationEvent) -> str:
     base = {
         "api_version": API_PROTOCOL_VERSION,
@@ -334,39 +376,7 @@ def encode_generation_event(event: ApiGenerationEvent) -> str:
     if isinstance(event, ArtifactCompleted):
         return _encode({**base, "type": "artifact.completed", "path": event.path})
     if isinstance(event, GenerationCompleted):
-        return _encode(
-            {
-                **base,
-                "type": "generation.completed",
-                "trace": (
-                    event.trace.model_dump(mode="json", by_alias=True)
-                    if event.trace is not None
-                    else None
-                ),
-                "evidence": (
-                    {
-                        "version": event.evidence.version,
-                        "trace": event.evidence.trace.model_dump(mode="json", by_alias=True),
-                        "artifacts": [
-                            _wire_planned_artifact(item) for item in event.evidence.artifacts
-                        ],
-                    }
-                    if event.evidence is not None
-                    else None
-                ),
-                "changeAnalysis": (
-                    event.change_analysis.model_dump(mode="json", by_alias=True)
-                    if event.change_analysis is not None
-                    else None
-                ),
-                # Sent only when the project or its packs declare actions.
-                **(
-                    {"actions": [item.model_dump(mode="json") for item in event.actions]}
-                    if event.actions
-                    else {}
-                ),
-            }
-        )
+        return _encode_completed(event, base)
     if isinstance(event, GenerationFailed):
         return _encode(
             {
