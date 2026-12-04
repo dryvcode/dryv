@@ -38,6 +38,7 @@ from dryv.contracts.semantic.definitions.queries import (
     QueryRelation,
     QuerySelection,
 )
+from dryv.contracts.semantic.foundation.common import CanonicalValue
 from dryv.modules.semantic.operations import operation_input_fields
 from dryv.modules.semantic.query_paths import resolve_query_path
 from dryv.modules.semantic.schemas import effective_field, effective_fields, effective_storage_store
@@ -123,7 +124,9 @@ def predicates(ir: DryvIR, root: str, where: list[QueryPredicate]) -> list[Predi
             column=column_plan(ir, root, item.column),
             operator="null" if item.kind == "null" else item.operator,
             parameter=None if item.kind == "null" else item.parameter,
-            constant=None if item.kind == "null" else item.constant,
+            constant=None
+            if item.kind == "null" or item.constant is None
+            else CanonicalValue.model_validate(item.constant),
             is_null=item.is_null if item.kind == "null" else True,
         )
         for item in where
