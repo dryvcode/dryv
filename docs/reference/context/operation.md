@@ -73,6 +73,7 @@ For `collects.<dimension>`, the singular collector is added beside the plural se
 | `operation.facets.http.failures`            | `HttpFailureBindingContext[]`                                                     | Failure→status/representation bindings.                                                                                                                                                                                                                                                                                                                                |
 | `operation.facets.websocket.path.local`     | `string\|null`                                                                    | Operation-declared WebSocket path.                                                                                                                                                                                                                                                                                                                                     |
 | `operation.facets.websocket.path.effective` | `string\|null`                                                                    | Derived full WebSocket path using the same scope-root composition rule.                                                                                                                                                                                                                                                                                                |
+| `operation.facets.rpc.method`               | `string\|null`                                                                    | JSON-RPC method: the explicit method, else `<group>.<operation>`. The params, result, errors and notifications are `operation.input`, `operation.output`, `operation.failures` and `operation.emits`.                                                                                                                                                                  |
 | `operation.facets.schedule`                 | `ScheduleFacetContext\|null`                                                      | Interval/daily schedule.                                                                                                                                                                                                                                                                                                                                               |
 
 ## Usage rules
@@ -116,6 +117,7 @@ Initial context cardinality is intentionally singular:
 ```text
 operation.facets.http       0..1
 operation.facets.websocket  0..1
+operation.facets.rpc        0..1
 operation.facets.schedule   0..1
 ```
 

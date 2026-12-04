@@ -28,6 +28,7 @@ These packs render against the flagship IR in `ir/` or a maintained project fixt
 
 - `projects/quickstart`: the smallest project; validate and plan it through the Engine API without a CLI.
 - `projects/core-journey`: a full journey from contracts to a generated application.
+- `projects/rpc-daemon`: Operations exposed as JSON-RPC methods (`facets.rpc`); a local pack lists each method with its params, result, failures and notifications.
 - `projects/coordinated`: shared application composition, stores and approved evolution.
 
 Check pack fixtures, examples and generated output from the repository root with:
@@ -42,4 +43,4 @@ Pack fixture generation uses the Dryv API. When no API responds at the default l
 
 ## Runtime IR examples
 
-`ir/dryv.ir.yaml` is the flagship `dryv.ir/v1alpha1` document. It uses the current IR throughout: roles on schemas, operations, policies, events, views and workflows; tags; named ports; operation facets (`http`, `websocket`, `schedule`); a projected request schema; and an application HTTP root.
+`ir/dryv.ir.yaml` is the flagship `dryv.ir/v1alpha1` document. It uses the current IR throughout: roles on schemas, operations, policies, events, views and workflows; tags; named ports; operation facets (`http`, `websocket`, `schedule`; `projects/rpc-daemon` shows `rpc`); a projected request schema; and an application HTTP root.

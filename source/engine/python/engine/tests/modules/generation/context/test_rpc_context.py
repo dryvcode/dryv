@@ -11,6 +11,7 @@ from dryv.modules.generation.planning import plan_project
 from dryv.modules.generation.templates.paths import InvocationEnvelope, validate_requirements
 from dryv.resources.canonical_ir import load_canonical_ir_scenario
 from tests.modules.generation.planning.support import project_from_documents
+from tests.support.paths import EXAMPLES_ROOT
 
 _PACK = """\
 version: dryv.pack/v1alpha1
@@ -68,3 +69,23 @@ def test_a_pack_selects_operations_by_the_rpc_facet_and_reads_the_method() -> No
         methods[artifact.workspace_path.rsplit("/", 1)[-1]] = operation["facets"]["rpc"]["method"]
     # CreateUser names its method; GetUser takes the default `<group>.<operation>`.
     assert methods == {"create-user.txt": "users.create", "get-user.txt": "core.GetUser"}
+
+
+def test_the_rpc_daemon_example_plans_one_file_per_rpc_operation() -> None:
+    root = EXAMPLES_ROOT / "projects" / "rpc-daemon"
+    project = project_from_documents(
+        ir=(root / "dryv.ir.yaml").read_text(),
+        manifests={"rpc-methods": (root / "packs/rpc-methods/dryv.pack.yaml").read_text()},
+        resources=(
+            TextFile(
+                path="packs/rpc-methods/templates/{method}/$(subject.name.kebab).txt.j2",
+                content="m",
+            ),
+        ),
+    )
+    plan = plan_project(project)
+    assert plan.success, plan.diagnostics
+    assert sorted(item.workspace_path.rsplit("/", 1)[-1] for item in plan.artifacts) == [
+        "get-file.txt",
+        "touch-file.txt",
+    ]

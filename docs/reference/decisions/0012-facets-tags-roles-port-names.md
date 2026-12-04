@@ -13,7 +13,7 @@
 
 **Decision.**
 
-- **Operation facets.** `Operation.exposures` becomes `Operation.facets` with at most one entry per kind: `facets.http`, `facets.websocket`, `facets.schedule`. The facet key is the kind, so there's no `kind` field inside a facet. Pack `facet: http|websocket|schedule` filters match directly.
+- **Operation facets.** `Operation.exposures` becomes `Operation.facets` with at most one entry per kind: `facets.http`, `facets.websocket`, `facets.rpc`, `facets.schedule`. The facet key is the kind, so there's no `kind` field inside a facet. Pack `facet: http|websocket|rpc|schedule` filters match directly.
 - **Universal tags.** Every selectable subject carries `tags` and `explanations`: all properties, schemas, expressions, policies, failures, events, operations, views, view parts, workflows and surfaces.
 - **Roles.** Each subject has at most one optional `role`, and roles drive what packs generate:
 

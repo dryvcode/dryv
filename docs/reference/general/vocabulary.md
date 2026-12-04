@@ -126,7 +126,7 @@ Dryv vocabulary belongs to distinct classes.
 | -------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------ |
 | Semantic vocabulary              | `schema`, `field`, `operation`, `relation`, `workflow`, `event`, `policy`, `view`, `surface` | Runtime IR               |
 | Semantic qualifiers              | `role`, `kind`, `purpose`, `cardinality`, `optional`, `nullable`, `sensitive`                | Runtime IR               |
-| Interface/facet vocabulary       | `http`, `websocket`, `schedule`, `storage`, `representation`                                 | Runtime IR               |
+| Interface/facet vocabulary       | `http`, `websocket`, `rpc`, `schedule`, `storage`, `representation`                                 | Runtime IR               |
 | Derived semantic vocabulary      | `is.boolean`, `has_min`, effective storage facts                                             | Engine                   |
 | Structural projection vocabulary | `NameContext`, resolved links, map→array normalization                                       | Engine                   |
 | Planning vocabulary              | `file`, `unit`, `symbol`, `dependency`, `import`, `export`, `generated`                      | Planner                  |
@@ -736,7 +736,7 @@ The current canonical vocabulary broadly covers:
 | Orchestration           | workflow, step, transition                                                                 |
 | Interaction             | view, part, presentation                                                                   |
 | Delivery                | surface                                                                                    |
-| Interfaces              | facet, HTTP, WebSocket, schedule, representation                                           |
+| Interfaces              | facet, HTTP, WebSocket, RPC, schedule, representation                                           |
 | Data semantics          | storage, projection, query                                                                 |
 | Cross-cutting semantics | role, kind, purpose, access, execution, lifecycle                                          |
 

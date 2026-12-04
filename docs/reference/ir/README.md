@@ -173,7 +173,7 @@ There are no keyed Operation I/O maps and no physical port pointers.
 
 ### Operation-owned facets
 
-There is no root `exposures` registry. HTTP, WebSocket and schedule mappings belong to their owning Operation as `facets.http`, `facets.websocket` and `facets.schedule`.
+There is no root `exposures` registry. HTTP, WebSocket, RPC and schedule mappings belong to their owning Operation as `facets.http`, `facets.websocket`, `facets.rpc` and `facets.schedule`.
 
 ## Events
 
