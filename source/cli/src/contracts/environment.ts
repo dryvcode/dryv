@@ -93,6 +93,8 @@ export interface PackageInspectRequirement extends RequirementBase {
   readonly package: string;
   readonly versionConstraint: string;
   readonly scope: "project" | "dryv";
+  /** Project-relative directory the package belongs to (an authoring source's directory). */
+  readonly workspace?: string;
 }
 
 export interface PackageInstallRequirement extends RequirementBase {
@@ -101,6 +103,8 @@ export interface PackageInstallRequirement extends RequirementBase {
   readonly package: string;
   readonly versionConstraint: string;
   readonly scope: "project" | "dryv";
+  /** Project-relative directory the package belongs to (an authoring source's directory). */
+  readonly workspace?: string;
 }
 
 export interface ExecutableResolveRequirement extends RequirementBase {

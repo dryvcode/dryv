@@ -68,6 +68,40 @@ function which(executable: string): string | null {
   return findExecutable(executable, { PATH: process.env.PATH ?? "" });
 }
 
+const PACKAGE_MARKERS: Readonly<Record<string, string>> = {
+  npm: "package.json",
+  pypi: "pyproject.toml",
+  cargo: "Cargo.toml",
+};
+
+/**
+ * The directory a package is inspected and installed in: the nearest directory at or above `workspace` (inside
+ * the project) that holds the ecosystem's manifest, else the project root. A project whose authoring source has
+ * its own package.json gets the SDK there, not at the repository root.
+ */
+export async function packageDirectory(
+  root: string,
+  ecosystem: string,
+  workspace: string | undefined,
+): Promise<string> {
+  const marker = PACKAGE_MARKERS[ecosystem];
+  if (marker === undefined || workspace === undefined) return root;
+  const base = path.resolve(root);
+  let directory = path.resolve(base, workspace);
+  if (directory !== base && !directory.startsWith(base + path.sep)) return root;
+  while (true) {
+    if (
+      await stat(path.join(directory, marker)).then(
+        () => true,
+        () => false,
+      )
+    )
+      return directory;
+    if (directory === base) return root;
+    directory = path.dirname(directory);
+  }
+}
+
 export type NodePackageManager = "npm" | "pnpm" | "yarn" | "bun";
 
 const DEV_INSTALL_ARGS: Record<NodePackageManager, readonly string[]> = {
@@ -557,7 +591,11 @@ export class LocalEnvironmentExecutor {
           );
         }
         const fact = await inspectPackage(
-          this.root,
+          await packageDirectory(
+            this.root,
+            requirement.ecosystem,
+            requirement.workspace,
+          ),
           requirement.ecosystem,
           requirement.package,
           requirement.versionConstraint,
@@ -592,14 +630,19 @@ export class LocalEnvironmentExecutor {
             };
           }
         }
-        await installProjectPackage(
+        const directory = await packageDirectory(
           this.root,
+          requirement.ecosystem,
+          requirement.workspace,
+        );
+        await installProjectPackage(
+          directory,
           requirement.ecosystem,
           requirement.package,
           requirement.versionConstraint,
         );
         const fact = await inspectPackage(
-          this.root,
+          directory,
           requirement.ecosystem,
           requirement.package,
           requirement.versionConstraint,

@@ -111,6 +111,9 @@ function parseRequirement(value: unknown): EnvironmentRequirementWire {
         package: text(data.package, "package"),
         versionConstraint: text(data.versionConstraint, "versionConstraint"),
         scope,
+        ...(data.workspace === undefined
+          ? {}
+          : { workspace: text(data.workspace, "workspace") }),
       };
     }
     case "executable.resolve":

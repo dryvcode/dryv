@@ -11,6 +11,8 @@ from dryv.contracts.engine.environment import (
     EnvironmentCapabilities,
     EnvironmentReport,
     PackageFact,
+    PackageInspectRequirement,
+    PackageInstallRequirement,
     ProviderFact,
 )
 from dryv.modules.execution.environment import prepare_project
@@ -240,3 +242,31 @@ def test_prepare_plans_every_referenced_authored_source() -> None:
     assert result.authoring_sources["database"].entrypoint == "database.py"
     payload = result.model_dump(mode="json", by_alias=True)
     assert "database" in payload["authoringSources"]
+
+
+def test_package_requirements_name_the_workspace_of_the_authoring_source() -> None:
+    """The client installs the author SDK beside the contracts, not at the repository root."""
+    inspect = prepare_project(
+        PrepareRequest(request_id="p", project=_author_project(), environment=_environment())
+    ).requirements[0]
+    assert inspect.operation == "package.inspect"
+    assert isinstance(inspect, PackageInspectRequirement)
+    assert inspect.workspace == "dryv/contracts"
+
+    stale = PackageFact(
+        ecosystem=_MANIFEST.author.ecosystem,
+        package=_MANIFEST.author.package,
+        scope="project",
+        installed=False,
+        version=None,
+        version_constraint=_MANIFEST.author.versions.supported,
+        satisfies_constraint=False,
+    )
+    install = prepare_project(
+        PrepareRequest(
+            request_id="p", project=_author_project(), environment=_environment(packages=[stale])
+        )
+    ).requirements[0]
+    assert install.operation == "package.install"
+    assert isinstance(install, PackageInstallRequirement)
+    assert install.workspace == "dryv/contracts"

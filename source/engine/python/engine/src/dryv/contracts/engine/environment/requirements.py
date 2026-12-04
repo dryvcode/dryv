@@ -47,6 +47,9 @@ class PackageInspectRequirement(EnvironmentRequirementBase):
         validation_alias="versionConstraint", serialization_alias="versionConstraint", min_length=1
     )
     scope: PackageScope
+    workspace: str | None = Field(default=None, min_length=1)
+    """The project-relative directory the package belongs to (an authoring source's directory); the client
+    installs in the nearest package directory at or above it, and at the project root when none is."""
 
 
 class PackageInstallRequirement(EnvironmentRequirementBase):
@@ -57,6 +60,9 @@ class PackageInstallRequirement(EnvironmentRequirementBase):
         validation_alias="versionConstraint", serialization_alias="versionConstraint", min_length=1
     )
     scope: PackageScope
+    workspace: str | None = Field(default=None, min_length=1)
+    """The project-relative directory the package belongs to (an authoring source's directory); the client
+    installs in the nearest package directory at or above it, and at the project root when none is."""
     approval_required: bool = Field(
         default=True, validation_alias="approvalRequired", serialization_alias="approvalRequired"
     )

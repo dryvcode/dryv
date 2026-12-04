@@ -219,6 +219,7 @@ def _prepare_author(
                 package=author.package,
                 version_constraint=constraint,
                 scope="project",
+                workspace=source.path,
             ),
         )
 
@@ -232,6 +233,7 @@ def _prepare_author(
                 package=author.package,
                 version_constraint=constraint,
                 scope="project",
+                workspace=source.path,
             ),
         )
 
