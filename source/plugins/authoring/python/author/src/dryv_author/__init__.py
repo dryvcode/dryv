@@ -103,6 +103,7 @@ from .persistence import (
     from_input,
     from_policy,
     generated_uuid,
+    increment,
     literal_assignment,
     mutation,
 )
@@ -198,6 +199,7 @@ __all__ = [
     "header",
     "hours",
     "http",
+    "increment",
     "input_from",
     "interval",
     "is_dryv_app",

@@ -1277,7 +1277,9 @@ class OperationQueryState:
     missing: DeclRef | None = None
 
 
-AssignmentKind: TypeAlias = Literal["input", "policy", "literal", "uuid", "now", "default"]
+AssignmentKind: TypeAlias = Literal[
+    "input", "policy", "literal", "uuid", "now", "default", "increment"
+]
 DatabaseFailureKind: TypeAlias = Literal[
     "not-null", "foreign-key", "referenced", "unique", "check", "exclusion"
 ]
@@ -1290,6 +1292,7 @@ class AssignmentState:
     policy: DeclRef | None = None
     name: str | None = None
     value: CanonicalValue = None
+    by: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

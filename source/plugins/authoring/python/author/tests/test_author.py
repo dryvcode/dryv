@@ -238,3 +238,12 @@ def test_present_part_rejects_an_unknown_view_context() -> None:
 
     with pytest.raises(AuthoringError):
         detail.to_state()
+
+
+def test_increment_is_an_assignment_and_rejects_zero() -> None:
+    from dryv_author import increment
+
+    assert increment(3).kind == "increment" and increment(3).by == 3
+    assert increment().by == 1
+    with pytest.raises(AuthoringError):
+        increment(0)

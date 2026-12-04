@@ -254,3 +254,22 @@ test("params(...) and input(schema) no longer drop each other silently", () => {
     dryv.readQuery.from(entity).params({ limit: props.Count }).input(filter),
   ).toThrow("input(schema, extra)");
 });
+
+test("increment lowers to an update assignment and rejects zero", () => {
+  const group = dryv.dryv.group({ name: "counters" });
+  const props = group.properties({
+    Id: dryv.property.string.uuid(),
+    Count: dryv.property.number.integer(),
+  });
+  const models = group.schemas({
+    Counter: dryv
+      .schema({ id: dryv.field(props.Id), count: dryv.field(props.Count) })
+      .facets({ storage: dryv.storage("counters").primaryKey("id") }),
+  });
+  const state = dryv.mutation
+    .update(models.Counter)
+    .set(dryv.assign(models.Counter.fields.count, dryv.increment(2)))
+    .toState();
+  expect(state.set[0]?.value).toEqual({ kind: "increment", by: 2 });
+  expect(() => dryv.increment(0)).toThrow("nonzero");
+});

@@ -39,6 +39,13 @@ export const generatedUuid = (): Assignment<string> =>
   new Assignment({ kind: "uuid" });
 export const currentInstant = (): Assignment<string> =>
   new Assignment({ kind: "now" });
+/** `field = field + by` in an update (a version bump, a counter). */
+export const increment = (by = 1): Assignment<number> => {
+  if (!Number.isInteger(by) || by === 0) {
+    throw new TypeError("an increment must be a nonzero integer");
+  }
+  return new Assignment({ kind: "increment", by });
+};
 export const defaultAssignment = (): Assignment<never> =>
   new Assignment({ kind: "default" });
 

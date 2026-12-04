@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Literal, Self
 
-from .core import Ref, as_decl_ref
+from .core import AuthoringError, Ref, as_decl_ref
 from .state import (
     AssignmentState,
     CanonicalValue,
@@ -38,6 +38,13 @@ def generated_uuid() -> AssignmentState:
 
 def current_instant() -> AssignmentState:
     return AssignmentState("now")
+
+
+def increment(by: int = 1) -> AssignmentState:
+    """`field = field + by` in an update (a version bump, a counter)."""
+    if by == 0:
+        raise AuthoringError("an increment must not be zero")
+    return AssignmentState("increment", by=by)
 
 
 def default_assignment() -> AssignmentState:

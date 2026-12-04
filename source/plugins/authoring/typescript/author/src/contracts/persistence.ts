@@ -13,7 +13,8 @@ export type AssignmentState =
       readonly name: string;
     }
   | { readonly kind: "literal"; readonly value: CanonicalValue }
-  | { readonly kind: "uuid" | "now" | "default" };
+  | { readonly kind: "uuid" | "now" | "default" }
+  | { readonly kind: "increment"; readonly by: number };
 export interface MutationFieldState {
   readonly field: SchemaFieldRefState;
   readonly value: AssignmentState;
