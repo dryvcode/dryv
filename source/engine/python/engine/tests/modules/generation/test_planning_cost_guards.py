@@ -240,7 +240,9 @@ def test_requirements_and_public_artifacts_are_computed_once_per_object() -> Non
         is first
     )
     assert (
-        validate_requirements(requirements, InvocationEnvelope(subject="schema", scope="all"))
+        validate_requirements(
+            requirements, InvocationEnvelope(subject="schema", scope="each", symbol_keys=("x",))
+        )
         is not first
     )
     assert compile_request_tree(first) is compile_request_tree(first)
