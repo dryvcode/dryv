@@ -26,6 +26,7 @@ def test_serve_defaults_to_builtin_engine_factory(monkeypatch: pytest.MonkeyPatc
     assert args.generation_timeout_seconds == 300
     assert args.debug is False
     assert args.no_color is False
+    assert args.projection_workers is None
     assert isinstance(load_engine(args.engine_factory), EnginePort)
 
 
@@ -73,3 +74,8 @@ def test_serve_accepts_generation_limit_configuration(monkeypatch: pytest.Monkey
 def test_serve_has_no_authentication_options(flag: str) -> None:
     with pytest.raises(SystemExit):
         _parser().parse_args(["serve", flag, "x" * 32])
+
+
+def test_serve_accepts_a_projection_worker_count() -> None:
+    assert _parser().parse_args(["serve", "--projection-workers", "0"]).projection_workers == 0
+    assert _parser().parse_args(["serve", "--projection-workers", "3"]).projection_workers == 3

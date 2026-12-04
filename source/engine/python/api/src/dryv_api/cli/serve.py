@@ -91,6 +91,17 @@ def _parser() -> argparse.ArgumentParser:
         ),
     )
     serve.add_argument(
+        "--projection-workers",
+        type=int,
+        default=None,
+        metavar="N",
+        help=(
+            "worker processes for template context projection on large generations "
+            "(default: min(4, CPUs - 1); 0 or 1 projects in the Engine process; "
+            "env: DRYV_ENGINE_PROJECTION_WORKERS)"
+        ),
+    )
+    serve.add_argument(
         "--debug",
         action="store_true",
         default=_env_flag("DRYV_API_DEBUG"),
@@ -139,7 +150,7 @@ def main() -> None:
     try:
         if args.engine_factory == _DEFAULT_ENGINE_FACTORY:
             renderer = _configured_renderer(args.template_server)
-            engine = create_engine(renderer)
+            engine = create_engine(renderer, projection_workers=args.projection_workers)
         else:
             engine = load_engine(args.engine_factory)
     except (EngineFactoryError, TemplateRendererConfigurationError, ValueError) as exc:

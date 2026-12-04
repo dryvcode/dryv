@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
 from time import perf_counter
 
 from dryv.contracts.engine import (
@@ -23,7 +22,6 @@ from dryv.contracts.engine import (
     PrepareRequest,
     PrepareResult,
     TextFile,
-    TracePhase,
     ValidateRequest,
     ValidationResult,
 )
@@ -35,19 +33,19 @@ from dryv.modules.generation.action_resolution import ActionResolutionError, res
 from dryv.modules.generation.change_analysis import analyze_generation_change
 from dryv.modules.generation.context.inspection import context_catalog, context_path
 from dryv.modules.generation.context.projection import (
-    ContextProjectionError,
-    ContextProjectionResult,
     DemandDrivenContextProjector,
 )
 from dryv.modules.generation.migrations.runtime import MigrationRuntimeMixin
 from dryv.modules.generation.packs.developer_runtime import PackDeveloperRuntimeMixin
-from dryv.modules.generation.planning import GenerationPlan, plan_project
-from dryv.modules.generation.planning.models import PlannedFileArtifact
-from dryv.modules.generation.rendering import RendererPort, RendererRequest, RendererResponse
-from dryv.modules.generation.rendering.cache import render_cache_key
+from dryv.modules.generation.planning import plan_project
+from dryv.modules.generation.projection_pool import (
+    ProjectionPool,
+    configured_workers,
+    min_artifacts,
+)
+from dryv.modules.generation.render_artifact import ArtifactRenderMixin, RenderOutcome
+from dryv.modules.generation.rendering import RendererPort
 from dryv.modules.generation.templates import (
-    PreparedTemplateAnalysis,
-    TemplatePreparationError,
     TemplatePreparationService,
 )
 from dryv.modules.generation.tracing import GenerationTraceRecorder
@@ -65,11 +63,20 @@ def _diagnostic(code: str, message: str, *, source: str = "engine") -> Diagnosti
     return Diagnostic(severity="error", code=code, message=message, source=source)
 
 
-class DryvEngine(PackDeveloperRuntimeMixin, AuthorDeveloperRuntimeMixin, MigrationRuntimeMixin):
+class DryvEngine(
+    ArtifactRenderMixin,
+    PackDeveloperRuntimeMixin,
+    AuthorDeveloperRuntimeMixin,
+    MigrationRuntimeMixin,
+):
     """Built-in Runtime/Engine implementation used by the runnable Dryv API."""
 
-    def __init__(self, renderer: RendererPort | None = None) -> None:
+    def __init__(
+        self, renderer: RendererPort | None = None, *, projection_workers: int | None = None
+    ) -> None:
         self._renderer = renderer
+        # None: the environment (DRYV_ENGINE_PROJECTION_WORKERS) or min(4, CPUs - 1); 0 or 1: in-process.
+        self._projection_workers = projection_workers
         self._templates = TemplatePreparationService()
         self._contexts = DemandDrivenContextProjector()
         self._render_cache: dict[str, str] = {}
@@ -203,69 +210,6 @@ class DryvEngine(PackDeveloperRuntimeMixin, AuthorDeveloperRuntimeMixin, Migrati
             diagnostics=list(plan.diagnostics),
         )
 
-    async def _render_artifact(
-        self,
-        request: GenerateRequest,
-        plan: GenerationPlan,
-        artifact: PlannedFileArtifact,
-        index: int,
-        renderer: RendererPort,
-        limit: asyncio.Semaphore,
-    ) -> _RenderOutcome:
-        outcome = _RenderOutcome(durations=[])
-        async with limit:
-            try:
-                started = perf_counter()
-                outcome.prepared = await self._templates.prepare(
-                    request.project, plan, artifact, renderer
-                )
-                outcome.durations.append(("analysis", (perf_counter() - started) * 1000))
-                started = perf_counter()
-                outcome.projection = self._contexts.project_with_evidence(
-                    request.project,
-                    plan,
-                    artifact,
-                    outcome.prepared.requirements,
-                )
-                outcome.durations.append(("context", (perf_counter() - started) * 1000))
-            except TemplatePreparationError as exc:
-                outcome.failure = _diagnostic(exc.code, str(exc), source="generator")
-                return outcome
-            except ContextProjectionError as exc:
-                outcome.failure = _diagnostic(exc.code, str(exc), source="context")
-                return outcome
-            try:
-                render_key = render_cache_key(artifact, outcome.prepared, outcome.projection)
-                cached = self._render_cache.get(render_key)
-                if cached is not None:
-                    outcome.rendered = RendererResponse(
-                        request_id=f"{request.request_id}:render:{index}",
-                        identity=outcome.prepared.analysis.identity,
-                        content=cached,
-                    )
-                    outcome.render_cache_hit = True
-                    outcome.durations.append(("render", 0.0))
-                else:
-                    started = perf_counter()
-                    outcome.rendered = await renderer.render(
-                        RendererRequest(
-                            request_id=f"{request.request_id}:render:{index}",
-                            snapshot=outcome.prepared.snapshot,
-                            identity=outcome.prepared.analysis.identity,
-                            context=outcome.projection.context,
-                        )
-                    )
-                    self._render_cache[render_key] = outcome.rendered.content
-                    outcome.durations.append(("render", (perf_counter() - started) * 1000))
-                    outcome.render_cache_hit = False
-            except Exception as exc:
-                outcome.failure = _diagnostic(
-                    "generator.render_failed",
-                    str(exc) or type(exc).__name__,
-                    source="generator",
-                )
-        return outcome
-
     def context_catalog(self) -> ContextCatalog:
         """The template context vocabulary: roots and typed fields, from the registries."""
         return context_catalog()
@@ -275,6 +219,16 @@ class DryvEngine(PackDeveloperRuntimeMixin, AuthorDeveloperRuntimeMixin, Migrati
         return context_path(path)
 
     async def generate(self, request: GenerateRequest) -> GenerationResult:
+        pools: list[ProjectionPool] = []
+        try:
+            return await self._generate(request, pools)
+        finally:
+            for pool in pools:
+                pool.close()
+
+    async def _generate(
+        self, request: GenerateRequest, pools: list[ProjectionPool]
+    ) -> GenerationResult:
         validate_started = perf_counter()
         validation = await self.validate(
             ValidateRequest(request_id=f"{request.request_id}:validate", project=request.project)
@@ -297,6 +251,14 @@ class DryvEngine(PackDeveloperRuntimeMixin, AuthorDeveloperRuntimeMixin, Migrati
                 diagnostics=list(plan.diagnostics),
             )
 
+        pool: ProjectionPool | None = None
+        workers = configured_workers(self._projection_workers)
+        if workers and len(plan.artifacts) >= min_artifacts():
+            # Started only for a large plan, in the background; until the workers are ready (a few seconds)
+            # artifacts are projected here, so a plan that is not large enough never pays for them.
+            pool = ProjectionPool.start(request.project, workers)
+            pool.activate(plan)
+            pools.append(pool)
         trace = await asyncio.to_thread(GenerationTraceRecorder, request.project, plan)
         trace.stage_duration("validate", validate_ms)
         trace.stage_duration("plan", plan_ms)
@@ -306,12 +268,12 @@ class DryvEngine(PackDeveloperRuntimeMixin, AuthorDeveloperRuntimeMixin, Migrati
         # consumed below in plan order, so output and trace stay deterministic.
         renderer = self._renderer
         limit = asyncio.Semaphore(_RENDER_CONCURRENCY)
-        pending: dict[int, asyncio.Task[_RenderOutcome]] = {}
+        pending: dict[int, asyncio.Task[RenderOutcome]] = {}
         if renderer is not None:
             for index, artifact in enumerate(plan.artifacts):
                 if artifact.mode != "raw":
                     pending[index] = asyncio.ensure_future(
-                        self._render_artifact(request, plan, artifact, index, renderer, limit)
+                        self._render_artifact(request, plan, artifact, index, renderer, limit, pool)
                     )
         for index, artifact in enumerate(plan.artifacts):
             if artifact.mode == "raw":
@@ -469,17 +431,9 @@ class DryvEngine(PackDeveloperRuntimeMixin, AuthorDeveloperRuntimeMixin, Migrati
 _RENDER_CONCURRENCY = 64
 
 
-@dataclass(slots=True)
-class _RenderOutcome:
-    durations: list[tuple[TracePhase, float]]
-    prepared: PreparedTemplateAnalysis | None = None
-    projection: ContextProjectionResult | None = None
-    rendered: RendererResponse | None = None
-    render_cache_hit: bool = False
-    failure: Diagnostic | None = None
-
-
-def create_engine(renderer: RendererPort | None = None) -> DryvEngine:
+def create_engine(
+    renderer: RendererPort | None = None, *, projection_workers: int | None = None
+) -> DryvEngine:
     """Create the built-in Dryv Engine used by ``dryv-api serve`."""
 
-    return DryvEngine(renderer=renderer)
+    return DryvEngine(renderer=renderer, projection_workers=projection_workers)
