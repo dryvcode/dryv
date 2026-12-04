@@ -25,7 +25,7 @@ from dryv_api.server.activity import ActivityContext, activity_context, publish_
 from dryv_api.server.limits import GenerationSlots
 from dryv_api.server.observability import debug_enabled, log
 from dryv_api.server.operations import GenerateOperation
-from dryv_api.server.protocol import encode_generation_event
+from dryv_api.server.protocol import encode_generation_event, encode_generation_event_async
 from dryv_api.server.protocol.parsers import parse_generation_start
 from dryv_api.workspace_sync import (
     WorkspaceSyncStore,
@@ -221,9 +221,17 @@ async def _stream_generation(
         async for event in operation.events(start):
             _log_generation_event(event)
             _publish_generation_event(activity, context, event)
-            for frame in _frames(encode_generation_event(event), event.request_id):
+            for frame in _frames(await encode_generation_event_async(event), event.request_id):
                 await socket.send_str(frame)
 
+    # aiohttp answers a client's ping only while something is receiving, and generation only sends. Without a
+    # reader a client that pings (the WebSocket default is every 20 s) sees no pong for the whole run and
+    # drops the connection. The reader also ends when the client closes.
+    async def drain() -> None:
+        async for _ in socket:
+            pass
+
+    reader = asyncio.ensure_future(drain())
     try:
         try:
             async with asyncio.timeout(slots.limits.generation_timeout_seconds):
@@ -234,6 +242,8 @@ async def _stream_generation(
             _publish_generation_event(activity, context, event)
             await socket.send_str(encode_generation_event(event))
     finally:
+        reader.cancel()
+        await asyncio.gather(reader, return_exceptions=True)
         await slots.release()
         if not socket.closed:
             await socket.close()

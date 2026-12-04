@@ -4,6 +4,7 @@ import asyncio
 from collections.abc import AsyncIterator
 
 import pytest
+from aiohttp import WSMsgType
 from aiohttp.client_ws import ClientWebSocketResponse
 from aiohttp.test_utils import TestClient, TestServer
 from dryv.contracts.engine import EngineProject, GenerateRequest, TextFile, VirtualWorkspace
@@ -126,6 +127,43 @@ def test_concurrency_limit_rejects_second_generation(
             completed = await first.receive_json(timeout=1)
             assert completed["type"] == "generation.completed"
             await first.close()
+        finally:
+            finish.set()
+            await client.close()
+
+    asyncio.run(scenario())
+
+
+def test_a_client_ping_is_answered_while_generation_runs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Generation only sends, and aiohttp answers pings only while receiving, so a long run used to leave a
+    pinging client (the WebSocket default is every 20 s) without a pong until it dropped the connection."""
+
+    async def scenario() -> None:
+        finish = asyncio.Event()
+
+        async def held_events(
+            _operation: GenerateOperation,
+            start: GenerationStart,
+        ) -> AsyncIterator[object]:
+            yield GenerationStarted(start.request.request_id)
+            await finish.wait()
+            yield GenerationCompleted(start.request.request_id)
+
+        monkeypatch.setattr(GenerateOperation, "events", held_events)
+        client = TestClient(TestServer(create_app(create_engine())))
+        await client.start_server()
+        try:
+            socket = await client.ws_connect("/v1/generate", autoping=False)
+            await _start_generation(socket)
+            assert (await socket.receive_json(timeout=1))["type"] == "generation.started"
+            await socket.ping()
+            message = await socket.receive(timeout=1)
+            assert message.type == WSMsgType.PONG
+            finish.set()
+            assert (await socket.receive_json(timeout=1))["type"] == "generation.completed"
+            await socket.close()
         finally:
             finish.set()
             await client.close()
