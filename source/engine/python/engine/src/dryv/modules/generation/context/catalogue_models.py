@@ -92,8 +92,8 @@ from dryv.contracts.generation.context.operation import (
     RateLimitContext,
     RepresentationContext,
     RetryContext,
-    ScheduleFacetContext,
     RpcFacetContext,
+    ScheduleFacetContext,
     SecondsContext,
     WebSocketFacetContext,
 )

@@ -24,9 +24,9 @@ from dryv.modules.generation.planning.models import SubjectIdentity
 
 from .application_scope import operation_application
 from .behavior_base import _object, _optional
+from .behavior_operation_rpc import project_rpc
 from .behavior_operations import BehaviorOperationProjector
 from .classification import project_flags
-from .behavior_operation_rpc import project_rpc
 from .links import project_semantic_link, semantic_link_source
 from .models import (
     ProjectedCollection,
