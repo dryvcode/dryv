@@ -540,3 +540,7 @@ The established Schema surface includes:
 - universal semantic metadata.
 
 There are no canonical root Source or Storage registries, no field `usage` wrapper, no physical Schema-field reference convention, and no weak projection selector representation in Runtime IR.
+
+## Examples and invariants
+
+A schema example must satisfy the schema's invariants (`ir.example.invariant_violated`). Packs that need a valid payload read `schema.example` from the context: the first authored example that holds, else one derived from property examples (an ordered pair is swapped into order, nullable keys are left out), or null when none can be made safely.

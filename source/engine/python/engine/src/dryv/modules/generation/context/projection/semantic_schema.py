@@ -9,6 +9,7 @@ from dryv.contracts.semantic.definitions.schemas import (
 from dryv.contracts.semantic.foundation.refs import ExpressionRef
 from dryv.modules.generation.context.models import ContextTypeRef
 from dryv.modules.generation.planning.models import SubjectIdentity
+from dryv.modules.semantic.examples import derive_example
 from dryv.modules.semantic.invariant_forms import (
     InvariantComparison,
     InvariantForm,
@@ -152,6 +153,14 @@ class SemanticSchemaProjector(SemanticSchemaFieldProjector):
                         ProjectedCollection(
                             tuple(project_canonical_value(item) for item in source.examples or [])
                         ),
+                    )
+                )
+            elif child.name == "example":
+                derived = derive_example(self.session.ir, identity.ref.removeprefix("#/schemas/"))
+                fields.append(
+                    ProjectedField(
+                        "example",
+                        ProjectedNull() if derived is None else project_canonical_value(derived),
                     )
                 )
             else:

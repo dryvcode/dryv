@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dryv.contracts.semantic import DryvIR
+from dryv.modules.semantic.examples import invariant_violations
 from dryv.modules.semantic.storage_views import validate_storage_view
 from dryv.modules.semantic.validation.common import (
     _child,
@@ -150,6 +151,16 @@ def _validate_examples(
                     _child(path, "examples", str(index)),
                 )
             )
+        elif isinstance(example.root, dict):
+            broken = invariant_violations(ir, schema_name, example.root)
+            if broken:
+                diagnostics.append(
+                    _error(
+                        "ir.example.invariant_violated",
+                        f"schema example breaks invariant {', '.join(sorted(broken))}",
+                        _child(path, "examples", str(index)),
+                    )
+                )
     return diagnostics
 
 

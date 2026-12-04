@@ -344,3 +344,4 @@ class SchemaContext(OwnedSemanticContext):
     facets: SchemaFacetsContext
     invariants: list[SchemaInvariantContext]
     examples: list[CanonicalValue]
+    example: CanonicalValue | None
