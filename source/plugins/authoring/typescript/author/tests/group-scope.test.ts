@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { dryv, policy } from "#root/src/index";
+import { dryv, mergeRegistrations, policy } from "#root/src/index";
 
 describe("group semantic scope", () => {
   test("authors parent, description, policies, and declared HTTP root", () => {
@@ -46,6 +46,15 @@ describe("group semantic scope", () => {
     );
     expect(() => group.facets({ http: { root: "/users?q=1" } })).toThrow(
       "HTTP scope root must not contain query or fragment syntax",
+    );
+  });
+});
+
+describe("mergeRegistrations", () => {
+  test("merges maps and rejects a repeated name instead of overwriting it", () => {
+    expect(mergeRegistrations({ A: 1 }, { B: 2 })).toEqual({ A: 1, B: 2 });
+    expect(() => mergeRegistrations({ A: 1 }, { A: 2 })).toThrow(
+      'duplicate registration name "A"',
     );
   });
 });

@@ -66,7 +66,16 @@ from .composition import (
     is_dryv_app,
     store,
 )
-from .core import AuthoringError, OperationRef, Ref, Refs, SchemaRef, ViewRef, WorkflowRef
+from .core import (
+    AuthoringError,
+    OperationRef,
+    Ref,
+    Refs,
+    SchemaRef,
+    ViewRef,
+    WorkflowRef,
+    merge_registrations,
+)
 from .expressions import ExpressionDeclaration, context, duration, expression, value
 from .failure_profile import FailureProfile, failure_profile, map_failure
 from .interaction import (
@@ -207,6 +216,7 @@ __all__ = [
     "list_bound",
     "literal_assignment",
     "map_failure",
+    "merge_registrations",
     "minutes",
     "multipart",
     "mutation",

@@ -260,3 +260,15 @@ def test_owned_template_client_allows_cold_rendering_without_loosening_connect_d
     assert timeouts[0].read == 60.0
     assert timeouts[0].connect == 10.0
     assert timeouts[1].read == 2.0
+
+
+def test_template_server_request_timeout_is_configurable(monkeypatch: pytest.MonkeyPatch) -> None:
+    from dryv_api.plugins.templates.client import REQUEST_TIMEOUT_ENV, request_timeout_seconds
+
+    monkeypatch.delenv(REQUEST_TIMEOUT_ENV, raising=False)
+    assert request_timeout_seconds() == 60.0
+    monkeypatch.setenv(REQUEST_TIMEOUT_ENV, "180")
+    assert request_timeout_seconds() == 180.0
+    for bad in ("0", "-3", "soon"):
+        monkeypatch.setenv(REQUEST_TIMEOUT_ENV, bad)
+        assert request_timeout_seconds() == 60.0

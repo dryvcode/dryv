@@ -269,3 +269,11 @@ def test_index_options_and_geography_are_checked_and_kept() -> None:
             storage("p").indexes(bad)  # type: ignore[arg-type]
     assert geometry(shape="point", srid=4326, geography=True).geography is True
     assert geometry(shape="point", srid=4326).geography is None
+
+
+def test_merging_registration_maps_rejects_a_repeated_name() -> None:
+    from dryv_author import merge_registrations
+
+    assert merge_registrations({"A": 1}, {"B": 2}) == {"A": 1, "B": 2}
+    with pytest.raises(AuthoringError, match="duplicate registration name 'A'"):
+        merge_registrations({"A": 1}, {"A": 2})

@@ -222,6 +222,7 @@ def make_ref(declaration: Declaration) -> Ref:
 
 
 RefT = TypeVar("RefT", bound=Ref)
+T = TypeVar("T")
 
 
 class Refs(Mapping[str, RefT], Generic[RefT]):
@@ -268,3 +269,17 @@ def as_decl_ref(
             f"{field or 'reference'} expected {' | '.join(sorted(expected))}, received {ref.kind}"
         )
     return ref
+
+
+def merge_registrations(*maps: Mapping[str, T]) -> dict[str, T]:
+    """Merge registration maps (for example one operation map per module). A name in two maps is an error,
+    not a silent overwrite as a dict merge would be."""
+    merged: dict[str, T] = {}
+    for position, values in enumerate(maps, start=1):
+        for name, value in values.items():
+            if name in merged:
+                raise AuthoringError(
+                    f"duplicate registration name {name!r} (again in map {position})"
+                )
+            merged[name] = value
+    return merged

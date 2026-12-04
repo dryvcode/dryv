@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from pathlib import Path
 from types import TracebackType
 from uuid import uuid4
@@ -59,6 +60,22 @@ def _raise_for_aiohttp_status(status: int, text: str, operation: str) -> None:
     )
 
 
+REQUEST_TIMEOUT_ENV = "DRYV_TEMPLATE_SERVER_TIMEOUT_SECONDS"
+_DEFAULT_REQUEST_TIMEOUT_SECONDS = 60.0
+
+
+def request_timeout_seconds() -> float:
+    """How long one analysis or render request to a Template Server may take (default 60 s).
+
+    Raise it with DRYV_TEMPLATE_SERVER_TIMEOUT_SECONDS for a template whose closure is very large."""
+    raw = os.environ.get(REQUEST_TIMEOUT_ENV, "").strip()
+    try:
+        value = float(raw) if raw else _DEFAULT_REQUEST_TIMEOUT_SECONDS
+    except ValueError:
+        return _DEFAULT_REQUEST_TIMEOUT_SECONDS
+    return value if value > 0 else _DEFAULT_REQUEST_TIMEOUT_SECONDS
+
+
 _STARTUP_TIMEOUT_SECONDS = 10.0
 _STARTUP_POLL_SECONDS = 0.1
 
@@ -85,7 +102,7 @@ class TemplateServerClient:
     async def _post(self, path: str, content: str, operation: str) -> str:
         if self._fast is None:
             self._fast = aiohttp.ClientSession(
-                timeout=aiohttp.ClientTimeout(total=60.0, connect=10.0),
+                timeout=aiohttp.ClientTimeout(total=request_timeout_seconds(), connect=10.0),
                 connector=aiohttp.TCPConnector(limit=0),
                 headers={"content-type": "application/json"},
             )
@@ -107,7 +124,9 @@ class TemplateServerClient:
         source = Path(descriptor_path).resolve()
         resolved_descriptor = descriptor or _single_template_descriptor(source)
         owns_http = http is None
-        client = http or httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=10.0))
+        client = http or httpx.AsyncClient(
+            timeout=httpx.Timeout(request_timeout_seconds(), connect=10.0)
+        )
         process: TemplateServerProcess | None = None
 
         try:
