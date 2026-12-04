@@ -42,6 +42,7 @@ class GeometryContext(ContextModel):
     shape: GeometryShape
     srid: int
     dimensions: GeometryDimensions
+    geography: bool
 
 
 class PropertySemanticValueContext(ContextModel):

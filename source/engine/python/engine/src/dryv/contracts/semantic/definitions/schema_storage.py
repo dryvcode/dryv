@@ -25,6 +25,11 @@ class SchemaStorageIndex(ContractModel):
     name: str | None = Field(default=None, min_length=1)
     where: ExpressionRef | None = None
     method: IndexMethod | None = None
+    operator_class: str | None = Field(default=None, pattern=r"^[a-z][a-z0-9_]*$")
+    """An index operator class (for example a pattern or trigram class), applied to every column."""
+    text_search: str | None = Field(default=None, pattern=r"^[a-z][a-z0-9_]*$")
+    """A full-text index: the text-search configuration the single text column is parsed with. Needs a gin
+    or gist index over one field."""
 
     @field_validator("method", mode="after")
     @classmethod
@@ -35,15 +40,26 @@ class SchemaStorageIndex(ContractModel):
     def validate_null_equality(self) -> SchemaStorageIndex:
         if self.nulls_not_distinct and not self.unique:
             raise ValueError("nulls_not_distinct requires a unique index")
+        if self.text_search is not None:
+            if self.method not in ("gin", "gist") or len(self.fields) != 1 or self.unique:
+                raise ValueError(
+                    "a full-text index needs method gin or gist, one field and no unique flag"
+                )
+            if self.operator_class is not None:
+                raise ValueError("a full-text index cannot also name an operator class")
         return self
 
-    def signature(self) -> tuple[tuple[str, ...], bool, bool, IndexMethod, str | None]:
+    def signature(
+        self,
+    ) -> tuple[tuple[str, ...], bool, bool, IndexMethod, str | None, str | None, str | None]:
         return (
             tuple(self.fields),
             bool(self.unique),
             bool(self.nulls_not_distinct),
             self.method or "btree",
             self.where.ref if self.where else None,
+            self.operator_class,
+            self.text_search,
         )
 
     @field_validator("fields")
@@ -79,6 +95,8 @@ class SchemaStorageConstraint(ContractModel):
     fields: list[str] = Field(default_factory=list)
     target: SchemaRef | None = None
     target_fields: list[str] = Field(default_factory=list)
+    where: ExpressionRef | None = None
+    """no-overlap only: the rows the rule applies to (a boolean expression over `value`)."""
 
     @field_validator("scope", "match", "fields", "target_fields")
     @classmethod
@@ -92,6 +110,8 @@ class SchemaStorageConstraint(ContractModel):
     @model_validator(mode="after")
     def validate_kind(self) -> SchemaStorageConstraint:
         window = (self.start is not None, self.end is not None)
+        if self.where is not None and self.kind != "no-overlap":
+            raise ValueError("only no-overlap constraints take where")
         if self.kind == "references":
             if (
                 not self.fields

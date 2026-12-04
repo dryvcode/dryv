@@ -247,3 +247,25 @@ def test_increment_is_an_assignment_and_rejects_zero() -> None:
     assert increment().by == 1
     with pytest.raises(AuthoringError):
         increment(0)
+
+
+def test_index_options_and_geography_are_checked_and_kept() -> None:
+    from dryv_author import geometry, storage
+
+    facet = storage("places").indexes(
+        {"fields": ["name"], "operator_class": "text_pattern_ops"},
+        {"fields": ["name"], "method": "gin", "text_search": "english"},
+    )
+    first, second = facet.to_state().indexes  # type: ignore[misc]
+    assert first.operator_class == "text_pattern_ops" and first.text_search is None
+    assert second.text_search == "english" and second.method == "gin"
+    for bad in (
+        {"fields": ["a"], "method": "brin", "text_search": "english"},
+        {"fields": ["a", "b"], "method": "gin", "text_search": "english"},
+        {"fields": ["a"], "text_search": "English Config", "method": "gin"},
+        {"fields": ["a"], "method": "gin", "text_search": "english", "operator_class": "x"},
+    ):
+        with pytest.raises(AuthoringError):
+            storage("p").indexes(bad)  # type: ignore[arg-type]
+    assert geometry(shape="point", srid=4326, geography=True).geography is True
+    assert geometry(shape="point", srid=4326).geography is None

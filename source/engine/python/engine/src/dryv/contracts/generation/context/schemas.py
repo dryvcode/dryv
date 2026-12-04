@@ -281,6 +281,8 @@ class SchemaStorageIndexContext(ContextModel):
     fields: list[NameContext]
     unique: bool
     method: IndexMethod
+    operator_class: str | None
+    text_search: str | None
     where: SchemaStoragePredicateContext | None
 
 
@@ -296,6 +298,7 @@ class SchemaStorageConstraintContext(ContextModel):
     fields: list[NameContext]
     target: SemanticLinkContext | None
     target_fields: list[NameContext]
+    where: SchemaStoragePredicateContext | None
 
 
 class SchemaStorageContext(ContextModel):

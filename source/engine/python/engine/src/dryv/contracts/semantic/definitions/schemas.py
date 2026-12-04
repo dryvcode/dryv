@@ -59,6 +59,8 @@ class Geometry(ContractModel):
     shape: GeometryShape
     srid: int = Field(ge=0, le=998999)
     dimensions: GeometryDimensions | None = None
+    geography: Literal[True] | None = None
+    """Store as a geography (distances and areas on the ellipsoid) instead of a planar geometry."""
 
     @field_validator("dimensions")
     @classmethod

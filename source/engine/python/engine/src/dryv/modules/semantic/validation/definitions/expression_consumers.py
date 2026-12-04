@@ -131,6 +131,46 @@ def _validate_expression_consumers(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
                         message="storage index predicate must resolve to boolean",
                     )
                 )
+        for index, constraint in enumerate(
+            [] if storage is None or storage.constraints is None else storage.constraints
+        ):
+            if constraint.where is None:
+                continue
+            path = _child(
+                "#/schemas", name, "facets", "storage", "constraints", str(index), "where"
+            )
+            problems = False
+            for access in rule_context_paths(ir, constraint.where):
+                if access.context != "value":
+                    problems = True
+                    diagnostics.append(
+                        _error(
+                            "ir.schema.storage_constraint_unknown_context",
+                            f"storage constraint predicates may only read the 'value' context, not {access.context!r}",
+                            path,
+                        )
+                    )
+                elif _context_path_type(ir, schema_type, access.path) is None:
+                    problems = True
+                    diagnostics.append(
+                        _error(
+                            "ir.schema.storage_constraint_unresolved_field",
+                            f"storage constraint predicate reads value.{'.'.join(access.path)}, which is not a field of schema {name!r}",
+                            path,
+                        )
+                    )
+            if not problems:
+                diagnostics.extend(
+                    validate_expression_result(
+                        ir,
+                        constraint.where,
+                        contexts={"value": schema_type},
+                        expected="boolean",
+                        path=path,
+                        code="ir.schema.storage_constraint_type_mismatch",
+                        message="storage constraint predicate must resolve to boolean",
+                    )
+                )
         for index, rule_decl in enumerate(schema.invariants or []):
             path = _child("#/schemas", name, "invariants", str(index), "rule")
             accesses = rule_context_paths(ir, rule_decl.rule)

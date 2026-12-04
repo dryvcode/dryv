@@ -101,10 +101,11 @@ class SemanticValueProjector(SemanticStructuralPropertyProjector):
                 if geometry is None:
                     fields.append(ProjectedField("geometry", ProjectedNull()))
                 else:
-                    components: dict[str, str | int] = {
+                    components: dict[str, str | int | bool] = {
                         "shape": geometry.shape,
                         "srid": geometry.srid,
                         "dimensions": geometry.dimensions or "xy",
+                        "geography": geometry.geography is True,
                     }
                     fields.append(
                         ProjectedField(

@@ -113,6 +113,12 @@ def project_schema_storage(
                         item_fields.append(
                             ProjectedField("method", ProjectedScalar(index.method or "btree"))
                         )
+                    elif requested.name in ("operator_class", "text_search"):
+                        item_fields.append(
+                            ProjectedField(
+                                requested.name, _optional_scalar(getattr(index, requested.name))
+                            )
+                        )
                     elif requested.name == "where":
                         item_fields.append(
                             ProjectedField(
@@ -186,6 +192,13 @@ def project_schema_storage(
                                     requested,
                                     self.names,
                                 ),
+                            )
+                        )
+                    elif requested.name == "where":
+                        constraint_fields.append(
+                            ProjectedField(
+                                "where",
+                                self._project_storage_predicate(constraint.where, requested),
                             )
                         )
                     elif requested.name == "match":

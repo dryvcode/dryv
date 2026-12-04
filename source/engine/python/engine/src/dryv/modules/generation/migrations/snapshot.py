@@ -98,6 +98,11 @@ def storage_snapshot(ir: DryvIR, store: str) -> StorageSnapshot:
                     f"{name}.{field_name}: supply a reviewed storage mapping for non-scalar fields"
                 )
                 continue
+            if field.geometry is not None and field.geometry.geography:
+                unsupported.append(
+                    f"{name}.{field_name}: geography storage requires a reviewed PostgreSQL mapping"
+                )
+                continue
             if field.geometry is not None:
                 kind = "geometry"
                 extensions.add("postgis")
@@ -329,6 +334,12 @@ def storage_snapshot(ir: DryvIR, store: str) -> StorageSnapshot:
                 identity += ":nulls-not-distinct"
             if index.method:
                 identity += f":{index.method}"
+            if index.operator_class is not None or index.text_search is not None:
+                unsupported.append(
+                    f"{name}: index {index.name or index.fields} names an operator class or a full-text "
+                    "configuration, which requires a reviewed PostgreSQL mapping"
+                )
+                continue
             if index.unique and index.method is not None:
                 unsupported.append(f"{name}: unique indexes require btree in PostgreSQL")
                 continue

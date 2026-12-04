@@ -1151,3 +1151,37 @@ def test_a_constant_predicate_and_a_keyset_compile_and_validate() -> None:
     [predicate] = compiled.where
     assert predicate.constant == "published" and predicate.parameter is None  # type: ignore[union-attr]
     assert not [d for d in validate_runtime_ir(ir).diagnostics if d.code == "ir.query.invalid"]
+
+
+def test_index_options_and_geography_compile_to_the_contract() -> None:
+    from dryv_author import geometry
+
+    group = dryv.group("places")
+    values = group.properties({"Name": prop.string()})
+    group.schemas(
+        {
+            "Place": schema(
+                {
+                    "name": field(values.Name),
+                    "area": field(geometry(shape="point", srid=4326, geography=True)),
+                }
+            ).facets(
+                storage=storage("places")
+                .primary_key("name")
+                .indexes(
+                    {"fields": ["name"], "operator_class": "text_pattern_ops"},
+                    {"fields": ["name"], "method": "gin", "text_search": "english"},
+                )
+            )
+        }
+    )
+    ir = compile_ir(dryv.app("places").groups(group).snapshot())
+    place = ir.schemas["places.Place"]
+    assert place.facets is not None and place.facets.storage is not None
+    indexes = place.facets.storage.indexes or []
+    assert [(i.operator_class, i.text_search) for i in indexes] == [
+        ("text_pattern_ops", None),
+        (None, "english"),
+    ]
+    area = place.fields["area"]
+    assert area.geometry is not None and area.geometry.geography is True

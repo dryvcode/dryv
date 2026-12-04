@@ -83,12 +83,19 @@ def dynamic() -> Intrinsic:
 
 
 def geometry(
-    *, shape: GeometryShape, srid: int, dimensions: GeometryDimensions = "xy"
+    *,
+    shape: GeometryShape,
+    srid: int,
+    dimensions: GeometryDimensions = "xy",
+    geography: bool = False,
 ) -> GeometryState:
     if type(srid) is not int or not 0 <= srid <= 998999:
         raise AuthoringError("geometry SRID must be an integer between 0 and 998999")
     return GeometryState(
-        shape=shape, srid=srid, dimensions=None if dimensions == "xy" else dimensions
+        shape=shape,
+        srid=srid,
+        dimensions=None if dimensions == "xy" else dimensions,
+        geography=True if geography else None,
     )
 
 
@@ -462,6 +469,8 @@ class StorageIndexInput(TypedDict):
     unique: NotRequired[bool]
     where: NotRequired[Ref | Declaration]
     method: NotRequired[IndexMethod]
+    operator_class: NotRequired[str]
+    text_search: NotRequired[str]
 
 
 class StorageFacet:
@@ -552,6 +561,21 @@ class StorageFacet:
                 if where is None
                 else as_decl_ref(where, frozenset({"expression"}), "index predicate")
             )
+            operator_class = value.get("operator_class")
+            text_search = value.get("text_search")
+            for label, text in (("operator class", operator_class), ("text search", text_search)):
+                if text is not None and not re.fullmatch(r"[a-z][a-z0-9_]*", str(text)):
+                    raise AuthoringError(f"index {label} must be a lowercase identifier")
+            if text_search is not None and (
+                method not in ("gin", "gist")
+                or len(fields) != 1
+                or value.get("unique")
+                or operator_class is not None
+            ):
+                raise AuthoringError(
+                    "a full-text index needs method gin or gist, one field, no unique flag "
+                    "and no operator class"
+                )
             self._indexes.append(
                 StorageIndexState(
                     description=value.get("description"),
@@ -561,6 +585,8 @@ class StorageFacet:
                     name=None if name is None else str(name),
                     where=where_ref,
                     method=None if method == "btree" else method,
+                    operator_class=None if operator_class is None else str(operator_class),
+                    text_search=None if text_search is None else str(text_search),
                 )
             )
         return self
@@ -626,6 +652,7 @@ class StorageFacet:
         end: str,
         scope: Sequence[str] = (),
         description: str | None = None,
+        where: Ref | Declaration | None = None,
     ) -> StorageFacet:
         return self._add_constraint(
             StorageConstraintState(
@@ -635,6 +662,9 @@ class StorageFacet:
                 end=end,
                 scope=tuple(scope),
                 description=description,
+                where=None
+                if where is None
+                else as_decl_ref(where, frozenset({"expression"}), "constraint predicate"),
             )
         )
 

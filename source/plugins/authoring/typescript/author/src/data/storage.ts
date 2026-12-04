@@ -20,6 +20,10 @@ export interface StorageIndexInput<K extends string = string> {
   readonly method?: IndexMethod;
   /** Boolean predicate limiting which rows belong to this index. */
   readonly where?: ExpressionRef<boolean>;
+  /** Operator class applied to every column (for example a pattern class). */
+  readonly operatorClass?: string;
+  /** Full-text configuration; needs method gin or gist and one field. */
+  readonly textSearch?: string;
 }
 
 function lazySchemaRef(
@@ -34,6 +38,31 @@ function lazySchemaRef(
       return target().ref().identity;
     },
   };
+}
+
+function identifier(value: string, label: string): string {
+  if (!/^[a-z][a-z0-9_]*$/.test(value)) {
+    throw new TypeError(`${label} must be a lowercase identifier`);
+  }
+  return value;
+}
+
+function checkFullText(
+  fields: readonly string[],
+  unique: boolean,
+  method: string,
+  operatorClass: string | undefined,
+): void {
+  if (
+    (method !== "gin" && method !== "gist") ||
+    fields.length !== 1 ||
+    unique ||
+    operatorClass !== undefined
+  ) {
+    throw new TypeError(
+      "a full-text index needs method gin or gist, one field, no unique flag and no operator class",
+    );
+  }
 }
 
 export class StorageFacet<K extends string = never> {
@@ -161,6 +190,16 @@ export class StorageFacet<K extends string = never> {
         throw new TypeError("nullsNotDistinct requires a unique index");
       const method = value.method ?? "btree";
       const where = value.where?.ref();
+      const operatorClass =
+        value.operatorClass === undefined
+          ? undefined
+          : identifier(value.operatorClass, "index operator class");
+      const textSearch =
+        value.textSearch === undefined
+          ? undefined
+          : identifier(value.textSearch, "index text search configuration");
+      if (textSearch !== undefined)
+        checkFullText(fields, unique, method, operatorClass);
       if (
         signatures.some(
           (index) =>
@@ -168,6 +207,8 @@ export class StorageFacet<K extends string = never> {
             !!index.nullsNotDistinct === !!value.nullsNotDistinct &&
             (index.method ?? "btree") === method &&
             index.where?.identity === where?.identity &&
+            index.operatorClass === operatorClass &&
+            index.textSearch === textSearch &&
             index.fields.length === fields.length &&
             index.fields.every((field, position) => field === fields[position]),
         )
@@ -186,6 +227,8 @@ export class StorageFacet<K extends string = never> {
         ...(value.nullsNotDistinct ? { nullsNotDistinct: true as const } : {}),
         ...(method === "btree" ? {} : { method }),
         ...(where === undefined ? {} : { where }),
+        ...(operatorClass === undefined ? {} : { operatorClass }),
+        ...(textSearch === undefined ? {} : { textSearch }),
       };
       signatures.push(index);
       mapped.push(index);
@@ -249,6 +292,31 @@ export class StorageFacet<K extends string = never> {
     }
     this._indexes[this._indexes.length - 1] = { ...last, method };
     return this;
+  }
+
+  /** Apply an operator class to every column of the index added last. */
+  opClass(name: string): this {
+    const last = this._indexes[this._indexes.length - 1];
+    if (last === undefined) {
+      throw new TypeError("opClass must follow an index declaration");
+    }
+    this._indexes[this._indexes.length - 1] = {
+      ...last,
+      operatorClass: identifier(name, "index operator class"),
+    };
+    return this;
+  }
+
+  /** Add a full-text index over one text field, parsed with the text-search configuration `config`. */
+  fullText<const F extends string>(
+    field: F,
+    config: string,
+    method: "gin" | "gist" = "gin",
+  ): StorageFacet<K | F> {
+    const textSearch = identifier(config, "index text search configuration");
+    checkFullText([field], false, method, undefined);
+    this._indexes.push({ fields: [field], unique: false, method, textSearch });
+    return this as unknown as StorageFacet<K | F>;
   }
 
   /** Limit the index added last to rows where `rule` holds (a partial index). */
@@ -371,6 +439,8 @@ export class StorageFacet<K extends string = never> {
       readonly scope?: readonly F[];
       readonly from: F;
       readonly until: F;
+      /** Boolean predicate limiting which rows the rule applies to. */
+      readonly where?: ExpressionRef<boolean>;
     },
   ): this {
     const constraintName = requireText(name, "storage constraint name");
@@ -384,6 +454,7 @@ export class StorageFacet<K extends string = never> {
       scope,
       start: requireText(value.from, "storage constraint from"),
       end: requireText(value.until, "storage constraint until"),
+      ...(value.where === undefined ? {} : { where: value.where.ref() }),
     });
     return this;
   }
@@ -416,6 +487,12 @@ export class StorageFacet<K extends string = never> {
                 : {}),
               ...(index.method === undefined ? {} : { method: index.method }),
               ...(index.where === undefined ? {} : { where: index.where }),
+              ...(index.operatorClass === undefined
+                ? {}
+                : { operatorClass: index.operatorClass }),
+              ...(index.textSearch === undefined
+                ? {}
+                : { textSearch: index.textSearch }),
             })),
           }),
       ...(this._constraints.length === 0

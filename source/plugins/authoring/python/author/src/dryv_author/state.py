@@ -369,6 +369,7 @@ class GeometryState:
     shape: GeometryShape
     srid: int
     dimensions: GeometryDimensions | None = None
+    geography: Literal[True] | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -652,6 +653,8 @@ class StorageIndexState:
     name: str | None = None
     where: DeclRef | None = None
     method: IndexMethod | None = None
+    operator_class: str | None = None
+    text_search: str | None = None
 
 
 PartitionScalarState: TypeAlias = str | int | float | bool | None
@@ -727,6 +730,7 @@ class StorageConstraintState:
     scope: tuple[str, ...] = ()
     start: str | None = None
     end: str | None = None
+    where: DeclRef | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

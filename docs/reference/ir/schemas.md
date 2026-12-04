@@ -294,7 +294,7 @@ facets:
         end: validUntil
 ```
 
-Constraint kinds: `no-overlap` (`scope`, `start`, `end`), `acyclic` (`field`: a self-reference that never returns to its row), `same-as` (`field`, `match`: where the self-reference is set, the referenced row has equal `match` values; PostgreSQL lowers it to a composite foreign key) and `references` (`fields`, `target`, `target_fields`: a composite foreign key to another schema, for relations that must also agree on an owner; rows where any of `fields` is null are not checked, and PostgreSQL adds the unique key the target needs).
+Constraint kinds: `no-overlap` (`scope`, `start`, `end`, optional `where`: a boolean expression over `value` limiting the rows it applies to), `acyclic` (`field`: a self-reference that never returns to its row), `same-as` (`field`, `match`: where the self-reference is set, the referenced row has equal `match` values; PostgreSQL lowers it to a composite foreign key) and `references` (`fields`, `target`, `target_fields`: a composite foreign key to another schema, for relations that must also agree on an owner; rows where any of `fields` is null are not checked, and PostgreSQL adds the unique key the target needs).
 
 Indexes can select an access `method` from `btree`, `gist`, `gin`, `brin`, and `hash`. The default is `btree`. The method is part of the index signature. TypeScript authors can write `storage("features").index("geometry").using("gist")`. Python authors can set `method` in an `indexes` entry or follow the entry with `.using("gist")`.
 
@@ -326,6 +326,8 @@ extension of the view contract.
 A canonical store can declare `extensions: [postgis]`. PostgreSQL migration plans also infer
 PostGIS from geometry columns. They install missing requirements before table DDL and retain
 installed extensions after a requirement is removed.
+
+An index may also declare `operator_class` (applied to every column) or `text_search` (a full-text configuration; needs method `gin` or `gist`, one field and no `unique`). A geometry field may set `geography: true`. The PostgreSQL migration planner reports an index with either option, and a geography column, as needing a reviewed mapping instead of dropping them; packs read the options from the context.
 
 `constraints` are named storage rules that are neither column checks nor indexes. `no-overlap` means rows with equal `scope` values (null equals null) must not have overlapping half-open windows `[start, end)`; a null `end` is an open window. `scope`, `start` and `end` must resolve to effective fields. Packs lower it (PostgreSQL: an exclusion constraint) or report it unsupported. Constraints are projected to generators with inherited ones first, like indexes.
 

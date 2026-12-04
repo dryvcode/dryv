@@ -399,6 +399,8 @@ export interface SchemaStorageIndexState {
   readonly unique: boolean;
   readonly method?: IndexMethod;
   readonly where?: DeclarationRef<"expression">;
+  readonly operatorClass?: string;
+  readonly textSearch?: string;
 }
 
 /**
@@ -417,6 +419,7 @@ export type SchemaStorageConstraintState =
       readonly scope: readonly string[];
       readonly start: string;
       readonly end: string;
+      readonly where?: DeclarationRef<"expression">;
     }
   | {
       readonly name: string;

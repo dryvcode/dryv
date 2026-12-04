@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
   dryv,
   field,
+  geometry,
   property,
   schema,
   storage,
@@ -408,4 +409,104 @@ test("indexes(...) rejects a definition or a name that an earlier call already m
       .indexes({ fields: ["email"], name: "by_key" })
       .indexes({ fields: ["name"], name: "by_key" }),
   ).toThrow("duplicate storage index name");
+});
+
+describe("index operator classes, full-text indexes, no-overlap predicates and geography", () => {
+  function compileStorage(
+    build: (open: unknown) => ReturnType<typeof storage>,
+  ) {
+    const group = dryv.group({ name: "places" });
+    const props = group.properties({
+      Name: property.string(),
+      Open: property.boolean(),
+      Window: property.number.integer(),
+    });
+    const places = schema({
+      name: field(props.Name),
+      open: field(props.Open),
+      from: field(props.Window),
+      until: field(props.Window).nullable(),
+    });
+    const rules = group.expressions({
+      IsOpen: places.check((row) => row.until.isNull()),
+    });
+    group.schemas({ Place: places.facets({ storage: build(rules.IsOpen) }) });
+    return recordsFromState(
+      dryv.app({ name: "places" }).groups(group).snapshot(),
+      "places.ts",
+    ).find((item) => item.kind === "schema")?.value as {
+      facets: { storage: Record<string, any> };
+    };
+  }
+
+  test("operator classes and full-text options lower to the contract", () => {
+    const value = compileStorage(() =>
+      storage("places")
+        .primaryKey("name")
+        .index("name")
+        .opClass("text_pattern_ops")
+        .fullText("name", "english"),
+    );
+    expect(value.facets.storage.indexes).toEqual([
+      { fields: ["name"], operator_class: "text_pattern_ops" },
+      { fields: ["name"], method: "gin", text_search: "english" },
+    ]);
+  });
+
+  test("a no-overlap constraint can apply to the rows a predicate selects", () => {
+    const value = compileStorage((open) =>
+      storage("places")
+        .primaryKey("name")
+        .noOverlap("OneOpen", {
+          scope: ["name"],
+          from: "from",
+          until: "until",
+          where: open as never,
+        }),
+    );
+    expect(value.facets.storage.constraints[0]).toMatchObject({
+      kind: "no-overlap",
+      where: { $ref: "#/expressions/places.IsOpen" },
+    });
+  });
+
+  test("a full-text index is checked at authoring time", () => {
+    expect(() =>
+      storage("p").fullText("a", "english", "brin" as never),
+    ).toThrow("full-text");
+    expect(() => storage("p").fullText("a", "English Config")).toThrow(
+      "identifier",
+    );
+    expect(() =>
+      storage("p").indexes({
+        fields: ["a"],
+        method: "gin",
+        textSearch: "english",
+        operatorClass: "gin_trgm_ops",
+      }),
+    ).toThrow("full-text");
+    expect(() => storage("p").opClass("x")).toThrow("must follow");
+  });
+});
+
+test("geometry targets may be geography", () => {
+  const group = dryv.group({ name: "geo" });
+  const props = group.properties({ Name: property.string() });
+  group.schemas({
+    Spot: schema({
+      name: field(props.Name),
+      area: field(geometry({ shape: "point", srid: 4326, geography: true })),
+    }),
+  });
+  const value = recordsFromState(
+    dryv.app({ name: "geo" }).groups(group).snapshot(),
+    "geo.ts",
+  ).find((item) => item.kind === "schema")?.value as {
+    fields: Record<string, any>;
+  };
+  expect(value.fields.area.geometry).toEqual({
+    shape: "point",
+    srid: 4326,
+    geography: true,
+  });
 });
