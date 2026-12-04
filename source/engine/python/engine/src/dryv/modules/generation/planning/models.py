@@ -18,6 +18,7 @@ from dryv.contracts.engine import (
 )
 from dryv.contracts.generation.packs import BarrelMode, SelectionScope, SelectionSubject
 from dryv.contracts.generation.packs.templates import ArtifactOwnership
+from dryv.modules.generation.memo import ObjectMemo
 from dryv.modules.generation.packs import DiscoveredPackFile
 
 PartitionAxisKind: TypeAlias = Literal["subject", "all", "feature", "group", "global"]
@@ -320,6 +321,10 @@ class PlannedFileArtifact:
         return replace(self, exports=exports)
 
     def to_public(self) -> PlannedArtifact:
+        """The wire form of this artifact. It is built from frozen data, so it is built once per artifact."""
+        return _public_artifact(self)
+
+    def _build_public(self) -> PlannedArtifact:
         partition = self.partition.to_public() if self.partition is not None else None
         dependencies = [
             PlannedGeneratedDependency(
@@ -435,6 +440,13 @@ def _representation_lookup(
         _representation_lookups.clear()
     _representation_lookups[id(index)] = (index, lookup)
     return lookup
+
+
+def _build_public_artifact(artifact: PlannedFileArtifact) -> PlannedArtifact:
+    return artifact._build_public()
+
+
+_public_artifact = ObjectMemo(_build_public_artifact, limit=16384)
 
 
 @dataclass(frozen=True, slots=True)

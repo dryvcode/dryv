@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 from dryv.modules.generation.context.models import ContextFieldDefinition, ContextTypeRef
 from dryv.modules.generation.context.registry import CONTEXT_TYPE_BY_KEY
+from dryv.modules.generation.memo import ObjectMemo
 from dryv.modules.generation.templates.paths import ValidatedRequirements
 
 
@@ -105,6 +106,11 @@ class _RootBuilder:
 
 
 def compile_request_tree(requirements: ValidatedRequirements) -> ContextRequestTree:
+    """The request tree of a requirement set, built once per set (both are frozen)."""
+    return _compiled_tree(requirements)
+
+
+def _compile_request_tree(requirements: ValidatedRequirements) -> ContextRequestTree:
     builders: list[_RootBuilder] = []
 
     for requirement in requirements.paths:
@@ -249,3 +255,6 @@ def requested_children(
         request.children,
         _expanded_fields(context_type, seen=()),
     )
+
+
+_compiled_tree = ObjectMemo(_compile_request_tree)

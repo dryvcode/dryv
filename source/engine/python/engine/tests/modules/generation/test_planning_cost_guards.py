@@ -220,3 +220,27 @@ def test_relative_path_does_not_depend_on_the_working_directory(
 
     monkeypatch.setattr(os, "getcwd", forbidden)
     assert _relative_path(current, target) == expected
+
+
+def test_requirements_and_public_artifacts_are_computed_once_per_object() -> None:
+    from dryv.contracts.generation.templates import (
+        ContextRequirementSet,
+        ExactContextRequirement,
+    )
+    from dryv.modules.generation.context.projection.requests import compile_request_tree
+    from dryv.modules.generation.templates.paths import InvocationEnvelope, validate_requirements
+
+    requirements = ContextRequirementSet(
+        exact=(ExactContextRequirement(path="schema.name.raw"),),
+    )
+    envelope = InvocationEnvelope(subject="schema", scope="each")
+    first = validate_requirements(requirements, envelope)
+    assert (
+        validate_requirements(requirements, InvocationEnvelope(subject="schema", scope="each"))
+        is first
+    )
+    assert (
+        validate_requirements(requirements, InvocationEnvelope(subject="schema", scope="all"))
+        is not first
+    )
+    assert compile_request_tree(first) is compile_request_tree(first)

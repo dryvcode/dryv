@@ -36,6 +36,7 @@ class ContextPath:
         return ".".join(s.name + ("[]" if s.collection else "") for s in self.segments)
 
 
+@lru_cache(maxsize=8192)
 def parse_path(path: str) -> ContextPath:
     segments: list[PathSegment] = []
     for part in path.split("."):
@@ -206,7 +207,41 @@ def _validate_path(
     return ValidatedPath(path, root, root_type, targets, subtree)
 
 
+_validated: dict[
+    tuple[object, ...],
+    tuple[ValidatedRequirements, ContextRequirementSet, tuple[DeclaredInput, ...]],
+] = {}
+_VALIDATED_LIMIT = 4096
+
+
 def validate_requirements(
+    requirements: ContextRequirementSet, envelope: InvocationEnvelope
+) -> ValidatedRequirements:
+    """Validate a template's context requirements against an invocation.
+
+    Every artifact of a template asks with the same analysis result and an envelope that differs only in its
+    symbol keys, so the answer is kept per (requirements object, envelope). The key holds the requirements and
+    the declared inputs by identity (both are shared, frozen objects) and the entry holds them so the ids stay
+    valid; the result is frozen too.
+    """
+    key = (
+        id(requirements),
+        envelope.subject,
+        envelope.scope,
+        id(envelope.inputs),
+        envelope.symbol_keys,
+    )
+    cached = _validated.get(key)
+    if cached is not None and cached[1] is requirements and cached[2] is envelope.inputs:
+        return cached[0]
+    result = _validate_requirements(requirements, envelope)
+    if len(_validated) >= _VALIDATED_LIMIT:
+        _validated.clear()
+    _validated[key] = (result, requirements, envelope.inputs)
+    return result
+
+
+def _validate_requirements(
     requirements: ContextRequirementSet, envelope: InvocationEnvelope
 ) -> ValidatedRequirements:
     return ValidatedRequirements(
