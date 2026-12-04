@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+import hashlib
+import json
+from dataclasses import dataclass, field
 from typing import Literal, TypeAlias
 
 from pydantic import JsonValue
@@ -73,6 +75,21 @@ class ContextProjectionResult:
     evidence: tuple[ProjectedPathEvidence, ...]
     cache_hits: int
     cache_misses: int
+    _context_digest: str | None = field(default=None, init=False, repr=False, compare=False)
+
+    def context_digest(self) -> str:
+        """sha256 of the canonical JSON of the context, computed once (the result is immutable)."""
+        digest = self._context_digest
+        if digest is None:
+            content = json.dumps(
+                self.context.model_dump(mode="json"),
+                sort_keys=True,
+                separators=(",", ":"),
+                ensure_ascii=False,
+            )
+            digest = f"sha256:{hashlib.sha256(content.encode('utf-8')).hexdigest()}"
+            object.__setattr__(self, "_context_digest", digest)
+        return digest
 
 
 def to_json_value(value: ProjectedValue) -> JsonValue:

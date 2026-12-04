@@ -26,6 +26,7 @@ from dryv.contracts.generation.usage import DryvUsage, IRSource
 from dryv.contracts.semantic import DryvIR
 from dryv.modules.generation.context.projection import ContextProjectionResult
 from dryv.modules.generation.fingerprints import semantic_record_fingerprints
+from dryv.modules.generation.memo import ObjectMemo
 from dryv.modules.generation.planning.models import GenerationPlan, PlannedFileArtifact
 from dryv.modules.generation.templates import PreparedTemplateAnalysis
 from dryv.modules.semantic.loading import load_project_entrypoint, load_workspace_document
@@ -242,7 +243,7 @@ class GenerationTraceRecorder:
                     DeterminantFingerprint(
                         kind="context",
                         subject=artifact.identity.stable_id,
-                        digest=_digest_value(projection.context.model_dump(mode="json")),
+                        digest=projection.context_digest(),
                     ),
                     DeterminantFingerprint(
                         kind="rendered",
@@ -267,7 +268,7 @@ class GenerationTraceRecorder:
                 ReplayDigest(
                     kind="context",
                     subject=artifact.identity.stable_id,
-                    digest=_digest_value(projection.context.model_dump(mode="json")),
+                    digest=projection.context_digest(),
                 ),
             ]
         )
@@ -410,42 +411,46 @@ def _content_digest(content: str | bytes) -> str:
     return _digest_bytes(encoded)
 
 
+def _snapshot_digests(snapshot: TemplateSnapshot) -> tuple[str, str, str]:
+    return (
+        _digest_value(
+            {
+                "root": snapshot.root,
+                "resources": [
+                    {"source": item.source, "digest": item.digest} for item in snapshot.resources
+                ],
+            }
+        ),
+        _digest_value(snapshot.provider.model_dump(mode="json", by_alias=True)),
+        _digest_value(snapshot.configuration.model_dump(mode="json", by_alias=True)),
+    )
+
+
+_snapshot_digests_memo = ObjectMemo(_snapshot_digests)
+
+
 def template_determinants(
     artifact_id: str,
     snapshot: TemplateSnapshot,
     requirements: ContextRequirementSet,
 ) -> list[DeterminantFingerprint]:
+    resources, provider, configuration = _snapshot_digests_memo(snapshot)
     return [
+        DeterminantFingerprint(kind="template-resource", subject=artifact_id, digest=resources),
+        DeterminantFingerprint(kind="renderer-provider", subject=artifact_id, digest=provider),
         DeterminantFingerprint(
-            kind="template-resource",
-            subject=artifact_id,
-            digest=_digest_value(
-                {
-                    "root": snapshot.root,
-                    "resources": [
-                        {"source": item.source, "digest": item.digest}
-                        for item in snapshot.resources
-                    ],
-                }
-            ),
-        ),
-        DeterminantFingerprint(
-            kind="renderer-provider",
-            subject=artifact_id,
-            digest=_digest_value(snapshot.provider.model_dump(mode="json", by_alias=True)),
-        ),
-        DeterminantFingerprint(
-            kind="renderer-configuration",
-            subject=artifact_id,
-            digest=_digest_value(snapshot.configuration.model_dump(mode="json", by_alias=True)),
+            kind="renderer-configuration", subject=artifact_id, digest=configuration
         ),
         DeterminantFingerprint(
             kind="requirements",
             subject=artifact_id,
-            digest=_requirements_digest(requirements),
+            digest=requirements_digest(requirements),
         ),
     ]
 
 
 def _requirements_digest(requirements: ContextRequirementSet) -> str:
     return _digest_value(requirements.model_dump(mode="json", by_alias=True))
+
+
+requirements_digest = ObjectMemo(_requirements_digest)

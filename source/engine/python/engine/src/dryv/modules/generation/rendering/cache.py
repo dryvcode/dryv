@@ -6,6 +6,7 @@ import json
 from dryv.modules.generation.context.projection import ContextProjectionResult
 from dryv.modules.generation.planning.models import PlannedFileArtifact
 from dryv.modules.generation.templates.preparation import PreparedTemplateAnalysis
+from dryv.modules.generation.tracing import requirements_digest
 
 
 def _stable_digest(value: object) -> str:
@@ -18,11 +19,13 @@ def render_cache_key(
     prepared: PreparedTemplateAnalysis,
     projection: ContextProjectionResult,
 ) -> str:
+    # The snapshot and requirements are shared by the artifacts of a template, so their digests are kept per
+    # object; the context digest is also the one the generation trace records.
     return _stable_digest(
         {
             "artifact": artifact.to_public().model_dump(mode="json", by_alias=True),
-            "snapshot": prepared.snapshot.model_dump(mode="json", by_alias=True),
-            "requirements": prepared.analysis.requirements.model_dump(mode="json", by_alias=True),
-            "context": projection.context.model_dump(mode="json"),
+            "snapshot": prepared.snapshot.identity.digest,
+            "requirements": requirements_digest(prepared.analysis.requirements),
+            "context": projection.context_digest(),
         }
     )
