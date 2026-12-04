@@ -7,6 +7,7 @@ from pathlib import Path
 from types import TracebackType
 from uuid import uuid4
 
+import aiohttp
 import httpx
 from dryv.contracts.generation.templates import (
     TemplateAnalysisRequest,
@@ -50,6 +51,14 @@ def _raise_for_status(response: httpx.Response, operation: str) -> None:
     )
 
 
+def _raise_for_aiohttp_status(status: int, text: str, operation: str) -> None:
+    if 200 <= status < 300:
+        return
+    raise TemplateServerRequestError(
+        f"Template Server {operation} failed with HTTP {status}: {text.strip()[:_ERROR_BODY_LIMIT]}"
+    )
+
+
 _STARTUP_TIMEOUT_SECONDS = 10.0
 _STARTUP_POLL_SECONDS = 0.1
 
@@ -68,6 +77,24 @@ class TemplateServerClient:
         self._http = http
         self._owns_http = owns_http
         self._process = process
+        # Analysis and render run once per template and artifact. httpx opens a connection and runs a failing
+        # `import sniffio` per request, which cost about a quarter of generation time on a large project, so these
+        # two calls use one keep-alive aiohttp session instead.
+        self._fast: aiohttp.ClientSession | None = None
+
+    async def _post(self, path: str, content: str, operation: str) -> str:
+        if self._fast is None:
+            self._fast = aiohttp.ClientSession(
+                timeout=aiohttp.ClientTimeout(total=60.0, connect=10.0),
+                connector=aiohttp.TCPConnector(limit=0),
+                headers={"content-type": "application/json"},
+            )
+        async with self._fast.post(
+            self.descriptor.url.rstrip("/") + path, data=content.encode("utf-8")
+        ) as response:
+            text = await response.text()
+            _raise_for_aiohttp_status(response.status, text, operation)
+            return text
 
     @classmethod
     async def connect(
@@ -126,26 +153,19 @@ class TemplateServerClient:
         if self._process is not None:
             await self._process.stop()
             self._process = None
+        if self._fast is not None:
+            await self._fast.close()
+            self._fast = None
         if self._owns_http:
             await self._http.aclose()
 
     async def analyze(self, request: TemplateAnalysisRequest) -> TemplateAnalysisResult:
-        response = await self._http.post(
-            self.descriptor.url.rstrip("/") + "/analysis",
-            content=request.model_dump_json(),
-            headers=_JSON_HEADERS,
-        )
-        _raise_for_status(response, "analysis")
-        return TemplateAnalysisResult.model_validate_json(response.text)
+        text = await self._post("/analysis", request.model_dump_json(), "analysis")
+        return TemplateAnalysisResult.model_validate_json(text)
 
     async def render_snapshot(self, request: TemplateRenderRequest) -> TemplateRenderResult:
-        response = await self._http.post(
-            self.descriptor.url.rstrip("/") + "/render",
-            content=request.model_dump_json(),
-            headers=_JSON_HEADERS,
-        )
-        _raise_for_status(response, "render")
-        return TemplateRenderResult.model_validate_json(response.text)
+        text = await self._post("/render", request.model_dump_json(), "render")
+        return TemplateRenderResult.model_validate_json(text)
 
     async def __aenter__(self) -> TemplateServerClient:
         return self
