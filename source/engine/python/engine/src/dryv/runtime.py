@@ -35,6 +35,7 @@ from dryv.modules.generation.context.inspection import context_catalog, context_
 from dryv.modules.generation.context.projection import (
     DemandDrivenContextProjector,
 )
+from dryv.modules.generation.gc_pause import gc_paused
 from dryv.modules.generation.migrations.runtime import MigrationRuntimeMixin
 from dryv.modules.generation.packs.developer_runtime import PackDeveloperRuntimeMixin
 from dryv.modules.generation.planning import plan_project
@@ -221,7 +222,8 @@ class DryvEngine(
     async def generate(self, request: GenerateRequest) -> GenerationResult:
         pools: list[ProjectionPool] = []
         try:
-            return await self._generate(request, pools)
+            with gc_paused():
+                return await self._generate(request, pools)
         finally:
             for pool in pools:
                 pool.close()

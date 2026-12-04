@@ -8,6 +8,7 @@ import logging
 from collections.abc import Callable
 
 from aiohttp import WSCloseCode, WSMsgType, web
+from dryv.modules.generation.gc_pause import gc_paused
 
 from dryv_api.activity import ActivityHub
 from dryv_api.authoring import RuntimeAuthoringIngestionAdapter
@@ -237,8 +238,10 @@ async def _stream_generation(
     reader = asyncio.ensure_future(drain())
     try:
         try:
-            async with asyncio.timeout(slots.limits.generation_timeout_seconds):
-                await stream()
+            # The completion event is built after the Engine returns; the collector stays paused until it is sent.
+            with gc_paused():
+                async with asyncio.timeout(slots.limits.generation_timeout_seconds):
+                    await stream()
         except TimeoutError:
             event = GenerationFailed(start.request.request_id, "generation timed out")
             _log_generation_event(event)
