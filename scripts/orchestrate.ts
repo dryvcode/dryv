@@ -269,7 +269,13 @@ async function stages(
 }
 
 async function check(): Promise<boolean> {
-  const builds = [...sourceBun.map((cwd) => bun(cwd, "Build", "run", "build"))];
+  // The compiler's typecheck and build both run `author:build`, which rewrites the author's dist.
+  // Running them at the same time races on that directory, so they share one serial stage.
+  const compiler = join(root, "source/plugins/authoring/typescript/compiler");
+  const builds = sourceBun.flatMap((cwd) => [
+    ...(cwd === compiler ? [bun(cwd, "TypeScript", "run", "typecheck")] : []),
+    bun(cwd, "Build", "run", "build"),
+  ]);
   const smoke = [
     bun(
       join(root, "source/plugins/authoring/typescript/author"),
@@ -288,9 +294,16 @@ async function check(): Promise<boolean> {
   return stages([
     ["format:check", formatSteps(false)],
     ["lint", qualitySteps("lint")],
-    ["typecheck", qualitySteps("typecheck")],
+    [
+      "typecheck",
+      qualitySteps("typecheck").filter(
+        (step) =>
+          step.cwd !== compiler ||
+          step.name !== `TypeScript: ${relative(compiler)}`,
+      ),
+    ],
     ["test", qualitySteps("test")],
-    ["build", builds, 1],
+    ["typecheck and build (serial)", builds, 1],
     ["package smoke", smoke],
     ["docs", docs],
     [

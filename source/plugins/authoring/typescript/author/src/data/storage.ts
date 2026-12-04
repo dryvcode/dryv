@@ -129,9 +129,15 @@ export class StorageFacet<K extends string = never> {
   indexes<const V extends readonly StorageIndexInput<string>[]>(
     ...values: V
   ): StorageFacet<K | V[number]["fields"][number]> {
-    const mapped: SchemaStorageIndexState[] = [];
-    const names = new Set<string>();
-    const signatures: SchemaStorageIndexState[] = [];
+    // Indexes already declared by `index(...)`, `unique(...)` or an earlier `indexes(...)` stay: replacing
+    // them silently dropped unique keys.
+    const mapped: SchemaStorageIndexState[] = [...this._indexes];
+    const names = new Set<string>(
+      this._indexes.flatMap((index) =>
+        index.name === undefined ? [] : [index.name],
+      ),
+    );
+    const signatures: SchemaStorageIndexState[] = [...this._indexes];
     for (const value of values) {
       if (value.fields.length === 0) {
         throw new TypeError("storage index fields must not be empty");
@@ -159,7 +165,7 @@ export class StorageFacet<K extends string = never> {
         signatures.some(
           (index) =>
             index.unique === unique &&
-            index.nullsNotDistinct === value.nullsNotDistinct &&
+            !!index.nullsNotDistinct === !!value.nullsNotDistinct &&
             (index.method ?? "btree") === method &&
             index.where?.identity === where?.identity &&
             index.fields.length === fields.length &&

@@ -12,7 +12,11 @@ import os from "node:os";
 import path from "node:path";
 
 import { describeProbe, probeEngine } from "#root/src/engine/probe.js";
-import { ensureEngine } from "#root/src/engine/throwaway.js";
+import {
+  ensureEngine,
+  LOCAL_MAX_REQUEST_SIZE_MB,
+  throwawayEngineEnvironment,
+} from "#root/src/engine/throwaway.js";
 import {
   loadPackCatalog,
   resolvePacksRepo,
@@ -301,4 +305,19 @@ test("a refused connection is down, not busy", async () => {
   await server.stop(true);
   const probe = await probeEngine(url);
   expect(probe.state).toBe("down");
+});
+
+test("the temporary Engine starts with a request limit above the 64 MiB default", () => {
+  const environment = throwawayEngineEnvironment({});
+  expect(environment.DRYV_API_MAX_REQUEST_SIZE_MB).toBe(
+    LOCAL_MAX_REQUEST_SIZE_MB,
+  );
+  expect(Number(LOCAL_MAX_REQUEST_SIZE_MB)).toBeGreaterThan(256);
+});
+
+test("a request limit already in the environment is kept", () => {
+  expect(
+    throwawayEngineEnvironment({ DRYV_API_MAX_REQUEST_SIZE_MB: "128" })
+      .DRYV_API_MAX_REQUEST_SIZE_MB,
+  ).toBe("128");
 });

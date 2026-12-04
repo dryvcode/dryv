@@ -377,3 +377,35 @@ test("null-equality indexes have distinct fluent identities", () => {
   expect(value.indexes?.[0]?.nullsNotDistinct).toBe(true);
   expect(value.indexes?.[1]?.nullsNotDistinct).toBeUndefined();
 });
+
+test("indexes(...) adds to earlier unique and index calls instead of replacing them", () => {
+  const value = storage("accounts")
+    .primaryKey("id")
+    .unique("email")
+    .index("name")
+    .indexes({ fields: ["region", "code"], unique: true })
+    .toState();
+  expect(value.indexes?.map((item) => item.fields)).toEqual([
+    ["email"],
+    ["name"],
+    ["region", "code"],
+  ]);
+  expect(value.indexes?.map((item) => item.unique)).toEqual([
+    true,
+    false,
+    true,
+  ]);
+});
+
+test("indexes(...) rejects a definition or a name that an earlier call already made", () => {
+  expect(() =>
+    storage("accounts")
+      .unique("email")
+      .indexes({ fields: ["email"], unique: true }),
+  ).toThrow("duplicate storage index definition");
+  expect(() =>
+    storage("accounts")
+      .indexes({ fields: ["email"], name: "by_key" })
+      .indexes({ fields: ["name"], name: "by_key" }),
+  ).toThrow("duplicate storage index name");
+});

@@ -7,7 +7,25 @@ import { describeProbe, probeEngine } from "./probe.ts";
 
 const START_ATTEMPTS = 120;
 const START_INTERVAL_MS = 500;
-const LOCAL_MAX_REQUEST_SIZE_MB = "1024";
+/**
+ * Largest WebSocket message, in MiB, the temporary local Engine accepts (DRYV_API_MAX_REQUEST_SIZE_MB).
+ * The Engine default is 64 MiB. A large project sends its previous generation evidence back with the
+ * next request (about 82 MB for a project of about 4,300 files), which the default rejects with code
+ * 1009. This Engine serves one local user, so the limit is generous. A value already set in the
+ * environment wins.
+ */
+export const LOCAL_MAX_REQUEST_SIZE_MB = "1024";
+
+/** The environment the temporary Engine starts with: the caller's, plus the request size limit. */
+export function throwawayEngineEnvironment(
+  base: NodeJS.ProcessEnv,
+): NodeJS.ProcessEnv {
+  return {
+    ...base,
+    DRYV_API_MAX_REQUEST_SIZE_MB:
+      base.DRYV_API_MAX_REQUEST_SIZE_MB ?? LOCAL_MAX_REQUEST_SIZE_MB,
+  };
+}
 
 let running: ReturnType<typeof Bun.spawn> | null = null;
 let logDirectory: string | null = null;
@@ -103,11 +121,7 @@ async function startThrowawayEngine(url: string): Promise<void> {
     stderr: log,
     // A local, single-user Engine: allow large messages, since a big project's previous generation
     // evidence is sent back with the next request and exceeds the 64 MiB default (WebSocket code 1009).
-    env: {
-      ...process.env,
-      DRYV_API_MAX_REQUEST_SIZE_MB:
-        process.env.DRYV_API_MAX_REQUEST_SIZE_MB ?? LOCAL_MAX_REQUEST_SIZE_MB,
-    },
+    env: throwawayEngineEnvironment(process.env),
   });
   running = child;
   process.once("exit", () => child.kill());
