@@ -50,6 +50,20 @@ export function compileFacet(
         response: {
           status: item.response.status,
           representations: item.response.representations.map(representation),
+          ...(item.response.headers === undefined ||
+          item.response.headers.length === 0
+            ? {}
+            : {
+                headers: item.response.headers.map((header) => ({
+                  name: header.name,
+                  ...(header.value === undefined
+                    ? {}
+                    : { value: header.value }),
+                  ...(header.field === undefined
+                    ? {}
+                    : { field: header.field }),
+                })),
+              }),
         },
       }));
       result.failures = exposure.failures.map((item) => ({

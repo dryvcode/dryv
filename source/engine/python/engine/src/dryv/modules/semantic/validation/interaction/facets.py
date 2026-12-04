@@ -15,6 +15,8 @@ from dryv.modules.semantic.validation.common import (
 )
 from dryv.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 
+from .response_headers import validate_response_headers
+
 
 def _validate_http(
     ir: DryvIR,
@@ -152,6 +154,7 @@ def _validate_http(
             )
             continue
         output_bound = True
+        diagnostics.extend(validate_response_headers(ir, operation, output_binding, binding_path))
 
     declared_failures = {reference.ref for reference in operation.failures}
     seen_failures: set[str] = set()

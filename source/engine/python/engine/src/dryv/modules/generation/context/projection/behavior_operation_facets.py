@@ -24,6 +24,7 @@ from dryv.modules.generation.planning.models import SubjectIdentity
 
 from .application_scope import operation_application
 from .behavior_base import _object, _optional
+from .behavior_operation_headers import project_response_headers
 from .behavior_operation_rpc import project_rpc
 from .behavior_operations import BehaviorOperationProjector
 from .classification import project_flags
@@ -177,6 +178,12 @@ class BehaviorOperationFacetProjector(BehaviorOperationProjector):
                                 ProjectedField(
                                     "status",
                                     ProjectedScalar(output_binding.response.status),
+                                )
+                            )
+                        elif requested.name == "headers":
+                            output_fields.append(
+                                ProjectedField(
+                                    "headers", project_response_headers(output_binding, requested)
                                 )
                             )
                         elif requested.name == "representations":

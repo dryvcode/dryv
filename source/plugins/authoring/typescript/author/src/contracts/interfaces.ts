@@ -38,9 +38,16 @@ export interface HttpInputBindingState {
   readonly source: HttpInputState;
 }
 
+export interface HttpResponseHeaderState {
+  readonly name: string;
+  readonly value?: string;
+  readonly field?: string;
+}
+
 export interface HttpOutputState {
   readonly status: number;
   readonly representations: readonly RepresentationState[];
+  readonly headers?: readonly HttpResponseHeaderState[];
 }
 
 export interface HttpOutputBindingState {

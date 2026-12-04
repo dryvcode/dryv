@@ -1188,9 +1188,17 @@ class HttpInputBindingState:
 
 
 @dataclass(frozen=True, slots=True)
+class HttpResponseHeaderState:
+    name: str
+    value: str | None = None
+    field: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class HttpOutputState:
     status: int
     representations: tuple[RepresentationState, ...]
+    headers: tuple[HttpResponseHeaderState, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

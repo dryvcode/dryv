@@ -1,0 +1,70 @@
+"""Checks for the response headers an HTTP output declares."""
+
+from __future__ import annotations
+
+from dryv.contracts.semantic import DryvIR, SchemaField, StringProperty
+from dryv.contracts.semantic.behavior.operations import Operation
+from dryv.contracts.semantic.interfaces.facets import HttpOutputBinding
+from dryv.modules.semantic.schemas import effective_fields
+from dryv.modules.semantic.validation.common import _child, _error, _registry_name
+from dryv.modules.semantic.validation.runtime import RuntimeIRDiagnostic
+
+_MANAGED_HEADERS = frozenset({"content-type", "content-length", "transfer-encoding", "set-cookie"})
+
+
+def validate_response_headers(
+    ir: DryvIR, operation: Operation, binding: HttpOutputBinding, path: str
+) -> list[RuntimeIRDiagnostic]:
+    diagnostics: list[RuntimeIRDiagnostic] = []
+    seen: set[str] = set()
+    fields: dict[str, SchemaField] = {}
+    output_schema = None
+    if operation.output is not None:
+        output_schema = _registry_name(operation.output.value.ref, "schemas")
+    if output_schema is not None:
+        fields = dict(effective_fields(ir, output_schema))
+    for index, header in enumerate(binding.response.headers):
+        header_path = _child(path, "response", "headers", str(index))
+        key = header.name.lower()
+        if key in _MANAGED_HEADERS:
+            diagnostics.append(
+                _error(
+                    "ir.http.response_header_managed",
+                    f"response header {header.name!r} is set by the transport and cannot be declared",
+                    header_path,
+                )
+            )
+        if key in seen:
+            diagnostics.append(
+                _error(
+                    "ir.http.response_header_duplicate",
+                    f"response header {header.name!r} is declared more than once",
+                    header_path,
+                )
+            )
+        seen.add(key)
+        if header.field is not None:
+            source = fields.get(header.field)
+            primitive = (
+                None
+                if source is None or source.ref is None
+                else ir.properties.primitives.get(
+                    source.ref.removeprefix("#/properties/primitives/")
+                )
+            )
+            if (
+                source is None
+                or not isinstance(primitive, StringProperty)
+                or source.array is not None
+                or source.nullable
+                or source.optional
+            ):
+                diagnostics.append(
+                    _error(
+                        "ir.http.response_header_field_invalid",
+                        f"response header {header.name!r} must read a required string field of the "
+                        "operation's output schema",
+                        header_path,
+                    )
+                )
+    return diagnostics

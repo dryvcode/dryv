@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import re
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import Literal
 
@@ -38,6 +39,7 @@ from .state import (
     HttpInputState,
     HttpOutputBindingState,
     HttpOutputState,
+    HttpResponseHeaderState,
     IdempotencyState,
     IntervalScheduleState,
     MutationState,
@@ -357,8 +359,28 @@ def _status(value: int, field: str) -> int:
     return value
 
 
-def respond(status: int = 200, *representations: RepresentationState) -> HttpOutputState:
-    return HttpOutputState(_status(status, "HTTP status"), tuple(representations) or (json(),))
+def response_header(
+    name: str, *, value: str | None = None, field: str | None = None
+) -> HttpResponseHeaderState:
+    """A response header: a fixed `value`, or the `field` of the output schema that supplies it."""
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9-]*", name):
+        raise AuthoringError("response header names are letters, digits and hyphens")
+    if (value is None) == (field is None):
+        raise AuthoringError("a response header names exactly one of value and field")
+    return HttpResponseHeaderState(name, value, field)
+
+
+def respond(
+    status: int = 200,
+    *representations: RepresentationState,
+    headers: Sequence[HttpResponseHeaderState] = (),
+) -> HttpOutputState:
+    names = [item.name.lower() for item in headers]
+    if len(set(names)) != len(names):
+        raise AuthoringError("duplicate response header")
+    return HttpOutputState(
+        _status(status, "HTTP status"), tuple(representations) or (json(),), tuple(headers)
+    )
 
 
 HttpMethod = Literal["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "TRACE"]

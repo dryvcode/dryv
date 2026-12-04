@@ -277,3 +277,23 @@ def test_merging_registration_maps_rejects_a_repeated_name() -> None:
     assert merge_registrations({"A": 1}, {"B": 2}) == {"A": 1, "B": 2}
     with pytest.raises(AuthoringError, match="duplicate registration name 'A'"):
         merge_registrations({"A": 1}, {"A": 2})
+
+
+def test_response_headers_are_checked_and_kept() -> None:
+    from dryv_author import respond, response_header
+
+    output = respond(
+        200, headers=[response_header("ETag", field="tag"), response_header("X-Mode", value="a")]
+    )
+    assert [(h.name, h.field, h.value) for h in output.headers] == [
+        ("ETag", "tag", None),
+        ("X-Mode", None, "a"),
+    ]
+    with pytest.raises(AuthoringError):
+        response_header("ETag")
+    with pytest.raises(AuthoringError):
+        response_header("Bad Name", value="x")
+    with pytest.raises(AuthoringError):
+        respond(
+            200, headers=[response_header("ETag", value="a"), response_header("etag", value="b")]
+        )

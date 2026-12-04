@@ -161,10 +161,17 @@ class HttpInputBindingContext(ContextModel):
     representation: RepresentationContext | None
 
 
+class HttpResponseHeaderContext(ContextModel):
+    name: str
+    value: str | None
+    field: str | None
+
+
 class HttpOutputBindingContext(ContextModel):
     port: OperationPortLinkContext
     status: int
     representations: list[RepresentationContext]
+    headers: list[HttpResponseHeaderContext]
 
 
 class HttpFailureBindingContext(ContextModel):

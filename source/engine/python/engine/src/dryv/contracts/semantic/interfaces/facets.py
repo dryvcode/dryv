@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Annotated, Literal, TypeAlias
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 
 from dryv.contracts.semantic.foundation.common import ContractModel
 from dryv.contracts.semantic.foundation.refs import FailureRef, OperationPortRef
@@ -93,11 +93,26 @@ class HttpInputBinding(ContractModel):
     source: HttpInput
 
 
+class HttpResponseHeader(ContractModel):
+    """A response header: a fixed `value`, or the `field` of the output schema that supplies it."""
+
+    name: str = Field(pattern=r"^[A-Za-z][A-Za-z0-9-]*$")
+    value: str | None = Field(default=None, min_length=1)
+    field: str | None = Field(default=None, min_length=1)
+
+    @model_validator(mode="after")
+    def value_xor_field(self) -> HttpResponseHeader:
+        if (self.value is None) == (self.field is None):
+            raise ValueError("a response header names exactly one of value and field")
+        return self
+
+
 class HttpOutput(ContractModel):
     status: int = Field(default=200, ge=100, le=599)
     representations: list[Representation] = Field(
         default_factory=lambda: [Representation(kind="json")]
     )
+    headers: list[HttpResponseHeader] = Field(default_factory=list)
 
 
 class HttpOutputBinding(ContractModel):

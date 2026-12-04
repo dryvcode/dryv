@@ -131,3 +131,14 @@ describe("decision 0012 lowering", () => {
     );
   });
 });
+
+describe("response headers", () => {
+  test("respond(...).header lowers to the HTTP output and rejects duplicates", () => {
+    const output = respond(200).header("ETag", { field: "tag" });
+    expect(output.toState().headers).toEqual([{ name: "ETag", field: "tag" }]);
+    expect(() => output.header("etag", { value: "x" })).toThrow("duplicate");
+    expect(() => respond().header("Bad Name", { value: "x" })).toThrow(
+      "hyphens",
+    );
+  });
+});
