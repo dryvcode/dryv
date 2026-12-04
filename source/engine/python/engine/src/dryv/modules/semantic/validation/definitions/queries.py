@@ -3,7 +3,12 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from dryv.contracts.generation.context.persistence import RulePlan
-from dryv.contracts.semantic import DryvIR, NumberProperty, Operation, StringProperty
+from dryv.contracts.semantic import (
+    DryvIR,
+    NumberProperty,
+    Operation,
+    StringProperty,
+)
 from dryv.contracts.semantic.behavior.operations import QueryInputBinding
 from dryv.contracts.semantic.definitions.queries import (
     Query,
@@ -45,13 +50,8 @@ from dryv.modules.semantic.validation.common.refs import _reference_kind
 from dryv.modules.semantic.validation.common.schema import _property_exists
 from dryv.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 
+from .query_paging import primitive, validate_constant, validate_keyset
 from .schema_storage import effective_primary_key, effective_storage_indexes
-
-
-def _primitive(ir: DryvIR, pointer: str) -> NumberProperty | StringProperty | None:
-    name = _registry_name(pointer, "properties/primitives")
-    item = ir.properties.primitives.get(name) if name is not None else None
-    return item if isinstance(item, (NumberProperty, StringProperty)) else None
 
 
 def _index_applies(ir: DryvIR, index: SchemaStorageIndex, where: Sequence[QueryPredicate]) -> bool:
@@ -91,14 +91,17 @@ def _validate_predicates(
 ) -> None:
     for predicate in predicates:
         _, field = resolve_query_column(ir, root, predicate.column)
-        if isinstance(predicate, QueryComparison):
+        if isinstance(predicate, QueryComparison) and predicate.constant is not None:
+            validate_constant(ir, field.ref, predicate.constant)
+        elif isinstance(predicate, QueryComparison):
+            assert predicate.parameter is not None
             parameter = query.parameters.get(predicate.parameter)
             if parameter is None or field.ref != parameter.value.ref:
                 raise ValueError(
                     f"parameter {predicate.parameter!r} must have the column's property type"
                 )
             if predicate.operator == "prefix" and not isinstance(
-                _primitive(ir, parameter.value.ref), StringProperty
+                primitive(ir, parameter.value.ref), StringProperty
             ):
                 raise ValueError("prefix requires a string property")
 
@@ -135,7 +138,7 @@ def _validate_selection(
             continue
         target = resolve_query_path(ir, root, selection.path)
         if isinstance(selection, QueryCountSelection):
-            number = _primitive(ir, selection.value.ref)
+            number = primitive(ir, selection.value.ref)
             if (
                 not isinstance(number, NumberProperty)
                 or number.kind != "integer"
@@ -173,7 +176,15 @@ def _validate_query(ir: DryvIR, query: Query) -> None:
     for rule in query.rules:
         validate_query_expression(ir, root, rule, None)
     _validate_selection(ir, query, root, query.select)
-    _validate_order(ir, root, query.order, stable=query.page is not None, subject="the paged query")
+    _validate_order(
+        ir,
+        root,
+        query.order,
+        stable=query.page is not None,  # keyset paging checks its own, stricter order
+        subject="the paged query",
+    )
+    if query.keyset is not None:
+        validate_keyset(ir, query, root)
 
     if query.cardinality == "zero-or-one":
         matches: set[str] = set()
@@ -181,7 +192,10 @@ def _validate_query(ir: DryvIR, query: Query) -> None:
             if (
                 not isinstance(predicate, QueryComparison)
                 or predicate.operator != "equal"
-                or query.parameters[predicate.parameter].optional
+                or (
+                    predicate.parameter is not None
+                    and query.parameters[predicate.parameter].optional
+                )
             ):
                 continue
             if not predicate.column.path:
@@ -204,7 +218,7 @@ def _validate_query(ir: DryvIR, query: Query) -> None:
             )
         for name in (query.page.limit, query.page.offset):
             page_parameter = query.parameters.get(name)
-            number = None if page_parameter is None else _primitive(ir, page_parameter.value.ref)
+            number = None if page_parameter is None else primitive(ir, page_parameter.value.ref)
             if not isinstance(number, NumberProperty) or number.kind != "integer":
                 raise ValueError(f"paging parameter {name!r} must be an integer")
 
@@ -327,9 +341,9 @@ def _validate_operation_query(ir: DryvIR, name: str, operation: Operation) -> No
             ):
                 raise ValueError(f"envelope field {alias!r} must match query rows")
         else:
-            number = _primitive(ir, field.ref)
+            number = primitive(ir, field.ref)
             if (
-                query.page is None
+                (query.page is None and query.keyset is None)
                 or field.array
                 or not isinstance(number, NumberProperty)
                 or number.kind != "integer"

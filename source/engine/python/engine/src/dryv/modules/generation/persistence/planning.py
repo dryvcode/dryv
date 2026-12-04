@@ -7,6 +7,7 @@ from dryv.contracts.generation.context.persistence import (
     DatabaseFailurePlan,
     FailurePlan,
     JoinPairPlan,
+    KeysetPlan,
     OrderPlan,
     PagePlan,
     ParameterPlan,
@@ -41,6 +42,7 @@ from dryv.modules.semantic.operations import operation_input_fields
 from dryv.modules.semantic.query_paths import resolve_query_path
 from dryv.modules.semantic.schemas import effective_field, effective_fields, effective_storage_store
 from dryv.modules.semantic.validation.definitions.schema_storage import (
+    effective_primary_key,
     effective_storage_constraints,
 )
 
@@ -121,6 +123,7 @@ def predicates(ir: DryvIR, root: str, where: list[QueryPredicate]) -> list[Predi
             column=column_plan(ir, root, item.column),
             operator="null" if item.kind == "null" else item.operator,
             parameter=None if item.kind == "null" else item.parameter,
+            constant=None if item.kind == "null" else item.constant,
             is_null=item.is_null if item.kind == "null" else True,
         )
         for item in where
@@ -229,12 +232,28 @@ def persistence_plan(
             order=[
                 OrderPlan(column=column_plan(ir, root, item.column), direction=item.direction)
                 for item in query.order
-            ],
+            ]
+            or (
+                [
+                    OrderPlan(column=ColumnPlan(field=column), direction="asc")
+                    for column in effective_primary_key(ir, root) or ()
+                ]
+                if query.keyset is not None
+                else []
+            ),
             many=query.cardinality == "many",
             page=None
             if query.page is None
             else PagePlan(
                 limit=query.page.limit, offset=query.page.offset, max_limit=query.page.max_limit
+            ),
+            keyset=None
+            if query.keyset is None
+            else KeysetPlan(
+                limit=query.keyset.limit,
+                after=list(query.keyset.after),
+                key=list(effective_primary_key(ir, root) or ()),
+                max_limit=query.keyset.max_limit,
             ),
             envelope=None if op.query.envelope is None else dict(op.query.envelope),
             missing=None if op.query.missing is None else failure(op.query.missing.ref),

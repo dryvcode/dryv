@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal, TypeAlias
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from dryv.contracts.semantic.foundation.common import ContractModel, SemanticMetadata
 from dryv.contracts.semantic.foundation.refs import (
@@ -43,7 +43,18 @@ class QueryComparison(ContractModel):
         "greater-than-or-equal",
         "prefix",
     ]
-    parameter: str = Field(min_length=1)
+    parameter: str | None = Field(default=None, min_length=1)
+    constant: bool | int | float | str | None = None
+    """A fixed value to compare with, instead of a parameter. Only `equal` takes one, so a read can be pinned
+    to a state (a status, a flag) that no caller can override."""
+
+    @model_validator(mode="after")
+    def parameter_xor_constant(self) -> QueryComparison:
+        if (self.parameter is None) == (self.constant is None):
+            raise ValueError("a comparison names exactly one of parameter and constant")
+        if self.constant is not None and self.operator != "equal":
+            raise ValueError("a constant comparison must use the equal operator")
+        return self
 
 
 class QueryNullCheck(ContractModel):
@@ -98,6 +109,17 @@ class QueryPage(ContractModel):
     max_limit: int = Field(gt=0)
 
 
+class QueryKeyset(ContractModel):
+    """Keyset paging: rows after a cursor, ordered by the whole primary key of the root.
+
+    `after` lists one optional parameter per primary key column, in key order; none set means the first page.
+    """
+
+    limit: str = Field(min_length=1)
+    after: list[str] = Field(min_length=1)
+    max_limit: int = Field(gt=0)
+
+
 class Query(SemanticMetadata):
     """A named read over authored storage relations, independent of any SQL dialect."""
 
@@ -111,6 +133,13 @@ class Query(SemanticMetadata):
     cardinality: Literal["many", "zero-or-one"]
     order: list[QueryOrder] = Field(default_factory=list)
     page: QueryPage | None = None
+    keyset: QueryKeyset | None = None
+
+    @model_validator(mode="after")
+    def one_paging_mode(self) -> Query:
+        if self.page is not None and self.keyset is not None:
+            raise ValueError("a query pages by offset or by keyset, not both")
+        return self
 
 
 class QueryResultSource(ContractModel):

@@ -99,6 +99,7 @@ class PredicatePlan(ContractModel):
     column: ColumnPlan
     operator: str
     parameter: str | None = None
+    constant: CanonicalValue | None = None
     is_null: bool = True
 
 
@@ -137,6 +138,15 @@ class PagePlan(ContractModel):
     max_limit: int
 
 
+class KeysetPlan(ContractModel):
+    """Keyset paging: `key` is the whole primary key in order, `after[i]` the cursor parameter for `key[i]`."""
+
+    limit: str
+    after: list[str]
+    key: list[str]
+    max_limit: int
+
+
 class ReadPlan(ContractModel):
     rules: list[RulePlan] = Field(default_factory=list)
     root: str
@@ -146,6 +156,7 @@ class ReadPlan(ContractModel):
     order: list[OrderPlan]
     many: bool
     page: PagePlan | None = None
+    keyset: KeysetPlan | None = None
     envelope: dict[str, str] | None = None
     missing: FailurePlan | None = None
 
