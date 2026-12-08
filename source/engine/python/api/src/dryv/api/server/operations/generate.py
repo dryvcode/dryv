@@ -6,8 +6,10 @@ import asyncio
 import base64
 import inspect
 import logging
+import os
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from dataclasses import dataclass
+from pathlib import Path
 from time import perf_counter
 from typing import Protocol, cast
 
@@ -86,12 +88,29 @@ def _artifact_events(request_id: str, artifact: GeneratedArtifact) -> Iterator[A
     yield ArtifactCompleted(request_id=request_id, path=artifact.path)
 
 
+DUMP_PROJECT_ENV = "DRYV_API_DUMP_PROJECT"
+
+
+def _dump_project(start: GenerationStart) -> None:
+    """Developer aid: write the project of a generation request to a folder named by DRYV_API_DUMP_PROJECT.
+
+    The file is the exact project the Engine receives (workspace files, built Runtime IR and materialized
+    packs), so it can be replayed by the opt-in large conformance case without the original repository."""
+    folder = os.environ.get(DUMP_PROJECT_ENV, "").strip()
+    if not folder:
+        return
+    target = Path(folder)
+    target.mkdir(parents=True, exist_ok=True)
+    (target / "project.json").write_text(start.request.project.model_dump_json(), encoding="utf-8")
+
+
 @dataclass(slots=True)
 class GenerateOperation:
     engine: EnginePort
 
     async def events(self, start: GenerationStart) -> AsyncIterator[ApiGenerationEvent]:
         request = start.request
+        _dump_project(start)
         yield GenerationStarted(request_id=request.request_id)
 
         streaming = start.stream_artifacts and _can_stream(self.engine)

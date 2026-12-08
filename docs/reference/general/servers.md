@@ -72,11 +72,11 @@ The API template renderer uses only `TEMPLATE_SERVER` entries. `command` is vali
 
 A Template Server is reached over HTTP by default: the API connects to `url`, reads the discovery response and posts analysis and render requests.
 
-A `TEMPLATE_SERVER` entry may also declare `stdio_command`, a command that serves the same analysis and render requests over its standard input and output. With `DRYV_TEMPLATE_TRANSPORT=stdio` the API starts that command itself and keeps it for the run, so there is no port and no discovery race. A server without `stdio_command` (for example Mustache) stays on HTTP. Any other value of `DRYV_TEMPLATE_TRANSPORT`, or none, means HTTP. A remote `url` is always HTTP, because a remote API cannot start a local command.
+A `TEMPLATE_SERVER` entry may also declare `stdio_command`, a command that serves the same analysis and render requests over its standard input and output. With `DRYV_TEMPLATE_TRANSPORT=stdio` the API starts that command itself and keeps it for the run, so there is no port and no discovery race. A server without `stdio_command` (for example Mustache) stays on HTTP. Any other value of `DRYV_TEMPLATE_TRANSPORT`, or none, means HTTP. A `url` that is not on this machine (not `127.0.0.1`, `localhost` or `::1`) is always HTTP, because a remote API cannot start a local command. Renderer names come only from the registry, so a pack cannot make the API connect anywhere else.
 
-The messages are `REQ <id> <op> <bytes>` and `RES <id> <ok|err> <bytes>`, each followed by a body and a newline. `op` is `info`, `analysis` or `render`, and a body is the JSON the HTTP endpoints take and return. Answers are matched by id. If the server process exits, every pending and later request fails with an error naming the server. The request timeout (`DRYV_TEMPLATE_SERVER_TIMEOUT_SECONDS`) applies to both transports.
+The messages are `REQ <id> <op> <bytes>` and `RES <id> <ok|err> <bytes>`, each followed by a body and a newline. `op` is `info`, `analysis` or `render`, and a body is the JSON the HTTP endpoints take and return. Answers are matched by id. If the server process exits, every pending request fails with an error naming the server, and the next request starts the server again. The request timeout (`DRYV_TEMPLATE_SERVER_TIMEOUT_SECONDS`) applies to both transports.
 
-Both transports share one set of handlers in each server, so the answers are identical. On a large project the stdio run took the same time as HTTP, so HTTP stays the default.
+Each run's trace carries `work.renderer.<name>.<transport>.analysis` and `.render` counts, so the transport used per renderer is visible in the evidence. Both transports share one set of handlers in each server, so the answers are identical. On a large project the stdio run took the same time as HTTP, so HTTP stays the default.
 
 ## Packs and Custom Renderers
 

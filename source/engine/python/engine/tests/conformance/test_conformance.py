@@ -17,6 +17,7 @@ from tests.conformance.cases import (
     Expected,
     case_directories,
     dump_expected,
+    external_project_path,
     read_case,
     run_case,
 )
@@ -34,6 +35,11 @@ def test_case_ids_match_their_folder_names() -> None:
 
 @pytest.mark.parametrize("directory", _DIRECTORIES, ids=[path.name for path in _DIRECTORIES])
 def test_engine_matches_expected(directory: Path) -> None:
+    case = read_case(directory)
+    if case.external_project_env and external_project_path(case) is None:
+        pytest.skip(
+            f"set {case.external_project_env} to a folder holding project.json to run this case"
+        )
     actual = asyncio.run(run_case(directory))
     expected_path = directory / "expected.json"
     if os.environ.get("DRYV_CONFORMANCE_UPDATE") == "1":

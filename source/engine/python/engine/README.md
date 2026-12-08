@@ -487,3 +487,7 @@ Later work adds more of the same kind (snapshots, requirements, request trees, p
 These assume the IR, plan and workspace of a request are not changed while it runs. `tests/modules/generation/test_planning_cost_guards.py` counts how often the work runs (no timing).
 
 Remaining cost on a large project (4287 artifacts, 1741 IR records): context projection runs again for every artifact, about 5 ms each, and the result is a large wire response (about 134 MB of JSON for that plan).
+
+## Conformance cases and work counters
+
+Language-neutral cases in `source/engine/conformance` pin what the Engine answers for a workspace (see its README for the format, how to add a case, and the opt-in large case). Run them with `uv run pytest tests/conformance`. Each generation also reports how often counted work ran as `work.*` metrics in its trace (`dryv.engine.work_counters`), so a repeated parse or validation shows up as a count, not only in a profile.

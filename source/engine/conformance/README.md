@@ -74,10 +74,31 @@ To accept a deliberate change, rewrite `expected.json` from the current answer a
 DRYV_CONFORMANCE_UPDATE=1 uv run pytest tests/conformance
 ```
 
+## The large opt-in case
+
+`large-sokobeauty` replays a real project of about 7200 planned artifacts, too big to keep in the repository, so its
+`expected.json` holds digests only (`artifactCount`, `digest`, and `pathsDigest` over the sorted paths, with
+`artifactPaths` empty). `case.json` names an environment variable instead of mounts:
+
+```json
+{ "external_project_env": "DRYV_CONFORMANCE_LARGE_PROJECT" }
+```
+
+The test is skipped unless that variable points at a folder holding `project.json`: the exact project an Engine
+received, written by the API when it runs with `DRYV_API_DUMP_PROJECT=<folder>` (a developer aid; any real
+`generate` writes it, built Runtime IR and materialized packs included):
+
+```bash
+DRYV_API_DUMP_PROJECT=/tmp/large bun run dev:engine           # then run any generate against the project
+DRYV_CONFORMANCE_LARGE_PROJECT=/tmp/large uv run pytest tests/conformance -k large
+```
+
+The digests were taken from the SokoBeauty project at the time of the case; they change when its contracts or
+packs change, so refresh them with `DRYV_CONFORMANCE_UPDATE=1` when that is intended.
+
 ## What the cases do not cover yet
 
 - Rendered content. Cases stop at the plan because rendering needs Template Servers; pack tests under
   `sdk/_examples/packs/*/tests` cover rendered output.
 - Projects authored in TypeScript or Python (`core-journey`) and projects that need a preparation step
   (`coordinated`, `nestjs-execution`). They need a compiled IR first.
-- A very large project. Planning a few thousand artifacts is better measured than frozen as a case.

@@ -1,0 +1,80 @@
+{
+  "validate": {
+    "valid": true,
+    "diagnostics": []
+  },
+  "plan": {
+    "success": true,
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "planner.output.static_name",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.output.static_path_segment",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.output.static_path_segment",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.output.static_path_segment",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.output.static_path_segment",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.output.static_path_segment",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.output.static_path_segment",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.output.static_path_segment",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.output.static_path_segment",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.output.static_path_segment",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.output.static_path_segment",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.output.static_path_segment",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.output.static_path_segment",
+        "source": "pack"
+      }
+    ],
+    "artifactCount": 7230,
+    "artifactPaths": [],
+    "digest": "sha256:783d668612076925ead8659c085724e904902473f076bf46f103437d94e15da1",
+    "pathsDigest": "sha256:656353227041f6e9cb35691d2d538f28576fe36e7c3edbceae9c9ec9163f6475"
+  }
+}

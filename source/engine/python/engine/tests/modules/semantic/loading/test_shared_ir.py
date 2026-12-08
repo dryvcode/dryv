@@ -29,7 +29,10 @@ def test_shared_ir_is_not_edited_by_validation_or_planning(
     monkeypatch.setattr(loader, "_PAYLOAD_CACHE_MIN_CHARS", 0)
     monkeypatch.setattr(loader, "_payload_cache", [])
     monkeypatch.setattr(loader, "_ir_cache", [])
-    project = build_project(directory, read_case(directory))
+    case = read_case(directory)
+    if case.external_project_env:
+        pytest.skip("external case")
+    project = build_project(directory, case)
 
     async def run() -> None:
         engine = create_engine()

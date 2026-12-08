@@ -176,7 +176,7 @@ Kept:
 
 Tried and dropped:
 
-- Cross-artifact projection cache: correct (1705 shared hits checked in verify mode) but no measurable gain; it stays behind `DRYV_ENGINE_PROJECTION_CACHE`.
+- Cross-artifact projection cache: correct (1705 shared hits checked in verify mode) but no measurable gain. With the cache off and on, two runs each gave render 15.8 and 10.6 s against 16.7 and 10.5 s, and peak resident memory 1.31 and 1.57 GB against 1.31 and 1.54 GB. It shares only schema projections whose request stays inside the semantic model (never one that names `generated` or asks for a whole subtree), lives for one generation, and is controlled by `DRYV_ENGINE_PROJECTION_CACHE` (`off`, `verify`, default on).
 - Skipping path validation for artifacts: about 0.28 s for 5452 artifacts, not worth losing the check.
 - In-process Jinja renderer: it would serialise Jinja CPU with the Engine's, while two processes overlap today; the stdio subprocess keeps the overlap.
 - WebSocket compression off on loopback, and render concurrency 16 or 256 instead of 64: no clear gain over noise (compression off 14.8 and 19.0 s; concurrency 16 gave 23.1 and 12.6 s, 256 gave 18.4 and 13.3 s), so both were reverted.

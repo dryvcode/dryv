@@ -9,6 +9,7 @@ from __future__ import annotations
 import fnmatch
 import hashlib
 import json
+import os
 from pathlib import Path
 from typing import Literal
 
@@ -46,7 +47,11 @@ class CaseFile(ContractModel):
     id: str = Field(min_length=1)
     description: str = Field(min_length=1)
     entrypoint: str = Field(min_length=1)
-    mounts: list[Mount] = Field(min_length=1)
+    mounts: list[Mount] = Field(default_factory=list)
+    # A large case whose project is too big for the repository: the environment variable names a project.json
+    # written by the API (DRYV_API_DUMP_PROJECT). The case is skipped when the variable is not set, and its
+    # expected file holds digests only.
+    external_project_env: str | None = None
 
 
 class DiagnosticSummary(ContractModel):
@@ -70,6 +75,9 @@ class PlanExpectation(ContractModel):
         validation_alias="artifactPaths", serialization_alias="artifactPaths"
     )
     digest: str | None
+    paths_digest: str | None = Field(
+        default=None, validation_alias="pathsDigest", serialization_alias="pathsDigest"
+    )
 
 
 class Expected(ContractModel):
@@ -106,7 +114,18 @@ def _files_under(base: Path) -> list[Path]:
     )
 
 
+def external_project_path(case: CaseFile) -> Path | None:
+    """The project.json of an external case, or None when it is not an external case or the variable is unset."""
+    if case.external_project_env is None:
+        return None
+    value = os.environ.get(case.external_project_env, "").strip()
+    return Path(value) / "project.json" if value else None
+
+
 def build_project(directory: Path, case: CaseFile) -> EngineProject:
+    external = external_project_path(case)
+    if external is not None:
+        return EngineProject.model_validate_json(external.read_text(encoding="utf-8"))
     files: dict[str, VirtualFile] = {}
     for mount in case.mounts:
         base = _resolve(directory, mount.source)
@@ -161,7 +180,16 @@ async def run_case(directory: Path) -> Expected:
             success=plan.success,
             diagnostics=_summaries(plan.diagnostics),
             artifact_count=len(plan.artifacts),
-            artifact_paths=sorted(artifact.path for artifact in plan.artifacts),
+            artifact_paths=(
+                []
+                if case.external_project_env
+                else sorted(artifact.path for artifact in plan.artifacts)
+            ),
+            paths_digest=(
+                canonical_digest(sorted(artifact.path for artifact in plan.artifacts))
+                if case.external_project_env
+                else None
+            ),
             digest=canonical_digest(wire["artifacts"]) if plan.success else None,
         ),
     )

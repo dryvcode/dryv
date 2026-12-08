@@ -5,6 +5,7 @@ import logging
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlparse
 
 from dryv.engine.contracts.generation.templates import (
     RendererProvider,
@@ -13,6 +14,7 @@ from dryv.engine.contracts.generation.templates import (
 )
 from dryv.engine.modules.generation.rendering import RendererPort, RendererRequest, RendererResponse
 from dryv.engine.modules.generation.templates.analysis import validate_analysis
+from dryv.engine.work_counters import count
 
 from dryv.api.contracts.api import ApiTemplateServerInfo
 from dryv.api.contracts.plugins.templates import ServerDescriptor, ServerKind
@@ -147,6 +149,7 @@ class TemplateRendererAdapter(RendererPort):
             connection = await self._connection(request.snapshot.provider.name)
         if "analysis.v1alpha1" not in connection.client.info.capabilities:
             raise TemplateRendererConfigurationError("renderer analysis unsupported")
+        count(f"renderer.{request.snapshot.provider.name}.{connection.transport}.analysis")
         result = await connection.client.analyze(request)
         validate_analysis(request.snapshot, result)
         return result
@@ -159,6 +162,7 @@ class TemplateRendererAdapter(RendererPort):
                 raise TemplateRendererConfigurationError(
                     "renderer strict snapshot generation unsupported"
                 )
+            count(f"renderer.{request.snapshot.provider.name}.{connection.transport}.render")
             response = await connection.client.render_snapshot(request)
             if response.identity != request.identity or response.request_id != request.request_id:
                 raise TemplateRendererConfigurationError(
@@ -195,7 +199,17 @@ class TemplateRendererAdapter(RendererPort):
     async def _connection(self, renderer: str) -> _RendererConnection:
         existing = self._connections.get(renderer)
         if existing is not None:
-            return existing
+            client = existing.client
+            if not isinstance(client, StdioTemplateServerClient) or client.alive:
+                return existing
+            # A stdio server that exited is started again; requests that were in flight already failed.
+            _logger.warning(
+                "Renderer %s exited; starting it again",
+                renderer,
+                extra={"scope": "Renderer"},
+            )
+            del self._connections[renderer]
+            await client.close()
 
         configured = self._descriptors.get(renderer)
         if configured is None:
@@ -209,7 +223,11 @@ class TemplateRendererAdapter(RendererPort):
             renderer,
             extra={"scope": "Renderer"},
         )
-        if requested_transport() == "stdio" and configured.descriptor.stdio_command:
+        if (
+            requested_transport() == "stdio"
+            and configured.descriptor.stdio_command
+            and _is_local(configured.descriptor.url)
+        ):
             stdio = await StdioTemplateServerClient.connect(
                 configured.descriptor, cwd=configured.source.parent
             )
@@ -250,6 +268,11 @@ class TemplateRendererAdapter(RendererPort):
             extra={"scope": "Renderer"},
         )
         return connection
+
+
+def _is_local(url: str) -> bool:
+    """A server on this machine may be started over stdio; a remote url is always reached over HTTP."""
+    return urlparse(url).hostname in ("127.0.0.1", "localhost", "::1")
 
 
 def default_template_server_descriptor_paths() -> tuple[Path, ...]:

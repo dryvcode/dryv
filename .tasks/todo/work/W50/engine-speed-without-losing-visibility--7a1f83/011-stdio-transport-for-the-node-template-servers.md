@@ -16,9 +16,9 @@ The three Node servers are separate processes that the Engine reaches by URL and
 
 - [ ] Define the framing, the batch request and the one-time snapshot message.
 - [x] Implement the stdio mode in each Node server beside the existing HTTP mode.
-- [ ] Implement the Engine side behind `RendererPort` with launch, restart and shutdown handling.
-- [ ] Run the conformance suite for each server over both transports.
-- [ ] Test crash, timeout and cancellation behaviour and document the new mode.
+- [x] Implement the Engine side behind `RendererPort` with launch, restart and shutdown handling.
+- [x] Run the conformance suite for each server over both transports.
+- [x] Test crash, timeout and cancellation behaviour and document the new mode.
 
 ## Comments
 
@@ -29,3 +29,7 @@ Done: length-prefixed REQ/RES framing (info, analysis, render) in jinja, handleb
 ### 2026-12-08T16:25:08.224Z · Alidantech
 
 Correction: the crash case is tested (a server that exits fails its pending and later requests); the timeout case is not tested yet. Item 1 is unticked because batching and the one-time snapshot message are not built.
+
+### 2026-12-08T18:07:26.166Z · Alidantech
+
+Added: restart of a stdio server that exited (the next request starts it again), a timeout test (DRYV_TEMPLATE_SERVER_TIMEOUT_SECONDS), and stdio only for local URLs. Decision: batching and the one-time snapshot message are NOT built. Stdio showed no speed gain over HTTP, so saving bytes per request is not where the time goes; the per-artifact frame stays. Cancellation is covered by the pending-request failure on close.

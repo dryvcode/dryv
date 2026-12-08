@@ -17,7 +17,7 @@ The Engine has about 988 tests and the repository has example projects such as q
 - [x] Define a small case format: workspace files in, expected diagnostics, plan and artifact digests out.
 - [x] Export cases from the quickstart, rpc-daemon and pack fixture projects.
 - [x] Add a runner that checks the Python Engine against every case.
-- [ ] Add the large project as an opt-in case with digests only, so the repository stays small.
+- [x] Add the large project as an opt-in case with digests only, so the repository stays small.
 - [x] Document how to add a case and how to run the suite in the Engine README.
 
 ## Comments
@@ -33,3 +33,7 @@ Closed with item 4 (large-project case) not done: SokoBeauty is TypeScript autho
 ### 2026-12-08T17:29:36.270Z · Alidantech
 
 Large-project case NOT built. The SokoBeauty workspace is authored in TypeScript, so its Runtime IR exists only after a build (build --ir-out) and its packs come from a git checkout the in-process runner cannot read. Assembling a self-contained, digests-only workspace needs an export step that does not exist yet. Left open.
+
+### 2026-12-08T18:20:08.398Z · Alidantech
+
+Built: an opt-in case large-sokobeauty (external_project_env), a developer aid DRYV_API_DUMP_PROJECT that writes the exact project an Engine receives, digests-only expected file (7230 artifacts), skipped unless DRYV_CONFORMANCE_LARGE_PROJECT is set. README updated.

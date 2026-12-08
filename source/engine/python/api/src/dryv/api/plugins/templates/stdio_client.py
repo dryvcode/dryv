@@ -85,6 +85,10 @@ class StdioTemplateServerClient:
             raise
         return client
 
+    @property
+    def alive(self) -> bool:
+        return not self._reader.done() and self._process.returncode is None
+
     async def _read_responses(self) -> None:
         stream = self._process.stdout
         assert stream is not None

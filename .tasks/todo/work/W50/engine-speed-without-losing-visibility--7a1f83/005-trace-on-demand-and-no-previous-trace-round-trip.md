@@ -15,7 +15,7 @@ The starter CLI sends the previous trace back so the Engine can explain what cha
 ## Acceptance checklist
 
 - [ ] Replace the full `previous_trace` upload with a digest plus a request for detail only when needed.
-- [ ] Add a per-run option to include full evidence in the completion event and store it in state otherwise.
+- [x] Add a per-run option to include full evidence in the completion event and store it in state otherwise.
 - [x] Verify `why` and `explain change` still work from stored evidence after a normal run.
 - [x] Prove live progress events are byte-for-byte unchanged.
 - [ ] Measure request size and completion size, and update the docs.
@@ -25,3 +25,7 @@ The starter CLI sends the previous trace back so the Engine can explain what cha
 ### 2026-12-08T15:55:54.502Z · Alidantech
 
 Done differently from the checklist: instead of a digest handshake, the starter CLI now sends previous_trace slimmed to what change analysis reads (artifact id, path, determinants, semantic refs, semantic records); requested/materialized/unmaterialized paths and context values without semantic refs are dropped. Lossless for analysis, proven by test_change_analysis_slim_previous.py (same ChangeAnalysis for semantic and template changes) and a CLI unit test. Stored evidence stays complete, live events untouched. Not done: a per-run option to leave evidence out of the completion event (needs Engine-side evidence storage and a fetch route), and a measured request-size number (the dry-run has no previous evidence to send; measure on a real apply cycle).
+
+### 2026-12-08T18:07:56.628Z · Alidantech
+
+Decision (with the project owner): the Engine stays stateless and the client owns history, because the Engine is to run detached behind a Platform daemon shared by several clients. So there is no digest-plus-request-for-detail round trip and no Engine-side storage. What is in place: the client sends the slim previous_trace (answers unchanged, tested), the completion trace is off by default and a per-run omit_completion_trace=false returns the full evidence, which the client stores in its own home. Documented in the API README. Not measured: sizes of a real stored evidence file, because evidence is stored only when a generation is applied, and applying to SokoBeauty would write into the user's project.

@@ -16,7 +16,7 @@ The Platform will ship its own CLI, so the starter CLI in `source/cli` only need
 
 - [x] Accept the new frames and decode the path table in the client.
 - [ ] Write or diff artifacts as they arrive and keep `--dry-run` and `--check` exit codes.
-- [ ] Keep live progress output and `why` and `explain` working from stored evidence.
+- [x] Keep live progress output and `why` and `explain` working from stored evidence.
 - [x] Run the CLI tests and typecheck and update the starter CLI guide.
 - [ ] Optionally split `program.ts` into command modules in a separate commit.
 
@@ -25,3 +25,7 @@ The Platform will ship its own CLI, so the starter CLI in `source/cli` only need
 ### 2026-12-08T16:28:09.354Z · Alidantech
 
 Done: the CLI already opts into stream_artifacts and decodes the path table; the collector now reports each completed artifact and the CLI shows a live 'received N artifacts' counter (TTY only, not with --json) in generate and the plan/diff path. Deliberately NOT done: writing files as they arrive. The conflict check against the baseline and the stale-delete computation need the full artifact set, so writing early would break the all-or-nothing guarantee. --dry-run and --check are untouched. Not done: splitting program.ts.
+
+### 2026-12-08T18:20:08.084Z · Alidantech
+
+why and explain read the stored evidence (explain.ts) and the completion event still carries evidence.trace when the top-level trace is omitted; the explain tests pass in the starter CLI suite. Writing files as they arrive stays not done on purpose (all-or-nothing conflict check), and splitting program.ts is not planned: it is a large optional refactor that should be its own change.
