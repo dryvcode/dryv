@@ -30,6 +30,8 @@ from dryv.author.modules.foundation.properties import (
 )
 
 if TYPE_CHECKING:
+    from dryv.author.modules.behavior.handles import Calculation
+    from dryv.author.modules.foundation.temporal import TemporalOffset
     from dryv.author.modules.schema.fields import Composite, Schema
 
 if TYPE_CHECKING:
@@ -206,23 +208,46 @@ class PropertySpec(Generic[T]):
         return PropertySpec(PropertyCopy.of(self.declaration).precision(value), _shape=self._shape)
 
     def between(
-        self: PropertySpec[str], *, min: str | None = None, max: str | None = None
+        self: PropertySpec[str],
+        *,
+        min: str | Calculation[str] | None = None,
+        max: str | Calculation[str] | None = None,
     ) -> PropertySpec[str]:
         if not isinstance(self.declaration, TemporalProperty):
             raise AuthoringError("between requires a temporal property")
         return PropertySpec(
-            PropertyCopy.of(self.declaration).range(min=min, max=max), _shape=self._shape
+            PropertyCopy.of(self.declaration).range(
+                min=min if isinstance(min, str) or min is None else min.ref,
+                max=max if isinstance(max, str) or max is None else max.ref,
+            ),
+            _shape=self._shape,
         )
 
-    def past(self: PropertySpec[str]) -> PropertySpec[str]:
+    def past(
+        self: PropertySpec[str], value: Literal[True] | TemporalOffset = True
+    ) -> PropertySpec[str]:
+        from dryv.author.modules.foundation.temporal import offset_state
+
         if not isinstance(self.declaration, TemporalProperty):
             raise AuthoringError("past requires a temporal property")
-        return PropertySpec(PropertyCopy.of(self.declaration).past(), _shape=self._shape)
+        return PropertySpec(
+            PropertyCopy.of(self.declaration).past(True if value is True else offset_state(value)),
+            _shape=self._shape,
+        )
 
-    def future(self: PropertySpec[str]) -> PropertySpec[str]:
+    def future(
+        self: PropertySpec[str], value: Literal[True] | TemporalOffset = True
+    ) -> PropertySpec[str]:
+        from dryv.author.modules.foundation.temporal import offset_state
+
         if not isinstance(self.declaration, TemporalProperty):
             raise AuthoringError("future requires a temporal property")
-        return PropertySpec(PropertyCopy.of(self.declaration).future(), _shape=self._shape)
+        return PropertySpec(
+            PropertyCopy.of(self.declaration).future(
+                True if value is True else offset_state(value)
+            ),
+            _shape=self._shape,
+        )
 
     def zone(self: PropertySpec[str], value: str) -> PropertySpec[str]:
         if not isinstance(self.declaration, TemporalProperty):

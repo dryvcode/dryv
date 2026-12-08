@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Self, TypeVar, overload
 if TYPE_CHECKING:
     from dryv.author.modules.composition.app import App
 
-from dryv.author.contracts import RegistryName
+from dryv.author.contracts import DeclarationIdentity, RegistryName
 from dryv.author.contracts.foundation.metadata import Explanation, KindChoice
 from dryv.author.contracts.foundation.vocabulary import (
     Isolation,
@@ -45,7 +45,7 @@ from dryv.author.modules.foundation.metadata import explanation_kind
 from dryv.author.modules.foundation.property import Property
 from dryv.author.modules.foundation.types import Generic, TypeInfo, definition
 from dryv.author.modules.foundation.types import Parameter as TypeParameter
-from dryv.author.modules.foundation.values import PropertyInfo, PropertySpec
+from dryv.author.modules.foundation.values import PropertyCopy, PropertyInfo, PropertySpec
 from dryv.author.modules.interaction.themes import Theme
 from dryv.author.modules.interaction.views import Surface, View
 from dryv.author.modules.persistence.mutation import (
@@ -116,8 +116,10 @@ class _Declarations:
         return Generic(ref, parameters)
 
     def property(self, name: str, value: PropertySpec[T]) -> Property[T]:
-        ref = self.raw.properties({name: value.declaration}, self.owner)[name]
-        self.raw.record(value.declaration)
+        declaration = PropertyCopy.of(value.declaration)
+        declaration.identity = DeclarationIdentity(f"dryv.{declaration.kind}")
+        ref = self.raw.properties({name: declaration}, self.owner)[name]
+        self.raw.record(declaration)
         return Property(ref, value._shape)
 
     def schema(

@@ -378,3 +378,10 @@ def incompatible_field_filter_types() -> None:
     values.query(filter=(filter.PREFIX,))  # EXPECT_ERROR: numeric-array-text-filter
     dryv.Field(Flag).query(filter=(filter.GREATER_THAN,))  # EXPECT_ERROR: boolean-number-filter
     dryv.Field(Title).query(filter=("equal",))  # EXPECT_ERROR: filter-enum-required
+
+
+def temporal_property_rules() -> None:
+    dryv.Property.temporal.offset(days=0.5)  # EXPECT_ERROR: calendar components are integers
+    dryv.Property.temporal.offset(seconds="one")  # EXPECT_ERROR: seconds must be numeric
+    dryv.Property.temporal.instant().past(False)  # EXPECT_ERROR: omission differs from False
+    dryv.Property.temporal.date().between(min=Title)  # EXPECT_ERROR: a bound is not a property

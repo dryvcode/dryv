@@ -468,3 +468,23 @@ def selective_field_filter_types(use_range: bool) -> None:
     )
     chosen = (filter.GREATER_THAN,) if use_range else (filter.EQUAL,)
     assert_type(dryv.Field(Count).query(filter=chosen), dryv.Field[int])
+
+
+def temporal_property_rule_types() -> None:
+    domain = dryv.Group("temporal_typing")
+    earliest = domain.computation("Earliest", dryv.expression.value("2020-01-01"))
+    limited = dryv.Property.temporal.date().between(min=earliest, max="2030-01-01")
+    assert_type(domain.property("Limited", limited), dryv.Property[str])
+    recent = dryv.Property.temporal.instant().past(dryv.Property.temporal.offset(days=7))
+    assert_type(domain.property("Recent", recent), dryv.Property[str])
+    soon = dryv.Property.temporal.instant().future(dryv.Property.temporal.offset(seconds=0.5))
+    assert_type(domain.property("Soon", soon), dryv.Property[str])
+    assert_type(domain.property("Score", dryv.Property.number.score()), dryv.Property[float])
+
+
+def schema_record_type() -> None:
+    from capability_examples.propertymatrix import Contact, MixedTuple, SchemaRecord, SchemaTuple
+
+    assert_type(SchemaRecord, dryv.Property[dict[str, Contact]])
+    assert_type(SchemaTuple, dryv.Property[tuple[Contact]])
+    assert_type(MixedTuple, dryv.Property[tuple[str, Contact]])

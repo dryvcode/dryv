@@ -1,0 +1,1716 @@
+{
+  "scope": "Public authorability followed by subprocess compilation; IR correctness is a separate task.",
+  "baseline": "official_entrypoints_baseline.json",
+  "sections": [
+    {
+      "order": 1,
+      "name": "Properties and types",
+      "review": "in progress"
+    },
+    {
+      "order": 2,
+      "name": "Schema fields",
+      "review": "not checked"
+    },
+    {
+      "order": 3,
+      "name": "Schemas, inheritance and projections",
+      "review": "not checked"
+    },
+    {
+      "order": 4,
+      "name": "Stores, storage facets and constraints",
+      "review": "not checked"
+    },
+    {
+      "order": 5,
+      "name": "Expressions, computations and policies",
+      "review": "not checked"
+    },
+    {
+      "order": 6,
+      "name": "Operations, failures and emissions",
+      "review": "not checked"
+    },
+    {
+      "order": 7,
+      "name": "Reads, queries and mutations",
+      "review": "not checked"
+    },
+    {
+      "order": 8,
+      "name": "Transactions",
+      "review": "not checked"
+    },
+    {
+      "order": 9,
+      "name": "Groups, features, applications and projects",
+      "review": "not checked"
+    },
+    {
+      "order": 10,
+      "name": "Events and workflows",
+      "review": "not checked"
+    },
+    {
+      "order": 11,
+      "name": "HTTP, WebSocket, RPC and schedules",
+      "review": "not checked"
+    },
+    {
+      "order": 12,
+      "name": "Interaction, navigation and themes",
+      "review": "not checked"
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "property.Uuid",
+      "section": 1,
+      "declaration": "Uuid",
+      "public_api": "properties.property('Uuid', dryv.Property.string.uuid())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.uuid",
+        "typescript:property.string.uuid"
+      ]
+    },
+    {
+      "id": "property.Email",
+      "section": 1,
+      "declaration": "Email",
+      "public_api": "properties.property('Email', dryv.Property.string.email())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.email",
+        "typescript:property.string.email"
+      ]
+    },
+    {
+      "id": "property.Url",
+      "section": 1,
+      "declaration": "Url",
+      "public_api": "properties.property('Url', dryv.Property.string.url())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.url",
+        "typescript:property.string.url"
+      ]
+    },
+    {
+      "id": "property.Uri",
+      "section": 1,
+      "declaration": "Uri",
+      "public_api": "properties.property('Uri', dryv.Property.string.uri())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.uri",
+        "typescript:property.string.uri"
+      ]
+    },
+    {
+      "id": "property.Slug",
+      "section": 1,
+      "declaration": "Slug",
+      "public_api": "properties.property('Slug', dryv.Property.string.slug())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.slug",
+        "typescript:property.string.slug"
+      ]
+    },
+    {
+      "id": "property.Hostname",
+      "section": 1,
+      "declaration": "Hostname",
+      "public_api": "properties.property('Hostname', dryv.Property.string.hostname())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.hostname",
+        "typescript:property.string.hostname"
+      ]
+    },
+    {
+      "id": "property.Ipv4",
+      "section": 1,
+      "declaration": "Ipv4",
+      "public_api": "properties.property('Ipv4', dryv.Property.string.ipv4())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.ipv4",
+        "typescript:property.string.ipv4"
+      ]
+    },
+    {
+      "id": "property.Ipv6",
+      "section": 1,
+      "declaration": "Ipv6",
+      "public_api": "properties.property('Ipv6', dryv.Property.string.ipv6())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.ipv6",
+        "typescript:property.string.ipv6"
+      ]
+    },
+    {
+      "id": "property.Ulid",
+      "section": 1,
+      "declaration": "Ulid",
+      "public_api": "properties.property('Ulid', dryv.Property.string.ulid())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.ulid",
+        "typescript:property.string.ulid"
+      ]
+    },
+    {
+      "id": "property.Base64",
+      "section": 1,
+      "declaration": "Base64",
+      "public_api": "properties.property('Base64', dryv.Property.string.base64())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.base64",
+        "typescript:property.string.base64"
+      ]
+    },
+    {
+      "id": "property.Hex",
+      "section": 1,
+      "declaration": "Hex",
+      "public_api": "properties.property('Hex', dryv.Property.string.hex())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.hex",
+        "typescript:property.string.hex"
+      ]
+    },
+    {
+      "id": "property.Jwt",
+      "section": 1,
+      "declaration": "Jwt",
+      "public_api": "properties.property('Jwt', dryv.Property.string.jwt())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.jwt",
+        "typescript:property.string.jwt"
+      ]
+    },
+    {
+      "id": "property.Html",
+      "section": 1,
+      "declaration": "Html",
+      "public_api": "properties.property('Html', dryv.Property.string.html())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.html",
+        "typescript:property.string.html"
+      ]
+    },
+    {
+      "id": "property.Markdown",
+      "section": 1,
+      "declaration": "Markdown",
+      "public_api": "properties.property('Markdown', dryv.Property.string.markdown())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.markdown",
+        "python:prop.string.md",
+        "typescript:property.string.markdown",
+        "typescript:property.string.md"
+      ]
+    },
+    {
+      "id": "property.Json",
+      "section": 1,
+      "declaration": "Json",
+      "public_api": "properties.property('Json', dryv.Property.string.json())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.json",
+        "typescript:property.string.json"
+      ]
+    },
+    {
+      "id": "property.Yaml",
+      "section": 1,
+      "declaration": "Yaml",
+      "public_api": "properties.property('Yaml', dryv.Property.string.yaml())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.yaml",
+        "typescript:property.string.yaml"
+      ]
+    },
+    {
+      "id": "property.Xml",
+      "section": 1,
+      "declaration": "Xml",
+      "public_api": "properties.property('Xml', dryv.Property.string.xml())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.xml",
+        "typescript:property.string.xml"
+      ]
+    },
+    {
+      "id": "property.Csv",
+      "section": 1,
+      "declaration": "Csv",
+      "public_api": "properties.property('Csv', dryv.Property.string.csv())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.csv",
+        "typescript:property.string.csv"
+      ]
+    },
+    {
+      "id": "property.Phone",
+      "section": 1,
+      "declaration": "Phone",
+      "public_api": "properties.property('Phone', dryv.Property.string.phone())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.phone",
+        "typescript:property.string.phone"
+      ]
+    },
+    {
+      "id": "property.E164",
+      "section": 1,
+      "declaration": "E164",
+      "public_api": "properties.property('E164', dryv.Property.string.e164())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.e164",
+        "typescript:property.string.e164"
+      ]
+    },
+    {
+      "id": "property.Semver",
+      "section": 1,
+      "declaration": "Semver",
+      "public_api": "properties.property('Semver', dryv.Property.string.semver())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.semver",
+        "typescript:property.string.semver"
+      ]
+    },
+    {
+      "id": "property.Locale",
+      "section": 1,
+      "declaration": "Locale",
+      "public_api": "properties.property('Locale', dryv.Property.string.locale())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.locale",
+        "typescript:property.string.locale"
+      ]
+    },
+    {
+      "id": "property.Path",
+      "section": 1,
+      "declaration": "Path",
+      "public_api": "properties.property('Path', dryv.Property.string.path())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.path",
+        "typescript:property.string.path"
+      ]
+    },
+    {
+      "id": "property.Regex",
+      "section": 1,
+      "declaration": "Regex",
+      "public_api": "properties.property('Regex', dryv.Property.string.regex())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.regex",
+        "typescript:property.string.regex"
+      ]
+    },
+    {
+      "id": "property.Text",
+      "section": 1,
+      "declaration": "Text",
+      "public_api": "properties.property('Text', dryv.Property.string().length(min=2, max=40).pattern(match=('^[a-z]+$',), starts=('a',), ends=('z',), allow=('a', 'z'), deny=('x',)))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop",
+        "python:prop.string.text",
+        "typescript:property",
+        "typescript:property.string",
+        "typescript:property.string.text"
+      ]
+    },
+    {
+      "id": "property.Int8",
+      "section": 1,
+      "declaration": "Int8",
+      "public_api": "properties.property('Int8', dryv.Property.number.int8())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.int8",
+        "typescript:property.number.int8"
+      ]
+    },
+    {
+      "id": "property.Int16",
+      "section": 1,
+      "declaration": "Int16",
+      "public_api": "properties.property('Int16', dryv.Property.number.int16())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.int16",
+        "typescript:property.number.int16"
+      ]
+    },
+    {
+      "id": "property.Int32",
+      "section": 1,
+      "declaration": "Int32",
+      "public_api": "properties.property('Int32', dryv.Property.number.int32())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.int32",
+        "typescript:property.number.int32"
+      ]
+    },
+    {
+      "id": "property.Int64",
+      "section": 1,
+      "declaration": "Int64",
+      "public_api": "properties.property('Int64', dryv.Property.number.int64())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.int64",
+        "typescript:property.number.int64"
+      ]
+    },
+    {
+      "id": "property.Uint8",
+      "section": 1,
+      "declaration": "Uint8",
+      "public_api": "properties.property('Uint8', dryv.Property.number.uint8())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.uint8",
+        "typescript:property.number.uint8"
+      ]
+    },
+    {
+      "id": "property.Uint16",
+      "section": 1,
+      "declaration": "Uint16",
+      "public_api": "properties.property('Uint16', dryv.Property.number.uint16())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.uint16",
+        "typescript:property.number.uint16"
+      ]
+    },
+    {
+      "id": "property.Uint32",
+      "section": 1,
+      "declaration": "Uint32",
+      "public_api": "properties.property('Uint32', dryv.Property.number.uint32())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.uint32",
+        "typescript:property.number.uint32"
+      ]
+    },
+    {
+      "id": "property.Uint64",
+      "section": 1,
+      "declaration": "Uint64",
+      "public_api": "properties.property('Uint64', dryv.Property.number.uint64())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.uint64",
+        "typescript:property.number.uint64"
+      ]
+    },
+    {
+      "id": "property.Float",
+      "section": 1,
+      "declaration": "Float",
+      "public_api": "properties.property('Float', dryv.Property.number.float())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.float",
+        "typescript:property.number.float"
+      ]
+    },
+    {
+      "id": "property.Double",
+      "section": 1,
+      "declaration": "Double",
+      "public_api": "properties.property('Double', dryv.Property.number.double())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.double",
+        "typescript:property.number.double"
+      ]
+    },
+    {
+      "id": "property.Float32",
+      "section": 1,
+      "declaration": "Float32",
+      "public_api": "properties.property('Float32', dryv.Property.number.float32())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.float32",
+        "typescript:property.number.float32"
+      ]
+    },
+    {
+      "id": "property.Float64",
+      "section": 1,
+      "declaration": "Float64",
+      "public_api": "properties.property('Float64', dryv.Property.number.float64())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.float64",
+        "typescript:property.number.float64"
+      ]
+    },
+    {
+      "id": "property.Positive",
+      "section": 1,
+      "declaration": "Positive",
+      "public_api": "properties.property('Positive', dryv.Property.number.positive())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.positive",
+        "typescript:property.number.positive"
+      ]
+    },
+    {
+      "id": "property.Negative",
+      "section": 1,
+      "declaration": "Negative",
+      "public_api": "properties.property('Negative', dryv.Property.number.negative())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.negative",
+        "typescript:property.number.negative"
+      ]
+    },
+    {
+      "id": "property.Ratio",
+      "section": 1,
+      "declaration": "Ratio",
+      "public_api": "properties.property('Ratio', dryv.Property.number.ratio())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.ratio",
+        "typescript:property.number.ratio"
+      ]
+    },
+    {
+      "id": "property.NonNegative",
+      "section": 1,
+      "declaration": "NonNegative",
+      "public_api": "properties.property('NonNegative', dryv.Property.number.non_negative())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.non_negative",
+        "typescript:property.number.nonNegative"
+      ]
+    },
+    {
+      "id": "property.NonPositive",
+      "section": 1,
+      "declaration": "NonPositive",
+      "public_api": "properties.property('NonPositive', dryv.Property.number.non_positive())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.non_positive",
+        "typescript:property.number.nonPositive"
+      ]
+    },
+    {
+      "id": "property.PositiveInteger",
+      "section": 1,
+      "declaration": "PositiveInteger",
+      "public_api": "properties.property('PositiveInteger', dryv.Property.number.positive_integer())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.positive_integer",
+        "typescript:property.number.positiveInteger"
+      ]
+    },
+    {
+      "id": "property.NonNegativeInteger",
+      "section": 1,
+      "declaration": "NonNegativeInteger",
+      "public_api": "properties.property('NonNegativeInteger', dryv.Property.number.non_negative_integer())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.non_negative_integer",
+        "typescript:property.number.nonNegativeInteger"
+      ]
+    },
+    {
+      "id": "property.NegativeInteger",
+      "section": 1,
+      "declaration": "NegativeInteger",
+      "public_api": "properties.property('NegativeInteger', dryv.Property.number.negative_integer())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.negative_integer",
+        "typescript:property.number.negativeInteger"
+      ]
+    },
+    {
+      "id": "property.NonPositiveInteger",
+      "section": 1,
+      "declaration": "NonPositiveInteger",
+      "public_api": "properties.property('NonPositiveInteger', dryv.Property.number.non_positive_integer())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.non_positive_integer",
+        "typescript:property.number.nonPositiveInteger"
+      ]
+    },
+    {
+      "id": "property.Percentage",
+      "section": 1,
+      "declaration": "Percentage",
+      "public_api": "properties.property('Percentage', dryv.Property.number.percentage())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.percentage",
+        "typescript:property.number.percentage"
+      ]
+    },
+    {
+      "id": "property.Probability",
+      "section": 1,
+      "declaration": "Probability",
+      "public_api": "properties.property('Probability', dryv.Property.number.probability())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.probability",
+        "typescript:property.number.probability"
+      ]
+    },
+    {
+      "id": "property.Latitude",
+      "section": 1,
+      "declaration": "Latitude",
+      "public_api": "properties.property('Latitude', dryv.Property.number.latitude())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.latitude",
+        "typescript:property.number.latitude"
+      ]
+    },
+    {
+      "id": "property.Longitude",
+      "section": 1,
+      "declaration": "Longitude",
+      "public_api": "properties.property('Longitude', dryv.Property.number.longitude())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.longitude",
+        "typescript:property.number.longitude"
+      ]
+    },
+    {
+      "id": "property.Port",
+      "section": 1,
+      "declaration": "Port",
+      "public_api": "properties.property('Port', dryv.Property.number.port())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.port",
+        "typescript:property.number.port"
+      ]
+    },
+    {
+      "id": "property.HttpStatus",
+      "section": 1,
+      "declaration": "HttpStatus",
+      "public_api": "properties.property('HttpStatus', dryv.Property.number.http_status())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.http_status",
+        "typescript:property.number.httpStatus"
+      ]
+    },
+    {
+      "id": "property.Counter",
+      "section": 1,
+      "declaration": "Counter",
+      "public_api": "properties.property('Counter', dryv.Property.number.counter())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.counter",
+        "typescript:property.number.counter"
+      ]
+    },
+    {
+      "id": "property.Quantity",
+      "section": 1,
+      "declaration": "Quantity",
+      "public_api": "properties.property('Quantity', dryv.Property.number.quantity())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.quantity",
+        "typescript:property.number.quantity"
+      ]
+    },
+    {
+      "id": "property.Rating",
+      "section": 1,
+      "declaration": "Rating",
+      "public_api": "properties.property('Rating', dryv.Property.number.rating())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.rating",
+        "typescript:property.number.rating"
+      ]
+    },
+    {
+      "id": "property.Score",
+      "section": 1,
+      "declaration": "Score",
+      "public_api": "properties.property('Score', dryv.Property.number.score())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.score",
+        "typescript:property.number.score"
+      ]
+    },
+    {
+      "id": "property.Year",
+      "section": 1,
+      "declaration": "Year",
+      "public_api": "properties.property('Year', dryv.Property.number.year())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.year",
+        "typescript:property.number.year"
+      ]
+    },
+    {
+      "id": "property.Month",
+      "section": 1,
+      "declaration": "Month",
+      "public_api": "properties.property('Month', dryv.Property.number.month())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.month",
+        "typescript:property.number.month"
+      ]
+    },
+    {
+      "id": "property.Day",
+      "section": 1,
+      "declaration": "Day",
+      "public_api": "properties.property('Day', dryv.Property.number.day())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.day",
+        "typescript:property.number.day"
+      ]
+    },
+    {
+      "id": "property.Hour",
+      "section": 1,
+      "declaration": "Hour",
+      "public_api": "properties.property('Hour', dryv.Property.number.hour())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.hour",
+        "typescript:property.number.hour"
+      ]
+    },
+    {
+      "id": "property.Minute",
+      "section": 1,
+      "declaration": "Minute",
+      "public_api": "properties.property('Minute', dryv.Property.number.minute())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.minute",
+        "typescript:property.number.minute"
+      ]
+    },
+    {
+      "id": "property.Second",
+      "section": 1,
+      "declaration": "Second",
+      "public_api": "properties.property('Second', dryv.Property.number.second())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.second",
+        "typescript:property.number.second"
+      ]
+    },
+    {
+      "id": "property.PlainNumber",
+      "section": 1,
+      "declaration": "PlainNumber",
+      "public_api": "properties.property('PlainNumber', dryv.Property.number())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:property.number"]
+    },
+    {
+      "id": "property.Integer",
+      "section": 1,
+      "declaration": "Integer",
+      "public_api": "properties.property('Integer', dryv.Property.integer())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.CustomInteger",
+      "section": 1,
+      "declaration": "CustomInteger",
+      "public_api": "properties.property('CustomInteger', dryv.Property.number.integer(bits=32, unsigned=True))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.integer",
+        "typescript:property.number.integer"
+      ]
+    },
+    {
+      "id": "property.Decimal",
+      "section": 1,
+      "declaration": "Decimal",
+      "public_api": "properties.property('Decimal', dryv.Property.number.decimal(precision=12, scale=3))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.decimal",
+        "typescript:property.number.decimal"
+      ]
+    },
+    {
+      "id": "property.Bounded",
+      "section": 1,
+      "declaration": "Bounded",
+      "public_api": "properties.property('Bounded', dryv.Property.number().range(min=0, max=10).multiple_of(0.5))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.Formatted",
+      "section": 1,
+      "declaration": "Formatted",
+      "public_api": "properties.property('Formatted', dryv.Property.number().format('float64'))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.format",
+        "typescript:property.number.format"
+      ]
+    },
+    {
+      "id": "property.MajorMoney",
+      "section": 1,
+      "declaration": "MajorMoney",
+      "public_api": "properties.property('MajorMoney', dryv.Property.number.money(currency='KES', precision=12, scale=2))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.number.money",
+        "typescript:property.number.money"
+      ]
+    },
+    {
+      "id": "property.MinorMoney",
+      "section": 1,
+      "declaration": "MinorMoney",
+      "public_api": "properties.property('MinorMoney', dryv.Property.number.money(currency='KES', minor_units=True))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.Boolean",
+      "section": 1,
+      "declaration": "Boolean",
+      "public_api": "properties.property('Boolean', dryv.Property.boolean())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.boolean",
+        "typescript:property.boolean"
+      ]
+    },
+    {
+      "id": "property.TemporalDate",
+      "section": 1,
+      "declaration": "TemporalDate",
+      "public_api": "properties.property('TemporalDate', dryv.Property.temporal.date())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.temporal.date",
+        "typescript:property.temporal",
+        "typescript:property.temporal.date"
+      ]
+    },
+    {
+      "id": "property.TemporalTime",
+      "section": 1,
+      "declaration": "TemporalTime",
+      "public_api": "properties.property('TemporalTime', dryv.Property.temporal.time())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.temporal.time",
+        "typescript:property.temporal.time"
+      ]
+    },
+    {
+      "id": "property.TemporalDatetime",
+      "section": 1,
+      "declaration": "TemporalDatetime",
+      "public_api": "properties.property('TemporalDatetime', dryv.Property.temporal.datetime())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.temporal.datetime",
+        "typescript:property.temporal.datetime"
+      ]
+    },
+    {
+      "id": "property.TemporalInstant",
+      "section": 1,
+      "declaration": "TemporalInstant",
+      "public_api": "properties.property('TemporalInstant', dryv.Property.temporal.instant())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.temporal.instant",
+        "typescript:property.temporal.instant"
+      ]
+    },
+    {
+      "id": "property.TemporalZoned",
+      "section": 1,
+      "declaration": "TemporalZoned",
+      "public_api": "properties.property('TemporalZoned', dryv.Property.temporal.zoned())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.temporal.zoned_datetime",
+        "typescript:property.temporal.zonedDatetime"
+      ]
+    },
+    {
+      "id": "property.TemporalDuration",
+      "section": 1,
+      "declaration": "TemporalDuration",
+      "public_api": "properties.property('TemporalDuration', dryv.Property.temporal.duration())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.temporal.duration",
+        "typescript:property.temporal.duration"
+      ]
+    },
+    {
+      "id": "property.TemporalYearmonth",
+      "section": 1,
+      "declaration": "TemporalYearmonth",
+      "public_api": "properties.property('TemporalYearmonth', dryv.Property.temporal.yearmonth())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.temporal.year_month",
+        "typescript:property.temporal.yearMonth"
+      ]
+    },
+    {
+      "id": "property.TemporalMonthday",
+      "section": 1,
+      "declaration": "TemporalMonthday",
+      "public_api": "properties.property('TemporalMonthday', dryv.Property.temporal.monthday())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.temporal.month_day",
+        "typescript:property.temporal.monthDay"
+      ]
+    },
+    {
+      "id": "property.Interval",
+      "section": 1,
+      "declaration": "Interval",
+      "public_api": "properties.property('Interval', dryv.Property.temporal.interval(TemporalInstant))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.temporal.interval",
+        "typescript:property.temporal.interval"
+      ]
+    },
+    {
+      "id": "property.BoundedDate",
+      "section": 1,
+      "declaration": "BoundedDate",
+      "public_api": "properties.property('BoundedDate', dryv.Property.temporal.date().between(min='2020-01-01', max='2030-01-01'))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.DateLimit",
+      "section": 1,
+      "declaration": "DateLimit",
+      "public_api": "properties.computation('DateLimit', dryv.expression.value('2020-01-01'))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.ReferencedDate",
+      "section": 1,
+      "declaration": "ReferencedDate",
+      "public_api": "properties.property('ReferencedDate', dryv.Property.temporal.date().between(min=DateLimit))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.Recent",
+      "section": 1,
+      "declaration": "Recent",
+      "public_api": "properties.property('Recent', dryv.Property.temporal.instant().past(dryv.Property.temporal.offset(days=7)))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.Soon",
+      "section": 1,
+      "declaration": "Soon",
+      "public_api": "properties.property('Soon', dryv.Property.temporal.instant().future(dryv.Property.temporal.offset(hours=2, seconds=0.5)))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.Past",
+      "section": 1,
+      "declaration": "Past",
+      "public_api": "properties.property('Past', dryv.Property.temporal.instant().past())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.Future",
+      "section": 1,
+      "declaration": "Future",
+      "public_api": "properties.property('Future', dryv.Property.temporal.instant().future())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.Zoned",
+      "section": 1,
+      "declaration": "Zoned",
+      "public_api": "properties.property('Zoned', dryv.Property.temporal.zoned().zone('Africa/Nairobi'))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.SecondPrecision",
+      "section": 1,
+      "declaration": "SecondPrecision",
+      "public_api": "properties.property('SecondPrecision', dryv.Property.temporal.instant().precision('second'))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.MilliPrecision",
+      "section": 1,
+      "declaration": "MilliPrecision",
+      "public_api": "properties.property('MilliPrecision', dryv.Property.temporal.instant().precision('millisecond'))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.MicroPrecision",
+      "section": 1,
+      "declaration": "MicroPrecision",
+      "public_api": "properties.property('MicroPrecision', dryv.Property.temporal.instant().precision('microsecond'))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.LiteralText",
+      "section": 1,
+      "declaration": "LiteralText",
+      "public_api": "properties.property('LiteralText', dryv.Property.literal('ready'))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.literal",
+        "typescript:property.literal"
+      ]
+    },
+    {
+      "id": "property.LiteralInteger",
+      "section": 1,
+      "declaration": "LiteralInteger",
+      "public_api": "properties.property('LiteralInteger', dryv.Property.literal(7))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.LiteralNumber",
+      "section": 1,
+      "declaration": "LiteralNumber",
+      "public_api": "properties.property('LiteralNumber', dryv.Property.literal(0.5))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.LiteralBoolean",
+      "section": 1,
+      "declaration": "LiteralBoolean",
+      "public_api": "properties.property('LiteralBoolean', dryv.Property.literal(True))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.LiteralNull",
+      "section": 1,
+      "declaration": "LiteralNull",
+      "public_api": "properties.property('LiteralNull', dryv.Property.literal(None))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.Status",
+      "section": 1,
+      "declaration": "Status",
+      "public_api": "properties.property('Status', dryv.Property.enum(Status, members=(dryv.Member(Status.open, title='Open', description='Accepts edits'),)).ordered())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["python:prop.enum", "typescript:property.enum"]
+    },
+    {
+      "id": "property.Rank",
+      "section": 1,
+      "declaration": "Rank",
+      "public_api": "properties.property('Rank', dryv.Property.enum(Rank))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.Address",
+      "section": 1,
+      "declaration": "Address",
+      "public_api": "properties.property('Address', dryv.Property.composite(Address))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.composite",
+        "typescript:property.composite"
+      ]
+    },
+    {
+      "id": "property.Record",
+      "section": 1,
+      "declaration": "Record",
+      "public_api": "properties.property('Record', dryv.Property.record(Text, Integer))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.record",
+        "typescript:property.record"
+      ]
+    },
+    {
+      "id": "property.TupleOne",
+      "section": 1,
+      "declaration": "TupleOne",
+      "public_api": "properties.property('TupleOne', dryv.Property.tuple(Text))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.TupleTwo",
+      "section": 1,
+      "declaration": "TupleTwo",
+      "public_api": "properties.property('TupleTwo', dryv.Property.tuple(Text, Integer))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.TupleMany",
+      "section": 1,
+      "declaration": "TupleMany",
+      "public_api": "properties.property('TupleMany', dryv.Property.tuple(Text, Integer, Boolean, AddressValue))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["python:prop.tuple", "typescript:property.tuple"]
+    },
+    {
+      "id": "property.Envelope",
+      "section": 1,
+      "declaration": "Envelope",
+      "public_api": "properties.generic('Envelope', parameters=(Item,), body=Type.object({'value': Type.parameter(Item), 'history': Type.parameter(Item).nullable().array(min=1, max=3), 'labels': Type.record(Type.ref(Text), Type.ref(Integer))}, optional=('history',)))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.generic.define",
+        "typescript:property.generic",
+        "typescript:property.generic.define"
+      ]
+    },
+    {
+      "id": "property.Applied",
+      "section": 1,
+      "declaration": "Applied",
+      "public_api": "properties.property('Applied', Envelope.apply(Type.ref(AddressValue)))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.generic.apply",
+        "typescript:property.generic.apply"
+      ]
+    },
+    {
+      "id": "property.Alternatives",
+      "section": 1,
+      "declaration": "Alternatives",
+      "public_api": "properties.generic('Alternatives', parameters=(Item,), body=Type.union(Type.parameter(Item), Type.literal(None), Type.ref(Boolean), Type.ref(Integer)))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.AlternativeText",
+      "section": 1,
+      "declaration": "AlternativeText",
+      "public_api": "properties.property('AlternativeText', Alternatives.apply(Type.ref(Text)))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.TupleContainer",
+      "section": 1,
+      "declaration": "TupleContainer",
+      "public_api": "properties.generic('TupleContainer', parameters=(Item,), body=Type.tuple(Type.parameter(Item), Type.ref(Integer), Type.literal('last')))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.TupleApplication",
+      "section": 1,
+      "declaration": "TupleApplication",
+      "public_api": "properties.property('TupleApplication', TupleContainer.apply(Type.ref(Text)))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.discriminated-union",
+      "section": 1,
+      "declaration": "Destination",
+      "public_api": "Property.union(discriminant=..., members=(Variant(...), ...))",
+      "example": "capability_examples/choice.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["python:prop.union", "typescript:property.union"]
+    },
+    {
+      "id": "property.SchemaRecord",
+      "section": 1,
+      "declaration": "SchemaRecord",
+      "public_api": "properties.property('SchemaRecord', dryv.Property.record(Text, Contact))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.Annotated",
+      "section": 1,
+      "declaration": "Annotated",
+      "public_api": "properties.property('Annotated', dryv.Property.string().description('An authored label').examples('alpha', 'beta').tags('public').explain(dryv.Explanation.Kind.HINT, 'Use a concise label'))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.Deprecated",
+      "section": 1,
+      "declaration": "Deprecated",
+      "public_api": "properties.property('Deprecated', dryv.Property.string().deprecated(since='1.0', reason='Use Text', replaced_by=Text))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.Removed",
+      "section": 1,
+      "declaration": "Removed",
+      "public_api": "properties.property('Removed', dryv.Property.string().removed(since='1.0', reason='Use Text', replaced_by=Text))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.CountryCode",
+      "section": 1,
+      "declaration": "CountryCode",
+      "public_api": "properties.property('CountryCode', dryv.Property.string.format('country-code'))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.country_code",
+        "python:prop.string.format",
+        "typescript:property.string.countryCode",
+        "typescript:property.string.format"
+      ]
+    },
+    {
+      "id": "property.CurrencyCode",
+      "section": 1,
+      "declaration": "CurrencyCode",
+      "public_api": "properties.property('CurrencyCode', dryv.Property.string.format('currency-code'))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.currency_code",
+        "typescript:property.string.currencyCode"
+      ]
+    },
+    {
+      "id": "property.LanguageTag",
+      "section": 1,
+      "declaration": "LanguageTag",
+      "public_api": "properties.property('LanguageTag', dryv.Property.string.format('language-tag'))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.language_tag",
+        "typescript:property.string.languageTag"
+      ]
+    },
+    {
+      "id": "property.MimeType",
+      "section": 1,
+      "declaration": "MimeType",
+      "public_api": "properties.property('MimeType', dryv.Property.string.format('mime-type'))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.mime_type",
+        "typescript:property.string.mimeType"
+      ]
+    },
+    {
+      "id": "property.HexColor",
+      "section": 1,
+      "declaration": "HexColor",
+      "public_api": "properties.property('HexColor', dryv.Property.string.format('hex-color'))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.hex_color",
+        "typescript:property.string.hexColor"
+      ]
+    },
+    {
+      "id": "property.FilePath",
+      "section": 1,
+      "declaration": "FilePath",
+      "public_api": "properties.property('FilePath', dryv.Property.string.format('file-path'))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.file_path",
+        "typescript:property.string.filePath"
+      ]
+    },
+    {
+      "id": "property.FileName",
+      "section": 1,
+      "declaration": "FileName",
+      "public_api": "properties.property('FileName', dryv.Property.string.format('file-name'))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:prop.string.file_name",
+        "typescript:property.string.fileName"
+      ]
+    },
+    {
+      "id": "property.SchemaTuple",
+      "section": 1,
+      "declaration": "SchemaTuple",
+      "public_api": "properties.property('SchemaTuple', dryv.Property.tuple(Contact))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.MixedTuple",
+      "section": 1,
+      "declaration": "MixedTuple",
+      "public_api": "properties.property('MixedTuple', dryv.Property.tuple(Text, Contact))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.MixedMany",
+      "section": 1,
+      "declaration": "MixedMany",
+      "public_api": "properties.property('MixedMany', dryv.Property.tuple(Text, Contact, Boolean))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property.ValidatedAddress",
+      "section": 1,
+      "declaration": "ValidatedAddress",
+      "public_api": "properties.property('ValidatedAddress', dryv.Property.composite(Address, invariants=(Allowed,)))",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    }
+  ]
+}

@@ -4,6 +4,11 @@ A runnable consumer suite for typed authoring with predictable defaults. These e
 import the production `dryv.author` package; the separate preview implementation has been removed.
 The production rewrite is in progress, and full capability acceptance remains incomplete.
 
+The active work uses an [authoring/compilation checklist](authoring_checklist.json).
+Authoring is checked first; compilation follows as a separate pass. Review the new
+[property matrix](capability_examples/propertymatrix.py) for individual property declarations.
+IR correctness and generation verification are separate follow-up work.
+
 Read the [failures, remaining work and migration prerequisites](STATUS.md) for the current
 acceptance status. Regression checks pass, but full inventory acceptance still fails; this
 suite does not yet establish complete production capability coverage.

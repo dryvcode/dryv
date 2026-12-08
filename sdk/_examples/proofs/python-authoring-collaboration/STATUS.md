@@ -1,12 +1,44 @@
 # Python authoring: verification and remaining work
 
-Reviewed on **2026-12-08**, on `develop`. This is the migration-readiness ledger for the
-production rewrite. The shared namespace migration is committed as `7425be0`, after the
-review baseline `9673f42`. Examples now import `dryv.author`, and the separate preview
-implementation is removed. Full capability acceptance has **not** been reached; the rewrite
-remains active and uncommitted until that acceptance and final verification are complete.
+Reviewed on **2026-12-08**, on `develop`.
 
-## Verification baseline
+## Current goal and phase
+
+The user narrowed this goal after the rewrite checkpoint: first make every retained supported
+feature authorable through public `dryv.author`, then check actual subprocess compilation for
+those same examples. Semantic IR correctness, independent parity, Engine/backend acceptance,
+installed artifacts and generation belong to a later verification task. The older verification
+and coarse coverage reports below are historical evidence, not completion gates for this goal.
+
+Baseline `9673f42`, namespace migration `7425be0`, examples `716360b` and production rewrite
+checkpoint `f651922` are committed. The production implementation is no longer uncommitted.
+
+The [concrete checklist](authoring_checklist.json) records examples, public calls, declaration
+names and separate authoring/compilation results. Its property section maps all 192 retained
+Python/TypeScript property factory entrypoints, sharing examples for equivalent syntax.
+The other eleven sections are explicitly unreviewed; this is not a claim of complete coverage.
+Missing code must be established by a reproducer rather than inferred from coarse totals.
+
+The current property checklist has 125 authoring declarations passing capture checks and
+192 retained factory entrypoints mapped. This is not a count of distinct semantic features.
+The proof suite passes 410 tests; both checkers reject all 154 marked-invalid lines.
+All five component Python typechecks and import checks pass; author package tests: 44.
+
+The [property matrix](capability_examples/propertymatrix.py) exercises all 31 string formats,
+numeric presets and constraints, temporal kinds and rules, scalar literals, enum metadata,
+composites, records, tuples and generic type expressions. The separate
+[choice example](capability_examples/choice.py) covers named discriminated unions.
+Author-only tests capture examples without invoking the compiler or Engine. Compilation stays
+"not checked" in this checklist until the second pass, even where earlier integration evidence
+already exists.
+
+This pass fixed concrete public authoring gaps: numeric score, bounded temporal past/future
+rules, calculation-referenced temporal bounds, schema-valued records and tuples, and independent
+identities when registering a reusable property specification. Temporal values remain Python
+strings; property identities are not advertised as nominal Python types. Dynamically assembled
+large tuples and generic applications do not promise inferred attributes.
+
+## Historical verification baseline
 
 | Check                       | Last verified result                                                                                       | What it establishes                                                                                   |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |

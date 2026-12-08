@@ -159,3 +159,6 @@ class NumberFactory:
 
     def rating(self, *, min: int | Float = 0, max: int | Float = 5) -> PropertySpec[Float]:
         return PropertySpec(prop.number.rating(min=min, max=max))
+
+    def score(self, *, min: int | Float = 0, max: int | Float = 100) -> PropertySpec[Float]:
+        return PropertySpec(prop.number.score(min=min, max=max))

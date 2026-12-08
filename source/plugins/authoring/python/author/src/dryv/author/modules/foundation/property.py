@@ -10,6 +10,7 @@ from typing import (
     ClassVar,
     Generic,
     Protocol,
+    TypeVar,
     overload,
 )
 
@@ -43,6 +44,15 @@ if TYPE_CHECKING:
     from dryv.author.modules.behavior.handles import Expression
     from dryv.author.modules.foundation.contexts import Context
     from dryv.author.modules.schema.fields import Schema
+
+
+SecondSchema = TypeVar("SecondSchema", bound="Schema")
+
+
+def property_reference(value: PropertyInfo | type[Schema]) -> Ref:
+    from dryv.author.modules.schema.fields import schema_ref
+
+    return value.ref if isinstance(value, PropertyInfo) else schema_ref(value)
 
 
 @dataclass(frozen=True)
@@ -132,40 +142,66 @@ class Property(PropertyInfo, Generic[T]):
         return PropertySpec(prop.enum(declarations))
 
     @staticmethod
-    def record(keys: Property[K], values: Property[V]) -> PropertySpec[dict[K, V]]:
-        return PropertySpec(prop.record(keys.ref, values.ref))
+    @overload
+    def record(keys: Property[K], values: Property[V]) -> PropertySpec[dict[K, V]]: ...
 
     @staticmethod
     @overload
-    def tuple(first: Property[A], /) -> PropertySpec[tuple[A]]: ...
+    def record(keys: Property[K], values: type[S]) -> PropertySpec[dict[K, S]]: ...
+
+    @staticmethod
+    def record(
+        keys: Property[K], values: Property[V] | type[S]
+    ) -> PropertySpec[dict[K, V]] | PropertySpec[dict[K, S]]:
+        from dryv.author.modules.schema.fields import schema_ref
+
+        if isinstance(values, Property):
+            return PropertySpec[dict[K, V]](prop.record(keys.ref, values.ref))
+        return PropertySpec[dict[K, S]](prop.record(keys.ref, schema_ref(values)))
 
     @staticmethod
     @overload
-    def tuple(first: Property[A], second: Property[B], /) -> PropertySpec[tuple[A, B]]: ...
+    def tuple(first: Property[A] | type[S], /) -> PropertySpec[tuple[A | S]]: ...
 
     @staticmethod
     @overload
     def tuple(
-        first: PropertyInfo, second: PropertyInfo, third: PropertyInfo, /, *remaining: PropertyInfo
+        first: Property[A] | type[S], second: Property[B] | type[SecondSchema], /
+    ) -> PropertySpec[tuple[A | S, B | SecondSchema]]: ...
+
+    @staticmethod
+    @overload
+    def tuple(
+        first: PropertyInfo | type[Schema],
+        second: PropertyInfo | type[Schema],
+        third: PropertyInfo | type[Schema],
+        /,
+        *remaining: PropertyInfo | type[Schema],
     ) -> PropertySpec[tuple[CanonicalValue, ...]]: ...
 
     @staticmethod
     def tuple(
-        first: Property[A] | PropertyInfo,
-        second: Property[B] | PropertyInfo | None = None,
+        first: Property[A] | type[S] | PropertyInfo,
+        second: Property[B] | type[SecondSchema] | PropertyInfo | None = None,
         /,
-        *remaining: PropertyInfo,
+        *remaining: PropertyInfo | type[Schema],
     ) -> (
-        PropertySpec[tuple[A]]
-        | PropertySpec[tuple[A, B]]
+        PropertySpec[tuple[A | S]]
+        | PropertySpec[tuple[A | S, B | SecondSchema]]
         | PropertySpec[tuple[CanonicalValue, ...]]
     ):
         if second is None:
-            return PropertySpec[tuple[A]](prop.tuple(first.ref))
+            return PropertySpec[tuple[A | S]](prop.tuple(property_reference(first)))
         if not remaining:
-            return PropertySpec[tuple[A, B]](prop.tuple(first.ref, second.ref))
+            return PropertySpec[tuple[A | S, B | SecondSchema]](
+                prop.tuple(property_reference(first), property_reference(second))
+            )
         return PropertySpec[tuple[CanonicalValue, ...]](
-            prop.tuple(first.ref, second.ref, *(member.ref for member in remaining))
+            prop.tuple(
+                property_reference(first),
+                property_reference(second),
+                *(property_reference(member) for member in remaining),
+            )
         )
 
     @staticmethod

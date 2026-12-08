@@ -2,26 +2,28 @@
 {id: TSK-590555B8A854,name: Complete production Python author and compiler replacement,type: task,status: in-progress,priority: medium,created_at: 2026-12-08T15:15:21.864Z,updated_at: 2026-12-08T15:15:26.762Z,order: 1024,extra: {status_history: [{from: planned,to: in-progress,at: 2026-12-08T15:15:26.762Z}],tracking: {segments: [{base_ref: refs/tracking/TSK-590555B8A854/1796742926777-start,started_at: 2026-12-08T15:15:27.280Z}]}}}
 ---
 
-# Replace Python authoring after the shared namespace migration
+# Complete public Python authoring, then compilation
 
 ## Goal
 
-Finish the user-approved Python author and compiler replacement using the reviewed schema classes, typed handles, concise imports and predictable defaults. The public packages must support both domain imports and the complete dryv facade without a compatibility surface for the old batch builder API. Canonical Runtime IR remains the only semantic authority.
+Complete supported public authoring first, then actual subprocess compilation. The finite baseline is the retained official Python/TypeScript SDK surface, with aliases and support contracts mapped to semantic capabilities rather than counted as extra features. Every supported capability needs a public API, runnable example, separate authoring and compilation status, and an exact diagnostic and fix if failing. New feature proposals do not expand this goal.
 
 ## Context
 
-The execution goal is already active. Signed baseline commit 9673f42 preserved the review proof; signed namespace commit 7425be0 moved Engine, API, author, compiler and Jinja under the native dryv namespace. The rewrite is now uncommitted work on develop. Existing task workspace and managed AGENTS additions arrived during implementation and are unrelated changes to preserve. The original inventory records 1,650 exported surfaces; a frozen manifest protects its obligations from disappearing when the old public API is removed. Passing tests alone do not close its missing and partial capabilities.
+Baseline 9673f42 and namespace migration 7425be0 are committed. Examples checkpoint 716360b and production checkpoint f651922 preserve the typed rewrite on develop. The user has explicitly narrowed completion: semantic IR correctness, independent parity, Engine acceptance, installed-artifact/end-to-end generation and backend enforcement belong to later work. Existing regressions remain useful and must not be broken, but these broader acceptance audits do not gate this goal. No pushing, compatibility layer or IR extension is authorized.
+
+The twelve authoring sections are properties/types; fields; schemas/inheritance/projections; storage; expressions/policies; operations/failures/emissions; reads/mutations; transactions; composition; events/workflows; interfaces; and interaction/themes. Inspect actual public implementations before declaring anything missing. Internal builders, raw state constructors and inherited methods alone do not establish public authorability. The capability checklist in the proof suite records concrete declarations and separate phase results; remaining sections must be enumerated from the retained baseline, not inferred from coarse inventory totals.
 
 ## Acceptance checklist
 
-- [x] Preserve the tested baseline and signed namespace commit without pushing.
-- [ ] Complete typed production contracts, public domains, composition and snapshot lifecycle behavior.
-- [ ] Remove the separate review implementation and migrate maintained consumers and fixtures.
-- [ ] Complete supported capability coverage with evidence and precise documented contract blockers.
-- [ ] Verify positive and deliberately invalid source consumers with both mypy and Pyright, including installed wheels.
-- [ ] Verify subprocess compilation, Engine validation, ownership and independent semantic parity.
-- [ ] Run affected package checks, import checks, documentation checks and bun run check.
-- [ ] Create the signed rewrite commit, report evidence and complete the execution goal only after acceptance.
+- [x] Preserve baseline, namespace migration and review checkpoint commits without pushing.
+- [ ] Enumerate supported capabilities with public API, example and separate author/compile statuses.
+- [ ] Complete public authorability in the twelve agreed sections, with applicable mypy/Pyright cases.
+- [ ] Migrate the maintained catalog consumer to public typed declarations, preserving its independent reference.
+- [ ] Compile every supported example through actual project-interpreter capture, decoding, resolution, lowering and serialization.
+- [ ] Document each genuine restriction with an exact reproducer and diagnostic; leave no supported capability unchecked.
+- [ ] Run affected author/compiler tests, import checks, Python typechecks and documentation validation.
+- [ ] Reconcile status documents, create signed-off commits and mark the goal complete only when this acceptance is proved.
 
 ## Comments
 
@@ -92,3 +94,11 @@ User explicitly requested committing all remaining code now, overriding the earl
 ### 2026-12-08T20:24:18.845Z · Alidantech
 
 Pre-commit validation: bun run check completed with only the design ADR Prettier failure; formatted that file and reran bun run format:check successfully (7/7). Other repository checks passed, including author 34 tests, compiler 71, Engine 1133 plus 2 external skips, API 126, Jinja 27, Python typechecks/imports/docs/builds/orchestration and the proof suite. Earlier standalone proof passed 282 tests and 150 exact invalid typing cases. Committing all remaining tracked/new production work as an explicitly incomplete checkpoint at user request; full capability acceptance remains open.
+
+### 2026-12-08T20:47:05.032Z · Alidantech
+
+Applied the user-revised finish line to this task: public authoring first, subprocess compilation second; semantic IR/Engine/backend/end-to-end verification deferred. Started concrete authoring_checklist.json rather than using coarse inventory counts: property examples map all 192 retained property factory entrypoints, with aliases sharing declarations. Fixed reproduced property-spec registration identity collisions; added public numeric score, authored temporal offsets and calculation bounds, schema-valued records and tuples. New propertymatrix.py uses public imports only and covers all 31 string formats. Author-only checklist tests pass; compilation statuses remain not checked pending the second pass. Other eleven sections remain explicitly unreviewed; this does not claim full authoring completion.
+
+### 2026-12-08T20:48:07.327Z · Alidantech
+
+Property authoring checkpoint verified: 125 concrete declaration rows pass author-only capture checks; all 192 retained property factory entrypoints map to examples; all 31 string formats are covered. Fixed temporal offset/direction and calculation bounds, score, schema-valued records/tuples, and reusable-spec registration identity. Proof: 410 tests, positive mypy/Pyright, all 154 invalid lines rejected. Author 44 tests and compiler 71 tests pass; all five component Python typechecks, imports and docs pass. Compilation remains not checked in the new phase checklist. Next concrete authoring gaps are public field sources and related/reverse field declarations. This is a progress commit, not goal completion.

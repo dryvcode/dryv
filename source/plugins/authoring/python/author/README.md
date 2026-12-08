@@ -97,3 +97,28 @@ uv run pytest -q
 From the repository root, `bun run typecheck:python` also runs Pyright with the package's
 interpreter. `bun run check:python-packages` checks independently installed wheels and both
 positive and deliberately invalid consumer typing. Published artifacts include `py.typed`.
+
+## Reusable property declarations
+
+Registering the same property specification under different explicit names creates independent
+declaration identities. Modifiers return fresh specifications and do not change earlier registrations.
+Records can reference schema classes; one- and two-member tuples preserve their member types.
+Larger tuples keep canonical structure without promising inferred member attributes.
+
+```python
+from dryv.author import dryv
+
+values = dryv.Group("values")
+base = dryv.Property.temporal.instant()
+Created = values.property("Created", base.past())
+Recent = values.property("Recent", base.past(dryv.Property.temporal.offset(days=7)))
+Soon = values.property("Soon", base.future(dryv.Property.temporal.offset(hours=2)))
+Limit = values.computation("Limit", dryv.expression.value("2020-01-01"))
+Date = values.property("Date", dryv.Property.temporal.date().between(min=Limit))
+Score = values.property("Score", dryv.Property.number.score(min=0, max=100))
+```
+
+An offset is an authored relative constraint, not an executable clock value. Calendar components
+are integers; seconds can be fractional. Components must be finite and nonnegative. Temporal
+range references use registered calculations rather than property declarations. The compiler
+and canonical consumers retain responsibility for restrictions on the resulting temporal meaning.
