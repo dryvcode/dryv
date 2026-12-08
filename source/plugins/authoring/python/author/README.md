@@ -122,3 +122,49 @@ An offset is an authored relative constraint, not an executable clock value. Cal
 are integers; seconds can be fractional. Components must be finite and nonnegative. Temporal
 range references use registered calculations rather than property declarations. The compiler
 and canonical consumers retain responsibility for restrictions on the resulting temporal meaning.
+
+## Field-local sources and navigation
+
+Use `Source` from `dryv.author.schema` or the identical `dryv.Source`. Source builders name
+a purpose and an operation output explicitly. Inputs name operation input fields and the value
+to supply; `Source.current()` means the containing field's current value.
+
+```python
+from dryv.author import dryv
+from dryv.author.schema import Field, Source
+
+domain = dryv.Group("source_example")
+Text = domain.property("Text", dryv.Property.string())
+
+
+class LookupInput(dryv.Input):
+    value = Field(Text)
+
+
+Lookup = domain.operation("Lookup", dryv.Operation(input=LookupInput, output=Text))
+
+
+@domain.schema("Filter")
+class Filter(dryv.Schema):
+    text = Field(Text).sources(
+        resolver=Source.resolve(Lookup.output).input(
+            Lookup.input.field(LookupInput.value), Source.current()
+        )
+    )
+```
+
+`Source.value(...)`, `.resolve(...)` and `.options(...)` lower only to field source contracts.
+They do not register or implement operations or grant access. Input bindings and source builders
+are immutable. Use a zero-argument callback for a source or field reference declared later; callbacks
+build contracts during fresh capture and do not execute application behavior.
+
+`Field.related(via=..., inverse=..., cardinality=...)` declares navigation through an existing
+field relation. `Field.defer("external.User.id", reason="Pending contract")` records an explicit
+unresolved relationship as a plain typed field. It does not create a foreign key. These are
+separate from ordinary `Relation` declarations and storage constraints. Related, deferred and
+ordinary relations cannot be combined on one field.
+
+Port direction and explicit input field value types are checked statically. `Source.current()`
+uses the containing field's type, which is checked by canonical consumers. No source-purpose output
+type equality or executable lookup behavior is inferred. Complex cyclic declarations can require
+explicit field/operation annotations under standard Python typing.

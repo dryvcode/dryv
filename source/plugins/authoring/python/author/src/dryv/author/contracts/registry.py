@@ -208,6 +208,7 @@ from dryv.author.contracts.persistence.transaction import (
 )
 from dryv.author.contracts.schema.fields import (
     CompositeFieldState,
+    DeferredRelationState,
     FieldArrayState,
     FieldPolicyState,
     FieldQueryState,
@@ -271,6 +272,7 @@ SNAPSHOT_CONTRACTS: tuple[type[object], ...] = (
     ReferenceResolverState,
     RelationState,
     RelatedState,
+    DeferredRelationState,
     SourceValueInputState,
     SourceFieldInputState,
     FieldSourceBindingState,

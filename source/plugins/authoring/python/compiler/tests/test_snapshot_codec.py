@@ -103,3 +103,47 @@ def test_snapshot_field_types_are_validated_at_the_parsing_boundary() -> None:
     corrupted = text.replace('"title": "codec"', '"title": 42', 1)
     with pytest.raises(ProjectPythonError, match=r"InfoState\.title"):
         parse_capture_payload(corrupted, "python")
+
+
+def test_closed_snapshot_registry_accepts_existing_deferred_relationship_contract() -> None:
+    from dryv.author import dryv
+    from dryv.author.contracts import SchemaState
+
+    group = dryv.Group("deferred_codec")
+    identifier = group.property("Id", dryv.Property.string.uuid())
+
+    @group.schema("Import")
+    class Import(dryv.Schema):
+        foreign_id = dryv.Field(identifier).defer("external.User.id", reason="Pending contract")
+
+    original = dryv.App("deferred_codec").groups(group).snapshot()
+    captured = parse_capture_payload(payload(original), "python").state
+    state = next(item.state for item in captured.declarations if item.name == "Import")
+    assert isinstance(state, SchemaState)
+    assert state.fields["foreign_id"].deferred_relation is not None
+    assert state.fields["foreign_id"].deferred_relation.target == "external.User.id"
+    assert state.fields["foreign_id"].deferred_relation.reason == "Pending contract"
+
+
+def test_snapshot_codec_preserves_query_selection_and_calculated_defaults() -> None:
+    from dryv.author import dryv
+    from dryv.author.contracts import SchemaState
+
+    group = dryv.Group("query_codec")
+    text = group.property("Text", dryv.Property.string())
+    label = group.computation("Label", dryv.expression.value("Untitled"))
+
+    @group.schema("Record")
+    class Record(dryv.Schema):
+        title = dryv.Field(text).default(label).query(select=dryv.Selection.OPTIONAL)
+
+    captured = parse_capture_payload(
+        payload(dryv.App("query_codec").groups(group).snapshot()), "python"
+    ).state
+    schema = next(item.state for item in captured.declarations if item.name == "Record")
+    expression = next(item for item in captured.declarations if item.name == "Label")
+    assert isinstance(schema, SchemaState)
+    field = schema.fields["title"]
+    assert field.query is not None and field.query.select == "optional"
+    assert isinstance(field.default, DeclRef)
+    assert field.default.identity is expression.identity

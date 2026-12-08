@@ -488,3 +488,43 @@ def schema_record_type() -> None:
     assert_type(SchemaRecord, dryv.Property[dict[str, Contact]])
     assert_type(SchemaTuple, dryv.Property[tuple[Contact]])
     assert_type(MixedTuple, dryv.Property[tuple[str, Contact]])
+
+
+def public_field_source_types() -> None:
+    from dryv.author.schema import Source
+
+    from capability_examples.fieldcontracts import Fill, FillInput, Id, Task, Text, User
+
+    assert Source is dryv.Source
+    configured = Source.value(Fill.output).input(
+        Fill.input.field(FillInput.value), Source.current()
+    )
+    assert_type(configured, Source)
+    assert_type(dryv.Field(Text).sources(fill=configured), dryv.Field[str])
+    assert_type(dryv.Field(Id).defer("external.User.id", reason="Pending"), dryv.Field[str])
+    assert_type(dryv.Field(Task).related(via=Task.owner_id).array(), dryv.Field[list[Task]])
+    assert_type(User.tasks, dryv.Field[list[Task]])
+
+
+def default_contract_types() -> None:
+    from capability_examples.fieldcontracts import DefaultTitle, Profile, Text
+
+    assert_type(dryv.Field(Text).default(DefaultTitle), dryv.Field[str])
+    assert_type(dryv.Field(Profile).default({"name": "Ada"}), dryv.Field[Profile])
+    assert_type(dryv.Field(Profile).nullable().default({"name": "Ada"}), dryv.Field[Profile | None])
+    assert_type(dryv.Field(Profile).array().default([{"name": "Ada"}]), dryv.Field[list[Profile]])
+    assert_type(
+        dryv.Field(Profile).array().nullable().default([{"name": "Ada"}]),
+        dryv.Field[list[Profile] | None],
+    )
+
+
+def field_selection_types() -> None:
+    from dryv.author.query import Selection, select
+
+    from capability_examples.fieldcontracts import Text
+
+    assert Selection is dryv.Selection
+    assert select.NEVER is Selection.NEVER
+    assert_type(dryv.Field(Text).query(select=select.NEVER), dryv.Field[str])
+    assert_type(dryv.Field(Text).query(select=select.OPTIONAL), dryv.Field[str])

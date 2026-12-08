@@ -289,6 +289,7 @@ from dryv.author.contracts.persistence.transaction import (
     TransactionValueState as TransactionValueState,
 )
 from dryv.author.contracts.schema.fields import CompositeFieldState as CompositeFieldState
+from dryv.author.contracts.schema.fields import DeferredRelationState as DeferredRelationState
 from dryv.author.contracts.schema.fields import FieldArrayState as FieldArrayState
 from dryv.author.contracts.schema.fields import FieldKind as FieldKind
 from dryv.author.contracts.schema.fields import FieldPolicyState as FieldPolicyState

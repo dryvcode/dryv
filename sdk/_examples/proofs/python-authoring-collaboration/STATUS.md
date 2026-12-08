@@ -16,13 +16,25 @@ checkpoint `f651922` are committed. The production implementation is no longer u
 The [concrete checklist](authoring_checklist.json) records examples, public calls, declaration
 names and separate authoring/compilation results. Its property section maps all 192 retained
 Python/TypeScript property factory entrypoints, sharing examples for equivalent syntax.
-The other eleven sections are explicitly unreviewed; this is not a claim of complete coverage.
+The field section now contains concrete declarations and the other ten sections remain unreviewed; this is not a claim of complete coverage.
 Missing code must be established by a reproducer rather than inferred from coarse totals.
 
 The current property checklist has 125 authoring declarations passing capture checks and
 192 retained factory entrypoints mapped. This is not a count of distinct semantic features.
-The proof suite passes 410 tests; both checkers reject all 154 marked-invalid lines.
-All five component Python typechecks and import checks pass; author package tests: 44.
+The latest proof suite passes 471 tests; both checkers reject all 165 marked-invalid lines.
+All five component Python typechecks and import checks pass; author package tests: 57, compiler: 73.
+The concrete checklist now has 60 field declarations passing author-only checks, alongside
+the 125 property declarations. Compilation remains a separate unchecked pass.
+
+The field pass adds [field contracts](capability_examples/fieldcontracts.py): explicit value,
+resolve and options sources; current/sibling input bindings; deferred operation references;
+related/reverse fields; deferred relationships; presence/default/mutation/policy/query metadata;
+geometry variants, generated spatial fields, calculated/structured defaults, and query selection
+modes. `Selection`/`query.select` retains explicit default/optional/never choices without changing
+field presence, sensitivity, policies or persistence. The new `DeferredRelationState` author DTO mirrors
+the already-existing canonical deferred relationship; the closed snapshot decoder includes it.
+No IR extension is introduced. Input/output direction, explicit field value typing and capture
+reachability remain separate from canonical source eligibility and related-navigation checks.
 
 The [property matrix](capability_examples/propertymatrix.py) exercises all 31 string formats,
 numeric presets and constraints, temporal kinds and rules, scalar literals, enum metadata,
@@ -123,7 +135,11 @@ and the existing capability tests. In particular, the completion
 tests cover explicit null-default information loss, composite rejection, scalar transaction
 results, deep schema paths, compensation reuse and typed storage hooks.
 
-## Remaining implementation and evidence
+## Historical broad verification questions (separate follow-up)
+
+This older broad verification table is retained for the later semantic/end-to-end task, not as
+the active authoring/compilation checklist. Several implementation gaps listed here have since been
+closed; use the concrete checklist and current phase above for current acceptance.
 
 “Available” below means working examples or selected regressions exist. It does not mean
 every official variant or public symbol has been accepted.

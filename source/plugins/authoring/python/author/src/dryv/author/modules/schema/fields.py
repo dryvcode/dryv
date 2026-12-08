@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from copy import copy
 from dataclasses import dataclass, replace
 from typing import (
     TYPE_CHECKING,
     ClassVar,
     Generic,
+    Literal,
     Protocol,
     Self,
     cast,
@@ -16,6 +17,8 @@ from typing import (
 )
 
 from dryv.author.contracts import (
+    CanonicalValue,
+    FieldArrayState,
     ProjectionUsageState,
     SchemaFieldRefState,
 )
@@ -23,6 +26,7 @@ from dryv.author.contracts.foundation.vocabulary import (
     Filter,
     FilterSet,
     SchemaRole,
+    Selection,
     require_choice,
 )
 from dryv.author.modules.composition.composition import FeatureDeclaration
@@ -45,6 +49,7 @@ if TYPE_CHECKING:
     from dryv.author.modules.foundation.contexts import Context
     from dryv.author.modules.persistence.storage import Relation, SchemaFacets
     from dryv.author.modules.schema.invariants import Invariant
+    from dryv.author.modules.schema.sources import Source
 
 from dryv.author.contracts.foundation.metadata import KindChoice
 from dryv.author.contracts.schema.geometry import GeometryAxes, GeometryKind, GeometryValue
@@ -76,6 +81,18 @@ class FieldInspection(FieldSpec):
         result = copy(value)
         result._explanations = list(value._explanations)
         return result
+
+    @staticmethod
+    def array_usage(value: FieldSpec) -> FieldArrayState | None:
+        return value._array
+
+    @staticmethod
+    def nullable_usage(value: FieldSpec) -> bool:
+        return value._nullable
+
+    @staticmethod
+    def optional_usage(value: FieldSpec) -> bool:
+        return value._optional
 
     @staticmethod
     def set_sources(spec: FieldSpec, values: tuple[SchemaFieldRefState, ...]) -> None:
@@ -133,8 +150,11 @@ class FieldInfo(Protocol):
 
 
 def field_shape(field: FieldInfo, *, optional: bool = False) -> type[Schema] | None:
-    state = field.spec.to_state()
-    if (state.optional and not optional) or state.nullable or state.array is not None:
+    if (
+        (FieldInspection.optional_usage(field.spec) and not optional)
+        or FieldInspection.nullable_usage(field.spec)
+        or FieldInspection.array_usage(field.spec) is not None
+    ):
         return None
     shape = field._shape
     return shape if isinstance(shape, type) else None if shape is None else shape()
@@ -242,9 +262,47 @@ class Field(Generic[T]):
         if self.source is not None:
             raise AuthoringError("Projected fields cannot be modified; configure the source schema")
 
-    def default(self, value: T) -> Field[T]:
+    @overload
+    def default(self: Field[S], value: Mapping[str, CanonicalValue]) -> Field[T]: ...
+
+    @overload
+    def default(self: Field[S | None], value: Mapping[str, CanonicalValue] | None) -> Field[T]: ...
+
+    @overload
+    def default(
+        self: Field[list[S]], value: Sequence[Mapping[str, CanonicalValue]]
+    ) -> Field[T]: ...
+
+    @overload
+    def default(
+        self: Field[list[S] | None], value: Sequence[Mapping[str, CanonicalValue]] | None
+    ) -> Field[T]: ...
+
+    @overload
+    def default(self, value: T | Calculation[T]) -> Field[T]: ...
+
+    def default(
+        self,
+        value: T
+        | Calculation[T]
+        | Mapping[str, CanonicalValue]
+        | Sequence[Mapping[str, CanonicalValue]]
+        | None,
+    ) -> Field[T]:
+        from dryv.author.modules.behavior.handles import Calculation
+
         self.require_modifiable()
-        spec = FieldInspection.fresh(self.spec).default(canonical_literal(value))
+        default: Ref | CanonicalValue
+        if isinstance(value, Calculation):
+            default = value.ref
+        else:
+            literal: object = value
+            if isinstance(value, Mapping):
+                literal = dict(value)
+            elif isinstance(value, Sequence) and not isinstance(value, (str, bytes, bytearray)):
+                literal = list(value)
+            default = canonical_literal(literal)
+        spec = FieldInspection.fresh(self.spec).default(default)
         return Field[T]._from_spec(spec, source=self.source, shape=self._shape)
 
     def nullable(self) -> Field[T | None]:
@@ -268,10 +326,9 @@ class Field(Generic[T]):
         min: int | None = None,
         max: int | None = None,
     ) -> Field[list[Element]]:
-        state = self.spec.to_state()
-        if state.array is not None:
+        if FieldInspection.array_usage(self.spec) is not None:
             raise AuthoringError("Field array usage cannot be nested; use a type expression")
-        if state.nullable:
+        if FieldInspection.nullable_usage(self.spec):
             raise AuthoringError("Apply array() before nullable() to preserve whole-array typing")
         value = Field[list[Element]]._from_spec(
             FieldInspection.fresh(self.spec).array(exact, min=min, max=max),
@@ -279,11 +336,50 @@ class Field(Generic[T]):
             shape=self._shape,
         )
         value.usage = (
-            replace(self.usage, array=value.spec.to_state().array)
+            replace(self.usage, array=FieldInspection.array_usage(value.spec))
             if self.source is not None
             else self.usage
         )
         return value
+
+    def sources(self, **values: Source | Callable[[], Source]) -> Field[T]:
+        from dryv.author.modules.schema.sources import Source, SourceAdapter
+
+        self.require_modifiable()
+        if any(not isinstance(value, Source) and not callable(value) for value in values.values()):
+            raise AuthoringError("Field sources require authored Source declarations")
+        spec = FieldInspection.fresh(self.spec).sources(
+            {name: SourceAdapter(value) for name, value in values.items()}
+        )
+        return Field[T]._from_spec(spec, source=self.source, shape=self._shape)
+
+    def defer(self, target: str, *, reason: str) -> Field[T]:
+        self.require_modifiable()
+        spec = FieldInspection.fresh(self.spec).deferred_relation(target, reason=reason)
+        return Field[T]._from_spec(spec, source=self.source, shape=self._shape)
+
+    def related(
+        self,
+        *,
+        via: FieldInfo | Callable[[], FieldInfo],
+        inverse: FieldInfo | Callable[[], FieldInfo] | None = None,
+        cardinality: Literal["one-to-one", "one-to-many", "many-to-one", "many-to-many"]
+        | None = None,
+    ) -> Field[T]:
+        self.require_modifiable()
+
+        def reference(value: FieldInfo | Callable[[], FieldInfo]) -> SchemaFieldRefState:
+            field = value() if callable(value) else value
+            if not isinstance(field, Field):
+                raise AuthoringError("A related-field reference must resolve to a field")
+            return field.reference()
+
+        spec = FieldInspection.fresh(self.spec).related(
+            via=lambda: reference(via),
+            inverse=None if inverse is None else lambda: reference(inverse),
+            cardinality=cardinality,
+        )
+        return Field[T]._from_spec(spec, source=self.source, shape=self._shape)
 
     def generated(self, value: Computation[Context, T] | Calculation[T]) -> Field[T]:
         self.require_modifiable()
@@ -305,6 +401,7 @@ class Field(Generic[T]):
         sort: bool = False,
         search: bool = False,
         allow_nested: bool = False,
+        select: Selection | None = None,
     ) -> Field[T]: ...
 
     @overload
@@ -315,6 +412,7 @@ class Field(Generic[T]):
         sort: bool = False,
         search: bool = False,
         allow_nested: bool = False,
+        select: Selection | None = None,
     ) -> Field[T]: ...
 
     @overload
@@ -325,6 +423,7 @@ class Field(Generic[T]):
         sort: bool = False,
         search: bool = False,
         allow_nested: bool = False,
+        select: Selection | None = None,
     ) -> Field[T]: ...
 
     @overload
@@ -335,6 +434,7 @@ class Field(Generic[T]):
         sort: bool = False,
         search: bool = False,
         allow_nested: bool = False,
+        select: Selection | None = None,
     ) -> Field[T]: ...
 
     @overload
@@ -344,6 +444,7 @@ class Field(Generic[T]):
         filter: Sequence[NumberFilter] | FilterSet | None = None,
         sort: bool = False,
         allow_nested: bool = False,
+        select: Selection | None = None,
     ) -> Field[T]: ...
 
     @overload
@@ -353,6 +454,7 @@ class Field(Generic[T]):
         filter: Sequence[NumberFilter] | FilterSet | None = None,
         sort: bool = False,
         allow_nested: bool = False,
+        select: Selection | None = None,
     ) -> Field[T]: ...
 
     @overload
@@ -362,6 +464,7 @@ class Field(Generic[T]):
         filter: Sequence[NumberFilter | ArrayFilter] | FilterSet | None = None,
         sort: bool = False,
         allow_nested: bool = False,
+        select: Selection | None = None,
     ) -> Field[T]: ...
 
     @overload
@@ -371,6 +474,7 @@ class Field(Generic[T]):
         filter: Sequence[NumberFilter | ArrayFilter] | FilterSet | None = None,
         sort: bool = False,
         allow_nested: bool = False,
+        select: Selection | None = None,
     ) -> Field[T]: ...
 
     @overload
@@ -380,6 +484,7 @@ class Field(Generic[T]):
         filter: Sequence[NumberFilter] | FilterSet | None = None,
         sort: bool = False,
         allow_nested: bool = False,
+        select: Selection | None = None,
     ) -> Field[T]: ...
 
     @overload
@@ -389,6 +494,7 @@ class Field(Generic[T]):
         filter: Sequence[NumberFilter] | FilterSet | None = None,
         sort: bool = False,
         allow_nested: bool = False,
+        select: Selection | None = None,
     ) -> Field[T]: ...
 
     @overload
@@ -398,6 +504,7 @@ class Field(Generic[T]):
         filter: Sequence[NumberFilter | ArrayFilter] | FilterSet | None = None,
         sort: bool = False,
         allow_nested: bool = False,
+        select: Selection | None = None,
     ) -> Field[T]: ...
 
     @overload
@@ -407,6 +514,7 @@ class Field(Generic[T]):
         filter: Sequence[NumberFilter | ArrayFilter] | FilterSet | None = None,
         sort: bool = False,
         allow_nested: bool = False,
+        select: Selection | None = None,
     ) -> Field[T]: ...
 
     @overload
@@ -416,6 +524,7 @@ class Field(Generic[T]):
         filter: Sequence[ValueFilter] | FilterSet | None = None,
         sort: bool = False,
         allow_nested: bool = False,
+        select: Selection | None = None,
     ) -> Field[T]: ...
 
     @overload
@@ -425,6 +534,7 @@ class Field(Generic[T]):
         filter: Sequence[ValueFilter] | FilterSet | None = None,
         sort: bool = False,
         allow_nested: bool = False,
+        select: Selection | None = None,
     ) -> Field[T]: ...
 
     @overload
@@ -434,6 +544,7 @@ class Field(Generic[T]):
         filter: Sequence[ValueFilter | ArrayFilter] | FilterSet | None = None,
         sort: bool = False,
         allow_nested: bool = False,
+        select: Selection | None = None,
     ) -> Field[T]: ...
 
     @overload
@@ -443,6 +554,7 @@ class Field(Generic[T]):
         filter: Sequence[ValueFilter | ArrayFilter] | FilterSet | None = None,
         sort: bool = False,
         allow_nested: bool = False,
+        select: Selection | None = None,
     ) -> Field[T]: ...
 
     @overload
@@ -452,6 +564,7 @@ class Field(Generic[T]):
         filter: Sequence[EnumFilter] | FilterSet | None = None,
         sort: bool = False,
         allow_nested: bool = False,
+        select: Selection | None = None,
     ) -> Field[T]: ...
 
     @overload
@@ -461,6 +574,7 @@ class Field(Generic[T]):
         filter: Sequence[EnumFilter] | FilterSet | None = None,
         sort: bool = False,
         allow_nested: bool = False,
+        select: Selection | None = None,
     ) -> Field[T]: ...
 
     @overload
@@ -470,6 +584,7 @@ class Field(Generic[T]):
         filter: Sequence[EnumFilter | ArrayFilter] | FilterSet | None = None,
         sort: bool = False,
         allow_nested: bool = False,
+        select: Selection | None = None,
     ) -> Field[T]: ...
 
     @overload
@@ -479,6 +594,7 @@ class Field(Generic[T]):
         filter: Sequence[EnumFilter | ArrayFilter] | FilterSet | None = None,
         sort: bool = False,
         allow_nested: bool = False,
+        select: Selection | None = None,
     ) -> Field[T]: ...
 
     @overload
@@ -488,6 +604,7 @@ class Field(Generic[T]):
         filter: Sequence[ArrayFilter] | FilterSet | None = None,
         sort: bool = False,
         allow_nested: bool = False,
+        select: Selection | None = None,
     ) -> Field[T]: ...
 
     @overload
@@ -497,6 +614,7 @@ class Field(Generic[T]):
         filter: Sequence[ArrayFilter] | FilterSet | None = None,
         sort: bool = False,
         allow_nested: bool = False,
+        select: Selection | None = None,
     ) -> Field[T]: ...
 
     @overload
@@ -506,6 +624,7 @@ class Field(Generic[T]):
         filter: Sequence[UsageFilter] | FilterSet | None = None,
         sort: bool = False,
         allow_nested: bool = False,
+        select: Selection | None = None,
     ) -> Field[T]: ...
 
     def query(
@@ -515,6 +634,7 @@ class Field(Generic[T]):
         sort: bool = False,
         search: bool = False,
         allow_nested: bool = False,
+        select: Selection | None = None,
     ) -> Field[T]:
         self.require_modifiable()
         selected = (
@@ -526,7 +646,11 @@ class Field(Generic[T]):
         )
         return Field[T]._from_spec(
             FieldInspection.fresh(self.spec).query(
-                filter=selected, sort=sort, search=search, allow_nested=allow_nested
+                filter=selected,
+                sort=sort,
+                search=search,
+                allow_nested=allow_nested,
+                select=None if select is None else require_choice(select, Selection).value,
             ),
             source=self.source,
             shape=self._shape,

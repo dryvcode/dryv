@@ -10,6 +10,7 @@ from dryv.author.modules.schema.fields import Schema as Schema
 from dryv.author.modules.schema.fields import project_field as project_field
 from dryv.author.modules.schema.invariants import Invariant as Invariant
 from dryv.author.modules.schema.projection import Projection as Projection
+from dryv.author.modules.schema.sources import Source as Source
 from dryv.author.schema import helpers as helpers
 from dryv.author.schema import purpose as purpose
 from dryv.author.schema import role as role
@@ -23,6 +24,7 @@ __all__ = [
     "Resolver",
     "Schema",
     "SchemaRole",
+    "Source",
     "helpers",
     "project_field",
     "purpose",

@@ -14,6 +14,7 @@ from dryv.author.contracts import (
     ChangeBindingState,
     CompositeFieldState,
     DeclRef,
+    DeferredRelationState,
     ExplanationKind,
     ExplanationState,
     FieldArrayState,
@@ -217,6 +218,7 @@ class FieldSpec(MetadataMixin):
         self._policy: FieldPolicyState | None = None
         self._relation: Callable[[], RelationState] | None = None
         self._related: Callable[[], RelatedState] | None = None
+        self._deferred_relation: DeferredRelationState | None = None
         self._sources: dict[str, FieldSource] | None = None
         self._tags: tuple[str, ...] = ()
         self._explanations: list[ExplanationState] = []
@@ -275,6 +277,7 @@ class FieldSpec(MetadataMixin):
         sort: bool = False,
         search: bool = False,
         allow_nested: bool = False,
+        select: Literal["default", "optional", "never"] | None = None,
     ) -> FieldSpec:
         operators: tuple[str, ...] | Literal["*"] | None
         if filter is None:
@@ -285,13 +288,16 @@ class FieldSpec(MetadataMixin):
             operators = tuple(item.replace("_", "-") for item in filter)
             if len(set(operators)) != len(operators):
                 raise AuthoringError("query filter operators must be unique")
-        if operators is None and not (sort or search or allow_nested):
+        if select is not None and select not in {"default", "optional", "never"}:
+            raise AuthoringError("query selection must be default, optional or never")
+        if operators is None and not (sort or search or allow_nested or select is not None):
             raise AuthoringError("query requires at least one enabled capability")
         self._query = FieldQueryState(
             filter=operators,
             sort=True if sort else None,
             search=True if search else None,
             allow_nested=True if allow_nested else None,
+            select=select,
         )
         return self
 
@@ -341,6 +347,14 @@ class FieldSpec(MetadataMixin):
         )
         return self
 
+    def deferred_relation(self, target: str, *, reason: str) -> FieldSpec:
+        if not re.fullmatch(r"[A-Za-z0-9_.]+\.[A-Za-z0-9_]+", target):
+            raise AuthoringError("Deferred relation target must name a schema field")
+        self._deferred_relation = DeferredRelationState(
+            target=target, reason=require_text(reason, "deferred relation reason")
+        )
+        return self
+
     def sources(self, values: Mapping[str, FieldSource]) -> FieldSpec:
         if not values:
             raise AuthoringError("field sources must not be empty")
@@ -383,6 +397,14 @@ class FieldSpec(MetadataMixin):
         return ("schema" if ref.kind == "schema" else "property"), ref
 
     def to_state(self) -> SchemaFieldState:
+        if (
+            sum(
+                value is not None
+                for value in (self._relation, self._related, self._deferred_relation)
+            )
+            > 1
+        ):
+            raise AuthoringError("A field cannot combine relation, related and deferred relation")
         if self._relation is not None and self._related is not None:
             raise AuthoringError("a field cannot define both relation and related")
         kind, ref = self._target_state()
@@ -405,6 +427,7 @@ class FieldSpec(MetadataMixin):
             policy=self._policy,
             relation=None if self._relation is None else self._relation(),
             related=None if self._related is None else self._related(),
+            deferred_relation=self._deferred_relation,
             sources=None
             if self._sources is None
             else {name: value.to_state() for name, value in sorted(self._sources.items())},
@@ -422,6 +445,7 @@ class FieldSpec(MetadataMixin):
             or self._policy is not None
             or self._relation is not None
             or self._related is not None
+            or self._deferred_relation is not None
             or self._sources is not None
         ):
             raise AuthoringError(

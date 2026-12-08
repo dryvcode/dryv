@@ -3,6 +3,7 @@
 from dryv.author.contracts.diagnostics import AuthoringError as AuthoringError
 from dryv.author.contracts.foundation.metadata import Explanation as Explanation
 from dryv.author.contracts.foundation.vocabulary import FilterSet as FilterSet
+from dryv.author.contracts.foundation.vocabulary import Selection as Selection
 from dryv.author.contracts.schema.geometry import GeometryAxes as GeometryAxes
 from dryv.author.contracts.schema.geometry import GeometryCollection as GeometryCollection
 from dryv.author.contracts.schema.geometry import GeometryKind as GeometryKind
@@ -21,6 +22,7 @@ from dryv.author.modules.foundation.property import Member as Member
 from dryv.author.modules.foundation.property import Variant as Variant
 from dryv.author.modules.persistence.bindings import ParameterBinding as ParameterBinding
 from dryv.author.modules.schema.invariants import Invariant as Invariant
+from dryv.author.modules.schema.sources import Source as Source
 
 from . import dryv as dryv
 from ._version import AUTHOR_REPRESENTATION_VERSION as AUTHOR_REPRESENTATION_VERSION
@@ -313,9 +315,11 @@ __all__ = [
     "Schema",
     "SchemaFacets",
     "SchemaRole",
+    "Selection",
     "Series",
     "Shadow",
     "Shape",
+    "Source",
     "Step",
     "Storage",
     "StorageScope",

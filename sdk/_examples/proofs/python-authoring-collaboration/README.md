@@ -8,6 +8,9 @@ The active work uses an [authoring/compilation checklist](authoring_checklist.js
 Authoring is checked first; compilation follows as a separate pass. Review the new
 [property matrix](capability_examples/propertymatrix.py) for individual property declarations.
 IR correctness and generation verification are separate follow-up work.
+The [field contracts example](capability_examples/fieldcontracts.py) shows sources, reverse
+navigation, deferred relationships, field modifiers and generated spatial values. Cyclic
+schema/operation references use ordinary explicit annotations for both Python typecheckers.
 
 Read the [failures, remaining work and migration prerequisites](STATUS.md) for the current
 acceptance status. Regression checks pass, but full inventory acceptance still fails; this

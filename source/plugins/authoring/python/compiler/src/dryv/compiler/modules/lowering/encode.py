@@ -166,6 +166,8 @@ class Encoder:
             result["search"] = True
         if query.allow_nested:
             result["allow_nested"] = True
+        if query.select is not None:
+            result["select"] = query.select
         return result
 
     def _schema(self, value: SchemaState) -> dict[str, JsonValue]:

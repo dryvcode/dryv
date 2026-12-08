@@ -5,7 +5,7 @@ import json
 from functools import lru_cache
 from importlib import import_module
 from pathlib import Path
-from typing import Literal, TypedDict, cast
+from typing import Literal, NotRequired, TypedDict, cast
 
 import pytest
 from dryv.author import dryv
@@ -17,6 +17,7 @@ class Capability(TypedDict):
     id: str
     section: int
     declaration: str
+    field: NotRequired[str]
     public_api: str
     example: str
     authoring: Literal["passing", "failing", "not checked"]
@@ -58,9 +59,25 @@ def author_names(example: str) -> frozenset[str]:
     return first
 
 
+@lru_cache
+def author_fields(example: str, declaration: str) -> frozenset[str]:
+    from dryv.author.contracts import SchemaState
+
+    module = import_module(example.removesuffix(".py").replace("/", "."))
+    app = module.app
+    assert isinstance(app, dryv.App)
+    state = next(item.state for item in app.snapshot().declarations if item.name == declaration)
+    assert isinstance(state, SchemaState)
+    return frozenset(state.fields)
+
+
 @pytest.mark.parametrize("capability", checklist()["capabilities"], ids=lambda row: row["id"])
 def test_public_declaration_can_be_authored(capability: Capability) -> None:
     assert capability["declaration"] in author_names(capability["example"])
+    if "field" in capability:
+        assert capability["field"] in author_fields(
+            capability["example"], capability["declaration"]
+        )
 
 
 def test_checklist_sections_have_explicit_order_and_distinct_entries() -> None:
@@ -83,7 +100,12 @@ def test_property_factory_baseline_is_mapped_without_counting_aliases_as_missing
         for name in baseline
         if name.startswith(("python:prop", "typescript:property.")) or name == "typescript:property"
     }
-    mapped = {name for row in checklist()["capabilities"] for name in row["baseline_entrypoints"]}
+    mapped = {
+        name
+        for row in checklist()["capabilities"]
+        for name in row["baseline_entrypoints"]
+        if name.startswith(("python:prop", "typescript:property"))
+    }
     assert mapped == expected
 
 
@@ -100,3 +122,39 @@ def test_every_supported_string_format_has_a_public_example() -> None:
         if isinstance(item.state, StringPropertyState) and item.state.format is not None
     }
     assert formats == set(get_args(StringFormat))
+
+
+def test_field_and_source_baseline_is_mapped_to_public_authoring_examples() -> None:
+    baseline = cast(
+        dict[str, object], json.loads((ROOT / "official_entrypoints_baseline.json").read_text())
+    )
+    expected = {
+        name
+        for name in baseline
+        if name
+        in {
+            "python:field",
+            "typescript:FieldSelectState",
+            "typescript:FieldQueryState",
+            "typescript:FieldPolicyState",
+            "typescript:FieldMutationState",
+            "typescript:SchemaFieldState",
+        }
+        or name.startswith(
+            (
+                "python:source",
+                "typescript:source",
+                "typescript:SchemaFieldSpec.",
+                "python:FieldSpec",
+                "typescript:FieldSource",
+                "typescript:SourceInput",
+            )
+        )
+    }
+    mapped = {
+        name
+        for row in checklist()["capabilities"]
+        for name in row["baseline_entrypoints"]
+        if name in expected
+    }
+    assert mapped == expected

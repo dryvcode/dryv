@@ -10,7 +10,7 @@
     {
       "order": 2,
       "name": "Schema fields",
-      "review": "not checked"
+      "review": "in progress"
     },
     {
       "order": 3,
@@ -1390,7 +1390,9 @@
       "diagnostic": null,
       "baseline_entrypoints": [
         "python:prop.composite",
-        "typescript:property.composite"
+        "typescript:property.composite",
+        "python:FieldSpec.composite_state",
+        "typescript:SchemaFieldSpec.toCompositeState"
       ]
     },
     {
@@ -1452,7 +1454,10 @@
       "baseline_entrypoints": [
         "python:prop.generic.define",
         "typescript:property.generic",
-        "typescript:property.generic.define"
+        "typescript:property.generic.define",
+        "typescript:SchemaFieldSpec.parameter",
+        "python:FieldSpec.inline_type",
+        "typescript:SchemaFieldSpec.toInlineTypeState"
       ]
     },
     {
@@ -1707,6 +1712,818 @@
       "declaration": "ValidatedAddress",
       "public_api": "properties.property('ValidatedAddress', dryv.Property.composite(Address, invariants=(Allowed,)))",
       "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.User.id",
+      "section": 2,
+      "declaration": "User",
+      "field": "id",
+      "public_api": "Field(Id)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.User.title",
+      "section": 2,
+      "declaration": "User",
+      "field": "title",
+      "public_api": "Field(Text).required()",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:field",
+        "typescript:SchemaFieldSpec.property",
+        "typescript:SchemaFieldSpec.required",
+        "typescript:SchemaFieldSpec.toState",
+        "python:FieldSpec",
+        "python:FieldSpec.required",
+        "python:FieldSpec.to_state",
+        "typescript:SchemaFieldState"
+      ]
+    },
+    {
+      "id": "field.User.nickname",
+      "section": 2,
+      "declaration": "User",
+      "field": "nickname",
+      "public_api": "Field(Text).optional()",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:SchemaFieldSpec.isOptional",
+        "typescript:SchemaFieldSpec.optional",
+        "python:FieldSpec.is_optional",
+        "python:FieldSpec.optional"
+      ]
+    },
+    {
+      "id": "field.User.note",
+      "section": 2,
+      "declaration": "User",
+      "field": "note",
+      "public_api": "Field(Text).nullable()",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:SchemaFieldSpec.nullable",
+        "python:FieldSpec.nullable"
+      ]
+    },
+    {
+      "id": "field.User.maybe_note",
+      "section": 2,
+      "declaration": "User",
+      "field": "maybe_note",
+      "public_api": "Field(Text).optional().nullable()",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:SchemaFieldSpec.maybe"]
+    },
+    {
+      "id": "field.User.default_title",
+      "section": 2,
+      "declaration": "User",
+      "field": "default_title",
+      "public_api": "Field(Text).default('Untitled')",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.User.default_note",
+      "section": 2,
+      "declaration": "User",
+      "field": "default_note",
+      "public_api": "Field(Text).nullable().default(None)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:SchemaFieldSpec.default",
+        "python:FieldSpec.default"
+      ]
+    },
+    {
+      "id": "field.User.labels",
+      "section": 2,
+      "declaration": "User",
+      "field": "labels",
+      "public_api": "Field(Text).array(min=1, max=10)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:SchemaFieldSpec.array",
+        "python:FieldSpec.array"
+      ]
+    },
+    {
+      "id": "field.User.pair",
+      "section": 2,
+      "declaration": "User",
+      "field": "pair",
+      "public_api": "Field(Count).array(2)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.User.system_value",
+      "section": 2,
+      "declaration": "User",
+      "field": "system_value",
+      "public_api": "Field(Text).system()",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:SchemaFieldSpec.system",
+        "python:FieldSpec.system",
+        "typescript:FieldMutationState"
+      ]
+    },
+    {
+      "id": "field.User.initial_value",
+      "section": 2,
+      "declaration": "User",
+      "field": "initial_value",
+      "public_api": "Field(Text).create_only()",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:SchemaFieldSpec.createOnly",
+        "python:FieldSpec.create_only"
+      ]
+    },
+    {
+      "id": "field.User.context_value",
+      "section": 2,
+      "declaration": "User",
+      "field": "context_value",
+      "public_api": "Field(Text).context()",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:SchemaFieldSpec.context",
+        "python:FieldSpec.context"
+      ]
+    },
+    {
+      "id": "field.User.transition_value",
+      "section": 2,
+      "declaration": "User",
+      "field": "transition_value",
+      "public_api": "Field(Text).transition()",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:SchemaFieldSpec.transition",
+        "python:FieldSpec.transition"
+      ]
+    },
+    {
+      "id": "field.User.private_value",
+      "section": 2,
+      "declaration": "User",
+      "field": "private_value",
+      "public_api": "Field(Text).sensitive()",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:SchemaFieldSpec.sensitive",
+        "python:FieldSpec.sensitive"
+      ]
+    },
+    {
+      "id": "field.User.described",
+      "section": 2,
+      "declaration": "User",
+      "field": "described",
+      "public_api": "Field(Text).description('A display label').tags('public').explain(dryv.Explanation.Kind.HINT, 'Use a concise label')",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:SchemaFieldSpec.description",
+        "typescript:SchemaFieldSpec.explain",
+        "typescript:SchemaFieldSpec.tags",
+        "python:FieldSpec.description",
+        "python:FieldSpec.explain",
+        "python:FieldSpec.tags"
+      ]
+    },
+    {
+      "id": "field.User.protected",
+      "section": 2,
+      "declaration": "User",
+      "field": "protected",
+      "public_api": "Field(Text).policy(read=Visible)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:SchemaFieldSpec.policy",
+        "python:FieldSpec.policy"
+      ]
+    },
+    {
+      "id": "field.User.searchable",
+      "section": 2,
+      "declaration": "User",
+      "field": "searchable",
+      "public_api": "Field(Text).query(filter=(dryv.Filter.EQUAL, dryv.Filter.CONTAINS), sort=True, search=True)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:SchemaFieldSpec.query",
+        "python:FieldSpec.query",
+        "typescript:FieldQueryState"
+      ]
+    },
+    {
+      "id": "field.User.imported",
+      "section": 2,
+      "declaration": "User",
+      "field": "imported",
+      "public_api": "Field.unknown()",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:SchemaFieldSpec.intrinsic"]
+    },
+    {
+      "id": "field.User.extra",
+      "section": 2,
+      "declaration": "User",
+      "field": "extra",
+      "public_api": "Field.dynamic().optional()",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.User.location",
+      "section": 2,
+      "declaration": "User",
+      "field": "location",
+      "public_api": "Field.geometry(shape=dryv.GeometryKind.POINT, srid=4326)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.User.suggested",
+      "section": 2,
+      "declaration": "User",
+      "field": "suggested",
+      "public_api": "Field(Text).sources(options=Source.options(Codes.output))",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:source.options",
+        "typescript:source.options"
+      ]
+    },
+    {
+      "id": "field.User.filled",
+      "section": 2,
+      "declaration": "User",
+      "field": "filled",
+      "public_api": "Field(Text).sources(value=Source.value(Fill.output).input(Fill.input.field(FillInput.value), Source.current()), sibling=lambda: Source.value(Fill.output).input(Fill.input.field(FillInput.value), User.title))",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:source",
+        "python:source.field",
+        "python:source.this_value",
+        "python:source.value",
+        "typescript:SchemaFieldSpec.sources",
+        "typescript:source",
+        "typescript:source.field",
+        "typescript:source.value",
+        "python:FieldSpec.sources",
+        "typescript:FieldSourceBindingState",
+        "typescript:FieldSourceDeclaration",
+        "typescript:FieldSourceDeclaration.input",
+        "typescript:FieldSourceDeclaration.output",
+        "typescript:FieldSourceDeclaration.toState",
+        "typescript:FieldSourceInputState",
+        "typescript:FieldSourcePurposeState",
+        "typescript:FieldSourceState",
+        "typescript:SourceInput",
+        "typescript:SourceInputField",
+        "typescript:SourceInputField.toState",
+        "typescript:SourceInputValue",
+        "typescript:SourceInputValue.toState"
+      ]
+    },
+    {
+      "id": "field.User.selected",
+      "section": 2,
+      "declaration": "User",
+      "field": "selected",
+      "public_api": "Field(Id).sources(resolver=lambda: Source.resolve(FindUser.output).input(FindUser.input.field(LookupInput.id), Source.current()))",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:source.resolve",
+        "typescript:source.resolve"
+      ]
+    },
+    {
+      "id": "field.User.tasks",
+      "section": 2,
+      "declaration": "User",
+      "field": "tasks",
+      "public_api": "Field(lambda: Task).related(via=lambda: Task.owner_id, inverse=lambda: User.id, cardinality='one-to-many').array()",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:SchemaFieldSpec.lazySchema",
+        "typescript:SchemaFieldSpec.related",
+        "python:FieldSpec.related"
+      ]
+    },
+    {
+      "id": "field.User.external_id",
+      "section": 2,
+      "declaration": "User",
+      "field": "external_id",
+      "public_api": "Field(Id).defer('external.Account.id', reason='Account contract is composed elsewhere')",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:SchemaFieldSpec.deferredRelation"]
+    },
+    {
+      "id": "field.Task.id",
+      "section": 2,
+      "declaration": "Task",
+      "field": "id",
+      "public_api": "Field(Id)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.Task.owner_id",
+      "section": 2,
+      "declaration": "Task",
+      "field": "owner_id",
+      "public_api": "Field(Id)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:SchemaFieldSpec.relation",
+        "python:FieldSpec.relation"
+      ]
+    },
+    {
+      "id": "field.Task.owner",
+      "section": 2,
+      "declaration": "Task",
+      "field": "owner",
+      "public_api": "Field(User)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:SchemaFieldSpec.schema"]
+    },
+    {
+      "id": "field.Boundary.outline",
+      "section": 2,
+      "declaration": "Boundary",
+      "field": "outline",
+      "public_api": "Field.geometry(shape=dryv.GeometryKind.POLYGON, srid=4326)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.Boundary.maybe_outline",
+      "section": 2,
+      "declaration": "Boundary",
+      "field": "maybe_outline",
+      "public_api": "Field.geometry(shape=dryv.GeometryKind.POLYGON, srid=4326).nullable()",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.ComputedBoundary.area",
+      "section": 2,
+      "declaration": "ComputedBoundary",
+      "field": "area",
+      "public_api": "Field(AreaValue).generated(Area).system()",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:SchemaFieldSpec.generated",
+        "python:FieldSpec.generated"
+      ]
+    },
+    {
+      "id": "field.ComputedBoundary.maybe_area",
+      "section": 2,
+      "declaration": "ComputedBoundary",
+      "field": "maybe_area",
+      "public_api": "Field(AreaValue).nullable().generated(MaybeArea)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.ComputedBoundary.center",
+      "section": 2,
+      "declaration": "ComputedBoundary",
+      "field": "center",
+      "public_api": "Field.geometry(shape=dryv.GeometryKind.POINT, srid=4326).generated(Center)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.ComputedBoundary.envelope",
+      "section": 2,
+      "declaration": "ComputedBoundary",
+      "field": "envelope",
+      "public_api": "Field.geometry(shape=dryv.GeometryKind.ANY, srid=4326).generated(Envelope)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.Geometries.any_shape",
+      "section": 2,
+      "declaration": "Geometries",
+      "field": "any_shape",
+      "public_api": "Field.geometry(shape=dryv.GeometryKind.ANY, srid=4326)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.Geometries.point",
+      "section": 2,
+      "declaration": "Geometries",
+      "field": "point",
+      "public_api": "Field.geometry(shape=dryv.GeometryKind.POINT, srid=4326)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.Geometries.line",
+      "section": 2,
+      "declaration": "Geometries",
+      "field": "line",
+      "public_api": "Field.geometry(shape=dryv.GeometryKind.LINESTRING, srid=4326)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.Geometries.polygon",
+      "section": 2,
+      "declaration": "Geometries",
+      "field": "polygon",
+      "public_api": "Field.geometry(shape=dryv.GeometryKind.POLYGON, srid=4326)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.Geometries.points",
+      "section": 2,
+      "declaration": "Geometries",
+      "field": "points",
+      "public_api": "Field.geometry(shape=dryv.GeometryKind.MULTIPOINT, srid=4326)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.Geometries.lines",
+      "section": 2,
+      "declaration": "Geometries",
+      "field": "lines",
+      "public_api": "Field.geometry(shape=dryv.GeometryKind.MULTILINESTRING, srid=4326)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.Geometries.polygons",
+      "section": 2,
+      "declaration": "Geometries",
+      "field": "polygons",
+      "public_api": "Field.geometry(shape=dryv.GeometryKind.MULTIPOLYGON, srid=4326)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.Geometries.collection",
+      "section": 2,
+      "declaration": "Geometries",
+      "field": "collection",
+      "public_api": "Field.geometry(shape=dryv.GeometryKind.COLLECTION, srid=4326)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.Geometries.xyz",
+      "section": 2,
+      "declaration": "Geometries",
+      "field": "xyz",
+      "public_api": "Field.geometry(shape=dryv.GeometryKind.POINT, srid=4326, axes=dryv.GeometryAxes.XYZ)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.Geometries.xym",
+      "section": 2,
+      "declaration": "Geometries",
+      "field": "xym",
+      "public_api": "Field.geometry(shape=dryv.GeometryKind.POINT, srid=4326, axes=dryv.GeometryAxes.XYM)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.Geometries.xyzm",
+      "section": 2,
+      "declaration": "Geometries",
+      "field": "xyzm",
+      "public_api": "Field.geometry(shape=dryv.GeometryKind.POINT, srid=4326, axes=dryv.GeometryAxes.XYZM)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.Geometries.geography",
+      "section": 2,
+      "declaration": "Geometries",
+      "field": "geography",
+      "public_api": "Field.geometry(shape=dryv.GeometryKind.POINT, srid=4326, geography=True)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.User.calculated_title",
+      "section": 2,
+      "declaration": "User",
+      "field": "calculated_title",
+      "public_api": "Field(Text).default(DefaultTitle)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.User.optional_labels",
+      "section": 2,
+      "declaration": "User",
+      "field": "optional_labels",
+      "public_api": "Field(Text).optional().array()",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.User.nullable_labels",
+      "section": 2,
+      "declaration": "User",
+      "field": "nullable_labels",
+      "public_api": "Field(Text).array().nullable()",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.User.editable",
+      "section": 2,
+      "declaration": "User",
+      "field": "editable",
+      "public_api": "Field(Text).policy(write=Visible)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.User.protected_both",
+      "section": 2,
+      "declaration": "User",
+      "field": "protected_both",
+      "public_api": "Field(Text).policy(read=Visible, write=Visible)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:FieldPolicyState"]
+    },
+    {
+      "id": "field.User.selected_default",
+      "section": 2,
+      "declaration": "User",
+      "field": "selected_default",
+      "public_api": "Field(Text).query(select=select.DEFAULT)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.User.selected_optional",
+      "section": 2,
+      "declaration": "User",
+      "field": "selected_optional",
+      "public_api": "Field(Text).query(select=select.OPTIONAL)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.User.selected_never",
+      "section": 2,
+      "declaration": "User",
+      "field": "selected_never",
+      "public_api": "Field(Text).query(select=select.NEVER)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:FieldSelectState"]
+    },
+    {
+      "id": "field.Profile.name",
+      "section": 2,
+      "declaration": "Profile",
+      "field": "name",
+      "public_api": "Field(Text)",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.Preferences.profile",
+      "section": 2,
+      "declaration": "Preferences",
+      "field": "profile",
+      "public_api": "Field(Profile).default({'name': 'Ada'})",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.Preferences.maybe_profile",
+      "section": 2,
+      "declaration": "Preferences",
+      "field": "maybe_profile",
+      "public_api": "Field(Profile).nullable().default({'name': 'Grace'})",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.Preferences.profiles",
+      "section": 2,
+      "declaration": "Preferences",
+      "field": "profiles",
+      "public_api": "Field(Profile).array().default([{'name': 'Ada'}, {'name': 'Grace'}])",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.Preferences.maybe_profiles",
+      "section": 2,
+      "declaration": "Preferences",
+      "field": "maybe_profiles",
+      "public_api": "Field(Profile).array().nullable().default([{'name': 'Ada'}])",
+      "example": "capability_examples/fieldcontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "field.Preferences.no_profile",
+      "section": 2,
+      "declaration": "Preferences",
+      "field": "no_profile",
+      "public_api": "Field(Profile).nullable().default(None)",
+      "example": "capability_examples/fieldcontracts.py",
       "authoring": "passing",
       "compilation": "not checked",
       "diagnostic": null,

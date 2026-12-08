@@ -385,3 +385,30 @@ def temporal_property_rules() -> None:
     dryv.Property.temporal.offset(seconds="one")  # EXPECT_ERROR: seconds must be numeric
     dryv.Property.temporal.instant().past(False)  # EXPECT_ERROR: omission differs from False
     dryv.Property.temporal.date().between(min=Title)  # EXPECT_ERROR: a bound is not a property
+
+
+def field_source_contract_types() -> None:
+    from capability_examples.fieldcontracts import Fill, FillInput, FindUser, User
+
+    source = dryv.Source.value(Fill.output)
+    current = dryv.Source.current()
+    port = Fill.input.field(FillInput.value)
+    dryv.Source.value(Fill.input)  # EXPECT_ERROR: a source requires an output port
+    source.input(Fill.output, current)  # EXPECT_ERROR: binding target must be an input field
+    source.input(port, User.pair)  # EXPECT_ERROR: a list of numbers is not text
+    dryv.Field(Title).sources(fill=Fill)  # EXPECT_ERROR: operation is not a Source declaration
+    dryv.Field(Title).sources(fill=lambda: Fill)  # EXPECT_ERROR: deferred source must return Source
+    dryv.Field(Title).related(via=Fill.input)  # EXPECT_ERROR: navigation uses field handles
+    dryv.Field(Title).defer(FindUser, reason="Pending")  # EXPECT_ERROR: unresolved identity is text
+    dryv.Field(Title).related(via=User.id, cardinality="unknown")  # EXPECT_ERROR: closed vocabulary
+
+
+def default_calculation_type_must_match_field_value() -> None:
+    from capability_examples.fieldcontracts import Count, DefaultTitle, Text
+
+    dryv.Field(Count).default(DefaultTitle)  # EXPECT_ERROR: text calculation is not a number
+    dryv.Field(Text).default({"name": "Ada"})  # EXPECT_ERROR: text default cannot be an object
+
+
+def field_selection_uses_typed_vocabulary() -> None:
+    dryv.Field(Title).query(select="never")  # EXPECT_ERROR: use a Selection member

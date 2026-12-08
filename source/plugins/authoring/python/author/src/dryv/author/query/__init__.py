@@ -1,6 +1,7 @@
 """Typed query parameters and callback contracts."""
 
 from dryv.author.contracts.foundation.vocabulary import Filter as Filter
+from dryv.author.contracts.foundation.vocabulary import Selection as Selection
 from dryv.author.modules.persistence.bindings import ParameterBinding as ParameterBinding
 from dryv.author.modules.persistence.query import Argument as Argument
 from dryv.author.modules.persistence.query import Arguments as Arguments
@@ -11,6 +12,7 @@ from dryv.author.modules.persistence.query import Predicate as Predicate
 from dryv.author.modules.persistence.query import QueryValue as QueryValue
 from dryv.author.modules.persistence.query import Row as Row
 from dryv.author.query import filter as filter
+from dryv.author.query import select as select
 
 __all__ = [
     "Argument",
@@ -23,5 +25,7 @@ __all__ = [
     "Predicate",
     "QueryValue",
     "Row",
+    "Selection",
     "filter",
+    "select",
 ]

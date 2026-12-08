@@ -10,6 +10,7 @@ from dryv.author.contracts.foundation.vocabulary import Participation as Partici
 from dryv.author.contracts.foundation.vocabulary import PolicyRole as PolicyRole
 from dryv.author.contracts.foundation.vocabulary import ProjectionPurpose as ProjectionPurpose
 from dryv.author.contracts.foundation.vocabulary import SchemaRole as SchemaRole
+from dryv.author.contracts.foundation.vocabulary import Selection as Selection
 from dryv.author.contracts.schema.geometry import GeometryAxes as GeometryAxes
 from dryv.author.contracts.schema.geometry import GeometryCollection as GeometryCollection
 from dryv.author.contracts.schema.geometry import GeometryKind as GeometryKind
@@ -195,6 +196,7 @@ from dryv.author.modules.schema.fields import field as field
 from dryv.author.modules.schema.fields import project_field as project_field
 from dryv.author.modules.schema.invariants import Invariant as Invariant
 from dryv.author.modules.schema.projection import Projection as Projection
+from dryv.author.modules.schema.sources import Source as Source
 
 property = PropertyFactory()
 
@@ -319,9 +321,11 @@ __all__ = [
     "Schema",
     "SchemaFacets",
     "SchemaRole",
+    "Selection",
     "Series",
     "Shadow",
     "Shape",
+    "Source",
     "Step",
     "Storage",
     "StorageScope",

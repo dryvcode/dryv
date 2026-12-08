@@ -94,3 +94,9 @@ class PolicyRole(StrEnum):
     OWNERSHIP = "ownership"
     RATE = "rate"
     FEATURE_FLAG = "feature-flag"
+
+
+class Selection(StrEnum):
+    DEFAULT = "default"
+    OPTIONAL = "optional"
+    NEVER = "never"

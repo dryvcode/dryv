@@ -52,6 +52,7 @@ class FieldQueryState:
     sort: Literal[True] | None = None
     search: Literal[True] | None = None
     allow_nested: Literal[True] | None = None
+    select: Literal["default", "optional", "never"] | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -75,6 +76,12 @@ class RelationState:
     cardinality: str
     on_delete: str | None = None
     on_update: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DeferredRelationState:
+    target: str
+    reason: str
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -146,4 +153,5 @@ class SchemaFieldState:
     policy: FieldPolicyState | None = None
     relation: RelationState | None = None
     related: RelatedState | None = None
+    deferred_relation: DeferredRelationState | None = None
     sources: dict[str, FieldSourceState] | None = None
