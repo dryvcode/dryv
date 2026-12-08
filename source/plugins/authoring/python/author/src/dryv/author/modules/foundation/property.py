@@ -1,0 +1,280 @@
+"""Typed property authoring contracts and construction."""
+
+from __future__ import annotations
+
+from builtins import float as Float
+from builtins import tuple as Tuple
+from dataclasses import dataclass
+from typing import (
+    TYPE_CHECKING,
+    ClassVar,
+    Generic,
+    Protocol,
+    overload,
+)
+
+from dryv.author.contracts import (
+    CanonicalValue,
+    EnumMemberState,
+    SchemaFieldState,
+)
+from dryv.author.modules.foundation.core import AuthoringError, Ref, require_text
+from dryv.author.modules.foundation.number import NumberFactory
+from dryv.author.modules.foundation.properties import prop
+from dryv.author.modules.foundation.string import StringFactory
+from dryv.author.modules.foundation.temporal import TemporalFactory
+from dryv.author.modules.foundation.values import (
+    A,
+    B,
+    C,
+    E,
+    K,
+    LiteralValue,
+    PropertyInfo,
+    PropertySpec,
+    S,
+    T,
+    V,
+    canonical_literal,
+)
+from dryv.author.modules.schema.schemas import FieldSpec
+
+if TYPE_CHECKING:
+    from dryv.author.modules.behavior.handles import Expression
+    from dryv.author.modules.foundation.contexts import Context
+    from dryv.author.modules.schema.fields import Schema
+
+
+@dataclass(frozen=True)
+class Member(Generic[E]):
+    value: E
+    title: str | None = None
+    description: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.title is not None:
+            require_text(self.title, "enum member title")
+        if self.description is not None:
+            require_text(self.description, "enum member description")
+
+
+class VariantInfo(Protocol):
+    @property
+    def name(self) -> str: ...
+
+    def _reference(self) -> Ref: ...
+
+
+@dataclass(frozen=True, init=False)
+class Variant(Generic[T]):
+    name: str
+    _ref: Ref
+
+    @overload
+    def __init__(self, name: str, value: Property[T]) -> None: ...
+
+    @overload
+    def __init__(self: Variant[S], name: str, value: type[S]) -> None: ...
+
+    def __init__(self, name: str, value: Property[T] | type[Schema]) -> None:
+        from dryv.author.modules.schema.fields import schema_ref
+
+        object.__setattr__(self, "name", require_text(name, "union variant name"))
+        object.__setattr__(
+            self, "_ref", value.ref if isinstance(value, Property) else schema_ref(value)
+        )
+
+    def _reference(self) -> Ref:
+        return self._ref
+
+
+@dataclass(frozen=True)
+class Property(PropertyInfo, Generic[T]):
+    string: ClassVar[StringFactory]
+    number: ClassVar[NumberFactory]
+    temporal: ClassVar[TemporalFactory]
+
+    @staticmethod
+    def integer() -> PropertySpec[int]:
+        return PropertySpec(prop.number.integer())
+
+    @staticmethod
+    def boolean() -> PropertySpec[bool]:
+        return PropertySpec(prop.boolean())
+
+    @staticmethod
+    def literal(value: LiteralValue) -> PropertySpec[LiteralValue]:
+        raw = canonical_literal(value)
+        if isinstance(raw, (list, dict)):
+            raise AuthoringError("Literal properties require scalar values")
+        return PropertySpec(prop.literal(raw))
+
+    @staticmethod
+    def enum(value: type[E], *, members: tuple[Member[E], ...] = ()) -> PropertySpec[E]:
+        metadata: dict[str, Member[E]] = {}
+        for member in members:
+            if type(member.value) is not value:
+                raise AuthoringError("Enum metadata belongs to a different enum")
+            if member.value.name in metadata:
+                raise AuthoringError("Duplicate enum metadata")
+            metadata[member.value.name] = member
+        declarations: dict[str, EnumMemberState] = {}
+        for name, item in value.__members__.items():
+            literal = canonical_literal(item.value)
+            if not isinstance(literal, (str, int, Float)):
+                raise AuthoringError("Enum values must be strings or numbers")
+            annotation = metadata.get(name)
+            declarations[name] = EnumMemberState(
+                value=literal,
+                title=None if annotation is None else annotation.title,
+                description=None if annotation is None else annotation.description,
+            )
+        return PropertySpec(prop.enum(declarations))
+
+    @staticmethod
+    def record(keys: Property[K], values: Property[V]) -> PropertySpec[dict[K, V]]:
+        return PropertySpec(prop.record(keys.ref, values.ref))
+
+    @staticmethod
+    @overload
+    def tuple(first: Property[A], /) -> PropertySpec[tuple[A]]: ...
+
+    @staticmethod
+    @overload
+    def tuple(first: Property[A], second: Property[B], /) -> PropertySpec[tuple[A, B]]: ...
+
+    @staticmethod
+    @overload
+    def tuple(
+        first: PropertyInfo, second: PropertyInfo, third: PropertyInfo, /, *remaining: PropertyInfo
+    ) -> PropertySpec[tuple[CanonicalValue, ...]]: ...
+
+    @staticmethod
+    def tuple(
+        first: Property[A] | PropertyInfo,
+        second: Property[B] | PropertyInfo | None = None,
+        /,
+        *remaining: PropertyInfo,
+    ) -> (
+        PropertySpec[tuple[A]]
+        | PropertySpec[tuple[A, B]]
+        | PropertySpec[tuple[CanonicalValue, ...]]
+    ):
+        if second is None:
+            return PropertySpec[tuple[A]](prop.tuple(first.ref))
+        if not remaining:
+            return PropertySpec[tuple[A, B]](prop.tuple(first.ref, second.ref))
+        return PropertySpec[tuple[CanonicalValue, ...]](
+            prop.tuple(first.ref, second.ref, *(member.ref for member in remaining))
+        )
+
+    @staticmethod
+    @overload
+    def union(
+        *, discriminant: str, first: Property[A], second: Property[B], names: Tuple[str, str]
+    ) -> PropertySpec[A | B]: ...
+
+    @staticmethod
+    @overload
+    def union(
+        *, discriminant: str, members: Tuple[VariantInfo, ...]
+    ) -> PropertySpec[CanonicalValue]: ...
+
+    @staticmethod
+    def union(
+        *,
+        discriminant: str,
+        first: Property[A] | None = None,
+        second: Property[B] | None = None,
+        names: Tuple[str, str] | None = None,
+        members: Tuple[VariantInfo, ...] | None = None,
+    ) -> PropertySpec[A | B] | PropertySpec[CanonicalValue]:
+        if members is not None:
+            if first is not None or second is not None or names is not None:
+                raise AuthoringError("Use named variants or the typed pair form, not both")
+            if len({member.name for member in members}) != len(members):
+                raise AuthoringError("Union member names must be distinct")
+            return PropertySpec[CanonicalValue](
+                prop.union(
+                    discriminant=discriminant,
+                    members={member.name: member._reference() for member in members},
+                )
+            )
+        if first is None or second is None or names is None:
+            raise AuthoringError("Union requires explicit named variants")
+        if len(set(names)) != 2 or any(not name.strip() for name in names):
+            raise AuthoringError("Union member names must be distinct and nonempty")
+        return PropertySpec[A | B](
+            prop.union(
+                discriminant=discriminant,
+                members={names[0]: first.ref, names[1]: second.ref},
+            )
+        )
+
+    @staticmethod
+    def composite(
+        value: type[C], *, invariants: Tuple[Expression[Context], ...] = ()
+    ) -> PropertySpec[C]:
+        from dryv.author.modules.schema.fields import Composite, Field, FieldInspection
+
+        if value.__bases__ != (Composite,):
+            raise AuthoringError("Composites require a direct Composite subclass")
+        if "invariants" in vars(value):
+            raise AuthoringError(
+                "Composite invariants use expression handles in Property.composite(..., invariants=...); named schema requirements cannot be discarded"
+            )
+        if {"facets", "relations", "registration"}.intersection(vars(value)):
+            raise AuthoringError(
+                "A composite cannot declare schema facets, relations or registrations"
+            )
+        fields: dict[str, FieldSpec] = {}
+        for name, member in vars(value).items():
+            if not isinstance(member, Field):
+                continue
+            state = member.spec.to_state()
+            allowed = SchemaFieldState(
+                kind=state.kind,
+                ref=state.ref,
+                geometry=state.geometry,
+                tags=state.tags,
+                explanations=state.explanations,
+                optional=state.optional,
+                nullable=state.nullable,
+                array=state.array,
+            )
+            if (
+                state != allowed
+                or member.source is not None
+                or FieldInspection.has_default(member.spec)
+            ):
+                raise AuthoringError("A composite field cannot carry schema-only semantics")
+            fields[name] = member.spec
+        return PropertySpec(
+            prop.composite(fields).invariants(*(rule.ref for rule in invariants)), _shape=value
+        )
+
+
+Property.string = StringFactory()
+
+Property.number = NumberFactory()
+
+Property.temporal = TemporalFactory()
+
+
+class PropertyFactory:
+    string = Property.string
+    number = Property.number
+    temporal = Property.temporal
+    composite = staticmethod(Property.composite)
+    record = staticmethod(Property.record)
+    tuple = staticmethod(Property.tuple)
+    union = staticmethod(Property.union)
+    boolean = staticmethod(Property.boolean)
+
+    def literal(self, value: LiteralValue) -> PropertySpec[LiteralValue]:
+        return Property.literal(value)
+
+    enum = staticmethod(Property.enum)
+
+    def integer(self) -> PropertySpec[int]:
+        return Property.integer()

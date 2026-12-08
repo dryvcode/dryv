@@ -2,12 +2,12 @@ version: dryv.ir/v1alpha1
 key: invalid
 info:
   title: Invalid
-  version: '1'
+  version: "1"
 properties:
   generics:
     Broken:
       group:
-        $ref: '#/groups/default'
+        $ref: "#/groups/default"
       kind: definition
       parameters:
         - name: X
@@ -17,7 +17,7 @@ properties:
 schemas:
   User:
     group:
-      $ref: '#/groups/default'
+      $ref: "#/groups/default"
 groups:
   default:
     description: Default owning group

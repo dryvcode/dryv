@@ -7,8 +7,9 @@ import sys
 from collections.abc import Sequence
 from threading import Thread
 
-from .execution import inspect_python_environment
-from .protocol import (
+from dryv.compiler.contracts.json import JsonValue
+from dryv.compiler.modules.execution import inspect_python_environment
+from dryv.compiler.modules.protocol import (
     AuthoringServerMessage,
     CancellationToken,
     CancelRequest,
@@ -18,6 +19,7 @@ from .protocol import (
     parse_client_message_text,
     stream_compile,
 )
+
 from .version import (
     COMPILER_VERSION,
     SUPPORTED_AUTHORING_PROTOCOLS,
@@ -106,7 +108,7 @@ def _compile(
 
 def _doctor(entrypoint: str) -> int:
     report = inspect_python_environment(entrypoint)
-    value: dict[str, object] = {
+    value: dict[str, JsonValue] = {
         "status": report.status.value,
         "pythonExecutable": report.python_executable,
         "pythonVersion": report.python_version,

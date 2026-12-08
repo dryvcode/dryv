@@ -1,0 +1,710 @@
+"""Typed fields authoring contracts and construction."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from copy import copy
+from dataclasses import dataclass, replace
+from typing import (
+    TYPE_CHECKING,
+    ClassVar,
+    Generic,
+    Protocol,
+    Self,
+    cast,
+    overload,
+)
+
+from dryv.author.contracts import (
+    ProjectionUsageState,
+    SchemaFieldRefState,
+)
+from dryv.author.contracts.foundation.vocabulary import (
+    Filter,
+    FilterSet,
+    SchemaRole,
+    require_choice,
+)
+from dryv.author.modules.composition.composition import FeatureDeclaration
+from dryv.author.modules.composition.registration import SourceGroup
+from dryv.author.modules.foundation.core import AuthoringError, Ref, SchemaRef
+from dryv.author.modules.schema.schemas import (
+    FieldSpec,
+    Projection,
+    SchemaDeclaration,
+    schema_from_query,
+)
+from dryv.author.modules.schema.schemas import dynamic as _dynamic
+from dryv.author.modules.schema.schemas import field as _field
+from dryv.author.modules.schema.schemas import geometry as _geometry
+from dryv.author.modules.schema.schemas import schema as schema_declaration
+from dryv.author.modules.schema.schemas import unknown as _unknown
+
+if TYPE_CHECKING:
+    from dryv.author.modules.behavior.handles import Calculation, Computation, Policy
+    from dryv.author.modules.foundation.contexts import Context
+    from dryv.author.modules.persistence.storage import Relation, SchemaFacets
+    from dryv.author.modules.schema.invariants import Invariant
+
+from dryv.author.contracts.foundation.metadata import KindChoice
+from dryv.author.contracts.schema.geometry import GeometryAxes, GeometryKind, GeometryValue
+from dryv.author.modules.foundation.metadata import explanation_kind
+from dryv.author.modules.foundation.property import Property
+from dryv.author.modules.foundation.values import (
+    E,
+    Element,
+    Projected,
+    S,
+    T,
+    canonical_literal,
+)
+from dryv.author.modules.schema.query import (
+    ArrayFilter,
+    EnumFilter,
+    NumberFilter,
+    TextFilter,
+    UsageFilter,
+    ValueFilter,
+)
+
+MAX_SCHEMA_INHERITANCE_DEPTH = 64
+
+
+class FieldInspection(FieldSpec):
+    @staticmethod
+    def fresh(value: FieldSpec) -> FieldSpec:
+        result = copy(value)
+        result._explanations = list(value._explanations)
+        return result
+
+    @staticmethod
+    def set_sources(spec: FieldSpec, values: tuple[SchemaFieldRefState, ...]) -> None:
+        spec._expression_sources = values
+
+    @staticmethod
+    def expression_sources(spec: FieldSpec) -> tuple[SchemaFieldRefState, ...]:
+        return spec._expression_sources
+
+    @staticmethod
+    def has_default(value: FieldSpec) -> bool:
+        return value._has_default
+
+
+class Schema:
+    """A declaration, never a record instance. Subclassing maps to canonical extends."""
+
+    registration: ClassVar[Registration | None] = None
+
+    @classmethod
+    def facets(cls) -> SchemaFacets:
+        from dryv.author.modules.persistence.storage import SchemaFacets
+
+        return SchemaFacets()
+
+    @classmethod
+    def relations(cls) -> tuple[Relation, ...]:
+        return ()
+
+    @classmethod
+    def invariants(cls) -> tuple[Invariant, ...]:
+        return ()
+
+    def __new__(cls) -> Self:
+        raise TypeError("Schema classes describe software; they are not runtime records")
+
+
+class Composite(Schema):
+    """Structured value declaration; never registered as a canonical schema."""
+
+
+class Input(Schema):
+    """Author-only named field-port declaration, never a canonical schema."""
+
+
+class FieldInfo(Protocol):
+    name: str
+    owner: type[Schema] | None
+    spec: FieldSpec
+    source: FieldInfo | None
+    usage: ProjectionUsageState
+    _shape: type[Schema] | Callable[[], type[Schema]] | None
+
+    def reference(self) -> SchemaFieldRefState: ...
+
+
+def field_shape(field: FieldInfo, *, optional: bool = False) -> type[Schema] | None:
+    state = field.spec.to_state()
+    if (state.optional and not optional) or state.nullable or state.array is not None:
+        return None
+    shape = field._shape
+    return shape if isinstance(shape, type) else None if shape is None else shape()
+
+
+class Field(Generic[T]):
+    @overload
+    def __init__(self, value: Property[T]) -> None: ...
+
+    @overload
+    def __init__(self: Field[S], value: type[S] | Callable[[], type[S]]) -> None: ...
+
+    def __init__(self, value: Property[T] | type[Schema] | Callable[[], type[Schema]]) -> None:
+        if isinstance(value, Property):
+            self.spec = _field(value.ref)
+        elif isinstance(value, type):
+            self.spec = _field(lambda: schema_ref(value))
+        else:
+            self.spec = _field(lambda: schema_ref(value()))
+        self._shape: type[Schema] | Callable[[], type[Schema]] | None = (
+            value._shape if isinstance(value, Property) else value
+        )
+        self.name = ""
+        self.owner: type[Schema] | None = None
+        self.source: FieldInfo | None = None
+        self.usage = ProjectionUsageState()
+
+    @staticmethod
+    def unknown() -> Field[object]:
+        return Field[object]._from_spec(_field(_unknown()))
+
+    @staticmethod
+    def dynamic() -> Field[object]:
+        return Field[object]._from_spec(_field(_dynamic()))
+
+    @staticmethod
+    def geometry(
+        *,
+        shape: GeometryKind,
+        srid: int,
+        axes: GeometryAxes = GeometryAxes.XY,
+        geography: bool = False,
+    ) -> Field[GeometryValue]:
+        require_choice(shape, GeometryKind)
+        require_choice(axes, GeometryAxes)
+        return Field[GeometryValue]._from_spec(
+            _field(
+                _geometry(
+                    shape=shape.value,
+                    srid=srid,
+                    dimensions=axes.value,
+                    geography=geography,
+                )
+            )
+        )
+
+    @staticmethod
+    def project(value: Field[Projected]) -> Field[Projected]:
+        """Select a source field without inventing a new property or losing its value type."""
+        projected = copy(value)
+        projected.spec = FieldInspection.fresh(value.spec)
+        projected.name = ""
+        projected.owner = None
+        projected.source = value
+        return projected
+
+    @classmethod
+    def _from_spec(
+        cls,
+        spec: FieldSpec,
+        *,
+        source: FieldInfo | None = None,
+        shape: type[Schema] | Callable[[], type[Schema]] | None = None,
+    ) -> Field[T]:
+        value = object.__new__(cls)
+        value.spec = spec
+        value._shape = shape
+        value.name = ""
+        value.owner = None
+        value.source = source
+        value.usage = ProjectionUsageState()
+        return value
+
+    def __set_name__(self, owner: type[Schema], name: str) -> None:
+        if self.owner is not None:
+            raise AuthoringError("A field descriptor cannot be reused; construct Field(...) again")
+        self.owner = owner
+        self.name = name
+
+    def __get__(self, instance: object, owner: type[Schema]) -> Field[T]:
+        if owner is self.owner:
+            return self
+        bound = Field[T]._from_spec(self.spec, source=self.source, shape=self._shape)
+        bound.name = self.name
+        bound.owner = owner
+        bound.usage = self.usage
+        return bound
+
+    def reference(self) -> SchemaFieldRefState:
+        if self.owner is None:
+            raise AuthoringError("A field must belong to a registered schema")
+        return schema_ref(self.owner).field(self.name)
+
+    def require_modifiable(self) -> None:
+        if self.source is not None:
+            raise AuthoringError("Projected fields cannot be modified; configure the source schema")
+
+    def default(self, value: T) -> Field[T]:
+        self.require_modifiable()
+        spec = FieldInspection.fresh(self.spec).default(canonical_literal(value))
+        return Field[T]._from_spec(spec, source=self.source, shape=self._shape)
+
+    def nullable(self) -> Field[T | None]:
+        value = Field[T | None]._from_spec(
+            FieldInspection.fresh(self.spec).nullable(), source=self.source, shape=self._shape
+        )
+        value.usage = replace(self.usage, nullable=True) if self.source is not None else self.usage
+        return value
+
+    def optional(self) -> Field[T]:
+        value = Field[T]._from_spec(
+            FieldInspection.fresh(self.spec).optional(), source=self.source, shape=self._shape
+        )
+        value.usage = replace(self.usage, optional=True) if self.source is not None else self.usage
+        return value
+
+    def array(
+        self: Field[Element],
+        exact: int | None = None,
+        *,
+        min: int | None = None,
+        max: int | None = None,
+    ) -> Field[list[Element]]:
+        state = self.spec.to_state()
+        if state.array is not None:
+            raise AuthoringError("Field array usage cannot be nested; use a type expression")
+        if state.nullable:
+            raise AuthoringError("Apply array() before nullable() to preserve whole-array typing")
+        value = Field[list[Element]]._from_spec(
+            FieldInspection.fresh(self.spec).array(exact, min=min, max=max),
+            source=self.source,
+            shape=self._shape,
+        )
+        value.usage = (
+            replace(self.usage, array=value.spec.to_state().array)
+            if self.source is not None
+            else self.usage
+        )
+        return value
+
+    def generated(self, value: Computation[Context, T] | Calculation[T]) -> Field[T]:
+        self.require_modifiable()
+        spec = FieldInspection.fresh(self.spec).generated(value.ref)
+        FieldInspection.set_sources(spec, tuple(field.reference() for field in value._sources))
+        return Field[T]._from_spec(spec, source=self.source, shape=self._shape)
+
+    def system(self) -> Field[T]:
+        self.require_modifiable()
+        return Field[T]._from_spec(
+            FieldInspection.fresh(self.spec).system(), source=self.source, shape=self._shape
+        )
+
+    @overload
+    def query(
+        self: Field[str],
+        *,
+        filter: Sequence[TextFilter] | FilterSet | None = None,
+        sort: bool = False,
+        search: bool = False,
+        allow_nested: bool = False,
+    ) -> Field[T]: ...
+
+    @overload
+    def query(
+        self: Field[str | None],
+        *,
+        filter: Sequence[TextFilter] | FilterSet | None = None,
+        sort: bool = False,
+        search: bool = False,
+        allow_nested: bool = False,
+    ) -> Field[T]: ...
+
+    @overload
+    def query(
+        self: Field[list[str]],
+        *,
+        filter: Sequence[TextFilter | ArrayFilter] | FilterSet | None = None,
+        sort: bool = False,
+        search: bool = False,
+        allow_nested: bool = False,
+    ) -> Field[T]: ...
+
+    @overload
+    def query(
+        self: Field[list[str] | None],
+        *,
+        filter: Sequence[TextFilter | ArrayFilter] | FilterSet | None = None,
+        sort: bool = False,
+        search: bool = False,
+        allow_nested: bool = False,
+    ) -> Field[T]: ...
+
+    @overload
+    def query(
+        self: Field[int],
+        *,
+        filter: Sequence[NumberFilter] | FilterSet | None = None,
+        sort: bool = False,
+        allow_nested: bool = False,
+    ) -> Field[T]: ...
+
+    @overload
+    def query(
+        self: Field[int | None],
+        *,
+        filter: Sequence[NumberFilter] | FilterSet | None = None,
+        sort: bool = False,
+        allow_nested: bool = False,
+    ) -> Field[T]: ...
+
+    @overload
+    def query(
+        self: Field[list[int]],
+        *,
+        filter: Sequence[NumberFilter | ArrayFilter] | FilterSet | None = None,
+        sort: bool = False,
+        allow_nested: bool = False,
+    ) -> Field[T]: ...
+
+    @overload
+    def query(
+        self: Field[list[int] | None],
+        *,
+        filter: Sequence[NumberFilter | ArrayFilter] | FilterSet | None = None,
+        sort: bool = False,
+        allow_nested: bool = False,
+    ) -> Field[T]: ...
+
+    @overload
+    def query(
+        self: Field[float],
+        *,
+        filter: Sequence[NumberFilter] | FilterSet | None = None,
+        sort: bool = False,
+        allow_nested: bool = False,
+    ) -> Field[T]: ...
+
+    @overload
+    def query(
+        self: Field[float | None],
+        *,
+        filter: Sequence[NumberFilter] | FilterSet | None = None,
+        sort: bool = False,
+        allow_nested: bool = False,
+    ) -> Field[T]: ...
+
+    @overload
+    def query(
+        self: Field[list[float]],
+        *,
+        filter: Sequence[NumberFilter | ArrayFilter] | FilterSet | None = None,
+        sort: bool = False,
+        allow_nested: bool = False,
+    ) -> Field[T]: ...
+
+    @overload
+    def query(
+        self: Field[list[float] | None],
+        *,
+        filter: Sequence[NumberFilter | ArrayFilter] | FilterSet | None = None,
+        sort: bool = False,
+        allow_nested: bool = False,
+    ) -> Field[T]: ...
+
+    @overload
+    def query(
+        self: Field[bool],
+        *,
+        filter: Sequence[ValueFilter] | FilterSet | None = None,
+        sort: bool = False,
+        allow_nested: bool = False,
+    ) -> Field[T]: ...
+
+    @overload
+    def query(
+        self: Field[bool | None],
+        *,
+        filter: Sequence[ValueFilter] | FilterSet | None = None,
+        sort: bool = False,
+        allow_nested: bool = False,
+    ) -> Field[T]: ...
+
+    @overload
+    def query(
+        self: Field[list[bool]],
+        *,
+        filter: Sequence[ValueFilter | ArrayFilter] | FilterSet | None = None,
+        sort: bool = False,
+        allow_nested: bool = False,
+    ) -> Field[T]: ...
+
+    @overload
+    def query(
+        self: Field[list[bool] | None],
+        *,
+        filter: Sequence[ValueFilter | ArrayFilter] | FilterSet | None = None,
+        sort: bool = False,
+        allow_nested: bool = False,
+    ) -> Field[T]: ...
+
+    @overload
+    def query(
+        self: Field[E],
+        *,
+        filter: Sequence[EnumFilter] | FilterSet | None = None,
+        sort: bool = False,
+        allow_nested: bool = False,
+    ) -> Field[T]: ...
+
+    @overload
+    def query(
+        self: Field[E | None],
+        *,
+        filter: Sequence[EnumFilter] | FilterSet | None = None,
+        sort: bool = False,
+        allow_nested: bool = False,
+    ) -> Field[T]: ...
+
+    @overload
+    def query(
+        self: Field[list[E]],
+        *,
+        filter: Sequence[EnumFilter | ArrayFilter] | FilterSet | None = None,
+        sort: bool = False,
+        allow_nested: bool = False,
+    ) -> Field[T]: ...
+
+    @overload
+    def query(
+        self: Field[list[E] | None],
+        *,
+        filter: Sequence[EnumFilter | ArrayFilter] | FilterSet | None = None,
+        sort: bool = False,
+        allow_nested: bool = False,
+    ) -> Field[T]: ...
+
+    @overload
+    def query(
+        self: Field[list[Element]],
+        *,
+        filter: Sequence[ArrayFilter] | FilterSet | None = None,
+        sort: bool = False,
+        allow_nested: bool = False,
+    ) -> Field[T]: ...
+
+    @overload
+    def query(
+        self: Field[list[Element] | None],
+        *,
+        filter: Sequence[ArrayFilter] | FilterSet | None = None,
+        sort: bool = False,
+        allow_nested: bool = False,
+    ) -> Field[T]: ...
+
+    @overload
+    def query(
+        self,
+        *,
+        filter: Sequence[UsageFilter] | FilterSet | None = None,
+        sort: bool = False,
+        allow_nested: bool = False,
+    ) -> Field[T]: ...
+
+    def query(
+        self,
+        *,
+        filter: Sequence[Filter] | FilterSet | None = None,
+        sort: bool = False,
+        search: bool = False,
+        allow_nested: bool = False,
+    ) -> Field[T]:
+        self.require_modifiable()
+        selected = (
+            filter.value
+            if isinstance(filter, FilterSet)
+            else None
+            if filter is None
+            else tuple(require_choice(item, Filter).value for item in filter)
+        )
+        return Field[T]._from_spec(
+            FieldInspection.fresh(self.spec).query(
+                filter=selected, sort=sort, search=search, allow_nested=allow_nested
+            ),
+            source=self.source,
+            shape=self._shape,
+        )
+
+    def policy(
+        self, *, read: Policy[Context] | None = None, write: Policy[Context] | None = None
+    ) -> Field[T]:
+        self.require_modifiable()
+        return Field[T]._from_spec(
+            FieldInspection.fresh(self.spec).policy(
+                read=None if read is None else read.ref, write=None if write is None else write.ref
+            ),
+            shape=self._shape,
+        )
+
+    def required(self) -> Field[T]:
+        value = Field[T]._from_spec(
+            FieldInspection.fresh(self.spec).required(), source=self.source, shape=self._shape
+        )
+        value.usage = replace(self.usage, optional=False) if self.source is not None else self.usage
+        return value
+
+    def create_only(self) -> Field[T]:
+        self.require_modifiable()
+        return Field[T]._from_spec(
+            FieldInspection.fresh(self.spec).create_only(), shape=self._shape
+        )
+
+    def context(self) -> Field[T]:
+        self.require_modifiable()
+        return Field[T]._from_spec(FieldInspection.fresh(self.spec).context(), shape=self._shape)
+
+    def transition(self) -> Field[T]:
+        self.require_modifiable()
+        return Field[T]._from_spec(FieldInspection.fresh(self.spec).transition(), shape=self._shape)
+
+    def sensitive(self) -> Field[T]:
+        self.require_modifiable()
+        return Field[T]._from_spec(FieldInspection.fresh(self.spec).sensitive(), shape=self._shape)
+
+    def description(self, value: str) -> Field[T]:
+        self.require_modifiable()
+        return Field[T]._from_spec(
+            FieldInspection.fresh(self.spec).description(value), shape=self._shape
+        )
+
+    def explain(self, kind: KindChoice, text: str) -> Field[T]:
+        self.require_modifiable()
+        return Field[T]._from_spec(
+            FieldInspection.fresh(self.spec).explain(explanation_kind(kind), text),
+            shape=self._shape,
+        )
+
+    def tags(self, *values: str) -> Field[T]:
+        self.require_modifiable()
+        return Field[T]._from_spec(
+            FieldInspection.fresh(self.spec).tags(*values), shape=self._shape
+        )
+
+
+@overload
+def field(value: Property[T]) -> Field[T]: ...
+
+
+@overload
+def field(value: type[S] | Callable[[], type[S]]) -> Field[S]: ...
+
+
+def field(value: Property[T] | type[S] | Callable[[], type[S]]) -> Field[T] | Field[S]:
+    return Field(value)
+
+
+def project_field(value: Field[T]) -> Field[T]:
+    return Field.project(value)
+
+
+def local_fields(schema: type[Schema]) -> dict[str, FieldInfo]:
+    return {name: item for name, item in vars(schema).items() if isinstance(item, Field)}
+
+
+def fields_of(schema: type[Schema]) -> dict[str, FieldInfo]:
+    names = {name for base in schema.__mro__ for name in local_fields(base)}
+    return {name: cast(FieldInfo, getattr(schema, name)) for name in sorted(names)}
+
+
+@dataclass(frozen=True)
+class Registration:
+    group: SourceGroup
+    raw: SchemaDeclaration
+
+
+def declaration(schema: type[Schema]) -> SchemaDeclaration:
+    registration = vars(schema).get("registration")
+    if not isinstance(registration, Registration):
+        raise AuthoringError(f"Schema {schema.__name__} has not been registered")
+    return registration.raw
+
+
+@dataclass(frozen=True, init=False)
+class ProjectionSchema:
+    """Registered schema handle; builder selections do not invent Python members."""
+
+    raw: SchemaDeclaration
+
+    def __init__(self) -> None:
+        raise TypeError("Register projection schemas through Group.projection")
+
+    @classmethod
+    def _of(cls, raw: SchemaDeclaration) -> Self:
+        value = object.__new__(cls)
+        object.__setattr__(value, "raw", raw)
+        return value
+
+
+def schema_ref(schema: type[Schema] | ProjectionSchema) -> SchemaRef:
+    return (
+        schema.raw.as_ref()
+        if isinstance(schema, ProjectionSchema)
+        else declaration(schema).as_ref()
+    )
+
+
+def register_schema(
+    group: SourceGroup,
+    name: str,
+    schema: type[S],
+    *,
+    projection: Projection | None = None,
+    query: Ref | None = None,
+    owner: FeatureDeclaration | None = None,
+    role: SchemaRole | None = None,
+    abstract: bool = False,
+) -> type[S]:
+    if role is not None:
+        require_choice(role, SchemaRole)
+    if isinstance(vars(schema).get("registration"), Registration):
+        raise AuthoringError(f"Schema {schema.__name__} is already registered")
+    if len(schema.__bases__) != 1 or not issubclass(schema.__bases__[0], Schema):
+        raise AuthoringError("Schema inheritance requires one Schema parent")
+    depth = sum(1 for base in schema.__mro__ if base is not Schema and issubclass(base, Schema))
+    if depth > MAX_SCHEMA_INHERITANCE_DEPTH:
+        raise AuthoringError(
+            f"Schema inheritance exceeds {MAX_SCHEMA_INHERITANCE_DEPTH} authored levels"
+        )
+    parent = schema.__bases__[0]
+    if parent is not Schema:
+        declaration(parent)
+        overlap = set(fields_of(parent)) & set(vars(schema))
+        if overlap:
+            raise AuthoringError(f"Inherited fields cannot be redefined: {sorted(overlap)}")
+    fields = local_fields(schema)
+    if set(fields) & {"facets", "relations", "registration", "invariants"}:
+        raise AuthoringError(
+            "Field names cannot replace reserved schema methods: facets, relations, registration, invariants"
+        )
+    if query is not None and (fields or parent is not Schema or projection is not None):
+        raise AuthoringError(
+            "Query-derived schemas require a direct Schema class without authored fields or projection"
+        )
+    if not fields and parent is Schema and not abstract and query is None:
+        raise AuthoringError("A schema class must declare fields")
+    raw = (
+        schema_from_query(query)
+        if query is not None
+        else schema_declaration(
+            {name: item.spec for name, item in fields.items()} if projection is None else {}
+        )
+    )
+    raw.abstract(abstract)
+    if parent is not Schema:
+        raw.extends(schema_ref(parent))
+    if role is not None:
+        raw.role(role.value)
+    if projection is not None:
+        raw.projection(projection)
+    group.register("schemas", name, raw, owner)
+    group.record(raw)
+    schema.registration = Registration(group, raw)
+    group.schemas_by_class[schema] = raw
+    return schema

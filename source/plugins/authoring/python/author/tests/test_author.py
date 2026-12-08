@@ -1,24 +1,12 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+from typing import cast
+
 import pytest
 
-from dryv.author import (
-    AuthoringError,
-    dryv,
-    expression,
-    feature,
-    field,
-    operation,
-    output_from,
-    part,
-    policy,
-    prop,
-    rpc,
-    schema,
-    scope_binding,
-    view,
-)
-from dryv.author.state import (
+from dryv.author.contracts import (
+    ComparisonExpressionState,
     DeclRef,
     LiteralExpressionState,
     OperationInputBindingState,
@@ -26,11 +14,28 @@ from dryv.author.state import (
     PolicyState,
     PresentPartState,
     SchemaState,
+    UnaryExpressionState,
 )
+from dryv.author.modules.behavior.behavior import operation as operation
+from dryv.author.modules.behavior.behavior import policy as policy
+from dryv.author.modules.behavior.behavior import rpc as rpc
+from dryv.author.modules.behavior.behavior import scope_binding as scope_binding
+from dryv.author.modules.behavior.expressions import expression as expression
+from dryv.author.modules.composition.composition import GroupDeclaration
+from dryv.author.modules.composition.composition import dryv as dryv
+from dryv.author.modules.composition.composition import feature as feature
+from dryv.author.modules.foundation.core import AuthoringError as AuthoringError
+from dryv.author.modules.foundation.properties import prop as prop
+from dryv.author.modules.interaction.interaction import output_from as output_from
+from dryv.author.modules.interaction.interaction import part as part
+from dryv.author.modules.interaction.interaction import view as view
+from dryv.author.modules.schema.schemas import StorageIndexInput
+from dryv.author.modules.schema.schemas import field as field
+from dryv.author.modules.schema.schemas import schema as schema
 
 
-def _state(name: str, registry: str, *groups: object) -> object:
-    app = dryv.app("test").groups(*groups)  # type: ignore[arg-type]
+def _state(name: str, registry: str, *groups: GroupDeclaration) -> object:
+    app = dryv.app("test").groups(*groups)
     return next(
         item.state
         for item in app.snapshot().declarations
@@ -134,8 +139,10 @@ def test_expression_declarations_inline_and_handles_reference() -> None:
     inline = expression.equal(expression.value(1), expression.value(1)).node()
     referenced = expression.not_(refs.Yes).node()
 
-    assert inline.left == LiteralExpressionState(1)  # type: ignore[union-attr]
-    assert isinstance(referenced.value, DeclRef)  # type: ignore[union-attr]
+    assert isinstance(inline, ComparisonExpressionState)
+    assert isinstance(referenced, UnaryExpressionState)
+    assert inline.left == LiteralExpressionState(1)
+    assert isinstance(referenced.value, DeclRef)
 
 
 def test_explicit_group_components_preserve_names() -> None:
@@ -147,11 +154,17 @@ def test_explicit_group_components_preserve_names() -> None:
 def test_string_formats_are_a_closed_vocabulary() -> None:
     assert prop.string.email().to_state().format == "email"
     with pytest.raises(AuthoringError, match="use text with a pattern instead"):
-        prop.string.format("postcode")  # type: ignore[arg-type]
+        invalid_format = cast(Callable[[str], object], prop.string.format)
+        invalid_format("postcode")
 
 
 def test_feature_failure_defaults_distinguish_reads_from_mutations() -> None:
-    from dryv.author import database_failure, failure, failure_profile, http, map_failure, mutation
+    from dryv.author.modules.behavior.behavior import failure as failure
+    from dryv.author.modules.behavior.behavior import http as http
+    from dryv.author.modules.behavior.failure_profile import failure_profile as failure_profile
+    from dryv.author.modules.behavior.failure_profile import map_failure as map_failure
+    from dryv.author.modules.persistence.persistence import database_failure as database_failure
+    from dryv.author.modules.persistence.persistence import mutation as mutation
 
     group = dryv.group("folders")
     failures = group.failures({"Missing": failure("missing"), "Conflict": failure("conflict")})
@@ -241,7 +254,7 @@ def test_present_part_rejects_an_unknown_view_context() -> None:
 
 
 def test_increment_is_an_assignment_and_rejects_zero() -> None:
-    from dryv.author import increment
+    from dryv.author.modules.persistence.persistence import increment as increment
 
     assert increment(3).kind == "increment" and increment(3).by == 3
     assert increment().by == 1
@@ -250,29 +263,33 @@ def test_increment_is_an_assignment_and_rejects_zero() -> None:
 
 
 def test_index_options_and_geography_are_checked_and_kept() -> None:
-    from dryv.author import geometry, storage
+    from dryv.author.modules.schema.schemas import geometry as geometry
+    from dryv.author.modules.schema.schemas import storage as storage
 
     facet = storage("places").indexes(
         {"fields": ["name"], "operator_class": "text_pattern_ops"},
         {"fields": ["name"], "method": "gin", "text_search": "english"},
     )
-    first, second = facet.to_state().indexes  # type: ignore[misc]
+    indexes = facet.to_state().indexes
+    assert indexes is not None
+    first, second = indexes
     assert first.operator_class == "text_pattern_ops" and first.text_search is None
     assert second.text_search == "english" and second.method == "gin"
-    for bad in (
+    invalid_indexes: tuple[StorageIndexInput, ...] = (
         {"fields": ["a"], "method": "brin", "text_search": "english"},
         {"fields": ["a", "b"], "method": "gin", "text_search": "english"},
         {"fields": ["a"], "text_search": "English Config", "method": "gin"},
         {"fields": ["a"], "method": "gin", "text_search": "english", "operator_class": "x"},
-    ):
+    )
+    for bad in invalid_indexes:
         with pytest.raises(AuthoringError):
-            storage("p").indexes(bad)  # type: ignore[arg-type]
+            storage("p").indexes(bad)
     assert geometry(shape="point", srid=4326, geography=True).geography is True
     assert geometry(shape="point", srid=4326).geography is None
 
 
 def test_merging_registration_maps_rejects_a_repeated_name() -> None:
-    from dryv.author import merge_registrations
+    from dryv.author.modules.foundation.core import merge_registrations as merge_registrations
 
     assert merge_registrations({"A": 1}, {"B": 2}) == {"A": 1, "B": 2}
     with pytest.raises(AuthoringError, match="duplicate registration name 'A'"):
@@ -280,7 +297,8 @@ def test_merging_registration_maps_rejects_a_repeated_name() -> None:
 
 
 def test_response_headers_are_checked_and_kept() -> None:
-    from dryv.author import respond, response_header
+    from dryv.author.modules.behavior.behavior import respond as respond
+    from dryv.author.modules.behavior.behavior import response_header as response_header
 
     output = respond(
         200, headers=[response_header("ETag", field="tag"), response_header("X-Mode", value="a")]

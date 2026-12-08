@@ -4,38 +4,41 @@ from pathlib import Path
 
 import pytest
 
-from dryv.compiler.execution import (
+from dryv.compiler.modules.execution import (
     AuthorEntrypointError,
     EnvironmentStatus,
     capture_author_entrypoint,
     inspect_python_environment,
     load_author_entrypoint,
 )
-from dryv.compiler.mapping import compile_ir
+from dryv.compiler.modules.lowering import compile_ir
 
 
 @pytest.mark.parametrize(
     "reference",
     (
         "dryv.engine.contracts.semantic:DryvIR",
-        "dryv.author.core:Declaration",
+        "dryv.author.modules.foundation.core:Declaration",
         "dryv.author.state:dataclass",
         "dryv.author.state:AuthorState.__class__",
     ),
 )
 def test_snapshot_type_resolution_is_restricted_to_authored_contracts(reference: str) -> None:
-    from dryv.compiler.execution.project import ProjectPythonError, _resolve_type
+    from dryv.compiler.contracts.diagnostics import ProjectPythonError
+    from dryv.compiler.modules.snapshot.decode import _resolve_type
 
     with pytest.raises(ProjectPythonError):
         _resolve_type(reference)
 
 
 _APP = (
-    "from dryv.author import dryv, field, prop, schema\n"
+    "from dryv.author import dryv\n"
     "users = dryv.group('users')\n"
     "accounts = users.feature('Accounts')\n"
-    "props = accounts.properties({'email': prop.string.email()})\n"
-    "accounts.schemas({'User': schema({'email': field(props.email)})})\n"
+    "Email = accounts.property('email', dryv.Property.string.email())\n"
+    "@accounts.schema('User')\n"
+    "class User(dryv.Schema):\n"
+    "    email = dryv.Field(Email)\n"
     "app = dryv.app('users').groups(users)\n"
 )
 
@@ -58,11 +61,13 @@ def test_loads_one_module_level_app(tmp_path: Path) -> None:
 def test_registration_origins_point_at_the_declaring_module(tmp_path: Path) -> None:
     module = _write(
         tmp_path / "users_domain.py",
-        "from dryv.author import dryv, field, prop, schema\n"
+        "from dryv.author import dryv\n"
         "\n"
         "users = dryv.group('users')\n"
-        "props = users.properties({'email': prop.string.email()})\n"
-        "users.schemas({'User': schema({'email': field(props.email)})})\n",
+        "Email = users.property('email', dryv.Property.string.email())\n"
+        "@users.schema('User')\n"
+        "class User(dryv.Schema):\n"
+        "    email = dryv.Field(Email)\n",
     )
     entrypoint = _write(
         tmp_path / "author.py",
@@ -109,7 +114,8 @@ def test_rejects_multiple_independent_apps(tmp_path: Path) -> None:
 
 def test_environment_report_is_ready_for_valid_entrypoint(tmp_path: Path) -> None:
     entrypoint = _write(
-        tmp_path / "author.py", "from dryv.author import dryv\napp = dryv.app('users')\n"
+        tmp_path / "author.py",
+        "from dryv.author import dryv\napp = dryv.app('users')\n",
     )
 
     report = inspect_python_environment(str(entrypoint))

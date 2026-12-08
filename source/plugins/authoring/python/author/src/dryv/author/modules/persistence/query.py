@@ -1,0 +1,255 @@
+"""Typed query symbols. Names identify parameters; they never infer value contracts."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from typing import Generic, Literal, Protocol, Self, TypeVar, get_args, overload
+
+from dryv.author.contracts import QueryOperator, QueryOrderState, QueryPredicateState
+from dryv.author.modules.foundation.core import AuthoringError, Ref
+from dryv.author.modules.foundation.property import Property
+from dryv.author.modules.foundation.values import canonical_literal
+from dryv.author.modules.persistence.queries import QueryArgument, QueryColumn, QueryRow
+from dryv.author.modules.schema.fields import Field, FieldInfo, Schema, schema_ref
+
+T = TypeVar("T")
+Operand = TypeVar("Operand")
+
+
+class Parameters:
+    def __init_subclass__(cls) -> None:
+        if cls.__bases__ != (Parameters,):
+            raise AuthoringError("Parameters require a direct Parameters subclass")
+
+    def __new__(cls) -> Self:
+        raise TypeError("Query parameters are declarations, not records")
+
+
+class ParameterInfo:
+    name: str
+    owner: type[Parameters] | None
+    optional: bool
+
+    def reference(self) -> Ref:
+        raise NotImplementedError
+
+
+class Parameter(ParameterInfo, Generic[T]):
+    def __init__(self, value: Property[T], *, optional: bool = False) -> None:
+        self.value, self.optional = value, optional
+        self.owner: type[Parameters] | None = None
+        self.name = ""
+
+    def __set_name__(self, owner: type[Parameters], name: str) -> None:
+        if self.owner is not None:
+            raise AuthoringError("Query parameter cannot be reused")
+        self.owner, self.name = owner, name
+
+    def reference(self) -> Ref:
+        return self.value.ref
+
+
+def parameters(value: type[Parameters]) -> dict[str, ParameterInfo]:
+    if value.__bases__ != (Parameters,):
+        raise AuthoringError("Parameters require a direct Parameters subclass")
+    return {name: item for name, item in vars(value).items() if isinstance(item, ParameterInfo)}
+
+
+class QueryScope:
+    def __init__(self, parameters: type[Parameters] | None) -> None:
+        self.parameters = parameters
+        self.active = True
+
+    def check(self) -> None:
+        if not self.active:
+            raise AuthoringError("Query symbol escaped its callback scope")
+
+
+@dataclass(frozen=True, init=False)
+class Argument(Generic[T]):
+    parameter: Parameter[T]
+    scope: QueryScope
+
+    def __init__(self) -> None:
+        raise TypeError("Obtain query arguments from their callback parameter handles")
+
+    @classmethod
+    def _of(cls, parameter: Parameter[T], scope: QueryScope) -> Self:
+        result = object.__new__(cls)
+        object.__setattr__(result, "parameter", parameter)
+        object.__setattr__(result, "scope", scope)
+        return result
+
+
+class ArgumentInfo(Protocol):
+    @property
+    def parameter(self) -> ParameterInfo: ...
+
+    @property
+    def scope(self) -> QueryScope: ...
+
+
+class Arguments:
+    def __init__(self, scope: QueryScope) -> None:
+        self.scope = scope
+
+    def field(self, value: Parameter[T]) -> Argument[T]:
+        self.scope.check()
+        if value.owner is not self.scope.parameters or value.owner is None:
+            raise AuthoringError("Query parameter belongs to a different declaration")
+        return Argument._of(value, self.scope)
+
+
+@dataclass(frozen=True, init=False)
+class Predicate:
+    state: QueryPredicateState
+    scope: QueryScope
+
+    def __init__(self) -> None:
+        raise TypeError("Obtain query predicates through typed callback values")
+
+    @classmethod
+    def _of(cls, state: QueryPredicateState, scope: QueryScope) -> Self:
+        result = object.__new__(cls)
+        object.__setattr__(result, "state", state)
+        object.__setattr__(result, "scope", scope)
+        return result
+
+    def __bool__(self) -> bool:
+        raise TypeError("Query predicates cannot drive Python control flow")
+
+
+@dataclass(frozen=True, init=False)
+class Order:
+    state: QueryOrderState
+    scope: QueryScope
+
+    def __init__(self) -> None:
+        raise TypeError("Obtain query ordering through typed callback values")
+
+    @classmethod
+    def _of(cls, state: QueryOrderState, scope: QueryScope) -> Self:
+        result = object.__new__(cls)
+        object.__setattr__(result, "state", state)
+        object.__setattr__(result, "scope", scope)
+        return result
+
+
+@dataclass(frozen=True, init=False)
+class QueryValue(Generic[T]):
+    column: QueryColumn
+    scope: QueryScope
+
+    def __init__(self) -> None:
+        raise TypeError("Obtain query values through typed callback fields")
+
+    @classmethod
+    def _of(cls, column: QueryColumn, scope: QueryScope) -> Self:
+        result = object.__new__(cls)
+        object.__setattr__(result, "column", column)
+        object.__setattr__(result, "scope", scope)
+        return result
+
+    @overload
+    def compare(
+        self: QueryValue[Operand | None], operator: QueryOperator, argument: Argument[Operand]
+    ) -> Predicate: ...
+
+    @overload
+    def compare(self, operator: QueryOperator, argument: Argument[T]) -> Predicate: ...
+
+    def compare(self, operator: QueryOperator, argument: ArgumentInfo) -> Predicate:
+        return self._compare(operator, argument)
+
+    def _compare(self, operator: QueryOperator, argument: ArgumentInfo) -> Predicate:
+        self.scope.check()
+        if operator not in get_args(QueryOperator):
+            raise AuthoringError("Unsupported canonical query operator")
+        if argument.scope is not self.scope:
+            raise AuthoringError("Query argument belongs to another scope")
+        return Predicate._of(
+            self.column.compare(operator, QueryArgument(argument.parameter.name)), self.scope
+        )
+
+    @overload
+    def equal(self: QueryValue[Operand | None], argument: Argument[Operand]) -> Predicate: ...
+
+    @overload
+    def equal(self, argument: Argument[T]) -> Predicate: ...
+
+    def equal(self, argument: ArgumentInfo) -> Predicate:
+        return self._compare("equal", argument)
+
+    def literal(self, value: T) -> Predicate:
+        self.scope.check()
+        literal = canonical_literal(value)
+        if not isinstance(literal, (bool, int, float, str)):
+            raise AuthoringError("Query constants must be non-null canonical scalars")
+        return Predicate._of(self.column.eq_value(literal), self.scope)
+
+    def null(self, value: bool = True) -> Predicate:
+        self.scope.check()
+        return Predicate._of(self.column.is_null(value), self.scope)
+
+    def order(self, direction: Literal["asc", "desc"] = "asc") -> Order:
+        self.scope.check()
+        if direction not in ("asc", "desc"):
+            raise AuthoringError("Invalid ordering direction")
+        return Order._of(self.column.order(direction), self.scope)
+
+
+class Row:
+    def __init__(self, schema: type[Schema], raw: QueryRow, scope: QueryScope) -> None:
+        self.schema, self.raw, self.scope = schema, raw, scope
+
+    def field(self, value: Field[T]) -> QueryValue[T]:
+        self.scope.check()
+        self.require(value)
+        return QueryValue._of(self.raw.column(value.reference()), self.scope)
+
+    def require(self, value: FieldInfo) -> None:
+        if value.owner is not self.schema:
+            raise AuthoringError("Query field belongs to another source")
+
+    def follow(self, field: FieldInfo, target: type[Schema]) -> Row:
+        self.scope.check()
+        self.require(field)
+        return Row(target, self.raw.follow(field.reference(), schema_ref(target)), self.scope)
+
+    def reverse(self, field: FieldInfo) -> Row:
+        self.scope.check()
+        if field.owner is None:
+            raise AuthoringError("Reverse relationship field must have an owner")
+        return Row(
+            field.owner, self.raw.reverse(field.reference(), schema_ref(field.owner)), self.scope
+        )
+
+
+def predicates(
+    configure: Callable[[Row, Arguments], Sequence[Predicate]],
+    schema: type[Schema],
+    row: QueryRow,
+    declaration: type[Parameters] | None,
+) -> tuple[QueryPredicateState, ...]:
+    scope = QueryScope(declaration)
+    try:
+        values = configure(Row(schema, row, scope), Arguments(scope))
+        if any(item.scope is not scope for item in values):
+            raise AuthoringError("Predicate belongs to another query scope")
+        return tuple(item.state for item in values)
+    finally:
+        scope.active = False
+
+
+def ordering(
+    configure: Callable[[Row], Sequence[Order]], schema: type[Schema], row: QueryRow
+) -> tuple[QueryOrderState, ...]:
+    scope = QueryScope(None)
+    try:
+        values = configure(Row(schema, row, scope))
+        if any(item.scope is not scope for item in values):
+            raise AuthoringError("Ordering belongs to another query scope")
+        return tuple(item.state for item in values)
+    finally:
+        scope.active = False

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from dryv.compiler.protocol import (
+from dryv.compiler.modules.protocol import (
     AuthoringServerMessage,
     BatchMessage,
     BeginMessage,
@@ -26,11 +26,13 @@ from dryv.compiler.protocol import (
 def _entrypoint(tmp_path: Path) -> Path:
     path = tmp_path / "author.py"
     path.write_text(
-        "from dryv.author import dryv, field, operation, prop, schema\n"
+        "from dryv.author import dryv\n"
         "users = dryv.group('users')\n"
-        "props = users.properties({'email': prop.string.email()})\n"
-        "models = users.schemas({'User': schema({'email': field(props.email)})})\n"
-        "users.operations({'GetUser': operation().outputs(models.User)})\n"
+        "Email = users.property('email', dryv.Property.string.email())\n"
+        "@users.schema('User')\n"
+        "class User(dryv.Schema):\n"
+        "    email = dryv.Field(Email)\n"
+        "users.operation('GetUser', dryv.Operation(output=User))\n"
         "app = dryv.app('users').groups(users)\n",
         encoding="utf-8",
     )

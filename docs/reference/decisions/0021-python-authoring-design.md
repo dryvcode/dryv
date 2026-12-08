@@ -81,7 +81,7 @@ need no plugin. Installed-wheel typing remains part of later production integrat
 
 Domain modules use singular names (`schema`, `operation`, `store`); actual collections retain
 plural names (`Stores`, `.groups(...)`). `schema.helpers` and `operation.helpers` are real
-modules. Schema helpers expose `Facets`, `Role`, `StringFilter`, `Relation`, `relation`, and
+modules. Schema helpers expose `Facets`, `Role`, `Filter`, `Relation`, `relation`, and
 `project_field`; operation/group helpers currently expose only `Facets`. The schema namespace
 contains owned configuration and attachment helpers. The example directly imports `Field`,
 `Relation`, `Schema`, and `relation`; roles and query choices have dedicated enum modules. `sh` and `oh` are ordinary optional local import aliases,
@@ -251,40 +251,40 @@ Every facade export is listed below; a regression test enforces coverage. New me
 update the owning row and relevant evidence. `.raw` objects and inherited SDK infrastructure
 remain adapter internals; the strict public app contract exposes the reviewed store interfaces.
 
-| Public API                                                                                                                                               | Owner and canonical lowering                             | Defaults and checks                                                                                                                | Regression evidence                                                                                  |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `ArrayOutput`                                                                                                                                            | Author → Operation.output.array                          | Explicit `array=True`; scalar/schema element types survive HTTP, events, calls and transactions; no item attributes inferred       | Independent TypeScript operation and transaction array parity                                        |
-| `PolicyValue`, `ParameterBinding`                                                                                                                        | Author → explicit read parameter sources                 | `Policy.field` checks context ownership; `bind` preserves source types; operation checks parameter completeness and port ownership | Independent TypeScript read-binding parity and negative consumer cases                               |
-| `Member`                                                                                                                                                 | Author → property enum member metadata                   | Explicit Python enum member, title and description; duplicate/foreign members fail                                                 | Independent TypeScript enum parity and consumer typing                                               |
-| `FilterSet`                                                                                                                                              | Author → field query filter expansion                    | `ALL` requests only capabilities supported by the actual target; no default filter                                                 | Independent TypeScript numeric, boolean, nullable string and prefix regressions                      |
-| `Invariant`                                                                                                                                              | Author → schema.invariants                               | Explicit named boolean expression; local hook evaluated once per snapshot                                                          | Independent TypeScript, subprocess and fresh-snapshot regression                                     |
-| `Explanation`                                                                                                                                            | Author metadata → existing explanation records           | Explicit kind and text; metadata does not supply behavior                                                                          | Independent TypeScript/subprocess metadata parity                                                    |
-| `AuthoringError`                                                                                                                                         | Author construction diagnostic; no canonical declaration | Invalid declarations fail before lowering; no fallback meaning                                                                     | Public API identity and deliberately invalid declarations                                            |
-| `Response`                                                                                                                                               | Author / HTTP response mapping                           | Construct through `respond`; typed status inspection, serialized state remains private                                             | HTTP constructor rejection and transport parity regressions                                          |
-| `property`, `Property`; group.property                                                                                                                   | Author → Property                                        | Explicit names, no injected length; generic values, UUIDs remain strings                                                           | Positive/negative typing and independent parity                                                      |
-| `Schema`, `field`, `Field`, `SchemaRole`; group.schema                                                                                                   | Author → Schema, fields, extends                         | Explicit role/storage; inherited fields implicit; no redefinition or descriptor reuse                                              | Inheritance, source origins, typing and Engine diagnostics                                           |
-| `project_field`; group.projection                                                                                                                        | Author → Schema.projection                               | Explicit source fields; reject discarded modifiers and duplicate source aliases                                                    | Projection parity and runtime diagnostics                                                            |
-| `SchemaFacets`, `storage`, `relation`, `Relation`                                                                                                        | Author → schema storage facet and field relations        | Optional local store override; explicit table/constraint names; no inherited hook replay                                           | Ownership, forward refs, absent/changed facets and relations; Engine references and join regressions |
-| `Stores`, `Store`, `store`, `GroupFacets`, `StorageScope`                                                                                                | Author → existing root stores/group storage facets       | Typed authored identity; sole/default selection; no automatic persistence or access                                                | Zero/one/many stores, nesting, uncomposed references, conflicts and order                            |
-| `group`; group.feature, parent, operation, feature.operation                                                                                             | Author → explicit Group/Feature ownership                | Singular registration, explicit parent; no name prefixes or providers                                                              | Collisions, nested defaults and feature HTTP parity                                                  |
-| `operation`, `Operation`, `InputPort`, `InputField`, `OutputPort`, `Participation`                                                                       | Author → operation ports, effects/access/query           | Absent ports None; reads/writes false; participation forbidden; explicit typed targets                                             | Both typing fixtures, absent calls, effects and parity                                               |
-| `OperationFacets`, `http`, `body`, `path`, `query`, `header`, `respond`                                                                                  | Author → Operation.facets.http                           | Verb factories, explicit mappings/status; JSON; single owner and frozen attachment                                                 | All verbs, port direction, custom statuses, scalar mappings and subprocess                           |
-| `read`, `ReadHandle`, `Shape`, `Column`, `Related`, `shape`, `column`, `related`                                                                         | Author → existing read Query/select                      | Explicit source/output names; no extra schemas; no recursive shapes or descriptor reuse                                            | Nested read parity, source ownership, typed shape members                                            |
-| `Context`, `ScalarSlot`, `ObjectSlot`, `slot`, `Environment`, `Expr`, `ObjectExpr`, `expression`, `Expression`                                           | Author → existing context references and expressions     | Class members name contexts; typed scalar/schema access; no Python truthiness                                                      | Slot ownership, context guards, typed consumers and parity                                           |
-| `Policy`, `Failure`; group.policy, group.failure                                                                                                         | Author → Policy.context and Failure                      | Explicit context class and failure code; application evaluates policy                                                              | Policy ownership/property identity, wrong-kind typing and Engine checks                              |
-| `Transaction`, `TransactionHandle`, `Value`, `ObjectValue`, `FieldBinding`, `ContextBinding`, `bind`, `result`, `Result`, `Isolation`; group.transaction | Author → transaction Query, steps, paths, result         | Store deferred to capture; isolation unspecified; schemas required; scopes and complete typed bindings                             | Deferred capture/failure recovery, context binding kinds, subprocess and parity                      |
-| `StringFilter`                                                                                                                                           | Author → existing field query operators                  | String-domain operators only; no widened numeric capabilities                                                                      | Query-domain and enum negative typing                                                                |
-| `App`, `Group`, `Project`, `Http`, `Storage`, `app`, `project`; app.groups, stores, provides, access_store, snapshot, project.apps                       | Author → Application/Store and existing AuthorState      | Explicit composition/provision/access; graph-local defaults; read true/write false when access called                              | Shared-group conflicts, app isolation, origin/repeat/reorder checks and full capture                 |
+| Public API                                                                                                                                                               | Owner and canonical lowering                             | Defaults and checks                                                                                                                | Regression evidence                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `ArrayOutput`                                                                                                                                                            | Author → Operation.output.array                          | Explicit `array=True`; scalar/schema element types survive HTTP, events, calls and transactions; no item attributes inferred       | Independent TypeScript operation and transaction array parity                                        |
+| `PolicyValue`, `ParameterBinding`                                                                                                                                        | Author → explicit read parameter sources                 | `Policy.field` checks context ownership; `bind` preserves source types; operation checks parameter completeness and port ownership | Independent TypeScript read-binding parity and negative consumer cases                               |
+| `Member`                                                                                                                                                                 | Author → property enum member metadata                   | Explicit Python enum member, title and description; duplicate/foreign members fail                                                 | Independent TypeScript enum parity and consumer typing                                               |
+| `FilterSet`                                                                                                                                                              | Author → field query filter expansion                    | `ALL` requests only capabilities supported by the actual target; no default filter                                                 | Independent TypeScript numeric, boolean, nullable string and prefix regressions                      |
+| `Invariant`                                                                                                                                                              | Author → schema.invariants                               | Explicit named boolean expression; local hook evaluated once per snapshot                                                          | Independent TypeScript, subprocess and fresh-snapshot regression                                     |
+| `Explanation`                                                                                                                                                            | Author metadata → existing explanation records           | Explicit kind and text; metadata does not supply behavior                                                                          | Independent TypeScript/subprocess metadata parity                                                    |
+| `AuthoringError`                                                                                                                                                         | Author construction diagnostic; no canonical declaration | Invalid declarations fail before lowering; no fallback meaning                                                                     | Public API identity and deliberately invalid declarations                                            |
+| `Response`                                                                                                                                                               | Author / HTTP response mapping                           | Construct through `respond`; typed status inspection, serialized state remains private                                             | HTTP constructor rejection and transport parity regressions                                          |
+| `property`, `Property`; group.property                                                                                                                                   | Author → Property                                        | Explicit names, no injected length; generic values, UUIDs remain strings                                                           | Positive/negative typing and independent parity                                                      |
+| `Schema`, `field`, `Field`, `SchemaRole`; group.schema                                                                                                                   | Author → Schema, fields, extends                         | Explicit role/storage; inherited fields implicit; no redefinition or descriptor reuse                                              | Inheritance, source origins, typing and Engine diagnostics                                           |
+| `project_field`; group.projection                                                                                                                                        | Author → Schema.projection                               | Explicit source fields; reject discarded modifiers and duplicate source aliases                                                    | Projection parity and runtime diagnostics                                                            |
+| `SchemaFacets`, `storage`, `relation`, `Relation`                                                                                                                        | Author → schema storage facet and field relations        | Optional local store override; explicit table/constraint names; no inherited hook replay                                           | Ownership, forward refs, absent/changed facets and relations; Engine references and join regressions |
+| `Stores`, `Store`, `store`, `GroupFacets`, `StorageScope`                                                                                                                | Author → existing root stores/group storage facets       | Typed authored identity; sole/default selection; no automatic persistence or access                                                | Zero/one/many stores, nesting, uncomposed references, conflicts and order                            |
+| `group`; group.feature, parent, operation, feature.operation                                                                                                             | Author → explicit Group/Feature ownership                | Singular registration, explicit parent; no name prefixes or providers                                                              | Collisions, nested defaults and feature HTTP parity                                                  |
+| `operation`, `Operation`, `InputPort`, `InputField`, `OutputPort`, `Participation`                                                                                       | Author → operation ports, effects/access/query           | Absent ports None; reads/writes false; participation forbidden; explicit typed targets                                             | Both typing fixtures, absent calls, effects and parity                                               |
+| `OperationFacets`, `http`, `body`, `path`, `query`, `header`, `respond`                                                                                                  | Author → Operation.facets.http                           | Verb factories, explicit mappings/status; JSON; single owner and frozen attachment                                                 | All verbs, port direction, custom statuses, scalar mappings and subprocess                           |
+| `read`, `ReadHandle`, `Shape`, `Column`, `Related`, `shape`, `column`, `related`                                                                                         | Author → existing read Query/select                      | Explicit source/output names; no extra schemas; no recursive shapes or descriptor reuse                                            | Nested read parity, source ownership, typed shape members                                            |
+| `Context`, `ScalarSlot`, `ObjectSlot`, `slot`, `Environment`, `Expr`, `ObjectExpr`, `expression`, `Expression`                                                           | Author → existing context references and expressions     | Class members name contexts; typed scalar/schema access; no Python truthiness                                                      | Slot ownership, context guards, typed consumers and parity                                           |
+| `Policy`, `Failure`; group.policy, group.failure                                                                                                                         | Author → Policy.context and Failure                      | Explicit context class and failure code; application evaluates policy                                                              | Policy ownership/property identity, wrong-kind typing and Engine checks                              |
+| `Transaction`, `TransactionHandle`, `Construction`, `Value`, `ObjectValue`, `FieldBinding`, `ContextBinding`, `bind`, `result`, `Result`, `Isolation`; group.transaction | Author → transaction Query, steps, paths, result         | Store deferred to capture; isolation unspecified; schemas required; scopes and complete typed bindings                             | Deferred capture/failure recovery, context binding kinds, subprocess and parity                      |
+| `Filter`                                                                                                                                                                 | Author → existing field query operators                  | String-domain operators only; no widened numeric capabilities                                                                      | Query-domain and enum negative typing                                                                |
+| `App`, `Group`, `Project`, `Http`, `Storage`, `app`, `project`; app.groups, stores, provides, access_store, snapshot, project.apps                                       | Author → Application/Store and existing AuthorState      | Explicit composition/provision/access; graph-local defaults; read true/write false when access called                              | Shared-group conflicts, app isolation, origin/repeat/reorder checks and full capture                 |
 
 The completion review below distinguishes implemented examples, unfinished variants and existing
 contract restrictions. Read-shape inheritance and installed-wheel typing remain outside this proof. Canonical transaction queries still require
 schemas for input and output; absent operation ports do not change that contract.
 
-| `App`, `Assignment`, `Bound`, `Column`, `Context`, `ContextBinding`, `Daily`, `DatabaseFailure`, `Environment`, `Expr`, `Expression`, `Failure`, `FailureProfile`, `Field`, `FieldBinding`, `Group`, `GroupFacets`, `Http`, `HttpFailure`, `Input`, `InputField`, `InputPort`, `Interval`, `Isolation`, `Mutation`, `MutationField`, `ObjectExpr`, `ObjectSlot`, `ObjectValue`, `Operation`, `OperationFacets`, `OperationRole`, `OutputPort`, `Participation`, `Partition`, `Partitioning`, `Policy`, `Project`, `Projection`, `ProjectionPurpose`, `ProjectionSchema`, `Property`, `ReadHandle`, `Related`, `Relation`, `Representation`, `Resolver`, `ResponseHeader`, `Result`, `Rpc`, `ScalarSlot`, `Schedule`, `Schema`, `SchemaFacets`, `SchemaRole`, `Series`, `Shape`, `Storage`, `StorageScope`, `Store`, `Stores`, `StringFilter`, `Transaction`, `TransactionHandle`, `Value`, `WebSocket`, `app`, `assign`, `bind`, `body`, `bytes_`, `column`, `cookie`, `csv`, `current_instant`, `database_failure`, `default_assignment`, `event_stream`, `expression`, `failure_profile`, `field`, `form`, `from_input`, `from_policy`, `generated_uuid`, `group`, `header`, `http`, `increment`, `json`, `literal_assignment`, `map_failure`, `multipart`, `mutation`, `operation`, `path`, `project`, `project_field`, `property`, `query`, `query_object`, `read`, `related`, `relation`, `representation`, `respond`, `response_header`, `result`, `shape`, `slot`, `storage`, `store`, `text`, `xml` | Review prototype author contracts → existing canonical definitions, facets and composition | Explicit projection purpose; no implicit effects or access; typed handles; snapshot-local lowering | Expanded capability and coordinated parity tests; remaining coverage is tracked below |
+| `App`, `Assignment`, `Bound`, `Column`, `Context`, `ContextBinding`, `Daily`, `DatabaseFailure`, `Environment`, `Expr`, `Expression`, `Failure`, `FailureProfile`, `Field`, `FieldBinding`, `Group`, `GroupFacets`, `Http`, `HttpFailure`, `Input`, `InputField`, `InputPort`, `Interval`, `Isolation`, `Mutation`, `MutationField`, `ObjectExpr`, `ObjectSlot`, `ObjectValue`, `Operation`, `OperationFacets`, `OperationRole`, `OutputPort`, `Participation`, `Partition`, `Partitioning`, `Policy`, `Project`, `Projection`, `ProjectionPurpose`, `ProjectionSchema`, `Property`, `ReadHandle`, `Related`, `Relation`, `Representation`, `Resolver`, `ResponseHeader`, `Result`, `Rpc`, `ScalarSlot`, `Schedule`, `Schema`, `SchemaFacets`, `SchemaRole`, `PolicyRole`, `Series`, `Shape`, `Storage`, `StorageScope`, `Store`, `Stores`, `Filter`, `Transaction`, `TransactionHandle`, `Value`, `WebSocket`, `app`, `assign`, `bind`, `body`, `bytes_`, `column`, `cookie`, `csv`, `current_instant`, `database_failure`, `default_assignment`, `event_stream`, `expression`, `failure_profile`, `field`, `form`, `from_input`, `from_policy`, `generated_uuid`, `group`, `header`, `http`, `increment`, `json`, `literal_assignment`, `map_failure`, `multipart`, `mutation`, `operation`, `path`, `project`, `project_field`, `property`, `query`, `query_object`, `read`, `related`, `relation`, `representation`, `respond`, `response_header`, `result`, `shape`, `slot`, `storage`, `store`, `text`, `xml` | Review prototype author contracts → existing canonical definitions, facets and composition | Explicit projection purpose; no implicit effects or access; typed handles; snapshot-local lowering | Expanded capability and coordinated parity tests; remaining coverage is tracked below |
 | `Emission`, `EmissionBinding`, `EmissionValue`, `Event` | Author event declarations → canonical events and emissions | Explicit payloads/listeners; typed values and operation ownership; no handler execution | Independent event IR parity and ownership regressions |
 | `ValueOutput` | Author → single canonical property output | Preserves property value type; no synthesized schema or output field path | Scalar output parity and typing tests |
 
-| `Argument`, `Arguments`, `Call`, `Collect`, `Composite`, `Computation`, `FlowValue`, `Fork`, `Generic`, `Invoke`, `Join`, `Mode`, `Nested`, `Order`, `Parameter`, `Parameters`, `Part`, `Port`, `Ports`, `Predicate`, `Present`, `Presentation`, `QueryValue`, `Row`, `Step`, `Surface`, `Theme`, `Token`, `Tokens`, `Type`, `TypeParameter`, `View`, `ViewValue`, `Wait`, `Workflow`, `computed`, `count`, `reverse` | Author → existing type expressions, read queries, workflows, views, themes and application configuration | No inferred access/effects; typed callback scope, directional ports, token kinds and registration reachability; see completion review below | `tests/test_completion.py`, positive/negative typing, real subprocess and independent Python/TypeScript parity |
+| `Argument`, `Arguments`, `Call`, `Collect`, `Composite`, `Computation`, `ObjectComputation`, `Computed`, `ObjectComputed`, `FlowValue`, `Fork`, `Generic`, `Invoke`, `Join`, `Mode`, `Nested`, `Order`, `Parameter`, `Parameters`, `Part`, `Port`, `Ports`, `Predicate`, `Present`, `Presentation`, `QueryValue`, `Row`, `Step`, `Surface`, `Theme`, `Token`, `Tokens`, `Type`, `TypeParameter`, `View`, `ViewValue`, `Wait`, `Workflow`, `computed`, `count`, `reverse` | Author → existing type expressions, read queries, workflows, views, themes and application configuration | No inferred access/effects; typed callback scope, directional ports, token kinds and registration reachability; see completion review below | `tests/test_completion.py`, positive/negative typing, real subprocess and independent Python/TypeScript parity |
 
 | `Color`, `Dimension`, `Duration`, `Easing`, `Font`, `Number`, `Read`, `Shadow`, `Weight` | Author → typed token kinds and existing read queries | Same contracts through facade and domain imports; no additional canonical declarations for marker kinds | Import identity and completion typing tests |
 
@@ -460,6 +460,14 @@ supported import choices. None of these new spellings change defaults or Runtime
 
 ## Domain import review matrix
 
+| Complete field-filter namespace                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Canonical destination                  | Checks                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `query.Filter`, `query.filter.EQUAL`, `query.filter.NOT_EQUAL`, `query.filter.IN`, `query.filter.NOT_IN`, `query.filter.CONTAINS`, `query.filter.PREFIX`, `query.filter.ENDS_WITH`, `query.filter.GREATER_THAN`, `query.filter.GREATER_THAN_OR_EQUAL`, `query.filter.LESS_THAN`, `query.filter.LESS_THAN_OR_EQUAL`, `query.filter.BETWEEN`, `query.filter.BEFORE`, `query.filter.AFTER`, `query.filter.IS_NULL`, `query.filter.IS_NOT_NULL`, `query.filter.EXISTS`, `query.filter.NOT_EXISTS`, `query.filter.CONTAINS_ANY`, `query.filter.CONTAINS_ALL`, `query.filter.IS_EMPTY`, `query.filter.IS_NOT_EMPTY` | Existing field query filter vocabulary | Literal enum subsets preserve field types; compiler checks canonical domain, ordered flags, optionality and nullability; all-operator TypeScript parity |
+
+| Policy role namespace                                                                                                                                                  | Canonical destination | Checks                                                                                                  |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------- |
+| `policy.PolicyRole`, `policy.role`, `policy.role.AUTHENTICATION`, `policy.role.AUTHORIZATION`, `policy.role.OWNERSHIP`, `policy.role.RATE`, `policy.role.FEATURE_FLAG` | Existing Policy.role  | Closed enum and validated role; no access/implementation inferred; independent behavior metadata parity |
+
 | Value computation export                          | Canonical destination       | Validation                                                                                                                |
 | ------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `expression.Calculation`, `expression.expression` | Registered expression value | Distinct from boolean rules and contextual read/transaction computations; sources retain author ownership through capture |
@@ -470,22 +478,23 @@ supported import choices. None of these new spellings change defaults or Runtime
 
 `schema.geometry.*` is the closed namespace of geometry kind/axes enum values and named GeoJSON value contracts. `Field.geometry` requires explicit kind and SRID; XY axes and non-geography preserve existing defaults. Geometry values do not promise statically checked ring closure or coordinate-system validity. Independent intrinsic-field parity verifies canonical lowering.
 
-| Production domain exports                                                                                   | Canonical destination                                        | Checks and evidence                                                                                  |
-| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `feature.Feature`, `project.Project`                                                                        | Feature ownership and application composition                | Explicit registrations; feature and coordinated parity regressions                                   |
-| `expression.Expression`, `expression.Computation`, `policy.Policy`, `policy.PolicyValue`, `failure.Failure` | Distinct rule, value, authorization and failure declarations | Context/value typing, ownership and independent behavior regressions; no executable policy inference |
-| `change.Change`, `change.HookBinding`                                                                       | Storage hook change sources                                  | Typed values and directional bindings; hook ownership parity                                         |
-| `projection.Projection`, `projection.ProjectionSchema`                                                      | Purpose-driven projection schemas                            | Explicit selection and usage, no inferred dynamic members; projection parity                         |
+| Production domain exports                                                                                                                                                           | Canonical destination                                        | Checks and evidence                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `feature.Feature`, `project.Project`                                                                                                                                                | Feature ownership and application composition                | Explicit registrations; feature and coordinated parity regressions                                   |
+| `expression.Expression`, `expression.Computation`, `expression.ObjectComputation`, `read.Computed`, `read.ObjectComputed`, `policy.Policy`, `policy.PolicyValue`, `failure.Failure` | Distinct rule, value, authorization and failure declarations | Context/value typing, ownership and independent behavior regressions; no executable policy inference |
+| `change.Change`, `change.HookBinding`                                                                                                                                               | Storage hook change sources                                  | Typed values and directional bindings; hook ownership parity                                         |
+| `projection.Projection`, `projection.ProjectionSchema`                                                                                                                              | Purpose-driven projection schemas                            | Explicit selection and usage, no inferred dynamic members; projection parity                         |
 
-| Additional production support contracts                                                                  | Owner and canonical destination             | Checks                                                                                              |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `operation.ArrayOutput`                                                                                  | Author → operation output array             | Directional handle with typed element values; no placeholder schemas                                |
-| `query.ParameterBinding`                                                                                 | Author → operation query parameters         | Construct through `bind`; reject duplicate, missing and foreign targets; no access/effects inferred |
-| `property.Member`                                                                                        | Author → enum member metadata               | Preserves the declared enum type; no executable records                                             |
-| `query.filter.ALL`                                                                                       | Author → canonical field query capabilities | Explicit wildcard; compiler expands against value type and field usage                              |
-| `schema.Invariant`                                                                                       | Author → schema.invariants                  | Local explicit boolean rules; Engine checks value-context paths                                     |
-| `http.Response`                                                                                          | Author / explicit HTTP output mapping       | Factory construction, typed status inspection; state is private                                     |
-| `transaction.ObjectValue`, `transaction.Value`, `transaction.ContextBinding`, `transaction.FieldBinding` | Author / transaction symbols and bindings   | Same contracts as the facade; value types, scope, direction and ownership checks                    |
+| Additional production support contracts                                                                  | Owner and canonical destination             | Checks                                                                                                         |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `operation.ArrayOutput`                                                                                  | Author → operation output array             | Directional handle with typed element values; no placeholder schemas                                           |
+| `query.ParameterBinding`                                                                                 | Author → operation query parameters         | Construct through `bind`; reject duplicate, missing and foreign targets; no access/effects inferred            |
+| `property.Member`                                                                                        | Author → enum member metadata               | Preserves the declared enum type; no executable records                                                        |
+| `query.filter.ALL`                                                                                       | Author → canonical field query capabilities | Explicit wildcard; compiler expands against value type and field usage                                         |
+| `schema.Invariant`                                                                                       | Author → schema.invariants                  | Local explicit boolean rules; Engine checks value-context paths                                                |
+| `http.Response`                                                                                          | Author / explicit HTTP output mapping       | Factory construction, typed status inspection; state is private                                                |
+| `transaction.Construction`                                                                               | Author → transaction object value           | Opaque typed binding from `Transaction.object`; class identity, complete members, scope and Engine constraints |
+| `transaction.ObjectValue`, `transaction.Value`, `transaction.ContextBinding`, `transaction.FieldBinding` | Author / transaction symbols and bindings   | Same contracts as the facade; value types, scope, direction and ownership checks                               |
 
 Every exported name in the domain modules is covered here. Schema helper exports are limited to schema-owned configuration, relations, and projection
 helpers; operation/group helpers currently export only `Facets`. Declaration constructors
@@ -496,26 +505,26 @@ and real subprocess/Engine validation. No defaults or canonical destinations cha
 closed set of standard-library enum members using runtime identity/completeness checks;
 `http.status.*` below denotes those constants, not arbitrary helpers.
 
-| Public API                                                                                                                                                                                                                                                                                                                                      | Owner / canonical destination                             | Defaults and validation                                                                                                                              |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `schema.Schema`, `schema.Field`, `schema.project_field`, `schema.Relation`, `schema.relation`, `schema.SchemaRole`, `schema.StringFilter`, `schema.role`, `schema.helpers`, `schema.helpers.Facets`, `schema.helpers.Role`, `schema.helpers.StringFilter`, `schema.helpers.Relation`, `schema.helpers.relation`, `schema.helpers.project_field` | Author / schema fields, projection, relations, facets     | Same descriptors, local hooks, ownership, inheritance, nullability and role rules as facade                                                          |
-| `operation.Operation`, `operation.InputField`, `operation.InputPort`, `operation.OutputPort`, `operation.Participation`, `operation.participation`, `operation.helpers`, `operation.helpers.Facets`                                                                                                                                             | Author / operation contracts, ports, effects, HTTP facets | Four constructor overloads, absent ports stay None, forbidden participation, explicit attachment                                                     |
-| `app.App`, `app.Project`, `group.Group`, `group.helpers`, `group.helpers.Facets`                                                                                                                                                                                                                                                                | Author / applications, groups, scope facets               | Explicit registration/composition, SDK root discovery, snapshot-local store resolution                                                               |
-| `store.Store`, `store.Stores`, `storage.Storage`, `storage.StorageScope`                                                                                                                                                                                                                                                                        | Author / stores, schema storage and group scope facets    | Actual collection plural, authored identities, no inferred storage or access                                                                         |
-| `property.Property`                                                                                                                                                                                                                                                                                                                             | Author / property                                         | Same typed handles; string/UUID and integer specs; no implicit registration                                                                          |
-| `http.Http`, `http.body`, `http.path`, `http.query`, `http.header`, `http.respond`, `http.status`                                                                                                                                                                                                                                               | Author / operation HTTP facet                             | Same builder class and explicit mappings, JSON default, validated status integers, direction/ownership checks                                        |
-| `context.Context`, `context.Environment`, `context.slot`, `context.expression`                                                                                                                                                                                                                                                                  | Author / policy and expression context                    | Same generic slots and symbolic scope; no canonical schema or executable policy                                                                      |
-| `read.Read`, `read.Shape`, `read.shape`, `read.column`, `read.related`                                                                                                                                                                                                                                                                          | Author / read selection                                   | Same typed source checks and nested shapes; no inferred records                                                                                      |
-| `transaction.Transaction`, `transaction.Result`, `transaction.bind`, `transaction.result`, `transaction.Isolation`, `transaction.isolation`                                                                                                                                                                                                     | Author / transaction query                                | Same field/context distinctions, scope and completeness checks, unspecified isolation preserved                                                      |
-| `schema.role.ENTITY`, `schema.role.VALUE`, `schema.role.REQUEST`, `schema.role.RESPONSE`, `schema.role.COMMAND`, `schema.role.QUERY`, `schema.role.FILTER`, `schema.role.EVENT`, `schema.role.VIEW_MODEL`, `schema.role.CONFIG`                                                                                                                 | Author / existing schema role                             | Original SchemaRole members, explicit role only; no role inference                                                                                   |
-| `query.filter`, `query.filter.EQUAL`, `query.filter.CONTAINS`, `query.filter.PREFIX`                                                                                                                                                                                                                                                            | Author / existing field query filters                     | Original StringFilter members, string-domain typing only                                                                                             |
-| `operation.participation.PARTICIPANT`, `operation.participation.FORBIDDEN`                                                                                                                                                                                                                                                                      | Author / operation effects.transaction                    | Original Participation members; omission still forbidden                                                                                             |
-| `transaction.isolation.READ_COMMITTED`, `transaction.isolation.REPEATABLE_READ`, `transaction.isolation.SERIALIZABLE`, `transaction.isolation.SNAPSHOT`                                                                                                                                                                                         | Author / transaction isolation                            | Original Isolation members; omission still unspecified                                                                                               |
-| `http.status.*`                                                                                                                                                                                                                                                                                                                                 | Author / HTTP response and failure statuses               | Original HTTPStatus members, normalized to integers at existing serialization boundary                                                               |
-| `Storage.identity`, `Storage.primary_key`                                                                                                                                                                                                                                                                                                       | Author / existing storage primary_key                     | Explicit or inherited identity first; exact id/_id fallback for concrete named storage; ambiguity error; no value generation; old spelling delegates |
-| `Storage.references`                                                                                                                                                                                                                                                                                                                            | Author / existing schema storage references               | Explicit field tuples, common target owner, reachability, arity and duplicate checks; independent Engine joins/FKs and Python/TypeScript parity      |
-| `Storage.same`, `Storage.same_as`                                                                                                                                                                                                                                                                                                               | Author / self-relation storage constraint                 | Declared self relation and resolving match/target fields required; old spelling delegates; parent self relation retained                             |
-| `Field.project`                                                                                                                                                                                                                                                                                                                                 | Author / existing schema projection field selection       | Generic source type and nullability, fresh descriptor, source ownership and modifier checks                                                          |
+| Public API                                                                                                                                                                                                                                                                                | Owner / canonical destination                             | Defaults and validation                                                                                                                              |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schema.Schema`, `schema.Field`, `schema.project_field`, `schema.Relation`, `schema.relation`, `schema.SchemaRole`, `schema.role`, `schema.helpers`, `schema.helpers.Facets`, `schema.helpers.Role`, `schema.helpers.Relation`, `schema.helpers.relation`, `schema.helpers.project_field` | Author / schema fields, projection, relations, facets     | Same descriptors, local hooks, ownership, inheritance, nullability and role rules as facade                                                          |
+| `operation.Operation`, `operation.InputField`, `operation.InputPort`, `operation.OutputPort`, `operation.Participation`, `operation.participation`, `operation.helpers`, `operation.helpers.Facets`                                                                                       | Author / operation contracts, ports, effects, HTTP facets | Four constructor overloads, absent ports stay None, forbidden participation, explicit attachment                                                     |
+| `app.App`, `app.Project`, `group.Group`, `group.helpers`, `group.helpers.Facets`                                                                                                                                                                                                          | Author / applications, groups, scope facets               | Explicit registration/composition, SDK root discovery, snapshot-local store resolution                                                               |
+| `store.Store`, `store.Stores`, `storage.Storage`, `storage.StorageScope`                                                                                                                                                                                                                  | Author / stores, schema storage and group scope facets    | Actual collection plural, authored identities, no inferred storage or access                                                                         |
+| `property.Property`                                                                                                                                                                                                                                                                       | Author / property                                         | Same typed handles; string/UUID and integer specs; no implicit registration                                                                          |
+| `http.Http`, `http.body`, `http.path`, `http.query`, `http.header`, `http.respond`, `http.status`                                                                                                                                                                                         | Author / operation HTTP facet                             | Same builder class and explicit mappings, JSON default, validated status integers, direction/ownership checks                                        |
+| `context.Context`, `context.Environment`, `context.slot`, `context.expression`                                                                                                                                                                                                            | Author / policy and expression context                    | Same generic slots and symbolic scope; no canonical schema or executable policy                                                                      |
+| `read.Read`, `read.Shape`, `read.shape`, `read.column`, `read.related`                                                                                                                                                                                                                    | Author / read selection                                   | Same typed source checks and nested shapes; no inferred records                                                                                      |
+| `transaction.Transaction`, `transaction.Result`, `transaction.bind`, `transaction.result`, `transaction.Isolation`, `transaction.isolation`                                                                                                                                               | Author / transaction query                                | Same field/context distinctions, scope and completeness checks, unspecified isolation preserved                                                      |
+| `schema.role.ENTITY`, `schema.role.VALUE`, `schema.role.REQUEST`, `schema.role.RESPONSE`, `schema.role.COMMAND`, `schema.role.QUERY`, `schema.role.FILTER`, `schema.role.EVENT`, `schema.role.VIEW_MODEL`, `schema.role.CONFIG`                                                           | Author / existing schema role                             | Original SchemaRole members, explicit role only; no role inference                                                                                   |
+| `query.filter`, `query.filter.EQUAL`, `query.filter.CONTAINS`, `query.filter.PREFIX`                                                                                                                                                                                                      | Author / existing field query filters                     | Original Filter members, string-domain typing only                                                                                                   |
+| `operation.participation.PARTICIPANT`, `operation.participation.FORBIDDEN`                                                                                                                                                                                                                | Author / operation effects.transaction                    | Original Participation members; omission still forbidden                                                                                             |
+| `transaction.isolation.READ_COMMITTED`, `transaction.isolation.REPEATABLE_READ`, `transaction.isolation.SERIALIZABLE`, `transaction.isolation.SNAPSHOT`                                                                                                                                   | Author / transaction isolation                            | Original Isolation members; omission still unspecified                                                                                               |
+| `http.status.*`                                                                                                                                                                                                                                                                           | Author / HTTP response and failure statuses               | Original HTTPStatus members, normalized to integers at existing serialization boundary                                                               |
+| `Storage.identity`, `Storage.primary_key`                                                                                                                                                                                                                                                 | Author / existing storage primary_key                     | Explicit or inherited identity first; exact id/_id fallback for concrete named storage; ambiguity error; no value generation; old spelling delegates |
+| `Storage.references`                                                                                                                                                                                                                                                                      | Author / existing schema storage references               | Explicit field tuples, common target owner, reachability, arity and duplicate checks; independent Engine joins/FKs and Python/TypeScript parity      |
+| `Storage.same`, `Storage.same_as`                                                                                                                                                                                                                                                         | Author / self-relation storage constraint                 | Declared self relation and resolving match/target fields required; old spelling delegates; parent self relation retained                             |
+| `Field.project`                                                                                                                                                                                                                                                                           | Author / existing schema projection field selection       | Generic source type and nullability, fresh descriptor, source ownership and modifier checks                                                          |
 
 The collaboration source compiled before/after the import and constructor change has the
 same full semantic IR digest (no normalization). This differs from the earlier store-default
@@ -523,7 +532,7 @@ change, whose placement-only structural difference is documented above. Source-l
 change with imports; origins continue to point into user modules. Facade and direct-import
 independent declarations also have equal digests, and the existing TypeScript parity remains.
 
-| `schema.Field`, `schema.Projection`, `schema.ProjectionSchema`, `schema.Relation`, `schema.Resolver`, `schema.Schema`, `schema.SchemaRole`, `schema.StringFilter`, `schema.helpers`, `schema.project_field`, `schema.purpose`, `schema.relation`, `schema.role` | Author → existing schema contracts | No declaration inferred by import; explicit handles and canonical validation | Expanded examples and regression suites |
+| `schema.Field`, `schema.Projection`, `schema.ProjectionSchema`, `schema.Relation`, `schema.Resolver`, `schema.Schema`, `schema.SchemaRole`, `schema.helpers`, `schema.project_field`, `schema.purpose`, `schema.relation`, `schema.role` | Author → existing schema contracts | No declaration inferred by import; explicit handles and canonical validation | Expanded examples and regression suites |
 | `schema.purpose.CREATE`, `schema.purpose.CUSTOM`, `schema.purpose.EDIT`, `schema.purpose.QUERY`, `schema.purpose.READ` | Author → existing schema contracts | No declaration inferred by import; explicit handles and canonical validation | Expanded examples and regression suites |
 | `operation.Input`, `operation.InputField`, `operation.InputPort`, `operation.Operation`, `operation.Output`, `operation.OutputPort`, `operation.Participation`, `operation.helpers`, `operation.participation`, `operation.role` | Author → existing operation contracts | No declaration inferred by import; explicit handles and canonical validation | Expanded examples and regression suites |
 | `operation.role.ACTION`, `operation.role.CREATE`, `operation.role.DELETE`, `operation.role.DETAIL`, `operation.role.LIST`, `operation.role.SEARCH`, `operation.role.TRANSFORM`, `operation.role.UPDATE`, `operation.role.VALIDATE` | Author → existing operation contracts | No declaration inferred by import; explicit handles and canonical validation | Expanded examples and regression suites |
@@ -1049,7 +1058,6 @@ safe arithmetic generated expressions. Existing expression nodes can describe ar
 backend planning, null propagation and result-type guarantees must be specified and tested before
 that semantic restriction is changed. No such Engine or IR semantic extension is included here.
 
-
 ### Whole-value projection transactions
 
 `Transaction.call(name, operation, value)` accepts one complete `ObjectValue` as an alternative
@@ -1067,7 +1075,6 @@ foreign scopes, same-shaped foreign schema identities, mixed bindings and recove
 failed capture. Consumer checks reject incompatible class-schema values in both mypy and
 Pyright; dynamic projection identities remain a capture-time check. This uses the existing
 canonical transaction value contract and needs no IR change.
-
 
 ### Explicit nested workflow compensation and symbolic handle construction
 
@@ -1090,7 +1097,6 @@ and workflow ports; marked-invalid consumers and reproduced runtime constructor 
 verify this boundary. Internal factory methods are implementation details, not an authoring
 escape hatch. No canonical or wire contract changes are involved.
 
-
 ### Read-local expression ownership
 
 Computed read members retain their authored context declaration and spatial field-source metadata.
@@ -1107,7 +1113,6 @@ validation are in `tests/test_read_context_ownership.py`. Regressions reproduce 
 and spatial contexts before the fix. This does not establish schema-valued computations or deep
 composite-field paths; those remain separate completion work.
 
-
 ### Named structured values retain their declared shape
 
 Registered composite properties retain their authored class shape as private author-only metadata.
@@ -1123,7 +1128,7 @@ was insufficient to reject nullable and array dereferencing consistently. Scalar
 array results therefore retain the general handle without a field-access method. Omission is
 separate from nullability, so optional-object traversal has a capture-time present-object check.
 
-Operation/computation results, scalar policy contexts, workflow inputs/outputs and event payloads
+Operation-call/computation results, transaction policy-context access, workflow inputs/outputs and event payloads
 preserve the same named shape. Property-composite event correlation validates authored member
 ownership without treating a composite as a registered schema. Paths are built from field handles,
 not repeated string segments. The [structured example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/structured.py)
@@ -1136,3 +1141,226 @@ Optional/null-safe expression navigation remains a separate Author design gap: t
 restriction demonstrated for value bindings must not be advertised as proof that Engine rejects
 all optional expression contexts. Typed array indexing and dynamic structured shapes remain
 separate completion work.
+
+### Context references remain owned dependencies even without IR context declarations
+
+Portable expression context nodes carry names and paths; their author-only context classes do
+not become canonical schemas. The Author therefore keeps a group-owned dependency record for
+each expression/computation: its declared context, original field sources and declared output
+property. Capture resolves these references against the full composed graph on every snapshot.
+This validates otherwise-unused declarations too, without synthesizing IR members or retaining
+application-specific results. Forward schema registration and failed-capture recovery are covered.
+
+Expression values retain their context declaration provenance through arithmetic, comparisons,
+logical operators and nested field selection. A callback cannot substitute another context with
+matching member names. Context-free registration rejects contextual values unless the explicit
+context/build contract is used. `Expr` constructors are closed so public construction cannot drop
+that provenance. Regressions in `tests/test_expression_ownership.py` reproduce uncomposed and
+unregistered context schemas, unreachable computation outputs, mixed-context callbacks, logical
+and arithmetic composition, and standalone spatial source dependencies.
+
+These changes do not extend operation-port references. Nested direct mutation input assignments
+remain a separate limitation; transaction/workflow/expression paths use their existing contracts
+and do not flatten or manufacture operation inputs.
+
+### Transaction construction handle
+
+`Construction` is the typed whole-object binding returned by `Transaction.object`; it is also
+available through `dryv.Construction` and the transaction domain. It is a subtype of `Value`
+but deliberately exposes no member-navigation method. It preserves exact authored class identity
+for whole-operation inputs and results. Field bindings may use the general covariant `Value`
+contract, allowing a non-null literal to bind to a nullable field without changing either type.
+Canonical identity and value constraints remain Author/Engine checks.
+
+`Transaction.literal` and `Transaction.object` lower exclusively to existing literal/object
+transaction values. Literal canonical-JSON compatibility and finite numbers are runtime checks;
+no schema is created, no record executes and no default effect, access or participation is inferred.
+
+The [construction example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/construction.py)
+and its independent native Python declarations have equal complete semantic digests. The
+TypeScript comparison deliberately excludes the record literal: its current transaction `binding`
+helper treats a plain JSON dictionary as a schema-object binding. The preserved
+`construction-record-limitation.ts` fixture reproduces `value binding path does not traverse a
+named object` during Engine ingestion. This is a TypeScript author lowering defect, not a new
+Python/Engine restriction. A separate TypeScript improvement should distinguish literal record
+values from schema-object bindings using the existing `literal` and `object` contracts; no IR
+extension is needed.
+
+The [control-flow example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/controlflow.py)
+adds subprocess/Engine validation and independent TypeScript digest equality for contextual
+guards, scalar evaluation, both branch arms and explicit savepoint recovery. Its callbacks only
+collect declarations. Failed child configuration expires child values; ancestor values remain
+usable and a subsequent snapshot starts fresh. This evidence supplements the earlier adapter
+scope tests without claiming all transaction or workflow variants are complete.
+
+### Schema-valued computations and computed selections
+
+The [object computation example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/objectcomputation.py)
+uses the same `Group.computation` entrypoint for properties, schema classes and builder projection
+handles. Property outputs retain `Computation[Context, Value]`; schema outputs return
+`ObjectComputation[Context, Schema]`. These are typed authoring handles over the existing
+expression and value-reference contracts, never new IR declarations or synthetic properties.
+Class outputs require the declared class identity; builder projections keep their exact handle
+identity and expose no inferred fields. `slot(ProjectionHandle)` binds the complete opaque value.
+
+`Transaction.evaluate` preserves scalar, named composite, schema and projection result types.
+Context binding checks include declaration kind, slot ownership, symbolic scope and schema or
+projection identity. Explicit schema inheritance remains accepted for context inputs. These checks
+are needed at capture because unrelated builder projections share the Python type `Schema`;
+standard Python typing cannot distinguish their authored identities. Missing output registrations
+remain deferred until capture, and failed captures do not cache app-specific results.
+
+`computed(...)` returns `Computed[Value]` or `ObjectComputed[Schema]` declarations for explicit
+read shapes. They lower to the existing computed selection's expression/type references. The
+complete example matches independently authored TypeScript semantic digests and validates through
+the actual project-interpreter subprocess. Both import choices expose identical underlying handles.
+
+Stored reads retain the Engine restriction `ir.query.invalid: stored query expressions require
+local record fields`. A schema-valued local field is supported; returning the entire root record
+is rejected. The regression `test_whole_record_stored_read_computations_preserve_the_engine_restriction`
+reproduces this distinction. Any future whole-record support must explicitly account for sensitive
+fields and read policies; removing the protection is a separate Engine semantic proposal. No
+such change is included here.
+
+### Semantic inventory refinement
+
+The frozen baseline preserves every original Python/TypeScript entrypoint obligation. Its initial
+bucket labels are historical discovery metadata, not semantic authority. Explicit reviewed
+capabilities may regroup aliases or split behavior variants while retaining all obligations.
+Transaction evaluation and computed read selections now have distinct reviewed rows with their
+defaults, output typing, runtime/Engine restrictions, examples and independent evidence.
+
+The acceptance command audits the entire mapping before considering completion: missing original
+or newly discovered entrypoints, duplicate/unmapped variants, inconsistent implemented statuses,
+missing examples and nonexistent evidence functions fail the gate. It still rejects missing or
+partial supported capabilities. `tests/test_inventory_audit.py` verifies these invariants. Evidence
+presence cannot establish semantic sufficiency by itself; that remains a review obligation.
+
+### Workflow result aggregation and canonical execution ordering
+
+The [join example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/joins.py)
+shows `Join(mode="all", outputs=Pair)` with two explicit result ports, and
+`Join(mode="first-success", outputs=Winner)` with one result mapping per branch. No array
+aggregation or winner policy is inferred. Cancellation, race-loss handling and compensation are
+explicit contracts, not executed by Python callbacks. The example has independent TypeScript
+semantic digest equality and actual subprocess/Engine validation.
+
+Engine diagnostics enforce missing branch outputs and branch-local sources. Author checks cover
+paired-fork ownership, reused steps, duplicate bindings and foreign workflow values. Failed capture
+followed by corrected configuration reproduces the original digest. Workflow symbols now reject
+Python truth-value conversion, matching expression/transaction symbols; a regression reproduced
+implicit truthiness before the fix.
+
+The comparison exposed an existing Python compiler discrepancy: selecting the same execution
+workflows in a different order changed the IR digest. `ApplicationExecutionState` now lowers its
+references in canonical pointer order, matching TypeScript. Snapshot state remains untouched.
+This affects only an unordered selection of enabled workflows, never workflow step/transition order.
+
+### Guaranteed typed array paths
+
+The [array path example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/arraypaths.py)
+uses `value.item(1)` for transaction and workflow arrays declared with `min=2`. Scalar elements
+retain their value type; named schema/composite elements retain typed field navigation. The helper
+lowers the index as an existing path segment. It introduces no new canonical contract, generated
+schema, implicit guard or assumption about actual collection contents.
+
+Only present, non-null field arrays with a canonical minimum can supply guaranteed elements.
+Negative indexes, booleans, indexes at/above the minimum and arrays without a minimum are rejected.
+Optional or nullable collections do not become present through indexing. Mypy/Pyright reject scalar
+and nullable navigation; range guarantees remain capture-time checks because Python types do not
+encode cardinality. Dynamic record/generic structure and indexing type-expression array properties
+remain separately reviewable capabilities, not inferred from these field-array tests.
+
+Independent TypeScript digest equality and real subprocess validation cover transaction evaluation
+and workflow scalar field-port bindings. An Engine regression independently changes the index beyond
+its minimum and reproduces `ir.query.invalid: array binding index must be guaranteed by canonical
+minimum length`. Author-side class metadata remains snapshot-local authoring information and never
+adds fields to IR or mutates the source descriptor.
+
+### Stored-read comparison and cardinality coverage
+
+The [query matrix example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/querymatrix.py)
+uses every canonical stored-read comparison operator: equal, less-than, less-than-or-equal,
+greater-than, greater-than-or-equal and prefix. Nullable numeric columns accept correctly typed
+non-null parameter handles. This does not widen an integer column to accept string parameters;
+both checkers reject incompatible values. Enum constants use authored Enum values and lower to
+existing scalar constants. Non-finite numeric literals are rejected before snapshot serialization.
+
+Read parameters may be optional independently of field nullability. `zero_or_one()` remains an
+explicit cardinality claim validated by the Engine against unique constraints and required equality
+filters; an optional identity parameter cannot establish it. The full example matches independent
+TypeScript digests and validates through the actual Python subprocess. Author tests separately
+reject forged raw `Argument`, `QueryValue`, `Predicate` and `Order` constructors.
+
+Current Engine restrictions are retained with exact reproductions. Prefix requires a string
+property; a temporal property has Python string values but is not a canonical string property.
+Temporal parameters can participate in comparisons, while temporal literal constants fail with
+`ir.query.invalid: constant '2026-01-01' is not a value of the column's property`. Extending constant
+validation to temporal values requires a separately reviewed Engine proposal covering temporal
+formats and constraints. The author does not relabel temporal properties or discard the literal
+to conceal this restriction. Field-query filters and stored-read predicates remain distinct;
+`CONTAINS` in a field query facet does not add a stored-read contains operator.
+
+### Group-owned applications and complete graph capture
+
+`Group.application("Name")` registers one canonical group-owned application and returns the same
+public typed `App` contract used for root applications. No batch mapping or raw SDK application
+object escapes the adapter. The [group application example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/groupapps.py)
+separates provision, consumption, surfaces and access. It matches independent TypeScript digests
+and compiles through the actual project interpreter and Engine.
+
+Snapshot collection walks root applications, explicitly composed groups and their registered
+applications iteratively. Each application/group identity is visited once; cycles in declaration
+composition cannot cause Python recursion. Referenced groups and declared stores enter the capture
+graph without being added to another application's canonical group memberships or access grants.
+Only explicitly configured application/project stores participate in each application's defaults.
+All defaults resolve once against the complete fresh graph, before lowering; no results survive
+between apps, failed captures or repeated snapshots.
+
+A group-owned application cannot also be captured as a root, which would assign two canonical
+identities to one declaration. Duplicate group names and conflicting store identities fail explicitly.
+Project-level stores/defaults apply to every reachable application, including registered applications;
+a subsequent plain-app capture does not retain project state. Regressions cover these boundaries,
+recursive composition, fresh failures, provision/consumption and repeated semantic digests.
+
+### Explicit behavior metadata and policy roles
+
+The [behavior metadata example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/behavior_metadata.py)
+adds description, tags and explanations to registered policy/failure handles and event declarations.
+Metadata operations retain typed handle identity and update only the owning declaration; detached
+snapshots retain their previous metadata. Invalid empty descriptions fail without changing a later
+snapshot. No authorization, authentication, provision, access or event delivery implementation is
+inferred from metadata.
+
+Policy roles use the closed `PolicyRole` enum through the full facade or singular namespace:
+`from dryv.author.policy.role import AUTHORIZATION`. `Policy.role(AUTHORIZATION)` maps to the
+existing canonical role. Raw strings are rejected by both checkers and runtime choice validation.
+Domain imports and `dryv.PolicyRole` expose the same enum. Independent TypeScript digest equality,
+real subprocess/Engine validation and no-hidden-access regressions cover these declarations.
+
+### Explicit reusable invariant value requirements
+
+The [invariant shape example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/invariantshape.py)
+uses a named, explicitly registered composite property as the `value` context for one reusable
+rule. Two schema classes attach that rule independently. This declares the extra composite type
+visibly; no schema or property is inferred, and canonical schema inheritance is unchanged.
+
+For this existing invariant `value` context, Author validates the composite's required fields
+against the target schema before lowering. Required field names and canonical property/schema
+references must match. A target cannot weaken required presence, non-nullability or array bounds;
+additional target fields and stronger bounds are permitted. Descriptors and source declarations
+remain unmodified. Other context kinds retain their existing ownership checks; this does not
+allow structural substitution for transaction, workflow or read-record schema handles.
+
+The rule lowers unchanged to the existing canonical expression/invariant contracts. Engine
+validation still checks its meaning against each actual schema. Independent TypeScript digests,
+real subprocess/Engine capture, repeated snapshots, five incompatible-field cases, cardinality
+cases and failed-capture recovery provide regression evidence. The extra composite property is
+explicit authored meaning, not a hidden input schema or a flattened mutation port.
+
+The installed-wheel smoke check also exposed root-selection ambiguity when a module exported both
+its root and a registered child application. Both compiler entrypoint paths now use one typed Author
+root-selection helper. Registered group applications remain declarations within the graph and are
+not additional compilation roots. Export aliases remain deduplicated; multiple independent roots
+still fail. The richer wheel scenario executes this case through the packaged bootstrap, compiles
+without Engine in the compiler-only environment and validates with Engine when all wheels are installed.

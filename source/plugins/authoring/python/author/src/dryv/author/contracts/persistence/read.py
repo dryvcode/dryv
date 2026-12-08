@@ -1,0 +1,128 @@
+"""Typed authored persistence read contracts."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal, TypeAlias
+
+from dryv.author.contracts.foundation.common import DeclRef, SchemaFieldRefState
+
+
+@dataclass(frozen=True, slots=True)
+class QueryRelationState:
+    field: SchemaFieldRefState
+    direction: Literal["forward", "reverse"]
+
+
+@dataclass(frozen=True, slots=True)
+class QueryColumnState:
+    path: tuple[QueryRelationState, ...]
+    field: SchemaFieldRefState
+
+
+QueryOperator: TypeAlias = Literal[
+    "equal", "less-than", "less-than-or-equal", "greater-than", "greater-than-or-equal", "prefix"
+]
+
+
+@dataclass(frozen=True, slots=True)
+class QueryComparisonState:
+    column: QueryColumnState
+    operator: QueryOperator
+    parameter: str | None = None
+    constant: bool | int | float | str | None = None
+    kind: Literal["comparison"] = "comparison"
+
+
+@dataclass(frozen=True, slots=True)
+class QueryNullState:
+    column: QueryColumnState
+    is_null: bool
+    kind: Literal["null"] = "null"
+
+
+QueryPredicateState: TypeAlias = QueryComparisonState | QueryNullState
+
+
+@dataclass(frozen=True, slots=True)
+class QueryOrderState:
+    column: QueryColumnState
+    direction: Literal["asc", "desc"]
+
+
+@dataclass(frozen=True, slots=True)
+class QueryFieldSelectionState:
+    column: QueryColumnState
+    kind: Literal["field"] = "field"
+
+
+@dataclass(frozen=True, slots=True)
+class QueryRelatedSelectionState:
+    path: tuple[QueryRelationState, ...]
+    select: dict[str, QuerySelectionState]
+    order: tuple[QueryOrderState, ...]
+    kind: Literal["related"] = "related"
+
+
+@dataclass(frozen=True, slots=True)
+class QueryCountSelectionState:
+    path: tuple[QueryRelationState, ...]
+    value: DeclRef
+    where: tuple[QueryPredicateState, ...]
+    kind: Literal["count"] = "count"
+
+
+@dataclass(frozen=True, slots=True)
+class QueryExpressionSelectionState:
+    rule: DeclRef
+    value: DeclRef
+    kind: Literal["expression"] = "expression"
+
+
+QuerySelectionState: TypeAlias = (
+    QueryExpressionSelectionState
+    | QueryFieldSelectionState
+    | QueryRelatedSelectionState
+    | QueryCountSelectionState
+)
+
+
+@dataclass(frozen=True, slots=True)
+class QueryParameterState:
+    value: DeclRef
+    optional: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class QueryPageState:
+    limit: str
+    offset: str
+    max_limit: int
+
+
+@dataclass(frozen=True, slots=True)
+class QueryKeysetState:
+    limit: str
+    after: tuple[str, ...]
+    max_limit: int
+
+
+@dataclass(frozen=True, slots=True)
+class QueryState:
+    root: DeclRef
+    parameters: dict[str, QueryParameterState]
+    where: tuple[QueryPredicateState, ...]
+    select: dict[str, QuerySelectionState]
+    cardinality: Literal["many", "zero-or-one"]
+    order: tuple[QueryOrderState, ...]
+    page: QueryPageState | None
+    group: DeclRef | None
+    feature: DeclRef | None
+    rules: tuple[DeclRef, ...] = ()
+    keyset: QueryKeysetState | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class QueryResultSourceState:
+    query: DeclRef
+    selection_path: tuple[str, ...] = ()

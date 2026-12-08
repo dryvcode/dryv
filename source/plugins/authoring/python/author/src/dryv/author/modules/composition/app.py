@@ -1,0 +1,341 @@
+"""Typed app authoring construction."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import replace
+from typing import Literal, Protocol, Self, TypeVar, cast
+
+from dryv.author.contracts import (
+    ApplicationExecutionState,
+    ApplicationState,
+    AuthorState,
+    DeclRef,
+    StoreAccessState,
+    StoreReferenceState,
+    StoreState,
+)
+from dryv.author.contracts.foundation.metadata import KindChoice
+from dryv.author.modules.behavior.handles import Policy
+from dryv.author.modules.behavior.workflows import Workflow
+from dryv.author.modules.composition.composition import (
+    AppDeclaration,
+    ApplicationDeclaration,
+    GroupDeclaration,
+)
+from dryv.author.modules.composition.group import Group
+from dryv.author.modules.composition.registration import SourceGroup, user_origin
+from dryv.author.modules.foundation.contexts import Context
+from dryv.author.modules.foundation.core import AuthoringError, Declaration, OperationRef, Ref
+from dryv.author.modules.foundation.metadata import explanation_kind
+from dryv.author.modules.interaction.themes import Theme
+from dryv.author.modules.interaction.views import Presentation, Surface, View
+from dryv.author.modules.persistence.stores import (
+    AppScope,
+    Store,
+    Stores,
+    current,
+    members,
+)
+
+ContextType = TypeVar("ContextType", bound=Context)
+
+
+class ProvidedOperation(Protocol):
+    ref: OperationRef | None
+
+
+class App:
+    """Strict public app constructor; the private subtype preserves SDK capture recognition."""
+
+    def __new__(cls, name: str) -> Self:
+        return cast(Self, object.__new__(_App if cls is App else cls))
+
+    def __init__(self, name: str) -> None:
+        # Python invokes the returned _App subtype's initializer.
+        raise NotImplementedError
+
+    def _reference(self) -> DeclRef:
+        raise NotImplementedError
+
+    def info(self, *, title: str, version: str = "0.1.0", description: str | None = None) -> Self:
+        raise NotImplementedError
+
+    def description(self, value: str) -> Self:
+        raise NotImplementedError
+
+    def tags(self, *values: str) -> Self:
+        raise NotImplementedError
+
+    def explain(self, kind: KindChoice, text: str) -> Self:
+        raise NotImplementedError
+
+    def groups(self, *values: Group) -> Self:
+        raise NotImplementedError
+
+    def group(self, name: str) -> Group:
+        value = Group(name)
+        self.groups(value)
+        return value
+
+    def stores(
+        self, collection: type[Stores], /, *collections: type[Stores], default: Store | None = None
+    ) -> Self:
+        raise NotImplementedError
+
+    def access_store(
+        self, name: Store | None = None, *, read: bool = True, write: bool = False
+    ) -> Self:
+        raise NotImplementedError
+
+    def provides(self, *operations: ProvidedOperation) -> Self:
+        raise NotImplementedError
+
+    def consumes(self, provider: App, *operations: ProvidedOperation) -> Self:
+        raise NotImplementedError
+
+    def policies(self, *values: Policy[ContextType]) -> Self:
+        raise NotImplementedError
+
+    def surfaces(self, *values: Surface) -> Self:
+        raise NotImplementedError
+
+    def theme(self, value: Theme) -> Self:
+        raise NotImplementedError
+
+    def destination(
+        self, name: str, view: View, *, presentation: Presentation | None = None
+    ) -> Self:
+        raise NotImplementedError
+
+    def transition(
+        self,
+        name: str,
+        source: str,
+        target: str,
+        *,
+        operation: ProvidedOperation | None = None,
+        kind: Literal["replace", "overlay"] = "replace",
+    ) -> Self:
+        raise NotImplementedError
+
+    def execution(self, store: Store | None, *workflows: Workflow) -> Self:
+        raise NotImplementedError
+
+    def snapshot(self) -> AuthorState:
+        raise NotImplementedError
+
+
+class _App(AppDeclaration, App):
+    def info(self, *, title: str, version: str = "0.1.0", description: str | None = None) -> Self:
+        if self._group is not None:
+            raise AuthoringError(
+                "Document info belongs to capture roots; use application description"
+            )
+        super().info(title=title, version=version, description=description)
+        return self
+
+    def description(self, value: str) -> Self:
+        super().description(value)
+        return self
+
+    def tags(self, *values: str) -> Self:
+        super().tags(*values)
+        return self
+
+    def explain(self, kind: KindChoice, text: str) -> Self:
+        super().explain(explanation_kind(kind), text)
+        return self
+
+    def _reference(self) -> DeclRef:
+        return self.ref()
+
+    def group(self, name: str) -> Group:
+        return App.group(self, name)
+
+    def groups(self, *values: GroupDeclaration | Group) -> Self:
+        super().groups(*(value.raw if isinstance(value, Group) else value for value in values))
+        return self
+
+    def __init__(self, name: str) -> None:
+        super().__init__(name)
+        self._origin = user_origin()
+        self._info_origin = self._origin
+        self.authored_stores: list[Store] = []
+        self.default_store: Store | None = None
+        self.pending_access: list[tuple[Store | None, bool, bool]] = []
+        self.pending_execution: tuple[Store | None, tuple[Workflow, ...]] | None = None
+
+    def stores(
+        self,
+        values: type[Stores] | Mapping[str, StoreState],
+        *collections: type[Stores],
+        default: Store | None = None,
+    ) -> Self:
+        # The subclass keeps the SDK boundary signature; consumers see the strict public App contract.
+        if isinstance(values, Mapping):
+            raise AuthoringError("Author stores with a Stores collection")
+        for collection in (values, *collections):
+            for declaration in members(collection):
+                previous = next(
+                    (item for item in self.authored_stores if item.name == declaration.name), None
+                )
+                if previous is declaration:
+                    continue
+                if previous is not None:
+                    raise AuthoringError(f"Duplicate store: {declaration.name}")
+                self.authored_stores.append(declaration)
+                self._store_definitions[declaration.name] = declaration.definition
+        if default is not None:
+            if self.default_store is not None and self.default_store is not default:
+                raise AuthoringError("App has conflicting default store declarations")
+            self.default_store = default
+        return self
+
+    def access_store(
+        self, name: Store | str | None = None, *, read: bool = True, write: bool = False
+    ) -> Self:
+        if isinstance(name, str):
+            raise AuthoringError("Store access requires an authored store reference")
+        self.pending_access.append((name, read, write))
+        return self
+
+    def consumes(
+        self,
+        provider: ApplicationDeclaration | App,
+        *operations: Ref | ProvidedOperation,
+    ) -> Self:
+        if not isinstance(provider, _App):
+            raise AuthoringError("Consumption requires an authored application")
+        refs: list[Ref] = []
+        for value in operations:
+            if isinstance(value, Ref):
+                raise AuthoringError("Use typed operation handles")
+            if value.ref is None:
+                raise AuthoringError("Consumed operations must be registered")
+            refs.append(value.ref)
+        super().consumes(provider, *refs)
+        return self
+
+    def policies(self, *values: Ref | Policy[ContextType]) -> Self:
+        if any(isinstance(item, Ref) for item in values):
+            raise AuthoringError("Use typed policy handles")
+        super().policies(*(item.ref if isinstance(item, Policy) else item for item in values))
+        return self
+
+    def surfaces(self, *values: Ref | Declaration | Surface) -> Self:
+        if not all(isinstance(value, Surface) for value in values):
+            raise AuthoringError("Use typed surface declarations")
+        super().surfaces(*(value.reference() for value in values if isinstance(value, Surface)))
+        return self
+
+    def theme(self, value: Ref | Declaration | Theme) -> Self:
+        if not isinstance(value, Theme):
+            raise AuthoringError("Use a typed theme declaration")
+        super().theme(value.reference())
+        return self
+
+    def destination(
+        self,
+        name: str,
+        view: Ref | Declaration | View,
+        *,
+        presentation: str | Presentation | None = None,
+    ) -> Self:
+        if not isinstance(view, View) or isinstance(presentation, str):
+            raise AuthoringError("Use typed view/presentation declarations")
+        if presentation is not None and presentation.view is not view:
+            raise AuthoringError("Presentation belongs to another view")
+        super().destination(
+            name, view.reference(), presentation=None if presentation is None else presentation.name
+        )
+        return self
+
+    def transition(
+        self,
+        name: str,
+        source: str,
+        target: str,
+        *,
+        operation: Ref | Declaration | ProvidedOperation | None = None,
+        kind: Literal["replace", "overlay"] = "replace",
+    ) -> Self:
+        if isinstance(operation, (Ref, Declaration)):
+            raise AuthoringError("Use a typed operation declaration")
+        if operation is not None and operation.ref is None:
+            raise AuthoringError("Transition operation must be registered")
+        super().transition(
+            name, source, target, operation=None if operation is None else operation.ref, kind=kind
+        )
+        return self
+
+    def execution(self, store: str | Store | None, *workflows: Ref | Workflow) -> Self:
+        if isinstance(store, str) or any(not isinstance(value, Workflow) for value in workflows):
+            raise AuthoringError("Use authored execution store and workflow references")
+        self.pending_execution = (
+            store,
+            tuple(value for value in workflows if isinstance(value, Workflow)),
+        )
+        return self
+
+    def scope(self) -> AppScope:
+        return AppScope(
+            self.ref(),
+            tuple(self.authored_stores),
+            self.default_store,
+            tuple(group.ref() for group in self._group_map.values()),
+        )
+
+    def source_groups(self) -> tuple[SourceGroup, ...]:
+        return tuple(group for group in self._group_map.values() if isinstance(group, SourceGroup))
+
+    def to_state(self) -> ApplicationState:
+        state = super().to_state()
+        accesses: list[StoreAccessState] = []
+        for selected, can_read, can_write in self.pending_access:
+            target = selected if selected is not None else current().app_default(self.ref())
+            if target is None:
+                raise AuthoringError("App store access requires an unambiguous default")
+            if not any(target is item for item in current().apps[self.ref()].stores):
+                raise AuthoringError("Access store is not composed in this app")
+            accesses.append(
+                StoreAccessState(
+                    store=StoreReferenceState(ref=f"#/stores/{current().named(target)}"),
+                    read=can_read,
+                    write=can_write,
+                )
+            )
+        execution = None
+        if self.pending_execution is not None:
+            selected, workflows = self.pending_execution
+            target = selected if selected is not None else current().app_default(self.ref())
+            if target is None or not any(
+                target is item for item in current().apps[self.ref()].stores
+            ):
+                raise AuthoringError("Execution needs a composed, unambiguous store")
+            execution = ApplicationExecutionState(
+                store=StoreReferenceState(ref=f"#/stores/{current().named(target)}"),
+                workflows=tuple(value.reference().ref() for value in workflows),
+            )
+        return replace(state, stores=tuple(accesses), execution=execution)
+
+    def snapshot(self) -> AuthorState:
+        from dryv.author.modules.composition.graph import capture_applications
+
+        return capture_applications(self._key, self._info, self._info_origin, (self,))
+
+    def provides(self, *operations: Ref | ProvidedOperation) -> Self:
+        refs: list[Ref] = []
+        for value in operations:
+            if isinstance(value, Ref):
+                refs.append(value)
+            elif value.ref is None:
+                raise AuthoringError("Provided operations must be registered")
+            else:
+                refs.append(value.ref)
+        super().provides(*refs)
+        return self
+
+
+def app(name: str) -> App:
+    return App(name)

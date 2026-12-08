@@ -1,0 +1,629 @@
+"""Operation meaning, typed directional ports, and explicit effect promises."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING, Generic, Literal, Self, TypeVar, cast, overload
+
+from dryv.author.contracts import (
+    IdempotencyState,
+    OperationEffectsState,
+    OperationPortRefState,
+    OperationState,
+    SchemaFieldState,
+    StoreReferenceState,
+    ValuePortState,
+)
+from dryv.author.contracts.foundation.metadata import KindChoice
+from dryv.author.contracts.foundation.vocabulary import OperationRole, Participation, require_choice
+from dryv.author.modules.behavior.behavior import OperationDeclaration as _OperationDeclaration
+from dryv.author.modules.behavior.behavior import scope_binding
+from dryv.author.modules.behavior.handles import (
+    Expression,
+    Failure,
+    Policy,
+    ReadHandle,
+    TransactionHandle,
+)
+from dryv.author.modules.foundation.contexts import Context, ScalarSlot
+from dryv.author.modules.foundation.core import AuthoringError, OperationRef, Ref
+from dryv.author.modules.foundation.metadata import explanation_kind
+from dryv.author.modules.foundation.property import Property
+from dryv.author.modules.foundation.values import PropertyInfo
+from dryv.author.modules.persistence.stores import Store, current
+from dryv.author.modules.schema.fields import (
+    Field,
+    FieldInfo,
+    Input,
+    ProjectionSchema,
+    Schema,
+    local_fields,
+    schema_ref,
+)
+
+if TYPE_CHECKING:
+    from dryv.author.modules.behavior.events import EmissionValue, Event
+    from dryv.author.modules.interface.facets import OperationFacets
+    from dryv.author.modules.persistence.bindings import ParameterBinding
+    from dryv.author.modules.persistence.mutation import DatabaseFailure, FailureProfile, Mutation
+
+InputSchema = TypeVar("InputSchema", bound=Schema)
+OutputSchema = TypeVar("OutputSchema", bound=Schema)
+T = TypeVar("T")
+ContextType = TypeVar("ContextType", bound=Context)
+P = TypeVar("P")
+Q = TypeVar("Q")
+
+
+@dataclass(frozen=True, init=False)
+class InputField(Generic[T]):
+    port: OperationPortRefState
+    field: FieldInfo
+
+    def __init__(self) -> None:
+        raise TypeError("Obtain InputField from an Operation declaration")
+
+    @classmethod
+    def _of(cls, port: OperationPortRefState, field: FieldInfo) -> Self:
+        result = object.__new__(cls)
+        object.__setattr__(result, "port", port)
+        object.__setattr__(result, "field", field)
+        return result
+
+
+@dataclass(frozen=True, init=False)
+class InputPort(Generic[InputSchema]):
+    schema: type[InputSchema] | ProjectionSchema
+    ref: OperationPortRefState
+
+    def __init__(self) -> None:
+        raise TypeError("Obtain InputPort from an Operation declaration")
+
+    @classmethod
+    def _of(cls, schema: type[InputSchema] | ProjectionSchema, ref: OperationPortRefState) -> Self:
+        result = object.__new__(cls)
+        object.__setattr__(result, "schema", schema)
+        object.__setattr__(result, "ref", ref)
+        return result
+
+    def field(self, field: Field[T]) -> InputField[T]:
+        if field.owner is not self.schema:
+            raise AuthoringError("Input field belongs to a different schema")
+        if isinstance(self.schema, type) and issubclass(self.schema, Input):
+            names = tuple(local_fields(self.schema))
+            return InputField[T]._of(replace(self.ref, index=names.index(field.name)), field)
+        return InputField[T]._of(replace(self.ref, field=field.name), field)
+
+
+@dataclass(frozen=True, init=False)
+class OutputPort(Generic[OutputSchema]):
+    schema: type[OutputSchema] | ProjectionSchema
+    ref: OperationPortRefState
+
+    def __init__(self) -> None:
+        raise TypeError("Obtain OutputPort from an Operation declaration")
+
+    @classmethod
+    def _of(cls, schema: type[OutputSchema] | ProjectionSchema, ref: OperationPortRefState) -> Self:
+        result = object.__new__(cls)
+        object.__setattr__(result, "schema", schema)
+        object.__setattr__(result, "ref", ref)
+        return result
+
+
+@dataclass(frozen=True, init=False)
+class ValueOutput(Generic[T]):
+    value: Property[T]
+    ref: OperationPortRefState
+
+    def __init__(self) -> None:
+        raise TypeError("Obtain ValueOutput from an Operation declaration")
+
+    @classmethod
+    def _of(cls, value: Property[T], ref: OperationPortRefState) -> Self:
+        result = object.__new__(cls)
+        object.__setattr__(result, "value", value)
+        object.__setattr__(result, "ref", ref)
+        return result
+
+
+@dataclass(frozen=True, init=False)
+class ArrayOutput(Generic[T]):
+    value: PropertyInfo | type[Schema] | ProjectionSchema
+    ref: OperationPortRefState
+
+    def __init__(self) -> None:
+        raise TypeError("Obtain ArrayOutput from an Operation declaration")
+
+    @classmethod
+    def _of(
+        cls, value: PropertyInfo | type[Schema] | ProjectionSchema, ref: OperationPortRefState
+    ) -> Self:
+        result = object.__new__(cls)
+        object.__setattr__(result, "value", value)
+        object.__setattr__(result, "ref", ref)
+        return result
+
+    @property
+    def schema(self) -> type[Schema] | ProjectionSchema | None:
+        return None if isinstance(self.value, PropertyInfo) else self.value
+
+
+@dataclass(frozen=True)
+class Effects:
+    reads: bool | tuple[Store, ...]
+    writes: bool | tuple[Store, ...]
+    external: bool
+    transaction: Participation
+
+
+class OperationDeclaration(_OperationDeclaration):
+    def __init__(self) -> None:
+        super().__init__()
+        self.effect_spec: Effects | None = None
+
+    def field_ports(self, direction: str, values: tuple[ValuePortState, ...]) -> None:
+        if direction == "input":
+            self._inputs = values
+        else:
+            self._outputs = values
+
+    def idempotency(self, reference: OperationPortRefState) -> None:
+        self._idempotency = IdempotencyState(reference)
+
+    def to_state(self) -> OperationState:
+        state = super().to_state()
+        if self.effect_spec is None:
+            return state
+
+        def targets(values: bool | tuple[Store, ...]) -> tuple[StoreReferenceState, ...]:
+            if values is False or values == ():
+                return ()
+            resolution = current()
+            names = (
+                (resolution.target(state.group, None),)
+                if values is True
+                else tuple(resolution.named(item, state.group) for item in values)
+            )
+            return tuple(StoreReferenceState(ref=f"#/stores/{name}") for name in sorted(set(names)))
+
+        effects = self.effect_spec
+        return replace(
+            state,
+            effects=OperationEffectsState(
+                reads=targets(effects.reads),
+                writes=targets(effects.writes),
+                external=effects.external,
+                transaction=effects.transaction.value,
+            ),
+        )
+
+
+class Operation(Generic[P, Q]):
+    @overload
+    def __init__(
+        self: Operation[InputPort[InputSchema], ArrayOutput[OutputSchema]],
+        *,
+        input: type[InputSchema],
+        output: type[OutputSchema],
+        array: Literal[True],
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Operation[InputPort[InputSchema], ArrayOutput[Schema]],
+        *,
+        input: type[InputSchema],
+        output: ProjectionSchema,
+        array: Literal[True],
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Operation[InputPort[InputSchema], ArrayOutput[T]],
+        *,
+        input: type[InputSchema],
+        output: Property[T],
+        array: Literal[True],
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Operation[InputPort[Schema], ArrayOutput[OutputSchema]],
+        *,
+        input: ProjectionSchema,
+        output: type[OutputSchema],
+        array: Literal[True],
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Operation[InputPort[Schema], ArrayOutput[Schema]],
+        *,
+        input: ProjectionSchema,
+        output: ProjectionSchema,
+        array: Literal[True],
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Operation[InputPort[Schema], ArrayOutput[T]],
+        *,
+        input: ProjectionSchema,
+        output: Property[T],
+        array: Literal[True],
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Operation[None, ArrayOutput[OutputSchema]],
+        *,
+        input: None = None,
+        output: type[OutputSchema],
+        array: Literal[True],
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Operation[None, ArrayOutput[Schema]],
+        *,
+        input: None = None,
+        output: ProjectionSchema,
+        array: Literal[True],
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Operation[None, ArrayOutput[T]],
+        *,
+        input: None = None,
+        output: Property[T],
+        array: Literal[True],
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Operation[InputPort[InputSchema], ValueOutput[T]],
+        *,
+        input: type[InputSchema],
+        output: Property[T],
+        array: Literal[False] = False,
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Operation[InputPort[Schema], ValueOutput[T]],
+        *,
+        input: ProjectionSchema,
+        output: Property[T],
+        array: Literal[False] = False,
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Operation[None, ValueOutput[T]],
+        *,
+        input: None = None,
+        output: Property[T],
+        array: Literal[False] = False,
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Operation[InputPort[Schema], OutputPort[OutputSchema]],
+        *,
+        input: ProjectionSchema,
+        output: type[OutputSchema],
+        array: Literal[False] = False,
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Operation[InputPort[InputSchema], OutputPort[Schema]],
+        *,
+        input: type[InputSchema],
+        output: ProjectionSchema,
+        array: Literal[False] = False,
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Operation[InputPort[Schema], OutputPort[Schema]],
+        *,
+        input: ProjectionSchema,
+        output: ProjectionSchema,
+        array: Literal[False] = False,
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Operation[InputPort[Schema], None],
+        *,
+        input: ProjectionSchema,
+        output: None = None,
+        array: Literal[False] = False,
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Operation[None, OutputPort[Schema]],
+        *,
+        input: None = None,
+        output: ProjectionSchema,
+        array: Literal[False] = False,
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Operation[InputPort[InputSchema], OutputPort[OutputSchema]],
+        *,
+        input: type[InputSchema],
+        output: type[OutputSchema],
+        array: Literal[False] = False,
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Operation[InputPort[InputSchema], None],
+        *,
+        input: type[InputSchema],
+        output: None = None,
+        array: Literal[False] = False,
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Operation[None, OutputPort[OutputSchema]],
+        *,
+        input: None = None,
+        output: type[OutputSchema],
+        array: Literal[False] = False,
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Operation[None, None],
+        *,
+        input: None = None,
+        output: None = None,
+        array: Literal[False] = False,
+    ) -> None: ...
+
+    def __init__(
+        self,
+        *,
+        input: type[Schema] | ProjectionSchema | None = None,
+        output: type[Schema] | ProjectionSchema | Property[T] | None = None,
+        array: bool = False,
+    ) -> None:
+        raw = OperationDeclaration()
+        for direction, target in (("input", input), ("output", output)):
+            if target is None:
+                continue
+            if isinstance(target, Property):
+                if direction != "output":
+                    raise AuthoringError("Scalar inputs require named Input fields")
+                raw.outputs(target.ref)
+                continue
+            if isinstance(target, type) and issubclass(target, Input):
+                if direction != "input" or target.__bases__ != (Input,):
+                    raise AuthoringError("Field-port direction or inheritance is invalid")
+                values: list[ValuePortState] = []
+                for name, member in local_fields(target).items():
+                    state = member.spec.to_state()
+                    if state.ref is None or state != SchemaFieldState(
+                        kind=state.kind, ref=state.ref
+                    ):
+                        raise AuthoringError("Field ports require unmodified value references")
+                    values.append(ValuePortState(state.ref, name))
+                if not values:
+                    raise AuthoringError(
+                        "Use an absent port instead of an empty field-port declaration"
+                    )
+                raw.field_ports(direction, tuple(values))
+            elif direction == "input":
+                raw.inputs(schema_ref(target))
+            else:
+                raw.outputs(schema_ref(target))
+        if array:
+            if output is None:
+                raise AuthoringError("An output array requires an output value")
+            raw.output_array(output.ref if isinstance(output, Property) else schema_ref(output))
+        self.raw = raw
+        # The overloads constrain P/Q to the exact present or absent port combination.
+        self.input = cast(P, None if input is None else InputPort[Schema]._of(input, raw.input(0)))
+        self.output = cast(
+            Q,
+            None
+            if output is None
+            else (
+                ArrayOutput[object]._of(output, raw.output(0))
+                if array
+                else ValueOutput[T]._of(output, raw.output(0))
+                if isinstance(output, Property)
+                else OutputPort[Schema]._of(output, raw.output(0))
+            ),
+        )
+        self.ref: OperationRef | None = None
+
+    @overload
+    def query(
+        self: Operation[InputPort[InputSchema], OutputPort[OutputSchema]],
+        query: TransactionHandle[InputSchema, OutputSchema],
+    ) -> Operation[InputPort[InputSchema], OutputPort[OutputSchema]]: ...
+
+    @overload
+    def query(
+        self, query: ReadHandle, *bindings: ParameterBinding, missing: Failure | None = None
+    ) -> Self: ...
+
+    def query(
+        self,
+        query: ReadHandle | TransactionHandle[InputSchema, OutputSchema],
+        *bindings: ParameterBinding,
+        missing: Failure | None = None,
+    ) -> object:
+        from dryv.author.modules.persistence.bindings import query_parameters
+
+        if isinstance(query, ReadHandle):
+            self.raw.query(
+                query.ref,
+                parameters=query_parameters(query, bindings, self.raw.ref()),
+                missing=None if missing is None else missing.ref,
+            )
+        else:
+            if bindings or missing is not None:
+                raise AuthoringError("Transaction queries do not take read parameter bindings")
+            self.raw.query(query.ref)
+        return self
+
+    def requires(self, *policies: Policy[Context]) -> Self:
+        self.raw.requires(*(item.ref for item in policies))
+        return self
+
+    def failures(self, *failures: Failure) -> Self:
+        self.raw.failures(*(item.ref for item in failures))
+        return self
+
+    def effects(
+        self,
+        *,
+        reads: bool | tuple[Store, ...] = False,
+        writes: bool | tuple[Store, ...] = False,
+        external: bool = False,
+        transaction: Participation = Participation.FORBIDDEN,
+    ) -> Self:
+        if external and transaction is Participation.PARTICIPANT:
+            raise AuthoringError("Transaction participants cannot perform external effects")
+        self.raw.effect_spec = Effects(reads, writes, external, transaction)
+        return self
+
+    def reference(self) -> OperationRef:
+        if self.ref is None:
+            raise AuthoringError("Operation must be registered")
+        return self.ref
+
+    def emits(self, *events: Event[T]) -> Self:
+        self.raw.emits(*(item.reference() for item in events))
+        return self
+
+    def emission(self, event: Event[T], value: EmissionValue[T]) -> Self:
+        if any(owner != self.raw.ref() for owner in value.owners):
+            raise AuthoringError("Emission value belongs to a different operation")
+        self.raw.emission(event.reference(), value.raw)
+        return self
+
+    def mutation(self, value: Mutation) -> Self:
+        if any(owner != self.raw.ref() for owner in value.owners()):
+            raise AuthoringError("Mutation assignment belongs to a different operation")
+        self.raw.mutation(value.raw)
+        return self
+
+    def database_failures(self, *values: DatabaseFailure) -> Self:
+        self.raw.database_failures(*(item.raw for item in values))
+        return self
+
+    def use_failures(self, *values: FailureProfile) -> Self:
+        self.raw.use_failures(*(item.raw for item in values))
+        return self
+
+    def description(self, value: str) -> Self:
+        self.raw.description(value)
+        return self
+
+    def role(self, value: OperationRole) -> Self:
+        require_choice(value, OperationRole)
+        self.raw.role(value.value)
+        return self
+
+    def authenticated(self, value: bool = True) -> Self:
+        self.raw.authenticated(value)
+        return self
+
+    def mode(self, value: Literal["sync", "async"]) -> Self:
+        self.raw.mode(value)
+        return self
+
+    def async_(self, value: bool = True) -> Self:
+        self.raw.async_(value)
+        return self
+
+    def timeout(self, seconds: int) -> Self:
+        self.raw.timeout(seconds)
+        return self
+
+    def rate_limit(self, *, limit: int, window: int) -> Self:
+        self.raw.rate_limit(limit=limit, window=window)
+        return self
+
+    def cache(self, *, ttl: int) -> Self:
+        self.raw.cache(ttl=ttl)
+        return self
+
+    def transactional(self, required: bool = True) -> Self:
+        self.raw.transactional(required)
+        return self
+
+    def retry(self, *, max_attempts: int, backoff: int | None = None) -> Self:
+        self.raw.retry(max_attempts=max_attempts, backoff=backoff)
+        return self
+
+    def audit(self, required: bool = True) -> Self:
+        self.raw.audit(required)
+        return self
+
+    def tags(self, *values: str) -> Self:
+        self.raw.tags(*values)
+        return self
+
+    def explain(self, kind: KindChoice, text: str) -> Self:
+        self.raw.explain(explanation_kind(kind), text)
+        return self
+
+    def check(self, rule: Expression[Context], failure: Failure) -> Self:
+        self.raw.check(rule.ref, failure.ref)
+        return self
+
+    def scope(self, field: Field[T], policy: Policy[ContextType], slot: ScalarSlot[T]) -> Self:
+        if slot.owner is not policy.context:
+            raise AuthoringError("Scope slot belongs to a different policy context")
+        self.raw.scope(scope_binding(field.reference(), policy.ref, slot.name))
+        return self
+
+    def idempotent_by(self, port: InputPort[InputSchema] | InputField[T]) -> Self:
+        reference = port.port if isinstance(port, InputField) else port.ref
+        if reference.operation != self.raw.ref():
+            raise AuthoringError("Idempotency input belongs to a different operation")
+        self.raw.idempotency(reference)
+        return self
+
+    def invalidates(self, *values: Operation[P, Q]) -> Self:
+        refs: list[Ref] = []
+        for item in values:
+            if item.ref is None:
+                raise AuthoringError("Invalidated operations must be registered")
+            refs.append(item.ref)
+        self.raw.invalidates(*refs)
+        return self
+
+    def facets(self, facets: OperationFacets) -> Self:
+        if facets.http is not None:
+            facets.http._validate_attachment(self.raw)
+        for value in (facets.websocket, facets.rpc, facets.schedule):
+            if value is not None:
+                value._validate_attachment(self.raw)
+        if facets.http is not None:
+            facets.http.attach(self.raw)
+        for value in (facets.websocket, facets.rpc, facets.schedule):
+            if value is not None:
+                value._attach(self.raw)
+        self.raw.facets(
+            http=None if facets.http is None else facets.http.raw,
+            websocket=None if facets.websocket is None else facets.websocket.raw,
+            rpc=None if facets.rpc is None else facets.rpc.raw,
+            schedule=None if facets.schedule is None else facets.schedule.raw,
+        )
+        return self
+
+
+operation = Operation

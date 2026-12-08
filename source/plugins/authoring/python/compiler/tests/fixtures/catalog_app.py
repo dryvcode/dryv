@@ -5,31 +5,29 @@ A mid-sized multi-group application that exercises features, applications and su
 
 from __future__ import annotations
 
-from dryv.author import (
-    application,
-    body,
-    dryv,
-    event,
-    expression,
-    failure,
-    field,
-    http,
-    operation,
-    operation_step,
-    output_from,
-    part,
-    path,
-    policy,
-    port,
-    prop,
-    query_object,
-    respond,
-    schema,
-    storage,
-    surface,
-    view,
-    workflow,
-)
+from dryv.author.modules.behavior.behavior import body as body
+from dryv.author.modules.behavior.behavior import event as event
+from dryv.author.modules.behavior.behavior import failure as failure
+from dryv.author.modules.behavior.behavior import http as http
+from dryv.author.modules.behavior.behavior import operation as operation
+from dryv.author.modules.behavior.behavior import path as path
+from dryv.author.modules.behavior.behavior import policy as policy
+from dryv.author.modules.behavior.behavior import port as port
+from dryv.author.modules.behavior.behavior import query_object as query_object
+from dryv.author.modules.behavior.behavior import respond as respond
+from dryv.author.modules.behavior.expressions import expression as expression
+from dryv.author.modules.behavior.orchestration import operation_step as operation_step
+from dryv.author.modules.behavior.orchestration import workflow as workflow
+from dryv.author.modules.composition.composition import application as application
+from dryv.author.modules.composition.composition import dryv as dryv
+from dryv.author.modules.foundation.properties import prop as prop
+from dryv.author.modules.interaction.interaction import output_from as output_from
+from dryv.author.modules.interaction.interaction import part as part
+from dryv.author.modules.interaction.interaction import surface as surface
+from dryv.author.modules.interaction.interaction import view as view
+from dryv.author.modules.schema.schemas import field as field
+from dryv.author.modules.schema.schemas import schema as schema
+from dryv.author.modules.schema.schemas import storage as storage
 
 # -- shared ---------------------------------------------------------------------------
 shared = dryv.group("shared")

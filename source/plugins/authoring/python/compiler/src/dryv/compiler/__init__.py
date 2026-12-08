@@ -1,5 +1,6 @@
+from dryv.compiler.modules.lowering import compile_app, compile_ir
+
 from .compatibility import AuthorCompatibilityError, validate_author_compatibility
-from .mapping import compile_app, compile_ir
 from .version import (
     AUTHOR_COMPATIBILITY,
     COMPILER_VERSION,

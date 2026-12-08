@@ -8,43 +8,41 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from dryv.author import (
-    body,
-    dryv,
-    expression,
-    field,
-    http,
-    input_from,
-    operation,
-    output_from,
-    part,
-    policy,
-    port,
-    projection,
-    prop,
-    read_query,
-    rpc,
-    schema,
-    schema_from_query,
-    scope_binding,
-    storage,
-    surface,
-    theme,
-    theme_mode,
-    token,
-    unknown,
-    view,
-)
-from dryv.author import (
-    query as query_param,
-)
-from dryv.author.state import AuthorState
+from dryv.author.contracts import AuthorState
+from dryv.author.modules.behavior.behavior import body as body
+from dryv.author.modules.behavior.behavior import http as http
+from dryv.author.modules.behavior.behavior import operation as operation
+from dryv.author.modules.behavior.behavior import policy as policy
+from dryv.author.modules.behavior.behavior import port as port
+from dryv.author.modules.behavior.behavior import query as query_param
+from dryv.author.modules.behavior.behavior import rpc as rpc
+from dryv.author.modules.behavior.behavior import scope_binding as scope_binding
+from dryv.author.modules.behavior.expressions import expression as expression
+from dryv.author.modules.composition.composition import dryv as dryv
+from dryv.author.modules.foundation.properties import prop as prop
+from dryv.author.modules.interaction.interaction import input_from as input_from
+from dryv.author.modules.interaction.interaction import output_from as output_from
+from dryv.author.modules.interaction.interaction import part as part
+from dryv.author.modules.interaction.interaction import surface as surface
+from dryv.author.modules.interaction.interaction import view as view
+from dryv.author.modules.interaction.theme import theme as theme
+from dryv.author.modules.interaction.theme import theme_mode as theme_mode
+from dryv.author.modules.interaction.theme import token as token
+from dryv.author.modules.persistence.queries import read_query as read_query
+from dryv.author.modules.persistence.transactions import TransactionInput
+from dryv.author.modules.schema.schemas import field as field
+from dryv.author.modules.schema.schemas import projection as projection
+from dryv.author.modules.schema.schemas import schema as schema
+from dryv.author.modules.schema.schemas import schema_from_query as schema_from_query
+from dryv.author.modules.schema.schemas import storage as storage
+from dryv.author.modules.schema.schemas import unknown as unknown
 from dryv.engine.contracts.semantic import DryvIR
-from dryv.engine.contracts.semantic.definitions.queries import Query
+from dryv.engine.contracts.semantic.definitions.queries import Query, QueryComparison
+from dryv.engine.contracts.semantic.interfaces.experience import CollectPart, PresentPart
 from dryv.engine.modules.authoring.ingestion import AuthoringIngestionManager
 from dryv.engine.modules.semantic.serialization import semantic_ir_digest
 
-from dryv.compiler.mapping import AuthoringValidationError, compile_document, compile_ir
+from dryv.compiler.modules.lowering import AuthoringValidationError, compile_document, compile_ir
 
 FIXTURES = Path(__file__).parent / "fixtures"
 REPOSITORY = Path(__file__).resolve().parents[6]
@@ -434,8 +432,10 @@ def test_portable_experience_lowers_to_canonical_runtime_ir() -> None:
 
     ir = compile_ir(app.snapshot())
 
-    assert ir.views["core.List"].parts["users"].collection == "table"  # type: ignore[union-attr]
-    assert ir.views["core.Create"].parts["form"].flow == "overlay"  # type: ignore[union-attr]
+    users = ir.views["core.List"].parts["users"]
+    form = ir.views["core.Create"].parts["form"]
+    assert isinstance(users, PresentPart) and users.collection == "table"
+    assert isinstance(form, CollectPart) and form.flow == "overlay"
     assert ir.applications["portable-experience"].theme is not None
     assert ir.themes["core.Brand"].modes["dark"].color_scheme == "dark"
 
@@ -504,7 +504,13 @@ def test_catalog_fixture_compiles_to_the_expected_shape() -> None:
 
 
 def test_roles_tags_named_ports_and_facets_reach_runtime_ir() -> None:
-    from dryv.author import http, part, path, port, respond, surface, view
+    from dryv.author.modules.behavior.behavior import http as http
+    from dryv.author.modules.behavior.behavior import path as path
+    from dryv.author.modules.behavior.behavior import port as port
+    from dryv.author.modules.behavior.behavior import respond as respond
+    from dryv.author.modules.interaction.interaction import part as part
+    from dryv.author.modules.interaction.interaction import surface as surface
+    from dryv.author.modules.interaction.interaction import view as view
 
     core = dryv.group("core")
     ids = core.properties({"Id": prop.string.uuid().tags("identity")})
@@ -672,7 +678,10 @@ def test_storage_index_predicate_compiles_to_expression_reference() -> None:
 
 
 def test_mutation_author_parity_and_engine_validation() -> None:
-    from dryv.author import assign, from_input, generated_uuid, mutation
+    from dryv.author.modules.persistence.persistence import assign as assign
+    from dryv.author.modules.persistence.persistence import from_input as from_input
+    from dryv.author.modules.persistence.persistence import generated_uuid as generated_uuid
+    from dryv.author.modules.persistence.persistence import mutation as mutation
     from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
     domain = dryv.group("domain")
@@ -706,7 +715,7 @@ def test_mutation_author_parity_and_engine_validation() -> None:
 
 
 def test_storage_descriptions_reach_canonical_ir() -> None:
-    from dryv.author import store
+    from dryv.author.modules.composition.composition import store as store
 
     domain = dryv.group("domain")
     props = domain.properties({"Id": prop.string.uuid(), "Name": prop.string()})
@@ -760,7 +769,9 @@ def test_storage_descriptions_reach_canonical_ir() -> None:
 
 
 def test_partitioning_authors_canonical_storage_facets() -> None:
-    from dryv.author import partition_series, partitioning, store
+    from dryv.author.modules.composition.composition import store as store
+    from dryv.author.modules.persistence.partitioning import partition_series as partition_series
+    from dryv.author.modules.persistence.partitioning import partitioning as partitioning
 
     records = dryv.group("records")
     props = records.properties({"Id": prop.string.uuid(), "Day": prop.temporal.date()})
@@ -797,7 +808,7 @@ def test_partitioning_authors_canonical_storage_facets() -> None:
 
 
 def test_named_composite_constraints_and_descriptions_compile() -> None:
-    from dryv.author import store
+    from dryv.author.modules.composition.composition import store as store
 
     records = dryv.group("records")
     props = records.properties({"Id": prop.string.uuid(), "Country": prop.string()})
@@ -852,19 +863,17 @@ def test_named_composite_constraints_and_descriptions_compile() -> None:
 
 
 def test_durable_payloads_parallel_steps_and_store_ownership_compile() -> None:
-    from dryv.author import (
-        application,
-        event,
-        event_input,
-        event_literal,
-        event_object,
-        fork_step,
-        join_step,
-        operation_step,
-        store,
-        wait_for,
-        workflow,
-    )
+    from dryv.author.modules.behavior.behavior import event as event
+    from dryv.author.modules.behavior.execution import event_input as event_input
+    from dryv.author.modules.behavior.execution import event_literal as event_literal
+    from dryv.author.modules.behavior.execution import event_object as event_object
+    from dryv.author.modules.behavior.orchestration import fork_step as fork_step
+    from dryv.author.modules.behavior.orchestration import join_step as join_step
+    from dryv.author.modules.behavior.orchestration import operation_step as operation_step
+    from dryv.author.modules.behavior.orchestration import wait_for as wait_for
+    from dryv.author.modules.behavior.orchestration import workflow as workflow
+    from dryv.author.modules.composition.composition import application as application
+    from dryv.author.modules.composition.composition import store as store
 
     group = dryv.group("durable")
     props = group.properties({"Text": prop.string()})
@@ -915,16 +924,14 @@ def test_durable_payloads_parallel_steps_and_store_ownership_compile() -> None:
 
 
 def test_transaction_query_and_compensation_authoring_lowering() -> None:
-    from dryv.author import (
-        assign,
-        from_input,
-        mutation,
-        operation_step,
-        store,
-        transaction_query,
-        workflow,
-    )
-    from dryv.author.transactions import TransactionBuilder
+    from dryv.author.modules.behavior.orchestration import operation_step as operation_step
+    from dryv.author.modules.behavior.orchestration import workflow as workflow
+    from dryv.author.modules.composition.composition import store as store
+    from dryv.author.modules.persistence.persistence import assign as assign
+    from dryv.author.modules.persistence.persistence import from_input as from_input
+    from dryv.author.modules.persistence.persistence import mutation as mutation
+    from dryv.author.modules.persistence.transactions import TransactionBuilder
+    from dryv.author.modules.persistence.transactions import transaction_query as transaction_query
     from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
 
     group = dryv.group("content")
@@ -945,7 +952,7 @@ def test_transaction_query_and_compensation_authoring_lowering() -> None:
     )
     calls = group.operations({"Create": create, "Undo": operation().inputs(id=props.Text)})
 
-    def body(tx: TransactionBuilder) -> object:
+    def body(tx: TransactionBuilder) -> TransactionInput:
         tx.call("created", calls.Create, {"id": tx.input.id})
         return {"id": tx.input.id}
 
@@ -981,8 +988,12 @@ def test_transaction_query_and_compensation_authoring_lowering() -> None:
 
 
 def test_transaction_input_field_named_state_is_business_data() -> None:
-    from dryv.author import assign, from_input, mutation, store, transaction_query
-    from dryv.author.transactions import TransactionBuilder
+    from dryv.author.modules.composition.composition import store as store
+    from dryv.author.modules.persistence.persistence import assign as assign
+    from dryv.author.modules.persistence.persistence import from_input as from_input
+    from dryv.author.modules.persistence.persistence import mutation as mutation
+    from dryv.author.modules.persistence.transactions import TransactionBuilder
+    from dryv.author.modules.persistence.transactions import transaction_query as transaction_query
     from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
 
     group = dryv.group("names")
@@ -1004,7 +1015,7 @@ def test_transaction_input_field_named_state_is_business_data() -> None:
     )
     calls = group.operations({"Create": create})
 
-    def body(tx: TransactionBuilder) -> object:
+    def body(tx: TransactionBuilder) -> TransactionInput:
         tx.call("created", calls.Create, {"id": tx.input.state})
         return {"id": tx.input.state}
 
@@ -1026,7 +1037,8 @@ def test_transaction_input_field_named_state_is_business_data() -> None:
 
 
 def test_portable_query_rules_computed_fields_and_hook_bindings_compile() -> None:
-    from dryv.author import change_binding, store
+    from dryv.author.modules.composition.composition import store as store
+    from dryv.author.modules.schema.schemas import change_binding as change_binding
 
     group = dryv.group("portable")
     props = group.properties({"Text": prop.string(), "Flag": prop.boolean()})
@@ -1151,12 +1163,13 @@ def test_a_constant_predicate_and_a_keyset_compile_and_validate() -> None:
     assert isinstance(compiled, Query)
     assert compiled.keyset is not None and compiled.keyset.after == ["afterRegion", "afterCode"]
     [predicate] = compiled.where
-    assert predicate.constant == "published" and predicate.parameter is None  # type: ignore[union-attr]
+    assert isinstance(predicate, QueryComparison)
+    assert predicate.constant == "published" and predicate.parameter is None
     assert not [d for d in validate_runtime_ir(ir).diagnostics if d.code == "ir.query.invalid"]
 
 
 def test_index_options_and_geography_compile_to_the_contract() -> None:
-    from dryv.author import geometry
+    from dryv.author.modules.schema.schemas import geometry as geometry
 
     group = dryv.group("places")
     values = group.properties({"Name": prop.string()})

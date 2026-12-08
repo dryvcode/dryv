@@ -1,0 +1,193 @@
+"""Typed authored behavior operation contracts."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Literal, TypeAlias
+
+from dryv.author.contracts.behavior.event import EventEmissionState
+from dryv.author.contracts.foundation.common import (
+    CanonicalValue,
+    DeclRef,
+    DurationState,
+    ExplanationState,
+    OperationPortRefState,
+    SchemaFieldRefState,
+)
+from dryv.author.contracts.interface.facets import OperationFacetsState
+from dryv.author.contracts.persistence.stores import StoreReferenceState
+
+
+@dataclass(frozen=True, slots=True)
+class ValuePortState:
+    value: DeclRef
+    name: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AccessState:
+    authenticated: bool = False
+    policies: tuple[DeclRef, ...] = ()
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PolicyProvidedValueState:
+    policy: DeclRef
+    name: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class OperationScopeBindingState:
+    target: SchemaFieldRefState
+    source: PolicyProvidedValueState
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class OperationScopeState:
+    bindings: tuple[OperationScopeBindingState, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class RateLimitState:
+    limit: int
+    window: DurationState
+
+
+@dataclass(frozen=True, slots=True)
+class CacheState:
+    ttl: DurationState
+
+
+@dataclass(frozen=True, slots=True)
+class RequiredState:
+    required: bool = True
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RetryState:
+    max_attempts: int
+    backoff: DurationState | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class IdempotencyState:
+    key: OperationPortRefState
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ExecutionState:
+    mode: Literal["sync", "async"] = "sync"
+    timeout: DurationState | None = None
+    rate_limit: RateLimitState | None = None
+    cache: CacheState | None = None
+    transaction: RequiredState | None = None
+    retry: RetryState | None = None
+    idempotency: IdempotencyState | None = None
+    audit: RequiredState | None = None
+    invalidates: tuple[DeclRef, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class QueryInputBindingState:
+    port: OperationPortRefState
+    kind: Literal["input"] = "input"
+
+
+@dataclass(frozen=True, slots=True)
+class QueryPolicyBindingState:
+    source: PolicyProvidedValueState
+    kind: Literal["policy"] = "policy"
+
+
+QueryEnvelopeMember: TypeAlias = Literal["rows", "total", "limit", "offset"]
+
+
+@dataclass(frozen=True, slots=True)
+class OperationQueryState:
+    query: DeclRef
+    parameters: dict[str, QueryInputBindingState | QueryPolicyBindingState]
+    envelope: dict[str, QueryEnvelopeMember] | None = None
+    missing: DeclRef | None = None
+
+
+AssignmentKind: TypeAlias = Literal[
+    "input", "policy", "literal", "uuid", "now", "default", "increment"
+]
+
+DatabaseFailureKind: TypeAlias = Literal[
+    "not-null", "foreign-key", "referenced", "unique", "check", "exclusion"
+]
+
+
+@dataclass(frozen=True, slots=True)
+class AssignmentState:
+    kind: AssignmentKind
+    port: OperationPortRefState | None = None
+    policy: DeclRef | None = None
+    name: str | None = None
+    value: CanonicalValue = None
+    by: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class MutationFieldState:
+    field: SchemaFieldRefState
+    value: AssignmentState
+
+
+@dataclass(frozen=True, slots=True)
+class MutationState:
+    kind: Literal["create", "update", "delete", "soft-delete"]
+    target: DeclRef
+    select: tuple[MutationFieldState, ...] = ()
+    assignments: tuple[MutationFieldState, ...] = field(default=(), metadata={"key": "set"})
+    returning: DeclRef | None = None
+    envelope: str | None = None
+    missing: DeclRef | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class OperationCheckState:
+    rule: DeclRef
+    failure: DeclRef
+
+
+@dataclass(frozen=True, slots=True)
+class DatabaseFailureState:
+    kind: DatabaseFailureKind
+    failure: DeclRef
+    field: SchemaFieldRefState | None = None
+    constraint: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class OperationEffectsState:
+    reads: tuple[StoreReferenceState, ...] = ()
+    writes: tuple[StoreReferenceState, ...] = ()
+    external: bool = False
+    transaction: Literal["participant", "forbidden"] = "forbidden"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class OperationState:
+    effects: OperationEffectsState | None = None
+    group: DeclRef | None = None
+    feature: DeclRef | None = None
+    tags: tuple[str, ...] | None = None
+    explanations: tuple[ExplanationState, ...] | None = None
+    description: str | None = None
+    role: str | None = None
+    inputs: tuple[ValuePortState, ...] = ()
+    outputs: tuple[ValuePortState, ...] = ()
+    failures: tuple[DeclRef, ...] = ()
+    emissions: tuple[EventEmissionState, ...] | None = None
+    emits: tuple[DeclRef, ...] = ()
+    access: AccessState = AccessState()
+    scope: OperationScopeState | None = None
+    query: OperationQueryState | None = None
+    mutation: MutationState | None = None
+    checks: tuple[OperationCheckState, ...] | None = None
+    database_failures: tuple[DatabaseFailureState, ...] | None = None
+    output_array: Literal[True] | None = None
+    execution: ExecutionState = ExecutionState()
+    facets: OperationFacetsState = field(default_factory=OperationFacetsState)

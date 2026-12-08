@@ -2,7 +2,7 @@
 
 `dryv-compiler` is the Python Author compiler/provider for Dryv.
 
-It captures the typed `AuthorState` snapshot from the project's `dryv.app(...)` (in the project's own Python, via `execution/bootstrap.py`), resolves author handles to canonical JSON Pointers, and lowers the states into `dryv.ir/v1alpha1`. The engine's contract models and `validate_runtime_ir` are the final authority; the compiler never accepts IR the engine rejects.
+It captures the typed `AuthorState` snapshot from the project's `dryv.app(...)` (in the project's own Python, via the packaged `resources/bootstrap.py`), resolves author handles to canonical JSON Pointers, and lowers the states into `dryv.ir/v1alpha1`. The engine's contract models and `validate_runtime_ir` are the final authority; the compiler never accepts IR the engine rejects.
 
 ## Commands
 
@@ -42,12 +42,12 @@ cancelled
 ## How lowering works
 
 ```text
-dryv.app(...).snapshot()        typed AuthorState (dryv.author.state)
-    ↓ mapping/index.py          identities → canonical names and pointers
-    ↓ mapping/encode.py         states → canonical JSON; query "*" expansion;
+dryv.app(...).snapshot()        typed AuthorState (dryv.author.contracts)
+    ↓ modules/resolution/index.py          identities → canonical names and pointers
+    ↓ modules/lowering/encode.py         states → canonical JSON; query "*" expansion;
                                 projection selections → canonical projection fields
-    ↓ mapping/compile.py        DryvIR.model_validate + validate_runtime_ir
-    ↓ protocol/records.py       one record per registry entry, with author origins
+    ↓ modules/lowering/compile.py        DryvIR.model_validate + validate_runtime_ir
+    ↓ modules/protocol/records.py       one record per registry entry, with author origins
 ```
 
 Author states mirror canonical shapes, so lowering is structural. Registry names are group-qualified (`group.Name`). The app itself is emitted as the application named by its key.

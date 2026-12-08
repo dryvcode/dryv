@@ -1,0 +1,165 @@
+"""Events and typed emission values are contracts, never executable listeners."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Generic, Protocol, Self, TypeVar, overload
+
+from dryv.author.contracts import DeclRef, EventRole, ExecutionValueState
+from dryv.author.contracts.foundation.metadata import KindChoice
+from dryv.author.modules.behavior.behavior import event
+from dryv.author.modules.behavior.execution import (
+    event_input,
+    event_literal,
+    event_object,
+    event_output,
+    event_policy,
+)
+from dryv.author.modules.behavior.handles import Policy
+from dryv.author.modules.behavior.operations import (
+    ArrayOutput,
+    InputField,
+    InputPort,
+    OutputPort,
+    ValueOutput,
+)
+from dryv.author.modules.foundation.contexts import Context, ScalarSlot
+from dryv.author.modules.foundation.core import AuthoringError, Ref
+from dryv.author.modules.foundation.metadata import explanation_kind
+from dryv.author.modules.foundation.property import Property
+from dryv.author.modules.foundation.values import canonical_literal
+from dryv.author.modules.schema.fields import Field, FieldInfo, Schema, fields_of, schema_ref
+
+T = TypeVar("T")
+S = TypeVar("S", bound=Schema)
+C = TypeVar("C", bound=Context)
+
+
+class Listener(Protocol):
+    def reference(self) -> Ref: ...
+
+
+class Event(Generic[T]):
+    @overload
+    def __init__(self: Event[S], *, payload: type[S]) -> None: ...
+
+    @overload
+    def __init__(self, *, payload: Property[T]) -> None: ...
+
+    @overload
+    def __init__(self: Event[None], *, payload: None = None) -> None: ...
+
+    def __init__(self, *, payload: type[Schema] | Property[T] | None = None) -> None:
+        self.raw = event()
+        self.schema: type[Schema] | None = (
+            payload if isinstance(payload, type) else None if payload is None else payload._shape
+        )
+        if payload is not None:
+            self.raw.payload(payload.ref if isinstance(payload, Property) else schema_ref(payload))
+        self.ref: Ref | None = None
+
+    def listeners(self, *values: Listener) -> Self:
+        self.raw.listeners(*(item.reference() for item in values))
+        return self
+
+    def description(self, value: str) -> Self:
+        self.raw.description(value)
+        return self
+
+    def role(self, value: EventRole) -> Self:
+        self.raw.role(value)
+        return self
+
+    def tags(self, *values: str) -> Self:
+        self.raw.tags(*values)
+        return self
+
+    def explain(self, kind: KindChoice, text: str) -> Self:
+        self.raw.explain(explanation_kind(kind), text)
+        return self
+
+    def reference(self) -> Ref:
+        if self.ref is None:
+            raise AuthoringError("Event must be registered")
+        return self.ref
+
+
+@dataclass(frozen=True)
+class EmissionValue(Generic[T]):
+    raw: ExecutionValueState
+    owners: tuple[DeclRef, ...] = ()
+
+
+@dataclass(frozen=True)
+class EmissionBinding:
+    field: FieldInfo
+    raw: ExecutionValueState
+    owners: tuple[DeclRef, ...]
+
+
+class Emission:
+    @staticmethod
+    @overload
+    def input(value: InputField[T]) -> EmissionValue[T]: ...
+
+    @staticmethod
+    @overload
+    def input(value: InputPort[S]) -> EmissionValue[S]: ...
+
+    @staticmethod
+    def input(value: InputField[T] | InputPort[S]) -> EmissionValue[T] | EmissionValue[S]:
+        if isinstance(value, InputField):
+            return EmissionValue(event_input(value.field.name), (value.port.operation,))
+        return EmissionValue(event_input(), (value.ref.operation,))
+
+    @staticmethod
+    @overload
+    def output(value: OutputPort[S]) -> EmissionValue[S]: ...
+
+    @staticmethod
+    @overload
+    def output(value: ValueOutput[T]) -> EmissionValue[T]: ...
+
+    @staticmethod
+    @overload
+    def output(value: ArrayOutput[T]) -> EmissionValue[list[T]]: ...
+
+    @staticmethod
+    def output(
+        value: OutputPort[S] | ValueOutput[T] | ArrayOutput[T],
+    ) -> EmissionValue[S] | EmissionValue[T] | EmissionValue[list[T]]:
+        return EmissionValue(event_output(), (value.ref.operation,))
+
+    @staticmethod
+    def policy(policy: Policy[C], slot: ScalarSlot[T]) -> EmissionValue[T]:
+        if slot.owner is not policy.context:
+            raise AuthoringError("Emission slot belongs to a different policy")
+        return EmissionValue(event_policy(policy.ref, slot.name))
+
+    @staticmethod
+    def literal(value: T) -> EmissionValue[T]:
+        return EmissionValue(event_literal(canonical_literal(value)))
+
+    @staticmethod
+    def bind(field: Field[T], value: EmissionValue[T]) -> EmissionBinding:
+        field.reference()
+        return EmissionBinding(field, value.raw, value.owners)
+
+    @staticmethod
+    def object(schema: type[S], *values: EmissionBinding) -> EmissionValue[S]:
+        if any(item.field.owner is not schema for item in values):
+            raise AuthoringError("Emission field belongs to a different schema")
+        if len({item.field.name for item in values}) != len(values):
+            raise AuthoringError("Duplicate emission binding")
+        required = {
+            name for name, item in fields_of(schema).items() if not item.spec.to_state().optional
+        }
+        if not required <= {item.field.name for item in values}:
+            raise AuthoringError("Missing emission bindings")
+        return EmissionValue(
+            event_object({item.field.name: item.raw for item in values}),
+            tuple(owner for item in values for owner in item.owners),
+        )
+
+
+__all__ = ["Emission", "EmissionBinding", "EmissionValue", "Event"]
