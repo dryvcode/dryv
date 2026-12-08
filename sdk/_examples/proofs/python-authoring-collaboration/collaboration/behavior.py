@@ -1,14 +1,15 @@
 """Operation contracts and a symbolic transaction, not executable application handlers."""
 
-from authoring_preview.context import Context, expression, slot
-from authoring_preview.http import Http, body, respond
-from authoring_preview.http.status import CONFLICT, FORBIDDEN, NOT_FOUND, OK
-from authoring_preview.operation import Operation
-from authoring_preview.operation import helpers as oh
-from authoring_preview.operation.participation import PARTICIPANT
-from authoring_preview.read import Read, Shape, column, related, shape
-from authoring_preview.transaction import Result, Transaction, bind, result
-from authoring_preview.transaction.isolation import SERIALIZABLE
+from dryv.author.context import Context, expression, slot
+from dryv.author.http import Http, body, respond
+from dryv.author.http.status import CONFLICT, FORBIDDEN, NOT_FOUND, OK
+from dryv.author.operation import Operation
+from dryv.author.operation import helpers as oh
+from dryv.author.operation.participation import PARTICIPANT
+from dryv.author.read import Read, Shape, column, related, shape
+from dryv.author.transaction import Result, Transaction, bind, result
+from dryv.author.transaction.isolation import SERIALIZABLE
+
 from collaboration.models import Membership, MoveTaskInput, ParentChange, Task, TaskKey, User
 from collaboration.values import UserId, WorkspaceId, collaboration
 

@@ -4,8 +4,8 @@ import json
 import sys
 from pathlib import Path
 
-from dryv.compiler.execution.project import capture_author_entrypoint
-from dryv.compiler.mapping import compile_ir
+from dryv.compiler.modules.execution.project import capture_author_entrypoint
+from dryv.compiler.modules.lowering import compile_ir
 from dryv.engine.modules.semantic.serialization import semantic_ir_digest
 
 from tests.test_preview import REPO, ROOT, typescript_ir

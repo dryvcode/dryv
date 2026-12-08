@@ -1,15 +1,35 @@
-# Python authoring collaboration preview
+# Python authoring collaboration and capability examples
 
-A runnable design review for typed authoring with predictable defaults. The production SDK
-has not been replaced. Review the complete example before production integration.
+A runnable consumer suite for typed authoring with predictable defaults. These examples now
+import the production `dryv.author` package; the separate preview implementation has been removed.
+The production rewrite is in progress, and full capability acceptance remains incomplete.
 
 Read the [failures, remaining work and migration prerequisites](STATUS.md) for the current
 acceptance status. Regression checks pass, but full inventory acceptance still fails; this
-preview is not yet ready to replace the production Python authoring SDK.
+suite does not yet establish complete production capability coverage.
 
 Start with [stores](collaboration/stores.py), [reusable properties](collaboration/values.py),
 the [abstract task](collaboration/task_base.py), its [workspace ancestor](collaboration/workspace_task.py),
 and [schemas and their facets](collaboration/models.py).
+For a small standalone example using the full facade, read [typed lookup](capability_examples/lookup.py).
+The [projection transaction](capability_examples/projectionflow.py) shows a builder-selected schema
+passed through an operation and returned as a whole value, without invented class attributes.
+Broader examples cover [coordinated composition](coordinated/author.py),
+[reporting](capability_examples/reporting.py), [workflows](capability_examples/approval.py), and
+[interaction and themes](capability_examples/interaction.py). A small
+[nested compensation example](capability_examples/nestedcompensation.py) isolates explicit undo
+bindings from the larger approval workflow.
+[Named structured values](capability_examples/structured.py) demonstrate nested schema/composite
+paths in expressions, transactions, computations, workflows and event payloads.
+[Inherited read contexts](capability_examples/readownership.py) show a computation and rule
+authored against an abstract base and safely reused by its stored descendant.
+
+Additional focused examples show [typed policy contexts](capability_examples/policycontexts.py),
+[selective field filters](capability_examples/fieldfilters.py),
+[transaction construction](capability_examples/construction.py),
+[parallel workflow joins](capability_examples/joins.py), and
+[group-owned applications](capability_examples/groupapps.py).
+
 Then read [behavior](collaboration/behavior.py), [HTTP and absent ports](collaboration/ports.py),
 and the [app entrypoint](author.py). The [design decision](../../../../docs/reference/decisions/0021-python-authoring-design.md)
 records ownership, defaults, typing guarantees, and limitations.
@@ -35,19 +55,19 @@ uv run --project source/plugins/authoring/python/compiler python sdk/_examples/p
 ## Choose your imports
 
 The complete collaboration example now uses direct declaration classes and small domain
-imports. These review-only modules live under `authoring_preview`; the planned production
-prefix is `dryv.author`, which remains unchanged until example review.
+imports. Public modules live under `dryv.author`, with grouped contracts and implementation
+modules inside the independently installable author distribution.
 
 ```python
-from authoring_preview.schema import Field, Schema
-from authoring_preview.schema import helpers as sh
-from authoring_preview.operation import Operation
-from authoring_preview.operation import helpers as oh
-from authoring_preview.http import Http, body, respond
-from authoring_preview.storage import Storage
+from dryv.author.schema import Field, Schema
+from dryv.author.schema import helpers as sh
+from dryv.author.operation import Operation
+from dryv.author.operation import helpers as oh
+from dryv.author.http import Http, body, respond
+from dryv.author.storage import Storage
 ```
 
-`sh` and `oh` are local aliases for real modules. Schema helpers expose `Facets`, `Role`, `StringFilter`, `Relation`, `relation`, and
+`sh` and `oh` are local aliases for real modules. Schema helpers expose `Facets`, `Role`, `Filter`, `Relation`, `relation`, and
 `project_field`; operation helpers currently expose `Facets`. These names configure or
 connect schema-owned meaning without adding them all to each import statement. Declaration constructors such as `Field` stay direct imports;
 HTTP mappings and storage builders stay in their own domains. Helpers hold no application
@@ -56,7 +76,7 @@ state and do not attach configuration by being imported or constructed.
 The simple import is still fully supported:
 
 ```python
-from authoring_preview import dryv
+from dryv.author import dryv
 ```
 
 Existing names such as `dryv.field`, `dryv.operation`, `dryv.app`, `dryv.SchemaFacets`, and
@@ -74,11 +94,11 @@ present/absent port combinations. `App` remains recognizable by the actual compi
 Import the values directly when that is clearest:
 
 ```python
-from authoring_preview.schema import Field, Relation, Schema, relation
-from authoring_preview.schema import helpers as sh
-from authoring_preview.schema.role import ENTITY
-from authoring_preview.schema.purpose import READ
-from authoring_preview.query.filter import CONTAINS, EQUAL
+from dryv.author.schema import Field, Relation, Schema, relation
+from dryv.author.schema import helpers as sh
+from dryv.author.schema.role import ENTITY
+from dryv.author.schema.purpose import READ
+from dryv.author.query.filter import CONTAINS, EQUAL
 
 
 @collaboration.schema("Task", role=ENTITY)
@@ -101,20 +121,20 @@ errors, and existing source-mismatch/duplicate-selection checks still apply.
 Namespace imports remain available without importing the enum class:
 
 ```python
-from authoring_preview.schema import role
-from authoring_preview.query import filter
+from dryv.author.schema import role
+from dryv.author.query import filter
 
 # role=role.ENTITY
 # Field(Title).query(filter=(filter.EQUAL, filter.CONTAINS))
 ```
 
-| Choice              | Direct value imports                                                | Namespace import                                        |
-| ------------------- | ------------------------------------------------------------------- | ------------------------------------------------------- |
-| Schema role         | `from authoring_preview.schema.role import ENTITY`                  | `from authoring_preview.schema import role`             |
-| Field query filters | `from authoring_preview.query.filter import CONTAINS, EQUAL`        | `from authoring_preview.query import filter`            |
-| Participation       | `from authoring_preview.operation.participation import PARTICIPANT` | `from authoring_preview.operation import participation` |
-| Isolation           | `from authoring_preview.transaction.isolation import SERIALIZABLE`  | `from authoring_preview.transaction import isolation`   |
-| HTTP status         | `from authoring_preview.http.status import OK`                      | `from authoring_preview.http import status`             |
+| Choice              | Direct value imports                                          | Namespace import                                  |
+| ------------------- | ------------------------------------------------------------- | ------------------------------------------------- |
+| Schema role         | `from dryv.author.schema.role import ENTITY`                  | `from dryv.author.schema import role`             |
+| Field query filters | `from dryv.author.query.filter import CONTAINS, EQUAL`        | `from dryv.author.query import filter`            |
+| Participation       | `from dryv.author.operation.participation import PARTICIPANT` | `from dryv.author.operation import participation` |
+| Isolation           | `from dryv.author.transaction.isolation import SERIALIZABLE`  | `from dryv.author.transaction import isolation`   |
+| HTTP status         | `from dryv.author.http.status import OK`                      | `from dryv.author.http import status`             |
 
 These are existing typed enum members, not strings or new enum types. Values from the wrong
 domain are rejected by both checkers. `query.filter` contains only the currently supported
@@ -129,8 +149,8 @@ there is one projection implementation and no extra canonical declarations.
 ## Author stores once
 
 ```python
-from authoring_preview.app import App
-from authoring_preview.store import Store, Stores
+from dryv.author.app import App
+from dryv.author.store import Store, Stores
 
 
 class CollaborationStores(Stores):
@@ -370,8 +390,8 @@ query by the current IR. Operation ports themselves can be absent, and outputles
 `None` without placeholder schemas.
 
 ```python
-from authoring_preview.http import Http, body, respond
-from authoring_preview.operation import helpers as oh
+from dryv.author.http import Http, body, respond
+from dryv.author.operation import helpers as oh
 
 MoveTask.facets(
     oh.Facets(
@@ -466,6 +486,19 @@ Each has a root `*_author.py` subprocess entrypoint. Their tests compile the act
 validate it with the Engine; basic query/workflow/theme fixtures additionally match independent
 TypeScript and official Python digests.
 
+For transaction authoring, review [literal and object construction](capability_examples/construction.py)
+and [guards, evaluation, branches and savepoints](capability_examples/controlflow.py).
+`tx.literal(...)` preserves its Python value type; `tx.object(Schema, bind(...))` returns a typed
+whole-object `Construction`. Construction does not execute a schema class or promise navigable
+members. Explicit null remains a canonical literal. Neither helper adds effects, participation,
+access or persistence.
+
+The full construction example matches independent native Python declarations. TypeScript digest
+equality covers the shared subset; a separate fixture reproduces its existing record-literal
+lowering defect rather than hiding that difference. The control-flow example matches independent
+TypeScript declarations, including explicit recovery failures and both branch arms. Savepoints
+and guards are contracts; these callbacks construct meaning rather than running transactions.
+
 The [semantic catalog](semantic_capabilities.json) groups exported surfaces into review families,
 retaining individually covered/uncovered variants. Discovery uses the TypeScript compiler API and
 includes nested Python namespaces. A family cannot be marked implemented while variants remain
@@ -483,6 +516,40 @@ kinds, while group facets/surfaces/themes remain on groups. Storage hooks use
 `bind(operation.input.field(Input.id), Change.current(cls.id))` with explicit event, timing and
 coverage; they add no effects or handlers. Failure payloads and scalar transaction-call results
 also have independent official Python parity tests.
+
+The [object computation example](capability_examples/objectcomputation.py) adds schema and
+projection-valued calculations, transaction evaluation and schema-valued computed read fields.
+No extra property or schema is manufactured. Builder projection contexts remain whole opaque
+values. Engine validation explicitly rejects whole-root computed reads; schema-valued local
+fields remain supported. The example has independent TypeScript digest equality and actual
+subprocess/Engine validation.
+
+The [join example](capability_examples/joins.py) demonstrates two explicit all-join result ports
+and a first-success winner, with separately declared compensation and race-loss handling.
+The [array path example](capability_examples/arraypaths.py) uses `item(index)` only where canonical
+field cardinality guarantees the element. Both examples have independent TypeScript digest equality
+and subprocess/Engine validation. Optional/null collections and unbounded indexes remain rejected.
+
+The [query matrix](capability_examples/querymatrix.py) demonstrates all stored-read comparison
+operators, nullable numeric fields, optional parameter handles, Enum constants and an explicit
+unique `zero_or_one()` result. It matches independent TypeScript meaning and actual subprocess
+validation. Temporal parameters are supported; temporal literal constants retain an explicit Engine
+restriction. Stored-read operators remain separate from schema field-query filter capabilities.
+
+The [group application example](capability_examples/groupapps.py) uses
+`experience.application("Api")` to register a typed `App` in a group. Provision, consumption,
+surfaces, stores and access remain separate declarations. Capture visits the complete reachable
+graph without duplicating applications or leaking project defaults into later snapshots.
+
+[Behavior metadata](capability_examples/behavior_metadata.py) demonstrates typed policy roles,
+descriptions, tags and explanations on policies, failures and events. Use
+`from dryv.author.policy.role import AUTHORIZATION` or the complete `dryv.PolicyRole` facade.
+These declarations supply no authorization, event delivery or operation implementation.
+
+[Reusable invariants](capability_examples/invariantshape.py) use an explicitly authored composite
+property as the `value` contract. Each target schema must satisfy its fields, canonical references,
+presence, nullability and cardinality before the existing rule can be attached. Extra target fields
+are allowed; source descriptors and canonical inheritance remain unchanged.
 
 For full coverage acceptance, run `python capability_inventory.py --require-complete` in the proof
 environment. It still fails while missing/partial inventory families remain. That status is separate

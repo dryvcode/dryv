@@ -42,10 +42,12 @@
   "python:AppDeclaration.description": {
     "capability": "composition.application",
     "domain": "composition",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "composition.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:AppDeclaration.destination": {
     "capability": "composition.application",
@@ -66,10 +68,12 @@
   "python:AppDeclaration.explain": {
     "capability": "composition.application",
     "domain": "composition",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "composition.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:AppDeclaration.facets": {
     "capability": "composition.application",
@@ -98,10 +102,12 @@
   "python:AppDeclaration.info": {
     "capability": "composition.application",
     "domain": "composition",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "composition.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:AppDeclaration.policies": {
     "capability": "composition.application",
@@ -154,10 +160,12 @@
   "python:AppDeclaration.tags": {
     "capability": "composition.application",
     "domain": "composition",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "composition.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:AppDeclaration.theme": {
     "capability": "composition.application",
@@ -348,20 +356,28 @@
     "status": "missing"
   },
   "python:EventDeclaration.description": {
-    "capability": "behavior.event",
+    "capability": "behavior.metadata",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_behavior_metadata.py::test_policy_failure_and_event_metadata_matches_independent_typescript",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_compiles_through_the_actual_project_interpreter",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_does_not_infer_access_or_implementation_and_snapshots_remain_detached"
+    ],
+    "prototype": "Policy/Failure/Event description, tags, explain; Policy.role with closed enum",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:EventDeclaration.explain": {
-    "capability": "behavior.event",
+    "capability": "behavior.metadata",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_behavior_metadata.py::test_policy_failure_and_event_metadata_matches_independent_typescript",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_compiles_through_the_actual_project_interpreter",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_does_not_infer_access_or_implementation_and_snapshots_remain_detached"
+    ],
+    "prototype": "Policy/Failure/Event description, tags, explain; Policy.role with closed enum",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:EventDeclaration.listeners": {
     "capability": "behavior.event",
@@ -398,12 +414,16 @@
     "status": "missing"
   },
   "python:EventDeclaration.tags": {
-    "capability": "behavior.event",
+    "capability": "behavior.metadata",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_behavior_metadata.py::test_policy_failure_and_event_metadata_matches_independent_typescript",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_compiles_through_the_actual_project_interpreter",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_does_not_infer_access_or_implementation_and_snapshots_remain_detached"
+    ],
+    "prototype": "Policy/Failure/Event description, tags, explain; Policy.role with closed enum",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:EventDeclaration.to_state": {
     "capability": "behavior.event",
@@ -478,20 +498,28 @@
     "status": "missing"
   },
   "python:FailureDeclaration.description": {
-    "capability": "behavior.failure",
+    "capability": "behavior.metadata",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_behavior_metadata.py::test_policy_failure_and_event_metadata_matches_independent_typescript",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_compiles_through_the_actual_project_interpreter",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_does_not_infer_access_or_implementation_and_snapshots_remain_detached"
+    ],
+    "prototype": "Policy/Failure/Event description, tags, explain; Policy.role with closed enum",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:FailureDeclaration.explain": {
-    "capability": "behavior.failure",
+    "capability": "behavior.metadata",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_behavior_metadata.py::test_policy_failure_and_event_metadata_matches_independent_typescript",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_compiles_through_the_actual_project_interpreter",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_does_not_infer_access_or_implementation_and_snapshots_remain_detached"
+    ],
+    "prototype": "Policy/Failure/Event description, tags, explain; Policy.role with closed enum",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:FailureDeclaration.payload": {
     "capability": "behavior.failure",
@@ -512,12 +540,16 @@
     "status": "missing"
   },
   "python:FailureDeclaration.tags": {
-    "capability": "behavior.failure",
+    "capability": "behavior.metadata",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_behavior_metadata.py::test_policy_failure_and_event_metadata_matches_independent_typescript",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_compiles_through_the_actual_project_interpreter",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_does_not_infer_access_or_implementation_and_snapshots_remain_detached"
+    ],
+    "prototype": "Policy/Failure/Event description, tags, explain; Policy.role with closed enum",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:FailureDeclaration.to_state": {
     "capability": "behavior.failure",
@@ -562,10 +594,12 @@
   "python:FeatureDeclaration.description": {
     "capability": "composition.feature",
     "domain": "composition",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "composition.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:FeatureDeclaration.events": {
     "capability": "composition.feature",
@@ -580,10 +614,12 @@
   "python:FeatureDeclaration.explain": {
     "capability": "composition.feature",
     "domain": "composition",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "composition.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:FeatureDeclaration.expressions": {
     "capability": "composition.feature",
@@ -682,10 +718,12 @@
   "python:FeatureDeclaration.tags": {
     "capability": "composition.feature",
     "domain": "composition",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "composition.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:FeatureDeclaration.to_state": {
     "capability": "composition.feature",
@@ -766,18 +804,22 @@
   "python:FieldSpec.description": {
     "capability": "schemas.field",
     "domain": "schemas",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "schemas.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:FieldSpec.explain": {
     "capability": "schemas.field",
     "domain": "schemas",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "schemas.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:FieldSpec.generated": {
     "capability": "schemas.field",
@@ -894,10 +936,12 @@
   "python:FieldSpec.tags": {
     "capability": "schemas.field",
     "domain": "schemas",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "schemas.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:FieldSpec.to_state": {
     "capability": "schemas.field",
@@ -924,20 +968,34 @@
     "status": "missing"
   },
   "python:GroupDeclaration.applications": {
-    "capability": "composition.group",
+    "capability": "composition.group-application",
     "domain": "composition",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_group_applications.py::test_group_application_returns_a_typed_handle_and_retains_its_canonical_owner",
+      "tests/test_group_applications.py::test_group_application_collects_its_explicit_groups_stores_and_access_without_inference",
+      "tests/test_group_applications.py::test_group_application_cannot_be_registered_twice_or_as_a_root",
+      "tests/test_group_applications.py::test_group_application_conflicting_store_identity_fails_without_poisoning_other_apps",
+      "tests/test_group_applications.py::test_recursive_application_group_composition_terminates_without_duplicating_declarations",
+      "tests/test_group_applications.py::test_group_applications_match_independently_authored_typescript",
+      "tests/test_group_applications.py::test_group_applications_compile_through_actual_project_interpreter",
+      "tests/test_group_applications.py::test_project_store_defaults_apply_to_reachable_group_apps_without_leaking_to_plain_capture",
+      "tests/test_group_applications.py::test_reachable_group_app_groups_reject_conflicting_names_then_capture_recovers",
+      "tests/test_group_applications.py::test_entrypoint_loaders_select_the_root_when_group_apps_are_exported",
+      "tests/test_group_applications.py::test_group_application_cannot_silently_discard_document_info"
+    ],
+    "prototype": "Group.application(name) -> App; shared typed application configuration with explicit canonical group ownership",
     "source": "composition.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:GroupDeclaration.description": {
     "capability": "composition.group",
     "domain": "composition",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "composition.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:GroupDeclaration.entries": {
     "capability": "composition.group",
@@ -958,10 +1016,12 @@
   "python:GroupDeclaration.explain": {
     "capability": "composition.group",
     "domain": "composition",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "composition.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:GroupDeclaration.expressions": {
     "capability": "composition.group",
@@ -1078,10 +1138,12 @@
   "python:GroupDeclaration.tags": {
     "capability": "composition.group",
     "domain": "composition",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "composition.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:GroupDeclaration.themes": {
     "capability": "composition.group",
@@ -1126,18 +1188,22 @@
   "python:HttpFacet.description": {
     "capability": "behavior.http-facet",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+    ],
+    "prototype": "Explicit typed facet descriptions and failure representations",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:HttpFacet.failure": {
     "capability": "behavior.http-facet",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+    ],
+    "prototype": "Explicit typed facet descriptions and failure representations",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:HttpFacet.input": {
     "capability": "behavior.http-facet",
@@ -1386,10 +1452,12 @@
   "python:OperationDeclaration.output_array": {
     "capability": "behavior.operation",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_array_operation_outputs_preserve_direction_and_canonical_meaning"
+    ],
+    "prototype": "Operation(output=Schema/Property, array=True)",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:OperationDeclaration.outputs": {
     "capability": "behavior.operation",
@@ -1402,10 +1470,12 @@
   "python:OperationDeclaration.query": {
     "capability": "behavior.operation",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_operation_read_bindings_use_typed_parameters_and_contexts"
+    ],
+    "prototype": "Operation.query(read, bind(Parameter, input/policy value), missing=Failure); result envelopes remain pending",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "partial"
   },
   "python:OperationDeclaration.rate_limit": {
     "capability": "behavior.operation",
@@ -1532,82 +1602,152 @@
   "python:PolicyDeclaration": {
     "capability": "behavior.policy",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_policy_contexts.py::test_policy_rules_cannot_rebind_a_same_named_foreign_context",
+      "tests/test_policy_contexts.py::test_provided_policy_context_does_not_become_rule_input",
+      "tests/test_policy_contexts.py::test_policy_schema_references_are_deferred_until_capture_and_failed_capture_recovers",
+      "tests/test_policy_contexts.py::test_policy_required_provided_contexts_and_rule_match_independent_typescript",
+      "tests/test_policy_contexts.py::test_policy_context_contracts_compile_through_actual_project_interpreter",
+      "tests/test_policy_contexts.py::test_policy_context_reference_reachability_and_app_isolation",
+      "tests/test_policy_contexts.py::test_context_free_rules_preserve_explicit_required_context_without_inferring_provided_values",
+      "tests/test_policy_contexts.py::test_policy_rule_reachability_and_duplicate_registration_preserve_owned_identity"
+    ],
+    "prototype": "Group/Feature.policy returns owned typed Policy; contexts resolve during capture; required rule context remains distinct from provided values",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:PolicyDeclaration.description": {
-    "capability": "behavior.policy",
+    "capability": "behavior.metadata",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_behavior_metadata.py::test_policy_failure_and_event_metadata_matches_independent_typescript",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_compiles_through_the_actual_project_interpreter",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_does_not_infer_access_or_implementation_and_snapshots_remain_detached"
+    ],
+    "prototype": "Policy/Failure/Event description, tags, explain; Policy.role with closed enum",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:PolicyDeclaration.explain": {
-    "capability": "behavior.policy",
+    "capability": "behavior.metadata",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_behavior_metadata.py::test_policy_failure_and_event_metadata_matches_independent_typescript",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_compiles_through_the_actual_project_interpreter",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_does_not_infer_access_or_implementation_and_snapshots_remain_detached"
+    ],
+    "prototype": "Policy/Failure/Event description, tags, explain; Policy.role with closed enum",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:PolicyDeclaration.provides": {
     "capability": "behavior.policy",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_policy_contexts.py::test_policy_rules_cannot_rebind_a_same_named_foreign_context",
+      "tests/test_policy_contexts.py::test_provided_policy_context_does_not_become_rule_input",
+      "tests/test_policy_contexts.py::test_policy_schema_references_are_deferred_until_capture_and_failed_capture_recovers",
+      "tests/test_policy_contexts.py::test_policy_required_provided_contexts_and_rule_match_independent_typescript",
+      "tests/test_policy_contexts.py::test_policy_context_contracts_compile_through_actual_project_interpreter",
+      "tests/test_policy_contexts.py::test_policy_context_reference_reachability_and_app_isolation",
+      "tests/test_policy_contexts.py::test_context_free_rules_preserve_explicit_required_context_without_inferring_provided_values",
+      "tests/test_policy_contexts.py::test_policy_rule_reachability_and_duplicate_registration_preserve_owned_identity"
+    ],
+    "prototype": "Group/Feature.policy returns owned typed Policy; contexts resolve during capture; required rule context remains distinct from provided values",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:PolicyDeclaration.ref": {
     "capability": "behavior.policy",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_policy_contexts.py::test_policy_rules_cannot_rebind_a_same_named_foreign_context",
+      "tests/test_policy_contexts.py::test_provided_policy_context_does_not_become_rule_input",
+      "tests/test_policy_contexts.py::test_policy_schema_references_are_deferred_until_capture_and_failed_capture_recovers",
+      "tests/test_policy_contexts.py::test_policy_required_provided_contexts_and_rule_match_independent_typescript",
+      "tests/test_policy_contexts.py::test_policy_context_contracts_compile_through_actual_project_interpreter",
+      "tests/test_policy_contexts.py::test_policy_context_reference_reachability_and_app_isolation",
+      "tests/test_policy_contexts.py::test_context_free_rules_preserve_explicit_required_context_without_inferring_provided_values",
+      "tests/test_policy_contexts.py::test_policy_rule_reachability_and_duplicate_registration_preserve_owned_identity"
+    ],
+    "prototype": "Group/Feature.policy returns owned typed Policy; contexts resolve during capture; required rule context remains distinct from provided values",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:PolicyDeclaration.requires": {
     "capability": "behavior.policy",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_policy_contexts.py::test_policy_rules_cannot_rebind_a_same_named_foreign_context",
+      "tests/test_policy_contexts.py::test_provided_policy_context_does_not_become_rule_input",
+      "tests/test_policy_contexts.py::test_policy_schema_references_are_deferred_until_capture_and_failed_capture_recovers",
+      "tests/test_policy_contexts.py::test_policy_required_provided_contexts_and_rule_match_independent_typescript",
+      "tests/test_policy_contexts.py::test_policy_context_contracts_compile_through_actual_project_interpreter",
+      "tests/test_policy_contexts.py::test_policy_context_reference_reachability_and_app_isolation",
+      "tests/test_policy_contexts.py::test_context_free_rules_preserve_explicit_required_context_without_inferring_provided_values",
+      "tests/test_policy_contexts.py::test_policy_rule_reachability_and_duplicate_registration_preserve_owned_identity"
+    ],
+    "prototype": "Group/Feature.policy returns owned typed Policy; contexts resolve during capture; required rule context remains distinct from provided values",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:PolicyDeclaration.role": {
-    "capability": "behavior.policy",
+    "capability": "behavior.metadata",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_behavior_metadata.py::test_policy_failure_and_event_metadata_matches_independent_typescript",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_compiles_through_the_actual_project_interpreter",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_does_not_infer_access_or_implementation_and_snapshots_remain_detached"
+    ],
+    "prototype": "Policy/Failure/Event description, tags, explain; Policy.role with closed enum",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:PolicyDeclaration.rule": {
     "capability": "behavior.policy",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_policy_contexts.py::test_policy_rules_cannot_rebind_a_same_named_foreign_context",
+      "tests/test_policy_contexts.py::test_provided_policy_context_does_not_become_rule_input",
+      "tests/test_policy_contexts.py::test_policy_schema_references_are_deferred_until_capture_and_failed_capture_recovers",
+      "tests/test_policy_contexts.py::test_policy_required_provided_contexts_and_rule_match_independent_typescript",
+      "tests/test_policy_contexts.py::test_policy_context_contracts_compile_through_actual_project_interpreter",
+      "tests/test_policy_contexts.py::test_policy_context_reference_reachability_and_app_isolation",
+      "tests/test_policy_contexts.py::test_context_free_rules_preserve_explicit_required_context_without_inferring_provided_values",
+      "tests/test_policy_contexts.py::test_policy_rule_reachability_and_duplicate_registration_preserve_owned_identity"
+    ],
+    "prototype": "Group/Feature.policy returns owned typed Policy; contexts resolve during capture; required rule context remains distinct from provided values",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:PolicyDeclaration.tags": {
-    "capability": "behavior.policy",
+    "capability": "behavior.metadata",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_behavior_metadata.py::test_policy_failure_and_event_metadata_matches_independent_typescript",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_compiles_through_the_actual_project_interpreter",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_does_not_infer_access_or_implementation_and_snapshots_remain_detached"
+    ],
+    "prototype": "Policy/Failure/Event description, tags, explain; Policy.role with closed enum",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:PolicyDeclaration.to_state": {
     "capability": "behavior.policy",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_policy_contexts.py::test_policy_rules_cannot_rebind_a_same_named_foreign_context",
+      "tests/test_policy_contexts.py::test_provided_policy_context_does_not_become_rule_input",
+      "tests/test_policy_contexts.py::test_policy_schema_references_are_deferred_until_capture_and_failed_capture_recovers",
+      "tests/test_policy_contexts.py::test_policy_required_provided_contexts_and_rule_match_independent_typescript",
+      "tests/test_policy_contexts.py::test_policy_context_contracts_compile_through_actual_project_interpreter",
+      "tests/test_policy_contexts.py::test_policy_context_reference_reachability_and_app_isolation",
+      "tests/test_policy_contexts.py::test_context_free_rules_preserve_explicit_required_context_without_inferring_provided_values",
+      "tests/test_policy_contexts.py::test_policy_rule_reachability_and_duplicate_registration_preserve_owned_identity"
+    ],
+    "prototype": "Group/Feature.policy returns owned typed Policy; contexts resolve during capture; required rule context remains distinct from provided values",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:ProjectDeclaration": {
     "capability": "composition.project",
@@ -1716,10 +1856,12 @@
   "python:RpcFacet.description": {
     "capability": "behavior.rpc-facet",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+    ],
+    "prototype": "Explicit typed facet descriptions and failure representations",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:RpcFacet.to_state": {
     "capability": "behavior.rpc-facet",
@@ -1740,10 +1882,12 @@
   "python:ScheduleFacet.description": {
     "capability": "behavior.schedule-facet",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+    ],
+    "prototype": "Explicit typed facet descriptions and failure representations",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:ScheduleFacet.to_state": {
     "capability": "behavior.schedule-facet",
@@ -1790,10 +1934,12 @@
   "python:SchemaDeclaration.description": {
     "capability": "schemas.schema",
     "domain": "schemas",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "schemas.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:SchemaDeclaration.examples": {
     "capability": "schemas.schema",
@@ -1806,10 +1952,12 @@
   "python:SchemaDeclaration.explain": {
     "capability": "schemas.schema",
     "domain": "schemas",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "schemas.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:SchemaDeclaration.extends": {
     "capability": "schemas.schema",
@@ -1832,10 +1980,17 @@
   "python:SchemaDeclaration.invariant": {
     "capability": "schemas.schema",
     "domain": "schemas",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_schema_invariants_are_local_fresh_contracts_with_typescript_parity",
+      "tests/test_invariant_shapes.py::test_explicit_composite_invariant_context_can_be_reused_by_compatible_schemas",
+      "tests/test_invariant_shapes.py::test_invariant_value_contract_checks_collection_cardinality",
+      "tests/test_invariant_shapes.py::test_reusable_composite_invariant_compiles_through_actual_project_interpreter",
+      "tests/test_invariant_shapes.py::test_reusable_composite_invariant_context_matches_independent_typescript",
+      "tests/test_invariant_shapes.py::test_reusable_invariant_shape_rejects_incompatible_fields_and_failed_capture_recovers"
+    ],
+    "prototype": "Schema.invariants local hooks; typed class-owned contexts or explicit composite value requirements, with canonical Engine validation",
     "source": "schemas.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:SchemaDeclaration.projection": {
     "capability": "schemas.schema",
@@ -1864,10 +2019,12 @@
   "python:SchemaDeclaration.tags": {
     "capability": "schemas.schema",
     "domain": "schemas",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "schemas.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:SchemaDeclaration.to_state": {
     "capability": "schemas.schema",
@@ -2051,9 +2208,17 @@
     "capability": "transactions.transaction-builder",
     "domain": "transactions",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/test_expanded_capabilities.py",
+      "tests/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover",
+      "tests/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
+      "tests/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
+      "tests/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess",
+      "tests/test_transaction_controlflow.py::test_child_failure_expires_values_and_does_not_poison_next_capture",
+      "tests/test_transaction_controlflow.py::test_context_binding_variants_reject_foreign_duplicate_and_incomplete_contexts",
+      "tests/test_transaction_controlflow.py::test_transaction_controlflow_compiles_through_subprocess_and_engine",
+      "tests/test_transaction_controlflow.py::test_transaction_controlflow_matches_independent_typescript"
     ],
-    "prototype": "Transaction.branch",
+    "prototype": "Transaction.branch: typed context bindings, child scope ownership, canonical control-flow declarations",
     "source": "transactions.py",
     "status": "implemented"
   },
@@ -2061,53 +2226,117 @@
     "capability": "transactions.transaction-builder",
     "domain": "transactions",
     "evidence": [
-      "tests/test_completion.py::test_transaction_scalar_operation_results_match_official_sdk"
+      "tests/test_completion.py::test_transaction_scalar_operation_results_match_official_sdk",
+      "tests/test_expanded_capabilities.py",
+      "tests/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover",
+      "tests/test_projection_transactions.py::test_builder_projection_transaction_whole_values_match_typescript",
+      "tests/test_projection_transactions.py::test_projection_values_reject_mixed_bindings_foreign_scopes_and_inferred_fields",
+      "tests/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
+      "tests/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
+      "tests/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess",
+      "tests/test_transaction_construction.py::test_construction_checks_ownership_completeness_duplicates_and_scope",
+      "tests/test_transaction_construction.py::test_official_typescript_record_literal_limitation_is_reproduced",
+      "tests/test_transaction_construction.py::test_shared_construction_meaning_matches_typescript_without_the_record_literal",
+      "tests/test_transaction_construction.py::test_transaction_construction_matches_independent_native_python",
+      "tests/test_transaction_controlflow.py::test_child_failure_expires_values_and_does_not_poison_next_capture",
+      "tests/test_transaction_controlflow.py::test_context_binding_variants_reject_foreign_duplicate_and_incomplete_contexts",
+      "tests/test_transaction_controlflow.py::test_transaction_controlflow_compiles_through_subprocess_and_engine",
+      "tests/test_transaction_controlflow.py::test_transaction_controlflow_matches_independent_typescript"
     ],
-    "prototype": "Transaction.call / Value",
+    "prototype": "Transaction.call with typed literals, opaque object construction and whole schema/projection forwarding; remaining port/ownership variants still require review",
     "source": "transactions.py",
     "status": "partial"
   },
   "python:TransactionBuilder.evaluate": {
-    "capability": "transactions.transaction-builder",
+    "capability": "transactions.evaluation",
     "domain": "transactions",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_transaction_scalar_operation_results_match_official_sdk",
+      "tests/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover",
+      "tests/test_object_computations.py::test_builder_projection_computation_values_remain_opaque",
+      "tests/test_object_computations.py::test_object_computations_reject_different_schema_identity_before_registration",
+      "tests/test_object_computations.py::test_projection_context_values_cannot_substitute_another_projection_with_the_same_fields",
+      "tests/test_object_computations.py::test_schema_and_projection_computations_match_independent_typescript",
+      "tests/test_object_computations.py::test_schema_and_projection_computations_use_the_project_interpreter",
+      "tests/test_object_computations.py::test_schema_computation_output_reachability_is_checked_at_capture",
+      "tests/test_object_computations.py::test_schema_computation_retains_deferred_registration_and_failed_capture_recovery",
+      "tests/test_object_computations.py::test_untyped_callers_cannot_use_rule_handles_as_computations",
+      "tests/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
+      "tests/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
+      "tests/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess",
+      "tests/test_transaction_controlflow.py::test_child_failure_expires_values_and_does_not_poison_next_capture",
+      "tests/test_transaction_controlflow.py::test_context_binding_variants_reject_foreign_duplicate_and_incomplete_contexts",
+      "tests/test_transaction_controlflow.py::test_transaction_controlflow_compiles_through_subprocess_and_engine",
+      "tests/test_transaction_controlflow.py::test_transaction_controlflow_matches_independent_typescript"
+    ],
+    "prototype": "Transaction.evaluate / Computation / ObjectComputation",
     "source": "transactions.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:TransactionBuilder.require": {
     "capability": "transactions.transaction-builder",
     "domain": "transactions",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover",
+      "tests/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
+      "tests/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
+      "tests/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess",
+      "tests/test_transaction_controlflow.py::test_child_failure_expires_values_and_does_not_poison_next_capture",
+      "tests/test_transaction_controlflow.py::test_context_binding_variants_reject_foreign_duplicate_and_incomplete_contexts",
+      "tests/test_transaction_controlflow.py::test_transaction_controlflow_compiles_through_subprocess_and_engine",
+      "tests/test_transaction_controlflow.py::test_transaction_controlflow_matches_independent_typescript"
+    ],
+    "prototype": "Transaction.require: typed context bindings, child scope ownership, canonical control-flow declarations",
     "source": "transactions.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:TransactionBuilder.savepoint": {
     "capability": "transactions.transaction-builder",
     "domain": "transactions",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/test_expanded_capabilities.py",
+      "tests/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover",
+      "tests/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
+      "tests/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
+      "tests/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess",
+      "tests/test_transaction_controlflow.py::test_child_failure_expires_values_and_does_not_poison_next_capture",
+      "tests/test_transaction_controlflow.py::test_context_binding_variants_reject_foreign_duplicate_and_incomplete_contexts",
+      "tests/test_transaction_controlflow.py::test_transaction_controlflow_compiles_through_subprocess_and_engine",
+      "tests/test_transaction_controlflow.py::test_transaction_controlflow_matches_independent_typescript"
     ],
-    "prototype": "Transaction.savepoint",
+    "prototype": "Transaction.savepoint: typed context bindings, child scope ownership, canonical control-flow declarations",
     "source": "transactions.py",
     "status": "implemented"
   },
   "python:TransactionReference": {
     "capability": "transactions.transaction-reference",
     "domain": "transactions",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
+      "tests/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess",
+      "tests/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
+      "tests/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover"
+    ],
+    "prototype": "ObjectValue.field for present named schemas/composites",
     "source": "transactions.py",
-    "status": "missing"
+    "status": "partial"
   },
   "python:TransactionReference.at": {
     "capability": "transactions.transaction-reference",
     "domain": "transactions",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_array_paths.py::test_engine_independently_rejects_array_indexes_above_canonical_minimum",
+      "tests/test_array_paths.py::test_guaranteed_array_paths_compile_through_actual_project_interpreter",
+      "tests/test_array_paths.py::test_guaranteed_array_paths_match_independent_typescript",
+      "tests/test_array_paths.py::test_named_array_elements_preserve_shape_and_reject_unguaranteed_indexes",
+      "tests/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover",
+      "tests/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
+      "tests/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
+      "tests/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess"
+    ],
+    "prototype": "Typed field/item paths for named schemas/composites and canonically guaranteed arrays; dynamic record/generic paths remain under review",
     "source": "transactions.py",
-    "status": "missing"
+    "status": "partial"
   },
   "python:TypeParameter": {
     "capability": "properties.type-parameter",
@@ -2272,10 +2501,12 @@
   "python:WebSocketFacet.description": {
     "capability": "behavior.web-socket-facet",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+    ],
+    "prototype": "Explicit typed facet descriptions and failure representations",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:WebSocketFacet.to_state": {
     "capability": "behavior.web-socket-facet",
@@ -2538,10 +2769,15 @@
   "python:context": {
     "capability": "expressions.context",
     "domain": "expressions",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
+      "tests/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess",
+      "tests/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
+      "tests/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover"
+    ],
+    "prototype": "Environment.field and ObjectExpr.field with explicit declared context ownership",
     "source": "expressions.py",
-    "status": "missing"
+    "status": "partial"
   },
   "python:cookie": {
     "capability": "behavior.cookie",
@@ -2654,10 +2890,12 @@
   "python:enum_member": {
     "capability": "properties.enum-member",
     "domain": "properties",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_enum_member_metadata_preserves_enum_types_and_canonical_meaning"
+    ],
+    "prototype": "property.Member; Property.enum(..., members=...).ordered()",
     "source": "properties.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:event": {
     "capability": "behavior.event",
@@ -2952,10 +3190,17 @@
   "python:fork_step": {
     "capability": "workflows.fork-step",
     "domain": "workflows",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_workflow_joins.py::test_workflow_join_outputs_compile_through_subprocess_and_engine",
+      "tests/test_workflow_joins.py::test_all_join_and_first_success_outputs_match_independent_typescript",
+      "tests/test_workflow_joins.py::test_execution_workflow_selection_order_does_not_change_canonical_meaning",
+      "tests/test_workflow_joins.py::test_missing_race_branch_output_has_an_engine_diagnostic_and_capture_recovers",
+      "tests/test_workflow_joins.py::test_join_sources_must_belong_to_their_declared_branch",
+      "tests/test_workflow_joins.py::test_join_rejects_foreign_workflow_values_duplicate_outputs_and_reused_pairing"
+    ],
+    "prototype": "Fork(Join) / Join.bind / Join.output; deferred snapshot lowering over existing canonical steps",
     "source": "orchestration.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:form": {
     "capability": "behavior.form",
@@ -3068,10 +3313,17 @@
   "python:join_step": {
     "capability": "workflows.join-step",
     "domain": "workflows",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_workflow_joins.py::test_workflow_join_outputs_compile_through_subprocess_and_engine",
+      "tests/test_workflow_joins.py::test_all_join_and_first_success_outputs_match_independent_typescript",
+      "tests/test_workflow_joins.py::test_execution_workflow_selection_order_does_not_change_canonical_meaning",
+      "tests/test_workflow_joins.py::test_missing_race_branch_output_has_an_engine_diagnostic_and_capture_recovers",
+      "tests/test_workflow_joins.py::test_join_sources_must_belong_to_their_declared_branch",
+      "tests/test_workflow_joins.py::test_join_rejects_foreign_workflow_values_duplicate_outputs_and_reused_pairing"
+    ],
+    "prototype": "Fork(Join) / Join.bind / Join.output; deferred snapshot lowering over existing canonical steps",
     "source": "orchestration.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:json": {
     "capability": "behavior.json",
@@ -3184,10 +3436,14 @@
   "python:operation_step": {
     "capability": "workflows.operation-step",
     "domain": "workflows",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
+      "tests/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
+      "tests/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
+    ],
+    "prototype": "Call; Call.input; Call.output; Call.compensate",
     "source": "orchestration.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:output_from": {
     "capability": "interaction.output-from",
@@ -3266,10 +3522,19 @@
   "python:policy": {
     "capability": "behavior.policy",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_policy_contexts.py::test_policy_rules_cannot_rebind_a_same_named_foreign_context",
+      "tests/test_policy_contexts.py::test_provided_policy_context_does_not_become_rule_input",
+      "tests/test_policy_contexts.py::test_policy_schema_references_are_deferred_until_capture_and_failed_capture_recovers",
+      "tests/test_policy_contexts.py::test_policy_required_provided_contexts_and_rule_match_independent_typescript",
+      "tests/test_policy_contexts.py::test_policy_context_contracts_compile_through_actual_project_interpreter",
+      "tests/test_policy_contexts.py::test_policy_context_reference_reachability_and_app_isolation",
+      "tests/test_policy_contexts.py::test_context_free_rules_preserve_explicit_required_context_without_inferring_provided_values",
+      "tests/test_policy_contexts.py::test_policy_rule_reachability_and_duplicate_registration_preserve_owned_identity"
+    ],
+    "prototype": "Group/Feature.policy returns owned typed Policy; contexts resolve during capture; required rule context remains distinct from provided values",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:port": {
     "capability": "behavior.port",
@@ -3498,10 +3763,12 @@
   "python:prop.number.money": {
     "capability": "properties.prop",
     "domain": "properties",
-    "evidence": [],
-    "prototype": "No typed prototype contract yet.",
+    "evidence": [
+      "tests/test_completion.py::test_money_units_preserve_value_types_and_match_typescript"
+    ],
+    "prototype": "Property.number.money; Property.number.rating",
     "source": "properties.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:prop.number.month": {
     "capability": "properties.prop",
@@ -3610,10 +3877,12 @@
   "python:prop.number.rating": {
     "capability": "properties.prop",
     "domain": "properties",
-    "evidence": [],
-    "prototype": "No typed prototype contract yet.",
+    "evidence": [
+      "tests/test_completion.py::test_money_units_preserve_value_types_and_match_typescript"
+    ],
+    "prototype": "Property.number.money; Property.number.rating",
     "source": "properties.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:prop.number.ratio": {
     "capability": "properties.prop",
@@ -4164,10 +4433,12 @@
   "python:schema_from_query": {
     "capability": "schemas.schema-from-query",
     "domain": "schemas",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_lookup_example_survives_project_interpreter_capture"
+    ],
+    "prototype": "Group.schema(query=ReadHandle) class decorator; typed nested selection paths remain pending",
     "source": "schemas.py",
-    "status": "missing"
+    "status": "partial"
   },
   "python:scope_binding": {
     "capability": "behavior.scope-binding",
@@ -4544,10 +4815,12 @@
   "typescript:AppDeclaration.info": {
     "capability": "composition.application",
     "domain": "composition",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "project/project.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:AppDeclaration.snapshot": {
     "capability": "composition.application",
@@ -4988,26 +5261,38 @@
   "typescript:CompensationDeclaration": {
     "capability": "workflows.compensation",
     "domain": "workflows",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
+      "tests/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
+      "tests/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
+    ],
+    "prototype": "Call.compensate; Nested.compensate",
     "source": "orchestration/steps.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:CompensationDeclaration.input": {
     "capability": "workflows.compensation",
     "domain": "workflows",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
+      "tests/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
+      "tests/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
+    ],
+    "prototype": "Call.compensate; Nested.compensate",
     "source": "orchestration/steps.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:CompensationDeclaration.toState": {
     "capability": "workflows.compensation",
     "domain": "workflows",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
+      "tests/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
+      "tests/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
+    ],
+    "prototype": "Call.compensate; Nested.compensate",
     "source": "orchestration/steps.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:CompositeFieldState": {
     "capability": "foundation.composite-field",
@@ -5028,10 +5313,12 @@
   "typescript:CompositePropertyDeclaration.invariants": {
     "capability": "properties.composite-property",
     "domain": "properties",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_composite_rules_keep_their_distinct_canonical_contract"
+    ],
+    "prototype": "Property.composite(..., invariants=(boolean_expression, ...))",
     "source": "definitions/properties/composite.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:CompositePropertyDeclaration.toInlineTypeState": {
     "capability": "properties.composite-property",
@@ -5212,10 +5499,12 @@
   "typescript:EnumPropertyDeclaration.ordered": {
     "capability": "properties.enum-property",
     "domain": "properties",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_enum_member_metadata_preserves_enum_types_and_canonical_meaning"
+    ],
+    "prototype": "property.Member; Property.enum(..., members=...).ordered()",
     "source": "definitions/properties/enumeration.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:EnumPropertyDeclaration.toState": {
     "capability": "properties.enum-property",
@@ -5242,20 +5531,28 @@
     "status": "missing"
   },
   "typescript:EventDeclaration.description": {
-    "capability": "behavior.event",
+    "capability": "behavior.metadata",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_behavior_metadata.py::test_policy_failure_and_event_metadata_matches_independent_typescript",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_compiles_through_the_actual_project_interpreter",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_does_not_infer_access_or_implementation_and_snapshots_remain_detached"
+    ],
+    "prototype": "Policy/Failure/Event description, tags, explain; Policy.role with closed enum",
     "source": "behavior/event.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:EventDeclaration.explain": {
-    "capability": "behavior.event",
+    "capability": "behavior.metadata",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_behavior_metadata.py::test_policy_failure_and_event_metadata_matches_independent_typescript",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_compiles_through_the_actual_project_interpreter",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_does_not_infer_access_or_implementation_and_snapshots_remain_detached"
+    ],
+    "prototype": "Policy/Failure/Event description, tags, explain; Policy.role with closed enum",
     "source": "behavior/event.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:EventDeclaration.listeners": {
     "capability": "behavior.event",
@@ -5284,12 +5581,16 @@
     "status": "missing"
   },
   "typescript:EventDeclaration.tags": {
-    "capability": "behavior.event",
+    "capability": "behavior.metadata",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_behavior_metadata.py::test_policy_failure_and_event_metadata_matches_independent_typescript",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_compiles_through_the_actual_project_interpreter",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_does_not_infer_access_or_implementation_and_snapshots_remain_detached"
+    ],
+    "prototype": "Policy/Failure/Event description, tags, explain; Policy.role with closed enum",
     "source": "behavior/event.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:EventDeclaration.toState": {
     "capability": "behavior.event",
@@ -5484,20 +5785,28 @@
     "status": "missing"
   },
   "typescript:FailureDeclaration.description": {
-    "capability": "behavior.failure",
+    "capability": "behavior.metadata",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_behavior_metadata.py::test_policy_failure_and_event_metadata_matches_independent_typescript",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_compiles_through_the_actual_project_interpreter",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_does_not_infer_access_or_implementation_and_snapshots_remain_detached"
+    ],
+    "prototype": "Policy/Failure/Event description, tags, explain; Policy.role with closed enum",
     "source": "behavior/failure.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:FailureDeclaration.explain": {
-    "capability": "behavior.failure",
+    "capability": "behavior.metadata",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_behavior_metadata.py::test_policy_failure_and_event_metadata_matches_independent_typescript",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_compiles_through_the_actual_project_interpreter",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_does_not_infer_access_or_implementation_and_snapshots_remain_detached"
+    ],
+    "prototype": "Policy/Failure/Event description, tags, explain; Policy.role with closed enum",
     "source": "behavior/failure.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:FailureDeclaration.payload": {
     "capability": "behavior.failure",
@@ -5510,12 +5819,16 @@
     "status": "partial"
   },
   "typescript:FailureDeclaration.tags": {
-    "capability": "behavior.failure",
+    "capability": "behavior.metadata",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_behavior_metadata.py::test_policy_failure_and_event_metadata_matches_independent_typescript",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_compiles_through_the_actual_project_interpreter",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_does_not_infer_access_or_implementation_and_snapshots_remain_detached"
+    ],
+    "prototype": "Policy/Failure/Event description, tags, explain; Policy.role with closed enum",
     "source": "behavior/failure.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:FailureDeclaration.toState": {
     "capability": "behavior.failure",
@@ -5592,10 +5905,12 @@
   "typescript:FeatureDeclaration.description": {
     "capability": "composition.feature",
     "domain": "composition",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "composition/feature.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:FeatureDeclaration.events": {
     "capability": "composition.feature",
@@ -5610,10 +5925,12 @@
   "typescript:FeatureDeclaration.explain": {
     "capability": "composition.feature",
     "domain": "composition",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "composition/feature.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:FeatureDeclaration.expressions": {
     "capability": "composition.feature",
@@ -5704,10 +6021,12 @@
   "typescript:FeatureDeclaration.tags": {
     "capability": "composition.feature",
     "domain": "composition",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "composition/feature.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:FeatureDeclaration.toState": {
     "capability": "composition.feature",
@@ -5898,18 +6217,32 @@
   "typescript:ForkStepDeclaration": {
     "capability": "workflows.fork-step",
     "domain": "workflows",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_workflow_joins.py::test_workflow_join_outputs_compile_through_subprocess_and_engine",
+      "tests/test_workflow_joins.py::test_all_join_and_first_success_outputs_match_independent_typescript",
+      "tests/test_workflow_joins.py::test_execution_workflow_selection_order_does_not_change_canonical_meaning",
+      "tests/test_workflow_joins.py::test_missing_race_branch_output_has_an_engine_diagnostic_and_capture_recovers",
+      "tests/test_workflow_joins.py::test_join_sources_must_belong_to_their_declared_branch",
+      "tests/test_workflow_joins.py::test_join_rejects_foreign_workflow_values_duplicate_outputs_and_reused_pairing"
+    ],
+    "prototype": "Fork(Join) / Join.bind / Join.output; deferred snapshot lowering over existing canonical steps",
     "source": "orchestration/steps.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:ForkStepDeclaration.toState": {
     "capability": "workflows.fork-step",
     "domain": "workflows",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_workflow_joins.py::test_workflow_join_outputs_compile_through_subprocess_and_engine",
+      "tests/test_workflow_joins.py::test_all_join_and_first_success_outputs_match_independent_typescript",
+      "tests/test_workflow_joins.py::test_execution_workflow_selection_order_does_not_change_canonical_meaning",
+      "tests/test_workflow_joins.py::test_missing_race_branch_output_has_an_engine_diagnostic_and_capture_recovers",
+      "tests/test_workflow_joins.py::test_join_sources_must_belong_to_their_declared_branch",
+      "tests/test_workflow_joins.py::test_join_rejects_foreign_workflow_values_duplicate_outputs_and_reused_pairing"
+    ],
+    "prototype": "Fork(Join) / Join.bind / Join.output; deferred snapshot lowering over existing canonical steps",
     "source": "orchestration/steps.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:GenericApplicationPropertyDeclaration": {
     "capability": "properties.generic-application-property",
@@ -6072,20 +6405,34 @@
     "status": "missing"
   },
   "typescript:GroupDeclaration.applications": {
-    "capability": "foundation.group",
+    "capability": "composition.group-application",
     "domain": "foundation",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_group_applications.py::test_group_application_returns_a_typed_handle_and_retains_its_canonical_owner",
+      "tests/test_group_applications.py::test_group_application_collects_its_explicit_groups_stores_and_access_without_inference",
+      "tests/test_group_applications.py::test_group_application_cannot_be_registered_twice_or_as_a_root",
+      "tests/test_group_applications.py::test_group_application_conflicting_store_identity_fails_without_poisoning_other_apps",
+      "tests/test_group_applications.py::test_recursive_application_group_composition_terminates_without_duplicating_declarations",
+      "tests/test_group_applications.py::test_group_applications_match_independently_authored_typescript",
+      "tests/test_group_applications.py::test_group_applications_compile_through_actual_project_interpreter",
+      "tests/test_group_applications.py::test_project_store_defaults_apply_to_reachable_group_apps_without_leaking_to_plain_capture",
+      "tests/test_group_applications.py::test_reachable_group_app_groups_reject_conflicting_names_then_capture_recovers",
+      "tests/test_group_applications.py::test_entrypoint_loaders_select_the_root_when_group_apps_are_exported",
+      "tests/test_group_applications.py::test_group_application_cannot_silently_discard_document_info"
+    ],
+    "prototype": "Group.application(name) -> App; shared typed application configuration with explicit canonical group ownership",
     "source": "foundation/group.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:GroupDeclaration.description": {
     "capability": "foundation.group",
     "domain": "foundation",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "foundation/group.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:GroupDeclaration.event": {
     "capability": "foundation.group",
@@ -6106,10 +6453,12 @@
   "typescript:GroupDeclaration.explain": {
     "capability": "foundation.group",
     "domain": "foundation",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "foundation/group.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:GroupDeclaration.expression": {
     "capability": "foundation.group",
@@ -6266,10 +6615,12 @@
   "typescript:GroupDeclaration.tags": {
     "capability": "foundation.group",
     "domain": "foundation",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "foundation/group.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:GroupDeclaration.themes": {
     "capability": "foundation.group",
@@ -6354,18 +6705,22 @@
   "typescript:HttpFacetDeclaration.description": {
     "capability": "interfaces.http-facet",
     "domain": "interfaces",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+    ],
+    "prototype": "Explicit typed facet descriptions and failure representations",
     "source": "interfaces/http.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:HttpFacetDeclaration.failure": {
     "capability": "interfaces.http-facet",
     "domain": "interfaces",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+    ],
+    "prototype": "Explicit typed facet descriptions and failure representations",
     "source": "interfaces/http.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:HttpFacetDeclaration.input": {
     "capability": "interfaces.http-facet",
@@ -6674,42 +7029,77 @@
   "typescript:JoinStepDeclaration": {
     "capability": "workflows.join-step",
     "domain": "workflows",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_workflow_joins.py::test_workflow_join_outputs_compile_through_subprocess_and_engine",
+      "tests/test_workflow_joins.py::test_all_join_and_first_success_outputs_match_independent_typescript",
+      "tests/test_workflow_joins.py::test_execution_workflow_selection_order_does_not_change_canonical_meaning",
+      "tests/test_workflow_joins.py::test_missing_race_branch_output_has_an_engine_diagnostic_and_capture_recovers",
+      "tests/test_workflow_joins.py::test_join_sources_must_belong_to_their_declared_branch",
+      "tests/test_workflow_joins.py::test_join_rejects_foreign_workflow_values_duplicate_outputs_and_reused_pairing"
+    ],
+    "prototype": "Fork(Join) / Join.bind / Join.output; deferred snapshot lowering over existing canonical steps",
     "source": "orchestration/steps.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:JoinStepDeclaration.bindOutput": {
     "capability": "workflows.join-step",
     "domain": "workflows",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_workflow_joins.py::test_workflow_join_outputs_compile_through_subprocess_and_engine",
+      "tests/test_workflow_joins.py::test_all_join_and_first_success_outputs_match_independent_typescript",
+      "tests/test_workflow_joins.py::test_execution_workflow_selection_order_does_not_change_canonical_meaning",
+      "tests/test_workflow_joins.py::test_missing_race_branch_output_has_an_engine_diagnostic_and_capture_recovers",
+      "tests/test_workflow_joins.py::test_join_sources_must_belong_to_their_declared_branch",
+      "tests/test_workflow_joins.py::test_join_rejects_foreign_workflow_values_duplicate_outputs_and_reused_pairing"
+    ],
+    "prototype": "Fork(Join) / Join.bind / Join.output; deferred snapshot lowering over existing canonical steps",
     "source": "orchestration/steps.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:JoinStepDeclaration.output": {
     "capability": "workflows.join-step",
     "domain": "workflows",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_workflow_joins.py::test_workflow_join_outputs_compile_through_subprocess_and_engine",
+      "tests/test_workflow_joins.py::test_all_join_and_first_success_outputs_match_independent_typescript",
+      "tests/test_workflow_joins.py::test_execution_workflow_selection_order_does_not_change_canonical_meaning",
+      "tests/test_workflow_joins.py::test_missing_race_branch_output_has_an_engine_diagnostic_and_capture_recovers",
+      "tests/test_workflow_joins.py::test_join_sources_must_belong_to_their_declared_branch",
+      "tests/test_workflow_joins.py::test_join_rejects_foreign_workflow_values_duplicate_outputs_and_reused_pairing"
+    ],
+    "prototype": "Fork(Join) / Join.bind / Join.output; deferred snapshot lowering over existing canonical steps",
     "source": "orchestration/steps.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:JoinStepDeclaration.outputs": {
     "capability": "workflows.join-step",
     "domain": "workflows",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_workflow_joins.py::test_workflow_join_outputs_compile_through_subprocess_and_engine",
+      "tests/test_workflow_joins.py::test_all_join_and_first_success_outputs_match_independent_typescript",
+      "tests/test_workflow_joins.py::test_execution_workflow_selection_order_does_not_change_canonical_meaning",
+      "tests/test_workflow_joins.py::test_missing_race_branch_output_has_an_engine_diagnostic_and_capture_recovers",
+      "tests/test_workflow_joins.py::test_join_sources_must_belong_to_their_declared_branch",
+      "tests/test_workflow_joins.py::test_join_rejects_foreign_workflow_values_duplicate_outputs_and_reused_pairing"
+    ],
+    "prototype": "Fork(Join) / Join.bind / Join.output; deferred snapshot lowering over existing canonical steps",
     "source": "orchestration/steps.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:JoinStepDeclaration.toState": {
     "capability": "workflows.join-step",
     "domain": "workflows",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_workflow_joins.py::test_workflow_join_outputs_compile_through_subprocess_and_engine",
+      "tests/test_workflow_joins.py::test_all_join_and_first_success_outputs_match_independent_typescript",
+      "tests/test_workflow_joins.py::test_execution_workflow_selection_order_does_not_change_canonical_meaning",
+      "tests/test_workflow_joins.py::test_missing_race_branch_output_has_an_engine_diagnostic_and_capture_recovers",
+      "tests/test_workflow_joins.py::test_join_sources_must_belong_to_their_declared_branch",
+      "tests/test_workflow_joins.py::test_join_rejects_foreign_workflow_values_duplicate_outputs_and_reused_pairing"
+    ],
+    "prototype": "Fork(Join) / Join.bind / Join.output; deferred snapshot lowering over existing canonical steps",
     "source": "orchestration/steps.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:LengthConstraintInput": {
     "capability": "properties.length-constraint-input",
@@ -6850,18 +7240,26 @@
   "typescript:NestedWorkflowStepDeclaration": {
     "capability": "workflows.nested-workflow-step",
     "domain": "workflows",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
+      "tests/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
+      "tests/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
+    ],
+    "prototype": "Nested; Nested.input; Nested.output; Nested.compensate",
     "source": "orchestration/steps.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:NestedWorkflowStepDeclaration.toState": {
     "capability": "workflows.nested-workflow-step",
     "domain": "workflows",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
+      "tests/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
+      "tests/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
+    ],
+    "prototype": "Nested; Nested.input; Nested.output; Nested.compensate",
     "source": "orchestration/steps.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:NullableQueryOperator": {
     "capability": "schemas.nullable-query-operator",
@@ -7318,10 +7716,12 @@
   "typescript:OperationDeclaration.query": {
     "capability": "behavior.operation",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_operation_read_bindings_use_typed_parameters_and_contexts"
+    ],
+    "prototype": "Operation.query(read, bind(Parameter, input/policy value), missing=Failure); result envelopes remain pending",
     "source": "behavior/operation.ts",
-    "status": "missing"
+    "status": "partial"
   },
   "typescript:OperationDeclaration.queryFromInput": {
     "capability": "behavior.operation",
@@ -7608,18 +8008,26 @@
   "typescript:OperationStepDeclaration": {
     "capability": "workflows.operation-step",
     "domain": "workflows",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
+      "tests/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
+      "tests/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
+    ],
+    "prototype": "Call; Call.input; Call.output; Call.compensate",
     "source": "orchestration/steps.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:OperationStepDeclaration.toState": {
     "capability": "workflows.operation-step",
     "domain": "workflows",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
+      "tests/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
+      "tests/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
+    ],
+    "prototype": "Call; Call.input; Call.output; Call.compensate",
     "source": "orchestration/steps.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:OptionalQueryOperator": {
     "capability": "schemas.optional-query-operator",
@@ -7760,74 +8168,135 @@
   "typescript:PolicyDeclaration": {
     "capability": "behavior.policy",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_policy_contexts.py::test_policy_rules_cannot_rebind_a_same_named_foreign_context",
+      "tests/test_policy_contexts.py::test_provided_policy_context_does_not_become_rule_input",
+      "tests/test_policy_contexts.py::test_policy_schema_references_are_deferred_until_capture_and_failed_capture_recovers",
+      "tests/test_policy_contexts.py::test_policy_required_provided_contexts_and_rule_match_independent_typescript",
+      "tests/test_policy_contexts.py::test_policy_context_contracts_compile_through_actual_project_interpreter",
+      "tests/test_policy_contexts.py::test_policy_context_reference_reachability_and_app_isolation",
+      "tests/test_policy_contexts.py::test_context_free_rules_preserve_explicit_required_context_without_inferring_provided_values",
+      "tests/test_policy_contexts.py::test_policy_rule_reachability_and_duplicate_registration_preserve_owned_identity"
+    ],
+    "prototype": "Group/Feature.policy returns owned typed Policy; contexts resolve during capture; required rule context remains distinct from provided values",
     "source": "behavior/policy.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:PolicyDeclaration.description": {
-    "capability": "behavior.policy",
+    "capability": "behavior.metadata",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_behavior_metadata.py::test_policy_failure_and_event_metadata_matches_independent_typescript",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_compiles_through_the_actual_project_interpreter",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_does_not_infer_access_or_implementation_and_snapshots_remain_detached"
+    ],
+    "prototype": "Policy/Failure/Event description, tags, explain; Policy.role with closed enum",
     "source": "behavior/policy.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:PolicyDeclaration.explain": {
-    "capability": "behavior.policy",
+    "capability": "behavior.metadata",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_behavior_metadata.py::test_policy_failure_and_event_metadata_matches_independent_typescript",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_compiles_through_the_actual_project_interpreter",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_does_not_infer_access_or_implementation_and_snapshots_remain_detached"
+    ],
+    "prototype": "Policy/Failure/Event description, tags, explain; Policy.role with closed enum",
     "source": "behavior/policy.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:PolicyDeclaration.provides": {
     "capability": "behavior.policy",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_policy_contexts.py::test_policy_rules_cannot_rebind_a_same_named_foreign_context",
+      "tests/test_policy_contexts.py::test_provided_policy_context_does_not_become_rule_input",
+      "tests/test_policy_contexts.py::test_policy_schema_references_are_deferred_until_capture_and_failed_capture_recovers",
+      "tests/test_policy_contexts.py::test_policy_required_provided_contexts_and_rule_match_independent_typescript",
+      "tests/test_policy_contexts.py::test_policy_context_contracts_compile_through_actual_project_interpreter",
+      "tests/test_policy_contexts.py::test_policy_context_reference_reachability_and_app_isolation",
+      "tests/test_policy_contexts.py::test_context_free_rules_preserve_explicit_required_context_without_inferring_provided_values",
+      "tests/test_policy_contexts.py::test_policy_rule_reachability_and_duplicate_registration_preserve_owned_identity"
+    ],
+    "prototype": "Group/Feature.policy returns owned typed Policy; contexts resolve during capture; required rule context remains distinct from provided values",
     "source": "behavior/policy.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:PolicyDeclaration.requires": {
     "capability": "behavior.policy",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_policy_contexts.py::test_policy_rules_cannot_rebind_a_same_named_foreign_context",
+      "tests/test_policy_contexts.py::test_provided_policy_context_does_not_become_rule_input",
+      "tests/test_policy_contexts.py::test_policy_schema_references_are_deferred_until_capture_and_failed_capture_recovers",
+      "tests/test_policy_contexts.py::test_policy_required_provided_contexts_and_rule_match_independent_typescript",
+      "tests/test_policy_contexts.py::test_policy_context_contracts_compile_through_actual_project_interpreter",
+      "tests/test_policy_contexts.py::test_policy_context_reference_reachability_and_app_isolation",
+      "tests/test_policy_contexts.py::test_context_free_rules_preserve_explicit_required_context_without_inferring_provided_values",
+      "tests/test_policy_contexts.py::test_policy_rule_reachability_and_duplicate_registration_preserve_owned_identity"
+    ],
+    "prototype": "Group/Feature.policy returns owned typed Policy; contexts resolve during capture; required rule context remains distinct from provided values",
     "source": "behavior/policy.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:PolicyDeclaration.role": {
-    "capability": "behavior.policy",
+    "capability": "behavior.metadata",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_behavior_metadata.py::test_policy_failure_and_event_metadata_matches_independent_typescript",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_compiles_through_the_actual_project_interpreter",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_does_not_infer_access_or_implementation_and_snapshots_remain_detached"
+    ],
+    "prototype": "Policy/Failure/Event description, tags, explain; Policy.role with closed enum",
     "source": "behavior/policy.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:PolicyDeclaration.rule": {
     "capability": "behavior.policy",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_policy_contexts.py::test_policy_rules_cannot_rebind_a_same_named_foreign_context",
+      "tests/test_policy_contexts.py::test_provided_policy_context_does_not_become_rule_input",
+      "tests/test_policy_contexts.py::test_policy_schema_references_are_deferred_until_capture_and_failed_capture_recovers",
+      "tests/test_policy_contexts.py::test_policy_required_provided_contexts_and_rule_match_independent_typescript",
+      "tests/test_policy_contexts.py::test_policy_context_contracts_compile_through_actual_project_interpreter",
+      "tests/test_policy_contexts.py::test_policy_context_reference_reachability_and_app_isolation",
+      "tests/test_policy_contexts.py::test_context_free_rules_preserve_explicit_required_context_without_inferring_provided_values",
+      "tests/test_policy_contexts.py::test_policy_rule_reachability_and_duplicate_registration_preserve_owned_identity"
+    ],
+    "prototype": "Group/Feature.policy returns owned typed Policy; contexts resolve during capture; required rule context remains distinct from provided values",
     "source": "behavior/policy.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:PolicyDeclaration.tags": {
-    "capability": "behavior.policy",
+    "capability": "behavior.metadata",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_behavior_metadata.py::test_policy_failure_and_event_metadata_matches_independent_typescript",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_compiles_through_the_actual_project_interpreter",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_does_not_infer_access_or_implementation_and_snapshots_remain_detached"
+    ],
+    "prototype": "Policy/Failure/Event description, tags, explain; Policy.role with closed enum",
     "source": "behavior/policy.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:PolicyDeclaration.toState": {
     "capability": "behavior.policy",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_policy_contexts.py::test_policy_rules_cannot_rebind_a_same_named_foreign_context",
+      "tests/test_policy_contexts.py::test_provided_policy_context_does_not_become_rule_input",
+      "tests/test_policy_contexts.py::test_policy_schema_references_are_deferred_until_capture_and_failed_capture_recovers",
+      "tests/test_policy_contexts.py::test_policy_required_provided_contexts_and_rule_match_independent_typescript",
+      "tests/test_policy_contexts.py::test_policy_context_contracts_compile_through_actual_project_interpreter",
+      "tests/test_policy_contexts.py::test_policy_context_reference_reachability_and_app_isolation",
+      "tests/test_policy_contexts.py::test_context_free_rules_preserve_explicit_required_context_without_inferring_provided_values",
+      "tests/test_policy_contexts.py::test_policy_rule_reachability_and_duplicate_registration_preserve_owned_identity"
+    ],
+    "prototype": "Group/Feature.policy returns owned typed Policy; contexts resolve during capture; required rule context remains distinct from provided values",
     "source": "behavior/policy.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:PolicyOptions": {
     "capability": "behavior.policy-options",
@@ -7856,10 +8325,19 @@
   "typescript:PolicyState": {
     "capability": "behavior.policy",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_policy_contexts.py::test_policy_rules_cannot_rebind_a_same_named_foreign_context",
+      "tests/test_policy_contexts.py::test_provided_policy_context_does_not_become_rule_input",
+      "tests/test_policy_contexts.py::test_policy_schema_references_are_deferred_until_capture_and_failed_capture_recovers",
+      "tests/test_policy_contexts.py::test_policy_required_provided_contexts_and_rule_match_independent_typescript",
+      "tests/test_policy_contexts.py::test_policy_context_contracts_compile_through_actual_project_interpreter",
+      "tests/test_policy_contexts.py::test_policy_context_reference_reachability_and_app_isolation",
+      "tests/test_policy_contexts.py::test_context_free_rules_preserve_explicit_required_context_without_inferring_provided_values",
+      "tests/test_policy_contexts.py::test_policy_rule_reachability_and_duplicate_registration_preserve_owned_identity"
+    ],
+    "prototype": "Group/Feature.policy returns owned typed Policy; contexts resolve during capture; required rule context remains distinct from provided values",
     "source": "contracts/behavior.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:PolicyValueRef": {
     "capability": "behavior.policy-value-ref",
@@ -8250,58 +8728,128 @@
   "typescript:QueryColumn": {
     "capability": "reads.query-column",
     "domain": "reads",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_query_matrix.py::test_read_query_enum_literals_lower_to_the_existing_scalar_constant",
+      "tests/test_query_matrix.py::test_query_literal_numbers_must_be_finite",
+      "tests/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
+      "tests/test_query_matrix.py::test_query_matrix_compiles_through_the_actual_project_interpreter",
+      "tests/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
+      "tests/test_query_matrix.py::test_prefix_requires_a_string_property_even_when_python_value_types_match",
+      "tests/test_query_matrix.py::test_temporal_literals_retain_the_current_engine_restriction",
+      "tests/test_completion.py::test_query_symbols_cannot_escape_callbacks_or_cross_parameter_owners",
+      "tests/test_completion.py::test_query_parameters_predicates_order_and_pagination_match_official"
+    ],
+    "prototype": "Row.field returns typed QueryValue; compare/equal/literal/null/order use scoped arguments and existing canonical predicates",
     "source": "definitions/queries.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:QueryColumn.compare": {
     "capability": "reads.query-column",
     "domain": "reads",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_query_matrix.py::test_read_query_enum_literals_lower_to_the_existing_scalar_constant",
+      "tests/test_query_matrix.py::test_query_literal_numbers_must_be_finite",
+      "tests/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
+      "tests/test_query_matrix.py::test_query_matrix_compiles_through_the_actual_project_interpreter",
+      "tests/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
+      "tests/test_query_matrix.py::test_prefix_requires_a_string_property_even_when_python_value_types_match",
+      "tests/test_query_matrix.py::test_temporal_literals_retain_the_current_engine_restriction",
+      "tests/test_completion.py::test_query_symbols_cannot_escape_callbacks_or_cross_parameter_owners",
+      "tests/test_completion.py::test_query_parameters_predicates_order_and_pagination_match_official"
+    ],
+    "prototype": "Row.field returns typed QueryValue; compare/equal/literal/null/order use scoped arguments and existing canonical predicates",
     "source": "definitions/queries.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:QueryColumn.eq": {
     "capability": "reads.query-column",
     "domain": "reads",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_query_matrix.py::test_read_query_enum_literals_lower_to_the_existing_scalar_constant",
+      "tests/test_query_matrix.py::test_query_literal_numbers_must_be_finite",
+      "tests/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
+      "tests/test_query_matrix.py::test_query_matrix_compiles_through_the_actual_project_interpreter",
+      "tests/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
+      "tests/test_query_matrix.py::test_prefix_requires_a_string_property_even_when_python_value_types_match",
+      "tests/test_query_matrix.py::test_temporal_literals_retain_the_current_engine_restriction",
+      "tests/test_completion.py::test_query_symbols_cannot_escape_callbacks_or_cross_parameter_owners",
+      "tests/test_completion.py::test_query_parameters_predicates_order_and_pagination_match_official"
+    ],
+    "prototype": "Row.field returns typed QueryValue; compare/equal/literal/null/order use scoped arguments and existing canonical predicates",
     "source": "definitions/queries.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:QueryColumn.eqValue": {
     "capability": "reads.query-column",
     "domain": "reads",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_query_matrix.py::test_read_query_enum_literals_lower_to_the_existing_scalar_constant",
+      "tests/test_query_matrix.py::test_query_literal_numbers_must_be_finite",
+      "tests/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
+      "tests/test_query_matrix.py::test_query_matrix_compiles_through_the_actual_project_interpreter",
+      "tests/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
+      "tests/test_query_matrix.py::test_prefix_requires_a_string_property_even_when_python_value_types_match",
+      "tests/test_query_matrix.py::test_temporal_literals_retain_the_current_engine_restriction",
+      "tests/test_completion.py::test_query_symbols_cannot_escape_callbacks_or_cross_parameter_owners",
+      "tests/test_completion.py::test_query_parameters_predicates_order_and_pagination_match_official"
+    ],
+    "prototype": "Row.field returns typed QueryValue; compare/equal/literal/null/order use scoped arguments and existing canonical predicates",
     "source": "definitions/queries.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:QueryColumn.isNull": {
     "capability": "reads.query-column",
     "domain": "reads",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_query_matrix.py::test_read_query_enum_literals_lower_to_the_existing_scalar_constant",
+      "tests/test_query_matrix.py::test_query_literal_numbers_must_be_finite",
+      "tests/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
+      "tests/test_query_matrix.py::test_query_matrix_compiles_through_the_actual_project_interpreter",
+      "tests/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
+      "tests/test_query_matrix.py::test_prefix_requires_a_string_property_even_when_python_value_types_match",
+      "tests/test_query_matrix.py::test_temporal_literals_retain_the_current_engine_restriction",
+      "tests/test_completion.py::test_query_symbols_cannot_escape_callbacks_or_cross_parameter_owners",
+      "tests/test_completion.py::test_query_parameters_predicates_order_and_pagination_match_official"
+    ],
+    "prototype": "Row.field returns typed QueryValue; compare/equal/literal/null/order use scoped arguments and existing canonical predicates",
     "source": "definitions/queries.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:QueryColumn.order": {
     "capability": "reads.query-column",
     "domain": "reads",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_query_matrix.py::test_read_query_enum_literals_lower_to_the_existing_scalar_constant",
+      "tests/test_query_matrix.py::test_query_literal_numbers_must_be_finite",
+      "tests/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
+      "tests/test_query_matrix.py::test_query_matrix_compiles_through_the_actual_project_interpreter",
+      "tests/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
+      "tests/test_query_matrix.py::test_prefix_requires_a_string_property_even_when_python_value_types_match",
+      "tests/test_query_matrix.py::test_temporal_literals_retain_the_current_engine_restriction",
+      "tests/test_completion.py::test_query_symbols_cannot_escape_callbacks_or_cross_parameter_owners",
+      "tests/test_completion.py::test_query_parameters_predicates_order_and_pagination_match_official"
+    ],
+    "prototype": "Row.field returns typed QueryValue; compare/equal/literal/null/order use scoped arguments and existing canonical predicates",
     "source": "definitions/queries.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:QueryColumnState": {
     "capability": "reads.query-column",
     "domain": "reads",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_query_matrix.py::test_read_query_enum_literals_lower_to_the_existing_scalar_constant",
+      "tests/test_query_matrix.py::test_query_literal_numbers_must_be_finite",
+      "tests/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
+      "tests/test_query_matrix.py::test_query_matrix_compiles_through_the_actual_project_interpreter",
+      "tests/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
+      "tests/test_query_matrix.py::test_prefix_requires_a_string_property_even_when_python_value_types_match",
+      "tests/test_query_matrix.py::test_temporal_literals_retain_the_current_engine_restriction",
+      "tests/test_completion.py::test_query_symbols_cannot_escape_callbacks_or_cross_parameter_owners",
+      "tests/test_completion.py::test_query_parameters_predicates_order_and_pagination_match_official"
+    ],
+    "prototype": "Row.field returns typed QueryValue; compare/equal/literal/null/order use scoped arguments and existing canonical predicates",
     "source": "contracts/queries.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:QueryComparisonOperator": {
     "capability": "reads.query-comparison-operator",
@@ -8362,10 +8910,14 @@
   "typescript:QueryDeclaration.rules": {
     "capability": "reads.read",
     "domain": "reads",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_read_context_ownership.py::test_inherited_read_context_has_typescript_parity_and_subprocess_evidence",
+      "tests/test_read_context_ownership.py::test_computed_selection_and_rules_reject_same_named_foreign_record_fields",
+      "tests/test_read_context_ownership.py::test_spatial_computation_sources_cannot_be_rebound_to_same_named_foreign_fields"
+    ],
+    "prototype": "Read.rules(Expression) with explicit record/schema context ownership",
     "source": "definitions/queries.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:QueryDeclaration.select": {
     "capability": "reads.read",
@@ -8394,10 +8946,13 @@
   "typescript:QueryDeclaration.zeroOrOne": {
     "capability": "reads.read",
     "domain": "reads",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
+      "tests/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter"
+    ],
+    "prototype": "Read.zero_or_one with Engine-validated unique constraints and required filters",
     "source": "definitions/queries.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:QueryDomain": {
     "capability": "foundation.query-domain",
@@ -8472,12 +9027,23 @@
     "status": "missing"
   },
   "typescript:QueryRow.compute": {
-    "capability": "reads.query-row",
+    "capability": "reads.computed-selection",
     "domain": "reads",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_object_computations.py::test_object_computations_reject_different_schema_identity_before_registration",
+      "tests/test_object_computations.py::test_schema_and_projection_computations_match_independent_typescript",
+      "tests/test_object_computations.py::test_schema_and_projection_computations_use_the_project_interpreter",
+      "tests/test_object_computations.py::test_schema_computation_output_reachability_is_checked_at_capture",
+      "tests/test_object_computations.py::test_schema_computation_retains_deferred_registration_and_failed_capture_recovery",
+      "tests/test_object_computations.py::test_untyped_callers_cannot_use_rule_handles_as_computations",
+      "tests/test_object_computations.py::test_whole_record_stored_read_computations_preserve_the_engine_restriction",
+      "tests/test_read_context_ownership.py::test_computed_selection_and_rules_reject_same_named_foreign_record_fields",
+      "tests/test_read_context_ownership.py::test_inherited_read_context_has_typescript_parity_and_subprocess_evidence",
+      "tests/test_read_context_ownership.py::test_spatial_computation_sources_cannot_be_rebound_to_same_named_foreign_fields"
+    ],
+    "prototype": "computed(Computation) / computed(ObjectComputation) / Computed / ObjectComputed",
     "source": "definitions/queries.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:QueryRow.count": {
     "capability": "reads.query-row",
@@ -8754,10 +9320,12 @@
   "typescript:RpcFacetDeclaration.description": {
     "capability": "interfaces.rpc-facet",
     "domain": "interfaces",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+    ],
+    "prototype": "Explicit typed facet descriptions and failure representations",
     "source": "interfaces/rpc.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:RpcFacetDeclaration.toState": {
     "capability": "interfaces.rpc-facet",
@@ -8802,10 +9370,12 @@
   "typescript:ScheduleFacetDeclaration.description": {
     "capability": "interfaces.schedule-facet",
     "domain": "interfaces",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+    ],
+    "prototype": "Explicit typed facet descriptions and failure representations",
     "source": "interfaces/schedule.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:ScheduleFacetDeclaration.toState": {
     "capability": "interfaces.schedule-facet",
@@ -8876,10 +9446,12 @@
   "typescript:SchemaDeclaration.description": {
     "capability": "schemas.schema",
     "domain": "schemas",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "definitions/schemas/schema.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:SchemaDeclaration.examples": {
     "capability": "schemas.schema",
@@ -8892,10 +9464,12 @@
   "typescript:SchemaDeclaration.explain": {
     "capability": "schemas.schema",
     "domain": "schemas",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "definitions/schemas/schema.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:SchemaDeclaration.extends": {
     "capability": "schemas.schema",
@@ -8926,10 +9500,17 @@
   "typescript:SchemaDeclaration.invariant": {
     "capability": "schemas.schema",
     "domain": "schemas",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_schema_invariants_are_local_fresh_contracts_with_typescript_parity",
+      "tests/test_invariant_shapes.py::test_explicit_composite_invariant_context_can_be_reused_by_compatible_schemas",
+      "tests/test_invariant_shapes.py::test_invariant_value_contract_checks_collection_cardinality",
+      "tests/test_invariant_shapes.py::test_reusable_composite_invariant_compiles_through_actual_project_interpreter",
+      "tests/test_invariant_shapes.py::test_reusable_composite_invariant_context_matches_independent_typescript",
+      "tests/test_invariant_shapes.py::test_reusable_invariant_shape_rejects_incompatible_fields_and_failed_capture_recovers"
+    ],
+    "prototype": "Schema.invariants local hooks; typed class-owned contexts or explicit composite value requirements, with canonical Engine validation",
     "source": "definitions/schemas/schema.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:SchemaDeclaration.projection": {
     "capability": "schemas.schema",
@@ -8958,10 +9539,12 @@
   "typescript:SchemaDeclaration.tags": {
     "capability": "schemas.schema",
     "domain": "schemas",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "definitions/schemas/schema.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:SchemaDeclaration.toState": {
     "capability": "schemas.schema",
@@ -9094,18 +9677,22 @@
   "typescript:SchemaFieldSpec.description": {
     "capability": "schemas.field",
     "domain": "schemas",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "definitions/schemas/field.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:SchemaFieldSpec.explain": {
     "capability": "schemas.field",
     "domain": "schemas",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "definitions/schemas/field.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:SchemaFieldSpec.generated": {
     "capability": "schemas.field",
@@ -9254,10 +9841,12 @@
   "typescript:SchemaFieldSpec.tags": {
     "capability": "schemas.field",
     "domain": "schemas",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "prototype": "Typed declaration metadata; Explanation; App.info",
     "source": "definitions/schemas/field.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:SchemaFieldSpec.toCompositeState": {
     "capability": "schemas.field",
@@ -9446,18 +10035,26 @@
   "typescript:StepCompensationState": {
     "capability": "workflows.step-compensation",
     "domain": "workflows",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
+      "tests/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
+      "tests/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
+    ],
+    "prototype": "Call.compensate; Nested.compensate",
     "source": "contracts/orchestration.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:StepInputBindingState": {
     "capability": "workflows.step-input-binding",
     "domain": "workflows",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
+      "tests/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
+      "tests/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
+    ],
+    "prototype": "Call.input; Nested.input",
     "source": "contracts/orchestration.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:StorageFacet": {
     "capability": "storage.storage",
@@ -10163,9 +10760,17 @@
     "capability": "transactions.transaction-builder",
     "domain": "transactions",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/test_expanded_capabilities.py",
+      "tests/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover",
+      "tests/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
+      "tests/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
+      "tests/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess",
+      "tests/test_transaction_controlflow.py::test_child_failure_expires_values_and_does_not_poison_next_capture",
+      "tests/test_transaction_controlflow.py::test_context_binding_variants_reject_foreign_duplicate_and_incomplete_contexts",
+      "tests/test_transaction_controlflow.py::test_transaction_controlflow_compiles_through_subprocess_and_engine",
+      "tests/test_transaction_controlflow.py::test_transaction_controlflow_matches_independent_typescript"
     ],
-    "prototype": "Transaction.branch",
+    "prototype": "Transaction.branch: typed context bindings, child scope ownership, canonical control-flow declarations",
     "source": "definitions/transactions.ts",
     "status": "implemented"
   },
@@ -10173,35 +10778,85 @@
     "capability": "transactions.transaction-builder",
     "domain": "transactions",
     "evidence": [
-      "tests/test_completion.py::test_transaction_scalar_operation_results_match_official_sdk"
+      "tests/test_completion.py::test_transaction_scalar_operation_results_match_official_sdk",
+      "tests/test_expanded_capabilities.py",
+      "tests/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover",
+      "tests/test_projection_transactions.py::test_builder_projection_transaction_whole_values_match_typescript",
+      "tests/test_projection_transactions.py::test_projection_values_reject_mixed_bindings_foreign_scopes_and_inferred_fields",
+      "tests/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
+      "tests/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
+      "tests/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess",
+      "tests/test_transaction_construction.py::test_construction_checks_ownership_completeness_duplicates_and_scope",
+      "tests/test_transaction_construction.py::test_official_typescript_record_literal_limitation_is_reproduced",
+      "tests/test_transaction_construction.py::test_shared_construction_meaning_matches_typescript_without_the_record_literal",
+      "tests/test_transaction_construction.py::test_transaction_construction_matches_independent_native_python",
+      "tests/test_transaction_controlflow.py::test_child_failure_expires_values_and_does_not_poison_next_capture",
+      "tests/test_transaction_controlflow.py::test_context_binding_variants_reject_foreign_duplicate_and_incomplete_contexts",
+      "tests/test_transaction_controlflow.py::test_transaction_controlflow_compiles_through_subprocess_and_engine",
+      "tests/test_transaction_controlflow.py::test_transaction_controlflow_matches_independent_typescript"
     ],
-    "prototype": "Transaction.call / Value",
+    "prototype": "Transaction.call with typed literals, opaque object construction and whole schema/projection forwarding; remaining port/ownership variants still require review",
     "source": "definitions/transactions.ts",
     "status": "partial"
   },
   "typescript:TransactionBuilder.evaluate": {
-    "capability": "transactions.transaction-builder",
+    "capability": "transactions.evaluation",
     "domain": "transactions",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_transaction_scalar_operation_results_match_official_sdk",
+      "tests/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover",
+      "tests/test_object_computations.py::test_builder_projection_computation_values_remain_opaque",
+      "tests/test_object_computations.py::test_object_computations_reject_different_schema_identity_before_registration",
+      "tests/test_object_computations.py::test_projection_context_values_cannot_substitute_another_projection_with_the_same_fields",
+      "tests/test_object_computations.py::test_schema_and_projection_computations_match_independent_typescript",
+      "tests/test_object_computations.py::test_schema_and_projection_computations_use_the_project_interpreter",
+      "tests/test_object_computations.py::test_schema_computation_output_reachability_is_checked_at_capture",
+      "tests/test_object_computations.py::test_schema_computation_retains_deferred_registration_and_failed_capture_recovery",
+      "tests/test_object_computations.py::test_untyped_callers_cannot_use_rule_handles_as_computations",
+      "tests/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
+      "tests/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
+      "tests/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess",
+      "tests/test_transaction_controlflow.py::test_child_failure_expires_values_and_does_not_poison_next_capture",
+      "tests/test_transaction_controlflow.py::test_context_binding_variants_reject_foreign_duplicate_and_incomplete_contexts",
+      "tests/test_transaction_controlflow.py::test_transaction_controlflow_compiles_through_subprocess_and_engine",
+      "tests/test_transaction_controlflow.py::test_transaction_controlflow_matches_independent_typescript"
+    ],
+    "prototype": "Transaction.evaluate / Computation / ObjectComputation",
     "source": "definitions/transactions.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:TransactionBuilder.require": {
     "capability": "transactions.transaction-builder",
     "domain": "transactions",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover",
+      "tests/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
+      "tests/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
+      "tests/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess",
+      "tests/test_transaction_controlflow.py::test_child_failure_expires_values_and_does_not_poison_next_capture",
+      "tests/test_transaction_controlflow.py::test_context_binding_variants_reject_foreign_duplicate_and_incomplete_contexts",
+      "tests/test_transaction_controlflow.py::test_transaction_controlflow_compiles_through_subprocess_and_engine",
+      "tests/test_transaction_controlflow.py::test_transaction_controlflow_matches_independent_typescript"
+    ],
+    "prototype": "Transaction.require: typed context bindings, child scope ownership, canonical control-flow declarations",
     "source": "definitions/transactions.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:TransactionBuilder.savepoint": {
     "capability": "transactions.transaction-builder",
     "domain": "transactions",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/test_expanded_capabilities.py",
+      "tests/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover",
+      "tests/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
+      "tests/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
+      "tests/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess",
+      "tests/test_transaction_controlflow.py::test_child_failure_expires_values_and_does_not_poison_next_capture",
+      "tests/test_transaction_controlflow.py::test_context_binding_variants_reject_foreign_duplicate_and_incomplete_contexts",
+      "tests/test_transaction_controlflow.py::test_transaction_controlflow_compiles_through_subprocess_and_engine",
+      "tests/test_transaction_controlflow.py::test_transaction_controlflow_matches_independent_typescript"
     ],
-    "prototype": "Transaction.savepoint",
+    "prototype": "Transaction.savepoint: typed context bindings, child scope ownership, canonical control-flow declarations",
     "source": "definitions/transactions.ts",
     "status": "implemented"
   },
@@ -10272,18 +10927,32 @@
   "typescript:TransactionReference": {
     "capability": "transactions.transaction-reference",
     "domain": "transactions",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
+      "tests/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess",
+      "tests/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
+      "tests/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover"
+    ],
+    "prototype": "ObjectValue.field for present named schemas/composites",
     "source": "definitions/transactions.ts",
-    "status": "missing"
+    "status": "partial"
   },
   "typescript:TransactionReference.at": {
     "capability": "transactions.transaction-reference",
     "domain": "transactions",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_array_paths.py::test_engine_independently_rejects_array_indexes_above_canonical_minimum",
+      "tests/test_array_paths.py::test_guaranteed_array_paths_compile_through_actual_project_interpreter",
+      "tests/test_array_paths.py::test_guaranteed_array_paths_match_independent_typescript",
+      "tests/test_array_paths.py::test_named_array_elements_preserve_shape_and_reject_unguaranteed_indexes",
+      "tests/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover",
+      "tests/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
+      "tests/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
+      "tests/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess"
+    ],
+    "prototype": "Typed field/item paths for named schemas/composites and canonically guaranteed arrays; dynamic record/generic paths remain under review",
     "source": "definitions/transactions.ts",
-    "status": "missing"
+    "status": "partial"
   },
   "typescript:TransactionState": {
     "capability": "behavior.transaction",
@@ -10760,10 +11429,12 @@
   "typescript:WebSocketFacetDeclaration.description": {
     "capability": "interfaces.web-socket-facet",
     "domain": "interfaces",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+    ],
+    "prototype": "Explicit typed facet descriptions and failure representations",
     "source": "interfaces/websocket.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:WebSocketFacetDeclaration.toState": {
     "capability": "interfaces.web-socket-facet",
@@ -11103,9 +11774,13 @@
     "capability": "workflows.workflow-value-source",
     "domain": "workflows",
     "evidence": [
+      "tests/test_array_paths.py::test_engine_independently_rejects_array_indexes_above_canonical_minimum",
+      "tests/test_array_paths.py::test_guaranteed_array_paths_compile_through_actual_project_interpreter",
+      "tests/test_array_paths.py::test_guaranteed_array_paths_match_independent_typescript",
+      "tests/test_array_paths.py::test_named_array_elements_preserve_shape_and_reject_unguaranteed_indexes",
       "tests/test_completion.py::test_workflow_nested_field_paths_match_official_sdk"
     ],
-    "prototype": "FlowValue.field",
+    "prototype": "Typed field/item paths for named schemas/composites and canonically guaranteed arrays; dynamic record/generic paths remain under review",
     "source": "orchestration/value-source.ts",
     "status": "partial"
   },
@@ -11186,10 +11861,15 @@
   "typescript:context": {
     "capability": "expressions.context",
     "domain": "expressions",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
+      "tests/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess",
+      "tests/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
+      "tests/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover"
+    ],
+    "prototype": "Environment.field and ObjectExpr.field with explicit declared context ownership",
     "source": "definitions/expressions/expression.ts",
-    "status": "missing"
+    "status": "partial"
   },
   "typescript:cookie": {
     "capability": "interfaces.cookie",
@@ -11302,10 +11982,12 @@
   "typescript:enumMember": {
     "capability": "properties.enum-member",
     "domain": "properties",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_completion.py::test_enum_member_metadata_preserves_enum_types_and_canonical_meaning"
+    ],
+    "prototype": "property.Member; Property.enum(..., members=...).ordered()",
     "source": "definitions/properties/enumeration.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:event": {
     "capability": "behavior.event",
@@ -11646,10 +12328,17 @@
   "typescript:forkStep": {
     "capability": "workflows.fork-step",
     "domain": "workflows",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_workflow_joins.py::test_workflow_join_outputs_compile_through_subprocess_and_engine",
+      "tests/test_workflow_joins.py::test_all_join_and_first_success_outputs_match_independent_typescript",
+      "tests/test_workflow_joins.py::test_execution_workflow_selection_order_does_not_change_canonical_meaning",
+      "tests/test_workflow_joins.py::test_missing_race_branch_output_has_an_engine_diagnostic_and_capture_recovers",
+      "tests/test_workflow_joins.py::test_join_sources_must_belong_to_their_declared_branch",
+      "tests/test_workflow_joins.py::test_join_rejects_foreign_workflow_values_duplicate_outputs_and_reused_pairing"
+    ],
+    "prototype": "Fork(Join) / Join.bind / Join.output; deferred snapshot lowering over existing canonical steps",
     "source": "orchestration/steps.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:form": {
     "capability": "interfaces.form",
@@ -11770,10 +12459,17 @@
   "typescript:joinStep": {
     "capability": "workflows.join-step",
     "domain": "workflows",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_workflow_joins.py::test_workflow_join_outputs_compile_through_subprocess_and_engine",
+      "tests/test_workflow_joins.py::test_all_join_and_first_success_outputs_match_independent_typescript",
+      "tests/test_workflow_joins.py::test_execution_workflow_selection_order_does_not_change_canonical_meaning",
+      "tests/test_workflow_joins.py::test_missing_race_branch_output_has_an_engine_diagnostic_and_capture_recovers",
+      "tests/test_workflow_joins.py::test_join_sources_must_belong_to_their_declared_branch",
+      "tests/test_workflow_joins.py::test_join_rejects_foreign_workflow_values_duplicate_outputs_and_reused_pairing"
+    ],
+    "prototype": "Fork(Join) / Join.bind / Join.output; deferred snapshot lowering over existing canonical steps",
     "source": "orchestration/steps.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:json": {
     "capability": "interfaces.json",
@@ -11918,10 +12614,14 @@
   "typescript:operationStep": {
     "capability": "workflows.operation-step",
     "domain": "workflows",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
+      "tests/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
+      "tests/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
+    ],
+    "prototype": "Call; Call.input; Call.output; Call.compensate",
     "source": "orchestration/steps.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:optional": {
     "capability": "properties.optional",
@@ -12024,10 +12724,19 @@
   "typescript:policy": {
     "capability": "behavior.policy",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/test_policy_contexts.py::test_policy_rules_cannot_rebind_a_same_named_foreign_context",
+      "tests/test_policy_contexts.py::test_provided_policy_context_does_not_become_rule_input",
+      "tests/test_policy_contexts.py::test_policy_schema_references_are_deferred_until_capture_and_failed_capture_recovers",
+      "tests/test_policy_contexts.py::test_policy_required_provided_contexts_and_rule_match_independent_typescript",
+      "tests/test_policy_contexts.py::test_policy_context_contracts_compile_through_actual_project_interpreter",
+      "tests/test_policy_contexts.py::test_policy_context_reference_reachability_and_app_isolation",
+      "tests/test_policy_contexts.py::test_context_free_rules_preserve_explicit_required_context_without_inferring_provided_values",
+      "tests/test_policy_contexts.py::test_policy_rule_reachability_and_duplicate_registration_preserve_owned_identity"
+    ],
+    "prototype": "Group/Feature.policy returns owned typed Policy; contexts resolve during capture; required rule context remains distinct from provided values",
     "source": "behavior/policy.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:port": {
     "capability": "foundation.port",
@@ -12266,10 +12975,12 @@
   "typescript:property.number.money": {
     "capability": "properties.property",
     "domain": "properties",
-    "evidence": [],
-    "prototype": "No typed prototype contract yet.",
+    "evidence": [
+      "tests/test_completion.py::test_money_units_preserve_value_types_and_match_typescript"
+    ],
+    "prototype": "Property.number.money; Property.number.rating",
     "source": "definitions/properties/property.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:property.number.month": {
     "capability": "properties.property",
@@ -12378,10 +13089,12 @@
   "typescript:property.number.rating": {
     "capability": "properties.property",
     "domain": "properties",
-    "evidence": [],
-    "prototype": "No typed prototype contract yet.",
+    "evidence": [
+      "tests/test_completion.py::test_money_units_preserve_value_types_and_match_typescript"
+    ],
+    "prototype": "Property.number.money; Property.number.rating",
     "source": "definitions/properties/property.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:property.number.ratio": {
     "capability": "properties.property",
@@ -13080,10 +13793,12 @@
   "typescript:schema.fromQuery": {
     "capability": "interfaces.schema",
     "domain": "interfaces",
-    "evidence": [],
-    "prototype": "No typed prototype contract yet.",
+    "evidence": [
+      "tests/test_completion.py::test_lookup_example_survives_project_interpreter_capture"
+    ],
+    "prototype": "Group.schema(query=ReadHandle) class decorator; typed nested selection paths remain pending",
     "source": "definitions/schemas/schema.ts",
-    "status": "missing"
+    "status": "partial"
   },
   "typescript:schema.fromQuerySelection": {
     "capability": "interfaces.schema",

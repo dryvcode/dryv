@@ -4,18 +4,19 @@ import sys
 from pathlib import Path
 from typing import cast
 
-import dryv.author as current_author
 import pytest
-from dryv.author.transactions import TransactionBuilder
-from dryv.compiler.execution.project import capture_author_entrypoint
-from dryv.compiler.mapping import compile_ir
+from dryv.author import dryv
+from dryv.author.modules.foundation.core import AuthoringError as native_AuthoringError
+from dryv.author.modules.persistence.stores import current
+from dryv.author.modules.persistence.transaction import Transaction
+from dryv.author.modules.persistence.transaction_values import Scope
+from dryv.author.modules.persistence.transactions import TransactionBuilder
+from dryv.compiler.modules.execution.project import capture_author_entrypoint
+from dryv.compiler.modules.lowering import compile_ir
 from dryv.engine.modules.semantic.schemas import effective_storage_store
 from dryv.engine.modules.semantic.serialization import semantic_ir_digest
 from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
-from authoring_preview import dryv
-from authoring_preview.stores import current
-from authoring_preview.transactions import Scope, Transaction
 from collaboration.behavior import (
     Forbidden,
     InAuthorizedWorkspace,
@@ -87,11 +88,11 @@ def test_multiple_stores_are_only_an_error_when_a_default_is_needed() -> None:
     app = dryv.app("multiple").groups(group).stores(Both)
     assert set(compile_ir(app.snapshot()).stores) == {"main", "audit"}
     operation.effects(reads=True)
-    with pytest.raises(current_author.AuthoringError, match="unambiguous default"):
+    with pytest.raises(native_AuthoringError, match="unambiguous default"):
         app.snapshot()
     operation.effects(reads=(Both.history,))
     assert validate_runtime_ir(compile_ir(app.snapshot())).valid
-    with pytest.raises(current_author.AuthoringError, match="unambiguous default"):
+    with pytest.raises(native_AuthoringError, match="unambiguous default"):
         app.access_store().snapshot()
 
 
@@ -141,33 +142,33 @@ def test_store_resolution_is_recomputed_after_composition_changes_and_failure() 
     app = dryv.app("recompute").groups(group).stores(Main)
     first = compile_ir(app.snapshot())
     app.stores(Audit)
-    with pytest.raises(current_author.AuthoringError, match="unambiguous default"):
+    with pytest.raises(native_AuthoringError, match="unambiguous default"):
         app.snapshot()
     group.facets(dryv.GroupFacets(storage=dryv.StorageScope(store=Main.main)))
     assert (
         compile_ir(app.snapshot()).operations["recompute.Read"].effects
         == first.operations["recompute.Read"].effects
     )
-    with pytest.raises(current_author.AuthoringError, match="snapshot"):
+    with pytest.raises(native_AuthoringError, match="snapshot"):
         current()
 
 
 def test_store_declaration_identity_and_collection_rules() -> None:
     group = dryv.group("identity")
     group.operation("Read", dryv.operation().effects(reads=(Both.primary,)))
-    with pytest.raises(current_author.AuthoringError, match="not composed"):
+    with pytest.raises(native_AuthoringError, match="not composed"):
         dryv.app("identity").groups(group).stores(Main).snapshot()
-    with pytest.raises(current_author.AuthoringError, match="Default store is not composed"):
+    with pytest.raises(native_AuthoringError, match="Default store is not composed"):
         dryv.app("identity").groups(group).stores(Main, default=Audit.audit).snapshot()
-    with pytest.raises(current_author.AuthoringError, match="Duplicate store"):
+    with pytest.raises(native_AuthoringError, match="Duplicate store"):
         dryv.app("identity").stores(Main, Both)
-    with pytest.raises(current_author.AuthoringError, match="inheritance"):
+    with pytest.raises(native_AuthoringError, match="inheritance"):
 
         class Invalid(Main):
             pass
 
         assert Invalid.main.name == "main"
-    with pytest.raises((RuntimeError, current_author.AuthoringError), match=r"reused|__set_name__"):
+    with pytest.raises((RuntimeError, native_AuthoringError), match=r"reused|__set_name__"):
 
         class Reuse(dryv.Stores):
             copied = Main.main
@@ -184,7 +185,7 @@ def test_shared_group_defaults_are_checked_in_a_project_without_leaking_between_
     assert compile_ir(first.snapshot()).operations["shareddefaults.Read"].effects is not None
     assert compile_ir(second.snapshot()).operations["shareddefaults.Read"].effects is not None
     project = dryv.project("shareddefaults").apps(first, second)
-    with pytest.raises(current_author.AuthoringError, match="conflicting app defaults"):
+    with pytest.raises(native_AuthoringError, match="conflicting app defaults"):
         project.snapshot()
     second.stores(Main, default=Audit.audit)
     group.facets(dryv.GroupFacets(storage=dryv.StorageScope(store=Main.main)))
@@ -202,7 +203,7 @@ def test_default_based_capture_preserves_effective_meaning() -> None:
     for name in ("Task", "User", "Workspace", "Membership", "TaskDependency"):
         assert effective_storage_store(ir, f"collaboration.{name}") == "main"
     state = next(item.state for item in captured.state.declarations if item.name == "MoveTaskPlan")
-    from dryv.author.state import TransactionQueryState
+    from dryv.author.contracts import TransactionQueryState
 
     assert isinstance(state, TransactionQueryState)
     assert state.store.ref == "#/stores/main" and state.isolation == "serializable"
@@ -215,19 +216,19 @@ def test_context_ownership_completeness_and_scopes() -> None:
         workspace_id = dryv.slot(WorkspaceId)
 
     tx = Transaction(TransactionBuilder(), MoveTaskInput, Scope())
-    with pytest.raises(current_author.AuthoringError, match="different context"):
+    with pytest.raises(native_AuthoringError, match="different context"):
         tx.policy(WorkspaceMember, Foreign.workspace_id)
-    with pytest.raises(current_author.AuthoringError, match="Missing context"):
+    with pytest.raises(native_AuthoringError, match="Missing context"):
         tx.require(InAuthorizedWorkspace, Forbidden)
     binding = dryv.bind(WorkspaceCheck.request, tx.input)
-    with pytest.raises(current_author.AuthoringError, match="Duplicate context"):
+    with pytest.raises(native_AuthoringError, match="Duplicate context"):
         tx.require(InAuthorizedWorkspace, Forbidden, binding, binding)
     foreign_tx = Transaction(TransactionBuilder(), MoveTaskInput, Scope())
-    with pytest.raises(current_author.AuthoringError, match="escaped"):
+    with pytest.raises(native_AuthoringError, match="escaped"):
         tx.require(
             InAuthorizedWorkspace, Forbidden, dryv.bind(WorkspaceCheck.request, foreign_tx.input)
         )
-    with pytest.raises(current_author.AuthoringError, match="different context"):
+    with pytest.raises(native_AuthoringError, match="different context"):
         dryv.Environment(WorkspaceCheck).field(MemberContext.workspace_id)
 
 
@@ -235,9 +236,9 @@ def test_shape_selection_checks_sources_and_reuse() -> None:
     from collaboration.behavior import TaskView
     from collaboration.models import Task, User
 
-    with pytest.raises(current_author.AuthoringError, match="different source"):
+    with pytest.raises(native_AuthoringError, match="different source"):
         dryv.read(User).select(TaskView)
-    with pytest.raises(current_author.AuthoringError, match="Duplicate read"):
+    with pytest.raises(native_AuthoringError, match="Duplicate read"):
         dryv.read(Task).select(Task.id, Task.id)
     shared = dryv.column(User.display_name)
 
@@ -245,7 +246,7 @@ def test_shape_selection_checks_sources_and_reuse() -> None:
     class One(dryv.Shape):
         name = shared
 
-    with pytest.raises((RuntimeError, current_author.AuthoringError), match=r"reused|__set_name__"):
+    with pytest.raises((RuntimeError, native_AuthoringError), match=r"reused|__set_name__"):
 
         class Two(dryv.Shape):
             name = shared
@@ -266,8 +267,8 @@ def test_http_factories_keep_canonical_verbs_and_validate_status_values() -> Non
         (dryv.http.trace, "TRACE"),
     ]:
         assert builder("/items").raw.to_state().method == method
-    assert dryv.respond(299).raw.status == 299
-    with pytest.raises(current_author.AuthoringError, match="between"):
+    assert dryv.respond(299).status == 299
+    with pytest.raises(native_AuthoringError, match="between"):
         dryv.respond(True)
 
 
@@ -283,7 +284,7 @@ def test_recursive_shapes_are_rejected_before_lowering() -> None:
         parent = dryv.related(Task.parent_id, Leaf)
 
     cast(dryv.Related[dryv.Shape], Recursive.parent).target = Recursive
-    with pytest.raises(current_author.AuthoringError, match="Recursive read"):
+    with pytest.raises(native_AuthoringError, match="Recursive read"):
         dryv.read(Task).select(Recursive)
 
 
@@ -308,7 +309,7 @@ def test_transaction_defaults_are_deferred_and_do_not_imply_isolation() -> None:
     group.transaction("Run", input=Payload, output=Payload, steps=steps)
     assert calls == []
     app = dryv.app("deferred").groups(group)
-    with pytest.raises(current_author.AuthoringError, match="unambiguous default"):
+    with pytest.raises(native_AuthoringError, match="unambiguous default"):
         app.snapshot()
     assert calls == []
     app.stores(Main)

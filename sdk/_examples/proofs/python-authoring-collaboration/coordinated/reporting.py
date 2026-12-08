@@ -1,6 +1,6 @@
 """Standalone counterpart of coordinated/contracts/reporting.ts."""
 
-from authoring_preview.app import App
-from authoring_preview.group import Group
+from dryv.author.app import App
+from dryv.author.group import Group
 
 app = App("reporting").groups(Group("reporting"))

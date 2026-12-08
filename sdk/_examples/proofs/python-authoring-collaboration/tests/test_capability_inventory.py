@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import TypedDict, cast
 
-from capability_inventory import capability_name, official_entrypoints
+from capability_inventory import audit_catalog, official_entrypoints
 
 
 class InventoryEntry(TypedDict):
@@ -14,6 +14,24 @@ class InventoryEntry(TypedDict):
     status: str
     prototype: str
     evidence: list[str]
+
+
+class BaselineEntry(TypedDict):
+    source: str
+    capability: str
+
+
+def test_rewrite_preserves_original_capability_obligations() -> None:
+    root = Path(__file__).resolve().parents[1]
+    original = cast(
+        dict[str, BaselineEntry],
+        json.loads((root / "official_entrypoints_baseline.json").read_text()),
+    )
+    current = cast(dict[str, InventoryEntry], json.loads((root / "capabilities.json").read_text()))
+    assert original.keys() <= current.keys()
+    # Original names remain obligations. Their coarse discovery bucket is historical,
+    # while reviewed capabilities may regroup aliases and separate semantic behaviors.
+    assert all(current[name]["capability"] for name in original)
 
 
 def test_official_exports_and_declared_methods_have_inventory_rows() -> None:
@@ -118,9 +136,7 @@ def test_semantic_catalog_covers_every_surface_and_cannot_hide_partial_variants(
             name for name in capability["variants"] if entries[name]["status"] == "implemented"
         }
         for name in capability["variants"]:
-            assert (
-                entries[name]["capability"] == capability_name(name, entries[name]["domain"]) == key
-            )
+            assert entries[name]["capability"] == key
         assert (capability["status"] == "implemented") == (covered == set(capability["variants"]))
         if capability["status"] == "implemented":
             assert capability["prototype"] and capability["examples"] and capability["evidence"]
@@ -131,6 +147,11 @@ def test_semantic_catalog_covers_every_surface_and_cannot_hide_partial_variants(
             text = (root / filename).read_text()
             assert not test or f"def {test}(" in text, evidence
     assert found == set(entries)
+    baseline = cast(
+        dict[str, BaselineEntry],
+        json.loads((root / "official_entrypoints_baseline.json").read_text()),
+    )
+    assert audit_catalog(entries, catalog, baseline, root) == []
 
 
 def test_namespace_discovery_does_not_skip_nested_property_factories() -> None:

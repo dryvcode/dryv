@@ -1,8 +1,9 @@
 """A second abstract ancestor contributes workspace fields and a reusable storage rule."""
 
-from authoring_preview.schema import Field, Relation, relation
-from authoring_preview.schema import helpers as sh
-from authoring_preview.storage import Storage
+from dryv.author.schema import Field, Relation, relation
+from dryv.author.schema import helpers as sh
+from dryv.author.storage import Storage
+
 from collaboration.task_base import TaskBase
 from collaboration.values import WorkspaceId, collaboration
 

@@ -214,22 +214,16 @@
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
       "python:EventDeclaration",
-      "python:EventDeclaration.description",
-      "python:EventDeclaration.explain",
       "python:EventDeclaration.listeners",
       "python:EventDeclaration.payload",
       "python:EventDeclaration.ref",
       "python:EventDeclaration.role",
-      "python:EventDeclaration.tags",
       "python:EventDeclaration.to_state",
       "python:event",
       "typescript:EventDeclaration",
-      "typescript:EventDeclaration.description",
-      "typescript:EventDeclaration.explain",
       "typescript:EventDeclaration.listeners",
       "typescript:EventDeclaration.payload",
       "typescript:EventDeclaration.role",
-      "typescript:EventDeclaration.tags",
       "typescript:EventDeclaration.toState",
       "typescript:EventState",
       "typescript:event"
@@ -428,18 +422,12 @@
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
       "python:FailureDeclaration",
-      "python:FailureDeclaration.description",
-      "python:FailureDeclaration.explain",
       "python:FailureDeclaration.payload",
       "python:FailureDeclaration.ref",
-      "python:FailureDeclaration.tags",
       "python:FailureDeclaration.to_state",
       "python:failure",
       "typescript:FailureDeclaration",
-      "typescript:FailureDeclaration.description",
-      "typescript:FailureDeclaration.explain",
       "typescript:FailureDeclaration.payload",
-      "typescript:FailureDeclaration.tags",
       "typescript:FailureDeclaration.toState",
       "typescript:FailureState",
       "typescript:failure"
@@ -569,13 +557,22 @@
     "blocker": null,
     "canonical": "Operation, Policy, Failure and Event",
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
+    "covered_variants": [
+      "python:HttpFacet.description",
+      "python:HttpFacet.failure"
+    ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
+    "evidence": [
+      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+    ],
+    "examples": [
+      "tests/test_completion.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
+    "prototype": [
+      "Explicit typed facet descriptions and failure representations"
+    ],
+    "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
       "python:HttpFacet",
@@ -675,6 +672,73 @@
       "typescript:mapFailure"
     ]
   },
+  "behavior.metadata": {
+    "blocker": null,
+    "canonical": "Policy.role/description/tags/explanations; Failure and Event description/tags/explanations",
+    "checks": "Owning declarations only; metadata text/tag validation; detached snapshots and recovery; independent TypeScript semantics and actual subprocess/Engine validation.",
+    "covered_variants": [
+      "python:PolicyDeclaration.description",
+      "python:PolicyDeclaration.tags",
+      "python:PolicyDeclaration.explain",
+      "python:PolicyDeclaration.role",
+      "python:FailureDeclaration.description",
+      "python:FailureDeclaration.tags",
+      "python:FailureDeclaration.explain",
+      "python:EventDeclaration.description",
+      "python:EventDeclaration.tags",
+      "python:EventDeclaration.explain",
+      "typescript:PolicyDeclaration.description",
+      "typescript:PolicyDeclaration.tags",
+      "typescript:PolicyDeclaration.explain",
+      "typescript:PolicyDeclaration.role",
+      "typescript:FailureDeclaration.description",
+      "typescript:FailureDeclaration.tags",
+      "typescript:FailureDeclaration.explain",
+      "typescript:EventDeclaration.description",
+      "typescript:EventDeclaration.tags",
+      "typescript:EventDeclaration.explain"
+    ],
+    "defaults": "No new role or metadata inferred. Metadata does not provide authorization, authentication, provision, effects, access or delivery.",
+    "evidence": [
+      "tests/test_behavior_metadata.py::test_policy_failure_and_event_metadata_matches_independent_typescript",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_compiles_through_the_actual_project_interpreter",
+      "tests/test_behavior_metadata.py::test_behavior_metadata_does_not_infer_access_or_implementation_and_snapshots_remain_detached"
+    ],
+    "examples": [
+      "capability_examples/behavior_metadata.py"
+    ],
+    "owner": "Author owns roles/metadata; Compiler lowers existing definitions; Engine validates canonical contracts",
+    "prototype": [
+      "Policy.description/tags/explain/role",
+      "Failure.description/tags/explain",
+      "Event.description/tags/explain",
+      "policy.role"
+    ],
+    "status": "implemented",
+    "typing": "Self-returning metadata retains contextual Policy value types; policy.role constants share a closed PolicyRole enum; both facade/domain imports.",
+    "variants": [
+      "python:PolicyDeclaration.description",
+      "python:PolicyDeclaration.tags",
+      "python:PolicyDeclaration.explain",
+      "python:PolicyDeclaration.role",
+      "python:FailureDeclaration.description",
+      "python:FailureDeclaration.tags",
+      "python:FailureDeclaration.explain",
+      "python:EventDeclaration.description",
+      "python:EventDeclaration.tags",
+      "python:EventDeclaration.explain",
+      "typescript:PolicyDeclaration.description",
+      "typescript:PolicyDeclaration.tags",
+      "typescript:PolicyDeclaration.explain",
+      "typescript:PolicyDeclaration.role",
+      "typescript:FailureDeclaration.description",
+      "typescript:FailureDeclaration.tags",
+      "typescript:FailureDeclaration.explain",
+      "typescript:EventDeclaration.description",
+      "typescript:EventDeclaration.tags",
+      "typescript:EventDeclaration.explain"
+    ]
+  },
   "behavior.minutes": {
     "blocker": null,
     "canonical": "Operation, Policy, Failure and Event",
@@ -723,6 +787,7 @@
     "covered_variants": [
       "python:OperationDeclaration.effects",
       "python:OperationDeclaration.emission",
+      "python:OperationDeclaration.output_array",
       "python:OperationDeclaration.requires",
       "typescript:OperationDeclaration.effects",
       "typescript:OperationDeclaration.emission",
@@ -730,19 +795,24 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
+      "tests/test_completion.py::test_array_operation_outputs_preserve_direction_and_canonical_meaning",
+      "tests/test_completion.py::test_operation_read_bindings_use_typed_parameters_and_contexts",
       "tests/test_coordinated.py",
       "tests/test_expanded_capabilities.py",
       "tests/test_hardening.py"
     ],
     "examples": [
+      "tests/test_completion.py",
       "tests/test_coordinated.py",
       "tests/test_expanded_capabilities.py",
       "tests/test_hardening.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
+      "Operation(output=Schema/Property, array=True)",
       "Operation.effects",
       "Operation.emission / Emission",
+      "Operation.query(read, bind(Parameter, input/policy value), missing=Failure); result envelopes remain pending",
       "Operation.requires"
     ],
     "status": "partial",
@@ -1041,36 +1111,61 @@
   },
   "behavior.policy": {
     "blocker": null,
-    "canonical": "Operation, Policy, Failure and Event",
-    "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
-    "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
-    "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
-    "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
-    "variants": [
+    "canonical": "PolicyState.context.requires/provides and PolicyState.rule; existing operation requirements and policy value references",
+    "checks": "Exact required context identity for contextual rules; provided values never become rule inputs. Deferred registration, duplicate names, reachability, app isolation and fresh failed/repeated capture.",
+    "covered_variants": [
       "python:PolicyDeclaration",
-      "python:PolicyDeclaration.description",
-      "python:PolicyDeclaration.explain",
       "python:PolicyDeclaration.provides",
       "python:PolicyDeclaration.ref",
       "python:PolicyDeclaration.requires",
-      "python:PolicyDeclaration.role",
       "python:PolicyDeclaration.rule",
-      "python:PolicyDeclaration.tags",
       "python:PolicyDeclaration.to_state",
       "python:policy",
       "typescript:PolicyDeclaration",
-      "typescript:PolicyDeclaration.description",
-      "typescript:PolicyDeclaration.explain",
       "typescript:PolicyDeclaration.provides",
       "typescript:PolicyDeclaration.requires",
-      "typescript:PolicyDeclaration.role",
       "typescript:PolicyDeclaration.rule",
-      "typescript:PolicyDeclaration.tags",
+      "typescript:PolicyDeclaration.toState",
+      "typescript:PolicyState",
+      "typescript:policy"
+    ],
+    "defaults": "No rule, required/provided contexts, authentication, access or implementation inferred. Context-free rules retain explicit required contexts.",
+    "evidence": [
+      "tests/test_policy_contexts.py::test_policy_rules_cannot_rebind_a_same_named_foreign_context",
+      "tests/test_policy_contexts.py::test_provided_policy_context_does_not_become_rule_input",
+      "tests/test_policy_contexts.py::test_policy_schema_references_are_deferred_until_capture_and_failed_capture_recovers",
+      "tests/test_policy_contexts.py::test_policy_required_provided_contexts_and_rule_match_independent_typescript",
+      "tests/test_policy_contexts.py::test_policy_context_contracts_compile_through_actual_project_interpreter",
+      "tests/test_policy_contexts.py::test_policy_context_reference_reachability_and_app_isolation",
+      "tests/test_policy_contexts.py::test_context_free_rules_preserve_explicit_required_context_without_inferring_provided_values",
+      "tests/test_policy_contexts.py::test_policy_rule_reachability_and_duplicate_registration_preserve_owned_identity"
+    ],
+    "examples": [
+      "capability_examples/policycontexts.py",
+      "capability_examples/behavior_metadata.py"
+    ],
+    "owner": "Author owns registration/context identity; Compiler resolves existing policy references; Engine validates expression/context contracts",
+    "prototype": [
+      "Group.policy",
+      "Feature.policy",
+      "Context",
+      "Policy",
+      "Transaction.policy"
+    ],
+    "status": "implemented",
+    "typing": "Provided schema/scalar values preserve types. Rule kind is statically checked; registration identity and context ownership remain capture checks.",
+    "variants": [
+      "python:PolicyDeclaration",
+      "python:PolicyDeclaration.provides",
+      "python:PolicyDeclaration.ref",
+      "python:PolicyDeclaration.requires",
+      "python:PolicyDeclaration.rule",
+      "python:PolicyDeclaration.to_state",
+      "python:policy",
+      "typescript:PolicyDeclaration",
+      "typescript:PolicyDeclaration.provides",
+      "typescript:PolicyDeclaration.requires",
+      "typescript:PolicyDeclaration.rule",
       "typescript:PolicyDeclaration.toState",
       "typescript:PolicyState",
       "typescript:policy"
@@ -1344,13 +1439,21 @@
     "blocker": null,
     "canonical": "Operation, Policy, Failure and Event",
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
+    "covered_variants": [
+      "python:RpcFacet.description"
+    ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
+    "evidence": [
+      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+    ],
+    "examples": [
+      "tests/test_completion.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
+    "prototype": [
+      "Explicit typed facet descriptions and failure representations"
+    ],
+    "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
       "python:RpcFacet",
@@ -1378,13 +1481,21 @@
     "blocker": null,
     "canonical": "Operation, Policy, Failure and Event",
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
+    "covered_variants": [
+      "python:ScheduleFacet.description"
+    ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
+    "evidence": [
+      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+    ],
+    "examples": [
+      "tests/test_completion.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
+    "prototype": [
+      "Explicit typed facet descriptions and failure representations"
+    ],
+    "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
       "python:ScheduleFacet",
@@ -1469,13 +1580,21 @@
     "blocker": null,
     "canonical": "Operation, Policy, Failure and Event",
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
+    "covered_variants": [
+      "python:WebSocketFacet.description"
+    ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
+    "evidence": [
+      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+    ],
+    "examples": [
+      "tests/test_completion.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
+    "prototype": [
+      "Explicit typed facet descriptions and failure representations"
+    ],
+    "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
       "python:WebSocketFacet",
@@ -1528,22 +1647,30 @@
     "canonical": "Group, Feature, Application, stores and composition",
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
     "covered_variants": [
+      "python:AppDeclaration.description",
+      "python:AppDeclaration.explain",
+      "python:AppDeclaration.info",
+      "python:AppDeclaration.tags",
       "python:ApplicationDeclaration.consumes",
       "python:ApplicationDeclaration.provides",
+      "typescript:AppDeclaration.info",
       "typescript:ApplicationDeclaration.consumes",
       "typescript:ApplicationDeclaration.provides"
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript",
       "tests/test_coordinated.py"
     ],
     "examples": [
+      "tests/test_completion.py",
       "tests/test_coordinated.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
       "App.consumes",
-      "App.provides"
+      "App.provides",
+      "Typed declaration metadata; Explanation; App.info"
     ],
     "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
@@ -1736,16 +1863,25 @@
     "blocker": null,
     "canonical": "Group, Feature, Application, stores and composition",
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
+    "covered_variants": [
+      "python:FeatureDeclaration.description",
+      "python:FeatureDeclaration.explain",
+      "python:FeatureDeclaration.tags",
+      "typescript:FeatureDeclaration.description",
+      "typescript:FeatureDeclaration.explain",
+      "typescript:FeatureDeclaration.tags"
+    ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_feature_owned_declarations_and_failure_payload_match_official_sdk"
+      "tests/test_completion.py::test_feature_owned_declarations_and_failure_payload_match_official_sdk",
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
     ],
     "examples": [
       "tests/test_completion.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
+      "Typed declaration metadata; Explanation; App.info",
       "feature-owned typed singular registrations"
     ],
     "status": "partial",
@@ -1796,17 +1932,26 @@
     "blocker": null,
     "canonical": "Group, Feature, Application, stores and composition",
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
+    "covered_variants": [
+      "python:GroupDeclaration.description",
+      "python:GroupDeclaration.explain",
+      "python:GroupDeclaration.tags"
+    ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "examples": [
+      "tests/test_completion.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
+    "prototype": [
+      "Typed declaration metadata; Explanation; App.info"
+    ],
+    "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
       "python:GroupDeclaration",
-      "python:GroupDeclaration.applications",
       "python:GroupDeclaration.description",
       "python:GroupDeclaration.entries",
       "python:GroupDeclaration.events",
@@ -1830,6 +1975,44 @@
       "python:GroupDeclaration.to_state",
       "python:GroupDeclaration.views",
       "python:GroupDeclaration.workflows"
+    ]
+  },
+  "composition.group-application": {
+    "blocker": null,
+    "canonical": "Group-owned ApplicationState in existing applications registry; existing stores and scope facets",
+    "checks": "Iterative complete graph collection, duplicate identities/names, store identity conflicts, root/group ownership, fresh resolution, failed capture recovery and app isolation.",
+    "covered_variants": [
+      "python:GroupDeclaration.applications",
+      "typescript:GroupDeclaration.applications"
+    ],
+    "defaults": "No provision, consumption, access or storage introduced by registration. Store resolution uses explicit application/project scope. Group-owned apps are not duplicate root applications.",
+    "evidence": [
+      "tests/test_group_applications.py::test_group_application_returns_a_typed_handle_and_retains_its_canonical_owner",
+      "tests/test_group_applications.py::test_group_application_collects_its_explicit_groups_stores_and_access_without_inference",
+      "tests/test_group_applications.py::test_group_application_cannot_be_registered_twice_or_as_a_root",
+      "tests/test_group_applications.py::test_group_application_conflicting_store_identity_fails_without_poisoning_other_apps",
+      "tests/test_group_applications.py::test_recursive_application_group_composition_terminates_without_duplicating_declarations",
+      "tests/test_group_applications.py::test_group_applications_match_independently_authored_typescript",
+      "tests/test_group_applications.py::test_group_applications_compile_through_actual_project_interpreter",
+      "tests/test_group_applications.py::test_project_store_defaults_apply_to_reachable_group_apps_without_leaking_to_plain_capture",
+      "tests/test_group_applications.py::test_reachable_group_app_groups_reject_conflicting_names_then_capture_recovers",
+      "tests/test_group_applications.py::test_entrypoint_loaders_select_the_root_when_group_apps_are_exported",
+      "tests/test_group_applications.py::test_group_application_cannot_silently_discard_document_info"
+    ],
+    "examples": [
+      "capability_examples/groupapps.py"
+    ],
+    "owner": "Author composes typed app/group/store graph; Compiler preserves canonical application ownership; Engine validates provision/consumption/access",
+    "prototype": [
+      "Group.application",
+      "App",
+      "Project"
+    ],
+    "status": "implemented",
+    "typing": "Returns the same typed App contract; operations, surfaces, stores and consumption retain declaration kinds.",
+    "variants": [
+      "python:GroupDeclaration.applications",
+      "typescript:GroupDeclaration.applications"
     ]
   },
   "composition.is-dryv-app": {
@@ -1984,15 +2167,24 @@
   "expressions.context": {
     "blocker": null,
     "canonical": "Expression nodes and policy rule references",
-    "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
+    "checks": "Member ownership, fresh composed-graph reachability, field usage and value scope are checked in Author; canonical Engine binding-path diagnostics are independently exercised.",
     "covered_variants": [],
-    "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
+    "defaults": "No inferred attributes for dynamic structures. Present named object navigation only; omission and null remain separate.",
+    "evidence": [
+      "tests/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
+      "tests/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess",
+      "tests/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
+      "tests/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover"
+    ],
+    "examples": [
+      "capability_examples/structured.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
-    "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
+    "prototype": [
+      "Environment.field and ObjectExpr.field with explicit declared context ownership"
+    ],
+    "status": "partial",
+    "typing": "Both checkers retain named member value types and reject field access on scalar, nullable or array handles. Optional-object traversal is a capture-time check.",
     "variants": [
       "python:context",
       "typescript:context"
@@ -3183,20 +3375,29 @@
     "blocker": null,
     "canonical": "Existing declaration identities, authored-state and shared support contracts",
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
+    "covered_variants": [
+      "typescript:GroupDeclaration.description",
+      "typescript:GroupDeclaration.explain",
+      "typescript:GroupDeclaration.tags"
+    ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
+    "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+    ],
+    "examples": [
+      "tests/test_completion.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
+    "prototype": [
+      "Typed declaration metadata; Explanation; App.info"
+    ],
+    "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
       "typescript:GroupDeclaration",
       "typescript:GroupDeclaration._entries",
       "typescript:GroupDeclaration._registerOwned",
       "typescript:GroupDeclaration._registeredName",
-      "typescript:GroupDeclaration.applications",
       "typescript:GroupDeclaration.description",
       "typescript:GroupDeclaration.event",
       "typescript:GroupDeclaration.events",
@@ -5906,13 +6107,22 @@
     "blocker": null,
     "canonical": "OperationFacets and transport mappings",
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
+    "covered_variants": [
+      "typescript:HttpFacetDeclaration.description",
+      "typescript:HttpFacetDeclaration.failure"
+    ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
+    "evidence": [
+      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+    ],
+    "examples": [
+      "tests/test_completion.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
+    "prototype": [
+      "Explicit typed facet descriptions and failure representations"
+    ],
+    "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
       "typescript:HttpFacetDeclaration",
@@ -6333,13 +6543,21 @@
     "blocker": null,
     "canonical": "OperationFacets and transport mappings",
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
+    "covered_variants": [
+      "typescript:RpcFacetDeclaration.description"
+    ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
+    "evidence": [
+      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+    ],
+    "examples": [
+      "tests/test_completion.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
+    "prototype": [
+      "Explicit typed facet descriptions and failure representations"
+    ],
+    "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
       "typescript:RpcFacetDeclaration",
@@ -6369,13 +6587,21 @@
     "blocker": null,
     "canonical": "OperationFacets and transport mappings",
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
+    "covered_variants": [
+      "typescript:ScheduleFacetDeclaration.description"
+    ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
+    "evidence": [
+      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+    ],
+    "examples": [
+      "tests/test_completion.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
+    "prototype": [
+      "Explicit typed facet descriptions and failure representations"
+    ],
+    "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
       "typescript:ScheduleFacetDeclaration",
@@ -6390,11 +6616,17 @@
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
     "covered_variants": [],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
+    "evidence": [
+      "tests/test_completion.py::test_lookup_example_survives_project_interpreter_capture"
+    ],
+    "examples": [
+      "tests/test_completion.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
+    "prototype": [
+      "Group.schema(query=ReadHandle) class decorator; typed nested selection paths remain pending"
+    ],
+    "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
       "typescript:schema.fromQuery",
@@ -6515,13 +6747,21 @@
     "blocker": null,
     "canonical": "OperationFacets and transport mappings",
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
+    "covered_variants": [
+      "typescript:WebSocketFacetDeclaration.description"
+    ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
+    "evidence": [
+      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+    ],
+    "examples": [
+      "tests/test_completion.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
+    "prototype": [
+      "Explicit typed facet descriptions and failure representations"
+    ],
+    "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
       "typescript:WebSocketFacetDeclaration",
@@ -6995,13 +7235,21 @@
     "blocker": null,
     "canonical": "Property definitions and existing TypeExpression contracts",
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
+    "covered_variants": [
+      "typescript:CompositePropertyDeclaration.invariants"
+    ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
+    "evidence": [
+      "tests/test_completion.py::test_composite_rules_keep_their_distinct_canonical_contract"
+    ],
+    "examples": [
+      "tests/test_completion.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
+    "prototype": [
+      "Property.composite(..., invariants=(boolean_expression, ...))"
+    ],
+    "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
       "typescript:CompositePropertyDeclaration",
@@ -7030,13 +7278,22 @@
     "blocker": null,
     "canonical": "Property definitions and existing TypeExpression contracts",
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
+    "covered_variants": [
+      "python:enum_member",
+      "typescript:enumMember"
+    ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
+    "evidence": [
+      "tests/test_completion.py::test_enum_member_metadata_preserves_enum_types_and_canonical_meaning"
+    ],
+    "examples": [
+      "tests/test_completion.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
+    "prototype": [
+      "property.Member; Property.enum(..., members=...).ordered()"
+    ],
+    "status": "implemented",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
       "python:enum_member",
@@ -7047,13 +7304,21 @@
     "blocker": null,
     "canonical": "Property definitions and existing TypeExpression contracts",
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
+    "covered_variants": [
+      "typescript:EnumPropertyDeclaration.ordered"
+    ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
+    "evidence": [
+      "tests/test_completion.py::test_enum_member_metadata_preserves_enum_types_and_canonical_meaning"
+    ],
+    "examples": [
+      "tests/test_completion.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
+    "prototype": [
+      "property.Member; Property.enum(..., members=...).ordered()"
+    ],
+    "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
       "typescript:EnumPropertyDeclaration",
@@ -7256,13 +7521,16 @@
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
     "covered_variants": [
       "python:prop.composite",
+      "python:prop.number.money",
+      "python:prop.number.rating",
       "python:prop.number.uint16",
       "python:prop.record"
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
       "tests/test_completion.py::test_advanced_properties_match_independent_official_declarations",
-      "tests/test_completion.py::test_generic_arity_and_unbound_parameters_are_author_errors"
+      "tests/test_completion.py::test_generic_arity_and_unbound_parameters_are_author_errors",
+      "tests/test_completion.py::test_money_units_preserve_value_types_and_match_typescript"
     ],
     "examples": [
       "tests/test_completion.py"
@@ -7271,6 +7539,7 @@
     "prototype": [
       "Group.generic / Generic.apply / Type",
       "Property.composite",
+      "Property.number.money; Property.number.rating",
       "Property.number.uint16",
       "Property.record",
       "Property.tuple (two members)"
@@ -7378,13 +7647,22 @@
     "blocker": null,
     "canonical": "Property definitions and existing TypeExpression contracts",
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
+    "covered_variants": [
+      "typescript:property.number.money",
+      "typescript:property.number.rating"
+    ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
+    "evidence": [
+      "tests/test_completion.py::test_money_units_preserve_value_types_and_match_typescript"
+    ],
+    "examples": [
+      "tests/test_completion.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
+    "prototype": [
+      "Property.number.money; Property.number.rating"
+    ],
+    "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
       "typescript:property",
@@ -7801,6 +8079,42 @@
       "typescript:all"
     ]
   },
+  "reads.computed-selection": {
+    "blocker": null,
+    "canonical": "ReadQuery.select QueryComputedSelection(expression, type); existing property/schema value references",
+    "checks": "Output/context ownership, composed reachability, declaration kinds and symbolic scope. Stored reads retain Engine ir.query.invalid restrictions on whole-record and protected-field expressions.",
+    "covered_variants": [
+      "typescript:QueryRow.compute"
+    ],
+    "defaults": "No persistence, effects, access, participation, isolation or implementation inferred",
+    "evidence": [
+      "tests/test_object_computations.py::test_object_computations_reject_different_schema_identity_before_registration",
+      "tests/test_object_computations.py::test_schema_and_projection_computations_match_independent_typescript",
+      "tests/test_object_computations.py::test_schema_and_projection_computations_use_the_project_interpreter",
+      "tests/test_object_computations.py::test_schema_computation_output_reachability_is_checked_at_capture",
+      "tests/test_object_computations.py::test_schema_computation_retains_deferred_registration_and_failed_capture_recovery",
+      "tests/test_object_computations.py::test_untyped_callers_cannot_use_rule_handles_as_computations",
+      "tests/test_object_computations.py::test_whole_record_stored_read_computations_preserve_the_engine_restriction",
+      "tests/test_read_context_ownership.py::test_computed_selection_and_rules_reject_same_named_foreign_record_fields",
+      "tests/test_read_context_ownership.py::test_inherited_read_context_has_typescript_parity_and_subprocess_evidence"
+    ],
+    "examples": [
+      "capability_examples/objectcomputation.py",
+      "capability_examples/readownership.py"
+    ],
+    "owner": "Author owns typed contexts and result identity; Compiler lowers existing references; Engine validates canonical meaning",
+    "prototype": [
+      "computed(Computation)",
+      "computed(ObjectComputation)",
+      "Computed",
+      "ObjectComputed"
+    ],
+    "status": "implemented",
+    "typing": "Property, named composite and schema value types are preserved; class schema identities remain distinct; builder projections advertise no inferred members",
+    "variants": [
+      "typescript:QueryRow.compute"
+    ]
+  },
   "reads.query": {
     "blocker": null,
     "canonical": "Query: stored read selections, predicates and pagination",
@@ -7819,16 +8133,44 @@
   },
   "reads.query-column": {
     "blocker": null,
-    "canonical": "Query: stored read selections, predicates and pagination",
-    "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
-    "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
-    "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
-    "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
+    "canonical": "ReadQuery predicates/comparison/null columns, optional parameters and ordering",
+    "checks": "Scope ownership, parameter ownership and finite scalar literals checked by Author. Prefix requires string property; temporal literal constants remain Engine-restricted with exact regression. Raw symbol constructors rejected.",
+    "covered_variants": [
+      "typescript:QueryColumn",
+      "typescript:QueryColumn.compare",
+      "typescript:QueryColumn.eq",
+      "typescript:QueryColumn.eqValue",
+      "typescript:QueryColumn.isNull",
+      "typescript:QueryColumn.order",
+      "typescript:QueryColumnState"
+    ],
+    "defaults": "Explicit operators and arguments; equal for fixed literals; null(True); order(asc). No access, policy or paging inferred.",
+    "evidence": [
+      "tests/test_query_matrix.py::test_read_query_enum_literals_lower_to_the_existing_scalar_constant",
+      "tests/test_query_matrix.py::test_query_literal_numbers_must_be_finite",
+      "tests/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
+      "tests/test_query_matrix.py::test_query_matrix_compiles_through_the_actual_project_interpreter",
+      "tests/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
+      "tests/test_query_matrix.py::test_prefix_requires_a_string_property_even_when_python_value_types_match",
+      "tests/test_query_matrix.py::test_temporal_literals_retain_the_current_engine_restriction",
+      "tests/test_completion.py::test_query_symbols_cannot_escape_callbacks_or_cross_parameter_owners",
+      "tests/test_completion.py::test_query_parameters_predicates_order_and_pagination_match_official"
+    ],
+    "examples": [
+      "capability_examples/querymatrix.py",
+      "capability_examples/reporting.py"
+    ],
+    "owner": "Author owns typed symbolic callbacks; Compiler lowers predicates; Engine validates property identity and supported combinations",
+    "prototype": [
+      "Row.field",
+      "QueryValue.compare",
+      "QueryValue.equal",
+      "QueryValue.literal",
+      "QueryValue.null",
+      "QueryValue.order"
+    ],
+    "status": "implemented",
+    "typing": "Nullable fields accept matching non-null parameter values without widening unrelated types; enum literals require their Enum class. Distinct property identities remain Engine checks.",
     "variants": [
       "typescript:QueryColumn",
       "typescript:QueryColumn.compare",
@@ -7906,18 +8248,25 @@
   "reads.query-row": {
     "blocker": null,
     "canonical": "Query: stored read selections, predicates and pagination",
-    "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
+    "checks": "Author checks declared record/schema context ancestry and spatial field-source identity, including equal-looking foreign fields; Engine validates query-local expression result and protected fields. Other variants remain individually tracked.",
     "covered_variants": [],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
+    "evidence": [
+      "tests/test_read_context_ownership.py::test_computed_selection_and_rules_reject_same_named_foreign_record_fields",
+      "tests/test_read_context_ownership.py::test_inherited_read_context_has_typescript_parity_and_subprocess_evidence",
+      "tests/test_read_context_ownership.py::test_spatial_computation_sources_cannot_be_rebound_to_same_named_foreign_fields"
+    ],
+    "examples": [
+      "capability_examples/readownership.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
+    "prototype": [
+      "Shape computed(Computation) with scalar/property output and authored record context"
+    ],
     "status": "missing",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
       "typescript:QueryRow",
-      "typescript:QueryRow.compute",
       "typescript:QueryRow.count",
       "typescript:QueryRow.follow",
       "typescript:QueryRow.reverse",
@@ -7944,14 +8293,28 @@
   "reads.read": {
     "blocker": null,
     "canonical": "Query: stored read selections, predicates and pagination",
-    "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
+    "checks": "Author checks declared record/schema context ancestry and spatial field-source identity, including equal-looking foreign fields; Engine validates query-local expression result and protected fields. Other variants remain individually tracked.",
+    "covered_variants": [
+      "typescript:QueryDeclaration.rules",
+      "typescript:QueryDeclaration.zeroOrOne"
+    ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
+    "evidence": [
+      "tests/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
+      "tests/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
+      "tests/test_read_context_ownership.py::test_computed_selection_and_rules_reject_same_named_foreign_record_fields",
+      "tests/test_read_context_ownership.py::test_inherited_read_context_has_typescript_parity_and_subprocess_evidence",
+      "tests/test_read_context_ownership.py::test_spatial_computation_sources_cannot_be_rebound_to_same_named_foreign_fields"
+    ],
+    "examples": [
+      "capability_examples/querymatrix.py",
+      "capability_examples/readownership.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
+    "prototype": [
+      "Read.rules(Expression) with explicit record/schema context ownership"
+    ],
+    "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
       "python:read_query",
@@ -8105,18 +8468,26 @@
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
     "covered_variants": [
       "python:FieldSpec.create_only",
+      "python:FieldSpec.description",
+      "python:FieldSpec.explain",
       "python:FieldSpec.nullable",
       "python:FieldSpec.optional",
       "python:FieldSpec.required",
-      "python:FieldSpec.system"
+      "python:FieldSpec.system",
+      "python:FieldSpec.tags",
+      "typescript:SchemaFieldSpec.description",
+      "typescript:SchemaFieldSpec.explain",
+      "typescript:SchemaFieldSpec.tags"
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript",
       "tests/test_coordinated.py",
       "tests/test_preview.py",
       "tests/test_projections.py"
     ],
     "examples": [
+      "tests/test_completion.py",
       "tests/test_coordinated.py",
       "tests/test_preview.py",
       "tests/test_projections.py"
@@ -8127,7 +8498,8 @@
       "Field.nullable",
       "Field.optional",
       "Field.required",
-      "Field.system"
+      "Field.system",
+      "Typed declaration metadata; Explanation; App.info"
     ],
     "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
@@ -8532,21 +8904,40 @@
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
     "covered_variants": [
       "python:SchemaDeclaration.abstract",
+      "python:SchemaDeclaration.description",
+      "python:SchemaDeclaration.explain",
       "python:SchemaDeclaration.extends",
+      "python:SchemaDeclaration.invariant",
+      "python:SchemaDeclaration.tags",
       "typescript:SchemaDeclaration.abstract",
-      "typescript:SchemaDeclaration.extends"
+      "typescript:SchemaDeclaration.description",
+      "typescript:SchemaDeclaration.explain",
+      "typescript:SchemaDeclaration.extends",
+      "typescript:SchemaDeclaration.invariant",
+      "typescript:SchemaDeclaration.tags"
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_identity_defaults.py"
+      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript",
+      "tests/test_completion.py::test_schema_invariants_are_local_fresh_contracts_with_typescript_parity",
+      "tests/test_identity_defaults.py",
+      "tests/test_invariant_shapes.py::test_explicit_composite_invariant_context_can_be_reused_by_compatible_schemas",
+      "tests/test_invariant_shapes.py::test_invariant_value_contract_checks_collection_cardinality",
+      "tests/test_invariant_shapes.py::test_reusable_composite_invariant_compiles_through_actual_project_interpreter",
+      "tests/test_invariant_shapes.py::test_reusable_composite_invariant_context_matches_independent_typescript",
+      "tests/test_invariant_shapes.py::test_reusable_invariant_shape_rejects_incompatible_fields_and_failed_capture_recovers"
     ],
     "examples": [
+      "capability_examples/invariantshape.py",
+      "tests/test_completion.py",
       "tests/test_identity_defaults.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
       "Group.schema(abstract=True)",
-      "Python subclass syntax"
+      "Python subclass syntax",
+      "Typed declaration metadata; Explanation; App.info",
+      "schema.Invariant and Schema.invariants local hook"
     ],
     "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
@@ -8659,11 +9050,17 @@
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
     "covered_variants": [],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
+    "evidence": [
+      "tests/test_completion.py::test_lookup_example_survives_project_interpreter_capture"
+    ],
+    "examples": [
+      "tests/test_completion.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
+    "prototype": [
+      "Group.schema(query=ReadHandle) class decorator; typed nested selection paths remain pending"
+    ],
+    "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
       "python:schema_from_query"
@@ -9025,6 +9422,45 @@
       "typescript:StorageIndexInput"
     ]
   },
+  "transactions.evaluation": {
+    "blocker": null,
+    "canonical": "TransactionStep(kind=evaluate).rule/input/output; existing transaction value references",
+    "checks": "Output/context ownership, composed reachability, declaration kinds and symbolic scope. Stored reads retain Engine ir.query.invalid restrictions on whole-record and protected-field expressions.",
+    "covered_variants": [
+      "python:TransactionBuilder.evaluate",
+      "typescript:TransactionBuilder.evaluate"
+    ],
+    "defaults": "No persistence, effects, access, participation, isolation or implementation inferred",
+    "evidence": [
+      "tests/test_completion.py::test_transaction_scalar_operation_results_match_official_sdk",
+      "tests/test_object_computations.py::test_builder_projection_computation_values_remain_opaque",
+      "tests/test_object_computations.py::test_object_computations_reject_different_schema_identity_before_registration",
+      "tests/test_object_computations.py::test_projection_context_values_cannot_substitute_another_projection_with_the_same_fields",
+      "tests/test_object_computations.py::test_schema_and_projection_computations_match_independent_typescript",
+      "tests/test_object_computations.py::test_schema_and_projection_computations_use_the_project_interpreter",
+      "tests/test_object_computations.py::test_schema_computation_output_reachability_is_checked_at_capture",
+      "tests/test_object_computations.py::test_schema_computation_retains_deferred_registration_and_failed_capture_recovery",
+      "tests/test_object_computations.py::test_untyped_callers_cannot_use_rule_handles_as_computations",
+      "tests/test_transaction_controlflow.py::test_transaction_controlflow_matches_independent_typescript"
+    ],
+    "examples": [
+      "capability_examples/objectcomputation.py",
+      "capability_examples/controlflow.py",
+      "capability_examples/structured.py"
+    ],
+    "owner": "Author owns typed contexts and result identity; Compiler lowers existing references; Engine validates canonical meaning",
+    "prototype": [
+      "Transaction.evaluate",
+      "Computation",
+      "ObjectComputation"
+    ],
+    "status": "implemented",
+    "typing": "Property, named composite and schema value types are preserved; class schema identities remain distinct; builder projections advertise no inferred members",
+    "variants": [
+      "python:TransactionBuilder.evaluate",
+      "typescript:TransactionBuilder.evaluate"
+    ]
+  },
   "transactions.transaction": {
     "blocker": null,
     "canonical": "Query: transaction steps, bindings, values and scopes",
@@ -9064,16 +9500,36 @@
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
     "covered_variants": [
       "python:TransactionBuilder.branch",
+      "python:TransactionBuilder.require",
       "python:TransactionBuilder.savepoint",
       "typescript:TransactionBuilder.branch",
+      "typescript:TransactionBuilder.require",
       "typescript:TransactionBuilder.savepoint"
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
       "tests/test_completion.py::test_transaction_scalar_operation_results_match_official_sdk",
-      "tests/test_expanded_capabilities.py"
+      "tests/test_expanded_capabilities.py",
+      "tests/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover",
+      "tests/test_projection_transactions.py::test_builder_projection_transaction_whole_values_match_typescript",
+      "tests/test_projection_transactions.py::test_projection_values_reject_mixed_bindings_foreign_scopes_and_inferred_fields",
+      "tests/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
+      "tests/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
+      "tests/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess",
+      "tests/test_transaction_construction.py::test_construction_checks_ownership_completeness_duplicates_and_scope",
+      "tests/test_transaction_construction.py::test_official_typescript_record_literal_limitation_is_reproduced",
+      "tests/test_transaction_construction.py::test_shared_construction_meaning_matches_typescript_without_the_record_literal",
+      "tests/test_transaction_construction.py::test_transaction_construction_matches_independent_native_python",
+      "tests/test_transaction_controlflow.py::test_child_failure_expires_values_and_does_not_poison_next_capture",
+      "tests/test_transaction_controlflow.py::test_context_binding_variants_reject_foreign_duplicate_and_incomplete_contexts",
+      "tests/test_transaction_controlflow.py::test_transaction_controlflow_compiles_through_subprocess_and_engine",
+      "tests/test_transaction_controlflow.py::test_transaction_controlflow_matches_independent_typescript"
     ],
     "examples": [
+      "capability_examples/construction.py",
+      "capability_examples/controlflow.py",
+      "capability_examples/projectionflow.py",
+      "capability_examples/structured.py",
       "tests/test_completion.py",
       "tests/test_expanded_capabilities.py"
     ],
@@ -9081,7 +9537,11 @@
     "prototype": [
       "Transaction.branch",
       "Transaction.call / Value",
-      "Transaction.savepoint"
+      "Transaction.savepoint",
+      "Transaction.literal / Construction",
+      "Transaction.object",
+      "Transaction.require",
+      "Transaction.evaluate"
     ],
     "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
@@ -9089,13 +9549,11 @@
       "python:TransactionBuilder",
       "python:TransactionBuilder.branch",
       "python:TransactionBuilder.call",
-      "python:TransactionBuilder.evaluate",
       "python:TransactionBuilder.require",
       "python:TransactionBuilder.savepoint",
       "typescript:TransactionBuilder",
       "typescript:TransactionBuilder.branch",
       "typescript:TransactionBuilder.call",
-      "typescript:TransactionBuilder.evaluate",
       "typescript:TransactionBuilder.require",
       "typescript:TransactionBuilder.savepoint"
     ]
@@ -9156,15 +9614,29 @@
   "transactions.transaction-reference": {
     "blocker": null,
     "canonical": "Query: transaction steps, bindings, values and scopes",
-    "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
+    "checks": "Member ownership, fresh composed-graph reachability, field usage and value scope are checked in Author; canonical Engine binding-path diagnostics are independently exercised.",
     "covered_variants": [],
-    "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
+    "defaults": "No inferred attributes for dynamic structures. Present named object navigation only; omission and null remain separate.",
+    "evidence": [
+      "tests/test_array_paths.py::test_engine_independently_rejects_array_indexes_above_canonical_minimum",
+      "tests/test_array_paths.py::test_guaranteed_array_paths_compile_through_actual_project_interpreter",
+      "tests/test_array_paths.py::test_guaranteed_array_paths_match_independent_typescript",
+      "tests/test_array_paths.py::test_named_array_elements_preserve_shape_and_reject_unguaranteed_indexes",
+      "tests/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover",
+      "tests/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
+      "tests/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
+      "tests/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess"
+    ],
+    "examples": [
+      "capability_examples/arraypaths.py",
+      "capability_examples/structured.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
-    "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
+    "prototype": [
+      "ObjectValue.field for present named schemas/composites"
+    ],
+    "status": "partial",
+    "typing": "Both checkers retain named member value types and reject field access on scalar, nullable or array handles. Optional-object traversal is a capture-time check.",
     "variants": [
       "python:TransactionReference",
       "python:TransactionReference.at",
@@ -9222,16 +9694,29 @@
   },
   "workflows.compensation": {
     "blocker": null,
-    "canonical": "Workflow ports, steps, values and transitions",
-    "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
-    "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
+    "canonical": "Workflow.steps.*.compensation.operation and compensation.inputs",
+    "checks": "Author checks dedicated ownership, reuse, duplicate configuration, complete input bindings and value workflow scope. Actual subprocess and Engine validation plus independent TypeScript canonical digest equality establish lowering.",
+    "covered_variants": [
+      "typescript:CompensationDeclaration",
+      "typescript:CompensationDeclaration.input",
+      "typescript:CompensationDeclaration.toState"
+    ],
+    "defaults": "No compensation is inferred. A compensation is one dedicated operation call; all its inputs must be bound explicitly. Failure/cancellation/race policy remains separately authored.",
+    "evidence": [
+      "tests/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
+      "tests/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
+      "tests/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
+    ],
+    "examples": [
+      "capability_examples/nestedcompensation.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
-    "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
+    "prototype": [
+      "Call.compensate",
+      "Nested.compensate"
+    ],
+    "status": "implemented",
+    "typing": "Directional typed operation/workflow ports preserve their value types. Compensation accepts Call only. Names and registration identity remain capture-time checks.",
     "variants": [
       "typescript:CompensationDeclaration",
       "typescript:CompensationDeclaration.input",
@@ -9240,16 +9725,35 @@
   },
   "workflows.fork-step": {
     "blocker": null,
-    "canonical": "Workflow ports, steps, values and transitions",
-    "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
-    "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
-    "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
-    "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
+    "canonical": "Workflow ForkStep/JoinStep, reciprocal references, output ports and branch bindings",
+    "checks": "Pair ownership, duplicate output bindings, foreign sources, complete branch outputs and branch-region validation. Fresh lowering and failed capture recovery.",
+    "covered_variants": [
+      "python:fork_step",
+      "typescript:ForkStepDeclaration",
+      "typescript:ForkStepDeclaration.toState",
+      "typescript:forkStep"
+    ],
+    "defaults": "Join mode explicit; no race-loss, cancellation, compensation or execution configuration inferred",
+    "evidence": [
+      "tests/test_workflow_joins.py::test_workflow_join_outputs_compile_through_subprocess_and_engine",
+      "tests/test_workflow_joins.py::test_all_join_and_first_success_outputs_match_independent_typescript",
+      "tests/test_workflow_joins.py::test_execution_workflow_selection_order_does_not_change_canonical_meaning",
+      "tests/test_workflow_joins.py::test_missing_race_branch_output_has_an_engine_diagnostic_and_capture_recovers",
+      "tests/test_workflow_joins.py::test_join_sources_must_belong_to_their_declared_branch",
+      "tests/test_workflow_joins.py::test_join_rejects_foreign_workflow_values_duplicate_outputs_and_reused_pairing"
+    ],
+    "examples": [
+      "capability_examples/joins.py"
+    ],
+    "owner": "Author owns declarations/typed ports; Compiler resolves references; Engine validates branch regions and result types",
+    "prototype": [
+      "Fork(Join)",
+      "Join(mode=all|first-success, outputs=Ports)",
+      "Join.bind",
+      "Join.output"
+    ],
+    "status": "implemented",
+    "typing": "Named port values preserve types through join bindings and outputs; wrong port/declaration/value types rejected by both checkers",
     "variants": [
       "python:fork_step",
       "typescript:ForkStepDeclaration",
@@ -9259,16 +9763,38 @@
   },
   "workflows.join-step": {
     "blocker": null,
-    "canonical": "Workflow ports, steps, values and transitions",
-    "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
-    "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
-    "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
-    "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
+    "canonical": "Workflow ForkStep/JoinStep, reciprocal references, output ports and branch bindings",
+    "checks": "Pair ownership, duplicate output bindings, foreign sources, complete branch outputs and branch-region validation. Fresh lowering and failed capture recovery.",
+    "covered_variants": [
+      "python:join_step",
+      "typescript:JoinStepDeclaration",
+      "typescript:JoinStepDeclaration.bindOutput",
+      "typescript:JoinStepDeclaration.output",
+      "typescript:JoinStepDeclaration.outputs",
+      "typescript:JoinStepDeclaration.toState",
+      "typescript:joinStep"
+    ],
+    "defaults": "Join mode explicit; no race-loss, cancellation, compensation or execution configuration inferred",
+    "evidence": [
+      "tests/test_workflow_joins.py::test_workflow_join_outputs_compile_through_subprocess_and_engine",
+      "tests/test_workflow_joins.py::test_all_join_and_first_success_outputs_match_independent_typescript",
+      "tests/test_workflow_joins.py::test_execution_workflow_selection_order_does_not_change_canonical_meaning",
+      "tests/test_workflow_joins.py::test_missing_race_branch_output_has_an_engine_diagnostic_and_capture_recovers",
+      "tests/test_workflow_joins.py::test_join_sources_must_belong_to_their_declared_branch",
+      "tests/test_workflow_joins.py::test_join_rejects_foreign_workflow_values_duplicate_outputs_and_reused_pairing"
+    ],
+    "examples": [
+      "capability_examples/joins.py"
+    ],
+    "owner": "Author owns declarations/typed ports; Compiler resolves references; Engine validates branch regions and result types",
+    "prototype": [
+      "Fork(Join)",
+      "Join(mode=all|first-success, outputs=Ports)",
+      "Join.bind",
+      "Join.output"
+    ],
+    "status": "implemented",
+    "typing": "Named port values preserve types through join bindings and outputs; wrong port/declaration/value types rejected by both checkers",
     "variants": [
       "python:join_step",
       "typescript:JoinStepDeclaration",
@@ -9281,16 +9807,30 @@
   },
   "workflows.nested-workflow-step": {
     "blocker": null,
-    "canonical": "Workflow ports, steps, values and transitions",
-    "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
-    "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
+    "canonical": "Workflow.steps.* kind workflow: workflow reference, inputs and compensation",
+    "checks": "Author checks dedicated ownership, reuse, duplicate configuration, complete input bindings and value workflow scope. Actual subprocess and Engine validation plus independent TypeScript canonical digest equality establish lowering.",
+    "covered_variants": [
+      "typescript:NestedWorkflowStepDeclaration",
+      "typescript:NestedWorkflowStepDeclaration.toState"
+    ],
+    "defaults": "No compensation is inferred. A compensation is one dedicated operation call; all its inputs must be bound explicitly. Failure/cancellation/race policy remains separately authored.",
+    "evidence": [
+      "tests/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
+      "tests/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
+      "tests/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
+    ],
+    "examples": [
+      "capability_examples/nestedcompensation.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
-    "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
+    "prototype": [
+      "Nested",
+      "Nested.input",
+      "Nested.output",
+      "Nested.compensate"
+    ],
+    "status": "implemented",
+    "typing": "Directional typed operation/workflow ports preserve their value types. Compensation accepts Call only. Names and registration identity remain capture-time checks.",
     "variants": [
       "typescript:NestedWorkflowStepDeclaration",
       "typescript:NestedWorkflowStepDeclaration.toState"
@@ -9298,16 +9838,32 @@
   },
   "workflows.operation-step": {
     "blocker": null,
-    "canonical": "Workflow ports, steps, values and transitions",
-    "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
-    "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
+    "canonical": "Workflow.steps.* kind operation: operation reference, inputs and compensation",
+    "checks": "Author checks dedicated ownership, reuse, duplicate configuration, complete input bindings and value workflow scope. Actual subprocess and Engine validation plus independent TypeScript canonical digest equality establish lowering.",
+    "covered_variants": [
+      "python:operation_step",
+      "typescript:OperationStepDeclaration",
+      "typescript:OperationStepDeclaration.toState",
+      "typescript:operationStep"
+    ],
+    "defaults": "No compensation is inferred. A compensation is one dedicated operation call; all its inputs must be bound explicitly. Failure/cancellation/race policy remains separately authored.",
+    "evidence": [
+      "tests/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
+      "tests/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
+      "tests/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
+    ],
+    "examples": [
+      "capability_examples/nestedcompensation.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
-    "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
+    "prototype": [
+      "Call",
+      "Call.input",
+      "Call.output",
+      "Call.compensate"
+    ],
+    "status": "implemented",
+    "typing": "Directional typed operation/workflow ports preserve their value types. Compensation accepts Call only. Names and registration identity remain capture-time checks.",
     "variants": [
       "python:operation_step",
       "typescript:OperationStepDeclaration",
@@ -9317,32 +9873,54 @@
   },
   "workflows.step-compensation": {
     "blocker": null,
-    "canonical": "Workflow ports, steps, values and transitions",
-    "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
-    "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
+    "canonical": "Workflow.steps.*.compensation",
+    "checks": "Author checks dedicated ownership, reuse, duplicate configuration, complete input bindings and value workflow scope. Actual subprocess and Engine validation plus independent TypeScript canonical digest equality establish lowering.",
+    "covered_variants": [
+      "typescript:StepCompensationState"
+    ],
+    "defaults": "No compensation is inferred. A compensation is one dedicated operation call; all its inputs must be bound explicitly. Failure/cancellation/race policy remains separately authored.",
+    "evidence": [
+      "tests/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
+      "tests/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
+      "tests/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
+    ],
+    "examples": [
+      "capability_examples/nestedcompensation.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
-    "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
+    "prototype": [
+      "Call.compensate",
+      "Nested.compensate"
+    ],
+    "status": "implemented",
+    "typing": "Directional typed operation/workflow ports preserve their value types. Compensation accepts Call only. Names and registration identity remain capture-time checks.",
     "variants": [
       "typescript:StepCompensationState"
     ]
   },
   "workflows.step-input-binding": {
     "blocker": null,
-    "canonical": "Workflow ports, steps, values and transitions",
-    "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
-    "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": [],
-    "examples": [],
+    "canonical": "Workflow.steps.*.inputs and compensation.inputs",
+    "checks": "Author checks dedicated ownership, reuse, duplicate configuration, complete input bindings and value workflow scope. Actual subprocess and Engine validation plus independent TypeScript canonical digest equality establish lowering.",
+    "covered_variants": [
+      "typescript:StepInputBindingState"
+    ],
+    "defaults": "No compensation is inferred. A compensation is one dedicated operation call; all its inputs must be bound explicitly. Failure/cancellation/race policy remains separately authored.",
+    "evidence": [
+      "tests/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
+      "tests/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
+      "tests/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
+    ],
+    "examples": [
+      "capability_examples/nestedcompensation.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": [],
-    "status": "missing",
-    "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
+    "prototype": [
+      "Call.input",
+      "Nested.input"
+    ],
+    "status": "implemented",
+    "typing": "Directional typed operation/workflow ports preserve their value types. Compensation accepts Call only. Names and registration identity remain capture-time checks.",
     "variants": [
       "typescript:StepInputBindingState"
     ]
@@ -9517,9 +10095,19 @@
     "covered_variants": [],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_workflow_nested_field_paths_match_official_sdk"
+      "tests/test_array_paths.py::test_engine_independently_rejects_array_indexes_above_canonical_minimum",
+      "tests/test_array_paths.py::test_guaranteed_array_paths_compile_through_actual_project_interpreter",
+      "tests/test_array_paths.py::test_guaranteed_array_paths_match_independent_typescript",
+      "tests/test_array_paths.py::test_named_array_elements_preserve_shape_and_reject_unguaranteed_indexes",
+      "tests/test_completion.py::test_workflow_nested_field_paths_match_official_sdk",
+      "tests/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover",
+      "tests/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
+      "tests/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
+      "tests/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess"
     ],
     "examples": [
+      "capability_examples/arraypaths.py",
+      "capability_examples/structured.py",
       "tests/test_completion.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",

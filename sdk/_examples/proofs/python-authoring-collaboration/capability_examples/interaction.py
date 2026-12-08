@@ -1,8 +1,8 @@
 """List/detail and edit contracts, navigation, and a typed light/dark theme."""
 
-from authoring_preview import dryv
-from authoring_preview.interaction import Collect, Invoke, Present, Surface, View
-from authoring_preview.theme import Mode, Theme, Token, Tokens
+from dryv.author import dryv
+from dryv.author.interaction import Collect, Invoke, Present, Surface, View
+from dryv.author.theme import Mode, Theme, Token, Tokens
 
 ui = dryv.Group("interaction")
 Id = ui.property("Id", dryv.Property.string.uuid())

@@ -3,19 +3,18 @@
 from collections.abc import Callable
 from typing import cast
 
-import dryv.author as current
 import pytest
-from dryv.author.state import AuthorState, SchemaState
-from dryv.compiler.mapping import compile_ir
-
-from authoring_preview.app import App
-from authoring_preview.group import Group
-from authoring_preview.property import Property
-from authoring_preview.schema import Field, Schema
-from authoring_preview.schema import helpers as sh
-from authoring_preview.schema.role import ENTITY
-from authoring_preview.storage import Storage
-from authoring_preview.store import Store, Stores
+from dryv.author.app import App
+from dryv.author.contracts import AuthorState, SchemaState
+from dryv.author.group import Group
+from dryv.author.modules.foundation.core import AuthoringError as native_AuthoringError
+from dryv.author.property import Property
+from dryv.author.schema import Field, Schema
+from dryv.author.schema import helpers as sh
+from dryv.author.schema.role import ENTITY
+from dryv.author.storage import Storage
+from dryv.author.store import Store, Stores
+from dryv.compiler.modules.lowering import compile_ir
 
 
 class Database(Stores):
@@ -110,7 +109,7 @@ def test_explicit_identity_wins_and_ambiguous_defaults_are_errors() -> None:
             return sh.Facets(storage=storage.identity(cls._id) if use_explicit else storage)
 
     app = App("ambiguous").groups(group).stores(Database)
-    with pytest.raises(current.AuthoringError, match=r"ambiguous.*identity"):
+    with pytest.raises(native_AuthoringError, match=r"ambiguous.*identity"):
         app.snapshot()
     use_explicit = True
     ir = compile_ir(app.snapshot())
@@ -165,7 +164,7 @@ def test_author_rejects_the_sixty_fifth_level_without_poisoning_capture() -> Non
         parent = group.schema(f"Level{index}", abstract=True)(created)
     app = App("depth").groups(group)
     assert compile_ir(app.snapshot())
-    with pytest.raises(current.AuthoringError, match="64"):
+    with pytest.raises(native_AuthoringError, match="64"):
         group.schema("TooDeep", abstract=True)(cast(type[Schema], type("TooDeep", (parent,), {})))
     assert len(app.snapshot().declarations) == 64
 
@@ -248,9 +247,8 @@ def test_reused_facet_and_changing_configuration_do_not_retain_inferred_identity
 
 
 def test_same_rejects_non_relations_and_keeps_legacy_meaning_when_valid() -> None:
+    from dryv.author.schema import Relation, relation
     from dryv.engine.modules.semantic.serialization import semantic_ir_digest
-
-    from authoring_preview.schema import Relation, relation
 
     group = Group("same")
     uuid = group.property("Id", Property.string.uuid())
@@ -287,23 +285,22 @@ def test_same_rejects_non_relations_and_keeps_legacy_meaning_when_valid() -> Non
             return (relation(cls.parent, cls.id),) if related else ()
 
     app = App("same").groups(group).stores(Database)
-    with pytest.raises(current.AuthoringError, match="declared self relation"):
+    with pytest.raises(native_AuthoringError, match="declared self relation"):
         app.snapshot()
     related = True
     automatic = compile_ir(app.snapshot())
     old_spelling = True
     explicit = compile_ir(app.snapshot())
     assert semantic_ir_digest(automatic) == semantic_ir_digest(explicit)
-    with pytest.raises(current.AuthoringError, match="at least one"):
+    with pytest.raises(native_AuthoringError, match="at least one"):
         Storage("bad").same("Empty", through=Record.parent, match=())
 
 
 def test_author_and_engine_use_the_same_inheritance_boundary() -> None:
+    from dryv.author.modules.schema.fields import MAX_SCHEMA_INHERITANCE_DEPTH as author_depth
     from dryv.engine.modules.semantic.validation.definitions.inheritance import (
         MAX_SCHEMA_INHERITANCE_DEPTH as engine_depth,
     )
-
-    from authoring_preview.foundation import MAX_SCHEMA_INHERITANCE_DEPTH as author_depth
 
     assert author_depth == engine_depth == 64
 

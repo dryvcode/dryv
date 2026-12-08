@@ -1,17 +1,17 @@
 """Same canonical meaning as projects/coordinated/contracts/main.ts."""
 
-from authoring_preview.app import App, Project
-from authoring_preview.context import expression
-from authoring_preview.group import Group
-from authoring_preview.group import helpers as gh
-from authoring_preview.operation import Input, Operation
-from authoring_preview.property import Property
-from authoring_preview.schema import Field, Relation, Resolver, Schema, relation
-from authoring_preview.schema import helpers as sh
-from authoring_preview.schema.purpose import CREATE
-from authoring_preview.schema.role import ENTITY
-from authoring_preview.storage import Storage
-from authoring_preview.store import Store, Stores
+from dryv.author.app import App, Project
+from dryv.author.context import expression
+from dryv.author.group import Group
+from dryv.author.group import helpers as gh
+from dryv.author.operation import Input, Operation
+from dryv.author.property import Property
+from dryv.author.schema import Field, Relation, Resolver, Schema, relation
+from dryv.author.schema import helpers as sh
+from dryv.author.schema.purpose import CREATE
+from dryv.author.schema.role import ENTITY
+from dryv.author.storage import Storage
+from dryv.author.store import Store, Stores
 
 
 class Databases(Stores):

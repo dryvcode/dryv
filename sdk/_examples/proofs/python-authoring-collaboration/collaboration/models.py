@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from authoring_preview.query.filter import CONTAINS, EQUAL
-from authoring_preview.schema import Field, Relation, Schema, relation
-from authoring_preview.schema import helpers as sh
-from authoring_preview.schema.purpose import READ
-from authoring_preview.schema.role import ENTITY
-from authoring_preview.storage import Storage
+from dryv.author.query.filter import CONTAINS, EQUAL
+from dryv.author.schema import Field, Relation, Schema, relation
+from dryv.author.schema import helpers as sh
+from dryv.author.schema.purpose import READ
+from dryv.author.schema.role import ENTITY
+from dryv.author.storage import Storage
+
 from collaboration.values import MembershipId, TaskId, Title, UserId, WorkspaceId, collaboration
 from collaboration.workspace_task import WorkspaceTask
 

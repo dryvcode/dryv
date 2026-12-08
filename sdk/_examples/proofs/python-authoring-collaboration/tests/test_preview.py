@@ -8,21 +8,32 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
-import dryv.author as current
 import pytest
-from dryv.author.state import TransactionValueState
-from dryv.author.transactions import TransactionBuilder, TransactionReference
-from dryv.compiler.execution.project import capture_author_entrypoint
-from dryv.compiler.mapping import compile_ir
+from dryv.author import dryv
+from dryv.author.modules.behavior.behavior import body as native_body
+from dryv.author.modules.behavior.behavior import http as native_http
+from dryv.author.modules.behavior.behavior import operation as native_operation
+from dryv.author.modules.behavior.behavior import respond as native_respond
+from dryv.author.modules.composition.composition import dryv as native_dryv
+from dryv.author.modules.composition.composition import store as native_store
+from dryv.author.modules.foundation.core import AuthoringError as native_AuthoringError
+from dryv.author.modules.foundation.properties import prop as native_prop
+from dryv.author.modules.persistence.transaction import Transaction
+from dryv.author.modules.persistence.transaction_values import Scope
+from dryv.author.modules.persistence.transactions import TransactionBuilder
+from dryv.author.modules.schema.fields import schema_ref
+from dryv.author.modules.schema.schemas import field as native_field
+from dryv.author.modules.schema.schemas import projection as native_projection
+from dryv.author.modules.schema.schemas import schema as native_schema
+from dryv.author.modules.schema.schemas import storage as native_storage
+from dryv.compiler.modules.execution.project import capture_author_entrypoint
+from dryv.compiler.modules.lowering import compile_ir
 from dryv.engine.contracts.semantic import DryvIR
 from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
 from dryv.engine.modules.authoring.ingestion import AuthoringIngestionManager
 from dryv.engine.modules.semantic.serialization import semantic_ir_digest
 from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
-from authoring_preview import dryv
-from authoring_preview.foundation import schema_ref
-from authoring_preview.transactions import ObjectValue, Scope, Transaction, Value
 from collaboration.behavior import MoveTask
 from collaboration.models import MoveTaskInput, ParentChange, Task, TaskKey, User
 from collaboration.values import Title
@@ -92,7 +103,7 @@ def test_field_templates_copy_metadata_and_cannot_be_shared_between_classes() ->
     class First(dryv.Schema):
         name = shared
 
-    with pytest.raises((RuntimeError, current.AuthoringError), match=r"reused|__set_name__"):
+    with pytest.raises((RuntimeError, native_AuthoringError), match=r"reused|__set_name__"):
 
         class _Second(dryv.Schema):
             name = shared
@@ -110,20 +121,20 @@ def test_schema_classes_are_not_runtime_records() -> None:
 def test_registration_collisions_and_unregistered_references_fail() -> None:
     group = dryv.group("collision")
     group.property("Title", dryv.property.string())
-    with pytest.raises(current.AuthoringError, match="duplicate"):
+    with pytest.raises(native_AuthoringError, match="duplicate"):
         group.property("Title", dryv.property.string())
 
     class Unregistered(dryv.Schema):
         title = dryv.field(Title)
 
-    with pytest.raises(current.AuthoringError, match="not been registered"):
+    with pytest.raises(native_AuthoringError, match="not been registered"):
         schema_ref(Unregistered)
-    with pytest.raises(current.AuthoringError, match="already registered"):
+    with pytest.raises(native_AuthoringError, match="already registered"):
         group.schema("TaskAgain")(Task)
 
 
 def test_configuration_and_input_fields_check_schema_ownership() -> None:
-    with pytest.raises(current.AuthoringError, match="same schema"):
+    with pytest.raises(native_AuthoringError, match="same schema"):
         dryv.storage("bad", store=Main.main).primary_key(Task.id, User.id)
     group = dryv.group("wrong-facet")
 
@@ -138,35 +149,34 @@ def test_configuration_and_input_fields_check_schema_ownership() -> None:
             )
 
     assert WrongFacet.title.owner is WrongFacet
-    with pytest.raises(current.AuthoringError, match="different schema"):
+    with pytest.raises(native_AuthoringError, match="different schema"):
         dryv.app("bad").groups(group).snapshot()
-    with pytest.raises(current.AuthoringError, match="different schema"):
+    with pytest.raises(native_AuthoringError, match="different schema"):
         MoveTask.input.field(Task.id)
 
 
 def test_symbolic_values_cannot_escape_their_transaction_or_drive_python_if() -> None:
-    scope = Scope()
-    value: Value[str] = Value(TransactionReference(TransactionValueState(kind="input")), scope)
+    tx = Transaction(TransactionBuilder(), MoveTaskInput, Scope())
+    value = tx.input.field(MoveTaskInput.task_id)
     with pytest.raises(TypeError, match="Python control flow"):
         bool(value)
-    obj = ObjectValue(MoveTaskInput, value.raw, scope)
-    scope.active = False
-    with pytest.raises(current.AuthoringError, match="escaped"):
-        obj.field(MoveTaskInput.task_id)
+    tx.scope.active = False
+    with pytest.raises(native_AuthoringError, match="escaped"):
+        tx.input.field(MoveTaskInput.task_id)
 
 
 def test_transaction_bindings_require_the_right_owner_scope_and_complete_input() -> None:
     from collaboration.behavior import ChangeTaskParent
 
     tx = Transaction(TransactionBuilder(), MoveTaskInput, Scope())
-    with pytest.raises(current.AuthoringError, match="Missing bindings"):
+    with pytest.raises(native_AuthoringError, match="Missing bindings"):
         tx.call("missing", ChangeTaskParent)
-    with pytest.raises(current.AuthoringError, match="different schema"):
+    with pytest.raises(native_AuthoringError, match="different schema"):
         tx.call(
             "wrong", ChangeTaskParent, dryv.bind(TaskKey.id, tx.input.field(MoveTaskInput.task_id))
         )
     foreign = Transaction(TransactionBuilder(), MoveTaskInput, Scope())
-    with pytest.raises(current.AuthoringError, match="escaped"):
+    with pytest.raises(native_AuthoringError, match="escaped"):
         tx.call(
             "foreign",
             ChangeTaskParent,
@@ -216,32 +226,32 @@ def test_preview_current_python_and_typescript_produce_equivalent_ir() -> None:
         label = dryv.project_field(Note.title)
 
     preview = compile_ir(dryv.app("parity").groups(domain).stores(Main).snapshot())
-    legacy = current.dryv.group("parity").facets(storage_store="main")
+    legacy = native_dryv.group("parity").facets(storage_store="main")
     values = legacy.properties(
-        {"Id": current.prop.string.uuid(), "Title": current.prop.string().length(min=1, max=200)}
+        {"Id": native_prop.string.uuid(), "Title": native_prop.string().length(min=1, max=200)}
     )
     models = legacy.schemas(
         {
-            "Note": current.schema(
+            "Note": native_schema(
                 {
-                    "id": current.field(values.Id).system(),
-                    "title": current.field(values.Title).default("Untitled"),
-                    "parent_id": current.field(values.Id).nullable(),
+                    "id": native_field(values.Id).system(),
+                    "title": native_field(values.Title).default("Untitled"),
+                    "parent_id": native_field(values.Id).nullable(),
                 }
             )
             .role("entity")
-            .facets(storage=current.storage("notes").store("main").primary_key("id"))
+            .facets(storage=native_storage("notes").store("main").primary_key("id"))
         }
     )
     legacy.schemas(
         {
-            "Summary": current.schema({}).projection(
-                current.projection(models.Note).read().pick("title").rename({"title": "label"})
+            "Summary": native_schema({}).projection(
+                native_projection(models.Note).read().pick("title").rename({"title": "label"})
             )
         }
     )
     baseline = compile_ir(
-        current.dryv.app("parity").groups(legacy).stores({"main": current.store()}).snapshot()
+        native_dryv.app("parity").groups(legacy).stores({"main": native_store()}).snapshot()
     )
     assert semantic_ir_digest(preview) == semantic_ir_digest(baseline)
     assert semantic_ir_digest(preview) == semantic_ir_digest(
@@ -339,7 +349,7 @@ def test_schemas_without_facets_do_not_gain_storage() -> None:
 
 
 def test_storage_facet_requires_an_explicit_entity_role_for_store_placement() -> None:
-    from dryv.compiler.mapping import AuthoringValidationError
+    from dryv.compiler.modules.lowering import AuthoringValidationError
 
     group = dryv.group("explicit-role")
     text = group.property("Text", dryv.property.string())
@@ -409,48 +419,48 @@ def test_hardened_api_matches_independent_python_and_typescript_declarations() -
         .snapshot()
     )
 
-    legacy = current.dryv.group("hardening").facets(storage_store="main")
-    properties = legacy.properties({"Text": current.prop.string()})
+    legacy = native_dryv.group("hardening").facets(storage_store="main")
+    properties = legacy.properties({"Text": native_prop.string()})
     base = legacy.schemas(
         {
-            "Base": current.schema({"id": current.field(properties.Text)})
+            "Base": native_schema({"id": native_field(properties.Text)})
             .abstract()
-            .facets(storage=current.storage().primary_key("id"))
+            .facets(storage=native_storage().primary_key("id"))
         }
     )
     models = legacy.schemas(
         {
-            "Concrete": current.schema({"title": current.field(properties.Text)})
+            "Concrete": native_schema({"title": native_field(properties.Text)})
             .extends(base.Base)
             .role("entity")
-            .facets(storage=current.storage("concrete").store("main")),
-            "Payload": current.schema({"value": current.field(properties.Text)}),
+            .facets(storage=native_storage("concrete").store("main")),
+            "Payload": native_schema({"value": native_field(properties.Text)}),
         }
     )
     operations = legacy.operations(
         {
-            "Neither": current.operation(),
-            "InputOnly": current.operation().inputs(models.Payload),
-            "OutputOnly": current.operation().outputs(models.Payload),
-            "DefaultEffects": current.operation().effects(writes=("main",)),
+            "Neither": native_operation(),
+            "InputOnly": native_operation().inputs(models.Payload),
+            "OutputOnly": native_operation().outputs(models.Payload),
+            "DefaultEffects": native_operation().effects(writes=("main",)),
         }
     )
     legacy_echo = (
-        current.operation()
+        native_operation()
         .inputs(models.Payload)
         .outputs(models.Payload)
         .effects(reads=("main",), writes=("main",), transaction="participant")
     )
     legacy_echo.facets(
-        http=current.http("POST", "/echo")
-        .input(legacy_echo.input(0), current.body())
-        .output(legacy_echo.output(0), current.respond(201))
+        http=native_http("POST", "/echo")
+        .input(legacy_echo.input(0), native_body())
+        .output(legacy_echo.output(0), native_respond(201))
     )
     echo_ref = legacy.feature("Endpoint").operation("Echo", legacy_echo)
     baseline = compile_ir(
-        current.dryv.app("hardening")
+        native_dryv.app("hardening")
         .groups(legacy)
-        .stores({"main": current.store()})
+        .stores({"main": native_store()})
         .provides(
             echo_ref,
             operations.Neither,

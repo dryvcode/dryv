@@ -1,31 +1,52 @@
 """Consumer typing assertions, checked by both mypy and Pyright."""
 
+from enum import Enum
 from typing import assert_type
 
-from authoring_preview import dryv
-from authoring_preview.app import App
-from authoring_preview.http import Http, body, respond, status
-from authoring_preview.http.status import OK
-from authoring_preview.interfaces import Response
-from authoring_preview.operation import Operation, participation
-from authoring_preview.operation import helpers as oh
-from authoring_preview.operation.participation import PARTICIPANT
-from authoring_preview.operations import InputField, InputPort, OutputPort
-from authoring_preview.query import Argument, Arguments, QueryValue, filter
-from authoring_preview.query.filter import CONTAINS, EQUAL
-from authoring_preview.schema import Field, role
-from authoring_preview.schema import helpers as sh
-from authoring_preview.schema.role import ENTITY
-from authoring_preview.storage import Storage
-from authoring_preview.theme import Color, Token
-from authoring_preview.transaction import isolation
-from authoring_preview.transaction.isolation import SERIALIZABLE
-from authoring_preview.transactions import ObjectValue
-from authoring_preview.type import Type
-from authoring_preview.workflow import Call, FlowValue
+from dryv.author import dryv
+from dryv.author.app import App
+from dryv.author.http import Http, Response, body, respond, status
+from dryv.author.http.status import OK
+from dryv.author.operation import InputField, InputPort, Operation, OutputPort, participation
+from dryv.author.operation import helpers as oh
+from dryv.author.operation.participation import PARTICIPANT
+from dryv.author.property import Member
+from dryv.author.query import Argument, Arguments, QueryValue, filter
+from dryv.author.query.filter import CONTAINS, EQUAL
+from dryv.author.schema import Field, role
+from dryv.author.schema import helpers as sh
+from dryv.author.schema.role import ENTITY
+from dryv.author.storage import Storage
+from dryv.author.theme import Color, Token
+from dryv.author.transaction import ObjectValue, Value, isolation
+from dryv.author.transaction.isolation import SERIALIZABLE
+from dryv.author.type import Type
+from dryv.author.workflow import Call, FlowValue
+
 from capability_examples.approval import Approval, Request, RequestPort, Reserve
 from capability_examples.interaction import Brand
 from capability_examples.reporting import Search
+from capability_examples.structured import (
+    Account as StructuredAccount,
+)
+from capability_examples.structured import (
+    Address as StructuredAddress,
+)
+from capability_examples.structured import (
+    AddressOf as StructuredAddressOf,
+)
+from capability_examples.structured import (
+    Check as StructuredCheck,
+)
+from capability_examples.structured import (
+    Country as StructuredCountry,
+)
+from capability_examples.structured import (
+    Lookup as StructuredLookup,
+)
+from capability_examples.structured import (
+    Request as StructuredRequest,
+)
 from collaboration.behavior import (
     AssigneeView,
     MemberContext,
@@ -38,7 +59,7 @@ from collaboration.models import MoveTaskInput, Task, TaskKey
 from collaboration.ports import ProvideTaskKey, ReceiveTask, Signal
 from collaboration.stores import CollaborationStores
 from collaboration.task_base import TaskBase
-from collaboration.values import Title
+from collaboration.values import Title, collaboration
 from collaboration.workspace_task import WorkspaceTask
 
 assert_type(Task.title, dryv.Field[str])
@@ -175,3 +196,275 @@ assert_type(
 
 def scalar_transaction_result(tx: dryv.Transaction[MoveTaskInput]) -> None:
     assert_type(tx.call("value", Operation(output=Title)), dryv.Value[str])
+
+
+assert_type(Field(Title).nullable().default(None), Field[str | None])
+assert_type(Field(Title).array(min=1, max=5), Field[list[str]])
+assert_type(
+    collaboration.property("SingleTyping", dryv.Property.tuple(Title)), dryv.Property[tuple[str]]
+)
+assert_type(
+    collaboration.property("PairTyping", dryv.Property.tuple(Title, Title)),
+    dryv.Property[tuple[str, str]],
+)
+
+# Schema value requirements accept boolean expression handles.
+InvariantRule = collaboration.expression("InvariantRule", dryv.expression.value(True))
+assert_type(dryv.Invariant("Allowed", InvariantRule), dryv.Invariant)
+
+assert_type(Field(Title).query(filter=filter.ALL, sort=True, search=True), Field[str])
+assert_type(Field(Title).nullable().query(filter=filter.ALL), Field[str | None])
+
+Price = collaboration.property(
+    "Price", dryv.Property.number.money(currency="KES", precision=18, scale=2)
+)
+Cents = collaboration.property(
+    "Cents", dryv.Property.number.money(currency="KES", minor_units=True)
+)
+assert_type(Price, dryv.Property[float])
+assert_type(Cents, dryv.Property[int])
+
+
+class Publication(Enum):
+    DRAFT = "draft"
+    PUBLISHED = "published"
+
+
+PublicationState = collaboration.property(
+    "PublicationState",
+    dryv.Property.enum(Publication, members=(Member(Publication.DRAFT, title="Draft"),)),
+)
+assert_type(PublicationState, dryv.Property[Publication])
+assert_type(Field(PublicationState).default(Publication.DRAFT), Field[Publication])
+
+assert_type(WorkspaceMember.field(MemberContext.workspace_id), dryv.PolicyValue[str])
+assert_type(
+    dryv.bind(Search.title, MoveTask.input.field(MoveTaskInput.task_id)), dryv.ParameterBinding
+)
+
+Listed = dryv.Operation(output=Task, array=True)
+assert_type(Listed.output, dryv.ArrayOutput[Task])
+assert_type(dryv.Operation(output=Task, array=False).output, OutputPort[Task])
+assert_type(dryv.Emission.output(Listed.output), dryv.EmissionValue[list[Task]])
+assert_type(Call(Listed).output(Listed.output), FlowValue[list[Task]])
+assert_type(dryv.Operation(output=Title, array=True).output, dryv.ArrayOutput[str])
+
+
+def array_results(tx: dryv.Transaction[TaskKey]) -> None:
+    assert_type(tx.call("list", Listed), Value[list[Task]])
+
+
+Position: dryv.Point = {"type": "Point", "coordinates": [36.8, -1.3]}
+assert_type(
+    Field.geometry(shape=dryv.GeometryKind.POINT, srid=4326).default(Position),
+    Field[dryv.GeometryValue],
+)
+assert_type(Field.unknown(), Field[object])
+assert_type(Field.dynamic(), Field[object])
+
+assert_type(Field.dynamic().array(), Field[list[object]])
+assert_type(Field.unknown().array().nullable(), Field[list[object] | None])
+
+Score = collaboration.property("Score", dryv.Property.integer().format("score"))
+assert_type(Score, dryv.Property[int])
+
+assert_type(Type.union(Type.ref(Title), Type.literal(1)), Type[str | int])
+assert_type(dryv.Variant("task", Task), dryv.Variant[Task])
+assert_type(dryv.Variant("title", Title), dryv.Variant[str])
+
+
+@collaboration.schema("GeometryBase", abstract=True)
+class GeometryBase(dryv.Schema):
+    outline = Field.geometry(shape=dryv.GeometryKind.POLYGON, srid=4326)
+    maybe = Field.geometry(shape=dryv.GeometryKind.POLYGON, srid=4326).nullable()
+
+
+GeometryArea = collaboration.computation("GeometryArea", dryv.expression.area(GeometryBase.outline))
+assert_type(GeometryArea, dryv.Calculation[float])
+Double = collaboration.property("Double", dryv.Property.number.double())
+assert_type(Field(Double).generated(GeometryArea), Field[float])
+
+MaybeArea = collaboration.computation("MaybeArea", dryv.expression.area(GeometryBase.maybe))
+assert_type(MaybeArea, dryv.Calculation[float | None])
+assert_type(Field(Double).nullable().generated(MaybeArea), Field[float | None])
+
+
+# Builder selections remain opaque schema handles. Entire values retain their declaration identity.
+def projection_transactions(tx: dryv.Transaction[dryv.Schema]) -> dryv.Result[dryv.Schema]:
+    from capability_examples.projectionflow import echo, selected
+
+    value = tx.call("echo", echo, tx.input)
+    assert_type(value, dryv.ObjectValue[dryv.Schema])
+    assert_type(dryv.result(selected, value), dryv.Result[dryv.Schema])
+    return dryv.result(selected, value)
+
+
+def nested_compensation(step: dryv.Nested, undo: dryv.Call) -> dryv.Nested:
+    assert_type(step.compensate(undo), dryv.Nested)
+    return step
+
+
+def computed_read_members_preserve_value_types() -> None:
+    from capability_examples.readownership import ItemView
+
+    assert_type(ItemView.score.output, dryv.Property[int])
+
+
+def named_structured_values(tx: dryv.Transaction[StructuredRequest]) -> None:
+    value = tx.input.field(StructuredRequest.account).field(StructuredAccount.address)
+    assert_type(value, dryv.ObjectValue[StructuredAddress])
+    assert_type(
+        value.field(StructuredAddress.country).field(StructuredCountry.code), dryv.Value[str]
+    )
+    expression = dryv.Environment(StructuredCheck).field(StructuredCheck.request)
+    address = expression.field(StructuredRequest.account).field(StructuredAccount.address)
+    assert_type(address, dryv.ObjectExpr[StructuredAddress])
+    assert_type(
+        address.field(StructuredAddress.country).field(StructuredCountry.code), dryv.Expr[str]
+    )
+    evaluated = tx.evaluate(
+        "address", StructuredAddressOf, dryv.bind(StructuredCheck.request, tx.input)
+    )
+    assert_type(evaluated, dryv.ObjectValue[StructuredAddress])
+    assert_type(StructuredLookup.output, dryv.ValueOutput[StructuredAddress])
+    output = dryv.Call(StructuredLookup).output(StructuredLookup.output)
+    assert_type(
+        output.field(StructuredAddress.country).field(StructuredCountry.code), dryv.FlowValue[str]
+    )
+
+
+def explicit_transaction_construction(tx: dryv.Transaction[TaskKey]) -> dryv.Result[TaskKey]:
+    from dryv.author.transaction import Construction
+
+    assert_type(tx.literal(None), Value[None])
+    assert_type(tx.literal("task"), Value[str])
+    assert_type(tx.literal([1, 2]), Value[list[int]])
+    assert_type(tx.literal({"score": 1}), Value[dict[str, int]])
+    assert_type(dryv.bind(Task.parent_id, tx.literal(None)), dryv.FieldBinding)
+    key = tx.object(TaskKey, dryv.bind(TaskKey.id, tx.literal("task")))
+    assert_type(key, Construction[TaskKey])
+    assert_type(key, dryv.Construction[TaskKey])
+    return dryv.result(TaskKey, key)
+
+
+def schema_computation_types() -> None:
+    from dryv.author.expression import ObjectComputation
+    from dryv.author.read import ObjectComputed
+
+    from capability_examples.objectcomputation import (
+        Card,
+        CardContext,
+        CardOf,
+        Details,
+        Item,
+        ItemContext,
+        ItemOf,
+        ItemView,
+        Selected,
+        SelectedContext,
+        SelectedOf,
+    )
+
+    assert_type(ItemOf, ObjectComputation[ItemContext, Item])
+    assert_type(CardOf, ObjectComputation[CardContext, Card])
+    assert_type(SelectedOf, ObjectComputation[SelectedContext, dryv.Schema])
+    assert_type(dryv.slot(Selected), dryv.ObjectSlot[dryv.Schema])
+    assert_type(ItemView.details, ObjectComputed[Details])
+    assert_type(dryv.computed(ItemOf), dryv.ObjectComputed[Item])
+
+    def _evaluate(tx: dryv.Transaction[Item]) -> dryv.Result[Item]:
+        value = tx.evaluate("item", ItemOf, dryv.bind(ItemContext.record, tx.input))
+        assert_type(value, dryv.ObjectValue[Item])
+        assert_type(value.field(Item.title), dryv.Value[str])
+        return dryv.result(Item, value)
+
+    assert callable(_evaluate)
+
+
+def join_output_types() -> None:
+    from capability_examples.joins import Message, Pair, Winner, both, winner
+
+    assert_type(both.output(Pair.left), dryv.FlowValue[Message])
+    assert_type(both.output(Pair.right).field(Message.text), dryv.FlowValue[str])
+    assert_type(winner.output(Winner.message), dryv.FlowValue[Message])
+
+
+def guaranteed_array_types() -> None:
+    from capability_examples.arraypaths import Inputs, Item, Pick, Request
+
+    request = Pick.input(Inputs.request)
+    assert_type(request.field(Request.items).item(1), dryv.FlowValue[Item])
+    assert_type(request.field(Request.items).item(1).field(Item.title), dryv.FlowValue[str])
+    assert_type(request.field(Request.titles).item(0), dryv.FlowValue[str])
+
+    def paths(tx: dryv.Transaction[Request]) -> None:
+        assert_type(tx.input.field(Request.items).item(1), dryv.ObjectValue[Item])
+        assert_type(tx.input.field(Request.items).item(1).field(Item.title), dryv.Value[str])
+        assert_type(tx.input.field(Request.titles).item(0), dryv.Value[str])
+
+    assert callable(paths)
+
+
+def nullable_query_operands(row: dryv.Row, args: dryv.Arguments) -> None:
+    from capability_examples.querymatrix import Item, Search, Status
+
+    assert_type(row.field(Item.score).equal(args.field(Search.score)), dryv.Predicate)
+    assert_type(
+        row.field(Item.score).compare("greater-than", args.field(Search.score)), dryv.Predicate
+    )
+    assert_type(row.field(Item.state).literal(Status.OPEN), dryv.Predicate)
+
+
+def group_application_types(group: dryv.Group) -> dryv.App:
+    child = group.application("Child")
+    assert_type(child, dryv.App)
+    return child
+
+
+def behavior_metadata_types() -> None:
+    from dryv.author.policy import PolicyRole
+    from dryv.author.policy.role import AUTHORIZATION
+
+    from capability_examples.behavior_metadata import Denied
+
+    assert isinstance(AUTHORIZATION, PolicyRole)
+    assert_type(
+        WorkspaceMember.role(AUTHORIZATION).description("Allowed"), dryv.Policy[MemberContext]
+    )
+    assert_type(Denied.tags("public").description("Denied"), dryv.Failure)
+
+
+def policy_context_values() -> None:
+    from capability_examples.policycontexts import Actor, Manage, Provided, Request
+
+    assert_type(Manage, dryv.Policy[Provided])
+
+    def values(tx: dryv.Transaction[Request]) -> None:
+        assert_type(tx.policy(Manage, Provided.actor), dryv.ObjectValue[Actor])
+        assert_type(tx.policy(Manage, Provided.id), dryv.Value[str])
+
+    assert callable(values)
+
+
+def selective_field_filter_types(use_range: bool) -> None:
+    from dryv.author.query import Filter, filter
+
+    from capability_examples.fieldfilters import Count, Flag, State, Status, Text
+
+    assert Filter is dryv.Filter
+    assert_type(dryv.Field(Count).query(filter=(filter.GREATER_THAN,)), dryv.Field[int])
+    assert_type(
+        dryv.Field(Count).nullable().query(filter=(filter.BETWEEN, filter.IS_NULL)),
+        dryv.Field[int | None],
+    )
+    assert_type(dryv.Field(State).query(filter=(filter.EQUAL, filter.IN)), dryv.Field[Status])
+    assert_type(dryv.Field(Flag).query(filter=(filter.NOT_IN,)), dryv.Field[bool])
+    assert_type(
+        dryv.Field(Text).array().nullable().query(filter=(filter.PREFIX,), search=True),
+        dryv.Field[list[str] | None],
+    )
+    assert_type(
+        dryv.Field(Count).array().query(filter=(filter.CONTAINS_ANY,)), dryv.Field[list[int]]
+    )
+    chosen = (filter.GREATER_THAN,) if use_range else (filter.EQUAL,)
+    assert_type(dryv.Field(Count).query(filter=chosen), dryv.Field[int])

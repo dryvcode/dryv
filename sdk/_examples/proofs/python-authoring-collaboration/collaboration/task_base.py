@@ -1,8 +1,9 @@
 """Reusable abstract meaning; no table name or application implementation."""
 
-from authoring_preview.schema import Field, Schema
-from authoring_preview.schema import helpers as sh
-from authoring_preview.storage import Storage
+from dryv.author.schema import Field, Schema
+from dryv.author.schema import helpers as sh
+from dryv.author.storage import Storage
+
 from collaboration.values import TaskId, collaboration
 
 

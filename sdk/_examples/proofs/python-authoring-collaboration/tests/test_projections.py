@@ -1,12 +1,16 @@
 """Purpose and selection semantics checked against the official compiler and Engine."""
 
-import dryv.author as current
 import pytest
-from dryv.compiler.mapping import compile_ir
-from dryv.compiler.mapping.index import AuthoringValidationError
+from dryv.author import dryv
+from dryv.author.modules.composition.composition import dryv as native_dryv
+from dryv.author.modules.foundation.core import AuthoringError as native_AuthoringError
+from dryv.author.modules.foundation.properties import prop as native_prop
+from dryv.author.modules.schema.schemas import field as native_field
+from dryv.author.modules.schema.schemas import projection as native_projection
+from dryv.author.modules.schema.schemas import schema as native_schema
+from dryv.compiler.modules.lowering import compile_ir
+from dryv.compiler.modules.resolution.index import AuthoringValidationError
 from dryv.engine.modules.semantic.serialization import semantic_ir_digest
-
-from authoring_preview import dryv
 
 
 @pytest.mark.parametrize("purpose", list(dryv.ProjectionPurpose))
@@ -19,7 +23,7 @@ def test_projection_class_and_builder_match_independent_official_declarations(
     @group.schema("Source")
     class Source(dryv.Schema):
         id = dryv.field(text).system()
-        title = dryv.field(text).query(filter=(dryv.StringFilter.EQUAL,))
+        title = dryv.field(text).query(filter=(dryv.Filter.EQUAL,))
 
     @group.projection("Class", source=Source, purpose=purpose)
     class Selected(dryv.Schema):
@@ -35,14 +39,14 @@ def test_projection_class_and_builder_match_independent_official_declarations(
     selected = group.projection("Builder", builder)
     operation = group.operation("UseBuilder", dryv.Operation(input=selected))
     actual = compile_ir(dryv.app("projectioncoverage").groups(group).provides(operation).snapshot())
-    legacy = current.dryv.group("projectioncoverage")
-    props = legacy.properties({"Text": current.prop.string()})
+    legacy = native_dryv.group("projectioncoverage")
+    props = legacy.properties({"Text": native_prop.string()})
     schemas = legacy.schemas(
         {
-            "Source": current.schema(
+            "Source": native_schema(
                 {
-                    "id": current.field(props.Text).system(),
-                    "title": current.field(props.Text).query(filter=("equal",)),
+                    "id": native_field(props.Text).system(),
+                    "title": native_field(props.Text).query(filter=("equal",)),
                 }
             )
         }
@@ -50,8 +54,8 @@ def test_projection_class_and_builder_match_independent_official_declarations(
     for name in ("Class", "Builder"):
         legacy.schemas(
             {
-                name: current.schema().projection(
-                    current.projection(schemas.Source)
+                name: native_schema().projection(
+                    native_projection(schemas.Source)
                     .purpose(purpose.value)
                     .pick("title")
                     .rename({"title": "label"})
@@ -60,7 +64,7 @@ def test_projection_class_and_builder_match_independent_official_declarations(
             }
         )
     # Compare independent canonical projections rather than unrelated operation registrations.
-    expected = compile_ir(current.dryv.app("projectioncoverage").groups(legacy).snapshot())
+    expected = compile_ir(native_dryv.app("projectioncoverage").groups(legacy).snapshot())
     for name in ("Class", "Builder"):
         assert (
             actual.schemas[f"projectioncoverage.{name}"]
@@ -83,9 +87,9 @@ def test_projection_purpose_and_selection_failures() -> None:
 
     with pytest.raises(ValueError, match="purpose"):
         group.projection("Missing", dryv.Projection(Source).pick(Source.title))
-    with pytest.raises(current.AuthoringError, match="combine"):
+    with pytest.raises(native_AuthoringError, match="combine"):
         dryv.Projection(Source).pick(Source.id).omit(Source.title)
-    with pytest.raises(current.AuthoringError, match="unique"):
+    with pytest.raises(native_AuthoringError, match="unique"):
         dryv.Projection(Source).pick(Source.title, Source.title)
     group.projection(
         "Invalid", dryv.Projection(Source).purpose(dryv.ProjectionPurpose.CREATE).pick(Source.id)
@@ -142,7 +146,7 @@ def test_projection_policies_follow_purpose_and_modifiers_remain_local() -> None
     read = actual.schemas["projectionpolicies.Read"].projection
     assert read is not None and read.fields["name"].optional is False
     assert not Source.name.spec.to_state().optional
-    with pytest.raises(current.AuthoringError, match="Projected fields"):
+    with pytest.raises(native_AuthoringError, match="Projected fields"):
         dryv.Field.project(Source.name).system()
     group.projection(
         "InvalidEdit",
@@ -163,5 +167,5 @@ def test_projection_rejects_other_enum_kinds_even_when_wire_values_match() -> No
         value = dryv.Field(text)
 
     wrong = cast(dryv.ProjectionPurpose, dryv.SchemaRole.QUERY)
-    with pytest.raises(current.AuthoringError, match="ProjectionPurpose"):
+    with pytest.raises(native_AuthoringError, match="ProjectionPurpose"):
         dryv.Projection(Source).purpose(wrong)

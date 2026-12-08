@@ -1,0 +1,35 @@
+"""Group-owned applications retain separate provision, consumption and store access."""
+
+from dryv.author import dryv
+
+experience = dryv.Group("experience")
+data = dryv.Group("data")
+Id = data.property("Id", dryv.Property.string.uuid())
+
+
+@data.schema("Item", role=dryv.SchemaRole.ENTITY)
+class Item(dryv.Schema):
+    id = dryv.Field(Id)
+
+    @classmethod
+    def facets(cls) -> dryv.SchemaFacets:
+        return dryv.SchemaFacets(storage=dryv.Storage("items"))
+
+
+Echo = data.operation("Echo", dryv.Operation(input=Item, output=Item))
+Web = experience.surface("Web", dryv.Surface("web"))
+
+
+class Database(dryv.Stores):
+    main = dryv.Store("main")
+
+
+Api = experience.application("Api").groups(data).stores(Database).provides(Echo).access_store()
+Reporting = (
+    experience.application("Reporting")
+    .groups(data)
+    .stores(Database)
+    .consumes(Api, Echo)
+    .surfaces(Web)
+)
+app = dryv.App("groupapps").groups(experience, data).stores(Database)

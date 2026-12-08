@@ -1,29 +1,36 @@
 """Every EXPECT_ERROR line must be rejected by both checkers. Never executed."""
 
-from authoring_preview import dryv
-from authoring_preview.app import App
-from authoring_preview.event import Emission, Event
-from authoring_preview.http import Http, body
-from authoring_preview.interaction import Collect, Present
-from authoring_preview.mutation import assign, increment
-from authoring_preview.operation import Operation
-from authoring_preview.operation import helpers as oh
-from authoring_preview.operation.participation import PARTICIPANT
-from authoring_preview.query import Arguments, QueryValue
-from authoring_preview.query.filter import CONTAINS
-from authoring_preview.read import Read
-from authoring_preview.schema import Field, role
-from authoring_preview.schema import helpers as sh
-from authoring_preview.schema.role import ENTITY
-from authoring_preview.storage import Storage
-from authoring_preview.theme import Dimension, Token
-from authoring_preview.transaction.isolation import SERIALIZABLE
-from authoring_preview.transactions import Value
-from authoring_preview.type import Type
-from authoring_preview.workflow import Call, FlowValue
+from enum import Enum
+
+from dryv.author import dryv
+from dryv.author.app import App
+from dryv.author.event import Emission, Event
+from dryv.author.http import Http, body
+from dryv.author.interaction import Collect, Present
+from dryv.author.mutation import assign, increment
+from dryv.author.operation import Operation
+from dryv.author.operation import helpers as oh
+from dryv.author.operation.participation import PARTICIPANT
+from dryv.author.property import Member
+from dryv.author.query import Arguments, QueryValue
+from dryv.author.query.filter import CONTAINS
+from dryv.author.read import Read
+from dryv.author.schema import Field, role
+from dryv.author.schema import helpers as sh
+from dryv.author.schema.role import ENTITY
+from dryv.author.storage import Storage
+from dryv.author.theme import Dimension, Token
+from dryv.author.transaction import Value
+from dryv.author.transaction.isolation import SERIALIZABLE
+from dryv.author.type import Type
+from dryv.author.workflow import Call, FlowValue
+
+from capability_examples.advanced import Address
 from capability_examples.approval import RequestPort, Reserve
 from capability_examples.interaction import Brand
 from capability_examples.reporting import Search
+from capability_examples.structured import Address as NestedAddress
+from capability_examples.structured import AddressValue as NestedAddressValue
 from collaboration.behavior import (
     Forbidden,
     MemberContext,
@@ -45,7 +52,7 @@ dryv.field(Title).nullable().default(42)  # EXPECT_ERROR: nullable-default
 dryv.field(Title).array().default(["task", 42])  # EXPECT_ERROR: array-item
 dryv.http.post("/tasks").input(MoveTask.output, dryv.body())  # EXPECT_ERROR: reversed-port
 Count = collaboration.property("Count", dryv.property.integer())
-dryv.field(Count).query(filter=(dryv.StringFilter.CONTAINS,))  # EXPECT_ERROR: query-domain
+dryv.field(Count).query(filter=(dryv.Filter.CONTAINS,))  # EXPECT_ERROR: query-domain
 
 
 def incompatible_binding(count: Value[int]) -> None:
@@ -73,6 +80,7 @@ def invalid_calls(tx: dryv.Transaction[TaskKey]) -> None:
     result = tx.call("consume", ReceiveTask, dryv.bind(TaskKey.id, tx.input.field(TaskKey.id)))
     result.field(TaskKey.id)  # EXPECT_ERROR: absent-call-output
     tx.require(TaskList, Forbidden)  # EXPECT_ERROR: guard-kind
+    tx.evaluate("read", TaskList)  # EXPECT_ERROR: evaluation-declaration-kind
 
 
 collaboration.policy("WrongContext", provides={"actor": Forbidden})  # EXPECT_ERROR: property-kind
@@ -181,3 +189,192 @@ bad_array: Field[list[str] | None] = Field(Title).nullable().array()  # EXPECT_E
 hook_target = MoveTask.input.field(MoveTaskInput.task_id)
 bad = dryv.bind(hook_target, dryv.Change.current(Field(Count)))  # EXPECT_ERROR: hook-value
 bad = dryv.bind(MoveTask.output, dryv.Change.current(Task.id))  # EXPECT_ERROR: hook-direction
+
+Field(Title).default(None)  # EXPECT_ERROR: nonnullable-null-default
+
+dryv.Invariant("WrongKind", WorkspaceMember)  # EXPECT_ERROR: invariant-policy-kind
+
+dryv.field(Count).query(search=True)  # EXPECT_ERROR: numeric-search-capability
+
+money = dryv.Property.number.money
+money(minor_units=True, precision=12, scale=2)  # EXPECT_ERROR: mixed-money-units
+
+
+class FirstChoice(Enum):
+    YES = "yes"
+
+
+class OtherChoice(Enum):
+    YES = "yes"
+
+
+enumeration = dryv.Property.enum
+enumeration(FirstChoice, members=(Member(OtherChoice.YES),))  # EXPECT_ERROR: enum-ownership
+
+key_input = MoveTask.input.field(MoveTaskInput.task_id)
+dryv.bind(Search.limit, key_input)  # EXPECT_ERROR: read-value-type
+dryv.bind(Search.title, MoveTask.output)  # EXPECT_ERROR: read-output-direction
+
+
+def invalid_read_binding(tx: dryv.Transaction[MoveTaskInput]) -> None:
+    context = dryv.bind(WorkspaceCheck.request, tx.input)
+    MoveTask.query(TaskList, context)  # EXPECT_ERROR: read-context-kind
+
+
+listed = dryv.Operation(output=Task, array=True)
+Http.get("/wrong").input(listed.output, body())  # EXPECT_ERROR: array-port-direction
+dryv.Operation(array=True)  # EXPECT_ERROR: absent-array-output
+Call(listed).output(listed.output).field(Task.id)  # EXPECT_ERROR: array-item-field
+
+Field.geometry(shape="point", srid=4326)  # EXPECT_ERROR: geometry-kind-enum
+invalid_point: dryv.Point = {"type": "Point", "coordinates": ["bad"]}  # EXPECT_ERROR: point-value
+
+Property = dryv.Property
+Property.composite(Address, invariants=(WorkspaceMember,))  # EXPECT_ERROR: composite-rule-kind
+
+dryv.Variant("wrong", 123)  # EXPECT_ERROR: union-value-reference
+Type.union(Type.ref(Title), "raw")  # EXPECT_ERROR: union-expression-kind
+
+Field(Title).generated(WorkspaceMember)  # EXPECT_ERROR: generation-declaration-kind
+
+dryv.expression.area(Task.title)  # EXPECT_ERROR: spatial-operand-type
+NumberCalculation = collaboration.computation("Number", dryv.expression.value(1))
+Field(Title).generated(NumberCalculation)  # EXPECT_ERROR: generated-value-type
+
+
+def invalid_whole_transaction(tx: dryv.Transaction[Task]) -> None:
+    from collaboration.ports import ReceiveTask
+
+    tx.call("wrong", ReceiveTask, tx.input)  # EXPECT_ERROR: whole-input-value-type
+    dryv.result(TaskKey, tx.input)  # EXPECT_ERROR: whole-result-value-type
+
+
+dryv.Value("raw", "scope")  # EXPECT_ERROR: raw-transaction-value
+dryv.ObjectValue(Task, "raw", "scope")  # EXPECT_ERROR: raw-transaction-object
+dryv.FieldBinding(Task.id, "raw")  # EXPECT_ERROR: raw-field-binding
+dryv.ContextBinding(WorkspaceCheck.request, "raw")  # EXPECT_ERROR: raw-context-binding
+dryv.Result(Task, ())  # EXPECT_ERROR: raw-transaction-result
+dryv.FlowValue("raw")  # EXPECT_ERROR: raw-workflow-value
+
+
+def invalid_nested_compensation(step: dryv.Nested) -> None:
+    step.compensate(step)  # EXPECT_ERROR: compensation-declaration-kind
+
+
+dryv.computed(WorkspaceMember)  # EXPECT_ERROR: computed-selection-declaration-kind
+
+
+class PartialAddress(dryv.Schema):
+    address = dryv.Field(NestedAddressValue).nullable()
+    addresses = dryv.Field(NestedAddressValue).array()
+    label = dryv.Field(Title)
+
+
+class PartialContext(dryv.Context):
+    request = dryv.slot(PartialAddress)
+
+
+class PartialPorts(dryv.Ports):
+    request = dryv.Port(PartialAddress)
+
+
+def invalid_structured_paths(tx: dryv.Transaction[PartialAddress]) -> None:
+    nullable = tx.input.field(PartialAddress.address)
+    array = tx.input.field(PartialAddress.addresses)
+    scalar = tx.input.field(PartialAddress.label)
+    nullable.field(NestedAddress.city)  # EXPECT_ERROR: nullable-value-path
+    array.field(NestedAddress.city)  # EXPECT_ERROR: array-value-path
+    scalar.field(NestedAddress.city)  # EXPECT_ERROR: scalar-value-path
+    context = dryv.Environment(PartialContext).field(PartialContext.request)
+    optional_expr = context.field(PartialAddress.address)
+    array_expr = context.field(PartialAddress.addresses)
+    optional_expr.field(NestedAddress.city)  # EXPECT_ERROR: nullable-expression-path
+    array_expr.field(NestedAddress.city)  # EXPECT_ERROR: array-expression-path
+    flow = dryv.Workflow(inputs=PartialPorts).input(PartialPorts.request)
+    flow.field(PartialAddress.address).field(NestedAddress.city)  # EXPECT_ERROR: nullable-flow-path
+    flow.field(PartialAddress.addresses).field(NestedAddress.city)  # EXPECT_ERROR: array-flow-path
+
+
+left = dryv.expression.value(1)
+right = dryv.expression.value("wrong")
+dryv.expression.equal(left, right)  # EXPECT_ERROR: incompatible-expression-values
+
+
+dryv.Expr("raw")  # EXPECT_ERROR: raw-expression-value
+dryv.ObjectExpr("raw", "context")  # EXPECT_ERROR: raw-object-expression
+
+
+def invalid_construction(tx: dryv.Transaction[TaskKey]) -> None:
+    key = tx.object(TaskKey, dryv.bind(TaskKey.id, tx.literal("task")))
+    key.field(TaskKey.id)  # EXPECT_ERROR: constructed-value-navigation
+    dryv.bind(TaskKey.id, tx.literal(1))  # EXPECT_ERROR: literal-binding-value-type
+    dryv.result(Task, key)  # EXPECT_ERROR: construction-result-value-type
+    tx.object(Title)  # EXPECT_ERROR: construction-declaration-kind
+
+
+dryv.Construction(TaskKey, "raw", "scope")  # EXPECT_ERROR: raw-constructed-object
+
+
+def invalid_object_computations() -> None:
+    from capability_examples.objectcomputation import Card, Item, ItemContext, domain
+
+    def build(context: dryv.Environment[ItemContext]) -> dryv.ObjectExpr[Item]:
+        return context.field(ItemContext.record)
+
+    compute = domain.computation
+    IC = ItemContext
+    text = Title
+    compute("wrong", contexts=IC, output=Card, build=build)  # EXPECT_ERROR: computation-schema-type
+    compute("scalar", contexts=IC, output=text, build=build)  # EXPECT_ERROR: computation-value-kind
+
+
+dryv.ObjectComputation(Task, "context")  # EXPECT_ERROR: raw-object-computation
+dryv.ObjectComputed(WorkspaceMember)  # EXPECT_ERROR: computed-object-declaration-kind
+
+
+def invalid_join_types(join: dryv.Join, step: dryv.Step, source: dryv.FlowValue[int]) -> None:
+    from capability_examples.joins import Winner
+
+    join.bind(step, Winner.message, source)  # EXPECT_ERROR: join-value-type
+    join.output(Task.title)  # EXPECT_ERROR: join-output-port-kind
+    dryv.Join(mode="any")  # EXPECT_ERROR: join-mode-choice
+
+
+def invalid_array_navigation(tx: dryv.Transaction[PartialAddress]) -> None:
+    nullable = tx.input.field(PartialAddress.address)
+    scalar = tx.input.field(PartialAddress.label)
+    nullable.item(0)  # EXPECT_ERROR: nullable-array-navigation
+    scalar.item(0)  # EXPECT_ERROR: scalar-array-navigation
+    flow = dryv.Workflow(inputs=PartialPorts).input(PartialPorts.request)
+    flow.field(PartialAddress.address).item(0)  # EXPECT_ERROR: nullable-workflow-array
+    flow.field(PartialAddress.label).item(0)  # EXPECT_ERROR: scalar-workflow-array
+
+
+def incompatible_query_operands(row: dryv.Row, args: dryv.Arguments) -> None:
+    from capability_examples.querymatrix import Item, Search
+
+    row.field(Item.score).equal(args.field(Search.title))  # EXPECT_ERROR: nullable-query-type
+    score, title = row.field(Item.score), args.field(Search.title)
+    score.compare("equal", title)  # EXPECT_ERROR: query-comparison-type
+    row.field(Item.state).literal("open")  # EXPECT_ERROR: query-enum-literal-type
+
+
+dryv.QueryValue("raw", "scope")  # EXPECT_ERROR: raw-query-value
+dryv.Argument(Search.title, "scope")  # EXPECT_ERROR: raw-query-argument
+dryv.Predicate("raw", "scope")  # EXPECT_ERROR: raw-query-predicate
+dryv.Order("raw", "scope")  # EXPECT_ERROR: raw-query-order
+collaboration.application("raw", Task)  # EXPECT_ERROR: application-declaration-kind
+WorkspaceMember.role("authorization")  # EXPECT_ERROR: policy-role-enum
+collaboration.policy("WrongRule", rule=TaskList)  # EXPECT_ERROR: policy-rule-declaration-kind
+
+
+def incompatible_field_filter_types() -> None:
+    from dryv.author.query import filter
+
+    from capability_examples.fieldfilters import Count, Flag, State
+
+    dryv.Field(State).query(filter=(filter.CONTAINS,))  # EXPECT_ERROR: enum-text-filter
+    values = dryv.Field(Count).array()
+    values.query(filter=(filter.PREFIX,))  # EXPECT_ERROR: numeric-array-text-filter
+    dryv.Field(Flag).query(filter=(filter.GREATER_THAN,))  # EXPECT_ERROR: boolean-number-filter
+    dryv.Field(Title).query(filter=("equal",))  # EXPECT_ERROR: filter-enum-required

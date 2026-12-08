@@ -2,14 +2,40 @@
 
 from enum import StrEnum
 
-import dryv.author as current
 import pytest
-from dryv.author.transactions import TransactionBuilder
-from dryv.compiler.mapping import compile_ir
+from dryv.author import dryv
+from dryv.author.modules.behavior.behavior import body as native_body
+from dryv.author.modules.behavior.behavior import event as native_event
+from dryv.author.modules.behavior.behavior import http as native_http
+from dryv.author.modules.behavior.behavior import interval as native_interval
+from dryv.author.modules.behavior.behavior import operation as native_operation
+from dryv.author.modules.behavior.behavior import respond as native_respond
+from dryv.author.modules.behavior.behavior import response_header as native_response_header
+from dryv.author.modules.behavior.behavior import rpc as native_rpc
+from dryv.author.modules.behavior.behavior import schedule as native_schedule
+from dryv.author.modules.behavior.behavior import websocket as native_websocket
+from dryv.author.modules.behavior.behavior import xml as native_xml
+from dryv.author.modules.behavior.execution import event_output as native_event_output
+from dryv.author.modules.composition.composition import dryv as native_dryv
+from dryv.author.modules.composition.composition import store as native_store
+from dryv.author.modules.foundation.core import AuthoringError as native_AuthoringError
+from dryv.author.modules.foundation.properties import prop as native_prop
+from dryv.author.modules.persistence.partitioning import hash_bound as native_hash_bound
+from dryv.author.modules.persistence.partitioning import partition as native_partition
+from dryv.author.modules.persistence.partitioning import partitioning as native_partitioning
+from dryv.author.modules.persistence.persistence import assign as native_assign
+from dryv.author.modules.persistence.persistence import from_input as native_from_input
+from dryv.author.modules.persistence.persistence import generated_uuid as native_generated_uuid
+from dryv.author.modules.persistence.persistence import mutation as native_mutation
+from dryv.author.modules.persistence.transaction import Transaction
+from dryv.author.modules.persistence.transaction_values import Scope, Value
+from dryv.author.modules.persistence.transactions import TransactionBuilder
+from dryv.author.modules.schema.schemas import field as native_field
+from dryv.author.modules.schema.schemas import projection as native_projection
+from dryv.author.modules.schema.schemas import schema as native_schema
+from dryv.author.modules.schema.schemas import storage as native_storage
+from dryv.compiler.modules.lowering import compile_ir
 from dryv.engine.modules.semantic.serialization import semantic_ir_digest
-
-from authoring_preview import dryv
-from authoring_preview.transactions import Scope, Transaction, Value
 
 
 def test_property_constraints_and_enum_defaults_match_official_sdk() -> None:
@@ -32,20 +58,20 @@ def test_property_constraints_and_enum_defaults_match_official_sdk() -> None:
     group.property("Enabled", dryv.Property.boolean())
     group.property("State", dryv.Property.enum(State))
     actual = compile_ir(dryv.App("properties").groups(group).snapshot())
-    legacy = current.dryv.group("properties")
+    legacy = native_dryv.group("properties")
     legacy.properties(
         {
-            "Label": current.prop.string()
+            "Label": native_prop.string()
             .length(min=2, max=80)
             .pattern(starts=("a",))
             .description("Label")
             .examples("abc"),
-            "Count": current.prop.number.integer(bits=32).range(min=0, max=99).multiple_of(3),
-            "Enabled": current.prop.boolean(),
-            "State": current.prop.enum({"OPEN": "open", "CLOSED": "closed"}),
+            "Count": native_prop.number.integer(bits=32).range(min=0, max=99).multiple_of(3),
+            "Enabled": native_prop.boolean(),
+            "State": native_prop.enum({"OPEN": "open", "CLOSED": "closed"}),
         }
     )
-    expected = compile_ir(current.dryv.app("properties").groups(legacy).snapshot())
+    expected = compile_ir(native_dryv.app("properties").groups(legacy).snapshot())
     assert semantic_ir_digest(actual) == semantic_ir_digest(expected)
 
 
@@ -76,26 +102,26 @@ def test_http_representations_response_headers_and_other_facets_match_official_s
         )
     )
     actual = compile_ir(dryv.App("interfaces").groups(group).provides(endpoint).snapshot())
-    legacy = current.dryv.group("interfaces")
-    values = legacy.properties({"Text": current.prop.string()})
-    models = legacy.schemas({"Message": current.schema({"value": current.field(values.Text)})})
-    operation = current.operation().inputs(models.Message).outputs(models.Message)
+    legacy = native_dryv.group("interfaces")
+    values = legacy.properties({"Text": native_prop.string()})
+    models = legacy.schemas({"Message": native_schema({"value": native_field(values.Text)})})
+    operation = native_operation().inputs(models.Message).outputs(models.Message)
     operation.facets(
-        http=current.http("POST", "/echo")
-        .input(operation.input(0), current.body(current.xml()))
+        http=native_http("POST", "/echo")
+        .input(operation.input(0), native_body(native_xml()))
         .output(
             operation.output(0),
-            current.respond(
-                200, current.xml(), headers=(current.response_header("X-Value", field="value"),)
+            native_respond(
+                200, native_xml(), headers=(native_response_header("X-Value", field="value"),)
             ),
         ),
-        websocket=current.websocket("/echo"),
-        rpc=current.rpc("echo"),
-        schedule=current.schedule(current.interval(60)),
+        websocket=native_websocket("/echo"),
+        rpc=native_rpc("echo"),
+        schedule=native_schedule(native_interval(60)),
     )
     refs = legacy.feature("Transport").operations({"Echo": operation})
     expected = compile_ir(
-        current.dryv.app("interfaces").groups(legacy).provides(refs.Echo).snapshot()
+        native_dryv.app("interfaces").groups(legacy).provides(refs.Echo).snapshot()
     )
     assert semantic_ir_digest(actual) == semantic_ir_digest(expected)
 
@@ -144,38 +170,38 @@ def test_mutation_assignments_match_independent_official_sdk() -> None:
         .access_store(write=True)
         .snapshot()
     )
-    legacy = current.dryv.group("mutations").facets(storage_store="main")
-    values = legacy.properties({"Id": current.prop.string.uuid(), "Text": current.prop.string()})
+    legacy = native_dryv.group("mutations").facets(storage_store="main")
+    values = legacy.properties({"Id": native_prop.string.uuid(), "Text": native_prop.string()})
     schemas = legacy.schemas(
         {
-            "Record": current.schema(
-                {"id": current.field(values.Id).system(), "title": current.field(values.Text)}
+            "Record": native_schema(
+                {"id": native_field(values.Id).system(), "title": native_field(values.Text)}
             )
             .role("entity")
-            .facets(storage=current.storage("records").primary_key("id"))
+            .facets(storage=native_storage("records").primary_key("id"))
         }
     )
     results = legacy.schemas(
         {
-            "Result": current.schema().projection(
-                current.projection(schemas.Record).read().pick("id", "title")
+            "Result": native_schema().projection(
+                native_projection(schemas.Record).read().pick("id", "title")
             )
         }
     )
-    operation = current.operation().role("create").inputs(title=values.Text).outputs(results.Result)
+    operation = native_operation().role("create").inputs(title=values.Text).outputs(results.Result)
     operation.mutation(
-        current.mutation.create(schemas.Record)
+        native_mutation.create(schemas.Record)
         .set(
-            current.assign(schemas.Record.field("id"), current.generated_uuid()),
-            current.assign(schemas.Record.field("title"), current.from_input(operation.input(0))),
+            native_assign(schemas.Record.field("id"), native_generated_uuid()),
+            native_assign(schemas.Record.field("title"), native_from_input(operation.input(0))),
         )
         .returning(results.Result)
     )
     operations = legacy.operations({"Create": operation})
     expected = compile_ir(
-        current.dryv.app("mutations")
+        native_dryv.app("mutations")
         .groups(legacy)
-        .stores({"main": current.store()})
+        .stores({"main": native_store()})
         .provides(operations.Create)
         .access_store("main", write=True)
         .snapshot()
@@ -206,9 +232,9 @@ def test_nested_transaction_scopes_accept_ancestors_and_reject_escaped_children(
     assert raw.declarations[0].kind == "branch"
     assert raw.declarations[0].steps[1].kind == "savepoint"
     assert not captured[0].scope.active
-    from authoring_preview.transactions import bound_values
+    from dryv.author.modules.persistence.transaction_values import bound_values
 
-    with pytest.raises(current.AuthoringError, match="escaped"):
+    with pytest.raises(native_AuthoringError, match="escaped"):
         bound_values(Record, (dryv.bind(Record.value, captured[0]),), root.scope)
 
 
@@ -226,11 +252,11 @@ def test_input_and_response_ownership_are_rejected() -> None:
 
     first = dryv.Operation(input=One, output=One)
     second = dryv.Operation(input=Two, output=Two)
-    with pytest.raises(current.AuthoringError, match="different output schema"):
+    with pytest.raises(native_AuthoringError, match="different output schema"):
         dryv.Http.get("/").output(
             first.output, dryv.respond(200, headers=(dryv.response_header("X", field=Two.value),))
         )
-    with pytest.raises(current.AuthoringError, match="different operation"):
+    with pytest.raises(native_AuthoringError, match="different operation"):
         first.idempotent_by(second.input)
 
 
@@ -265,27 +291,27 @@ def test_partitioning_and_indexes_match_official_sdk() -> None:
             )
 
     actual = compile_ir(dryv.App("partitions").groups(group).stores(Database).snapshot())
-    legacy = current.dryv.group("partitions").facets(storage_store="main")
-    values = legacy.properties({"Number": current.prop.number.integer()})
+    legacy = native_dryv.group("partitions").facets(storage_store="main")
+    values = legacy.properties({"Number": native_prop.number.integer()})
     legacy.schemas(
         {
-            "Record": current.schema(
-                {"id": current.field(values.Number), "region": current.field(values.Number)}
+            "Record": native_schema(
+                {"id": native_field(values.Number), "region": native_field(values.Number)}
             )
             .role("entity")
             .facets(
-                storage=current.storage("records")
+                storage=native_storage("records")
                 .primary_key("id")
                 .indexes(
                     {"fields": ("region",), "name": "ByRegion", "unique": False, "method": "btree"}
                 )
                 .partitioning(
-                    current.partitioning(
+                    native_partitioning(
                         strategy="hash",
                         keys=("id",),
                         partitions=(
-                            current.partition("p0", current.hash_bound(2, 0)),
-                            current.partition("p1", current.hash_bound(2, 1)),
+                            native_partition("p0", native_hash_bound(2, 0)),
+                            native_partition("p1", native_hash_bound(2, 1)),
                         ),
                     )
                 )
@@ -293,7 +319,7 @@ def test_partitioning_and_indexes_match_official_sdk() -> None:
         }
     )
     expected = compile_ir(
-        current.dryv.app("partitions").groups(legacy).stores({"main": current.store()}).snapshot()
+        native_dryv.app("partitions").groups(legacy).stores({"main": native_store()}).snapshot()
     )
     assert semantic_ir_digest(actual) == semantic_ir_digest(expected)
 
@@ -311,24 +337,24 @@ def test_events_emissions_and_listener_contracts_match_official_sdk() -> None:
     changed = group.event("Changed", dryv.Event(payload=Message).listeners(listener))
     source.emission(changed, dryv.Emission.output(source.output))
     actual = compile_ir(dryv.App("events").groups(group).provides(source, listener).snapshot())
-    legacy = current.dryv.group("events")
-    values = legacy.properties({"Text": current.prop.string()})
-    schemas = legacy.schemas({"Message": current.schema({"value": current.field(values.Text)})})
-    source_raw = current.operation().outputs(schemas.Message)
-    listener_raw = current.operation().inputs(schemas.Message)
+    legacy = native_dryv.group("events")
+    values = legacy.properties({"Text": native_prop.string()})
+    schemas = legacy.schemas({"Message": native_schema({"value": native_field(values.Text)})})
+    source_raw = native_operation().outputs(schemas.Message)
+    listener_raw = native_operation().inputs(schemas.Message)
     operations = legacy.operations({"Source": source_raw, "Listener": listener_raw})
     events = legacy.events(
-        {"Changed": current.event().payload(schemas.Message).listeners(operations.Listener)}
+        {"Changed": native_event().payload(schemas.Message).listeners(operations.Listener)}
     )
-    source_raw.emission(events.Changed, current.event_output())
+    source_raw.emission(events.Changed, native_event_output())
     expected = compile_ir(
-        current.dryv.app("events")
+        native_dryv.app("events")
         .groups(legacy)
         .provides(operations.Source, operations.Listener)
         .snapshot()
     )
     assert semantic_ir_digest(actual) == semantic_ir_digest(expected)
-    with pytest.raises(current.AuthoringError, match="different operation"):
+    with pytest.raises(native_AuthoringError, match="different operation"):
         listener.emission(changed, dryv.Emission.output(source.output))
 
 
@@ -345,11 +371,11 @@ def test_nested_schema_fields_preserve_references_without_extra_schemas() -> Non
         value = dryv.Field(text)
 
     actual = compile_ir(dryv.App("nestedfields").groups(group).snapshot())
-    legacy = current.dryv.group("nestedfields")
-    values = legacy.properties({"Text": current.prop.string()})
-    inner = legacy.schemas({"Inner": current.schema({"value": current.field(values.Text)})})
-    legacy.schemas({"Outer": current.schema({"child": current.field(inner.Inner)})})
-    expected = compile_ir(current.dryv.app("nestedfields").groups(legacy).snapshot())
+    legacy = native_dryv.group("nestedfields")
+    values = legacy.properties({"Text": native_prop.string()})
+    inner = legacy.schemas({"Inner": native_schema({"value": native_field(values.Text)})})
+    legacy.schemas({"Outer": native_schema({"child": native_field(inner.Inner)})})
+    expected = compile_ir(native_dryv.app("nestedfields").groups(legacy).snapshot())
     assert semantic_ir_digest(actual) == semantic_ir_digest(expected)
     assert Outer.child.owner is Outer
 
@@ -366,13 +392,13 @@ def test_named_input_order_and_scalar_outputs_match_official_sdk() -> None:
     assert endpoint.input.field(Request.z).port.index == 0
     assert endpoint.input.field(Request.a).port.index == 1
     actual = compile_ir(dryv.App("scalarports").groups(group).provides(endpoint).snapshot())
-    legacy = current.dryv.group("scalarports")
-    values = legacy.properties({"Text": current.prop.string()})
+    legacy = native_dryv.group("scalarports")
+    values = legacy.properties({"Text": native_prop.string()})
     operations = legacy.operations(
-        {"Echo": current.operation().inputs(z=values.Text, a=values.Text).outputs(values.Text)}
+        {"Echo": native_operation().inputs(z=values.Text, a=values.Text).outputs(values.Text)}
     )
     expected = compile_ir(
-        current.dryv.app("scalarports").groups(legacy).provides(operations.Echo).snapshot()
+        native_dryv.app("scalarports").groups(legacy).provides(operations.Echo).snapshot()
     )
     assert semantic_ir_digest(actual) == semantic_ir_digest(expected)
 
@@ -386,7 +412,7 @@ def test_named_ports_never_discard_schema_field_semantics() -> None:
     class Invalid(dryv.Input):
         value = dryv.Field(text).system()
 
-    with pytest.raises(current.AuthoringError, match="unmodified value references"):
+    with pytest.raises(native_AuthoringError, match="unmodified value references"):
         dryv.Operation(input=Invalid)
 
 

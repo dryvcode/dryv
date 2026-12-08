@@ -1,6 +1,13 @@
 """Workspace integrity must reach independent Engine joins and foreign-key planning."""
 
 import pytest
+from dryv.author.modules.composition.composition import dryv as native_dryv
+from dryv.author.modules.composition.composition import store as native_store
+from dryv.author.modules.foundation.core import AuthoringError as native_AuthoringError
+from dryv.author.modules.foundation.properties import prop as native_prop
+from dryv.author.modules.schema.schemas import field as native_field
+from dryv.author.modules.schema.schemas import schema as native_schema
+from dryv.author.modules.schema.schemas import storage as native_storage
 from dryv.engine.contracts.semantic import DryvIR
 from dryv.engine.contracts.semantic.definitions.queries import QueryRelation
 from dryv.engine.contracts.semantic.foundation.refs import SchemaFieldRef
@@ -97,14 +104,12 @@ def test_composite_foreign_keys_target_the_correct_tables() -> None:
 
 
 def test_cross_schema_same_as_is_rejected_during_capture() -> None:
-    import dryv.author as current
-
-    from authoring_preview.app import App
-    from authoring_preview.group import Group
-    from authoring_preview.property import Property
-    from authoring_preview.schema import Field, Schema, relation
-    from authoring_preview.schema import helpers as sh
-    from authoring_preview.storage import Storage
+    from dryv.author.app import App
+    from dryv.author.group import Group
+    from dryv.author.property import Property
+    from dryv.author.schema import Field, Schema, relation
+    from dryv.author.schema import helpers as sh
+    from dryv.author.storage import Storage
 
     group = Group("invalidsameas")
     text = group.property("Text", Property.string())
@@ -130,36 +135,36 @@ def test_cross_schema_same_as_is_rejected_during_capture() -> None:
         def relations(cls) -> tuple[sh.Relation, ...]:
             return (relation(cls.target_id, Target.id),)
 
-    with pytest.raises(current.AuthoringError, match="use references for cross-schema targets"):
+    with pytest.raises(native_AuthoringError, match="use references for cross-schema targets"):
         App("invalid").groups(group).snapshot()
     assert Source.target_id.owner is Source
 
 
 def test_reference_field_tuple_ownership_arity_and_duplicates() -> None:
-    import dryv.author as current
 
-    from authoring_preview.storage import Storage
+    from dryv.author.storage import Storage
+
     from collaboration.models import Membership, Task, TaskDependency
 
-    with pytest.raises(current.AuthoringError, match="equal, non-empty"):
+    with pytest.raises(native_AuthoringError, match="equal, non-empty"):
         Storage("bad").references("Empty", fields=(), target=())
-    with pytest.raises(current.AuthoringError, match="equal, non-empty"):
+    with pytest.raises(native_AuthoringError, match="equal, non-empty"):
         Storage("bad").references(
             "Arity", fields=(TaskDependency.task_id,), target=(Task.id, Task.workspace_id)
         )
-    with pytest.raises(current.AuthoringError, match="one schema"):
+    with pytest.raises(native_AuthoringError, match="one schema"):
         Storage("bad").references(
             "TargetOwner",
             fields=(TaskDependency.task_id, TaskDependency.workspace_id),
             target=(Task.id, Membership.workspace_id),
         )
-    with pytest.raises(current.AuthoringError, match="same schema"):
+    with pytest.raises(native_AuthoringError, match="same schema"):
         Storage("bad").references(
             "SourceOwner",
             fields=(TaskDependency.task_id, Membership.workspace_id),
             target=(Task.id, Task.workspace_id),
         )
-    with pytest.raises(current.AuthoringError, match="duplicate"):
+    with pytest.raises(native_AuthoringError, match="duplicate"):
         Storage("bad").references(
             "Duplicate",
             fields=(TaskDependency.task_id, TaskDependency.task_id),
@@ -168,18 +173,17 @@ def test_reference_field_tuple_ownership_arity_and_duplicates() -> None:
 
 
 def test_reference_handles_match_independent_existing_python_and_typescript_declarations() -> None:
-    import dryv.author as current
-    from dryv.compiler.mapping import compile_ir
+    from dryv.author.app import App
+    from dryv.author.group import Group
+    from dryv.author.property import Property
+    from dryv.author.schema import Field, Schema, relation
+    from dryv.author.schema import helpers as sh
+    from dryv.author.schema.role import ENTITY
+    from dryv.author.storage import Storage
+    from dryv.author.store import Store, Stores
+    from dryv.compiler.modules.lowering import compile_ir
     from dryv.engine.modules.semantic.serialization import semantic_ir_digest
 
-    from authoring_preview.app import App
-    from authoring_preview.group import Group
-    from authoring_preview.property import Property
-    from authoring_preview.schema import Field, Schema, relation
-    from authoring_preview.schema import helpers as sh
-    from authoring_preview.schema.role import ENTITY
-    from authoring_preview.storage import Storage
-    from authoring_preview.store import Store, Stores
     from tests.test_preview import typescript_ir
 
     group = Group("references")
@@ -222,19 +226,19 @@ def test_reference_handles_match_independent_existing_python_and_typescript_decl
             return (relation(cls.target_id, Target.id),)
 
     preview = compile_ir(App("references").groups(group).stores(Database).snapshot())
-    legacy = current.dryv.group("references").facets(storage_store="main")
-    values = legacy.properties({"Id": current.prop.string.uuid()})
+    legacy = native_dryv.group("references").facets(storage_store="main")
+    values = legacy.properties({"Id": native_prop.string.uuid()})
     targets = legacy.schemas(
         {
-            "Target": current.schema(
+            "Target": native_schema(
                 {
-                    "id": current.field(values.Id),
-                    "workspace_id": current.field(values.Id),
+                    "id": native_field(values.Id),
+                    "workspace_id": native_field(values.Id),
                 }
             )
             .role("entity")
             .facets(
-                storage=current.storage("target")
+                storage=native_storage("target")
                 .primary_key("id")
                 .indexes({"fields": ("id", "workspace_id"), "unique": True})
             )
@@ -242,18 +246,18 @@ def test_reference_handles_match_independent_existing_python_and_typescript_decl
     )
     legacy.schemas(
         {
-            "Source": current.schema(
+            "Source": native_schema(
                 {
-                    "id": current.field(values.Id),
-                    "workspace_id": current.field(values.Id),
-                    "target_id": current.field(values.Id)
+                    "id": native_field(values.Id),
+                    "workspace_id": native_field(values.Id),
+                    "target_id": native_field(values.Id)
                     .nullable()
                     .relation(target=lambda: targets.Target.field("id"), cardinality="many-to-one"),
                 }
             )
             .role("entity")
             .facets(
-                storage=current.storage("source")
+                storage=native_storage("source")
                 .primary_key("id")
                 .references(
                     "TargetWorkspace",
@@ -265,7 +269,7 @@ def test_reference_handles_match_independent_existing_python_and_typescript_decl
         }
     )
     independent_python = compile_ir(
-        current.dryv.app("references").groups(legacy).stores({"main": current.store()}).snapshot()
+        native_dryv.app("references").groups(legacy).stores({"main": native_store()}).snapshot()
     )
     digest = semantic_ir_digest(preview)
     assert digest == semantic_ir_digest(independent_python)
@@ -273,14 +277,13 @@ def test_reference_handles_match_independent_existing_python_and_typescript_decl
 
 
 def test_reference_target_must_be_reachable_and_failed_capture_can_be_retried() -> None:
-    import dryv.author as current
+    from dryv.author.app import App
+    from dryv.author.group import Group
+    from dryv.author.property import Property
+    from dryv.author.schema import Field, Schema
+    from dryv.author.schema import helpers as sh
+    from dryv.author.storage import Storage
 
-    from authoring_preview.app import App
-    from authoring_preview.group import Group
-    from authoring_preview.property import Property
-    from authoring_preview.schema import Field, Schema
-    from authoring_preview.schema import helpers as sh
-    from authoring_preview.storage import Storage
     from collaboration.models import Task
     from collaboration.stores import CollaborationStores
     from collaboration.values import collaboration
@@ -303,7 +306,7 @@ def test_reference_target_must_be_reachable_and_failed_capture_can_be_retried() 
             )
 
     app = App("referenceowner").groups(group).stores(CollaborationStores)
-    with pytest.raises(current.AuthoringError, match="schema registration is not reachable"):
+    with pytest.raises(native_AuthoringError, match="schema registration is not reachable"):
         app.snapshot()
     app.groups(collaboration)
     assert app.snapshot().declarations
@@ -311,10 +314,9 @@ def test_reference_target_must_be_reachable_and_failed_capture_can_be_retried() 
 
 
 def test_relation_based_references_are_equivalent_and_snapshot_local() -> None:
-    from dryv.compiler.mapping import compile_ir
+    from dryv.author import dryv
+    from dryv.compiler.modules.lowering import compile_ir
     from dryv.engine.modules.semantic.serialization import semantic_ir_digest
-
-    from authoring_preview import dryv
 
     group = dryv.group("through")
     value = group.property("Text", dryv.property.string())
@@ -388,9 +390,7 @@ def test_relation_based_references_are_equivalent_and_snapshot_local() -> None:
 
 
 def test_relation_based_reference_diagnostics_and_retry() -> None:
-    import dryv.author as current
-
-    from authoring_preview import dryv
+    from dryv.author import dryv
 
     group = dryv.group("througherrors")
     value = group.property("Text", dryv.property.string())
@@ -432,19 +432,19 @@ def test_relation_based_reference_diagnostics_and_retry() -> None:
             return dryv.SchemaFacets(storage=storage)
 
     app = dryv.app("througherrors").groups(group)
-    with pytest.raises(current.AuthoringError, match="declared relation"):
+    with pytest.raises(native_AuthoringError, match="declared relation"):
         app.snapshot()
     related = True
     wrong_target = True
-    with pytest.raises(current.AuthoringError, match="relation target"):
+    with pytest.raises(native_AuthoringError, match="relation target"):
         app.snapshot()
     wrong_target = False
     duplicate = True
-    with pytest.raises(current.AuthoringError, match="duplicate fields"):
+    with pytest.raises(native_AuthoringError, match="duplicate fields"):
         app.snapshot()
     duplicate = False
     collision = True
-    with pytest.raises(current.AuthoringError, match="Duplicate storage constraint"):
+    with pytest.raises(native_AuthoringError, match="Duplicate storage constraint"):
         app.snapshot()
     collision = False
     app.snapshot()

@@ -1,10 +1,10 @@
 """Independent regression checks for semantic defaults and snapshot isolation."""
 
-import dryv.author as current
 import pytest
-
-from authoring_preview import dryv
-from authoring_preview.foundation import declaration
+from dryv.author import dryv
+from dryv.author.modules.behavior.behavior import operation as native_operation
+from dryv.author.modules.foundation.core import AuthoringError as native_AuthoringError
+from dryv.author.modules.schema.fields import declaration
 
 
 class Main(dryv.Stores):
@@ -20,13 +20,13 @@ def test_effects_do_not_imply_transaction_participation() -> None:
         value = dryv.field(text)
 
     operation = dryv.operation(input=Payload, output=Payload).effects(writes=(Main.main,))
-    from dryv.author.state import OperationState
+    from dryv.author.contracts import OperationState
 
     group.operation("Write", operation)
     snapshot = dryv.app("effects").groups(group).stores(Main).snapshot()
     state = next(item.state for item in snapshot.declarations if item.kind == "operation")
     assert isinstance(state, OperationState)
-    assert state.effects == current.operation().effects(writes=("main",)).to_state().effects
+    assert state.effects == native_operation().effects(writes=("main",)).to_state().effects
 
 
 def test_collection_does_not_execute_schema_hooks() -> None:
@@ -77,7 +77,7 @@ def test_snapshots_do_not_retain_absent_facets() -> None:
 
 def test_changed_relations_and_failed_capture_do_not_mutate_registered_fields() -> None:
     import pytest
-    from dryv.author.state import SchemaState
+    from dryv.author.contracts import SchemaState
 
     group = dryv.group("relations")
     text = group.property("Text", dryv.property.string())
@@ -92,7 +92,7 @@ def test_changed_relations_and_failed_capture_do_not_mutate_registered_fields() 
         @classmethod
         def relations(cls) -> tuple[dryv.Relation, ...]:
             if broken:
-                raise current.AuthoringError("broken hook")
+                raise native_AuthoringError("broken hook")
             return (dryv.relation(cls.parent, cls.id),) if enabled else ()
 
     app = dryv.app("relations").groups(group)
@@ -101,7 +101,7 @@ def test_changed_relations_and_failed_capture_do_not_mutate_registered_fields() 
     assert isinstance(first_schema, SchemaState)
     assert first_schema.fields["parent"].relation is not None
     broken = True
-    with pytest.raises(current.AuthoringError, match="broken hook"):
+    with pytest.raises(native_AuthoringError, match="broken hook"):
         app.snapshot()
     broken = False
     enabled = False
@@ -115,7 +115,7 @@ def test_changed_relations_and_failed_capture_do_not_mutate_registered_fields() 
 
 def test_apps_require_explicit_cross_group_composition_and_allow_recovery() -> None:
     import pytest
-    from dryv.compiler.mapping import compile_ir
+    from dryv.compiler.modules.lowering import compile_ir
 
     shared = dryv.group("shared")
     text = shared.property("Text", dryv.property.string())
@@ -126,7 +126,7 @@ def test_apps_require_explicit_cross_group_composition_and_allow_recovery() -> N
         value = dryv.field(text)
 
     app = dryv.app("isolation").groups(domain)
-    with pytest.raises(current.AuthoringError, match="not reachable"):
+    with pytest.raises(native_AuthoringError, match="not reachable"):
         app.snapshot()
     assert "domain.Payload" in compile_ir(app.groups(shared).snapshot()).schemas
     isolated = dryv.group("domain")
@@ -143,7 +143,7 @@ def test_apps_require_explicit_cross_group_composition_and_allow_recovery() -> N
 
 
 def test_inherited_fields_keep_local_ir_and_bind_to_the_derived_schema() -> None:
-    from dryv.compiler.mapping import compile_ir
+    from dryv.compiler.modules.lowering import compile_ir
     from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
     group = dryv.group("inheritance")
@@ -212,7 +212,7 @@ def test_inheritance_rejects_overrides_multiple_parents_and_unregistered_parents
     class Base(dryv.Schema):
         id = dryv.field(text)
 
-    with pytest.raises(current.AuthoringError, match="cannot be redefined"):
+    with pytest.raises(native_AuthoringError, match="cannot be redefined"):
 
         @group.schema("Override")
         class Override(Base):
@@ -223,7 +223,7 @@ def test_inheritance_rejects_overrides_multiple_parents_and_unregistered_parents
     class Unregistered(dryv.Schema):
         value = dryv.field(text)
 
-    with pytest.raises(current.AuthoringError, match="not been registered"):
+    with pytest.raises(native_AuthoringError, match="not been registered"):
 
         @group.schema("Child")
         class Child(Unregistered):
@@ -231,7 +231,7 @@ def test_inheritance_rejects_overrides_multiple_parents_and_unregistered_parents
 
         assert Child.value.owner is Child
 
-    with pytest.raises(current.AuthoringError, match="one Schema parent"):
+    with pytest.raises(native_AuthoringError, match="one Schema parent"):
 
         @group.schema("Multiple")
         class Multiple(Base, Unregistered):
@@ -248,7 +248,7 @@ def test_inheritance_rejects_overrides_multiple_parents_and_unregistered_parents
     ],
 )
 def test_engine_retains_storage_inheritance_diagnostics(abstract: bool, message: str) -> None:
-    from dryv.compiler.mapping import AuthoringValidationError, compile_ir
+    from dryv.compiler.modules.lowering import AuthoringValidationError, compile_ir
 
     group = dryv.group("storagerules")
     text = group.property("Text", dryv.property.string())
@@ -278,7 +278,7 @@ def test_engine_retains_storage_inheritance_diagnostics(abstract: bool, message:
 
 
 def test_absent_operation_ports_emit_no_placeholder_schemas() -> None:
-    from dryv.compiler.mapping import compile_ir
+    from dryv.compiler.modules.lowering import compile_ir
 
     group = dryv.group("absent")
     text = group.property("Text", dryv.property.string())
@@ -299,7 +299,7 @@ def test_absent_operation_ports_emit_no_placeholder_schemas() -> None:
 
 
 def test_transaction_calls_support_absent_operation_ports() -> None:
-    from dryv.compiler.mapping import compile_ir
+    from dryv.compiler.modules.lowering import compile_ir
     from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
     group = dryv.group("absentcalls")
@@ -343,7 +343,7 @@ def test_transaction_calls_support_absent_operation_ports() -> None:
 
 def test_http_facets_preserve_contract_and_require_one_owner() -> None:
     import pytest
-    from dryv.compiler.mapping import compile_ir
+    from dryv.compiler.modules.lowering import compile_ir
 
     group = dryv.group("httpownership")
     text = group.property("Text", dryv.property.string())
@@ -365,9 +365,9 @@ def test_http_facets_preserve_contract_and_require_one_owner() -> None:
     assert before.inputs == after.inputs and before.outputs == after.outputs
     assert before.access == after.access
     assert operation.ref is None
-    with pytest.raises(current.AuthoringError, match="different operation"):
+    with pytest.raises(native_AuthoringError, match="different operation"):
         other.facets(dryv.OperationFacets(http=http))
-    with pytest.raises(current.AuthoringError, match="cannot be mutated"):
+    with pytest.raises(native_AuthoringError, match="cannot be mutated"):
         http.failure(group.failure("Missing", "missing"), status=404)
     group.feature("Endpoint").operation("Create", operation)
     ir = compile_ir(dryv.app("httpownership").groups(group).provides(operation).snapshot())
@@ -375,7 +375,7 @@ def test_http_facets_preserve_contract_and_require_one_owner() -> None:
 
 
 def test_explicit_http_field_sources_use_existing_canonical_paths() -> None:
-    from dryv.compiler.mapping import compile_ir
+    from dryv.compiler.modules.lowering import compile_ir
 
     group = dryv.group("httpfields")
     text = group.property("Text", dryv.property.string())
@@ -415,8 +415,8 @@ def test_main_example_preserves_field_paths_through_the_subprocess() -> None:
     import sys
     from pathlib import Path
 
-    from dryv.compiler.execution.project import capture_author_entrypoint
-    from dryv.compiler.mapping import compile_ir
+    from dryv.compiler.modules.execution.project import capture_author_entrypoint
+    from dryv.compiler.modules.lowering import compile_ir
 
     entrypoint = Path(__file__).resolve().parents[1] / "author.py"
     state = capture_author_entrypoint(str(entrypoint), python_executable=sys.executable).state
@@ -439,7 +439,7 @@ def test_projection_configuration_cannot_be_silently_discarded() -> None:
 
     assert dryv.project_field(Task.title).nullable().usage.nullable is True
     group = dryv.group("projectionaliases")
-    with pytest.raises(current.AuthoringError, match="same source field twice"):
+    with pytest.raises(native_AuthoringError, match="same source field twice"):
 
         @group.projection("Duplicate", source=Task, purpose=dryv.ProjectionPurpose.READ)
         class Duplicate(dryv.Schema):
@@ -461,7 +461,7 @@ def test_every_facade_export_has_an_ownership_and_semantics_review_entry() -> No
 
 
 def test_snapshot_literals_are_detached_without_changing_registration_identity() -> None:
-    from dryv.author.state import SchemaState
+    from dryv.author.contracts import SchemaState
 
     group = dryv.group("detached")
     text = group.property("Text", dryv.property.string())

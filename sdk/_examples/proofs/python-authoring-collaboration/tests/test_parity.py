@@ -2,13 +2,34 @@
 
 from http import HTTPStatus
 
-import dryv.author as current
-from dryv.author.state import TransactionValueState
-from dryv.author.transactions import TransactionBuilder, TransactionReference
-from dryv.compiler.mapping import compile_ir
+from dryv.author import dryv
+from dryv.author.contracts import TransactionValueState
+from dryv.author.modules.behavior.behavior import body as native_body
+from dryv.author.modules.behavior.behavior import failure as native_failure
+from dryv.author.modules.behavior.behavior import http as native_http
+from dryv.author.modules.behavior.behavior import operation as native_operation
+from dryv.author.modules.behavior.behavior import policy as native_policy
+from dryv.author.modules.behavior.behavior import respond as native_respond
+from dryv.author.modules.behavior.expressions import context as native_context
+from dryv.author.modules.behavior.expressions import expression as native_expression
+from dryv.author.modules.composition.composition import dryv as native_dryv
+from dryv.author.modules.composition.composition import store as native_store
+from dryv.author.modules.foundation.properties import prop as native_prop
+from dryv.author.modules.persistence.queries import read_query as native_read_query
+from dryv.author.modules.persistence.transactions import (
+    TransactionBuilder,
+    TransactionInput,
+    TransactionReference,
+)
+from dryv.author.modules.persistence.transactions import (
+    transaction_query as native_transaction_query,
+)
+from dryv.author.modules.schema.schemas import field as native_field
+from dryv.author.modules.schema.schemas import schema as native_schema
+from dryv.author.modules.schema.schemas import storage as native_storage
+from dryv.compiler.modules.lowering import compile_ir
 from dryv.engine.modules.semantic.serialization import semantic_ir_digest
 
-from authoring_preview import dryv
 from tests.test_preview import typescript_ir
 
 
@@ -116,44 +137,44 @@ def test_contexts_reads_and_defaults_match_both_existing_sdks() -> None:
         .snapshot()
     )
 
-    legacy = current.dryv.group("concise").facets(storage_store="main")
-    props = legacy.properties({"Text": current.prop.string()})
+    legacy = native_dryv.group("concise").facets(storage_store="main")
+    props = legacy.properties({"Text": native_prop.string()})
     users = legacy.schemas(
         {
-            "User": current.schema(
-                {"id": current.field(props.Text), "display_name": current.field(props.Text)}
+            "User": native_schema(
+                {"id": native_field(props.Text), "display_name": native_field(props.Text)}
             )
             .role("entity")
-            .facets(storage=current.storage("users").primary_key("id"))
+            .facets(storage=native_storage("users").primary_key("id"))
         }
     )
     models = legacy.schemas(
         {
-            "Task": current.schema(
+            "Task": native_schema(
                 {
-                    "id": current.field(props.Text),
-                    "user_id": current.field(props.Text).relation(
+                    "id": native_field(props.Text),
+                    "user_id": native_field(props.Text).relation(
                         target=lambda: users.User.field("id"), cardinality="many-to-one"
                     ),
                 }
             )
             .role("entity")
-            .facets(storage=current.storage("tasks").primary_key("id")),
-            "Request": current.schema({"id": current.field(props.Text)}),
+            .facets(storage=native_storage("tasks").primary_key("id")),
+            "Request": native_schema({"id": native_field(props.Text)}),
         }
     )
-    policies = legacy.policies({"Actor": current.policy().provides({"user_id": props.Text})})
-    failures = legacy.failures({"Forbidden": current.failure("forbidden")})
+    policies = legacy.policies({"Actor": native_policy().provides({"user_id": props.Text})})
+    failures = legacy.failures({"Forbidden": native_failure("forbidden")})
     rules = legacy.expressions(
         {
-            "Allowed": current.expression.equal(
-                current.context("request", "id"), current.context("actor")
+            "Allowed": native_expression.equal(
+                native_context("request", "id"), native_context("actor")
             )
         }
     )
     legacy.queries(
         {
-            "TaskList": current.read_query(models.Task).select(
+            "TaskList": native_read_query(models.Task).select(
                 lambda row: {
                     "id": row.column(models.Task.field("id")),
                     "user": row.follow(models.Task.field("user_id"), users.User).select(
@@ -165,7 +186,7 @@ def test_contexts_reads_and_defaults_match_both_existing_sdks() -> None:
     )
     ops = legacy.operations(
         {
-            "Lookup": current.operation()
+            "Lookup": native_operation()
             .inputs(models.Request)
             .outputs(models.Request)
             .requires(policies.Actor)
@@ -173,7 +194,7 @@ def test_contexts_reads_and_defaults_match_both_existing_sdks() -> None:
         }
     )
 
-    def old_steps(tx: TransactionBuilder) -> object:
+    def old_steps(tx: TransactionBuilder) -> TransactionInput:
         tx.require(
             rules.Allowed,
             {
@@ -191,14 +212,14 @@ def test_contexts_reads_and_defaults_match_both_existing_sdks() -> None:
 
     queries = legacy.queries(
         {
-            "Run": current.transaction_query(store="main", isolation="serializable")
+            "Run": native_transaction_query(store="main", isolation="serializable")
             .input(models.Request)
             .output(models.Request)
             .steps(old_steps)
         }
     )
     old_run = (
-        current.operation()
+        native_operation()
         .inputs(models.Request)
         .outputs(models.Request)
         .query(queries.Run)
@@ -206,16 +227,16 @@ def test_contexts_reads_and_defaults_match_both_existing_sdks() -> None:
         .failures(failures.Forbidden)
     )
     old_run.facets(
-        http=current.http("POST", "/tasks")
-        .input(old_run.input(0), current.body())
-        .output(old_run.output(0), current.respond(200))
+        http=native_http("POST", "/tasks")
+        .input(old_run.input(0), native_body())
+        .output(old_run.output(0), native_respond(200))
         .failure(failures.Forbidden, 403)
     )
     ref = legacy.feature("Endpoint").operation("Run", old_run)
     baseline = compile_ir(
-        current.dryv.app("concise")
+        native_dryv.app("concise")
         .groups(legacy)
-        .stores({"main": current.store()})
+        .stores({"main": native_store()})
         .provides(ops.Lookup, ref)
         .access_store("main")
         .snapshot()

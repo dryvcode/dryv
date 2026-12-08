@@ -1,9 +1,9 @@
 """Typed reporting contracts with reverse selections, computation and pagination."""
 
-from authoring_preview import dryv
-from authoring_preview.query import Parameter, Parameters
-from authoring_preview.read import Read, Shape, column, computed, count, reverse, shape
-from authoring_preview.schema.role import ENTITY
+from dryv.author import dryv
+from dryv.author.query import Parameter, Parameters
+from dryv.author.read import Read, Shape, column, computed, count, reverse, shape
+from dryv.author.schema.role import ENTITY
 
 reporting = dryv.Group("reporting")
 Id = reporting.property("Id", dryv.Property.string.uuid())

@@ -1,10 +1,11 @@
 """Absent ports express absence, without placeholder schemas."""
 
-from authoring_preview.http import Http, header, path, query, respond
-from authoring_preview.http.status import OK
-from authoring_preview.operation import Operation
-from authoring_preview.operation import helpers as oh
-from authoring_preview.schema import Field, Schema
+from dryv.author.http import Http, header, path, query, respond
+from dryv.author.http.status import OK
+from dryv.author.operation import Operation
+from dryv.author.operation import helpers as oh
+from dryv.author.schema import Field, Schema
+
 from collaboration.behavior import WorkspaceMember
 from collaboration.models import TaskKey
 from collaboration.values import TaskId, Title, WorkspaceId, collaboration

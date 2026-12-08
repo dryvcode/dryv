@@ -1,6 +1,7 @@
 """Real compiler entrypoint. Importing this module declares meaning only."""
 
-from authoring_preview.app import App
+from dryv.author.app import App
+
 from collaboration.behavior import ChangeTaskParent, MoveTask
 from collaboration.ports import LookupTask, ProvideTaskKey, ReceiveTask, Signal
 from collaboration.stores import CollaborationStores

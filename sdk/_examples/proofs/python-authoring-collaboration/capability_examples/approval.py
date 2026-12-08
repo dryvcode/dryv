@@ -1,7 +1,7 @@
 """Approval contracts: calls, waits, compensation, nested and parallel work."""
 
-from authoring_preview import dryv
-from authoring_preview.workflow import Call, Fork, Join, Nested, Port, Ports, Wait, Workflow
+from dryv.author import dryv
+from dryv.author.workflow import Call, Fork, Join, Nested, Port, Ports, Wait, Workflow
 
 approval = dryv.Group("approval")
 Id = approval.property("Id", dryv.Property.string.uuid())

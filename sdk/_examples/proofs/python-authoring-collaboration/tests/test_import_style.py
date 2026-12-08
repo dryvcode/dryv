@@ -6,29 +6,29 @@ from importlib import import_module
 from pathlib import Path
 from types import ModuleType
 
-import dryv.author as current
 import pytest
-from dryv.compiler.mapping import compile_ir
+from dryv.author import dryv
+from dryv.author.app import App
+from dryv.author.group import Group
+from dryv.author.http import Http, body, respond, status
+from dryv.author.http.status import OK
+from dryv.author.modules.composition.composition import AppDeclaration as native_AppDeclaration
+from dryv.author.operation import Operation, participation
+from dryv.author.operation import helpers as oh
+from dryv.author.operation.participation import PARTICIPANT
+from dryv.author.policy import role as policy_role
+from dryv.author.property import Property
+from dryv.author.query import filter
+from dryv.author.query.filter import CONTAINS
+from dryv.author.schema import Field, Schema, role
+from dryv.author.schema import helpers as sh
+from dryv.author.schema.role import ENTITY
+from dryv.author.storage import Storage
+from dryv.author.store import Store, Stores
+from dryv.author.transaction import isolation
+from dryv.author.transaction.isolation import SERIALIZABLE
+from dryv.compiler.modules.lowering import compile_ir
 from dryv.engine.modules.semantic.serialization import semantic_ir_digest
-
-from authoring_preview import dryv
-from authoring_preview.app import App
-from authoring_preview.group import Group
-from authoring_preview.http import Http, body, respond, status
-from authoring_preview.http.status import OK
-from authoring_preview.operation import Operation, participation
-from authoring_preview.operation import helpers as oh
-from authoring_preview.operation.participation import PARTICIPANT
-from authoring_preview.property import Property
-from authoring_preview.query import filter
-from authoring_preview.query.filter import CONTAINS
-from authoring_preview.schema import Field, Schema, role
-from authoring_preview.schema import helpers as sh
-from authoring_preview.schema.role import ENTITY
-from authoring_preview.storage import Storage
-from authoring_preview.store import Store, Stores
-from authoring_preview.transaction import isolation
-from authoring_preview.transaction.isolation import SERIALIZABLE
 
 
 def test_imports_are_same_classes_and_helpers_are_narrow_modules() -> None:
@@ -45,7 +45,6 @@ def test_imports_are_same_classes_and_helpers_are_narrow_modules() -> None:
     assert sh.Facets is dryv.SchemaFacets
     assert oh.Facets is dryv.OperationFacets
     assert sh.Role is dryv.SchemaRole
-    assert sh.StringFilter is dryv.StringFilter
     assert sh.Relation is dryv.Relation
     assert sh.relation is dryv.relation
     assert sh.project_field is dryv.project_field
@@ -60,7 +59,7 @@ def test_imports_are_same_classes_and_helpers_are_narrow_modules() -> None:
 def test_app_constructor_remains_recognized_by_real_sdk_capture() -> None:
     app = App("direct")
     assert isinstance(app, App)
-    assert isinstance(app, current.AppDeclaration)
+    assert isinstance(app, native_AppDeclaration)
     first = app.snapshot()
     second = app.snapshot()
     assert semantic_ir_digest(compile_ir(first)) == semantic_ir_digest(compile_ir(second))
@@ -111,45 +110,21 @@ def test_public_import_surface_is_covered_by_design_review() -> None:
     review = (
         decision.read_text().split("## Domain import review matrix\n", 1)[1].split("\n## ", 1)[0]
     )
-    modules = (
-        "schema",
-        "schema.helpers",
-        "schema.role",
-        "operation",
-        "operation.helpers",
-        "operation.participation",
-        "group",
-        "group.helpers",
-        "app",
-        "storage",
-        "store",
-        "http",
-        "property",
-        "context",
-        "read",
-        "transaction",
-        "transaction.isolation",
-        "query",
-        "query.filter",
-        "http.status",
-        "schema.purpose",
-        "operation.role",
-        "mutation",
-        "partition",
-        "event",
-        "websocket",
-        "rpc",
-        "schedule",
-        "workflow",
-        "theme",
-        "type",
-        "interaction",
-    )
+    package = Path(dryv.__file__).resolve().parent
+    modules = {
+        ".".join(source.relative_to(package).with_suffix("").parts).removesuffix(".__init__")
+        for source in package.rglob("*.py")
+        if source.relative_to(package).parts[0] not in {"contracts", "modules"}
+        and not any(
+            part.startswith("_") and part != "__init__.py"
+            for part in source.relative_to(package).parts
+        )
+    } - {"__init__", "dryv"}
     for name in modules:
-        module = import_module(f"authoring_preview.{name}")
+        module = import_module(f"dryv.author.{name}")
         for symbol in module.__all__:
-            if name == "http.status":
-                assert "`http.status.*`" in review
+            if name in {"http.status", "schema.geometry"}:
+                assert f"`{name}.*`" in review
             else:
                 assert f"`{name}.{symbol}`" in review, f"Unreviewed export: {name}.{symbol}"
 
@@ -158,7 +133,8 @@ def test_public_import_surface_is_covered_by_design_review() -> None:
     ("module", "enum"),
     [
         (role, dryv.SchemaRole),
-        (filter, dryv.StringFilter),
+        (policy_role, dryv.PolicyRole),
+        (filter, dryv.Filter),
         (participation, dryv.Participation),
         (isolation, dryv.Isolation),
         (status, HTTPStatus),
@@ -166,14 +142,17 @@ def test_public_import_surface_is_covered_by_design_review() -> None:
 )
 def test_enum_modules_export_original_typed_members(module: ModuleType, enum: type[Enum]) -> None:
     exported = {getattr(module, name) for name in module.__all__}
-    assert exported == set(enum)
-    for name in module.__all__:
-        assert getattr(module, name) is enum[name]
+    expected = set(enum)
+    if module is filter:
+        expected.update(dryv.FilterSet)
+    assert exported == expected
+    for member in expected:
+        assert getattr(module, member.name) is member
 
 
 def test_direct_constants_and_namespace_constants_are_identical() -> None:
     assert ENTITY is role.ENTITY is dryv.SchemaRole.ENTITY
-    assert CONTAINS is filter.CONTAINS is dryv.StringFilter.CONTAINS
+    assert CONTAINS is filter.CONTAINS is dryv.Filter.CONTAINS
     assert PARTICIPANT is participation.PARTICIPANT is dryv.Participation.PARTICIPANT
     assert SERIALIZABLE is isolation.SERIALIZABLE is dryv.Isolation.SERIALIZABLE
     assert OK is status.OK is Http.Status.OK
@@ -213,12 +192,12 @@ def test_field_project_matches_existing_facade_projection_meaning() -> None:
 
 
 def test_completion_import_choices_are_the_same_contracts() -> None:
-    from authoring_preview.interaction import Collect, Invoke, Present, Surface, View
-    from authoring_preview.query import Parameter, Parameters
-    from authoring_preview.read import Read
-    from authoring_preview.theme import Color, Theme, Token, Tokens
-    from authoring_preview.type import Type
-    from authoring_preview.workflow import Call, Workflow
+    from dryv.author.interaction import Collect, Invoke, Present, Surface, View
+    from dryv.author.query import Parameter, Parameters
+    from dryv.author.read import Read
+    from dryv.author.theme import Color, Theme, Token, Tokens
+    from dryv.author.type import Type
+    from dryv.author.workflow import Call, Workflow
 
     assert Read is dryv.Read is dryv.read
     assert Parameter is dryv.Parameter
@@ -228,3 +207,29 @@ def test_completion_import_choices_are_the_same_contracts() -> None:
     assert Color is dryv.Color and Type is dryv.Type
     assert Collect is dryv.Collect and Invoke is dryv.Invoke and Present is dryv.Present
     assert Surface is dryv.Surface and View is dryv.View
+
+
+def test_geometry_namespace_is_closed_and_matches_canonical_vocabulary() -> None:
+    from typing import get_args
+
+    from dryv.author.schema import geometry
+    from dryv.engine.contracts.semantic.definitions.schemas import GeometryDimensions, GeometryShape
+
+    assert {value.value for value in dryv.GeometryKind} == set(get_args(GeometryShape))
+    assert {value.value for value in dryv.GeometryAxes} == set(get_args(GeometryDimensions))
+    value_contracts = {
+        "GeometryKind",
+        "GeometryAxes",
+        "GeometryValue",
+        "Point",
+        "LineString",
+        "Polygon",
+        "MultiPoint",
+        "MultiLineString",
+        "MultiPolygon",
+        "GeometryCollection",
+    }
+    members = {*dryv.GeometryKind, *dryv.GeometryAxes}
+    assert set(geometry.__all__) == value_contracts | {member.name for member in members}
+    for member in members:
+        assert getattr(geometry, member.name) is member

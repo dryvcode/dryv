@@ -1,5 +1,5 @@
-from authoring_preview.group import Group
-from authoring_preview.property import Property
+from dryv.author.group import Group
+from dryv.author.property import Property
 
 collaboration = Group("collaboration")
 UserId = collaboration.property("UserId", Property.string.uuid())

@@ -1,21 +1,22 @@
-# Python authoring preview: failures and remaining work
+# Python authoring: verification and remaining work
 
 Reviewed on **2026-12-08**, on `develop`. This is the migration-readiness ledger for the
-review prototype. The production Python authoring API has **not** been replaced, and
-full capability acceptance has **not** been reached. This document records prerequisites
-for a later migration plan; it does not authorize or begin that migration.
+production rewrite. The shared namespace migration is committed as `7425be0`, after the
+review baseline `9673f42`. Examples now import `dryv.author`, and the separate preview
+implementation is removed. Full capability acceptance has **not** been reached; the rewrite
+remains active and uncommitted until that acceptance and final verification are complete.
 
 ## Verification baseline
 
-| Check                      | Last verified result                                                                           | What it establishes                                                                                   |
-| -------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Prototype `check.py`       | Passed: 138 tests; positive mypy and Pyright checks; both rejected all 80 marked-invalid lines | Covered examples, ownership regressions, typing, subprocess capture and selected semantic comparisons |
-| Repository `bun run check` | Passed in the preceding implementation run; 37 existing TypeScript lint warnings               | Repository checks passed for that implementation; warnings remain                                     |
-| Full inventory acceptance  | **Fails**, rechecked for this ledger                                                           | 30 implemented, 452 missing and 16 partial review families; 468 require review or implementation      |
+| Check                       | Last verified result                                                                                       | What it establishes                                                                                   |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Production proof `check.py` | Passed checkpoint: 282 tests; positive mypy and Pyright checks; both rejected all 150 marked-invalid lines | Covered examples, ownership regressions, typing, subprocess capture and selected semantic comparisons |
+| Repository `bun run check`  | Latest rewrite checkpoint passed; final acceptance verification still required                             | All tests, typechecks, imports, builds, docs and orchestration checks passed at this checkpoint       |
+| Full inventory acceptance   | **Fails**, rechecked for this ledger                                                                       | 44 implemented, 424 missing and 34 partial review families; 458 require review or implementation      |
 
 Passing regression checks do not establish complete official-SDK parity. Deliberately
-invalid examples are expected rejections, not unexpected test failures. The previous full
-check was not rerun merely to write this document; documentation validation is separate.
+invalid examples are expected rejections, not unexpected test failures. The latest full check passed during the production rewrite. Full capability acceptance remains
+separate and unsuccessful; final verification must still run after the remaining implementation.
 
 Reproduce from the repository root:
 
@@ -28,30 +29,57 @@ bun run check
 The second command currently exits with status 1:
 
 ```text
-30 implemented, 452 missing, 16 partial
-Full acceptance is incomplete: 468 capability families need review or implementation.
+44 implemented, 424 missing, 34 partial
+Full acceptance is incomplete: 458 capability families need review or implementation.
 ```
 
 The [entrypoint inventory](capabilities.json) and [semantic catalog](semantic_capabilities.json)
-cover 1,650 exported surfaces grouped into 498 review families. These are **not 498 distinct
+cover 1,650 exported surfaces grouped into 502 review families. These are **not 502 distinct
 features**, and these counts are not a completion percentage. Aliases and support contracts
 can share behavior; some implemented behavior still lacks a reviewed inventory mapping.
-Many catalog descriptions remain generic and need capability-specific refinement. No family
-is currently classified `contract-blocked`; the specific limitations below must not become
-an excuse to relabel unrelated missing work as blocked.
+Many catalog descriptions remain generic and need capability-specific refinement. The specific restrictions below must not become an excuse to relabel unrelated missing work as
+blocked. The coarse catalog still needs finer semantic review and implementation-evidence mapping.
+
+## Production verification checkpoint
+
+The typed implementation now lives under `dryv.author`, with domain contracts separated from
+construction and snapshot infrastructure. Group, application and project construction have their
+own modules. The compiler separates execution, closed-registry snapshot decoding, resolution,
+lowering and protocol handling. No legacy aggregation facade or preview delegation is shipped.
+Author and compiler source/tests have no type-checker suppressions. The current author package has 34 passing unit tests.
+
+The installed-wheel matrix passes author-only typing with both checkers, compiler-only project
+execution, Engine/API/Jinja component scenarios, all components together, resources and both
+Engine/author installation and uninstallation orders. Its latest consumer adds typed read
+bindings, query-derived schemas, array outputs, money, explicit null defaults, whole projection
+transactions and nested compensation; twenty-seven invalid
+lines are rejected by both installed-wheel checkers.
+
+Additional independent TypeScript comparisons cover null default presence, tuple arities and array
+cardinality, metadata ownership, enum member metadata, major/minor money units, schema invariants,
+field-query wildcard expansion, operation read parameter/policy bindings, array outputs and
+transaction array results. The [lookup example](capability_examples/lookup.py) passes actual
+project-interpreter capture and Engine validation. Query-derived schema classes intentionally
+promise no Python members for dynamic selections.
+
+The latest full `bun run check` passed formatting, tests, typechecks, imports, builds, package
+smoke checks, documentation checks and orchestration. This includes 1,133 Engine tests (two
+external cases skipped), 126 API tests, 71 compiler tests, 33 author tests, 27 Jinja tests and
+204 proof tests. Earlier formatting and API stdio failures are resolved in the current tree.
+Full capability acceptance and the signed rewrite commit remain pending.
 
 ## Known rejected or unsupported declarations
 
-| Case                                                               | Current behavior and consequence                                                                                                                                                                            | Required follow-up / owner                                                                                                                                                                           |
-| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Explicit `Field(Text).nullable().default(None)`                    | Rejected: `An explicit null default cannot be preserved by the current authored-state codec`. Official `FieldSpec` tracks default presence, but `SchemaFieldState` loses it. Ordinary nullable fields work. | Author/Compiler: trace omitted, null and literal defaults through capture, encoding, Engine and pack consumption. Determine whether existing `v1alpha1` suffices before proposing a semantic change. |
-| `Field(Text).nullable().array()`                                   | Rejected to avoid advertising nullable elements when field nullability applies to the whole array. Use `.array().nullable()` for a nullable array; nested `Type` expressions describe nullable elements.    | Author: settle modifier typing and projection of an already-nullable source into an array. Static rejection is not equally precise in both checkers.                                                 |
-| Builder-created `ProjectionSchema` in transaction bindings/results | Rejected with `Transaction bindings currently require class projections` or `Transaction results currently require class projections`. Class projections work.                                              | Author: finish typed transaction plumbing without manufacturing schema attributes or changing canonical semantics.                                                                                   |
-| Nested direct mutation input assignments                           | Existing direct assignment references lack field paths. Top-level fields and whole-schema references are supported; transaction values have a different path contract.                                      | Author/Compiler: reproduce each unsupported mapping and document an explicit proposal. Do not flatten inputs or silently introduce IR members.                                                       |
-| Nested workflow compensation and deep composite-value paths        | Complete adapters and regression evidence are absent. Nested workflows and deep schema paths have examples; this does not establish these other variants.                                                   | Author: implement against existing workflow contracts, then test ownership and independent parity.                                                                                                   |
-| Cross-schema storage `same`                                        | Preview rejects this use; use a field relation plus storage `references(..., match=...)`. The current Engine `same-as` validation must not be treated as proof of cross-schema enforcement.                 | Author/Engine: retain the distinction between application relations and storage constraints; investigate broader validation separately.                                                              |
-| Task dependency DAG / self-edge prevention                         | The example does not establish either guarantee. An acyclic task-parent tree is a different constraint.                                                                                                     | Engine: a separately reviewed semantic proposal is needed for unsupported graph guarantees.                                                                                                          |
-| Multi-field `Output` marker                                        | Removed from prototype public imports because it had no usable supported contract. Use an explicit schema/property output or no output.                                                                     | Author: review any future structured port contract separately; production consumers have not been migrated or removed.                                                                               |
+| Case                                                               | Current behavior and consequence                                                                                                                                                                                                                             | Required follow-up / owner                                                                                                                                            |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Explicit `Field(Text).nullable().default(None)`                    | **Resolved without an IR change.** Snapshot contracts preserve authored default presence; lowering emits explicit null. Existing Engine canonical wrappers distinguish it from omission.                                                                     | Retain omitted/null/literal subprocess and independent TypeScript parity regressions.                                                                                 |
+| `Field(Text).nullable().array()`                                   | Rejected to avoid advertising nullable elements when field nullability applies to the whole array. Use `.array().nullable()` for a nullable array; nested `Type` expressions describe nullable elements.                                                     | Author: settle modifier typing and projection of an already-nullable source into an array. Static rejection is not equally precise in both checkers.                  |
+| Builder-created `ProjectionSchema` in transaction bindings/results | Whole-value transaction inputs, operation calls and results are supported. Builder handles remain opaque: field-by-field bindings and inferred attributes are not advertised.                                                                                | Author: retain whole-value identity/scope checks and independent TypeScript parity. Separately review explicit typed member selection for dynamic projections.        |
+| Nested direct mutation input assignments                           | Existing direct assignment references lack field paths. Top-level fields and whole-schema references are supported; transaction values have a different path contract.                                                                                       | Author/Compiler: reproduce each unsupported mapping and document an explicit proposal. Do not flatten inputs or silently introduce IR members.                        |
+| Named structured-value paths                                       | Present named schema/composite paths now preserve types across expressions, transactions, operation/computation results, workflows and event payloads. Optional traversal is rejected at capture; nullable and array traversal is rejected by both checkers. | Remaining: optional/null-safe expression design and dynamic generic/record structures without named class metadata; guaranteed field-array indexing is covered below. |
+| Cross-schema storage `same`                                        | Preview rejects this use; use a field relation plus storage `references(..., match=...)`. The current Engine `same-as` validation must not be treated as proof of cross-schema enforcement.                                                                  | Author/Engine: retain the distinction between application relations and storage constraints; investigate broader validation separately.                               |
+| Task dependency DAG / self-edge prevention                         | The example does not establish either guarantee. An acyclic task-parent tree is a different constraint.                                                                                                                                                      | Engine: a separately reviewed semantic proposal is needed for unsupported graph guarantees.                                                                           |
+| Multi-field `Output` marker                                        | Removed from prototype public imports because it had no usable supported contract. Use an explicit schema/property output or no output.                                                                                                                      | Author: review any future structured port contract separately; production consumers have not been migrated or removed.                                                |
 
 Composite values also deliberately reject schema-only facets, relationships, defaults,
 mutation modes, field policies/query configuration and projected members rather than losing
@@ -68,21 +96,21 @@ results, deep schema paths, compensation reuse and typed storage hooks.
 “Available” below means working examples or selected regressions exist. It does not mean
 every official variant or public symbol has been accepted.
 
-| Domain                          | Available evidence                                                                                                                                        | Still required before claiming complete coverage                                                                                                                                                                                                                                             |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Types and properties            | [Advanced values](capability_examples/advanced.py); selected official Python digests; generic arity/free-parameter checks                                 | All numeric/temporal format and constraint variants; complete union/discriminant evidence; broader typed tuple/union arities; generic composition and nested modifier cases. Dynamic structures must not promise inferred attributes. Temporal values currently remain strings.              |
-| Fields, schemas, projections    | Class inheritance, local hooks, ownership, explicit projection purposes, class and selection-builder forms                                                | Complete generation/source/reverse-field families, geometry/dynamic/unknown variants, invariants, query-derived schemas and storage views; all projection eligibility/policy/usage combinations and nullable-source collection typing.                                                       |
-| Storage                         | Store defaults, identity, references, partitioning examples and typed change-source hooks                                                                 | Exhaustive index predicates/options, partition variants, hook timing/coverage/bindings, descriptions and backend planning/enforcement evidence. A valid canonical declaration is not proof that a backend enforces it.                                                                       |
-| Expressions and policies        | Typed contexts, boolean rules, distinct computations and transaction evaluation                                                                           | Full temporal/spatial/arithmetic families, computation value combinations, required/provided policy contexts and all rule-binding ownership cases.                                                                                                                                           |
-| Operations, failures, mutations | Absent ports, directional bindings, explicit effects, failure payloads/defaults, selected mutations and scalar transaction calls                          | Complete execution settings, failure profiles/database mappings, array outputs, operation-query/envelope bindings and mutation variants; projection-handle transaction support and exhaustive branch/savepoint/evaluation evidence.                                                          |
-| Reads and queries               | [Reporting](capability_examples/reporting.py); typed parameters, filters, ordering, both pagination styles, counts, computed and related selections       | Complete operator/type matrix, operation parameter/policy bindings, optionality/completeness checks across variants, deep/composite shapes and forward/reverse computed selections. Field-query `CONTAINS` does not imply stored-read predicates support it.                                 |
-| Composition                     | Coordinated project parity, store resolution, feature-owned declarations and failure defaults                                                             | Every feature-owned variant, metadata, execution/destinations, consumption/provision/policy combinations; all cross-app/reachability and failed-capture cases.                                                                                                                               |
-| Workflows                       | [Approval](capability_examples/approval.py); basic independent SDK digests; waits, correlation, timeout, nested calls, compensation and parallel branches | Nested compensation, deep composite paths, complete first-success/race/join output aggregation, cancellation/failure variants and metadata; full forward-reference and application-isolation evidence.                                                                                       |
-| Interfaces                      | Explicit HTTP mappings and selected non-JSON, WebSocket, RPC and schedule examples                                                                        | Exhaustive headers/cookies/form/multipart/representation/failure mappings, metadata and execution configuration. Each must preserve operation contracts and grant no implementation or access.                                                                                               |
-| Interaction and themes          | [Interaction](capability_examples/interaction.py); list/detail/edit flow; theme parity; alias ownership/cycles and long-chain author lowering             | Complete part/view/context ownership, nested selectors, forward presentation references, all metadata/role/mode/token variants and app attachment. Long author-side alias chains do not establish Engine/backend depth support. Singular enum namespaces remain incomplete in these domains. |
+| Domain                          | Available evidence                                                                                                                                        | Still required before claiming complete coverage                                                                                                                                                                                                                                                                |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Types and properties            | [Advanced values](capability_examples/advanced.py); selected official Python digests; generic arity/free-parameter checks                                 | All numeric/temporal format and constraint variants; complete union/discriminant evidence; complete union arities; generic composition and nested modifier cases. Dynamic structures must not promise inferred attributes. Temporal values currently remain strings.                                            |
+| Fields, schemas, projections    | Class inheritance, local hooks, ownership, explicit projection purposes, class and selection-builder forms                                                | Complete generation/source/reverse-field families, storage views; exhaustive intrinsic geometry/dynamic/unknown usage combinations; inherited and context-rich invariant combinations; nested query-result schemas; all projection eligibility/policy/usage combinations and nullable-source collection typing. |
+| Storage                         | Store defaults, identity, references, partitioning examples and typed change-source hooks                                                                 | Exhaustive index predicates/options, partition variants, hook timing/coverage/bindings, descriptions and backend planning/enforcement evidence. A valid canonical declaration is not proof that a backend enforces it.                                                                                          |
+| Expressions and policies        | Typed contexts, boolean rules, distinct computations and transaction evaluation                                                                           | Full temporal/spatial/arithmetic families, computation value combinations, required/provided policy contexts and all rule-binding ownership cases.                                                                                                                                                              |
+| Operations, failures, mutations | Absent ports, directional bindings, explicit effects, failure payloads/defaults, selected mutations and scalar transaction calls                          | Complete execution settings, failure profiles/database mappings, query result envelopes and nested query-result schema bindings and mutation variants; dynamic projection member selection and exhaustive branch/savepoint/evaluation evidence.                                                                 |
+| Reads and queries               | [Reporting](capability_examples/reporting.py); typed parameters, filters, ordering, both pagination styles, counts, computed and related selections       | Complete operator/type matrix, operation parameter/policy bindings, optionality/completeness checks across variants, deep/composite shapes and forward/reverse computed selections. Field-query `CONTAINS` does not imply stored-read predicates support it.                                                    |
+| Composition                     | Coordinated project parity, store resolution, feature-owned declarations and failure defaults                                                             | Every feature-owned variant, metadata, execution/destinations, consumption/provision/policy combinations; all cross-app/reachability and failed-capture cases.                                                                                                                                                  |
+| Workflows                       | [Approval](capability_examples/approval.py); basic independent SDK digests; waits, correlation, timeout, nested calls, compensation and parallel branches | Complete first-success/race/join output aggregation, array indexing, optional/null-safe navigation, cancellation/failure variants and metadata; full forward-reference and application-isolation evidence.                                                                                                      |
+| Interfaces                      | Explicit HTTP mappings and selected non-JSON, WebSocket, RPC and schedule examples                                                                        | Exhaustive headers/cookies/form/multipart/representation/failure mappings, metadata and execution configuration. Each must preserve operation contracts and grant no implementation or access.                                                                                                                  |
+| Interaction and themes          | [Interaction](capability_examples/interaction.py); list/detail/edit flow; theme parity; alias ownership/cycles and long-chain author lowering             | Complete part/view/context ownership, nested selectors, forward presentation references, all metadata/role/mode/token variants and app attachment. Long author-side alias chains do not establish Engine/backend depth support. Singular enum namespaces remain incomplete in these domains.                    |
 
-Across all domains, finish the reference-taking/public-symbol audit, including constructor
-escape hatches and configuration choices. Read-only state or inherited SDK methods are not
+Across all domains, finish the reference-taking/public-symbol audit, including remaining raw reference/state exposure
+and configuration choices. Selected raw constructors have been sealed, not every public path. Read-only state or inherited SDK methods are not
 evidence of a redesigned public capability. Every supported variant needs an example,
 typing results where applicable, ownership/reachability checks, fresh/repeated/failed capture
 tests and independent canonical evidence. Existing coverage tests check mapping/evidence
@@ -97,34 +125,262 @@ presence; they cannot prove that each evidence claim is semantically sufficient.
 - Independent Python/TypeScript comparisons for selected reads, workflows and themes;
   official Python comparisons for values/generics, hooks, feature ownership, failure payloads
   and scalar transaction results. These are selected comparisons, not blanket domain parity.
-- Both import choices: small domain imports and the complete `from authoring_preview import dryv`
+- Both import choices: small domain imports and the complete `from dryv.author import dryv`
   facade must use identical contracts and canonical lowering.
 - Explicit defaults and ownership: storage selection must not introduce persistence, access,
   authorization, effects, participation or stronger isolation. Compare effective store placement
   when intentional group-facet structure changes prevent whole-IR digest equality.
 
-## Before planning production integration
+## Remaining production acceptance
 
-1. Refine the catalog into reviewed semantic capabilities. Attach variant-specific evidence,
-   close supported missing/partial items, and give genuine blockers a reproducible diagnostic
-   and separate improvement proposal. Reconcile the acceptance command with those reviews.
-2. Review the complete examples and decide the unresolved API contracts above. Record intentional
-   API removals and changed defaults explicitly, rather than preserving an accidental second API.
-3. Design the production package split and import surface. Preserve the simple facade and domain
-   imports as two choices over the same contracts; validate installed-package typing markers,
-   Python 3.11 behavior and dependency-free SDK artifacts.
-4. Audit the adapter's dependence on official SDK internals and subclasses. Plan authored-state,
-   compiler imports and subprocess encoding/decoding together, preserving origins, identities,
-   reachability, deterministic output and snapshot isolation.
-5. Inventory repository callers, fixtures and documentation that must move together. Establish
-   canonical digest/effective-meaning baselines and Engine diagnostics before changing them.
-6. Resolve the null-default investigation and other proposals independently. Do not extend IR or
-   promise unsupported guarantees as an incidental part of moving code.
-7. Define production acceptance with author/compiler/Engine tests, installed consumer mypy and
-   Pyright checks, import checks, docs checks and `bun run check`.
+1. Refine the retained catalog into reviewed semantic capabilities, with variant-specific evidence.
+   Close supported missing/partial items and give genuine blockers reproducible diagnostics.
+   Do not count exported DTOs or aliases as separate behavioral features.
+2. Finish actual API gaps: complete read/query variants, dynamic structured paths,
+   and remaining interface/interaction/theme variants.
+   Optional/null-safe expression navigation needs an explicit Author design within existing IR.
+3. Finish the public-reference/constructor audit and production consumer migration. Independent
+   native declarations remain baseline fixtures, never an alternate public API.
+4. Rerun complete acceptance, source/wheel consumer checks and repository validation against the
+   final tree. Create the signed rewrite commit only after those requirements succeed.
 
-Some narrow supporting production changes already exist: authored input references preserve an
-optional top-level field, the compiler handles whole-schema/top-level-field references, and Engine
-inheritance validation has a 64-level guard. They do not constitute integration of the prototype.
-Policies, handlers, persistence execution, workflow execution and UI rendering remain downstream
-responsibilities. No production replacement, commit, push or publication is part of this ledger.
+The package split, native namespace migration, production example migration and explicit-null
+preservation are implemented. Their existence does not close the missing capabilities above.
+Engine inheritance validation retains its 64-level guard. Policies, handlers, persistence execution,
+workflow execution and UI rendering remain downstream responsibilities. The rewrite remains
+uncommitted; no push or publication is authorized.
+
+## Further production findings
+
+- Numeric custom formats preserve integer/float value types and validate money unit constraints.
+- Discriminated unions accept named `Variant` references for arbitrary supported arity; generic
+  union bodies use `Type.union`. The [choice example](capability_examples/choice.py) passes real
+  subprocess/Engine validation and independent TypeScript comparison. Dynamic alternatives do
+  not promise generated Python members.
+- Intrinsic fields now expose `Field.unknown`, `Field.dynamic` and typed geometry configuration,
+  with named GeoJSON value contracts. Their canonical declarations do not create properties.
+- Generated arithmetic columns remain **Engine-restricted**: `ir.schema.generated_expression`
+  requires a spatial function of a base geometry field. Spatial area/centroid/envelope parity, nullable variants and
+  author source-identity checks are covered.
+- Field explanation copies formerly shared a mutable list. A failing regression reproduced it;
+  fresh field specifications now isolate metadata, including inherited and modified descriptors.
+- Transaction values, bindings/results and workflow values now reject raw-state public construction;
+  their typed factories retain schema identity and scope checks. Author regressions reproduced
+  the raw-constructor bypass before the fix. Other public contracts still require the final audit;
+  export coverage alone does not prove that every constructor has been hardened.
+- Builder projection transactions now pass whole values without fabricated members. Independent
+  TypeScript parity, real subprocess compilation, both typing checkers and failed-capture recovery
+  are covered by `tests/test_projection_transactions.py`.
+- Nested workflow steps now support explicit compensation calls, with dedicated ownership,
+  complete input bindings, foreign-scope rejection and snapshot recovery. See the runnable
+  `capability_examples/nestedcompensation.py` and independent TypeScript fixture.
+
+### Read computation ownership checkpoint
+
+A reproduced defect allowed computed selections and read rules authored against one schema to
+be rebound to a different schema with matching field names. The author now retains computation
+context/source metadata and checks record/schema ancestry plus spatial field identities before
+lowering. Base-schema contexts remain usable by descendants. The focused
+`capability_examples/readownership.py` example passes both checkers, independent TypeScript
+digest comparison, actual project-interpreter compilation and Engine validation. Scalar/property
+computed outputs now include schema/projection results with their own evidence below. Broader
+query variants remain unaccepted rather than being counted by the same regression.
+
+### Named structured-value checkpoint
+
+The [structured example](capability_examples/structured.py) now uses production `dryv.author`
+to traverse request → account → address → country. Address/country are named composite
+properties, never extra schemas or executable records. Author-only class metadata survives
+property/field modifiers and projection/inheritance binding. Typed `ObjectValue` and `ObjectExpr`
+handles remain subtypes of the general value/expression contracts; scalar and nullable results
+do not advertise nested field access.
+
+Independent TypeScript digest equality covers guards, nested operation-result paths, composite
+transaction computation results, workflow outputs, event payload correlation and wait results.
+Actual subprocess capture validates with the Engine. Foreign member owners and expired scopes
+are rejected. Engine regressions reproduce `ir.query.invalid` and
+`ir.workflow.source_path_invalid` with `binding paths cannot dereference optional or nullable values`.
+Optional omission is checked at capture because it is distinct from the Python value type.
+Optional/null-safe expression navigation remains an Author capability gap, not a claimed Engine
+restriction; guaranteed field-array indexing is now covered below; dynamic structured shapes remain unfinished.
+
+### Context reference and scope audit
+
+Expression/computation captures now retain group-owned, author-only dependencies for declared
+context members, authored field sources and computation outputs. Each snapshot validates them
+against the complete composed graph before lowering. Missing schema registration remains deferred
+until capture; adding the registration/group after a failed capture succeeds without cached state.
+Callbacks reject symbols from a different context declaration, even when slot names match. Direct
+context-free expression/calculation registration rejects hidden contextual values. Logical and
+arithmetic composition preserve this provenance, and raw `Expr` construction can no longer erase it.
+`tests/test_expression_ownership.py` reproduces each defect and checks recovery. No context class
+or private shape metadata is serialized, and canonical IR remains unchanged.
+
+The current full inventory gate still fails. Transaction call/branch/savepoint entries have been
+reviewed individually. Guards, branches and savepoints now have independent control-flow evidence;
+evaluation now includes schema/projection outputs with independent evidence below. Broader call
+variants remain under review. A green unit test or support contract export is not full capability evidence.
+
+### Transaction construction and control-flow checkpoint
+
+[Construction](capability_examples/construction.py) explicitly distinguishes literal values
+from schema-object bindings. `Transaction.literal` preserves scalar, nullable, array, tuple,
+enum and record Python value types; canonical JSON compatibility and finite numbers are runtime
+checks. `Transaction.object` validates class ownership, required members, duplicates and scope,
+returning an opaque typed `Construction`. Whole-object forwarding and results do not fabricate
+schemas or allow member navigation. Null values remain explicit canonical literals.
+
+The complete construction digest matches independent native Python declarations. The TypeScript
+comparison covers the shared subset. The preserved `construction-record-limitation.ts` fixture
+reproduces an existing TypeScript lowering defect: a record literal is emitted as a schema-object
+binding and Engine ingestion reports `value binding path does not traverse a named object`.
+Python uses the existing canonical literal kind; this requires no IR change. A TypeScript author
+fix must be separately reviewed rather than changing the comparison to conceal the defect.
+
+[Control flow](capability_examples/controlflow.py) covers contextual guards, scalar evaluation,
+both branch arms and savepoints with explicit recovery failures. It validates through the real
+subprocess and Engine and matches independent TypeScript semantic digests. Failed child builders
+expire child values without invalidating ancestors or later captures. The transaction implementation
+now separates typed values/bindings from transaction construction in focused modules.
+
+### Schema and projection computation checkpoint
+
+The [object computation example](capability_examples/objectcomputation.py) covers property,
+named-composite, schema-class and builder-projection outputs. Schema results use distinct typed
+`ObjectComputation` handles; computed read members use `ObjectComputed`. No synthetic property or
+schema is introduced. Opaque builder projection contexts use `slot(Selected)` and preserve exact
+handle identity at capture. A reproduced ownership defect allowed same-shaped foreign projection
+values to enter context bindings; the author now rejects it, while explicit class inheritance
+remains accepted. Untyped callers cannot substitute boolean rule handles for computations.
+
+The full example has independent TypeScript semantic digest equality, repeated snapshots and
+actual subprocess/Engine validation. Missing schema registration remains deferred, and both
+uncomposed-output and failed-registration captures recover after composition/registration.
+Mypy and Pyright preserve output value types and reject wrong output types/declaration kinds.
+
+Stored-read whole-root computations remain rejected by the Engine with `ir.query.invalid: stored
+query expressions require local record fields`. Schema-valued local fields are supported. The
+exact diagnostic is reproduced in `tests/test_object_computations.py`; broader whole-record
+support needs a separately reviewed Engine proposal preserving sensitivity/read-policy protection.
+
+The capability audit now accepts explicit semantic regrouping without dropping any frozen original
+entrypoint. It checks discovery, mapping, duplicate variants, implemented-status consistency,
+example existence and evidence function references. Transaction evaluation and computed selections
+have separate reviewed semantic rows. Remaining mechanical buckets still need review; their counts
+remain an audit-work list, not a percentage or a substitute for capability-specific acceptance.
+
+### Join results and guaranteed array paths
+
+The [join example](capability_examples/joins.py) covers two explicit result ports on an all-join
+and a first-success result with one mapping per branch. Race-loss handling, failure/cancellation
+and dedicated compensation remain explicit. The example matches independent TypeScript digests
+and validates through the real subprocess and Engine. Regressions preserve missing-output and
+foreign-branch Engine diagnostics, duplicate/reused-pair ownership checks, foreign workflow
+rejection and failed-capture recovery. Workflow symbols now reject implicit Python truthiness.
+
+Independent parity exposed a Python compiler ordering discrepancy: application execution workflow
+selections retained authored order. Lowering now sorts canonical references, matching TypeScript;
+reordering selected workflows no longer changes the digest or mutates registered state.
+
+The [array example](capability_examples/arraypaths.py) supports `item(index)` on transaction and
+workflow field arrays with an explicit canonical minimum. Named elements retain field navigation;
+scalar elements retain value types. Nullable/optional arrays, unknown minima, negative/bool indexes
+and indexes at/above the minimum are rejected. The Engine independently reproduces
+`ir.query.invalid: array binding index must be guaranteed by canonical minimum length`.
+Dynamic generic/record paths and type-expression array-property navigation remain separate gaps.
+
+Current proof: 231 tests, positive checks in mypy/Pyright, all 145 marked-invalid lines rejected.
+The latest wheel matrix includes schema/projection computations and typed array paths; 22 invalid
+installed-consumer lines are rejected. Full capability acceptance still fails: 40 implemented,
+426 missing and 34 partial review families. These are retained audit buckets, not feature counts.
+
+### Stored-read operator and nullable parameter checkpoint
+
+The [query matrix](capability_examples/querymatrix.py) covers all six canonical comparison
+operators, nullable numeric operands, boolean/temporal parameters, Enum constants, optional
+parameters and explicit unique zero-or-one cardinality. Independent TypeScript digests and actual
+project-interpreter/Engine validation pass. Nullable operands no longer reject correctly typed
+non-null parameter handles; incompatible field/argument types remain rejected by both checkers.
+Enum constants retain their authored Enum type and lower to existing scalar literals. Non-finite
+constants fail at capture. Raw query argument/value/predicate/order constructors are sealed after
+a regression reproduced that bypass; author unit tests now total 34.
+
+Engine regressions independently reject optional identity filters for zero-or-one claims and
+prefix comparisons on temporal properties. Temporal parameter comparisons work, but temporal
+literal constants remain restricted: `ir.query.invalid: constant '2026-01-01' is not a value of the
+column's property`. This needs a separately reviewed Engine temporal-constant proposal; the author
+does not change the property's canonical kind to hide it.
+
+Latest source proof: 240 tests and 143 deliberately invalid lines, checked by both mypy and
+Pyright. All five Python component source typechecks and imports pass. The latest wheel matrix
+passes all components/install orders and rejects 26 invalid consumer lines in both checkers.
+Full capability acceptance still fails: 44 implemented, 424 missing and 34 partial review families.
+The primary compiler catalog fixture still uses the preserved native builders and needs migration
+to public typed consumers; independent reference fixtures may retain native declarations solely
+as baseline evidence. The final public-reference audit and remaining semantic coverage are open.
+
+### Group applications, behavior metadata and reusable invariants
+
+`Group.application(name)` returns a typed `App` with canonical group ownership. A new iterative
+capture graph includes reachable applications, their explicit groups and authored stores exactly
+once. Project defaults apply to reachable children but do not survive a later plain-app capture.
+Group apps cannot also become root applications or silently accept document-only `info(...)`.
+Independent TypeScript parity, actual subprocess validation, conflicting identities/defaults,
+recursive composition and failed-capture recovery are covered by `tests/test_group_applications.py`.
+
+An installed-wheel integration failure exposed the compiler treating exported child applications
+as independent roots. Both the local entrypoint loader and packaged bootstrap now use one Author
+root-selection helper. Root aliases remain deduplicated and multiple real roots remain errors.
+The richer compiler-only wheel smoke captures group apps and reusable invariants and compiles them
+without Engine; the all-components scenario additionally validates the result with installed Engine.
+
+Policy/failure/event description, tags and explanations now have typed public methods.
+`policy.role` exports closed enum values such as `AUTHORIZATION`; the complete facade exposes the
+same `PolicyRole`. Metadata preserves ownership and detached snapshots and supplies no access or
+implementation. The [metadata example](capability_examples/behavior_metadata.py) has independent
+TypeScript/subprocess evidence.
+
+The [reusable invariant example](capability_examples/invariantshape.py) uses an explicitly authored
+composite property as the existing invariant `value` context. Each target schema must satisfy
+canonical member references, required presence, nullability and collection bounds. Extra fields or
+stronger bounds are allowed. This does not synthesize schemas or change inheritance; transaction,
+workflow and read-record handles retain their existing nominal ownership checks. Thirteen
+regressions cover compatible schemas, incompatible fields, cardinality, snapshots and independent
+TypeScript/subprocess/Engine validation.
+
+Latest proof: 268 tests, positive checks and all 145 intended-invalid lines rejected by both mypy
+and Pyright. Author unit tests: 34; compiler unit tests: 71. Source component type/import checks pass.
+The richer wheel matrix passes all component/order scenarios with 27 invalid installed-consumer
+lines rejected by both checkers. Full capability acceptance remains incomplete: 43 implemented,
+425 missing and 34 partial review families. The new full repository check passed after this graph/bootstrap/invariant stage. An introduced
+conflicting-group diagnostic regression and a formatting finding were corrected before that successful run.
+
+The catalog fixture migration remains open. Concrete next gaps include selectively authoring the
+full field-query operator vocabulary (the current typed subset plus ALL is insufficient), preserving
+explicit canonical enum member names, and policy rule-context ownership/deferred registration.
+The original catalog must remain an independent native reference while its maintained consumer
+moves to the public typed API. Broader inventory review and the public raw-reference audit remain
+required before the signed rewrite commit.
+
+## Examples commit checkpoint
+
+The examples are committed separately for source review while the production author/compiler
+rewrite remains unfinished. They consume the current working-tree `dryv.author` implementation;
+this examples-only commit depends on that uncommitted rewrite and is not a standalone release.
+The latest proof run passes all 282 tests, positive mypy/Pyright checks, and all 150 marked-invalid
+lines in both checkers. The earlier full repository and installed-wheel checks predate the latest
+policy-context and field-filter additions; final repository verification remains required.
+
+Review [policy contexts](capability_examples/policycontexts.py) for explicit required/provided
+contexts and deferred registration. Providing context does not authorize a caller or satisfy a
+rule's required context automatically. Review [field filters](capability_examples/fieldfilters.py)
+for selective enum, numeric, temporal, collection and nullability capabilities. The complete
+`query.Filter` vocabulary replaces the misleading prototype `StringFilter` name. Direct constants
+remain under `query.filter`; standard checkers reject incompatible filter domains, while canonical
+validation checks property formats and ordered-enum eligibility. These field capabilities do not
+add stored-read predicate operators.
+
+Full inventory acceptance still intentionally fails: 44 implemented, 424 missing and 34 partial
+review families. These coarse families are review obligations, not a count of distinct features.
+The remaining production work and compiler integration must pass acceptance before the final
+rewrite commit.
