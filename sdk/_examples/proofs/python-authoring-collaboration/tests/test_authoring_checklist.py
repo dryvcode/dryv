@@ -263,8 +263,21 @@ def test_expression_and_policy_baseline_has_public_examples() -> None:
         if name == "python:expression"
         or name == "python:policy"
         or name.startswith(
-            ("python:expression.", "typescript:expression.", "typescript:PolicyDeclaration")
+            (
+                "python:expression.",
+                "typescript:expression.",
+                "typescript:PolicyDeclaration",
+                "python:ExpressionDeclaration",
+                "typescript:ExpressionDeclaration",
+            )
         )
+        or name
+        in {
+            "typescript:ExpressionInput",
+            "typescript:ExpressionState",
+            "typescript:ExpressionValueState",
+            "typescript:PolicyState",
+        }
     }
     mapped = {
         name

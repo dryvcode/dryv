@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Generic, Self, TypeVar, cast, overload
 
@@ -23,9 +24,10 @@ from dryv.author.modules.schema.fields import (
 )
 
 if TYPE_CHECKING:
-    from dryv.author.modules.behavior.handles import Calculation, Expression
+    from dryv.author.modules.behavior.handles import Calculation, Computation, Expression
 
 T = TypeVar("T")
+ScalarLiteral = TypeVar("ScalarLiteral", bound=str | int | float | bool | None)
 FieldSchema = TypeVar("FieldSchema", bound=Schema)
 N = TypeVar("N", int, float)
 S = TypeVar("S", bound=Schema)
@@ -229,18 +231,24 @@ def merge_contexts(*groups: tuple[type[Context], ...]) -> tuple[type[Context], .
 class Expressions:
     @staticmethod
     @overload
-    def reference(value: Calculation[T]) -> Expr[T]: ...
+    def reference(value: Calculation[T] | Computation[C, T]) -> Expr[T]: ...
 
     @staticmethod
     @overload
     def reference(value: Expression[C]) -> Expr[bool]: ...
 
     @staticmethod
-    def reference(value: Calculation[T] | Expression[C]) -> Expr[T] | Expr[bool]:
-        from dryv.author.modules.behavior.handles import Calculation, Expression
+    def reference(
+        value: Calculation[T] | Computation[C, T] | Expression[C],
+    ) -> Expr[T] | Expr[bool]:
+        from dryv.author.modules.behavior.handles import Calculation, Computation, Expression
 
         if isinstance(value, Calculation):
             return Expr[T]._scalar(ExpressionDeclaration(value.ref.ref()), value._sources)
+        if isinstance(value, Computation):
+            return Expr[T]._scalar(
+                ExpressionDeclaration(value.ref.ref()), value._sources, contexts=(value.context,)
+            )
         if not isinstance(value, Expression):
             raise AuthoringError("Expression references require a calculation or condition")
         return Expr[bool]._scalar(
@@ -370,11 +378,28 @@ class Expressions:
         )
 
     @staticmethod
-    def value(value: T) -> Expr[T]:
+    @overload
+    def value(value: ScalarLiteral) -> Expr[ScalarLiteral]: ...
 
-        if value is not None and not isinstance(value, (str, bool, int, float)):
-            raise AuthoringError("Expression literals must be canonical scalars")
-        return Expr._scalar(_value(canonical_literal(value)))
+    @staticmethod
+    @overload
+    def value(value: list[T]) -> Expr[list[T]]: ...
+
+    @staticmethod
+    @overload
+    def value(value: tuple[T, ...]) -> Expr[tuple[T, ...]]: ...
+
+    @staticmethod
+    @overload
+    def value(value: Mapping[str, T]) -> Expr[dict[str, T]]: ...
+
+    @staticmethod
+    def value(
+        value: ScalarLiteral | list[T] | tuple[T, ...] | Mapping[str, T],
+    ) -> Expr[ScalarLiteral] | Expr[list[T]] | Expr[tuple[T, ...]] | Expr[dict[str, T]]:
+        # Literal contents are recursively validated and detached at this data boundary.
+        literal = dict(value) if isinstance(value, Mapping) else value
+        return Expr._scalar(_value(canonical_literal(literal)))
 
     @staticmethod
     def equal(left: Expr[T], right: Expr[T]) -> Expr[bool]:

@@ -23,8 +23,8 @@ Missing code must be established by a reproducer rather than inferred from coars
 
 The current property checklist has 125 authoring declarations passing capture checks and
 192 retained factory entrypoints mapped. This is not a count of distinct semantic features.
-The latest proof suite passes 584 tests; both checkers reject all 187 marked-invalid lines.
-All five component Python typechecks and import checks pass; author package tests: 85, compiler: 74.
+The latest proof suite passes 590 tests; both checkers reject all 190 marked-invalid lines.
+All five component Python typechecks and import checks pass; author package tests: 88, compiler: 74.
 The concrete checklist now has 60 field declarations passing author-only checks, alongside
 the 125 property declarations and 44 schema/projection/consumer cases. Compilation remains a
 separate unchecked pass. The storage pass now includes explicit index options and query-backed views in
@@ -37,7 +37,13 @@ public authoring evidence; compilation remains unchecked.
 The expression pass adds [expressionmatrix.py](capability_examples/expressionmatrix.py): symbolic
 current time, explicit durations, temporal conversions, registered operand references, variadic
 arithmetic, comparisons/logic, contextual computations, spatial calculations and policy roles.
-Structured literal variants and broader computation/context consumers are still under review.
+The matrix now also includes typed container literals, contextual computation references and
+expression metadata. Nested literal contents are validated at runtime; dynamic objects promise
+no inferred schema fields. Remaining computation consumers are checked in their owning sections.
+One authoring variant is explicitly failing: mixed integer/float arithmetic operands are rejected
+by mypy but accepted by Pyright. See [the reproducer](pending_expression_mixed.py); it remains
+outside the positive consumer list until fixed. The updated author-only checklist passes all
+308 capture/coverage cases, which does not override this recorded typing failure.
 
 The field pass adds [field contracts](capability_examples/fieldcontracts.py): explicit value,
 resolve and options sources; current/sibling input bindings; deferred operation references;

@@ -3896,6 +3896,101 @@
       "compilation": "not checked",
       "diagnostic": null,
       "baseline_entrypoints": []
+    },
+    {
+      "id": "expression.ArrayLiteral",
+      "section": 5,
+      "declaration": "ArrayLiteral",
+      "public_api": "expression.value(list)",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "expression.TupleLiteral",
+      "section": 5,
+      "declaration": "TupleLiteral",
+      "public_api": "expression.value(tuple)",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "expression.ObjectLiteral",
+      "section": 5,
+      "declaration": "ObjectLiteral",
+      "public_api": "expression.value(mapping)",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "expression.NestedLiteral",
+      "section": 5,
+      "declaration": "NestedLiteral",
+      "public_api": "expression.value(nested_literal)",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "expression.ContextDateCopy",
+      "section": 5,
+      "declaration": "ContextDateCopy",
+      "public_api": "expression.reference(contextual_computation)",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "expression.metadata",
+      "section": 5,
+      "declaration": "Threshold",
+      "public_api": "Calculation/Computation/Expression.description(...).tags(...).explain(...)",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:ExpressionDeclaration",
+        "python:ExpressionDeclaration.description",
+        "python:ExpressionDeclaration.explain",
+        "python:ExpressionDeclaration.node",
+        "python:ExpressionDeclaration.ref",
+        "python:ExpressionDeclaration.tags",
+        "python:ExpressionDeclaration.to_state",
+        "typescript:ExpressionDeclaration",
+        "typescript:ExpressionDeclaration.description",
+        "typescript:ExpressionDeclaration.explain",
+        "typescript:ExpressionDeclaration.expressionValueState",
+        "typescript:ExpressionDeclaration.tags",
+        "typescript:ExpressionDeclaration.toState",
+        "typescript:ExpressionInput",
+        "typescript:ExpressionState",
+        "typescript:ExpressionValueState",
+        "typescript:PolicyState"
+      ]
+    },
+    {
+      "id": "expression.arithmetic.mixed_numeric",
+      "section": 5,
+      "declaration": "Mixed",
+      "public_api": "expression.add(Expr[int], Expr[float])",
+      "example": "pending_expression_mixed.py",
+      "authoring": "failing",
+      "compilation": "not checked",
+      "diagnostic": "mypy: Cannot infer value of type parameter N of add of Expressions [misc]. Reproducer: pending_expression_mixed.py. Fix: preserve homogeneous integer typing while accepting supported mixed numeric operands in both checkers.",
+      "baseline_entrypoints": []
     }
   ]
 }

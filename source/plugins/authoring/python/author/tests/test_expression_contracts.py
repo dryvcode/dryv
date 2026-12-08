@@ -3,7 +3,7 @@
 import pytest
 
 from dryv.author import dryv
-from dryv.author.contracts import ExpressionState
+from dryv.author.contracts import ExpressionState, LiteralExpressionState
 
 
 def test_temporal_helpers_are_available_through_the_public_facade() -> None:
@@ -102,3 +102,60 @@ def test_condition_references_cannot_erase_required_context() -> None:
     )
     with pytest.raises(dryv.AuthoringError, match="Contextual values"):
         group.expression("Unbound", dryv.expression.not_(dryv.expression.reference(enabled)))
+
+
+def test_structured_expression_literals_are_detached_and_checked_recursively() -> None:
+    group = dryv.Group("literal_objects")
+    payload = {"values": [1, 2]}
+    group.computation("Object", dryv.expression.value(payload))
+    group.computation("Array", dryv.expression.value([True, False]))
+    payload["values"].append(3)
+    state = next(
+        item.state
+        for item in dryv.App("literals").groups(group).snapshot().declarations
+        if item.name == "Object"
+    )
+    assert isinstance(state, ExpressionState)
+    assert isinstance(state.value, LiteralExpressionState)
+    assert state.value.value == {"values": [1, 2]}
+    with pytest.raises(dryv.AuthoringError, match="canonical"):
+        dryv.expression.value({"bad": object()})
+
+
+def test_contextual_computations_can_be_referenced_without_erasing_contexts() -> None:
+    group = dryv.Group("computation_operands")
+    number = group.property("Number", dryv.Property.integer())
+
+    class Input(dryv.Context):
+        value = dryv.slot(number)
+
+    identity = group.computation(
+        "Identity", contexts=Input, output=number, build=lambda env: env.field(Input.value)
+    )
+    group.computation(
+        "Double",
+        contexts=Input,
+        output=number,
+        build=lambda env: dryv.expression.add(
+            dryv.expression.reference(identity), env.field(Input.value)
+        ),
+    )
+    with pytest.raises(dryv.AuthoringError, match="Contextual values"):
+        group.computation("Unbound", dryv.expression.reference(identity))
+    assert dryv.App("computations").groups(group).snapshot()
+
+
+def test_expression_and_calculation_metadata_use_owned_declarations() -> None:
+    group = dryv.Group("expression_metadata")
+    allowed = group.expression("Allowed", dryv.expression.value(True))
+    count = group.computation("Count", dryv.expression.value(3))
+    allowed.description("A condition").tags("public").explain(dryv.Explanation.Kind.HINT, "A rule")
+    count.description("A calculation").tags("before")
+    app = dryv.App("metadata").groups(group)
+    before = app.snapshot()
+    count.tags("after")
+    first = next(item.state for item in before.declarations if item.name == "Count")
+    latest = next(item.state for item in app.snapshot().declarations if item.name == "Count")
+    assert isinstance(first, ExpressionState) and isinstance(latest, ExpressionState)
+    assert first.tags == ("before",) and latest.tags == ("after",)
+    assert first.description == "A calculation"

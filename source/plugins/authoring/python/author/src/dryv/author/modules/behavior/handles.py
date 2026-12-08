@@ -81,7 +81,7 @@ class PolicyValue(Generic[T]):
 
 
 @dataclass(frozen=True, init=False)
-class Expression(Generic[C]):
+class Expression(BehaviorMetadata, Generic[C]):
     ref: Ref
     context: type[C]
     _sources: tuple[FieldInfo, ...] = ()
@@ -149,7 +149,7 @@ class ComputationContract(Protocol):
 
 
 @dataclass(frozen=True, init=False)
-class Computation(Generic[C, T]):
+class Computation(BehaviorMetadata, Generic[C, T]):
     ref: Ref
     context: type[C]
     output: Property[T]
@@ -182,7 +182,7 @@ class Computation(Generic[C, T]):
 
 
 @dataclass(frozen=True, init=False)
-class ObjectComputation(Generic[C, HandleSchema]):
+class ObjectComputation(BehaviorMetadata, Generic[C, HandleSchema]):
     """A computation returning a registered schema, without a synthetic property."""
 
     ref: Ref
@@ -217,7 +217,7 @@ class ObjectComputation(Generic[C, HandleSchema]):
 
 
 @dataclass(frozen=True, init=False)
-class Calculation(Generic[CalculationType]):
+class Calculation(BehaviorMetadata, Generic[CalculationType]):
     ref: Ref
     _sources: tuple[FieldInfo, ...]
 

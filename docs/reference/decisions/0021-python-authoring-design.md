@@ -1458,8 +1458,8 @@ removing a view or recovering after failed capture does not retain earlier decla
 | `Storage.index(operator_class=..., text_search=..., nulls_not_distinct=...)` | Author storage facet / existing index fields | No optional index behavior inferred; existing combination validation retained                               | Public index example and invalid-combination regression                                        |
 
 These entries establish authoring evidence. The finite checklist deliberately leaves compilation
-not checked until the separate compiler pass. Storage hooks, partitioning variants and remaining
-store/default combinations are still being enumerated for this section.
+not checked until the separate compiler pass. The following storage-variants section records
+the completed hook, partitioning and store-placement authoring examples.
 
 ### Storage hooks, constraints and partition variants
 
@@ -1516,6 +1516,51 @@ The focused [expression matrix](../../../sdk/_examples/proofs/python-authoring-c
 also covers comparison and logical families, scalar/null literals, typed contextual computations,
 nullable spatial calculations and each policy role. Policy rules, required inputs and provided
 contexts remain contracts; they do not implement authorization or grant access. The finite ledger
-maps retained expression and policy entrypoints to these public examples. Structured literal
-variants and broader computation/context consumers remain under review; entrypoint mapping alone
-does not establish every behavior variant. Compilation stays unchecked until the compiler pass.
+maps retained expression and policy entrypoints to these public examples. The following section records structured literal and contextual computation-reference support;
+entrypoint mapping alone does not establish every behavior variant. Compilation stays unchecked
+until the compiler pass.
+
+### Structured literals, computation operands and expression metadata
+
+`expression.value(...)` now accepts canonical array, tuple and object data in addition to
+scalars and null. Standard overloads preserve scalar and container value types; object keys
+must be strings. Container contents are recursively validated at runtime and copied into
+canonical literal data. Dynamic objects expose no inferred schema attributes, and nested
+arbitrary Python objects remain invalid. This closes an adapter restriction without changing
+the existing literal node or its compiler representation.
+
+`expression.reference(...)` also accepts a scalar contextual computation. Its output type,
+source fields and required context remain attached. It can be reused in another computation
+with the same context; direct unbound registration still fails. This is an ambient expression
+reference, not an invocation or context-binding operation. Transaction evaluation remains the
+separate entrypoint for computations with explicit value bindings.
+
+Condition, calculation, scalar computation and object computation handles now share typed
+`description`, `tags` and `explain` actions over their owned expression declaration. Metadata
+changes never execute behavior, alter registration identity or mutate prior snapshots. Tags
+retain their existing replacement semantics rather than accumulating across calls.
+
+| Public API                                                                  | Canonical destination                             | Typing/runtime checks                                                                             | Evidence                                                                                                        |
+| --------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `expression.value(list/tuple/mapping)`                                      | Existing literal expression                       | Preserve container value types; string object keys; recursive finite canonical literal validation | Public array/tuple/object/nested examples, detached-literal and invalid-object regressions, marked typing cases |
+| `expression.reference(computation)`                                         | Existing expression reference                     | Output type retained; preserve ambient context and reachability                                   | Contextual copy example; unbound computation rejection                                                          |
+| `Expression` / `Calculation` / `Computation` / `ObjectComputation` metadata | Existing expression description/tags/explanations | Owned declaration only; unchanged identity and fresh capture                                      | Condition/calculation metadata example and detached-snapshot regression                                         |
+
+The expression baseline guard now includes exported declaration methods and support contracts,
+not only factory namespaces. Raw node/state access maps to snapshot/compilation evidence rather
+than a public serialized-state escape hatch. Object-valued computation consumers already use
+explicit schema/shape handles and transaction evaluation; this scalar reference addition does
+not promise field-path selection from an expression reference.
+
+#### Remaining numeric typing defect
+
+`pending_expression_mixed.py` is an explicit failing-authoring reproducer, kept outside the
+positive consumer list. Both operands are valid numeric expressions, and capture succeeds,
+but mypy reports `Cannot infer value of type parameter "N" of "add" of "Expressions" [misc]`.
+Pyright accepts the same declaration. The finite checklist marks this variant **failing**.
+
+Reproduce from the proof directory using the compiler environment's interpreter:
+`python -m mypy --config-file pyproject.toml pending_expression_mixed.py`.
+The required fix must accept supported mixed numeric operands while preserving homogeneous
+integer result typing and rejecting non-numeric operands in both checkers. This is a public
+Python typing defect, not an IR restriction or a reason to mark the capability blocked.

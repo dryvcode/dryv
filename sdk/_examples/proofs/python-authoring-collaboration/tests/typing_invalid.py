@@ -463,3 +463,11 @@ def temporal_expressions_preserve_value_types_and_declaration_kinds() -> None:
     one = dryv.expression.value(1)
     text = dryv.expression.value("x")
     dryv.expression.add(one, one, text)  # EXPECT_ERROR: numeric operand
+
+
+def expression_literal_shapes_remain_explicit() -> None:
+    from capability_examples.expressionmatrix import Request
+
+    dryv.expression.value(Request)  # EXPECT_ERROR: schema declaration is not literal data
+    dryv.expression.value(object())  # EXPECT_ERROR: unsupported literal
+    dryv.expression.value({1: "value"})  # EXPECT_ERROR: object keys are strings

@@ -30,7 +30,12 @@ class Actor(Context):
     id = slot(Text)
 
 
-Threshold = rules.computation("Threshold", expression.value(10))
+Threshold = (
+    rules.computation("Threshold", expression.value(10))
+    .description("The configured limit")
+    .tags("limits")
+    .explain(dryv.Explanation.Kind.HINT, "An authored threshold")
+)
 Now = rules.computation("Now", expression.now())
 Duration = rules.computation("Duration", expression.duration(days=1, hours=2, milliseconds=500))
 CalendarDuration = rules.computation("CalendarDuration", expression.duration(years=1, months=2))
@@ -48,7 +53,11 @@ ContextDate = rules.computation(
     build=lambda context: expression.date(context.field(Check.zoned)),
 )
 
-Equal = rules.expression("Equal", expression.equal(expression.value(1), expression.value(1)))
+Equal = (
+    rules.expression("Equal", expression.equal(expression.value(1), expression.value(1)))
+    .description("Equal constants")
+    .tags("rules")
+)
 Different = rules.expression(
     "Different", expression.not_equal(expression.value(1), expression.value(2))
 )
@@ -100,5 +109,16 @@ Authorized = rules.policy("Authorized", requires=Check, provides=Actor, rule=Wit
 Owned = rules.policy("Owned", rule=Equal).role(dryv.PolicyRole.OWNERSHIP)
 Rate = rules.policy("Rate", requires=Check, rule=WithinLimit).role(dryv.PolicyRole.RATE)
 Flag = rules.policy("Flag", rule=Equal).role(dryv.PolicyRole.FEATURE_FLAG)
+ArrayLiteral = rules.computation("ArrayLiteral", expression.value([1, 2, 3]))
+TupleLiteral = rules.computation("TupleLiteral", expression.value(("a", "b")))
+ObjectLiteral = rules.computation("ObjectLiteral", expression.value({"enabled": True}))
+NestedLiteral = rules.computation("NestedLiteral", expression.value({"values": [1, 2]}))
+ContextDateCopy = rules.computation(
+    "ContextDateCopy",
+    contexts=Check,
+    output=rules.property("CopiedDate", dryv.Property.temporal.date()),
+    build=lambda context: expression.reference(ContextDate),
+)
+
 # Providing contexts and rules does not grant access or implement authorization.
 app = dryv.App("expressionmatrix").groups(rules)

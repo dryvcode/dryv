@@ -4,6 +4,7 @@ from typing import Self
 
 from dryv.author.contracts.foundation.metadata import KindChoice
 from dryv.author.modules.behavior.behavior import FailureDeclaration, PolicyDeclaration
+from dryv.author.modules.behavior.expressions import ExpressionDeclaration
 from dryv.author.modules.foundation.core import AuthoringError, Ref
 from dryv.author.modules.foundation.metadata import explanation_kind
 
@@ -11,10 +12,12 @@ from dryv.author.modules.foundation.metadata import explanation_kind
 class BehaviorMetadata:
     ref: Ref
 
-    def _metadata(self) -> FailureDeclaration | PolicyDeclaration:
+    def _metadata(self) -> FailureDeclaration | PolicyDeclaration | ExpressionDeclaration:
         declaration = self.ref.declaration
-        if not isinstance(declaration, (FailureDeclaration, PolicyDeclaration)):
-            raise AuthoringError("Expected an owned policy or failure declaration")
+        if not isinstance(
+            declaration, (FailureDeclaration, PolicyDeclaration, ExpressionDeclaration)
+        ):
+            raise AuthoringError("Expected an owned policy, failure or expression declaration")
         return declaration
 
     def description(self, value: str) -> Self:
