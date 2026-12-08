@@ -117,7 +117,7 @@ class SourceGroup(GroupDeclaration):
                         namespace=None
                         if self.scope_facets is None or self.scope_facets.storage is None
                         else self.scope_facets.storage.namespace,
-                    )
+                    ),
                 ),
             )
         if (
@@ -129,7 +129,7 @@ class SourceGroup(GroupDeclaration):
                 state,
                 facets=ScopeFacetsState(
                     http=None if state.facets is None else state.facets.http,
-                    storage=StorageScopeState(namespace=self.scope_facets.storage.namespace)
+                    storage=StorageScopeState(namespace=self.scope_facets.storage.namespace),
                 ),
             )
         return state

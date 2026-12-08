@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Generic, Literal, Self, TypeVar, cast, overload
 
-from dryv.author.contracts import WorkflowRole, WorkflowState
+from dryv.author.contracts import EventPayloadSourceState, WorkflowRole, WorkflowState
 from dryv.author.contracts.foundation.metadata import KindChoice
 from dryv.author.modules.behavior.events import Event
 from dryv.author.modules.behavior.handles import Policy
@@ -41,6 +41,7 @@ from dryv.author.modules.foundation.values import PropertyInfo
 from dryv.author.modules.schema.collections import ArrayElement, array_element, require_element
 from dryv.author.modules.schema.fields import (
     Field,
+    FieldInfo,
     ProjectionSchema,
     Schema,
     field_shape,
@@ -51,6 +52,7 @@ T = TypeVar("T")
 ValueType = TypeVar("ValueType", covariant=True)
 R = TypeVar("R")
 S = TypeVar("S", bound=Schema)
+Prefix = TypeVar("Prefix", bound=Schema)
 C = TypeVar("C", bound=Context)
 P = TypeVar("P")
 Q = TypeVar("Q")
@@ -282,19 +284,34 @@ class Call(_CompensatedStep):
         self._configure_compensation(raw, context)
 
 
+@dataclass(frozen=True)
+class _Correlation:
+    field: FieldInfo
+    source: FlowValue[object]
+    within: FlowValue[Schema] | None
+
+
 class Wait(Step, Generic[T]):
     def __init__(self, event: Event[T], *, timeout: int | None = None) -> None:
         super().__init__()
         self.event, self.timeout = event, timeout
-        self.correlations: dict[str, FlowValue[object]] = {}
+        self.correlations: list[_Correlation] = []
 
-    def match(self: Wait[S], field: Field[R], source: FlowValue[R]) -> Wait[S]:
-        payload = self.event.schema
-        if payload is None or field.owner not in payload.__mro__:
+    def match(
+        self: Wait[S],
+        field: Field[R],
+        source: FlowValue[R],
+        *,
+        within: FlowValue[Prefix] | None = None,
+    ) -> Wait[S]:
+        payload = self.event.schema if within is None else within.schema
+        if not isinstance(payload, type) or field.owner not in payload.__mro__:
             raise AuthoringError("Wait correlation field belongs to another event payload")
-        if field.name in self.correlations:
+        if any(
+            item.field.name == field.name and item.within is within for item in self.correlations
+        ):
             raise AuthoringError("Duplicate event correlation")
-        self.correlations[field.name] = cast(FlowValue[object], source)
+        self.correlations.append(_Correlation(field, source, within))
         return self
 
     def payload(self) -> FlowValue[T]:
@@ -314,8 +331,24 @@ class Wait(Step, Generic[T]):
         raw = context.steps[self]
         if not isinstance(raw, WaitStep):
             raise AuthoringError("Expected wait step")
-        for name, source in self.correlations.items():
-            raw.correlate((name,), source.resolve(context))
+        paths: set[tuple[str, ...]] = set()
+        for item in self.correlations:
+            prefix: tuple[str, ...] = ()
+            if item.within is not None:
+                selected = item.within.resolve(context).to_state()
+                if (
+                    not isinstance(selected, EventPayloadSourceState)
+                    or selected.step != raw.ref_state()
+                ):
+                    raise AuthoringError(
+                        "Correlation path must belong to the receiving wait payload"
+                    )
+                prefix = selected.path or ()
+            path = (*prefix, item.field.name)
+            if path in paths:
+                raise AuthoringError("Duplicate event correlation")
+            paths.add(path)
+            raw.correlate(path, item.source.resolve(context))
 
 
 class Nested(_CompensatedStep):

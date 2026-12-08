@@ -535,3 +535,14 @@ def scope_facet_kinds_remain_distinct() -> None:
     dryv.App("bad_scope").facets(dryv.GroupFacets())  # EXPECT_ERROR: app-facet-kind
     dryv.Group("bad_scope").facets(dryv.AppFacets())  # EXPECT_ERROR: group-facet-kind
     dryv.HttpScope(10)  # EXPECT_ERROR: scope-root-value
+
+
+def workflow_correlation_paths_and_listener_kinds_remain_typed() -> None:
+    from capability_examples.workflowmatrix import Await, Details, Inputs, Message, wait
+
+    prefix = wait.payload().field(Message.details)
+    request = Await.input(Inputs.request)
+    key = request.field(Message.details).field(Details.key)
+    wait.match(Details.key, request, within=prefix)  # EXPECT_ERROR: correlation-value-type
+    wait.match(Details.key, key, within=key)  # EXPECT_ERROR: correlation-prefix-type
+    dryv.Event().listeners(dryv.View())  # EXPECT_ERROR: listener-declaration-kind

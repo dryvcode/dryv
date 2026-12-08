@@ -578,3 +578,8 @@ explicit parent composition, shared authored stores, provider/consumer applicati
 attachment and workflow execution configuration. Compile its project from
 `compositionmatrix_author.py`. HTTP scope configuration uses `app.Facets` and `http.Scope`;
 it remains separate from operation transport mappings and store access.
+
+The [workflow matrix](capability_examples/workflowmatrix.py) covers payload/listener kinds,
+named scalar and schema ports, absent ports, role/metadata contracts, guarded transitions and
+nested typed event correlation. `workflowmatrix_author.py` is its compiler entrypoint. Approval,
+parallel joins/races and nested compensation remain in their separate focused examples.

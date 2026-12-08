@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Generic, Protocol, Self, TypeVar, overload
+from typing import TYPE_CHECKING, Generic, Protocol, Self, TypeVar, overload
 
 from dryv.author.contracts import DeclRef, EventRole, ExecutionValueState
 from dryv.author.contracts.foundation.metadata import KindChoice
@@ -24,11 +24,15 @@ from dryv.author.modules.behavior.operations import (
     ValueOutput,
 )
 from dryv.author.modules.foundation.contexts import Context, ScalarSlot
-from dryv.author.modules.foundation.core import AuthoringError, Ref
+from dryv.author.modules.foundation.core import AuthoringError, OperationRef, Ref
 from dryv.author.modules.foundation.metadata import explanation_kind
 from dryv.author.modules.foundation.property import Property
 from dryv.author.modules.foundation.values import canonical_literal
 from dryv.author.modules.schema.fields import Field, FieldInfo, Schema, fields_of, schema_ref
+
+if TYPE_CHECKING:
+    from dryv.author.modules.behavior.workflows import Workflow
+
 
 T = TypeVar("T")
 EventPayload = TypeVar("EventPayload", covariant=True)
@@ -36,8 +40,8 @@ S = TypeVar("S", bound=Schema)
 C = TypeVar("C", bound=Context)
 
 
-class Listener(Protocol):
-    def reference(self) -> Ref: ...
+class _OperationListener(Protocol):
+    def reference(self) -> OperationRef: ...
 
 
 class Event(Generic[EventPayload]):
@@ -59,7 +63,7 @@ class Event(Generic[EventPayload]):
             self.raw.payload(payload.ref if isinstance(payload, Property) else schema_ref(payload))
         self.ref: Ref | None = None
 
-    def listeners(self, *values: Listener) -> Self:
+    def listeners(self, *values: _OperationListener | Workflow) -> Self:
         self.raw.listeners(*(item.reference() for item in values))
         return self
 

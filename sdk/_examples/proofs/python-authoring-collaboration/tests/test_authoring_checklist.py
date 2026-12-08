@@ -466,3 +466,51 @@ def test_composition_matrix_preserves_ownership_and_explicit_wiring() -> None:
         "view",
         "workflow",
     }
+
+
+def test_events_and_workflows_have_finite_baseline_evidence() -> None:
+    baseline = cast(
+        dict[str, object], json.loads((ROOT / "official_entrypoints_baseline.json").read_text())
+    )
+    prefixes = (
+        "Event",
+        "Workflow",
+        "Compensation",
+        "StepCompensation",
+        "JoinStep",
+        "ForkStep",
+        "WaitStep",
+        "NestedWorkflowStep",
+        "OperationStep",
+    )
+    functions = {
+        "event",
+        "workflow",
+        "fork_step",
+        "join_step",
+        "wait_for",
+        "operation_step",
+        "workflow_step",
+        "forkStep",
+        "joinStep",
+        "waitFor",
+        "operationStep",
+        "workflowStep",
+        "event_input",
+        "event_output",
+        "event_policy",
+        "event_object",
+        "event_literal",
+        "eventInput",
+        "eventOutput",
+        "eventPolicy",
+        "eventObject",
+        "eventLiteral",
+    }
+    expected = {
+        name
+        for name in baseline
+        if name.split(":", 1)[1].startswith(prefixes) or name.split(":", 1)[1] in functions
+    }
+    mapped = {name for row in checklist()["capabilities"] for name in row["baseline_entrypoints"]}
+    assert not expected - mapped

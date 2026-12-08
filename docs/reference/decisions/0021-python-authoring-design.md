@@ -1735,3 +1735,29 @@ be explicitly composed; a reference alone does not add a group to the applicatio
 
 These are authoring/capture results. Actual subprocess compilation remains the second pass in
 the finite capability ledger; no new IR semantics or end-to-end acceptance claim is implied.
+
+### Typed nested workflow correlation
+
+`Wait.match(field, source)` retains its top-level meaning. An explicit `within` argument now
+supports nested payload paths using the same canonical `WaitCorrelationState.event_path`:
+
+```python
+wait.match(
+    Details.key,
+    workflow.input(Inputs.key),
+    within=wait.payload().field(Message.details),
+)
+```
+
+The field handle anchors the scalar value type in both checkers. The prefix must have a named
+schema value type. Field ownership is checked against that named object, and fresh workflow
+lowering verifies that the prefix comes from the receiving wait's payload. A matching object
+shape from another wait or a workflow input is insufficient. Duplicate resolved correlation
+paths are rejected. No context/path strings, flattened schemas or new IR contracts are added.
+
+The focused workflow matrix covers event payload kinds and roles, operation/workflow
+listeners, scalar/schema/absent ports, metadata, policy-guarded transitions and nested
+correlation. Existing approval, nested-compensation, parallel join and guaranteed array-path
+examples remain separate consumers. Event listeners now statically accept registered operation
+contracts or workflow declarations; unrelated declarations remain runtime kind errors as well.
+These contracts supply neither event delivery nor a running workflow implementation.
