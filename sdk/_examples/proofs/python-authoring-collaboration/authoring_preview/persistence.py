@@ -1,0 +1,502 @@
+"""Explicit portable storage requirements, with checked field ownership."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from copy import copy
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING, Literal, TypeVar, overload
+
+import dryv_author as author
+from dryv_author.schemas import StorageFacet, StorageIndexInput
+from dryv_author.state import (
+    DeclarationIdentity,
+    IndexMethod,
+    SchemaFacetsState,
+    SchemaFieldRefState,
+    SchemaFieldState,
+    SchemaState,
+    StorageConstraintState,
+)
+
+from .change import HookBinding
+from .contexts import Context
+from .contracts import Expression
+from .foundation import Field, FieldInfo, Schema, declaration, schema_ref
+from .operations import Operation
+from .partition import Partitioning
+from .stores import Store, reference
+
+if TYPE_CHECKING:
+    from .dryv import App, ProvidedOperation
+
+T = TypeVar("T")
+P = TypeVar("P")
+Q = TypeVar("Q")
+
+
+@dataclass(frozen=True)
+class Resolver:
+    application: App
+    operation: ProvidedOperation
+
+    def state(self) -> author.state.ReferenceResolverState:
+        if not isinstance(self.application, author.ApplicationDeclaration):
+            raise author.AuthoringError("Resolver requires an authored application")
+        if self.operation.ref is None:
+            raise author.AuthoringError("Resolver operation must be registered")
+        return author.reference_resolver(self.application, self.operation.ref)
+
+
+@dataclass(frozen=True)
+class Relation:
+    source: FieldInfo
+    target: FieldInfo
+    cardinality: Literal["many-to-one", "one-to-one"] = "many-to-one"
+    enforcement: Literal["foreign-key", "reference"] = "foreign-key"
+    resolver: Resolver | None = None
+    on_delete: str | None = None
+    on_update: str | None = None
+    description: str | None = None
+
+
+@overload
+def relation(
+    source: Field[T],
+    target: Field[T],
+    *,
+    cardinality: Literal["many-to-one", "one-to-one"] = "many-to-one",
+    enforcement: Literal["foreign-key", "reference"] = "foreign-key",
+    resolver: Resolver | None = None,
+    on_delete: str | None = None,
+    on_update: str | None = None,
+    description: str | None = None,
+) -> Relation: ...
+
+
+@overload
+def relation(
+    source: Field[T | None],
+    target: Field[T],
+    *,
+    cardinality: Literal["many-to-one", "one-to-one"] = "many-to-one",
+    enforcement: Literal["foreign-key", "reference"] = "foreign-key",
+    resolver: Resolver | None = None,
+    on_delete: str | None = None,
+    on_update: str | None = None,
+    description: str | None = None,
+) -> Relation: ...
+
+
+def relation(
+    source: FieldInfo,
+    target: FieldInfo,
+    *,
+    cardinality: Literal["many-to-one", "one-to-one"] = "many-to-one",
+    enforcement: Literal["foreign-key", "reference"] = "foreign-key",
+    resolver: Resolver | None = None,
+    on_delete: str | None = None,
+    on_update: str | None = None,
+    description: str | None = None,
+) -> Relation:
+    if enforcement == "foreign-key" and resolver is not None:
+        raise author.AuthoringError("Resolvers require reference enforcement")
+    return Relation(
+        source, target, cardinality, enforcement, resolver, on_delete, on_update, description
+    )
+
+
+@dataclass(frozen=True)
+class PendingReference:
+    name: str
+    through: FieldInfo
+    pairs: tuple[tuple[FieldInfo, FieldInfo], ...]
+    position: int
+
+
+class Storage:
+    def __init__(self, name: str | None = None, *, store: Store | None = None) -> None:
+        self.raw: StorageFacet = author.storage(name)
+        self.store = store
+        self.owner: type[Schema] | None = None
+        self.pending: list[PendingReference] = []
+
+    def _names(self, fields: tuple[FieldInfo, ...]) -> tuple[str, ...]:
+        for item in fields:
+            item.reference()
+            if self.owner is None:
+                self.owner = item.owner
+            if item.owner is not self.owner:
+                raise author.AuthoringError("Storage fields must belong to the same schema")
+        return tuple(item.name for item in fields)
+
+    def identity(self, *fields: FieldInfo) -> Storage:
+        """Persisted-record identity, mapped to the existing canonical primary_key contract."""
+        self.raw.primary_key(*self._names(fields))
+        return self
+
+    def primary_key(self, *fields: FieldInfo) -> Storage:
+        """Existing facade spelling; shares the identity implementation."""
+        return self.identity(*fields)
+
+    def unique(self, *fields: FieldInfo) -> Storage:
+        self.raw.indexes({"fields": self._names(fields), "unique": True})
+        return self
+
+    @overload
+    def references(
+        self, name: str, *, fields: tuple[FieldInfo, ...], target: tuple[FieldInfo, ...]
+    ) -> Storage: ...
+
+    @overload
+    def references(
+        self,
+        name: str,
+        *,
+        through: FieldInfo,
+        match: tuple[FieldInfo, FieldInfo] | tuple[tuple[FieldInfo, FieldInfo], ...],
+    ) -> Storage: ...
+
+    def references(
+        self,
+        name: str,
+        *,
+        fields: tuple[FieldInfo, ...] | None = None,
+        target: tuple[FieldInfo, ...] | None = None,
+        through: FieldInfo | None = None,
+        match: tuple[FieldInfo, FieldInfo] | tuple[tuple[FieldInfo, FieldInfo], ...] | None = None,
+    ) -> Storage:
+        """Declare explicit tuples, or reuse a relation with additional storage matches."""
+        if through is not None:
+            if fields is not None or target is not None or not match:
+                raise author.AuthoringError("Use through/match or fields/target exclusively")
+            pairs: tuple[tuple[FieldInfo, FieldInfo], ...]
+            if not isinstance(match[0], tuple):
+                if len(match) != 2 or isinstance(match[1], tuple):
+                    raise author.AuthoringError("match requires source/target field pairs")
+                pairs = ((match[0], match[1]),)
+            else:
+                nested: list[tuple[FieldInfo, FieldInfo]] = []
+                for pair in match:
+                    if not isinstance(pair, tuple) or len(pair) != 2:
+                        raise author.AuthoringError("match requires source/target field pairs")
+                    nested.append(pair)
+                pairs = tuple(nested)
+            self._names((through, *(left for left, _ in pairs)))
+            for _, right in pairs:
+                right.reference()
+            if not name.strip():
+                raise author.AuthoringError("constraint name must not be blank")
+            position = len(self.raw.to_state().constraints or ()) + len(self.pending)
+            self.pending.append(PendingReference(name, through, pairs, position))
+            return self
+        if match is not None or fields is None or target is None:
+            raise author.AuthoringError("Use through/match or fields/target exclusively")
+        return self._references(name, fields=fields, target=target)
+
+    def _references(
+        self, name: str, *, fields: tuple[FieldInfo, ...], target: tuple[FieldInfo, ...]
+    ) -> Storage:
+
+        if not fields or len(fields) != len(target):
+            raise author.AuthoringError("References require equal, non-empty field tuples")
+        owner = target[0].owner
+        if owner is None or any(item.owner is not owner for item in target):
+            raise author.AuthoringError("Reference target fields must belong to one schema")
+        for item in target:
+            item.reference()
+        local_names = self._names(fields)
+        target_names = tuple(item.name for item in target)
+        if len(set(local_names)) != len(local_names) or len(set(target_names)) != len(target_names):
+            raise author.AuthoringError("Reference field tuples cannot contain duplicate fields")
+        self.raw.references(
+            name, fields=local_names, target=schema_ref(owner), target_fields=target_names
+        )
+        return self
+
+    def hook(
+        self,
+        name: str,
+        operation: Operation[P, Q],
+        *bindings: HookBinding,
+        event: Literal["insert", "update", "delete"],
+        timing: Literal["before", "after", "after-commit"],
+        coverage: Literal["managed-writes", "all-writes"],
+    ) -> Storage:
+        if any(binding.target.port.operation != operation.raw.ref() for binding in bindings):
+            raise author.AuthoringError("Storage hook binding belongs to another operation")
+        names = [binding.target.field.name for binding in bindings]
+        if len(set(names)) != len(names):
+            raise author.AuthoringError("Duplicate storage hook input binding")
+        self._names(
+            tuple(binding.value.field for binding in bindings if binding.value.field is not None)
+        )
+        self.raw.hook(
+            name,
+            event=event,
+            timing=timing,
+            coverage=coverage,
+            operation=operation.reference(),
+            inputs={binding.target.field.name: binding.value.state() for binding in bindings},
+        )
+        return self
+
+    def describe(self, name: str, description: str) -> Storage:
+        self.raw.describe_constraint(name, description)
+        return self
+
+    def namespace(self, value: str) -> Storage:
+        self.raw.namespace(value)
+        return self
+
+    def kind(self, value: Literal["persistent", "volatile"]) -> Storage:
+        self.raw.kind(value)
+        return self
+
+    def index(
+        self,
+        *fields: FieldInfo,
+        name: str | None = None,
+        unique: bool = False,
+        where: Expression[Context] | None = None,
+        method: IndexMethod = "btree",
+        description: str | None = None,
+    ) -> Storage:
+        specification: StorageIndexInput = {
+            "fields": self._names(fields),
+            "unique": unique,
+            "method": method,
+        }
+        if name is not None:
+            specification["name"] = name
+        if description is not None:
+            specification["description"] = description
+        if where is not None:
+            specification["where"] = where.ref
+        self.raw.indexes(specification)
+        return self
+
+    def partitioning(self, value: Partitioning) -> Storage:
+        if self.owner is None:
+            self.owner = value.owner
+        self.raw.partitioning(value.state(self.owner))
+        return self
+
+    def no_overlap(
+        self,
+        name: str,
+        *,
+        start: FieldInfo,
+        end: FieldInfo,
+        scope: tuple[FieldInfo, ...] = (),
+        where: Expression[Context] | None = None,
+        description: str | None = None,
+    ) -> Storage:
+        names = self._names((start, end, *scope))
+        self.raw.no_overlap(
+            name,
+            start=names[0],
+            end=names[1],
+            scope=names[2:],
+            where=None if where is None else where.ref,
+            description=description,
+        )
+        return self
+
+    def nulls_not_distinct(self) -> Storage:
+        self.raw.nulls_not_distinct()
+        return self
+
+    def using(self, method: IndexMethod) -> Storage:
+        self.raw.using(method)
+        return self
+
+    def same(self, name: str, *, through: FieldInfo, match: tuple[FieldInfo, ...]) -> Storage:
+        """Require matching values through a declared self relation; validated at capture."""
+        if not match:
+            raise author.AuthoringError("same requires at least one match field")
+        names = self._names((through, *match))
+        self.raw.same_as(name, field=names[0], match=names[1:])
+        return self
+
+    def same_as(self, name: str, *, field: FieldInfo, match: tuple[FieldInfo, ...]) -> Storage:
+        """Existing facade spelling; shares the self-relation constraint implementation."""
+        return self.same(name, through=field, match=match)
+
+    def acyclic(self, name: str, *, field: FieldInfo) -> Storage:
+        self.raw.acyclic(name, field=self._names((field,))[0])
+        return self
+
+
+@dataclass(frozen=True, kw_only=True)
+class SchemaFacets:
+    """Optional capabilities attached to a schema, matching canonical Schema.facets."""
+
+    storage: Storage | None = None
+
+
+def lower_schema(
+    schema: type[Schema],
+    state: SchemaState,
+    pending: dict[DeclarationIdentity, tuple[PendingReference, ...]],
+) -> SchemaState:
+    """Evaluate local hooks once into new snapshot state; registered declarations stay untouched."""
+    facets = require_facets(schema.facets()) if "facets" in vars(schema) else SchemaFacets()
+    storage = facets.storage
+    if storage is not None:
+        pending[declaration(schema).identity] = tuple(storage.pending)
+    if storage is not None and storage.owner is not None and storage.owner is not schema:
+        raise author.AuthoringError("Storage facet belongs to a different schema")
+    fields = dict(state.fields)
+    relations = schema.relations() if "relations" in vars(schema) else ()
+    for item in relations:
+        if item.source.owner is not schema:
+            raise author.AuthoringError("Relation source belongs to a different schema")
+        if item.source.name not in fields:
+            raise author.AuthoringError("Inherited field relations cannot be redefined")
+        spec = item.source.spec
+        related = (
+            copy(spec)
+            .relation(
+                target=resolve_target(item.target),
+                cardinality=item.cardinality,
+                enforcement=item.enforcement,
+                resolver=None if item.resolver is None else item.resolver.state(),
+                on_delete=item.on_delete,
+                on_update=item.on_update,
+                description=item.description,
+            )
+            .to_state()
+        )
+        fields[item.source.name] = replace(fields[item.source.name], relation=related.relation)
+    storage_state = None if storage is None else storage.raw.to_state()
+    if storage is not None and storage.store is not None and storage_state is not None:
+        storage_state = replace(storage_state, store=reference(storage.store, state.group))
+    return replace(
+        state,
+        fields=fields,
+        facets=None if storage is None else SchemaFacetsState(storage=storage_state),
+    )
+
+
+def complete_storage(
+    schemas: Mapping[DeclarationIdentity, type[Schema]],
+    states: Mapping[DeclarationIdentity, SchemaState],
+    pending: Mapping[DeclarationIdentity, tuple[PendingReference, ...]],
+) -> dict[DeclarationIdentity, SchemaState]:
+    """Complete fresh lowered states in ancestry order without executing hooks again."""
+    completed = dict(states)
+    for identity, schema in sorted(schemas.items(), key=lambda item: len(item[1].__mro__)):
+        state = completed[identity]
+        effective: dict[str, SchemaFieldState] = {}
+        inherited_identity = False
+        for ancestor in reversed(schema.__mro__):
+            if ancestor is Schema or not issubclass(ancestor, Schema):
+                continue
+            ancestor_state = completed.get(declaration(ancestor).identity)
+            if ancestor_state is None:
+                raise author.AuthoringError(
+                    "Schema parent registration is not reachable from this app"
+                )
+            effective.update(ancestor_state.fields)
+            if ancestor is not schema and ancestor_state.facets is not None:
+                storage = ancestor_state.facets.storage
+                inherited_identity |= storage is not None and storage.primary_key is not None
+        facets = state.facets
+        storage = None if facets is None else facets.storage
+        if facets is None or storage is None:
+            continue
+        constraints = list(storage.constraints or ())
+        for item in pending.get(identity, ()):
+            field = effective.get(item.through.name)
+            rel = None if field is None else field.relation
+            if rel is None:
+                raise author.AuthoringError("references through requires a declared relation")
+            target_identity = rel.target.schema.identity
+            target_schema = schemas.get(target_identity)
+            if target_schema is None:
+                raise author.AuthoringError("Reference target registration is not reachable")
+            for _, right in item.pairs:
+                if right.owner is not target_schema:
+                    raise author.AuthoringError("Match target must belong to the relation target")
+            source_names = (item.through.name, *(left.name for left, _ in item.pairs))
+            target_names = (rel.target.field, *(right.name for _, right in item.pairs))
+            if len(set(source_names)) != len(source_names) or len(set(target_names)) != len(
+                target_names
+            ):
+                raise author.AuthoringError(
+                    "Reference field tuples cannot contain duplicate fields"
+                )
+            constraints.insert(
+                item.position,
+                StorageConstraintState(
+                    name=item.name,
+                    kind="references",
+                    fields=source_names,
+                    target=rel.target.schema,
+                    target_fields=target_names,
+                ),
+            )
+        if pending.get(identity):
+            if len({item.name for item in constraints}) != len(constraints):
+                raise author.AuthoringError("Duplicate storage constraint name")
+            storage = replace(storage, constraints=tuple(constraints))
+            facets = replace(facets, storage=storage)
+            state = replace(state, facets=facets)
+            completed[identity] = state
+        for constraint in storage.constraints or ():
+            if constraint.kind != "same-as":
+                continue
+            through = effective.get(constraint.field or "")
+            relation = None if through is None else through.relation
+            if relation is None or relation.target.schema.identity != identity:
+                raise author.AuthoringError(
+                    "same requires a declared self relation; use references for cross-schema targets"
+                )
+            if relation.target.field not in effective or any(
+                name not in effective for name in constraint.match
+            ):
+                raise author.AuthoringError(
+                    "same target and match fields must resolve on the schema"
+                )
+        if (
+            state.abstract
+            or storage.name is None
+            or storage.primary_key is not None
+            or inherited_identity
+        ):
+            continue
+        candidates = [
+            name
+            for name in ("id", "_id")
+            if (field := effective.get(name)) is not None
+            and field.kind == "property"
+            and field.ref is not None
+            and field.array is None
+            and not field.nullable
+            and not field.optional
+        ]
+        if len(candidates) > 1:
+            raise author.AuthoringError(
+                f"Schema {schema.__name__} has ambiguous automatic identity candidates id and _id; "
+                "choose Storage.identity(...) explicitly"
+            )
+        if candidates:
+            completed[identity] = replace(
+                state,
+                facets=replace(facets, storage=replace(storage, primary_key=tuple(candidates))),
+            )
+    return completed
+
+
+def resolve_target(field: FieldInfo) -> Callable[[], SchemaFieldRefState]:
+    def resolve() -> SchemaFieldRefState:
+        return field.reference()
+
+    return resolve
+
+
+def require_facets(value: object) -> SchemaFacets:
+    if not isinstance(value, SchemaFacets):
+        raise author.AuthoringError("Schema facets() must return SchemaFacets")
+    return value

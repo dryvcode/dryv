@@ -44,3 +44,7 @@ Pack fixture generation uses the Dryv API. When no API responds at the default l
 ## Runtime IR examples
 
 `ir/dryv.ir.yaml` is the flagship `dryv.ir/v1alpha1` document. It uses the current IR throughout: roles on schemas, operations, policies, events, views and workflows; tags; named ports; operation facets (`http`, `websocket`, `schedule`; `projects/rpc-daemon` shows `rpc`); a projected request schema; and an application HTTP root.
+
+## Authoring design proofs
+
+- [Python collaboration preview](proofs/python-authoring-collaboration/README.md): review schema classes, typed builders, explicit storage and relations, a related-data read, policy context, and a transaction before refactoring the production SDK.

@@ -166,6 +166,7 @@ class OperationPortRefState:
     operation: DeclRef
     direction: PortDirection
     index: int
+    field: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

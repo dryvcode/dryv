@@ -4,6 +4,7 @@ import importlib.util
 import json
 import shutil
 import subprocess
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -12,6 +13,7 @@ from dryv.contracts.semantic.definitions.queries import Query
 from dryv.modules.authoring.ingestion import AuthoringIngestionManager
 from dryv.modules.semantic.serialization import semantic_ir_digest
 from dryv_author import (
+    body,
     dryv,
     expression,
     field,
@@ -1185,3 +1187,56 @@ def test_index_options_and_geography_compile_to_the_contract() -> None:
     ]
     area = place.fields["area"]
     assert area.geometry is not None and area.geometry.geography is True
+
+
+def test_http_body_can_bind_the_complete_schema_input() -> None:
+    group = dryv.group("schema-body")
+    values = group.properties({"Text": prop.string()})
+    request = group.schemas({"Request": schema({"title": field(values.Text)})}).Request
+    create = operation().inputs(request).outputs(request)
+    create.facets(
+        http=http("POST", "/items").input(create.input(0), body()).output(create.output(0))
+    )
+    bound = group.feature("Items").operation("Create", create)
+    ir = compile_ir(dryv.app("schema-body").groups(group).provides(bound).snapshot())
+    compiled = ir.operations["schema-body.Create"]
+    assert compiled.input is not None and compiled.input.schema_ is not None
+    assert compiled.input.schema_.ref == "#/schemas/schema-body.Request"
+    assert compiled.facets.http is not None
+    assert compiled.facets.http.inputs[0].port.field is None
+
+
+def test_explicit_schema_input_field_preserves_the_schema_contract() -> None:
+    group = dryv.group("schema-field")
+    values = group.properties({"Text": prop.string()})
+    request = group.schemas({"Request": schema({"title": field(values.Text)})}).Request
+    find = operation().inputs(request).outputs(request)
+    find.facets(
+        http=http("GET", "/items").input(
+            replace(find.input(0), field="title"), query_param("title")
+        )
+    )
+    ref = group.feature("Items").operation("Find", find)
+    compiled = compile_ir(
+        dryv.app("schema-field").groups(group).provides(ref).snapshot()
+    ).operations["schema-field.Find"]
+    assert compiled.input is not None and compiled.input.schema_ is not None
+    assert compiled.input.schema_.ref == "#/schemas/schema-field.Request"
+    assert compiled.facets.http is not None
+    assert compiled.facets.http.inputs[0].port.field == "title"
+
+
+@pytest.mark.parametrize("index", [-1, 1])
+def test_schema_input_field_rejects_out_of_range_ports(index: int) -> None:
+    group = dryv.group("bad-port")
+    values = group.properties({"Text": prop.string()})
+    request = group.schemas({"Request": schema({"title": field(values.Text)})}).Request
+    find = operation().inputs(request)
+    find.facets(
+        http=http("GET", "/items").input(
+            replace(find.input(0), index=index, field="title"), query_param("title")
+        )
+    )
+    group.feature("Items").operation("Find", find)
+    with pytest.raises(AuthoringValidationError, match="out of range"):
+        compile_ir(dryv.app("bad-port").groups(group).snapshot())

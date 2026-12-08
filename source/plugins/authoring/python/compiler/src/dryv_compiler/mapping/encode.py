@@ -58,12 +58,26 @@ class Encoder:
         if isinstance(value, OperationPortRefState):
             operation = index.operation(value.operation)
             if value.direction == "input":
-                if value.index >= len(operation.inputs):
+                if value.index < 0 or value.index >= len(operation.inputs):
                     raise AuthoringValidationError("operation input reference is out of range")
+                if value.field is not None and operation.inputs[value.index].name is not None:
+                    raise AuthoringValidationError("schema field paths require a schema input")
                 name = operation.inputs[value.index].name
                 if name is None:
+                    if len(operation.inputs) == 1 and operation.inputs[0].value.kind == "schema":
+                        result: dict[str, JsonValue] = {
+                            "$ref": index.pointer(value.operation),
+                            "direction": "input",
+                        }
+                        if value.field is not None:
+                            result["field"] = value.field
+                        return result
                     raise AuthoringValidationError("operation input references require a name")
                 return {"$ref": index.pointer(value.operation), "direction": "input", "field": name}
+            if value.field is not None:
+                raise AuthoringValidationError(
+                    "explicit field paths currently require an input port"
+                )
             if value.index != 0 or not operation.outputs:
                 raise AuthoringValidationError("canonical operations have one output")
             return {"$ref": index.pointer(value.operation), "direction": "output"}

@@ -36,6 +36,15 @@ src/dryv/
 
 The Engine does not create a second semantic model outside canonical contracts. New root folders require a new high-level capability, not merely a new implementation stage.
 
+## Schema inheritance validation
+
+Canonical schema inheritance allows at most 64 authored levels, including the root and leaf.
+Before recursive semantic processing, the Engine walks parent references iteratively and
+reports cycles, unresolved parents, or `ir.schema.inheritance_depth_exceeded`. Invalid graphs
+stop at this preflight phase; later validators run after those graph errors are corrected.
+This protects every authoring frontend and direct IR input. It does not add an inheritance
+field or change the `v1alpha1` wire shape, and does not cap every other semantic graph.
+
 ## Typed-contract rule
 
 Known Dryv structures must always be represented by explicit typed classes.

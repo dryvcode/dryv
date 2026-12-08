@@ -1,0 +1,25 @@
+[tool.mypy]
+python_version = "3.11"
+strict = true
+mypy_path = ["../../../../source/plugins/authoring/python/author/src", "../../../../source/plugins/authoring/python/compiler/src", "../../../../source/engine/python/engine/src"]
+files = ["authoring_preview", "collaboration", "coordinated", "capability_examples", "advanced_author.py", "reporting_author.py", "approval_author.py", "interaction_author.py", "coordinated_author.py", "coordinated_reporting.py", "capability_inventory.py", "author.py", "check.py", "tests/test_preview.py", "tests/test_hardening.py", "tests/test_concise.py", "tests/test_parity.py", "tests/test_import_style.py", "tests/test_storage_references.py", "tests/test_identity_defaults.py", "tests/typing_valid.py", "tests/test_projections.py", "tests/test_coordinated.py", "tests/test_capability_inventory.py", "tests/test_expanded_capabilities.py", "tests/test_completion.py"]
+
+[tool.pyright]
+pythonVersion = "3.11"
+typeCheckingMode = "strict"
+extraPaths = ["../../../../source/plugins/authoring/python/author/src", "../../../../source/plugins/authoring/python/compiler/src", "../../../../source/engine/python/engine/src"]
+include = ["authoring_preview", "collaboration", "coordinated", "capability_examples", "advanced_author.py", "reporting_author.py", "approval_author.py", "interaction_author.py", "coordinated_author.py", "coordinated_reporting.py", "capability_inventory.py", "author.py", "check.py", "tests/test_preview.py", "tests/test_hardening.py", "tests/test_concise.py", "tests/test_parity.py", "tests/test_import_style.py", "tests/test_storage_references.py", "tests/test_identity_defaults.py", "tests/typing_valid.py", "tests/test_projections.py", "tests/test_coordinated.py", "tests/test_capability_inventory.py", "tests/test_expanded_capabilities.py", "tests/test_completion.py"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B", "SIM", "RUF", "TID252"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "parents"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

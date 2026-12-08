@@ -1,0 +1,226 @@
+"""Equivalent declarations authored independently in the current SDKs."""
+
+from http import HTTPStatus
+
+import dryv_author as current
+from dryv.modules.semantic.serialization import semantic_ir_digest
+from dryv_author.state import TransactionValueState
+from dryv_author.transactions import TransactionBuilder, TransactionReference
+from dryv_compiler.mapping import compile_ir
+
+from authoring_preview import dryv
+from tests.test_preview import typescript_ir
+
+
+def test_contexts_reads_and_defaults_match_both_existing_sdks() -> None:
+    class Stores(dryv.Stores):
+        main = dryv.store("main")
+
+    domain = dryv.group("concise")
+    text = domain.property("Text", dryv.property.string())
+
+    @domain.schema("User", role=dryv.SchemaRole.ENTITY)
+    class User(dryv.Schema):
+        id = dryv.field(text)
+        display_name = dryv.field(text)
+
+        @classmethod
+        def facets(cls) -> dryv.SchemaFacets:
+            return dryv.SchemaFacets(storage=dryv.storage("users").primary_key(cls.id))
+
+    @domain.schema("Task", role=dryv.SchemaRole.ENTITY)
+    class Task(dryv.Schema):
+        id = dryv.field(text)
+        user_id = dryv.field(text)
+
+        @classmethod
+        def facets(cls) -> dryv.SchemaFacets:
+            return dryv.SchemaFacets(storage=dryv.storage("tasks").primary_key(cls.id))
+
+        @classmethod
+        def relations(cls) -> tuple[dryv.Relation, ...]:
+            return (dryv.relation(cls.user_id, User.id),)
+
+    @domain.schema("Request")
+    class Request(dryv.Schema):
+        id = dryv.field(text)
+
+    class ActorContext(dryv.Context):
+        user_id = dryv.slot(text)
+
+    class Check(dryv.Context):
+        request = dryv.slot(Request)
+        actor = dryv.slot(text)
+
+    actor = domain.policy("Actor", provides=ActorContext)
+    forbidden = domain.failure("Forbidden", "forbidden")
+    allowed = domain.expression(
+        "Allowed",
+        contexts=Check,
+        build=lambda env: dryv.expression.equal(
+            env.field(Check.request).field(Request.id), env.field(Check.actor)
+        ),
+    )
+
+    @dryv.shape(source=User)
+    class UserView(dryv.Shape):
+        display_name = dryv.column(User.display_name)
+
+    @dryv.shape(source=Task)
+    class TaskView(dryv.Shape):
+        id = dryv.column(Task.id)
+        user = dryv.related(Task.user_id, UserView)
+
+    domain.read("TaskList", dryv.read(Task).select(TaskView))
+    lookup = domain.operation(
+        "Lookup",
+        dryv.operation(input=Request, output=Request)
+        .requires(actor)
+        .effects(reads=True, transaction=dryv.Participation.PARTICIPANT),
+    )
+
+    def steps(tx: dryv.Transaction[Request]) -> dryv.Result[Request]:
+        tx.require(
+            allowed,
+            forbidden,
+            dryv.bind(Check.request, tx.input),
+            dryv.bind(Check.actor, tx.policy(actor, ActorContext.user_id)),
+        )
+        found = tx.call("found", lookup, dryv.bind(Request.id, tx.input.field(Request.id)))
+        return dryv.result(Request, dryv.bind(Request.id, found.field(Request.id)))
+
+    query = domain.transaction(
+        "Run", isolation=dryv.Isolation.SERIALIZABLE, input=Request, output=Request, steps=steps
+    )
+    run = (
+        dryv.operation(input=Request, output=Request)
+        .query(query)
+        .requires(actor)
+        .failures(forbidden)
+    )
+    run.facets(
+        dryv.OperationFacets(
+            http=dryv.http.post("/tasks")
+            .input(run.input, dryv.body())
+            .output(run.output, dryv.respond(HTTPStatus.OK))
+            .failure(forbidden, status=HTTPStatus.FORBIDDEN)
+        )
+    )
+    domain.feature("Endpoint").operation("Run", run)
+    preview = compile_ir(
+        dryv.app("concise")
+        .groups(domain)
+        .stores(Stores)
+        .provides(lookup, run)
+        .access_store()
+        .snapshot()
+    )
+
+    legacy = current.dryv.group("concise").facets(storage_store="main")
+    props = legacy.properties({"Text": current.prop.string()})
+    users = legacy.schemas(
+        {
+            "User": current.schema(
+                {"id": current.field(props.Text), "display_name": current.field(props.Text)}
+            )
+            .role("entity")
+            .facets(storage=current.storage("users").primary_key("id"))
+        }
+    )
+    models = legacy.schemas(
+        {
+            "Task": current.schema(
+                {
+                    "id": current.field(props.Text),
+                    "user_id": current.field(props.Text).relation(
+                        target=lambda: users.User.field("id"), cardinality="many-to-one"
+                    ),
+                }
+            )
+            .role("entity")
+            .facets(storage=current.storage("tasks").primary_key("id")),
+            "Request": current.schema({"id": current.field(props.Text)}),
+        }
+    )
+    policies = legacy.policies({"Actor": current.policy().provides({"user_id": props.Text})})
+    failures = legacy.failures({"Forbidden": current.failure("forbidden")})
+    rules = legacy.expressions(
+        {
+            "Allowed": current.expression.equal(
+                current.context("request", "id"), current.context("actor")
+            )
+        }
+    )
+    legacy.queries(
+        {
+            "TaskList": current.read_query(models.Task).select(
+                lambda row: {
+                    "id": row.column(models.Task.field("id")),
+                    "user": row.follow(models.Task.field("user_id"), users.User).select(
+                        lambda user: {"display_name": user.column(users.User.field("display_name"))}
+                    ),
+                }
+            )
+        }
+    )
+    ops = legacy.operations(
+        {
+            "Lookup": current.operation()
+            .inputs(models.Request)
+            .outputs(models.Request)
+            .requires(policies.Actor)
+            .effects(reads=("main",), transaction="participant")
+        }
+    )
+
+    def old_steps(tx: TransactionBuilder) -> object:
+        tx.require(
+            rules.Allowed,
+            {
+                "request": tx.input,
+                "actor": TransactionReference(
+                    TransactionValueState(
+                        kind="policy", policy=policies.Actor.ref(), name="user_id"
+                    )
+                ),
+            },
+            failures.Forbidden,
+        )
+        found = tx.call("found", ops.Lookup, {"id": tx.input.at("id")})
+        return {"id": found.at("id")}
+
+    queries = legacy.queries(
+        {
+            "Run": current.transaction_query(store="main", isolation="serializable")
+            .input(models.Request)
+            .output(models.Request)
+            .steps(old_steps)
+        }
+    )
+    old_run = (
+        current.operation()
+        .inputs(models.Request)
+        .outputs(models.Request)
+        .query(queries.Run)
+        .requires(policies.Actor)
+        .failures(failures.Forbidden)
+    )
+    old_run.facets(
+        http=current.http("POST", "/tasks")
+        .input(old_run.input(0), current.body())
+        .output(old_run.output(0), current.respond(200))
+        .failure(failures.Forbidden, 403)
+    )
+    ref = legacy.feature("Endpoint").operation("Run", old_run)
+    baseline = compile_ir(
+        current.dryv.app("concise")
+        .groups(legacy)
+        .stores({"main": current.store()})
+        .provides(ops.Lookup, ref)
+        .access_store("main")
+        .snapshot()
+    )
+    assert semantic_ir_digest(preview) == semantic_ir_digest(baseline)
+    assert semantic_ir_digest(preview) == semantic_ir_digest(
+        typescript_ir("python-authoring-concise.ts")
+    )

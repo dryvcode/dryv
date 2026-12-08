@@ -173,6 +173,18 @@ export function docsValidationSteps(): Step[] {
       args: ["python3", "scripts/check_docs.py"],
     },
     {
+      name: "Python authoring collaboration proof",
+      cwd: root,
+      args: [
+        "uv",
+        "run",
+        "--project",
+        "source/plugins/authoring/python/compiler",
+        "python",
+        "sdk/_examples/proofs/python-authoring-collaboration/check.py",
+      ],
+    },
+    {
       name: "UI/theme vocabulary proof",
       cwd: root,
       args: ["python3", "sdk/_examples/proofs/ui-theme/tests/check.py"],

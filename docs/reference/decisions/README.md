@@ -30,3 +30,5 @@ Short, numbered records of _why_ Dryv is shaped the way it is. Name files `NNNN-
 | [0016](0016-single-v1-line-with-tiers.md)             | Superseded by 0003                                   |
 | [0017](0017-portable-ui-navigation-and-theme.md)      | Minimum portable UI, navigation and theme vocabulary |
 | [0018](0018-flutter-pack-boundary-and-first-slice.md) | Flutter application pack boundary and first slice    |
+
+- [0021: Python authoring design preview](0021-python-authoring-design.md): schema classes, typed builders, vocabulary, and a runnable collaboration example (draft).
