@@ -1426,3 +1426,37 @@ include explicit composite requirements for the reusable quantity invariant, aut
 placement and explicit storage-index defaults. Semantic equivalence of those differences belongs
 to the subsequent IR verification task. Neither operations, policies, workflow steps nor views in
 this fixture execute application behavior.
+
+### Storage authoring pass: indexes and views
+
+`Storage.index(...)` accepts explicit `operator_class`, `text_search`, and
+`nulls_not_distinct` options. They lower to the existing index contract. Null equality
+requires a unique index; text search retains the existing GIN/GiST and single-field
+restrictions. No backend support or enforcement is implied by authoring these declarations.
+
+Query-backed storage objects use `Storage.View` to avoid confusing them with interaction
+views. They attach through the local schema hook:
+
+```python
+@classmethod
+def facets(cls) -> sh.Facets:
+    return sh.Facets(
+        views=(Storage.View("Titles", query=Titles, lifecycle="objects", materialized=True),),
+    )
+```
+
+This authoring attachment lowers to existing canonical `Schema.views`, independently of
+`Schema.facets.storage`. Omitting `storage` creates no physical table facet, store choice,
+access grant, effects or implementation. Lifecycle defaults to `migrations`; materialization
+defaults to absent. Namespace and object names remain explicit. Query references must be
+reachable from the composed application. Local hooks are evaluated into fresh snapshot state;
+removing a view or recovering after failed capture does not retain earlier declarations.
+
+| Public API                                                                   | Owner / canonical destination                | Defaults and checks                                                                                         | Regression evidence                                                                            |
+| ---------------------------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `Storage.View`, `SchemaFacets.views`                                         | Author storage attachment / `Schema.views`   | Migration lifecycle, no materialization, explicit registered read; duplicate names and reachability checked | `test_storage_contracts.py`, `capability_examples/storagecontracts.py`, marked typing failures |
+| `Storage.index(operator_class=..., text_search=..., nulls_not_distinct=...)` | Author storage facet / existing index fields | No optional index behavior inferred; existing combination validation retained                               | Public index example and invalid-combination regression                                        |
+
+These entries establish authoring evidence. The finite checklist deliberately leaves compilation
+not checked until the separate compiler pass. Storage hooks, partitioning variants and remaining
+store/default combinations are still being enumerated for this section.

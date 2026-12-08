@@ -430,3 +430,11 @@ def query_selection_uses_typed_result_members() -> None:
     from capability_examples.schemacontracts import Contacts, records
 
     records.schema("Bad", query=Contacts, selection=("owner",))  # EXPECT_ERROR: typed path
+
+
+def storage_requires_read_handles_and_typed_index_options() -> None:
+    from capability_examples.storagecontracts import Document, Titles
+
+    dryv.Storage.View("Bad", query=Document)  # EXPECT_ERROR: registered read required
+    dryv.Storage.View("Bad", query=Titles, lifecycle="runtime")  # EXPECT_ERROR: lifecycle
+    dryv.Storage("docs").index(Document.title, text_search=42)  # EXPECT_ERROR: language name

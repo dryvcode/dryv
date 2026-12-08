@@ -17,17 +17,21 @@ The [concrete checklist](authoring_checklist.json) records examples, public call
 names and separate authoring/compilation results. Its property section maps all 192 retained
 Python/TypeScript property factory entrypoints, sharing examples for equivalent syntax.
 Properties, fields, schemas and projections now have concrete authoring declarations;
-the other nine sections remain unreviewed; this is not a claim of complete coverage.
+storage is being reviewed; the remaining eight sections are not yet reviewed against the finite
+checklist. This is not a claim of complete coverage.
 Missing code must be established by a reproducer rather than inferred from coarse totals.
 
 The current property checklist has 125 authoring declarations passing capture checks and
 192 retained factory entrypoints mapped. This is not a count of distinct semantic features.
-The latest proof suite passes 516 tests; both checkers reject all 171 marked-invalid lines.
-All five component Python typechecks and import checks pass; author package tests: 70, compiler: 74.
+The latest proof suite passes 522 tests; both checkers reject all 174 marked-invalid lines.
+All five component Python typechecks and import checks pass; author package tests: 74, compiler: 74.
 The concrete checklist now has 60 field declarations passing author-only checks, alongside
 the 125 property declarations and 44 schema/projection/consumer cases. Compilation remains a
-separate unchecked pass. Storage views are owned by the next storage-facet review and are not
-claimed complete by the schema registration pass.
+separate unchecked pass. The storage pass now includes explicit index options and query-backed views in
+[storage contracts](capability_examples/storagecontracts.py). Views lower independently of table
+storage; defaults do not create a physical storage facet or access grant. Six concrete rows are
+added for these behaviors. Remaining storage hooks, partitioning and default combinations still
+need finite enumeration; the full storage section is not complete.
 
 The field pass adds [field contracts](capability_examples/fieldcontracts.py): explicit value,
 resolve and options sources; current/sibling input bindings; deferred operation references;

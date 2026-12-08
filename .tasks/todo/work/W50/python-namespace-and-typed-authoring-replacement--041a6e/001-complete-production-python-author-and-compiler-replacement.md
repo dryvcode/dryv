@@ -2,6 +2,10 @@
 {id: TSK-590555B8A854,name: Complete production Python author and compiler replacement,type: task,status: in-progress,priority: medium,created_at: 2026-12-08T15:15:21.864Z,updated_at: 2026-12-08T15:15:26.762Z,order: 1024,extra: {status_history: [{from: planned,to: in-progress,at: 2026-12-08T15:15:26.762Z}],tracking: {segments: [{base_ref: refs/tracking/TSK-590555B8A854/1796742926777-start,started_at: 2026-12-08T15:15:27.280Z}]}}}
 ---
 
+---
+{id: TSK-590555B8A854,name: Complete production Python author and compiler replacement,type: task,status: in-progress,priority: medium,created_at: 2026-12-08T15:15:21.864Z,updated_at: 2026-12-08T15:15:26.762Z,order: 1024,extra: {status_history: [{from: planned,to: in-progress,at: 2026-12-08T15:15:26.762Z}],tracking: {segments: [{base_ref: refs/tracking/TSK-590555B8A854/1796742926777-start,started_at: 2026-12-08T15:15:27.280Z}]}}}
+---
+
 # Complete public Python authoring, then compilation
 
 ## Goal
@@ -13,6 +17,43 @@ Complete supported public authoring first, then actual subprocess compilation. T
 Baseline 9673f42 and namespace migration 7425be0 are committed. Examples checkpoint 716360b and production checkpoint f651922 preserve the typed rewrite on develop. The user has explicitly narrowed completion: semantic IR correctness, independent parity, Engine acceptance, installed-artifact/end-to-end generation and backend enforcement belong to later work. Existing regressions remain useful and must not be broken, but these broader acceptance audits do not gate this goal. No pushing, compatibility layer or IR extension is authorized.
 
 The twelve authoring sections are properties/types; fields; schemas/inheritance/projections; storage; expressions/policies; operations/failures/emissions; reads/mutations; transactions; composition; events/workflows; interfaces; and interaction/themes. Inspect actual public implementations before declaring anything missing. Internal builders, raw state constructors and inherited methods alone do not establish public authorability. The capability checklist in the proof suite records concrete declarations and separate phase results; remaining sections must be enumerated from the retained baseline, not inferred from coarse inventory totals.
+
+## Work order and evidence
+
+First finish authoring across all twelve sections below. Then revisit the same sections for compilation. Do not alternate between broad verification projects or expand this goal with new feature proposals.
+
+1. **Properties and types:** primitives, formats, constraints, literals, enums, composites, unions, records, tuples, generics and modifiers.
+2. **Schema fields:** defaults, omission, nullability, arrays, generation, sources, relations, policies, sensitivity and query capabilities.
+3. **Schemas and projections:** registration, metadata, inheritance, roles, invariants, all projection purposes, selection and usage overrides, and query-derived schemas.
+4. **Stores and storage:** authored references, composition defaults, namespaces, identities, indexes, constraints, hooks, partitioning and storage views.
+5. **Expressions and policies:** supported literal, logical, arithmetic, temporal and spatial expressions; computations; typed contexts; policy requirements, provisions and rules.
+6. **Operations and failures:** absent/scalar/schema/array ports, roles, scopes, effects, queries, checks, emissions, execution settings, failure payloads, profiles and mappings.
+7. **Reads, queries and mutations:** parameters, predicates, selections, computations, relations, counts, ordering, pagination, result cardinality, assignments and returning.
+8. **Transactions:** inputs and results, typed values, calls, guards, evaluation, branching, savepoints, bindings, stores and isolation.
+9. **Composition:** group and feature ownership, applications, projects, stores, provision, consumption, access, policies, metadata, destinations and execution configuration.
+10. **Events and workflows:** payloads, listeners, bindings, calls, nested workflows, waits, correlation, timeouts, cancellation, compensation, forks, joins and races.
+11. **Interfaces:** supported HTTP methods and mappings, responses, failures, representations, cookies, forms, multipart data, WebSocket, RPC and schedules.
+12. **Interaction and themes:** surfaces, views, contexts, parts, presentations, navigation, transitions, token kinds, roles, modes and aliases.
+
+The retained official SDK baseline defines the supported variants within each section. The concrete evidence ledger is `sdk/_examples/proofs/python-authoring-collaboration/authoring_checklist.json`. Each capability records its public API, runnable example, separate authoring and compilation results, and exact failure diagnostic when applicable. Aliases and support contracts may share evidence for the same behavior. Do not substitute coarse inventory totals or total passing tests for this checklist.
+
+## Pass 1: authoring
+
+An authoring row passes when its runnable consumer uses public `dryv.author` declarations, registers and captures successfully, and passes applicable standard mypy/Pyright checks. It must not require implementation imports, serialized state constructors or raw builder escape hatches. Domain imports and `from dryv.author import dryv` must expose the same underlying contracts. Include individually marked invalid typing cases where the API promises rejection.
+
+Check existing implementations before calling a capability missing. Fix demonstrated public API gaps, add focused examples, and preserve typing, ownership, deferred references and fresh snapshot behavior. Keep the collaboration example readable; put broader capability coverage in focused examples. The maintained catalog must also use public APIs while its independent reference stays preserved.
+
+## Pass 2: compilation
+
+Only after the authoring pass is complete, run every supported example through the actual `dryv.compiler` project-interpreter subprocess. A compilation row passes when project execution, authored capture, snapshot decoding, reference resolution, lowering and IR serialization all succeed. Importing a module or calling a lowering helper directly does not prove this pass.
+
+For each failure, record the example, command, exact diagnostic and required fix, then rerun it. A genuine existing contract restriction needs a reproducible case and exact diagnostic; it does not excuse an unrelated implementation gap. Do not fabricate schemas, flatten unsupported inputs, add compatibility layers or extend IR to hide failures.
+
+## Finish line and scope boundary
+
+Finish when every supported capability has passing public-authoring and actual subprocess-compilation evidence, restrictions are individually explained, affected author/compiler tests and import/type checks pass, documentation reflects the results, and changes have signed-off commits on `develop`. Do not push. A stage report or passing global check alone does not finish the goal.
+
+Semantic IR correctness, independent SDK digest parity, Engine acceptance, installed-artifact validation, backend enforcement, generated applications and broader end-to-end verification belong to a separate follow-up task. Preserve existing regressions; do not make these additional audits completion gates here.
 
 ## Acceptance checklist
 
@@ -110,3 +151,7 @@ Completed the public field authoring pass with 60 concrete declarations and reta
 ### 2026-12-08T21:47:24.305Z · Alidantech
 
 Schema/projection authoring checkpoint: metadata/examples supported on schema and both projection registration forms, validated before identity claims and detached from caller literals. Added authored Array usage configuration, opaque projection fields/type/record/tuple consumers and whole-value forwarding. Added typed query-result selection paths resolved against current read metadata during fresh capture, with ownership/scalar/failure-recovery regressions. Migrated maintained catalog_app.py fully to public imports (15 schemas, 9 operations, workflow/view); retained catalog_reference.py unchanged apart from historical labeling. Checklist adds 44 concrete schema/projection/consumer cases; storage views are explicitly assigned to the next storage-facet pass. Verified 516 proof tests, 171 exact invalid lines in both checkers, author 70 tests, compiler 74, all component Python types/imports and docs. Compile acceptance statuses remain not checked; IR correctness/equivalence is a later task. Next concrete gaps: public storage views and remaining index options.
+
+### 2026-12-08T22:17:29.506Z · Alidantech
+
+Storage authoring checkpoint: reproduced missing public index options and storage views before implementing them. Storage.index now exposes operator_class, text_search and nulls_not_distinct with existing combination validation. Storage.View attaches through SchemaFacets.views and lowers only to existing Schema.views; view-only capture creates no physical storage facet. Added duplicate/reachability/failed-capture/removal regressions and public storagecontracts.py example, plus six finite authoring rows. Verified 522 proof tests, positive mypy/Pyright and all 174 intended-invalid lines, author 74 tests, compiler 74, all component Python types, imports and 128 docs. Compilation checklist remains not checked under the author-first order. Remaining storage hooks, partitioning and store/default combinations still need finite enumeration; the goal remains active.

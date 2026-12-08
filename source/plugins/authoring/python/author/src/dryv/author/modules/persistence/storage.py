@@ -16,8 +16,9 @@ from dryv.author.contracts import (
     SchemaFieldState,
     SchemaState,
     StorageConstraintState,
+    StorageViewState,
 )
-from dryv.author.modules.behavior.handles import Expression
+from dryv.author.modules.behavior.handles import Expression, ReadHandle
 from dryv.author.modules.behavior.operations import Operation
 from dryv.author.modules.foundation.contexts import Context
 from dryv.author.modules.foundation.core import AuthoringError
@@ -125,6 +126,26 @@ class PendingReference:
 
 
 class Storage:
+    @dataclass(frozen=True)
+    class View:
+        """A named query-backed storage object, independent of physical table storage."""
+
+        name: str
+        query: ReadHandle
+        lifecycle: Literal["migrations", "objects"] = "migrations"
+        namespace: str | None = None
+        materialized: bool = False
+
+        def __post_init__(self) -> None:
+            if not self.name.strip():
+                raise AuthoringError("Storage view name must not be blank")
+            if not isinstance(self.query, ReadHandle):
+                raise AuthoringError("Storage view requires a registered read")
+            if self.lifecycle not in ("migrations", "objects"):
+                raise AuthoringError("Storage view lifecycle must be migrations or objects")
+            if self.namespace is not None and not self.namespace.strip():
+                raise AuthoringError("Storage view namespace must not be blank")
+
     def __init__(self, name: str | None = None, *, store: Store | None = None) -> None:
         self.raw: StorageFacet = _storage(name)
         self.store = store
@@ -271,6 +292,9 @@ class Storage:
         where: Expression[Context] | None = None,
         method: IndexMethod = "btree",
         description: str | None = None,
+        operator_class: str | None = None,
+        text_search: str | None = None,
+        nulls_not_distinct: bool = False,
     ) -> Storage:
         specification: StorageIndexInput = {
             "fields": self._names(fields),
@@ -283,6 +307,12 @@ class Storage:
             specification["description"] = description
         if where is not None:
             specification["where"] = where.ref
+        if operator_class is not None:
+            specification["operator_class"] = operator_class
+        if text_search is not None:
+            specification["text_search"] = text_search
+        if nulls_not_distinct:
+            specification["nulls_not_distinct"] = True
         self.raw.indexes(specification)
         return self
 
@@ -340,9 +370,10 @@ class Storage:
 
 @dataclass(frozen=True, kw_only=True)
 class SchemaFacets:
-    """Optional capabilities attached to a schema, matching canonical Schema.facets."""
+    """Schema attachments; storage lowers to facets, views to canonical Schema.views."""
 
     storage: Storage | None = None
+    views: tuple[Storage.View, ...] = ()
 
 
 def lower_schema(
@@ -363,6 +394,16 @@ def lower_schema(
         ):
             raise AuthoringError("Generated expression source belongs to a different schema")
     facets = require_facets(schema.facets()) if "facets" in vars(schema) else SchemaFacets()
+    views = dict(state.views or {})
+    for view in facets.views:
+        if view.name in views:
+            raise AuthoringError(f"Duplicate storage view {view.name!r}")
+        views[view.name] = StorageViewState(
+            query=view.query.ref.ref(),
+            lifecycle=view.lifecycle,
+            namespace=view.namespace,
+            materialized=True if view.materialized else None,
+        )
     storage = facets.storage
     if storage is not None:
         pending[declaration(schema).identity] = tuple(storage.pending)
@@ -397,6 +438,7 @@ def lower_schema(
         state,
         fields=fields,
         facets=None if storage is None else SchemaFacetsState(storage=storage_state),
+        views=views or None,
     )
 
 

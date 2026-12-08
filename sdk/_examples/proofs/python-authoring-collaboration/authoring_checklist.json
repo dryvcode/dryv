@@ -20,7 +20,7 @@
     {
       "order": 4,
       "name": "Stores, storage facets and constraints",
-      "review": "not checked"
+      "review": "in progress"
     },
     {
       "order": 5,
@@ -3063,6 +3063,75 @@
       "declaration": "Business",
       "public_api": "Public typed catalog entrypoint; seven groups, named field ports, workflow and view",
       "example": "../../../../source/plugins/authoring/python/compiler/tests/fixtures/catalog_app.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "storage.index.operator",
+      "section": 4,
+      "declaration": "Document",
+      "public_api": "Storage.index(operator_class=...)",
+      "example": "capability_examples/storagecontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:StorageFacet.opClass"]
+    },
+    {
+      "id": "storage.index.text",
+      "section": 4,
+      "declaration": "Document",
+      "public_api": "Storage.index(method=\"gin\", text_search=...)",
+      "example": "capability_examples/storagecontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:StorageFacet.fullText"]
+    },
+    {
+      "id": "storage.index.nulls",
+      "section": 4,
+      "declaration": "Document",
+      "public_api": "Storage.index(unique=True, nulls_not_distinct=True)",
+      "example": "capability_examples/storagecontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:StorageFacet.nullsNotDistinct"]
+    },
+    {
+      "id": "storage.view.migrations",
+      "section": 4,
+      "declaration": "Document",
+      "public_api": "SchemaFacets(views=(Storage.View(...),))",
+      "example": "capability_examples/storagecontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:SchemaDeclaration.views",
+        "typescript:SchemaDeclaration.views"
+      ]
+    },
+    {
+      "id": "storage.view.objects",
+      "section": 4,
+      "declaration": "Document",
+      "public_api": "Storage.View(lifecycle=\"objects\", materialized=True, namespace=...)",
+      "example": "capability_examples/storagecontracts.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "storage.view.only",
+      "section": 4,
+      "declaration": "TitleReport",
+      "public_api": "SchemaFacets(views=...) without storage",
+      "example": "capability_examples/storagecontracts.py",
       "authoring": "passing",
       "compilation": "not checked",
       "diagnostic": null,
