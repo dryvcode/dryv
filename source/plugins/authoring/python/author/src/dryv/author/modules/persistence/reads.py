@@ -16,6 +16,7 @@ from dryv.author.modules.behavior.handles import Computation, Expression, Object
 from dryv.author.modules.foundation.contexts import Context, ObjectSlot, slots
 from dryv.author.modules.foundation.core import AuthoringError, Ref
 from dryv.author.modules.foundation.property import Property
+from dryv.author.modules.persistence.envelope import ReadEnvelope
 from dryv.author.modules.persistence.queries import QueryRow, ReadQuery, read_query
 from dryv.author.modules.persistence.query import (
     Arguments,
@@ -277,6 +278,8 @@ def require_expression_source(
 
 
 class Read:
+    Envelope = ReadEnvelope
+
     def __init__(self, schema: type[Schema]) -> None:
         self.schema = schema
         self.raw: ReadQuery = read_query(schema_ref(schema))

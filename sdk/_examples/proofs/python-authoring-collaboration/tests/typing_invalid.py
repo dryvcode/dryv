@@ -483,3 +483,20 @@ def heterogeneous_event_declarations_do_not_relax_payload_bindings() -> None:
     from capability_examples.operationmatrix import Changed, Write
 
     Write.emission(Changed, dryv.Emission.literal(42))  # EXPECT_ERROR: schema payload required
+
+
+def prefix_predicates_require_string_values(
+    value: dryv.QueryValue[int], argument: dryv.Argument[int]
+) -> None:
+    value.compare("prefix", argument)  # EXPECT_ERROR: numeric prefix is not supported
+
+
+def read_envelopes_require_structured_outputs_and_integer_metadata() -> None:
+    from capability_examples.readenvelope import List, Page, Record, Rows
+
+    dryv.Read.Envelope(total=Record.title)  # EXPECT_ERROR: integer metadata field
+    dryv.Read.Envelope(rows=Record.title)  # EXPECT_ERROR: structured row field
+    no_output = dryv.Operation()
+    envelope = dryv.Read.Envelope(rows=Page.items)
+    no_output.query(Rows, envelope=envelope)  # EXPECT_ERROR: schema output required
+    List.query(Rows, envelope={"items": "rows"})  # EXPECT_ERROR: authored envelope contract

@@ -35,7 +35,7 @@
     {
       "order": 7,
       "name": "Reads, queries and mutations",
-      "review": "not checked"
+      "review": "in progress"
     },
     {
       "order": 8,
@@ -4829,6 +4829,378 @@
       "declaration": "Write",
       "public_api": "Operation.emits(schema_payload_event, payloadless_event)",
       "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "read.parameters",
+      "section": 7,
+      "declaration": "Compared",
+      "public_api": "Read.params(Parameters); Arguments.field(Parameter)",
+      "example": "capability_examples/querymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:QueryDeclaration.params",
+        "typescript:QueryDeclaration.input",
+        "typescript:QueryDeclaration",
+        "python:read_query",
+        "python:query",
+        "typescript:readQuery",
+        "typescript:readQuery.from",
+        "typescript:query",
+        "typescript:QueryState",
+        "typescript:ReadQueryState",
+        "typescript:QueryRef",
+        "typescript:QueryDeclaration.toState"
+      ]
+    },
+    {
+      "id": "read.comparisons",
+      "section": 7,
+      "declaration": "Compared",
+      "public_api": "QueryValue.compare(operator, argument)",
+      "example": "capability_examples/querymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:QueryColumn",
+        "typescript:QueryColumn.compare",
+        "typescript:QueryComparisonOperator",
+        "typescript:QueryOperatorState",
+        "typescript:QueryPredicateState",
+        "typescript:QueryColumnState",
+        "typescript:QueryDeclaration.where"
+      ]
+    },
+    {
+      "id": "read.equality",
+      "section": 7,
+      "declaration": "ById",
+      "public_api": "QueryValue.equal(argument)",
+      "example": "capability_examples/querymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:QueryColumn.eq"]
+    },
+    {
+      "id": "read.null",
+      "section": 7,
+      "declaration": "Compared",
+      "public_api": "QueryValue.null(False)",
+      "example": "capability_examples/querymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:QueryColumn.isNull"]
+    },
+    {
+      "id": "read.literal",
+      "section": 7,
+      "declaration": "Compared",
+      "public_api": "QueryValue.literal(enum_value)",
+      "example": "capability_examples/querymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:QueryColumn.eqValue"]
+    },
+    {
+      "id": "read.cardinality",
+      "section": 7,
+      "declaration": "ById",
+      "public_api": "Read.zero_or_one()",
+      "example": "capability_examples/querymatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:QueryDeclaration.zeroOrOne"]
+    },
+    {
+      "id": "read.select.shape",
+      "section": 7,
+      "declaration": "Tasks",
+      "public_api": "Read.select(Shape)",
+      "example": "capability_examples/reporting.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:QueryRow.select",
+        "typescript:QueryDeclaration.select",
+        "typescript:QuerySelection",
+        "typescript:QuerySelectionState",
+        "python:query_object",
+        "typescript:queryObject"
+      ]
+    },
+    {
+      "id": "read.computed",
+      "section": 7,
+      "declaration": "Tasks",
+      "public_api": "Shape.score = computed(computation)",
+      "example": "capability_examples/reporting.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:QueryRow.compute"]
+    },
+    {
+      "id": "read.reverse",
+      "section": 7,
+      "declaration": "Workspaces",
+      "public_api": "Shape.tasks = reverse(field, TargetShape)",
+      "example": "capability_examples/reporting.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:QueryRow.reverse",
+        "typescript:QueryRelationState"
+      ]
+    },
+    {
+      "id": "read.count",
+      "section": 7,
+      "declaration": "Workspaces",
+      "public_api": "Shape.count = count(field, target=..., value=..., reverse=True)",
+      "example": "capability_examples/reporting.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:QueryRow.count"]
+    },
+    {
+      "id": "read.order",
+      "section": 7,
+      "declaration": "Tasks",
+      "public_api": "Read.order(lambda row: (row.field(...).order(),))",
+      "example": "capability_examples/reporting.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:QueryColumn.order",
+        "typescript:QueryDeclaration.orderBy",
+        "typescript:QueryOrderState"
+      ]
+    },
+    {
+      "id": "read.page",
+      "section": 7,
+      "declaration": "Tasks",
+      "public_api": "Read.page(limit=Parameter, offset=Parameter, maximum=...)",
+      "example": "capability_examples/reporting.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:QueryDeclaration.page"]
+    },
+    {
+      "id": "read.keyset",
+      "section": 7,
+      "declaration": "NextTasks",
+      "public_api": "Read.keyset(limit=Parameter, after=(Parameter,), maximum=...)",
+      "example": "capability_examples/reporting.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:QueryDeclaration.keyset"]
+    },
+    {
+      "id": "read.bindings",
+      "section": 7,
+      "declaration": "Get",
+      "public_api": "Operation.query(read, bind(parameter, input_or_policy), missing=...)",
+      "example": "capability_examples/lookup.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.query",
+        "typescript:OperationDeclaration.query",
+        "typescript:OperationDeclaration.queryFromInput",
+        "typescript:OperationQueryInput",
+        "typescript:OperationQuerySourceState",
+        "typescript:OperationQueryState"
+      ]
+    },
+    {
+      "id": "read.envelope",
+      "section": 7,
+      "declaration": "List",
+      "public_api": "Operation.query(..., envelope=Read.Envelope(rows=..., total=..., limit=..., offset=...))",
+      "example": "capability_examples/readenvelope.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "mutation.Create",
+      "section": 7,
+      "declaration": "Create",
+      "public_api": "Mutation.create(...).set(...).returning(projection)",
+      "example": "capability_examples/mutationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:MutationDeclaration",
+        "python:MutationDeclaration.missing",
+        "python:MutationDeclaration.returning",
+        "python:MutationDeclaration.select",
+        "python:MutationDeclaration.set",
+        "python:MutationDeclaration.to_state",
+        "python:mutation",
+        "python:mutation.create",
+        "python:mutation.delete",
+        "python:mutation.soft_delete",
+        "python:mutation.update",
+        "typescript:MutationDeclaration",
+        "typescript:MutationDeclaration.missing",
+        "typescript:MutationDeclaration.returning",
+        "typescript:MutationDeclaration.select",
+        "typescript:MutationDeclaration.set",
+        "typescript:MutationDeclaration.toState",
+        "typescript:mutation",
+        "typescript:mutation.create",
+        "typescript:mutation.delete",
+        "typescript:mutation.softDelete",
+        "typescript:mutation.update"
+      ]
+    },
+    {
+      "id": "mutation.Update",
+      "section": 7,
+      "declaration": "Update",
+      "public_api": "Mutation.update(...).select(...).set(...).returning(schema).missing(failure)",
+      "example": "capability_examples/mutationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "mutation.Delete",
+      "section": 7,
+      "declaration": "Delete",
+      "public_api": "Mutation.delete(...).select(...).missing(failure)",
+      "example": "capability_examples/mutationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "mutation.Archive",
+      "section": 7,
+      "declaration": "Archive",
+      "public_api": "Mutation.soft_delete(...).set(...).returning(schema, envelope=...)",
+      "example": "capability_examples/mutationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "mutation.assignments",
+      "section": 7,
+      "declaration": "Create",
+      "public_api": "assign(field, generated_uuid/current_instant/literal_assignment/from_input/from_policy)",
+      "example": "capability_examples/mutationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:assign",
+        "typescript:assign",
+        "python:generated_uuid",
+        "python:current_instant",
+        "python:from_input",
+        "python:from_policy",
+        "python:literal_assignment",
+        "typescript:literalAssignment",
+        "typescript:Assignment",
+        "typescript:AssignmentState",
+        "python:OperationDeclaration.mutation",
+        "typescript:OperationDeclaration.mutation"
+      ]
+    },
+    {
+      "id": "mutation.defaults",
+      "section": 7,
+      "declaration": "Update",
+      "public_api": "assign(field, default_assignment(field)); assign(field, increment(by))",
+      "example": "capability_examples/mutationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:default_assignment",
+        "typescript:defaultAssignment",
+        "python:increment",
+        "typescript:increment"
+      ]
+    },
+    {
+      "id": "read.rules",
+      "section": 7,
+      "declaration": "Items",
+      "public_api": "Read.rules(condition)",
+      "example": "capability_examples/readownership.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:QueryDeclaration.rules"]
+    },
+    {
+      "id": "read.computed.object",
+      "section": 7,
+      "declaration": "Items",
+      "public_api": "Shape.details = computed(ObjectComputation)",
+      "example": "capability_examples/objectcomputation.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "read.related",
+      "section": 7,
+      "declaration": "Members",
+      "public_api": "Shape.assignee = related(field, Shape)",
+      "example": "capability_examples/readnavigation.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:QueryRow.follow",
+        "typescript:QueryRow"
+      ]
+    },
+    {
+      "id": "read.navigation.Members",
+      "section": 7,
+      "declaration": "Members",
+      "public_api": "Row.follow/reverse(...).field(...); count(..., where=callback)",
+      "example": "capability_examples/readnavigation.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "read.navigation.Teams",
+      "section": 7,
+      "declaration": "Teams",
+      "public_api": "Row.follow/reverse(...).field(...); count(..., where=callback)",
+      "example": "capability_examples/readnavigation.py",
       "authoring": "passing",
       "compilation": "not checked",
       "diagnostic": null,

@@ -1614,3 +1614,58 @@ inferred by listing an event.
 The finite checklist records these variants separately. Baseline coverage guards keep query,
 mutation and facet methods explicitly assigned to their owning later sections. This is authoring
 coverage; compilation status remains unchecked until the second pass.
+
+### Read, query and mutation authoring pass
+
+The finite checklist now links public examples for parameters, supported comparisons, enum/scalar
+constants, null checks, explicit shapes, scalar/object computations, read rules, forward/reverse
+navigation, filtered counts, ordering, both pagination styles, zero-or-one reads and operation
+input/policy bindings. The existing TypeScript `input(schema)` and `queryFromInput` conveniences
+map to explicit Python `Parameters` declarations and typed `bind(parameter, input_field)` calls;
+these author the parameter/binding meaning without silently flattening operation contracts.
+Stored-read operators remain the existing equal/order/prefix vocabulary. Field-query filter
+capabilities are a separate contract, not additional stored-read predicate operators.
+
+A reproduced typing gap allowed numeric prefix predicates. Prefix comparisons now require string
+query values and string arguments, including nullable string fields; the other comparisons retain
+value-compatible parameter typing. Canonical property-format eligibility remains an Engine check.
+The negative consumer suite records numeric prefix rejection in both standard checkers.
+
+The public [read envelope](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/readenvelope.py)
+example maps result members through authored output fields:
+
+```python
+List.query(
+    Rows,
+    bind(Search.title, List.input.field(SearchInput.title)),
+    bind(Search.limit, List.input.field(SearchInput.limit)),
+    bind(Search.offset, List.input.field(SearchInput.offset)),
+    envelope=Read.Envelope(rows=Page.items, total=Page.count, limit=Page.size, offset=Page.start),
+)
+```
+
+`Read.Envelope` is immutable author configuration. It lowers only to existing operation-query
+envelope members (`rows`, `total`, `limit`, `offset`); it does not create schemas, rename output
+fields, provide implementations, grant access or infer effects. Metadata-only mappings are allowed.
+Row targets are structured scalar/nullable/array fields; total/limit/offset targets are integer
+fields. Query cardinality and result-shape compatibility remain canonical checks. Only schema
+output ports accept an envelope. Author checks reject foreign output fields, duplicates and empty
+mappings, and failed configuration leaves the previous query binding intact.
+
+The focused [mutation matrix](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/mutationmatrix.py)
+covers create/update/delete/soft-delete, selection, explicit assignments, returning schemas and
+projections, return envelopes and missing failures. Named `Input` value-port declarations avoid
+claiming support for nested mutation input paths. Assignments include input/policy values, literals,
+UUID/current-instant generation, field defaults and increments. Store effects and participation
+are explicit; policies remain contracts rather than executable authorization. Workspace selection
+is authored explicitly alongside record identity, not inferred from requiring a policy.
+
+| Public API                                                    | Canonical destination                  | Defaults/checks                                                                              | Evidence                                                                                  |
+| ------------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `Read.Envelope` and `Operation.query(envelope=...)`           | Existing operation query envelope      | Explicit output field mapping; typed metadata; schema-output ownership; no inferred behavior | Public page example, typing cases, duplicate/ownership/failed-configuration regressions   |
+| `QueryValue.compare("prefix", argument)`                      | Existing query comparison              | String-domain typing; canonical eligibility remains separate                                 | Query matrix and marked numeric-prefix failure                                            |
+| `Read` shapes, navigation, rules, computations and pagination | Existing read query contracts          | Explicit parameters, result shapes, contexts and field handles                               | Reporting/query/navigation/object-computation examples and retained ownership/scope tests |
+| `Mutation` and typed assignments                              | Existing mutation/assignment contracts | Explicit target, selection, values, returning and failure; no nested path workaround         | Mutation matrix; existing assignment ownership/type regressions                           |
+
+These are authoring results. The compilation checklist stays unchecked until the second pass;
+semantic correctness, backend enforcement and generated applications remain separate follow-up work.

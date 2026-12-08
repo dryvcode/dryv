@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Generic, Literal, Protocol, Self, TypeVar, get_args, overload
+from typing import Generic, Literal, Protocol, Self, TypeAlias, TypeVar, get_args, overload
 
 from dryv.author.contracts import QueryOperator, QueryOrderState, QueryPredicateState
 from dryv.author.modules.foundation.core import AuthoringError, Ref
@@ -15,6 +15,9 @@ from dryv.author.modules.schema.fields import Field, FieldInfo, Schema, schema_r
 
 T = TypeVar("T")
 Operand = TypeVar("Operand")
+ComparisonOperator: TypeAlias = Literal[
+    "equal", "less-than", "less-than-or-equal", "greater-than", "greater-than-or-equal"
+]
 
 
 class Parameters:
@@ -153,11 +156,18 @@ class QueryValue(Generic[T]):
 
     @overload
     def compare(
-        self: QueryValue[Operand | None], operator: QueryOperator, argument: Argument[Operand]
+        self: QueryValue[str] | QueryValue[str | None],
+        operator: Literal["prefix"],
+        argument: Argument[str],
     ) -> Predicate: ...
 
     @overload
-    def compare(self, operator: QueryOperator, argument: Argument[T]) -> Predicate: ...
+    def compare(
+        self: QueryValue[Operand | None], operator: ComparisonOperator, argument: Argument[Operand]
+    ) -> Predicate: ...
+
+    @overload
+    def compare(self, operator: ComparisonOperator, argument: Argument[T]) -> Predicate: ...
 
     def compare(self, operator: QueryOperator, argument: ArgumentInfo) -> Predicate:
         return self._compare(operator, argument)

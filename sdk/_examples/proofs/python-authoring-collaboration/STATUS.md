@@ -17,14 +17,15 @@ The [concrete checklist](authoring_checklist.json) records examples, public call
 names and separate authoring/compilation results. Its property section maps all 192 retained
 Python/TypeScript property factory entrypoints, sharing examples for equivalent syntax.
 Sections 1–5 have public examples and baseline entrypoint mappings. The operation, failure and
-emission pass is in progress; sections 7–12 still need their finite checklist review. This is
+emission pass has concrete evidence; read/query/mutation coverage is being reviewed, while
+sections 8–12 still need their finite checklist review. This is
 not a claim of complete coverage.
 Missing code must be established by a reproducer rather than inferred from coarse totals.
 
 The current property checklist has 125 authoring declarations passing capture checks and
 192 retained factory entrypoints mapped. This is not a count of distinct semantic features.
-The latest proof suite passes 658 tests; both checkers reject all 192 marked-invalid lines.
-All five component Python typechecks and import checks pass; author package tests: 90, compiler: 74.
+The latest proof suite passes 685 tests; both checkers reject all 197 marked-invalid lines.
+All five component Python typechecks and import checks pass; author package tests: 92, compiler: 74.
 The concrete checklist now has 60 field declarations passing author-only checks, alongside
 the 125 property declarations and 44 schema/projection/consumer cases. Compilation remains a
 separate unchecked pass. The storage pass now includes explicit index options and query-backed views in
@@ -49,6 +50,12 @@ The [operation matrix](capability_examples/operationmatrix.py) now exercises pub
 execution settings, failures/profiles and typed emissions. Its cache invalidation example exposed
 and fixed a typing restriction that incorrectly required matching port shapes on its targets.
 Read/mutation bindings and interface facets remain assigned to their later owning sections.
+
+The read/query/mutation pass adds [read envelopes](capability_examples/readenvelope.py),
+[relationship navigation](capability_examples/readnavigation.py), and an explicit
+[mutation matrix](capability_examples/mutationmatrix.py), alongside the existing reporting,
+query, lookup and computation examples. Typed envelope mappings use output field handles; numeric
+prefix predicates are rejected by both checkers. Compilation remains a later pass.
 
 The field pass adds [field contracts](capability_examples/fieldcontracts.py): explicit value,
 resolve and options sources; current/sibling input bindings; deferred operation references;

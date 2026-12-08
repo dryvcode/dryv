@@ -322,3 +322,31 @@ def test_operation_contract_baseline_maps_examples_or_explicit_owning_sections()
         if name in expected
     }
     assert mapped == expected
+
+
+def test_read_and_mutation_declaration_baseline_is_mapped() -> None:
+    baseline = cast(
+        dict[str, object], json.loads((ROOT / "official_entrypoints_baseline.json").read_text())
+    )
+    expected = {
+        name
+        for name in baseline
+        if name.startswith(
+            (
+                "typescript:QueryDeclaration",
+                "typescript:QueryColumn",
+                "python:MutationDeclaration",
+                "typescript:MutationDeclaration",
+                "python:mutation",
+                "typescript:mutation",
+            )
+        )
+    }
+    mapped = {
+        name
+        for row in checklist()["capabilities"]
+        if row["section"] == 7
+        for name in row["baseline_entrypoints"]
+        if name in expected
+    }
+    assert mapped == expected

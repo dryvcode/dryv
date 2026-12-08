@@ -10,6 +10,7 @@ from dryv.author.contracts import (
     OperationEffectsState,
     OperationPortRefState,
     OperationState,
+    QueryEnvelopeMember,
     SchemaFieldState,
     StoreReferenceState,
     ValuePortState,
@@ -45,6 +46,7 @@ if TYPE_CHECKING:
     from dryv.author.modules.behavior.events import EmissionValue, Event
     from dryv.author.modules.interface.facets import OperationFacets
     from dryv.author.modules.persistence.bindings import ParameterBinding
+    from dryv.author.modules.persistence.envelope import ReadEnvelope
     from dryv.author.modules.persistence.mutation import DatabaseFailure, FailureProfile, Mutation
 
 InputSchema = TypeVar("InputSchema", bound=Schema)
@@ -459,7 +461,20 @@ class Operation(Generic[P, Q]):
 
     @overload
     def query(
-        self, query: ReadHandle, *bindings: ParameterBinding, missing: Failure | None = None
+        self: Operation[P, OutputPort[OutputSchema]],
+        query: ReadHandle,
+        *bindings: ParameterBinding,
+        envelope: ReadEnvelope,
+        missing: Failure | None = None,
+    ) -> Operation[P, OutputPort[OutputSchema]]: ...
+
+    @overload
+    def query(
+        self,
+        query: ReadHandle,
+        *bindings: ParameterBinding,
+        missing: Failure | None = None,
+        envelope: None = None,
     ) -> Self: ...
 
     def query(
@@ -467,17 +482,26 @@ class Operation(Generic[P, Q]):
         query: ReadHandle | TransactionHandle[InputSchema, OutputSchema],
         *bindings: ParameterBinding,
         missing: Failure | None = None,
+        envelope: ReadEnvelope | None = None,
     ) -> object:
         from dryv.author.modules.persistence.bindings import query_parameters
+        from dryv.author.modules.persistence.envelope import ReadEnvelope
 
         if isinstance(query, ReadHandle):
+            mapped: dict[str, QueryEnvelopeMember] | None = None
+            if envelope is not None:
+                output = self.output
+                if not isinstance(envelope, ReadEnvelope) or not isinstance(output, OutputPort):
+                    raise AuthoringError("Read envelopes require a schema output port")
+                mapped = envelope._state(output.schema)
             self.raw.query(
                 query.ref,
                 parameters=query_parameters(query, bindings, self.raw.ref()),
                 missing=None if missing is None else missing.ref,
+                envelope=mapped,
             )
         else:
-            if bindings or missing is not None:
+            if bindings or missing is not None or envelope is not None:
                 raise AuthoringError("Transaction queries do not take read parameter bindings")
             self.raw.query(query.ref)
         return self
