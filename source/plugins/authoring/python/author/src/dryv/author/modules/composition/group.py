@@ -389,6 +389,11 @@ class _Declarations:
 
     @overload
     def computation(
+        self, name: str, value: Expr[int] | Expr[float]
+    ) -> Calculation[int | float]: ...
+
+    @overload
+    def computation(
         self,
         name: str,
         *,
@@ -420,12 +425,17 @@ class _Declarations:
     def computation(
         self,
         name: str,
-        value: Expr[T] | None = None,
+        value: Expr[T] | Expr[int] | Expr[float] | None = None,
         *,
         contexts: type[ContextType] | None = None,
         output: Property[T] | type[S] | ProjectionSchema | None = None,
         build: Callable[[Environment[ContextType]], Expr[T] | ObjectExpr[S]] | None = None,
-    ) -> Calculation[T] | Computation[ContextType, T] | ObjectComputation[ContextType, S]:
+    ) -> (
+        Calculation[T]
+        | Calculation[int | float]
+        | Computation[ContextType, T]
+        | ObjectComputation[ContextType, S]
+    ):
         if value is not None:
             if contexts is not None or output is not None or build is not None:
                 raise AuthoringError("Use a direct calculation or explicit contextual computation")
@@ -436,7 +446,7 @@ class _Declarations:
             ref = self._register("expressions", name, value.raw)
             self.raw.record_expression(ref, None, value._sources)
             self.raw.record(value.raw)
-            return Calculation[T]._of(ref, value._sources)
+            return Calculation._of(ref, value._sources)
         if contexts is None or output is None or build is None:
             raise AuthoringError("Contextual computations require contexts, output and builder")
         built = build(Environment(contexts))

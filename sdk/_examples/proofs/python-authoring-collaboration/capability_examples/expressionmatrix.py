@@ -44,6 +44,12 @@ Zone = rules.computation("Zone", expression.in_time_zone(expression.now(), "Afri
 Date = rules.computation("Date", expression.date(expression.reference(Zone)))
 Time = rules.computation("Time", expression.time(expression.reference(Zone)))
 DateTime = rules.computation("DateTime", expression.date_time(expression.reference(Zone)))
+Tomorrow = rules.computation(
+    "Tomorrow", expression.add(expression.now(), expression.duration(days=1))
+)
+Yesterday = rules.computation(
+    "Yesterday", expression.subtract(expression.reference(Date), expression.duration(days=1))
+)
 Utc = rules.computation("Utc", expression.instant(expression.reference(Zone)))
 YearMonth = rules.computation("YearMonth", expression.year_month(expression.reference(Zone)))
 ContextDate = rules.computation(

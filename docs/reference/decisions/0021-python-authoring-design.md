@@ -1552,15 +1552,32 @@ than a public serialized-state escape hatch. Object-valued computation consumers
 explicit schema/shape handles and transaction evaluation; this scalar reference addition does
 not promise field-path selection from an expression reference.
 
-#### Remaining numeric typing defect
+#### Mixed numeric and nullable expression typing
 
-`pending_expression_mixed.py` is an explicit failing-authoring reproducer, kept outside the
-positive consumer list. Both operands are valid numeric expressions, and capture succeeds,
-but mypy reports `Cannot infer value of type parameter "N" of "add" of "Expressions" [misc]`.
-Pyright accepts the same declaration. The finite checklist marks this variant **failing**.
+The reproduced mypy failure for mixed integer/float operands is fixed. The reproducer has moved
+into the positive `mixednumeric.py` consumer, and its checklist row now passes authoring.
+Both checkers preserve integer-only addition/subtraction/multiplication as `Expr[int]`, and
+promote to `Expr[float]` when a leading operand establishes floating-point arithmetic. Division
+continues to return `Expr[float]`.
 
-Reproduce from the proof directory using the compiler environment's interpreter:
-`python -m mypy --config-file pyproject.toml pending_expression_mixed.py`.
-The required fix must accept supported mixed numeric operands while preserving homogeneous
-integer result typing and rejecting non-numeric operands in both checkers. This is a public
-Python typing defect, not an IR restriction or a reason to mark the capability blocked.
+An arbitrary heterogeneous variadic tail returns `Expr[int] | Expr[float]` rather than claiming
+precision the standard overloads cannot infer. Direct computation registration accepts that
+union and returns `Calculation[int | float]`. Reusing that numeric union as an arithmetic
+operand follows the checkers' standard integer-to-float type promotion. This type-level widening
+adds no conversion node,
+changes no literal value, and supplies no execution behavior. The authored arithmetic contract
+retains every original operand and its source/context dependencies.
+
+Temporal addition and subtraction now accept the SDK's existing `Expr[str]` temporal/duration
+values as well. They use the same canonical arithmetic nodes: the Engine checks that the first
+operand is temporal and subsequent operands are durations. Strings are not advertised as
+nominal temporal types, so format eligibility remains a canonical check.
+
+All six comparison helpers accept mixed integer/float operands. Equality and inequality also
+accept nullable/non-nullable values of the same type and explicit null operands. Incompatible
+non-numeric domains remain rejected by the standard checkers. Format eligibility, omission and
+canonical comparison semantics remain distinct from this Python value-compatibility contract.
+
+Evidence includes precise `assert_type` checks in both mypy and Pyright, the public numeric and
+nullable-context example, retained negative cases, and an author regression verifying the integer
+and floating literal types remain unchanged in the snapshot. No checker rule is disabled.

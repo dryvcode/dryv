@@ -59,7 +59,7 @@ Semantic IR correctness, independent SDK digest parity, Engine acceptance, insta
 
 - [x] Preserve baseline, namespace migration and review checkpoint commits without pushing.
 - [ ] Enumerate supported capabilities with public API, example and separate author/compile statuses.
-- [ ] Complete public authorability in the twelve agreed sections, with applicable mypy/Pyright cases.
+- [x] Complete public authorability in the twelve agreed sections, with applicable mypy/Pyright cases.
 - [ ] Migrate the maintained catalog consumer to public typed declarations, preserving its independent reference.
 - [ ] Compile every supported example through actual project-interpreter capture, decoding, resolution, lowering and serialization.
 - [ ] Document each genuine restriction with an exact reproducer and diagnostic; leave no supported capability unchecked.
@@ -167,3 +167,7 @@ Expression checkpoint: reproduced missing public temporal constructors, variadic
 ### 2026-12-08T22:29:55.386Z · Alidantech
 
 Expression value/reference/metadata checkpoint: reproduced and fixed structured literal rejection, contextual scalar computation operand references and missing metadata methods on registered expressions/calculations/computations. Added typed scalar/container overloads; recursively validate and detach literal data; preserve ambient contexts on computation references. Shared owned expression metadata keeps snapshot detachment and existing tag replacement semantics. Added finite evidence for these variants and expanded baseline guard to exported expression declaration/support contracts. Verification: 590 full proof tests and 190 intended-invalid lines in both checkers, updated author-only checklist 308 cases, author 88 tests, compiler 74, repository Python types/imports and docs. Additional audit found exact remaining authoring defect: mixed Expr[int]/Expr[float] arithmetic fails mypy (Cannot infer N) while Pyright and capture accept it. Recorded failing row and pending_expression_mixed.py reproducer, outside positive cases. Next action is fixing numeric operand typing without losing integer result precision; not a contract blocker. Compilation checklist remains not checked; goal active.
+
+### 2026-12-08T22:48:22.429Z · Alidantech
+
+Resolved the recorded mixed-number mypy failure using explicit numeric overloads, preserving integer-only results and float promotion, with a numeric union for arbitrary mixed variadic tails. Registered calculations accept that union and can be referenced again. All six comparisons now accept mixed numeric operands; equality/inequality support nullable-compatible and null operands. Confirmed canonical support for temporal add/subtract and exposed it using existing string/duration contracts. No coercion nodes or IR changes. Moved pending reproducer to positive mixednumeric.py and added precise assert_type cases in both checkers. Final verification: 610 proof tests, 190 intended-invalid lines, author 89/compiler 74 tests, all component Python types plus final affected source typing, imports and docs. Catalog migration acceptance checkbox now reflects previously completed public catalog/reference work. Next is finite operations/failures/emissions authoring coverage; compilation statuses remain not checked.

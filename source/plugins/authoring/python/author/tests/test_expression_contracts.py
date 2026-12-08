@@ -159,3 +159,21 @@ def test_expression_and_calculation_metadata_use_owned_declarations() -> None:
     assert isinstance(first, ExpressionState) and isinstance(latest, ExpressionState)
     assert first.tags == ("before",) and latest.tags == ("after",)
     assert first.description == "A calculation"
+
+
+def test_mixed_arithmetic_keeps_literal_types_without_fabricating_coercions() -> None:
+    from dryv.author.contracts import ArithmeticExpressionState
+
+    group = dryv.Group("mixed_numeric")
+    integer = dryv.expression.value(1)
+    decimal = dryv.expression.value(2.5)
+    group.computation("Mixed", dryv.expression.add(integer, decimal))
+    state = next(
+        item.state
+        for item in dryv.App("mixed_numeric").groups(group).snapshot().declarations
+        if item.name == "Mixed"
+    )
+    assert isinstance(state, ExpressionState) and isinstance(state.value, ArithmeticExpressionState)
+    left, right = state.value.values
+    assert isinstance(left, LiteralExpressionState) and type(left.value) is int
+    assert isinstance(right, LiteralExpressionState) and type(right.value) is float

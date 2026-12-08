@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Generic, Self, TypeVar, cast, overload
+from typing import TYPE_CHECKING, Generic, Self, TypeAlias, TypeVar, cast, overload
 
 from dryv.author.contracts.schema.geometry import GeometryValue
 from dryv.author.modules.behavior.expressions import ExpressionDeclaration
@@ -29,7 +29,6 @@ if TYPE_CHECKING:
 T = TypeVar("T")
 ScalarLiteral = TypeVar("ScalarLiteral", bound=str | int | float | bool | None)
 FieldSchema = TypeVar("FieldSchema", bound=Schema)
-N = TypeVar("N", int, float)
 S = TypeVar("S", bound=Schema)
 C = TypeVar("C", bound="Context")
 
@@ -126,6 +125,10 @@ class Expr(Generic[T]):
 
     def __bool__(self) -> bool:
         raise TypeError("Expressions cannot drive Python control flow")
+
+
+NumericOperand: TypeAlias = Expr[int] | Expr[float] | Expr[int | float]
+NumericResult: TypeAlias = Expr[int] | Expr[float]
 
 
 @dataclass(frozen=True, init=False, kw_only=True)
@@ -402,7 +405,34 @@ class Expressions:
         return Expr._scalar(_value(canonical_literal(literal)))
 
     @staticmethod
-    def equal(left: Expr[T], right: Expr[T]) -> Expr[bool]:
+    @overload
+    def equal(left: NumericOperand, right: NumericOperand) -> Expr[bool]: ...
+
+    @staticmethod
+    @overload
+    def equal(left: Expr[T], right: Expr[None]) -> Expr[bool]: ...
+
+    @staticmethod
+    @overload
+    def equal(left: Expr[None], right: Expr[T]) -> Expr[bool]: ...
+
+    @staticmethod
+    @overload
+    def equal(left: Expr[T | None], right: Expr[T]) -> Expr[bool]: ...
+
+    @staticmethod
+    @overload
+    def equal(left: Expr[T], right: Expr[T | None]) -> Expr[bool]: ...
+
+    @staticmethod
+    @overload
+    def equal(left: Expr[T], right: Expr[T]) -> Expr[bool]: ...
+
+    @staticmethod
+    def equal(
+        left: Expr[T] | Expr[T | None] | Expr[None] | NumericOperand,
+        right: Expr[T] | Expr[T | None] | Expr[None] | NumericOperand,
+    ) -> Expr[bool]:
         return Expr._scalar(
             _expression.equal(left.raw, right.raw),
             merge_sources(left._sources, right._sources),
@@ -410,7 +440,34 @@ class Expressions:
         )
 
     @staticmethod
-    def not_equal(left: Expr[T], right: Expr[T]) -> Expr[bool]:
+    @overload
+    def not_equal(left: NumericOperand, right: NumericOperand) -> Expr[bool]: ...
+
+    @staticmethod
+    @overload
+    def not_equal(left: Expr[T], right: Expr[None]) -> Expr[bool]: ...
+
+    @staticmethod
+    @overload
+    def not_equal(left: Expr[None], right: Expr[T]) -> Expr[bool]: ...
+
+    @staticmethod
+    @overload
+    def not_equal(left: Expr[T | None], right: Expr[T]) -> Expr[bool]: ...
+
+    @staticmethod
+    @overload
+    def not_equal(left: Expr[T], right: Expr[T | None]) -> Expr[bool]: ...
+
+    @staticmethod
+    @overload
+    def not_equal(left: Expr[T], right: Expr[T]) -> Expr[bool]: ...
+
+    @staticmethod
+    def not_equal(
+        left: Expr[T] | Expr[T | None] | Expr[None] | NumericOperand,
+        right: Expr[T] | Expr[T | None] | Expr[None] | NumericOperand,
+    ) -> Expr[bool]:
         return Expr._scalar(
             _expression.not_equal(left.raw, right.raw),
             merge_sources(left._sources, right._sources),
@@ -418,7 +475,15 @@ class Expressions:
         )
 
     @staticmethod
-    def less_than(left: Expr[T], right: Expr[T]) -> Expr[bool]:
+    @overload
+    def less_than(left: NumericOperand, right: NumericOperand) -> Expr[bool]: ...
+
+    @staticmethod
+    @overload
+    def less_than(left: Expr[T], right: Expr[T]) -> Expr[bool]: ...
+
+    @staticmethod
+    def less_than(left: Expr[T] | NumericOperand, right: Expr[T] | NumericOperand) -> Expr[bool]:
         return Expr._scalar(
             _expression.less_than(left.raw, right.raw),
             merge_sources(left._sources, right._sources),
@@ -426,7 +491,17 @@ class Expressions:
         )
 
     @staticmethod
-    def less_than_or_equal(left: Expr[T], right: Expr[T]) -> Expr[bool]:
+    @overload
+    def less_than_or_equal(left: NumericOperand, right: NumericOperand) -> Expr[bool]: ...
+
+    @staticmethod
+    @overload
+    def less_than_or_equal(left: Expr[T], right: Expr[T]) -> Expr[bool]: ...
+
+    @staticmethod
+    def less_than_or_equal(
+        left: Expr[T] | NumericOperand, right: Expr[T] | NumericOperand
+    ) -> Expr[bool]:
         return Expr._scalar(
             _expression.less_than_or_equal(left.raw, right.raw),
             merge_sources(left._sources, right._sources),
@@ -434,7 +509,15 @@ class Expressions:
         )
 
     @staticmethod
-    def greater_than(left: Expr[T], right: Expr[T]) -> Expr[bool]:
+    @overload
+    def greater_than(left: NumericOperand, right: NumericOperand) -> Expr[bool]: ...
+
+    @staticmethod
+    @overload
+    def greater_than(left: Expr[T], right: Expr[T]) -> Expr[bool]: ...
+
+    @staticmethod
+    def greater_than(left: Expr[T] | NumericOperand, right: Expr[T] | NumericOperand) -> Expr[bool]:
         return Expr._scalar(
             _expression.greater_than(left.raw, right.raw),
             merge_sources(left._sources, right._sources),
@@ -442,7 +525,17 @@ class Expressions:
         )
 
     @staticmethod
-    def greater_than_or_equal(left: Expr[T], right: Expr[T]) -> Expr[bool]:
+    @overload
+    def greater_than_or_equal(left: NumericOperand, right: NumericOperand) -> Expr[bool]: ...
+
+    @staticmethod
+    @overload
+    def greater_than_or_equal(left: Expr[T], right: Expr[T]) -> Expr[bool]: ...
+
+    @staticmethod
+    def greater_than_or_equal(
+        left: Expr[T] | NumericOperand, right: Expr[T] | NumericOperand
+    ) -> Expr[bool]:
         return Expr._scalar(
             _expression.greater_than_or_equal(left.raw, right.raw),
             merge_sources(left._sources, right._sources),
@@ -450,7 +543,35 @@ class Expressions:
         )
 
     @staticmethod
-    def add(left: Expr[N], right: Expr[N], *rest: Expr[N]) -> Expr[N]:
+    @overload
+    def add(left: Expr[str], right: Expr[str], *rest: Expr[str]) -> Expr[str]: ...
+
+    @staticmethod
+    @overload
+    def add(left: Expr[int], right: Expr[int], *rest: Expr[int]) -> Expr[int]: ...
+
+    @staticmethod
+    @overload
+    def add(left: Expr[float], right: NumericOperand, *rest: NumericOperand) -> Expr[float]: ...
+
+    @staticmethod
+    @overload
+    def add(left: NumericOperand, right: Expr[float], *rest: NumericOperand) -> Expr[float]: ...
+
+    @staticmethod
+    @overload
+    def add(
+        left: NumericOperand,
+        right: NumericOperand,
+        *rest: NumericOperand,
+    ) -> NumericResult: ...
+
+    @staticmethod
+    def add(
+        left: NumericOperand | Expr[str],
+        right: NumericOperand | Expr[str],
+        *rest: NumericOperand | Expr[str],
+    ) -> NumericResult | Expr[str]:
         return Expr._scalar(
             _expression.add(left.raw, right.raw, *(item.raw for item in rest)),
             merge_sources(left._sources, right._sources, *(item._sources for item in rest)),
@@ -460,7 +581,39 @@ class Expressions:
         )
 
     @staticmethod
-    def subtract(left: Expr[N], right: Expr[N], *rest: Expr[N]) -> Expr[N]:
+    @overload
+    def subtract(left: Expr[str], right: Expr[str], *rest: Expr[str]) -> Expr[str]: ...
+
+    @staticmethod
+    @overload
+    def subtract(left: Expr[int], right: Expr[int], *rest: Expr[int]) -> Expr[int]: ...
+
+    @staticmethod
+    @overload
+    def subtract(
+        left: Expr[float], right: NumericOperand, *rest: NumericOperand
+    ) -> Expr[float]: ...
+
+    @staticmethod
+    @overload
+    def subtract(
+        left: NumericOperand, right: Expr[float], *rest: NumericOperand
+    ) -> Expr[float]: ...
+
+    @staticmethod
+    @overload
+    def subtract(
+        left: NumericOperand,
+        right: NumericOperand,
+        *rest: NumericOperand,
+    ) -> NumericResult: ...
+
+    @staticmethod
+    def subtract(
+        left: NumericOperand | Expr[str],
+        right: NumericOperand | Expr[str],
+        *rest: NumericOperand | Expr[str],
+    ) -> NumericResult | Expr[str]:
         return Expr._scalar(
             _expression.subtract(left.raw, right.raw, *(item.raw for item in rest)),
             merge_sources(left._sources, right._sources, *(item._sources for item in rest)),
@@ -470,7 +623,31 @@ class Expressions:
         )
 
     @staticmethod
-    def multiply(left: Expr[N], right: Expr[N], *rest: Expr[N]) -> Expr[N]:
+    @overload
+    def multiply(left: Expr[int], right: Expr[int], *rest: Expr[int]) -> Expr[int]: ...
+
+    @staticmethod
+    @overload
+    def multiply(
+        left: Expr[float], right: NumericOperand, *rest: NumericOperand
+    ) -> Expr[float]: ...
+
+    @staticmethod
+    @overload
+    def multiply(
+        left: NumericOperand, right: Expr[float], *rest: NumericOperand
+    ) -> Expr[float]: ...
+
+    @staticmethod
+    @overload
+    def multiply(
+        left: NumericOperand, right: NumericOperand, *rest: NumericOperand
+    ) -> NumericResult: ...
+
+    @staticmethod
+    def multiply(
+        left: NumericOperand, right: NumericOperand, *rest: NumericOperand
+    ) -> NumericResult:
         return Expr._scalar(
             _expression.multiply(left.raw, right.raw, *(item.raw for item in rest)),
             merge_sources(left._sources, right._sources, *(item._sources for item in rest)),
@@ -480,7 +657,7 @@ class Expressions:
         )
 
     @staticmethod
-    def divide(left: Expr[N], right: Expr[N], *rest: Expr[N]) -> Expr[float]:
+    def divide(left: NumericOperand, right: NumericOperand, *rest: NumericOperand) -> Expr[float]:
         return Expr._scalar(
             _expression.divide(left.raw, right.raw, *(item.raw for item in rest)),
             merge_sources(left._sources, right._sources, *(item._sources for item in rest)),

@@ -568,3 +568,39 @@ def query_selection_keeps_dynamic_result_schemas_explicit() -> None:
     assert_type(Named.title_field(), dryv.Field[str])
     assert issubclass(ContactOwners, dryv.Schema)
     assert issubclass(ContactAddresses, dryv.Schema)
+
+
+def mixed_numeric_expressions_preserve_supported_result_types() -> None:
+    integer = dryv.expression.value(1)
+    decimal = dryv.expression.value(2.5)
+    assert_type(dryv.expression.add(integer, integer), dryv.Expr[int])
+    assert_type(dryv.expression.add(integer, decimal), dryv.Expr[float])
+    assert_type(dryv.expression.subtract(decimal, integer), dryv.Expr[float])
+    assert_type(dryv.expression.multiply(integer, integer), dryv.Expr[int])
+    assert_type(dryv.expression.divide(integer, integer), dryv.Expr[float])
+    # An arbitrary mixed variadic tail retains a numeric union rather than guessing precision.
+    late = dryv.expression.add(integer, integer, integer, decimal)
+    assert_type(late, dryv.Expr[int] | dryv.Expr[float])
+    group = dryv.Group("numeric_typing")
+    calculation = group.computation("Late", late)
+    assert_type(calculation, dryv.Calculation[int | float])
+    reused = dryv.expression.add(dryv.expression.reference(calculation), integer)
+    assert_type(reused, dryv.Expr[float])
+    assert_type(dryv.expression.less_than(integer, decimal), dryv.Expr[bool])
+
+
+def nullable_expression_equality_preserves_compatible_types(
+    optional: dryv.Expr[str | None], required: dryv.Expr[str]
+) -> None:
+    null = dryv.expression.value(None)
+    assert_type(dryv.expression.equal(optional, null), dryv.Expr[bool])
+    assert_type(dryv.expression.equal(null, optional), dryv.Expr[bool])
+    assert_type(dryv.expression.not_equal(optional, required), dryv.Expr[bool])
+    assert_type(dryv.expression.not_equal(required, optional), dryv.Expr[bool])
+
+
+def temporal_arithmetic_uses_existing_string_value_types() -> None:
+    instant = dryv.expression.now()
+    day = dryv.expression.duration(days=1)
+    assert_type(dryv.expression.add(instant, day), dryv.Expr[str])
+    assert_type(dryv.expression.subtract(instant, day, day), dryv.Expr[str])
