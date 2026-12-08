@@ -33,11 +33,22 @@ class Section(TypedDict):
     review: str
 
 
+class Restriction(TypedDict):
+    id: str
+    scope: str
+    example: str
+    reproducer: str
+    diagnostic: str
+    existing_contract: str
+    proposal: str
+
+
 class Checklist(TypedDict):
     scope: str
     baseline: str
     sections: list[Section]
     capabilities: list[Capability]
+    limitations: list[Restriction]
 
 
 def checklist() -> Checklist:
@@ -350,3 +361,30 @@ def test_read_and_mutation_declaration_baseline_is_mapped() -> None:
         if name in expected
     }
     assert mapped == expected
+
+
+def test_transaction_baseline_and_restrictions_are_explicit() -> None:
+    data = checklist()
+    baseline = cast(dict[str, object], json.loads((ROOT / data["baseline"]).read_text()))
+    expected = {
+        name
+        for name in baseline
+        if name.startswith(
+            (
+                "python:Transaction",
+                "typescript:Transaction",
+                "python:transaction_query",
+                "typescript:transactionQuery",
+            )
+        )
+    }
+    mapped = {
+        name
+        for row in data["capabilities"]
+        if row["section"] == 8
+        for name in row["baseline_entrypoints"]
+    }
+    assert mapped == expected
+    for restriction in data["limitations"]:
+        assert (ROOT / restriction["example"]).is_file()
+        assert all(restriction.values())

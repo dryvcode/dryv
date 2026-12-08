@@ -210,3 +210,19 @@ field handles become the existing query-result selection path during fresh snaps
 Query-derived classes have no inferred member attributes; eligibility of dynamic generic result
 types remains a canonical concern. Storage views belong to storage configuration and are tracked
 separately from these software schema contracts.
+
+## Mutation values and transaction boundaries
+
+Nullable mutation targets accept explicit null literals and compatible present input values.
+Omission remains separate from null. `default_assignment(field)` refers to that same target
+field's authored default; using it in an assignment to a different field is rejected.
+
+Transaction operation calls support absent, scalar, schema, composite and array result contracts.
+Transaction roots themselves retain the existing named-schema/projection input and output
+requirements. Nested transaction values use typed field handles; deeper direct mutation input
+paths and arbitrary record/tuple paths remain unsupported. No wrapper schemas or flattened
+ports are silently created.
+
+Review the [transaction matrix](../../../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/transactionmatrix.py)
+and the [capability/limitation ledger](../../../../../sdk/_examples/proofs/python-authoring-collaboration/authoring_checklist.json)
+for runnable declarations, current authoring checks and separate compilation status.

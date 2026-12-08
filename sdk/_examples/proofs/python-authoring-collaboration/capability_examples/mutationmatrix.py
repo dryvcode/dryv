@@ -32,6 +32,8 @@ class Record(Schema):
     id = Field(Id).system()
     workspace = Field(Id)
     title = Field(Text).default("Untitled")
+    note = Field(Text).nullable()
+    tags = Field(Text).array()
     count = Field(Count).default(0)
     deleted = Field(Flag).default(False)
     created = Field(Instant)
@@ -73,6 +75,8 @@ Create.mutation(
         assign(Record.id, generated_uuid()),
         assign(Record.workspace, from_policy(WorkspaceMember, Member.workspace)),
         assign(Record.title, from_input(Create.input.field(CreateInput.title))),
+        assign(Record.note, literal_assignment(None)),
+        assign(Record.tags, literal_assignment(["authored"])),
         assign(Record.count, literal_assignment(0)),
         assign(Record.deleted, literal_assignment(False)),
         assign(Record.created, current_instant()),
@@ -136,4 +140,34 @@ Archive.mutation(
     .set(assign(Record.deleted, literal_assignment(True)))
     .returning(Record, envelope="record")
 )
+
+
+@writes.schema("SchemaCreateInput", role=dryv.SchemaRole.REQUEST)
+class SchemaCreateInput(Schema):
+    title = Field(Text)
+    note = Field(Text).nullable()
+    tags = Field(Text).array()
+
+
+SchemaCreate = writes.operation(
+    "SchemaCreate",
+    Operation(input=SchemaCreateInput, output=Summary)
+    .requires(WorkspaceMember)
+    .effects(writes=True, transaction=dryv.Participation.PARTICIPANT),
+)
+SchemaCreate.mutation(
+    Mutation.create(Record)
+    .set(
+        assign(Record.id, generated_uuid()),
+        assign(Record.workspace, from_policy(WorkspaceMember, Member.workspace)),
+        assign(Record.title, from_input(SchemaCreate.input.field(SchemaCreateInput.title))),
+        assign(Record.note, from_input(SchemaCreate.input.field(SchemaCreateInput.note))),
+        assign(Record.tags, from_input(SchemaCreate.input.field(SchemaCreateInput.tags))),
+        assign(Record.count, literal_assignment(0)),
+        assign(Record.deleted, literal_assignment(False)),
+        assign(Record.created, current_instant()),
+    )
+    .returning(Summary)
+)
+
 app = dryv.App("mutationmatrix").groups(writes).stores(Database)

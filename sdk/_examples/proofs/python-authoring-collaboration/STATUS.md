@@ -18,14 +18,14 @@ names and separate authoring/compilation results. Its property section maps all 
 Python/TypeScript property factory entrypoints, sharing examples for equivalent syntax.
 Sections 1–5 have public examples and baseline entrypoint mappings. The operation, failure and
 emission pass has concrete evidence; read/query/mutation coverage is being reviewed, while
-sections 8–12 still need their finite checklist review. This is
+transaction variants now have a matrix; sections 9–12 still need their finite checklist review. This is
 not a claim of complete coverage.
 Missing code must be established by a reproducer rather than inferred from coarse totals.
 
 The current property checklist has 125 authoring declarations passing capture checks and
 192 retained factory entrypoints mapped. This is not a count of distinct semantic features.
-The latest proof suite passes 685 tests; both checkers reject all 197 marked-invalid lines.
-All five component Python typechecks and import checks pass; author package tests: 92, compiler: 74.
+The latest proof suite passes 720 tests; both checkers reject all 202 marked-invalid lines.
+All five component Python typechecks and import checks pass; author package tests: 93, compiler: 74.
 The concrete checklist now has 60 field declarations passing author-only checks, alongside
 the 125 property declarations and 44 schema/projection/consumer cases. Compilation remains a
 separate unchecked pass. The storage pass now includes explicit index options and query-backed views in
@@ -56,6 +56,12 @@ The read/query/mutation pass adds [read envelopes](capability_examples/readenvel
 [mutation matrix](capability_examples/mutationmatrix.py), alongside the existing reporting,
 query, lookup and computation examples. Typed envelope mappings use output field handles; numeric
 prefix predicates are rejected by both checkers. Compilation remains a later pass.
+
+The [transaction matrix](capability_examples/transactionmatrix.py) now covers call/result port
+variants, nested typed sources, policies, guards, evaluation, branches, savepoints and isolation.
+The typed limitation ledger records deeper direct mutation input paths, schema-only transaction
+roots and record/tuple path traversal with exact reproducers. Nullable mutation assignments and
+same-target default assignment ownership have dedicated regressions.
 
 The field pass adds [field contracts](capability_examples/fieldcontracts.py): explicit value,
 resolve and options sources; current/sibling input bindings; deferred operation references;

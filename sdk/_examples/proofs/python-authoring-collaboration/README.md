@@ -8,6 +8,11 @@ The active work uses an [authoring/compilation checklist](authoring_checklist.js
 Authoring is checked first; compilation follows as a separate pass. Review the new
 [property matrix](capability_examples/propertymatrix.py) for individual property declarations.
 IR correctness and generation verification are separate follow-up work.
+The [transaction matrix](capability_examples/transactionmatrix.py) covers operation port/result
+variants, nested value bindings and isolation choices; the [mutation matrix](capability_examples/mutationmatrix.py)
+shows named value ports and top-level schema-field assignments, including null and arrays.
+The checklist's limitation ledger records precise unsupported path/root cases, rather than
+counting those as missing supported implementation.
 The [field contracts example](capability_examples/fieldcontracts.py) shows sources, reverse
 navigation, deferred relationships, field modifiers and generated spatial values. Cyclic
 schema/operation references use ordinary explicit annotations for both Python typecheckers.

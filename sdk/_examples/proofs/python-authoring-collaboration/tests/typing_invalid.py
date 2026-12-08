@@ -500,3 +500,32 @@ def read_envelopes_require_structured_outputs_and_integer_metadata() -> None:
     envelope = dryv.Read.Envelope(rows=Page.items)
     no_output.query(Rows, envelope=envelope)  # EXPECT_ERROR: schema output required
     List.query(Rows, envelope={"items": "rows"})  # EXPECT_ERROR: authored envelope contract
+
+
+def direct_mutation_input_handles_do_not_claim_deeper_paths() -> None:
+    from capability_examples.inputpathlimit import Address, Probe, Request
+
+    address = Probe.input.field(Request.address)
+    address.field(Address.city)  # EXPECT_ERROR: InputField metadata is not a nested selector
+
+
+def transaction_roots_require_schema_contracts() -> None:
+    from capability_examples.transactionmatrix import Count, Request, domain, identity
+
+    domain.transaction(
+        "BadScalar",
+        input=Request,
+        output=Count,  # EXPECT_ERROR: transaction result requires a schema
+        steps=identity,
+    )
+    g = domain
+    r = Request
+    fn = identity
+    g.transaction("NoInput", output=r, steps=fn)  # EXPECT_ERROR: input schema required
+    g.transaction("NoOutput", input=r, steps=fn)  # EXPECT_ERROR: output schema required
+
+
+def required_mutation_fields_still_reject_null() -> None:
+    from capability_examples.mutationmatrix import Record
+
+    dryv.assign(Record.title, dryv.literal_assignment(None))  # EXPECT_ERROR: non-null target

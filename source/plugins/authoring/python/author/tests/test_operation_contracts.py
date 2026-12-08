@@ -28,3 +28,16 @@ def test_cache_invalidation_targets_keep_their_distinct_port_shapes() -> None:
     assert state.effects is None
     with pytest.raises(dryv.AuthoringError, match="registered"):
         update.invalidates(dryv.Operation())
+
+
+def test_default_assignments_cannot_silently_change_the_selected_field() -> None:
+    group = dryv.Group("default_assignment_owner")
+    text = group.property("Text", dryv.Property.string())
+
+    @group.schema("Record")
+    class Record(dryv.Schema):
+        first = dryv.Field(text).default("first")
+        second = dryv.Field(text).default("second")
+
+    with pytest.raises(dryv.AuthoringError, match="target field"):
+        dryv.assign(Record.second, dryv.default_assignment(Record.first))

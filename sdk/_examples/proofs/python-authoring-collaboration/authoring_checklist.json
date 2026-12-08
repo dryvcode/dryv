@@ -40,7 +40,7 @@
     {
       "order": 8,
       "name": "Transactions",
-      "review": "not checked"
+      "review": "in progress"
     },
     {
       "order": 9,
@@ -5205,6 +5205,425 @@
       "compilation": "not checked",
       "diagnostic": null,
       "baseline_entrypoints": []
+    },
+    {
+      "id": "mutation.schema_input",
+      "section": 7,
+      "declaration": "SchemaCreate",
+      "public_api": "from_input(operation.input.field(RegisteredInputSchema.title))",
+      "example": "capability_examples/mutationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "transaction.schema",
+      "section": 8,
+      "declaration": "Plan",
+      "public_api": "Group.transaction(input=Schema, output=Schema, steps=callback)",
+      "example": "capability_examples/transactionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:transaction_query",
+        "typescript:TransactionQueryDeclaration",
+        "typescript:TransactionQueryDeclaration.input",
+        "typescript:TransactionQueryDeclaration.output",
+        "typescript:TransactionQueryDeclaration.steps",
+        "typescript:TransactionQueryDeclaration.toState",
+        "typescript:TransactionQueryOptions",
+        "typescript:TransactionQueryState",
+        "typescript:TransactionState",
+        "typescript:TransactionStepState",
+        "typescript:TransactionValueState",
+        "typescript:transactionQuery"
+      ]
+    },
+    {
+      "id": "transaction.calls",
+      "section": 8,
+      "declaration": "Plan",
+      "public_api": "Transaction.call(name, operation, whole_value_or_bindings)",
+      "example": "capability_examples/transactionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:TransactionBuilder",
+        "python:TransactionBuilder.call",
+        "typescript:TransactionBuilder",
+        "typescript:TransactionBuilder.call"
+      ]
+    },
+    {
+      "id": "transaction.call.absent",
+      "section": 8,
+      "declaration": "Plan",
+      "public_api": "Transaction.call with absent ports",
+      "example": "capability_examples/transactionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "transaction.call.scalar",
+      "section": 8,
+      "declaration": "Plan",
+      "public_api": "Transaction.call with scalar ports",
+      "example": "capability_examples/transactionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "transaction.call.schema",
+      "section": 8,
+      "declaration": "Plan",
+      "public_api": "Transaction.call with schema ports",
+      "example": "capability_examples/transactionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "transaction.call.array",
+      "section": 8,
+      "declaration": "Plan",
+      "public_api": "Transaction.call with array ports",
+      "example": "capability_examples/transactionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "transaction.call.scalar_array",
+      "section": 8,
+      "declaration": "Plan",
+      "public_api": "Transaction.call with scalar_array ports",
+      "example": "capability_examples/transactionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "transaction.call.field_input",
+      "section": 8,
+      "declaration": "Plan",
+      "public_api": "Transaction.call with field_input ports",
+      "example": "capability_examples/transactionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "transaction.call.schema_input",
+      "section": 8,
+      "declaration": "Plan",
+      "public_api": "Transaction.call with schema_input ports",
+      "example": "capability_examples/transactionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "transaction.guard",
+      "section": 8,
+      "declaration": "Plan",
+      "public_api": "Transaction.require(condition, failure, bind(slot, value))",
+      "example": "capability_examples/transactionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:TransactionBuilder.require",
+        "typescript:TransactionBuilder.require"
+      ]
+    },
+    {
+      "id": "transaction.evaluate",
+      "section": 8,
+      "declaration": "Plan",
+      "public_api": "Transaction.evaluate(name, computation, bind(slot, value))",
+      "example": "capability_examples/transactionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:TransactionBuilder.evaluate",
+        "typescript:TransactionBuilder.evaluate"
+      ]
+    },
+    {
+      "id": "transaction.branch.both",
+      "section": 8,
+      "declaration": "Plan",
+      "public_api": "Transaction.branch(..., yes=callback, no=callback)",
+      "example": "capability_examples/controlflow.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:TransactionBuilder.branch",
+        "typescript:TransactionBuilder.branch"
+      ]
+    },
+    {
+      "id": "transaction.branch.one",
+      "section": 8,
+      "declaration": "Plan",
+      "public_api": "Transaction.branch(..., yes=callback)",
+      "example": "capability_examples/transactionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "transaction.savepoint",
+      "section": 8,
+      "declaration": "Plan",
+      "public_api": "Transaction.savepoint(name, callback, recover=(failure,))",
+      "example": "capability_examples/transactionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:TransactionBuilder.savepoint",
+        "typescript:TransactionBuilder.savepoint"
+      ]
+    },
+    {
+      "id": "transaction.policy",
+      "section": 8,
+      "declaration": "Plan",
+      "public_api": "Transaction.policy(policy, slot)",
+      "example": "capability_examples/transactionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:TransactionContextValue"]
+    },
+    {
+      "id": "transaction.projection",
+      "section": 8,
+      "declaration": "Forward",
+      "public_api": "Opaque whole projection input/call/result forwarding",
+      "example": "capability_examples/projectionflow.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:TransactionBinding",
+        "typescript:TransactionSymbol"
+      ]
+    },
+    {
+      "id": "transaction.construction",
+      "section": 8,
+      "declaration": "Build",
+      "public_api": "Transaction.literal/object, bind(field, value), result(schema, whole_object)",
+      "example": "capability_examples/construction.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "transaction.object_evaluation",
+      "section": 8,
+      "declaration": "CopyItem",
+      "public_api": "Transaction.evaluate returning a named schema value",
+      "example": "capability_examples/objectcomputation.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "transaction.paths",
+      "section": 8,
+      "declaration": "Second",
+      "public_api": "ObjectValue.field(field) and Value.item(guaranteed_index)",
+      "example": "capability_examples/arraypaths.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:TransactionReference",
+        "python:TransactionReference.at",
+        "typescript:TransactionReference",
+        "typescript:TransactionReference.at"
+      ]
+    },
+    {
+      "id": "transaction.isolation.Committed",
+      "section": 8,
+      "declaration": "Committed",
+      "public_api": "Group.transaction(isolation=Isolation, read_only=True)",
+      "example": "capability_examples/transactionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "transaction.isolation.Repeatable",
+      "section": 8,
+      "declaration": "Repeatable",
+      "public_api": "Group.transaction(isolation=Isolation, read_only=True)",
+      "example": "capability_examples/transactionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "transaction.isolation.Serializable",
+      "section": 8,
+      "declaration": "Serializable",
+      "public_api": "Group.transaction(isolation=Isolation, read_only=True)",
+      "example": "capability_examples/transactionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "transaction.isolation.Snapshot",
+      "section": 8,
+      "declaration": "Snapshot",
+      "public_api": "Group.transaction(isolation=Isolation, read_only=True)",
+      "example": "capability_examples/transactionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "transaction.store.override",
+      "section": 8,
+      "declaration": "Audit",
+      "public_api": "Group.transaction(store=authored_store, read_only=True)",
+      "example": "capability_examples/transactionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "mutation.nullable_literal",
+      "section": 7,
+      "declaration": "Create",
+      "public_api": "assign(nullable_field, literal_assignment(None))",
+      "example": "capability_examples/mutationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "mutation.nullable_input",
+      "section": 7,
+      "declaration": "SchemaCreate",
+      "public_api": "assign(nullable_field, from_input(nullable_input_field))",
+      "example": "capability_examples/mutationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "mutation.array_input",
+      "section": 7,
+      "declaration": "SchemaCreate",
+      "public_api": "assign(array_field, from_input(array_input_field))",
+      "example": "capability_examples/mutationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "transaction.nested_path",
+      "section": 8,
+      "declaration": "Plan",
+      "public_api": "ObjectValue.field(parent).field(child) into an explicit value-port callee",
+      "example": "capability_examples/transactionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "transaction.field_object",
+      "section": 8,
+      "declaration": "Plan",
+      "public_api": "Transaction.call with field-port input and schema output",
+      "example": "capability_examples/transactionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "transaction.field_absent",
+      "section": 8,
+      "declaration": "Plan",
+      "public_api": "Transaction.call with field-port input and absent output",
+      "example": "capability_examples/transactionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "transaction.composite_output",
+      "section": 8,
+      "declaration": "Plan",
+      "public_api": "Transaction.call with absent input and a named composite property output",
+      "example": "capability_examples/transactionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    }
+  ],
+  "limitations": [
+    {
+      "id": "mutation.deeper_input_path",
+      "scope": "Not supported by the retained direct-assignment contract; top-level schema fields are supported.",
+      "example": "capability_examples/inputpathlimit.py",
+      "reproducer": "Probe.input.field(Request.address).field(Address.city)",
+      "diagnostic": "mypy: FieldInfo not callable [operator]; runtime: TypeError: 'Field' object is not callable",
+      "existing_contract": "Direct input assignment references carry a top-level field, not a general path.",
+      "proposal": "Review a v1alpha1 path extension separately; do not flatten inputs or fabricate ports."
+    },
+    {
+      "id": "transaction.root_ports",
+      "scope": "Transaction roots require named schema/projection input and output; operation callees may have absent/scalar/array ports.",
+      "example": "capability_examples/transactionmatrix.py",
+      "reproducer": "tests/typing_invalid.py::transaction_roots_require_schema_contracts",
+      "diagnostic": "mypy/Pyright reject property output and missing input/output arguments. Native builder: transaction_query requires input, output and steps.",
+      "existing_contract": "TransactionQueryState requires schema input/output references and a result.",
+      "proposal": "Any broader root value/absence contract requires separate review; no implicit wrapper schema."
+    },
+    {
+      "id": "transaction.path_domains",
+      "scope": "Paths support named schemas/composites and array positions guaranteed by minimum length, not arbitrary record/tuple keys.",
+      "example": "capability_examples/construction.py",
+      "reproducer": "tests/test_transaction_limits.py::test_generic_record_and_tuple_paths_remain_explicitly_unsupported",
+      "diagnostic": "value binding path does not traverse a named object",
+      "existing_contract": "Engine execution.children resolves schema/composite references only; resolve_path checks presence and array bounds.",
+      "proposal": "Review generic record/tuple path semantics and missing-key behavior separately; existing path wire syntax alone is not support."
     }
   ]
 }

@@ -604,3 +604,10 @@ def temporal_arithmetic_uses_existing_string_value_types() -> None:
     day = dryv.expression.duration(days=1)
     assert_type(dryv.expression.add(instant, day), dryv.Expr[str])
     assert_type(dryv.expression.subtract(instant, day, day), dryv.Expr[str])
+
+
+def nullable_mutation_assignments_accept_null_and_present_values(
+    field: dryv.Field[str | None], present: dryv.Assignment[str]
+) -> None:
+    assert_type(dryv.assign(field, dryv.literal_assignment(None)), dryv.MutationField)
+    assert_type(dryv.assign(field, present), dryv.MutationField)

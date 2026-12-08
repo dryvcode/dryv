@@ -642,10 +642,9 @@ Desired authoring: `operation.input.field(Request.title)` carries both the input
 source field. Canonical input references already have a `field` name. Top-level schema
 field references are an **author/compiler lowering change**.
 The proof now carries an optional top-level field in `OperationPortRefState` and encodes it
-as the existing canonical input reference `field` for HTTP mappings. The existing subprocess
+as the existing canonical input reference `field` for HTTP mappings and top-level mutation assignments. The existing subprocess
 codec transports the additive authored-state member; no Runtime IR extension is introduced.
-Out-of-range ports and field paths on inappropriate port shapes are rejected. Deeper paths
-and direct mutation assignment builders remain separate work.
+Out-of-range ports and field paths on inappropriate port shapes are rejected. Deeper direct-assignment paths remain unsupported by the current reference contract.
 
 For deeper nesting, a proposed source such as `request.address.city` needs a separate
 investigation. Direct mutation input assignments have no general path, while transaction
@@ -1669,3 +1668,37 @@ is authored explicitly alongside record identity, not inferred from requiring a 
 
 These are authoring results. The compilation checklist stays unchecked until the second pass;
 semantic correctness, backend enforcement and generated applications remain separate follow-up work.
+
+### Transaction authoring matrix and precise limits
+
+The public [transaction matrix](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/transactionmatrix.py)
+exercises absent inputs/outputs on operation callees, scalar/schema/composite/array results,
+schema and named value-port inputs, field and whole-object bindings, explicit policy values,
+guards, computation evaluation, one-arm branches, savepoint recovery, all isolation choices,
+read-only requests and explicit store overrides. Existing construction/control-flow/projection
+examples retain broader literal, both-arm, whole-projection and guaranteed-array path coverage.
+
+A nested source value can be selected through transaction values and explicitly bound into a
+separately authored value-port operation. This keeps the callee's declared contract visible;
+the SDK does not flatten an operation's schema input into newly manufactured ports. Top-level
+schema input fields also work directly in mutations, including nullable and array values.
+The mutation example now shows both forms.
+
+The direct assignment API now accepts null and compatible present values for nullable targets.
+Required fields still reject null in both checkers. `default_assignment(field)` retains a typed
+reference to its intended target: binding it to a different field is rejected before lowering,
+rather than silently applying that other field's default. This witness stays inside the adapter;
+canonical default assignment serialization is unchanged.
+
+The checklist now has a typed limitation ledger with reproducible cases:
+
+| Limit                              | Existing restriction / diagnostic                                                                                                                                                                                                                 | Consequence                                                                                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Deeper direct mutation input paths | Input references carry a top-level field, not a general path; `InputField` metadata is not a nested selector. The marked consumer reports `FieldInfo not callable`; the runnable Python probe raises `TypeError: 'Field' object is not callable`. | Review an in-place path extension separately. Do not encode dotted names as paths or silently manufacture ports.                                |
+| Transaction root value kinds       | The existing transaction contract requires schema input/output references and a result. Native capture reports `transaction_query requires input, output and steps`; both checkers reject scalar-property roots and omitted roots.                | This does not restrict absent/scalar/array operation callees. No automatic wrapper schema is supplied.                                          |
+| Record/tuple path traversal        | Existing Engine path resolution traverses named schemas/composites and guaranteed array positions; record/tuple probes raise `value binding path does not traverse a named object`.                                                               | Whole values remain supported. Broader paths need separately reviewed type/presence semantics; wire syntax alone is not implementation support. |
+
+The focused path-limit regression invokes the existing canonical resolver on independent retained
+construction declarations. It establishes that precise restriction, not general Engine acceptance
+or completion of the compiler subprocess pass. These limitations do not excuse missing supported
+implementation, and they introduce no new IR family or semantic extension.

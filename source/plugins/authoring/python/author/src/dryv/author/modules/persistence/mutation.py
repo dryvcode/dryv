@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Generic, Self, TypeVar
+from typing import Generic, Protocol, Self, TypeVar, overload
 
 from dryv.author.contracts import (
     AssignmentState,
@@ -11,6 +11,7 @@ from dryv.author.contracts import (
     DatabaseFailureState,
     DeclRef,
     HttpFailureState,
+    SchemaFieldRefState,
 )
 from dryv.author.modules.behavior.failure_profile import failure_profile
 from dryv.author.modules.behavior.failure_profile import map_failure as _map_failure
@@ -41,6 +42,7 @@ C = TypeVar("C", bound=Context)
 class Assignment(Generic[T]):
     raw: AssignmentState
     owner: DeclRef | None = None
+    _target: SchemaFieldRefState | None = None
 
 
 def from_input(value: InputField[T]) -> Assignment[T]:
@@ -70,8 +72,7 @@ def increment(by: int = 1) -> Assignment[int]:
 
 
 def default_assignment(field: Field[T]) -> Assignment[T]:
-    field.reference()
-    return Assignment(_default_assignment())
+    return Assignment(_default_assignment(), _target=field.reference())
 
 
 @dataclass(frozen=True)
@@ -87,8 +88,33 @@ class AssignmentInfo:
         self.raw, self.owner = raw, owner
 
 
-def assign(field: Field[T], value: Assignment[T]) -> MutationField:
-    field.reference()
+class _AssignmentContract(Protocol):
+    @property
+    def raw(self) -> AssignmentState: ...
+
+    @property
+    def owner(self) -> DeclRef | None: ...
+
+    @property
+    def _target(self) -> SchemaFieldRefState | None: ...
+
+
+@overload
+def assign(field: Field[T | None], value: Assignment[T]) -> MutationField: ...
+
+
+@overload
+def assign(field: Field[T | None], value: Assignment[None]) -> MutationField: ...
+
+
+@overload
+def assign(field: Field[T], value: Assignment[T]) -> MutationField: ...
+
+
+def assign(field: FieldInfo, value: _AssignmentContract) -> MutationField:
+    target = field.reference()
+    if value._target is not None and value._target != target:
+        raise AuthoringError("Default assignment must refer to its target field")
     return MutationField(field, AssignmentInfo(value.raw, value.owner))
 
 
