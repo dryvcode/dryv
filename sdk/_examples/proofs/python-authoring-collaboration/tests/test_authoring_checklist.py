@@ -212,3 +212,42 @@ def test_schema_and_projection_baseline_is_mapped_except_storage_view_ownership(
         if name in expected
     }
     assert mapped == expected
+
+
+def test_storage_baseline_entrypoints_have_public_capability_examples() -> None:
+    baseline = cast(
+        dict[str, object], json.loads((ROOT / "official_entrypoints_baseline.json").read_text())
+    )
+    support = {
+        "python:storage",
+        "python:store",
+        "python:change_binding",
+        "python:partition",
+        "python:partitioning",
+        "python:partition_series",
+        "python:default_bound",
+        "python:list_bound",
+        "python:range_bound",
+        "python:hash_bound",
+        "python:SchemaDeclaration.views",
+        "typescript:SchemaDeclaration.views",
+        "typescript:ChangeBindingState",
+        "typescript:PartitionBoundState",
+        "typescript:PartitionScalarState",
+        "typescript:RangePartitionSeriesState",
+        "typescript:SchemaStorageFacetState",
+        "typescript:StoragePartitionState",
+        "typescript:StoragePartitioningState",
+        "typescript:StoreReferenceState",
+        "typescript:StoreState",
+    }
+    expected = {
+        name for name in baseline if name.startswith("typescript:StorageFacet") or name in support
+    }
+    mapped = {
+        name
+        for row in checklist()["capabilities"]
+        if row["section"] == 4
+        for name in row["baseline_entrypoints"]
+    }
+    assert mapped == expected

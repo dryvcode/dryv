@@ -21,7 +21,7 @@ from dryv.author.contracts import (
 from dryv.author.modules.behavior.handles import Expression, ReadHandle
 from dryv.author.modules.behavior.operations import Operation
 from dryv.author.modules.foundation.contexts import Context
-from dryv.author.modules.foundation.core import AuthoringError
+from dryv.author.modules.foundation.core import AuthoringError, require_text
 from dryv.author.modules.persistence.change import HookBinding
 from dryv.author.modules.persistence.partition import Partitioning
 from dryv.author.modules.persistence.stores import Store, reference
@@ -123,6 +123,7 @@ class PendingReference:
     through: FieldInfo
     pairs: tuple[tuple[FieldInfo, FieldInfo], ...]
     position: int
+    description: str | None = None
 
 
 class Storage:
@@ -273,6 +274,12 @@ class Storage:
         return self
 
     def describe(self, name: str, description: str) -> Storage:
+        for position, item in enumerate(self.pending):
+            if item.name == name:
+                self.pending[position] = replace(
+                    item, description=require_text(description, "constraint description")
+                )
+                return self
         self.raw.describe_constraint(name, description)
         return self
 
@@ -494,6 +501,7 @@ def complete_storage(
                     fields=source_names,
                     target=rel.target.schema,
                     target_fields=target_names,
+                    description=item.description,
                 ),
             )
         if pending.get(identity):

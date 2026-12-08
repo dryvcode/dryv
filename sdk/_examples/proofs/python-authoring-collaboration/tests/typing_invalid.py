@@ -438,3 +438,14 @@ def storage_requires_read_handles_and_typed_index_options() -> None:
     dryv.Storage.View("Bad", query=Document)  # EXPECT_ERROR: registered read required
     dryv.Storage.View("Bad", query=Titles, lifecycle="runtime")  # EXPECT_ERROR: lifecycle
     dryv.Storage("docs").index(Document.title, text_search=42)  # EXPECT_ERROR: language name
+
+
+def storage_layouts_and_hooks_use_owned_typed_handles() -> None:
+    from capability_examples.storagevariants import Count, Node, Notice, Notify
+
+    dryv.Partitioning(strategy="modulo", keys=(Node.id,))  # EXPECT_ERROR: strategy
+    dryv.Partitioning(strategy="hash", keys=("id",))  # EXPECT_ERROR: field handle
+    dryv.Bound.hash("two", 0)  # EXPECT_ERROR: integer modulus
+    dryv.Series("2026", "2027", "week", "p")  # EXPECT_ERROR: series unit
+    dryv.bind(Notify.input.field(Notice.id), dryv.Change.current(Count))  # EXPECT_ERROR: field
+    dryv.Storage("nodes").index(Node.id, method="spgist")  # EXPECT_ERROR: index method

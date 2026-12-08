@@ -1460,3 +1460,29 @@ removing a view or recovering after failed capture does not retain earlier decla
 These entries establish authoring evidence. The finite checklist deliberately leaves compilation
 not checked until the separate compiler pass. Storage hooks, partitioning variants and remaining
 store/default combinations are still being enumerated for this section.
+
+### Storage hooks, constraints and partition variants
+
+The public [storage variants example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/storagevariants.py)
+now demonstrates insert/update/delete hooks; before/after/after-commit timing; both coverage modes;
+current/previous rows and change IDs; identity and unique indexes; predicate indexes and all five
+index methods; explicit and relation-based references; self matches and acyclicity; and scoped
+no-overlap constraints. Hooks declare contracts only: registration does not supply a handler,
+effects, transaction participation or access. Existing author checks reject unavailable change
+rows, cross-operation bindings and duplicate inputs.
+
+Constraint descriptions now work for deferred relation-based references as well as immediate
+constraints. A reproduced public `.references(through=...).describe(...)` failure was fixed by
+retaining its description in the pending author declaration and copying it into fresh lowered
+state. This uses the existing constraint description member; no IR change is necessary.
+
+Partition examples cover list/default bounds, nested hash partitions, open-ended ranges, and
+range series in days, months and years, including explicit step size. Field handles retain schema
+ownership; layouts do not infer key changes or backend support. The store example retains explicit
+extensions, execution namespace and namespace descriptions, app selection, inherited group choice
+and a schema override. The separate single-store example demonstrates the sole-store default.
+
+Every retained storage factory, storage builder method and storage support contract now maps to a
+concrete authoring row. Equivalent syntax shares a row; support-state exports map to public typed
+constructors rather than requiring raw DTO construction. This mapping establishes baseline coverage,
+not backend planning or Engine enforcement. Those checks remain in the separate verification task.

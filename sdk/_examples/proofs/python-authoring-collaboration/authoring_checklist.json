@@ -3136,6 +3136,285 @@
       "compilation": "not checked",
       "diagnostic": null,
       "baseline_entrypoints": []
+    },
+    {
+      "id": "storage.table",
+      "section": 4,
+      "declaration": "Node",
+      "public_api": "SchemaFacets(storage=Storage(name))",
+      "example": "capability_examples/storagevariants.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:storage",
+        "typescript:StorageFacet",
+        "typescript:SchemaStorageFacetState",
+        "typescript:StorageFacet.toState"
+      ]
+    },
+    {
+      "id": "storage.identity",
+      "section": 4,
+      "declaration": "Node",
+      "public_api": "Storage.identity(fields)",
+      "example": "capability_examples/storagevariants.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:StorageFacet.primaryKey"]
+    },
+    {
+      "id": "storage.unique",
+      "section": 4,
+      "declaration": "Node",
+      "public_api": "Storage.unique(fields)",
+      "example": "capability_examples/storagevariants.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:StorageFacet.unique"]
+    },
+    {
+      "id": "storage.indexes",
+      "section": 4,
+      "declaration": "Node",
+      "public_api": "Storage.index(fields, name=..., method=..., where=..., description=...)",
+      "example": "capability_examples/storagevariants.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:StorageFacet.index",
+        "typescript:StorageFacet.indexes",
+        "typescript:StorageFacet.where"
+      ]
+    },
+    {
+      "id": "storage.methods",
+      "section": 4,
+      "declaration": "Node",
+      "public_api": "Storage.index(method=...), Storage.using(...)",
+      "example": "capability_examples/storagevariants.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:StorageFacet.using"]
+    },
+    {
+      "id": "storage.self.matches",
+      "section": 4,
+      "declaration": "Node",
+      "public_api": "Storage.same(through=..., match=...)",
+      "example": "capability_examples/storagevariants.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:StorageFacet.sameAs"]
+    },
+    {
+      "id": "storage.self.acyclic",
+      "section": 4,
+      "declaration": "Node",
+      "public_api": "Storage.acyclic(field=...)",
+      "example": "capability_examples/storagevariants.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:StorageFacet.acyclic"]
+    },
+    {
+      "id": "storage.references",
+      "section": 4,
+      "declaration": "Node",
+      "public_api": "Storage.references(fields=..., target=...), Storage.references(through=..., match=...)",
+      "example": "capability_examples/storagevariants.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:StorageFacet.references"]
+    },
+    {
+      "id": "storage.descriptions",
+      "section": 4,
+      "declaration": "Node",
+      "public_api": "Storage.describe(name, description)",
+      "example": "capability_examples/storagevariants.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:StorageFacet.describeConstraint"]
+    },
+    {
+      "id": "storage.intervals",
+      "section": 4,
+      "declaration": "Node",
+      "public_api": "Storage.no_overlap(start=..., end=..., scope=..., where=..., description=...)",
+      "example": "capability_examples/storagevariants.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:StorageFacet.noOverlap"]
+    },
+    {
+      "id": "storage.hooks",
+      "section": 4,
+      "declaration": "Node",
+      "public_api": "Storage.hook(operation, *bindings, event=..., timing=..., coverage=...)",
+      "example": "capability_examples/storagevariants.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:StorageFacet.hook",
+        "python:change_binding",
+        "typescript:ChangeBindingState"
+      ]
+    },
+    {
+      "id": "storage.partition.list",
+      "section": 4,
+      "declaration": "Regional",
+      "public_api": "Partitioning(strategy=\"list\", keys=..., partitions=...)",
+      "example": "capability_examples/storagevariants.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:partitioning",
+        "python:partition",
+        "python:list_bound",
+        "python:default_bound",
+        "typescript:StorageFacet.partitioning",
+        "typescript:PartitionBoundState",
+        "typescript:PartitionScalarState",
+        "typescript:StoragePartitionState",
+        "typescript:StoragePartitioningState"
+      ]
+    },
+    {
+      "id": "storage.partition.hash.nested",
+      "section": 4,
+      "declaration": "Regional",
+      "public_api": "Partition(..., partitioning=Partitioning(strategy=\"hash\", ...))",
+      "example": "capability_examples/storagevariants.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["python:hash_bound"]
+    },
+    {
+      "id": "storage.partition.range",
+      "section": 4,
+      "declaration": "NumberRange",
+      "public_api": "Bound.range(lower=..., upper=...)",
+      "example": "capability_examples/storagevariants.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["python:range_bound"]
+    },
+    {
+      "id": "storage.partition.series.day",
+      "section": 4,
+      "declaration": "Daily",
+      "public_api": "Series(start, end, \"day\", name)",
+      "example": "capability_examples/storagevariants.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:partition_series",
+        "typescript:RangePartitionSeriesState"
+      ]
+    },
+    {
+      "id": "storage.partition.series.month",
+      "section": 4,
+      "declaration": "Monthly",
+      "public_api": "Series(..., \"month\", ..., step=2)",
+      "example": "capability_examples/storagevariants.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "storage.partition.series.year",
+      "section": 4,
+      "declaration": "Yearly",
+      "public_api": "Series(..., \"year\", ...)",
+      "example": "capability_examples/storagevariants.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "storage.store.metadata",
+      "section": 4,
+      "declaration": "AuditEntry",
+      "public_api": "Store(name, description=..., extensions=..., namespace_descriptions=..., execution_namespace=...)",
+      "example": "capability_examples/storagevariants.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["python:store", "typescript:StoreState"]
+    },
+    {
+      "id": "storage.namespace",
+      "section": 4,
+      "declaration": "Node",
+      "public_api": "GroupFacets(storage=StorageScope(namespace=...)), Storage.namespace(...)",
+      "example": "capability_examples/storagevariants.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:StorageFacet.namespace"]
+    },
+    {
+      "id": "storage.store.default",
+      "section": 4,
+      "declaration": "Node",
+      "public_api": "App.stores(Database, default=Database.main)",
+      "example": "capability_examples/storagevariants.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:StoreReferenceState"]
+    },
+    {
+      "id": "storage.store.group",
+      "section": 4,
+      "declaration": "AuditEntry",
+      "public_api": "GroupFacets(storage=StorageScope(store=Database.audit))",
+      "example": "capability_examples/storagevariants.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "storage.store.override",
+      "section": 4,
+      "declaration": "Session",
+      "public_api": "Storage(name, store=Database.main)",
+      "example": "capability_examples/storagevariants.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:StorageFacet.store"]
+    },
+    {
+      "id": "storage.volatile",
+      "section": 4,
+      "declaration": "Session",
+      "public_api": "Storage.kind(\"volatile\")",
+      "example": "capability_examples/storagevariants.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:StorageFacet.kind"]
     }
   ]
 }

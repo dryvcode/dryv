@@ -23,15 +23,16 @@ Missing code must be established by a reproducer rather than inferred from coars
 
 The current property checklist has 125 authoring declarations passing capture checks and
 192 retained factory entrypoints mapped. This is not a count of distinct semantic features.
-The latest proof suite passes 522 tests; both checkers reject all 174 marked-invalid lines.
-All five component Python typechecks and import checks pass; author package tests: 74, compiler: 74.
+The latest proof suite passes 547 tests; both checkers reject all 180 marked-invalid lines.
+All five component Python typechecks and import checks pass; author package tests: 78, compiler: 74.
 The concrete checklist now has 60 field declarations passing author-only checks, alongside
 the 125 property declarations and 44 schema/projection/consumer cases. Compilation remains a
 separate unchecked pass. The storage pass now includes explicit index options and query-backed views in
 [storage contracts](capability_examples/storagecontracts.py). Views lower independently of table
 storage; defaults do not create a physical storage facet or access grant. Six concrete rows are
-added for these behaviors. Remaining storage hooks, partitioning and default combinations still
-need finite enumeration; the full storage section is not complete.
+added for these behaviors. The [storage variants](capability_examples/storagevariants.py) add hooks, constraints, nested
+partitioning, range series and store overrides. Every retained storage entrypoint now maps to
+public authoring evidence; compilation remains unchecked.
 
 The field pass adds [field contracts](capability_examples/fieldcontracts.py): explicit value,
 resolve and options sources; current/sibling input bindings; deferred operation references;

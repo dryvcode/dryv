@@ -110,3 +110,87 @@ def test_invalid_index_combinations_retain_existing_authoring_diagnostics() -> N
         dryv.Storage("documents").index(Document.title, nulls_not_distinct=True)
     with pytest.raises(dryv.AuthoringError, match=r"gin|gist"):
         dryv.Storage("documents").index(Document.title, text_search="english")
+
+
+def test_relation_based_reference_constraints_support_descriptions() -> None:
+    group = dryv.Group("reference_descriptions")
+    text = group.property("Text", dryv.Property.string())
+
+    @group.schema("Node")
+    class Node(dryv.Schema):
+        id = dryv.Field(text)
+        tenant = dryv.Field(text)
+        parent = dryv.Field(text).nullable()
+
+        @classmethod
+        def relations(cls) -> tuple[dryv.Relation, ...]:
+            return (dryv.relation(cls.parent, cls.id),)
+
+        @classmethod
+        def facets(cls) -> dryv.SchemaFacets:
+            return dryv.SchemaFacets(
+                storage=dryv.Storage("nodes")
+                .references("TenantParent", through=cls.parent, match=(cls.tenant, cls.tenant))
+                .describe("TenantParent", "Keep parents within the tenant")
+            )
+
+    app = dryv.App("references").groups(group)
+    state = next(item.state for item in app.snapshot().declarations if item.name == "Node")
+    assert isinstance(state, SchemaState) and state.facets is not None
+    storage = state.facets.storage
+    assert storage is not None and storage.constraints is not None
+    assert storage.constraints[0].description == "Keep parents within the tenant"
+    assert app.snapshot() == app.snapshot()
+
+
+@pytest.mark.parametrize("event,source", [("insert", "previous"), ("delete", "current")])
+def test_storage_hooks_reject_unavailable_change_rows(event: str, source: str) -> None:
+    from typing import Literal, cast
+
+    group = dryv.Group("hook_rows")
+    text = group.property("Text", dryv.Property.string())
+
+    @group.schema("Record")
+    class Record(dryv.Schema):
+        id = dryv.Field(text)
+
+    operation = group.operation("Observe", dryv.Operation(input=Record))
+    value = (
+        dryv.Change.previous(Record.id) if source == "previous" else dryv.Change.current(Record.id)
+    )
+    with pytest.raises(dryv.AuthoringError, match="unavailable change row"):
+        dryv.Storage("records").hook(
+            "Observe",
+            operation,
+            dryv.bind(operation.input.field(Record.id), value),
+            event=cast(Literal["insert", "delete"], event),
+            timing="before",
+            coverage="managed-writes",
+        )
+
+
+def test_storage_hook_rejects_cross_operation_and_duplicate_bindings() -> None:
+    group = dryv.Group("hook_owners")
+    text = group.property("Text", dryv.Property.string())
+
+    @group.schema("Record")
+    class Record(dryv.Schema):
+        id = dryv.Field(text)
+
+    first = group.operation("First", dryv.Operation(input=Record))
+    second = group.operation("Second", dryv.Operation(input=Record))
+    binding = dryv.bind(first.input.field(Record.id), dryv.Change.current(Record.id))
+    with pytest.raises(dryv.AuthoringError, match="another operation"):
+        dryv.Storage("records").hook(
+            "Wrong", second, binding, event="insert", timing="after", coverage="all-writes"
+        )
+    with pytest.raises(dryv.AuthoringError, match="Duplicate"):
+        dryv.Storage("records").hook(
+            "Duplicate",
+            first,
+            binding,
+            binding,
+            event="insert",
+            timing="after",
+            coverage="all-writes",
+        )
