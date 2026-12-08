@@ -12,22 +12,12 @@ import {
 import { developerDiagnostics } from "#root/src/diagnostics/developer.js";
 import { satisfiesVersion } from "#root/src/environment/local.js";
 import { which } from "#root/src/platform/process.js";
-import {
-  createTemplateServerSkeleton,
-  defaultStandaloneServerManifestPath,
-  validateServerManifest,
-} from "#root/src/workspace/server.js";
-import {
-  doctorTemplateServerRuntime,
-  testTemplateServerRuntime,
-} from "#root/src/workspace/template-server.js";
 import { trustRequiredResult } from "#root/src/workspace/trust.js";
 import { DEFAULT_API_URL } from "./defaults.ts";
 import {
   confirmPrompt,
   defaultInteractionPolicy,
   PromptCancelled,
-  textInputPrompt,
 } from "./interaction.ts";
 import { CLI_DIAGNOSTIC, printMachineResult } from "./machine.ts";
 import { printDeveloperDiagnostics, printDiagnostics } from "./output.ts";
@@ -478,7 +468,7 @@ async function runPackTest(
 }
 
 export function registerDeveloperArtifactCommands(
-  program: Command,
+  _program: Command,
   pack: Command,
 ): void {
   developerOptions(

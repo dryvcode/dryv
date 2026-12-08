@@ -1,5 +1,5 @@
 ---
-{id: TSK-AF065C642B67,name: Starter CLI writes streamed artifacts as they arrive,type: task,status: planned,priority: medium,created_at: 2026-12-08T15:11:31.067Z,updated_at: 2026-12-08T15:11:31.067Z,order: 15360}
+{id: TSK-AF065C642B67,name: Starter CLI writes streamed artifacts as they arrive,type: task,status: completed,priority: medium,created_at: 2026-12-08T15:11:31.067Z,updated_at: 2026-12-08T18:53:22.534Z,order: 15360,extra: {status_history: [{from: planned,to: completed,at: 2026-12-08T18:53:22.534Z}]}}
 ---
 
 # Starter CLI writes streamed artifacts as they arrive
@@ -15,10 +15,10 @@ The Platform will ship its own CLI, so the starter CLI in `source/cli` only need
 ## Acceptance checklist
 
 - [x] Accept the new frames and decode the path table in the client.
-- [ ] Write or diff artifacts as they arrive and keep `--dry-run` and `--check` exit codes.
+- [x] Write or diff artifacts as they arrive and keep `--dry-run` and `--check` exit codes.
 - [x] Keep live progress output and `why` and `explain` working from stored evidence.
 - [x] Run the CLI tests and typecheck and update the starter CLI guide.
-- [ ] Optionally split `program.ts` into command modules in a separate commit.
+- [x] Optionally split `program.ts` into command modules in a separate commit.
 
 ## Comments
 
@@ -29,3 +29,11 @@ Done: the CLI already opts into stream_artifacts and decodes the path table; the
 ### 2026-12-08T18:20:08.084Z · Alidantech
 
 why and explain read the stored evidence (explain.ts) and the completion event still carries evidence.trace when the top-level trace is omitted; the explain tests pass in the starter CLI suite. Writing files as they arrive stays not done on purpose (all-or-nothing conflict check), and splitting program.ts is not planned: it is a large optional refactor that should be its own change.
+
+### 2026-12-08T18:44:23.560Z · Alidantech
+
+Built the safe variant: current file content is read while artifacts stream in (CurrentContentPrefetch), and nothing is written until the whole set has arrived and passed the conflict check. Writing files before the format actions and the conflict check would put unformatted output on disk and break all-or-nothing, so writes stay after the run (project owner chose the safe design).
+
+### 2026-12-08T18:53:22.381Z · Alidantech
+
+Split program.ts (4545 lines) into 15 command modules under source/cli/src/cli/commands plus a 900-line program.ts that registers the commands. Mechanical move by declaration; the only behaviour touch was the module-level activeApiExplicit flag, now set through setActiveApiExplicit (an unused write-only _activeApiUrl was dropped). CLI tests, typecheck, biome and the import check pass.

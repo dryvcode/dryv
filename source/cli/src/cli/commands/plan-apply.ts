@@ -1,0 +1,667 @@
+import chalk from "chalk";
+import type { AuthoringBuildReference } from "#root/src/api/client.js";
+import {
+  prepareRuntimeForOperation,
+  type SourceAuthoringBuild,
+} from "#root/src/authoring/build.js";
+import { PromptCancelled } from "#root/src/cli/interaction.js";
+import { CLI_DIAGNOSTIC, printMachineResult } from "#root/src/cli/machine.js";
+import {
+  printDiagnostic,
+  printDiagnostics,
+  printSuccess,
+} from "#root/src/cli/output.js";
+import {
+  liveArtifactProgress,
+  reportedConflicts,
+} from "#root/src/cli/reporting/generation.js";
+import {
+  type ChangeAnalysis,
+  GenerationCompleted,
+  GenerationDiagnostic,
+  type GenerationEvidence,
+  type ResolvedAction,
+} from "#root/src/contracts/api.js";
+import { GeneratedArtifact } from "#root/src/contracts/foundation.js";
+import { developerDiagnostics } from "#root/src/diagnostics/developer.js";
+import { applyFileActions } from "#root/src/workspace/actions.js";
+import {
+  type ArtifactChange,
+  applyArtifactChanges,
+  type ConflictResolution,
+  CurrentContentPrefetch,
+  GenerationCollector,
+  inspectArtifactChanges,
+} from "#root/src/workspace/artifacts.js";
+import { buildDriftFacts, currentDigest } from "#root/src/workspace/drift.js";
+import type { WorkspaceSnapshot } from "#root/src/workspace/loader.js";
+import { staleDeleteArtifacts } from "#root/src/workspace/stale.js";
+import {
+  buildApplyJournal,
+  buildEvidenceSnapshot,
+  buildLastAppliedReceipt,
+  buildSavedPlanBundle,
+  prepareRunLog,
+  readApplyJournal,
+  readJournalBlob,
+  readLastAppliedReceipt,
+  readSavedPlanBlob,
+  readSavedPlanBundle,
+  writeApplyJournal,
+  writeLastAppliedReceipt,
+  writeSavedPlanBundle,
+} from "#root/src/workspace/state.js";
+import {
+  type CommonCommandOptions,
+  closeProjectConnection,
+  conflictSummary,
+  createWorkspaceRequest,
+  generationConflicts,
+  type LocalStateCommandOptions,
+  optionsWithResolvedApi,
+  preparationOptions,
+  previousGenerationEvidence,
+  receiptArtifactDigests,
+  selectConflictResolution,
+  sourceBuildRefs,
+} from "./shared.ts";
+import { ensureTrustedForCommand } from "./trust.ts";
+
+export async function runValidate(
+  options: CommonCommandOptions,
+  machineOperation: "validate" | "check" = "validate",
+): Promise<void> {
+  const resolved = await optionsWithResolvedApi(options);
+  options = resolved;
+  if (
+    !(await ensureTrustedForCommand(options.root, {
+      json: options.json,
+      input: options.input,
+    }))
+  )
+    return;
+  const { client, request, snapshot, session } =
+    await createWorkspaceRequest(options);
+  let build: AuthoringBuildReference | null = null;
+  let sourceBuilds: readonly SourceAuthoringBuild[] = [];
+  try {
+    const prepared = await prepareRuntimeForOperation(
+      client,
+      snapshot,
+      preparationOptions(options),
+    );
+    build = prepared.build;
+    sourceBuilds = prepared.sourceBuilds;
+    const result = await client.validate(
+      request,
+      build,
+      sourceBuildRefs(sourceBuilds),
+    );
+    if (options.json) {
+      printMachineResult(
+        machineOperation,
+        result.valid ? "valid" : "invalid",
+        {
+          artifact: "project",
+          valid: result.valid,
+          diagnostics: result.diagnostics,
+          developerDiagnostics: developerDiagnostics(
+            "project",
+            "project.validate",
+            result.diagnostics,
+          ),
+          apiResolution: resolved.apiResolution,
+        },
+        result.valid ? null : CLI_DIAGNOSTIC.configurationInvalid,
+      );
+    } else {
+      printDiagnostics(result.diagnostics);
+      if (result.valid) printSuccess("Dryv inputs are valid.");
+    }
+    if (!result.valid) process.exitCode = 1;
+  } finally {
+    await closeProjectConnection(client, session, build, sourceBuilds);
+  }
+}
+
+export async function runPlan(options: CommonCommandOptions): Promise<void> {
+  options = await optionsWithResolvedApi(options);
+  if (
+    !(await ensureTrustedForCommand(options.root, {
+      json: options.json,
+      input: options.input,
+    }))
+  )
+    return;
+  const { client, request, snapshot, session } = await createWorkspaceRequest(
+    options,
+    true,
+  );
+  const prefetch = new CurrentContentPrefetch(snapshot.root);
+  const collector = new GenerationCollector(
+    liveArtifactProgress(!options.json, (artifact) => prefetch.start(artifact)),
+  );
+  let diagnosticCount = 0;
+  let generationEvidence: GenerationEvidence | null = null;
+  let build: AuthoringBuildReference | null = null;
+  let sourceBuilds: readonly SourceAuthoringBuild[] = [];
+  try {
+    const prepared = await prepareRuntimeForOperation(
+      client,
+      snapshot,
+      preparationOptions(options),
+    );
+    build = prepared.build;
+    sourceBuilds = prepared.sourceBuilds;
+    await client.generate(
+      request,
+      (event) => {
+        collector.accept(event);
+        if (event instanceof GenerationCompleted)
+          generationEvidence = event.evidence;
+        else if (event instanceof GenerationDiagnostic) {
+          diagnosticCount += 1;
+          if (!options.json) printDiagnostic(event.diagnostic);
+        }
+      },
+      build,
+      await previousGenerationEvidence(snapshot.root),
+      sourceBuildRefs(sourceBuilds),
+    );
+  } finally {
+    await closeProjectConnection(client, session, build, sourceBuilds);
+  }
+  const produced = collector.finish();
+  const artifacts = [
+    ...produced,
+    ...(await staleDeleteArtifacts(snapshot.root, produced)),
+  ];
+  const changes = await inspectArtifactChanges(
+    snapshot.root,
+    artifacts,
+    prefetch,
+  );
+  const baselineDigests = await receiptArtifactDigests(snapshot.root);
+  const conflicts = generationConflicts(
+    await buildDriftFacts(snapshot.root, artifacts, baselineDigests),
+  );
+  const unresolvedConflicts = reportedConflicts(conflicts, options.conflicts);
+  const pending = changes.filter(
+    (change) => change.kind !== "unchanged" && change.kind !== "skip",
+  );
+  const evidence = buildEvidenceSnapshot(
+    request.requestId,
+    artifacts,
+    diagnosticCount,
+    generationEvidence,
+  );
+  const bundle = buildSavedPlanBundle(request.requestId, changes, evidence);
+  await writeSavedPlanBundle(snapshot.root, bundle, changes);
+
+  if (options.json) {
+    printMachineResult("plan", "saved", {
+      planId: bundle.planId,
+      pending: pending.length,
+      conflicts: unresolvedConflicts,
+      artifactCount: bundle.artifacts.length,
+      artifacts: bundle.artifacts,
+      evidence: bundle.evidence,
+    });
+    return;
+  }
+
+  if (pending.length === 0) {
+    printSuccess(
+      `Plan ${bundle.planId} saved; generated output already matches the workspace.`,
+    );
+    return;
+  }
+  console.log(chalk.bold(`\nSaved plan ${bundle.planId}`));
+  console.log(
+    chalk.dim(
+      `  ${pending.length} managed generated change${pending.length === 1 ? "" : "s"} ready for apply`,
+    ),
+  );
+  if (unresolvedConflicts.length > 0) {
+    console.log(chalk.yellow(`\n${conflictSummary(unresolvedConflicts)}`));
+  }
+  for (const change of pending.slice(0, 20)) {
+    console.log(`  ${chalk.cyan("→")} ${change.artifact.path}`);
+  }
+  if (pending.length > 20)
+    console.log(chalk.dim(`  … ${pending.length - 20} more`));
+  console.log(
+    chalk.dim(
+      `\nApply later: dryv apply ${bundle.planId} --root ${snapshot.root}${options.conflicts === "overwrite" ? " --conflicts overwrite" : ""}`,
+    ),
+  );
+}
+
+export function planArtifactContent(
+  kind: "text" | "binary" | "delete",
+  blob: Uint8Array | null,
+): string | Uint8Array | null {
+  if (kind === "delete") return null;
+  if (blob === null)
+    throw new TypeError("saved write artifact is missing its blob");
+  return kind === "text" ? Buffer.from(blob).toString("utf8") : blob;
+}
+
+export async function savedPlanArtifacts(
+  root: string,
+  planId: string,
+): Promise<readonly GeneratedArtifact[]> {
+  const bundle = await readSavedPlanBundle(root, planId);
+  const artifacts: GeneratedArtifact[] = [];
+  for (const artifact of bundle.artifacts) {
+    const blob =
+      artifact.blobDigest === null
+        ? null
+        : await readSavedPlanBlob(root, planId, artifact.blobDigest);
+    artifacts.push(
+      new GeneratedArtifact(
+        artifact.id,
+        artifact.path,
+        artifact.action,
+        planArtifactContent(artifact.kind, blob),
+        [],
+        artifact.kind,
+        "managed",
+        artifact.pack,
+        artifact.artifact,
+        artifact.role,
+      ),
+    );
+  }
+  return Object.freeze(artifacts);
+}
+
+export async function assertSavedPlanPreconditions(
+  root: string,
+  bundlePlanId: string,
+): Promise<readonly ArtifactChange[]> {
+  const bundle = await readSavedPlanBundle(root, bundlePlanId);
+  const artifacts = await savedPlanArtifacts(root, bundlePlanId);
+  const changes = await inspectArtifactChanges(root, artifacts);
+  const expectedByPath = new Map(
+    bundle.artifacts.map((artifact) => [
+      artifact.path,
+      artifact.expectedCurrentDigest,
+    ]),
+  );
+  const stale: string[] = [];
+  for (const change of changes) {
+    const expected = expectedByPath.get(change.artifact.path);
+    if (expected === undefined) continue;
+    const actual = await currentDigest(root, change.artifact.path);
+    if (actual !== expected)
+      stale.push(
+        `${change.artifact.path} expected ${expected}, found ${actual}`,
+      );
+  }
+  if (stale.length > 0)
+    throw new Error(`saved plan is stale:\n${stale.join("\n")}`);
+  return changes;
+}
+
+export function determinantKey(kind: string, subject: string): string {
+  return `${kind}\0${subject}`;
+}
+
+export function artifactDeterminants(
+  evidence: GenerationEvidence | null,
+  artifactId: string,
+): Map<string, string> {
+  const artifact = evidence?.trace.artifacts.find(
+    (item) => item.artifact === artifactId,
+  );
+  const result = new Map<string, string>();
+  for (const determinant of artifact?.determinants ?? []) {
+    if (determinant.kind === "rendered") continue;
+    result.set(
+      determinantKey(determinant.kind, determinant.subject),
+      determinant.digest,
+    );
+  }
+  return result;
+}
+
+export async function assertGenerationInputPreconditions(
+  options: CommonCommandOptions,
+  bundlePlanId: string,
+): Promise<void> {
+  const bundle = await readSavedPlanBundle(options.root, bundlePlanId);
+  const current = await desiredGenerationFacts(options);
+  const currentByPath = new Map(
+    (current.evidence?.artifacts ?? []).map((artifact) => [
+      artifact.path,
+      artifact,
+    ]),
+  );
+  const stale: string[] = [];
+  for (const artifact of bundle.artifacts) {
+    const currentArtifact = currentByPath.get(artifact.path);
+    if (currentArtifact === undefined) {
+      stale.push(
+        `${artifact.path} no longer appears in current generation evidence`,
+      );
+      continue;
+    }
+    const savedDeterminants = artifactDeterminants(
+      bundle.evidence.evidence,
+      artifact.id,
+    );
+    const currentDeterminants = artifactDeterminants(
+      current.evidence,
+      currentArtifact.id,
+    );
+    for (const [key, savedDigest] of savedDeterminants) {
+      const currentDigestValue = currentDeterminants.get(key);
+      if (currentDigestValue !== savedDigest)
+        stale.push(
+          `${artifact.path} generation input changed for ${key.replace("\0", " ")}`,
+        );
+    }
+    for (const key of currentDeterminants.keys()) {
+      if (!savedDeterminants.has(key))
+        stale.push(
+          `${artifact.path} generation input added for ${key.replace("\0", " ")}`,
+        );
+    }
+  }
+  if (stale.length > 0)
+    throw new Error(
+      `saved plan generation inputs are stale:\n${stale.join("\n")}`,
+    );
+}
+
+export async function runApply(
+  planId: string,
+  options: CommonCommandOptions,
+): Promise<void> {
+  if (
+    !(await ensureTrustedForCommand(options.root, {
+      json: options.json,
+      input: options.input,
+    }))
+  )
+    return;
+  let changes: readonly ArtifactChange[];
+  try {
+    await assertGenerationInputPreconditions(options, planId);
+    changes = await assertSavedPlanPreconditions(options.root, planId);
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (options.json) {
+      printMachineResult(
+        "apply",
+        "stale",
+        { planId, message },
+        CLI_DIAGNOSTIC.planStale,
+      );
+    } else {
+      console.log(chalk.red(message));
+    }
+    process.exitCode = 3;
+    return;
+  }
+  const baselineDigests = await receiptArtifactDigests(options.root);
+  const conflicts = generationConflicts(
+    await buildDriftFacts(
+      options.root,
+      changes.map((change) => change.artifact),
+      baselineDigests,
+    ),
+  );
+  let conflictResolution: ConflictResolution = "block";
+  try {
+    conflictResolution = await selectConflictResolution(options, conflicts);
+  } catch (error: unknown) {
+    if (!(error instanceof PromptCancelled)) throw error;
+    if (options.json) {
+      printMachineResult("apply", "cancelled", { planId, conflicts });
+    } else {
+      console.log(chalk.dim("No generated files changed."));
+    }
+    process.exitCode = 130;
+    return;
+  }
+  if (conflicts.length > 0 && conflictResolution === "block") {
+    if (options.json) {
+      printMachineResult(
+        "apply",
+        "conflict",
+        { planId, conflicts },
+        CLI_DIAGNOSTIC.managedConflict,
+      );
+    } else {
+      console.log(chalk.yellow(conflictSummary(conflicts)));
+    }
+    process.exitCode = 4;
+    return;
+  }
+  const conflictPaths = new Set(conflicts.map((conflict) => conflict.path));
+  const applyChanges =
+    conflictResolution === "keep"
+      ? changes.filter((change) => !conflictPaths.has(change.artifact.path))
+      : changes;
+  const applyPending = applyChanges.filter(
+    (change) => change.kind !== "unchanged" && change.kind !== "skip",
+  );
+  const unresolvedConflicts = reportedConflicts(conflicts, conflictResolution);
+  if (applyPending.length === 0 && unresolvedConflicts.length > 0) {
+    if (options.json) {
+      printMachineResult("apply", "kept-conflicts", {
+        planId,
+        applied: 0,
+        conflicts,
+      });
+    } else {
+      printSuccess(
+        `Kept manual edits in ${conflicts.length} conflicting managed file${conflicts.length === 1 ? "" : "s"}.`,
+      );
+    }
+    return;
+  }
+  if (applyPending.length === 0) {
+    if (options.json) {
+      printMachineResult("apply", "unchanged", {
+        planId,
+        applied: 0,
+        conflicts: unresolvedConflicts,
+      });
+    } else {
+      printSuccess(`Plan ${planId} already matches the workspace.`);
+    }
+    return;
+  }
+  await prepareRunLog(options.root, planId);
+  await writeApplyJournal(
+    options.root,
+    buildApplyJournal(planId, applyPending),
+    applyPending,
+  );
+  const applied = await applyArtifactChanges(options.root, applyChanges, {
+    baselineDigests,
+    conflictResolution,
+  });
+  const bundle = await readSavedPlanBundle(options.root, planId);
+  await writeLastAppliedReceipt(
+    options.root,
+    buildLastAppliedReceipt(planId, applied, bundle.evidence),
+  );
+  if (options.json) {
+    printMachineResult("apply", "applied", {
+      planId,
+      applied: applied.length,
+      conflicts: unresolvedConflicts,
+      kept: conflictResolution === "keep" ? conflicts : [],
+    });
+  } else {
+    printSuccess(
+      `Applied ${applied.length} generated change${applied.length === 1 ? "" : "s"} from plan ${planId}.`,
+    );
+    if (conflictResolution === "keep" && conflicts.length > 0)
+      console.log(
+        chalk.yellow(
+          `Kept manual edits in ${conflicts.length} conflicting managed file(s).`,
+        ),
+      );
+  }
+}
+
+export async function runUndo(
+  options: LocalStateCommandOptions,
+): Promise<void> {
+  const receipt = await readLastAppliedReceipt(options.root);
+  const journal = await readApplyJournal(options.root, receipt.runId);
+  const appliedByPath = new Map(
+    receipt.artifacts.map((artifact) => [
+      artifact.path,
+      artifact.appliedDigest,
+    ]),
+  );
+  const stale: string[] = [];
+  for (const entry of journal.entries) {
+    const expected = appliedByPath.get(entry.path);
+    const actual = await currentDigest(options.root, entry.path);
+    if (expected !== undefined && actual !== expected)
+      stale.push(`${entry.path} expected ${expected}, found ${actual}`);
+  }
+  if (stale.length > 0) {
+    const message = `cannot undo because generated files changed:\n${stale.join("\n")}`;
+    if (options.json) {
+      printMachineResult(
+        "undo",
+        "stale",
+        { runId: receipt.runId, message },
+        CLI_DIAGNOSTIC.undoStale,
+      );
+    } else {
+      console.log(chalk.red(message));
+    }
+    process.exitCode = 3;
+    return;
+  }
+
+  const artifacts: GeneratedArtifact[] = [];
+  for (const entry of journal.entries) {
+    const blob =
+      entry.previousBlobDigest === null
+        ? null
+        : await readJournalBlob(
+            options.root,
+            receipt.runId,
+            entry.previousBlobDigest,
+          );
+    const content =
+      entry.previousKind === "missing"
+        ? null
+        : entry.previousKind === "text"
+          ? Buffer.from(blob ?? new Uint8Array()).toString("utf8")
+          : (blob ?? new Uint8Array());
+    artifacts.push(
+      new GeneratedArtifact(
+        entry.id,
+        entry.path,
+        entry.previousKind === "missing" ? "delete" : "write",
+        content,
+        [],
+        entry.previousKind === "missing" ? "delete" : entry.previousKind,
+      ),
+    );
+  }
+  const changes = await inspectArtifactChanges(options.root, artifacts);
+  const applied = await applyArtifactChanges(options.root, changes);
+  await writeLastAppliedReceipt(
+    options.root,
+    buildLastAppliedReceipt(`undo-${receipt.runId}`, applied, null),
+  );
+  if (options.json) {
+    printMachineResult("undo", "undone", {
+      runId: receipt.runId,
+      applied: applied.length,
+    });
+  } else {
+    printSuccess(
+      `Undid ${applied.length} generated change${applied.length === 1 ? "" : "s"} from ${receipt.runId}.`,
+    );
+  }
+}
+
+export async function desiredGenerationFacts(
+  options: CommonCommandOptions,
+  formatted = false,
+): Promise<{
+  readonly snapshot: WorkspaceSnapshot;
+  readonly artifacts: readonly GeneratedArtifact[];
+  readonly evidence: GenerationEvidence | null;
+  readonly changeAnalysis: ChangeAnalysis | null;
+  readonly evidenceUnavailable: boolean;
+  readonly receiptArtifacts: Map<string, string>;
+}> {
+  const { client, request, snapshot, session } = await createWorkspaceRequest(
+    options,
+    true,
+  );
+  const collector = new GenerationCollector(
+    liveArtifactProgress(!options.json),
+  );
+  let build: AuthoringBuildReference | null = null;
+  let sourceBuilds: readonly SourceAuthoringBuild[] = [];
+  let evidence: GenerationEvidence | null = null;
+  let changeAnalysis: ChangeAnalysis | null = null;
+  let actions: readonly ResolvedAction[] = [];
+  try {
+    const prepared = await prepareRuntimeForOperation(
+      client,
+      snapshot,
+      preparationOptions(options),
+    );
+    build = prepared.build;
+    sourceBuilds = prepared.sourceBuilds;
+    await client.generate(
+      request,
+      (event) => {
+        collector.accept(event);
+        if (event instanceof GenerationCompleted) {
+          actions = event.actions;
+          evidence = event.evidence;
+          changeAnalysis = event.changeAnalysis;
+        }
+      },
+      build,
+      await previousGenerationEvidence(snapshot.root),
+      sourceBuildRefs(sourceBuilds),
+    );
+  } finally {
+    await closeProjectConnection(client, session, build, sourceBuilds);
+  }
+  let receiptArtifacts = new Map<string, string>();
+  let evidenceUnavailable = false;
+  try {
+    const receipt = await readLastAppliedReceipt(snapshot.root);
+    receiptArtifacts = new Map(
+      receipt.artifacts.map((artifact) => [
+        artifact.path,
+        artifact.appliedDigest,
+      ]),
+    );
+  } catch {
+    evidenceUnavailable = true;
+  }
+  const generated = collector.finish();
+  const output = formatted
+    ? await applyFileActions(snapshot.root, generated, actions)
+    : null;
+  if (output?.failures.some((failure) => !failure.invocation.optional))
+    throw new Error("file actions failed during approved comparison");
+  return {
+    snapshot,
+    artifacts: output?.artifacts ?? generated,
+    evidence,
+    changeAnalysis,
+    evidenceUnavailable,
+    receiptArtifacts,
+  };
+}
