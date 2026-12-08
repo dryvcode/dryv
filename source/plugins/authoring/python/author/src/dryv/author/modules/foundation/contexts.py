@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Generic, Self, TypeVar, cast, overload
+from typing import TYPE_CHECKING, Generic, Self, TypeVar, cast, overload
 
 from dryv.author.contracts.schema.geometry import GeometryValue
 from dryv.author.modules.behavior.expressions import ExpressionDeclaration
@@ -21,6 +21,9 @@ from dryv.author.modules.schema.fields import (
     field_shape,
     schema_ref,
 )
+
+if TYPE_CHECKING:
+    from dryv.author.modules.behavior.handles import Calculation, Expression
 
 T = TypeVar("T")
 FieldSchema = TypeVar("FieldSchema", bound=Schema)
@@ -226,6 +229,88 @@ def merge_contexts(*groups: tuple[type[Context], ...]) -> tuple[type[Context], .
 class Expressions:
     @staticmethod
     @overload
+    def reference(value: Calculation[T]) -> Expr[T]: ...
+
+    @staticmethod
+    @overload
+    def reference(value: Expression[C]) -> Expr[bool]: ...
+
+    @staticmethod
+    def reference(value: Calculation[T] | Expression[C]) -> Expr[T] | Expr[bool]:
+        from dryv.author.modules.behavior.handles import Calculation, Expression
+
+        if isinstance(value, Calculation):
+            return Expr[T]._scalar(ExpressionDeclaration(value.ref.ref()), value._sources)
+        if not isinstance(value, Expression):
+            raise AuthoringError("Expression references require a calculation or condition")
+        return Expr[bool]._scalar(
+            ExpressionDeclaration(value.ref.ref()),
+            value._sources,
+            contexts=() if value.context is NoContext else (value.context,),
+        )
+
+    @staticmethod
+    def now() -> Expr[str]:
+        """Symbolic current instant; does not read the author's wall clock."""
+        return Expr._scalar(_expression.now())
+
+    @staticmethod
+    def duration(
+        *,
+        years: int = 0,
+        months: int = 0,
+        days: int = 0,
+        hours: int = 0,
+        minutes: int = 0,
+        seconds: int = 0,
+        milliseconds: int = 0,
+    ) -> Expr[str]:
+        return Expr._scalar(
+            _expression.duration(
+                years=years,
+                months=months,
+                days=days,
+                hours=hours,
+                minutes=minutes,
+                seconds=seconds,
+                milliseconds=milliseconds,
+            )
+        )
+
+    @staticmethod
+    def in_time_zone(value: Expr[str], time_zone: str) -> Expr[str]:
+        return Expr._scalar(
+            _expression.in_time_zone(value.raw, time_zone), value._sources, contexts=value._contexts
+        )
+
+    @staticmethod
+    def date(value: Expr[str]) -> Expr[str]:
+        return Expr._scalar(_expression.date(value.raw), value._sources, contexts=value._contexts)
+
+    @staticmethod
+    def time(value: Expr[str]) -> Expr[str]:
+        return Expr._scalar(_expression.time(value.raw), value._sources, contexts=value._contexts)
+
+    @staticmethod
+    def date_time(value: Expr[str]) -> Expr[str]:
+        return Expr._scalar(
+            _expression.date_time(value.raw), value._sources, contexts=value._contexts
+        )
+
+    @staticmethod
+    def instant(value: Expr[str]) -> Expr[str]:
+        return Expr._scalar(
+            _expression.instant(value.raw), value._sources, contexts=value._contexts
+        )
+
+    @staticmethod
+    def year_month(value: Expr[str]) -> Expr[str]:
+        return Expr._scalar(
+            _expression.year_month(value.raw), value._sources, contexts=value._contexts
+        )
+
+    @staticmethod
+    @overload
     def area(field: Field[GeometryValue]) -> Expr[float]: ...
 
     @staticmethod
@@ -340,35 +425,43 @@ class Expressions:
         )
 
     @staticmethod
-    def add(left: Expr[N], right: Expr[N]) -> Expr[N]:
+    def add(left: Expr[N], right: Expr[N], *rest: Expr[N]) -> Expr[N]:
         return Expr._scalar(
-            _expression.add(left.raw, right.raw),
-            merge_sources(left._sources, right._sources),
-            contexts=merge_contexts(left._contexts, right._contexts),
+            _expression.add(left.raw, right.raw, *(item.raw for item in rest)),
+            merge_sources(left._sources, right._sources, *(item._sources for item in rest)),
+            contexts=merge_contexts(
+                left._contexts, right._contexts, *(item._contexts for item in rest)
+            ),
         )
 
     @staticmethod
-    def subtract(left: Expr[N], right: Expr[N]) -> Expr[N]:
+    def subtract(left: Expr[N], right: Expr[N], *rest: Expr[N]) -> Expr[N]:
         return Expr._scalar(
-            _expression.subtract(left.raw, right.raw),
-            merge_sources(left._sources, right._sources),
-            contexts=merge_contexts(left._contexts, right._contexts),
+            _expression.subtract(left.raw, right.raw, *(item.raw for item in rest)),
+            merge_sources(left._sources, right._sources, *(item._sources for item in rest)),
+            contexts=merge_contexts(
+                left._contexts, right._contexts, *(item._contexts for item in rest)
+            ),
         )
 
     @staticmethod
-    def multiply(left: Expr[N], right: Expr[N]) -> Expr[N]:
+    def multiply(left: Expr[N], right: Expr[N], *rest: Expr[N]) -> Expr[N]:
         return Expr._scalar(
-            _expression.multiply(left.raw, right.raw),
-            merge_sources(left._sources, right._sources),
-            contexts=merge_contexts(left._contexts, right._contexts),
+            _expression.multiply(left.raw, right.raw, *(item.raw for item in rest)),
+            merge_sources(left._sources, right._sources, *(item._sources for item in rest)),
+            contexts=merge_contexts(
+                left._contexts, right._contexts, *(item._contexts for item in rest)
+            ),
         )
 
     @staticmethod
-    def divide(left: Expr[N], right: Expr[N]) -> Expr[float]:
+    def divide(left: Expr[N], right: Expr[N], *rest: Expr[N]) -> Expr[float]:
         return Expr._scalar(
-            _expression.divide(left.raw, right.raw),
-            merge_sources(left._sources, right._sources),
-            contexts=merge_contexts(left._contexts, right._contexts),
+            _expression.divide(left.raw, right.raw, *(item.raw for item in rest)),
+            merge_sources(left._sources, right._sources, *(item._sources for item in rest)),
+            contexts=merge_contexts(
+                left._contexts, right._contexts, *(item._contexts for item in rest)
+            ),
         )
 
     @staticmethod

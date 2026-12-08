@@ -449,3 +449,17 @@ def storage_layouts_and_hooks_use_owned_typed_handles() -> None:
     dryv.Series("2026", "2027", "week", "p")  # EXPECT_ERROR: series unit
     dryv.bind(Notify.input.field(Notice.id), dryv.Change.current(Count))  # EXPECT_ERROR: field
     dryv.Storage("nodes").index(Node.id, method="spgist")  # EXPECT_ERROR: index method
+
+
+def temporal_expressions_preserve_value_types_and_declaration_kinds() -> None:
+    from capability_examples.expressionmatrix import Authenticated, Request
+
+    dryv.expression.date(dryv.expression.value(1))  # EXPECT_ERROR: temporal string value
+    dryv.expression.in_time_zone(dryv.expression.now(), 3)  # EXPECT_ERROR: zone name
+    dryv.expression.duration(days="one")  # EXPECT_ERROR: integer units
+    dryv.expression.duration(weeks=1)  # EXPECT_ERROR: unsupported duration unit
+    dryv.expression.reference(Authenticated)  # EXPECT_ERROR: policy is not an expression
+    dryv.expression.reference(Request)  # EXPECT_ERROR: schema is not an expression
+    one = dryv.expression.value(1)
+    text = dryv.expression.value("x")
+    dryv.expression.add(one, one, text)  # EXPECT_ERROR: numeric operand

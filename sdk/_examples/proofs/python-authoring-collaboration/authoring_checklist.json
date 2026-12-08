@@ -25,7 +25,7 @@
     {
       "order": 5,
       "name": "Expressions, computations and policies",
-      "review": "not checked"
+      "review": "in progress"
     },
     {
       "order": 6,
@@ -3415,6 +3415,487 @@
       "compilation": "not checked",
       "diagnostic": null,
       "baseline_entrypoints": ["typescript:StorageFacet.kind"]
+    },
+    {
+      "id": "expression.now",
+      "section": 5,
+      "declaration": "Now",
+      "public_api": "expression.now",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:expression.now",
+        "typescript:expression.now"
+      ]
+    },
+    {
+      "id": "expression.in_time_zone",
+      "section": 5,
+      "declaration": "Zone",
+      "public_api": "expression.in_time_zone",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:expression.in_time_zone",
+        "typescript:expression.inTimeZone"
+      ]
+    },
+    {
+      "id": "expression.date",
+      "section": 5,
+      "declaration": "Date",
+      "public_api": "expression.date",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:expression.date",
+        "typescript:expression.date"
+      ]
+    },
+    {
+      "id": "expression.time",
+      "section": 5,
+      "declaration": "Time",
+      "public_api": "expression.time",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:expression.time",
+        "typescript:expression.time"
+      ]
+    },
+    {
+      "id": "expression.date_time",
+      "section": 5,
+      "declaration": "DateTime",
+      "public_api": "expression.date_time",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:expression.date_time",
+        "typescript:expression.dateTime"
+      ]
+    },
+    {
+      "id": "expression.instant",
+      "section": 5,
+      "declaration": "Utc",
+      "public_api": "expression.instant",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:expression.instant",
+        "typescript:expression.instant"
+      ]
+    },
+    {
+      "id": "expression.year_month",
+      "section": 5,
+      "declaration": "YearMonth",
+      "public_api": "expression.year_month",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:expression.year_month",
+        "typescript:expression.yearMonth"
+      ]
+    },
+    {
+      "id": "expression.duration",
+      "section": 5,
+      "declaration": "Duration",
+      "public_api": "expression.duration",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:expression.duration",
+        "typescript:expression.duration"
+      ]
+    },
+    {
+      "id": "expression.equal",
+      "section": 5,
+      "declaration": "Equal",
+      "public_api": "expression.equal",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:expression.equal",
+        "typescript:expression.equal"
+      ]
+    },
+    {
+      "id": "expression.not_equal",
+      "section": 5,
+      "declaration": "Different",
+      "public_api": "expression.not_equal",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:expression.not_equal",
+        "typescript:expression.notEqual"
+      ]
+    },
+    {
+      "id": "expression.less_than",
+      "section": 5,
+      "declaration": "Less",
+      "public_api": "expression.less_than",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:expression.less_than",
+        "typescript:expression.lessThan"
+      ]
+    },
+    {
+      "id": "expression.less_than_or_equal",
+      "section": 5,
+      "declaration": "AtMost",
+      "public_api": "expression.less_than_or_equal",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:expression.less_than_or_equal",
+        "typescript:expression.lessThanOrEqual"
+      ]
+    },
+    {
+      "id": "expression.greater_than",
+      "section": 5,
+      "declaration": "Greater",
+      "public_api": "expression.greater_than",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:expression.greater_than",
+        "typescript:expression.greaterThan"
+      ]
+    },
+    {
+      "id": "expression.greater_than_or_equal",
+      "section": 5,
+      "declaration": "AtLeast",
+      "public_api": "expression.greater_than_or_equal",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:expression.greater_than_or_equal",
+        "typescript:expression.greaterThanOrEqual"
+      ]
+    },
+    {
+      "id": "expression.all_of",
+      "section": 5,
+      "declaration": "All",
+      "public_api": "expression.all_of",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:expression.all_of",
+        "typescript:expression.and"
+      ]
+    },
+    {
+      "id": "expression.any_of",
+      "section": 5,
+      "declaration": "Any",
+      "public_api": "expression.any_of",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:expression.any_of",
+        "typescript:expression.or"
+      ]
+    },
+    {
+      "id": "expression.not_",
+      "section": 5,
+      "declaration": "Not",
+      "public_api": "expression.not_",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:expression.not_",
+        "typescript:expression.not"
+      ]
+    },
+    {
+      "id": "expression.add",
+      "section": 5,
+      "declaration": "Add",
+      "public_api": "expression.add",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:expression.add",
+        "typescript:expression.add"
+      ]
+    },
+    {
+      "id": "expression.subtract",
+      "section": 5,
+      "declaration": "Subtract",
+      "public_api": "expression.subtract",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:expression.subtract",
+        "typescript:expression.subtract"
+      ]
+    },
+    {
+      "id": "expression.multiply",
+      "section": 5,
+      "declaration": "Multiply",
+      "public_api": "expression.multiply",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:expression.multiply",
+        "typescript:expression.multiply"
+      ]
+    },
+    {
+      "id": "expression.divide",
+      "section": 5,
+      "declaration": "Divide",
+      "public_api": "expression.divide",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:expression.divide",
+        "typescript:expression.divide"
+      ]
+    },
+    {
+      "id": "expression.value",
+      "section": 5,
+      "declaration": "Threshold",
+      "public_api": "expression.value",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:expression.value",
+        "typescript:expression.value"
+      ]
+    },
+    {
+      "id": "expression.context",
+      "section": 5,
+      "declaration": "WithinLimit",
+      "public_api": "Environment.field(slot).field(schema_field)",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:expression",
+        "python:expression.context",
+        "typescript:expression.context"
+      ]
+    },
+    {
+      "id": "expression.spatial.area",
+      "section": 5,
+      "declaration": "Area",
+      "public_api": "expression.area(field)",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:expression.spatial.area",
+        "python:expression.spatial",
+        "typescript:expression.spatial"
+      ]
+    },
+    {
+      "id": "expression.spatial.centroid",
+      "section": 5,
+      "declaration": "Centroid",
+      "public_api": "expression.centroid(field)",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:expression.spatial.centroid"]
+    },
+    {
+      "id": "expression.spatial.envelope",
+      "section": 5,
+      "declaration": "Envelope",
+      "public_api": "expression.envelope(field)",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:expression.spatial.envelope"]
+    },
+    {
+      "id": "expression.reference",
+      "section": 5,
+      "declaration": "Date",
+      "public_api": "expression.reference(calculation_or_condition)",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "expression.null",
+      "section": 5,
+      "declaration": "Null",
+      "public_api": "expression.value(None)",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "expression.context.temporal",
+      "section": 5,
+      "declaration": "ContextDate",
+      "public_api": "expression.date(Environment.field(...))",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "expression.duration.calendar",
+      "section": 5,
+      "declaration": "CalendarDuration",
+      "public_api": "expression.duration(years=..., months=...)",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "expression.duration.clock",
+      "section": 5,
+      "declaration": "ClockDuration",
+      "public_api": "expression.duration(minutes=..., seconds=...)",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "policy.contracts",
+      "section": 5,
+      "declaration": "Authorized",
+      "public_api": "Group.policy(requires=..., provides=..., rule=...).role(...)",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:policy",
+        "typescript:PolicyDeclaration",
+        "typescript:PolicyDeclaration.description",
+        "typescript:PolicyDeclaration.explain",
+        "typescript:PolicyDeclaration.provides",
+        "typescript:PolicyDeclaration.requires",
+        "typescript:PolicyDeclaration.role",
+        "typescript:PolicyDeclaration.rule",
+        "typescript:PolicyDeclaration.tags",
+        "typescript:PolicyDeclaration.toState"
+      ]
+    },
+    {
+      "id": "policy.authenticated",
+      "section": 5,
+      "declaration": "Authenticated",
+      "public_api": "Group.policy(...).role(PolicyRole)",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "policy.owned",
+      "section": 5,
+      "declaration": "Owned",
+      "public_api": "Group.policy(...).role(PolicyRole)",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "policy.rate",
+      "section": 5,
+      "declaration": "Rate",
+      "public_api": "Group.policy(...).role(PolicyRole)",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "policy.flag",
+      "section": 5,
+      "declaration": "Flag",
+      "public_api": "Group.policy(...).role(PolicyRole)",
+      "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
     }
   ]
 }

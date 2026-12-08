@@ -1486,3 +1486,36 @@ Every retained storage factory, storage builder method and storage support contr
 concrete authoring row. Equivalent syntax shares a row; support-state exports map to public typed
 constructors rather than requiring raw DTO construction. This mapping establishes baseline coverage,
 not backend planning or Engine enforcement. Those checks remain in the separate verification task.
+
+### Expression authoring pass: temporal values and registered operands
+
+The public typed expression namespace now exposes the retained temporal constructors:
+`now()`, `duration(...)`, `in_time_zone(value, zone)`, `date(value)`, `time(value)`,
+`date_time(value)`, `instant(value)` and `year_month(value)`. They construct existing expression
+nodes. `now()` never reads the author's clock. Duration units are explicit keyword arguments;
+existing author validation requires non-negative integers and at least one positive unit.
+Temporal values retain the SDK's string value type; standard checkers reject numeric inputs,
+while format/conversion eligibility and time-zone semantics remain canonical validation concerns.
+No distinct nominal date/time types are claimed.
+
+Arithmetic helpers now accept additional operands supported by the existing variadic contract.
+Every operand contributes its field sources and context dependencies, including operands beyond
+the first two. `expression.reference(calculation_or_condition)` embeds the registered expression
+reference without inlining it. It preserves the value type for calculations and boolean type for
+conditions. Contextual condition references retain their context requirements; using them as an
+unbound literal declaration is rejected. Uncomposed references fail fresh snapshot capture.
+
+| Public API                                                                                                                             | Owner / canonical destination               | Defaults and checks                                                                  | Regression evidence                                                            |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `expression.now`, `expression.duration`                                                                                                | Author / existing now and duration nodes    | Symbolic time; explicit nonzero duration units                                       | `test_expression_contracts.py`, `expressionmatrix.py`                          |
+| `expression.in_time_zone`, `expression.date`, `expression.time`, `expression.date_time`, `expression.instant`, `expression.year_month` | Author / existing zone and conversion nodes | Explicit input/zone; context dependencies preserved; canonical format checks         | Public temporal calculations, foreign-context regression, marked typing cases  |
+| `expression.reference`                                                                                                                 | Author / existing expression reference      | Registered calculation or condition only; preserve ownership, value type and context | Unreachable reference and unbound-context regressions                          |
+| Variadic `expression.add`, `expression.subtract`, `expression.multiply`, `expression.divide`                                           | Author / existing arithmetic node operands  | At least two numeric operands; division yields float                                 | Three-operand example, third-operand context regression, marked value mismatch |
+
+The focused [expression matrix](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/expressionmatrix.py)
+also covers comparison and logical families, scalar/null literals, typed contextual computations,
+nullable spatial calculations and each policy role. Policy rules, required inputs and provided
+contexts remain contracts; they do not implement authorization or grant access. The finite ledger
+maps retained expression and policy entrypoints to these public examples. Structured literal
+variants and broader computation/context consumers remain under review; entrypoint mapping alone
+does not establish every behavior variant. Compilation stays unchecked until the compiler pass.

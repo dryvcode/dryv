@@ -251,3 +251,25 @@ def test_storage_baseline_entrypoints_have_public_capability_examples() -> None:
         for name in row["baseline_entrypoints"]
     }
     assert mapped == expected
+
+
+def test_expression_and_policy_baseline_has_public_examples() -> None:
+    baseline = cast(
+        dict[str, object], json.loads((ROOT / "official_entrypoints_baseline.json").read_text())
+    )
+    expected = {
+        name
+        for name in baseline
+        if name == "python:expression"
+        or name == "python:policy"
+        or name.startswith(
+            ("python:expression.", "typescript:expression.", "typescript:PolicyDeclaration")
+        )
+    }
+    mapped = {
+        name
+        for row in checklist()["capabilities"]
+        if row["section"] == 5
+        for name in row["baseline_entrypoints"]
+    }
+    assert mapped == expected

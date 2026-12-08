@@ -17,14 +17,14 @@ The [concrete checklist](authoring_checklist.json) records examples, public call
 names and separate authoring/compilation results. Its property section maps all 192 retained
 Python/TypeScript property factory entrypoints, sharing examples for equivalent syntax.
 Properties, fields, schemas and projections now have concrete authoring declarations;
-storage is being reviewed; the remaining eight sections are not yet reviewed against the finite
-checklist. This is not a claim of complete coverage.
+storage entrypoints have authoring evidence; expressions/policies are being reviewed, and the
+remaining seven sections are not yet reviewed against the finite checklist. This is not a claim of complete coverage.
 Missing code must be established by a reproducer rather than inferred from coarse totals.
 
 The current property checklist has 125 authoring declarations passing capture checks and
 192 retained factory entrypoints mapped. This is not a count of distinct semantic features.
-The latest proof suite passes 547 tests; both checkers reject all 180 marked-invalid lines.
-All five component Python typechecks and import checks pass; author package tests: 78, compiler: 74.
+The latest proof suite passes 584 tests; both checkers reject all 187 marked-invalid lines.
+All five component Python typechecks and import checks pass; author package tests: 85, compiler: 74.
 The concrete checklist now has 60 field declarations passing author-only checks, alongside
 the 125 property declarations and 44 schema/projection/consumer cases. Compilation remains a
 separate unchecked pass. The storage pass now includes explicit index options and query-backed views in
@@ -33,6 +33,11 @@ storage; defaults do not create a physical storage facet or access grant. Six co
 added for these behaviors. The [storage variants](capability_examples/storagevariants.py) add hooks, constraints, nested
 partitioning, range series and store overrides. Every retained storage entrypoint now maps to
 public authoring evidence; compilation remains unchecked.
+
+The expression pass adds [expressionmatrix.py](capability_examples/expressionmatrix.py): symbolic
+current time, explicit durations, temporal conversions, registered operand references, variadic
+arithmetic, comparisons/logic, contextual computations, spatial calculations and policy roles.
+Structured literal variants and broader computation/context consumers are still under review.
 
 The field pass adds [field contracts](capability_examples/fieldcontracts.py): explicit value,
 resolve and options sources; current/sibling input bindings; deferred operation references;
