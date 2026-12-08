@@ -229,6 +229,7 @@ const prettierPaths = [
   ".github/**/*.yml",
   "!**/.next/**",
   "!sdk/_examples/packs/**/tests/fixture/**",
+  "!source/engine/conformance/cases/**/input/**",
 ];
 
 function qualitySteps(kind: "lint" | "typecheck" | "test"): Step[] {
