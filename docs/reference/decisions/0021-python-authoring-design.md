@@ -1581,3 +1581,36 @@ canonical comparison semantics remain distinct from this Python value-compatibil
 Evidence includes precise `assert_type` checks in both mypy and Pyright, the public numeric and
 nullable-context example, retained negative cases, and an author regression verifying the integer
 and floating literal types remain unchanged in the snapshot. No checker rule is disabled.
+
+### Operation, failure and emission authoring pass
+
+The public [operation matrix](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/operationmatrix.py)
+records absent/input-only/output-only/two-port contracts, schema and scalar results, arrays,
+authored field inputs, all operation roles, metadata, authentication/execution settings, effects,
+policy requirements, checks, scopes, idempotency, cache invalidation, failure payloads/profiles,
+feature failure defaults and typed emissions. These settings remain independent promises.
+Neither registration, a role, a failure profile nor a transport declaration provides an
+implementation or grants access. Reads/mutations and interface facets are inventoried in their
+own subsequent sections rather than being claimed complete here.
+
+A consumer typing regression showed `Operation.invalidates(...)` incorrectly required every
+target to share the source operation's input/output types. Invalidation identifies registered
+operations; it does not call or bind their ports. It now accepts distinct operation port shapes
+through a typed operation-reference contract, while runtime checks still reject unregistered
+operations and other declaration kinds. Canonical invalidation references are unchanged.
+
+`Operation.emits(...)` also accepts heterogeneous event payload declarations. The event handle
+is covariant in its payload because its public builder methods do not consume payload values
+after construction. Actual `emission(event, value)` bindings retain their separate typed value
+contract; schema events still reject scalar payloads. No payload coercion or event delivery is
+inferred by listing an event.
+
+| Public API                                                | Canonical destination                                        | Defaults and checks                                                                           | Evidence                                                                                               |
+| --------------------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `Operation.invalidates(*operations)`                      | Existing execution invalidation references                   | Registered operation targets; no port matching, cache creation, effects or provision inferred | Different schema/scalar/array target example, ownership regression and invalid declaration typing case |
+| `FailureProfile`, feature/operation failure configuration | Existing HTTP/database failure mappings and feature defaults | Explicit profiles and targets; payload schemas/properties remain authored declarations        | Operation matrix with scalar/schema failure payloads and explicit database constraint mapping          |
+| `Emission.input/output/policy/literal/object`             | Existing operation emission bindings                         | Directional ports, explicit payload fields and policy slots; no executable listener           | Input/scalar/schema/array/object/policy/literal matrix variants                                        |
+
+The finite checklist records these variants separately. Baseline coverage guards keep query,
+mutation and facet methods explicitly assigned to their owning later sections. This is authoring
+coverage; compilation status remains unchecked until the second pass.

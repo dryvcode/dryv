@@ -30,7 +30,7 @@
     {
       "order": 6,
       "name": "Operations, failures and emissions",
-      "review": "not checked"
+      "review": "in progress"
     },
     {
       "order": 7,
@@ -4196,6 +4196,639 @@
       "declaration": "Yesterday",
       "public_api": "expression.add/subtract(temporal_value, duration)",
       "example": "capability_examples/expressionmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "operation.absent",
+      "section": 6,
+      "declaration": "Noop",
+      "public_api": "Operation()",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.ref",
+        "python:OperationDeclaration.to_state",
+        "typescript:OperationDeclaration.toState",
+        "python:OperationDeclaration",
+        "typescript:OperationDeclaration",
+        "python:operation",
+        "typescript:operation"
+      ]
+    },
+    {
+      "id": "operation.input",
+      "section": 6,
+      "declaration": "Receive",
+      "public_api": "Operation(input=Schema)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.input",
+        "python:OperationDeclaration.inputs",
+        "typescript:OperationDeclaration.input"
+      ]
+    },
+    {
+      "id": "operation.output.schema",
+      "section": 6,
+      "declaration": "SchemaResult",
+      "public_api": "Operation(output=Schema)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.output",
+        "python:OperationDeclaration.outputs",
+        "typescript:OperationDeclaration.output"
+      ]
+    },
+    {
+      "id": "operation.output.scalar",
+      "section": 6,
+      "declaration": "Scalar",
+      "public_api": "Operation(output=Property)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "operation.output.array",
+      "section": 6,
+      "declaration": "ArrayResult",
+      "public_api": "Operation(output=Schema, array=True)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["python:OperationDeclaration.output_array"]
+    },
+    {
+      "id": "operation.output.scalar_array",
+      "section": 6,
+      "declaration": "ScalarArray",
+      "public_api": "Operation(output=Property, array=True)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "operation.input.fields",
+      "section": 6,
+      "declaration": "FieldInput",
+      "public_api": "class Search(Input): term = Field(Text); Operation(input=Search)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:OperationDeclaration.inputField"]
+    },
+    {
+      "id": "operation.metadata",
+      "section": 6,
+      "declaration": "Write",
+      "public_api": "Operation.description/tags/explain",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.description",
+        "python:OperationDeclaration.explain",
+        "python:OperationDeclaration.tags",
+        "typescript:OperationDeclaration.description",
+        "typescript:OperationDeclaration.explain",
+        "typescript:OperationDeclaration.tags"
+      ]
+    },
+    {
+      "id": "operation.role",
+      "section": 6,
+      "declaration": "Write",
+      "public_api": "Operation.role(OperationRole.UPDATE)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.role",
+        "typescript:OperationDeclaration.role"
+      ]
+    },
+    {
+      "id": "operation.authentication",
+      "section": 6,
+      "declaration": "Write",
+      "public_api": "Operation.authenticated()",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.authenticated",
+        "typescript:OperationDeclaration.authenticated"
+      ]
+    },
+    {
+      "id": "operation.mode",
+      "section": 6,
+      "declaration": "Write",
+      "public_api": "Operation.mode(\"sync\")",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.mode",
+        "typescript:OperationDeclaration.mode"
+      ]
+    },
+    {
+      "id": "operation.async",
+      "section": 6,
+      "declaration": "Async",
+      "public_api": "Operation.async_()",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.async_",
+        "typescript:OperationDeclaration.async"
+      ]
+    },
+    {
+      "id": "operation.timeout",
+      "section": 6,
+      "declaration": "Write",
+      "public_api": "Operation.timeout(seconds)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.timeout",
+        "typescript:OperationDeclaration.timeout"
+      ]
+    },
+    {
+      "id": "operation.rate",
+      "section": 6,
+      "declaration": "Write",
+      "public_api": "Operation.rate_limit(limit=..., window=...)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.rate_limit",
+        "typescript:OperationDeclaration.rateLimit"
+      ]
+    },
+    {
+      "id": "operation.cache",
+      "section": 6,
+      "declaration": "Read",
+      "public_api": "Operation.cache(ttl=...)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.cache",
+        "typescript:OperationDeclaration.cache"
+      ]
+    },
+    {
+      "id": "operation.retry",
+      "section": 6,
+      "declaration": "Write",
+      "public_api": "Operation.retry(max_attempts=..., backoff=...)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.retry",
+        "typescript:OperationDeclaration.retry"
+      ]
+    },
+    {
+      "id": "operation.audit",
+      "section": 6,
+      "declaration": "Write",
+      "public_api": "Operation.audit()",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.audit",
+        "typescript:OperationDeclaration.audit"
+      ]
+    },
+    {
+      "id": "operation.transactional",
+      "section": 6,
+      "declaration": "Write",
+      "public_api": "Operation.transactional()",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.transactional",
+        "typescript:OperationDeclaration.transactional"
+      ]
+    },
+    {
+      "id": "operation.policy",
+      "section": 6,
+      "declaration": "Write",
+      "public_api": "Operation.requires(policy)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.requires",
+        "typescript:OperationDeclaration.requires"
+      ]
+    },
+    {
+      "id": "operation.failures",
+      "section": 6,
+      "declaration": "Write",
+      "public_api": "Operation.failures(failures)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.failures",
+        "typescript:OperationDeclaration.failures"
+      ]
+    },
+    {
+      "id": "operation.check",
+      "section": 6,
+      "declaration": "Write",
+      "public_api": "Operation.check(condition, failure)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.check",
+        "typescript:OperationDeclaration.check"
+      ]
+    },
+    {
+      "id": "operation.effects",
+      "section": 6,
+      "declaration": "Write",
+      "public_api": "Operation.effects(reads=True, writes=True, transaction=PARTICIPANT)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.effects",
+        "typescript:OperationDeclaration.effects"
+      ]
+    },
+    {
+      "id": "operation.scope",
+      "section": 6,
+      "declaration": "Write",
+      "public_api": "Operation.scope(field, policy, slot)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.scope",
+        "typescript:OperationDeclaration.scope"
+      ]
+    },
+    {
+      "id": "operation.idempotency",
+      "section": 6,
+      "declaration": "Write",
+      "public_api": "Operation.idempotent_by(operation.input.field(...))",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.idempotent_by",
+        "typescript:OperationDeclaration.idempotentBy"
+      ]
+    },
+    {
+      "id": "operation.invalidation",
+      "section": 6,
+      "declaration": "Write",
+      "public_api": "Operation.invalidates(*registered_operations)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.invalidates",
+        "typescript:OperationDeclaration.invalidates"
+      ]
+    },
+    {
+      "id": "operation.profiles",
+      "section": 6,
+      "declaration": "Profiled",
+      "public_api": "Operation.use_failures(*profiles)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.use_failures",
+        "typescript:OperationDeclaration.useFailures"
+      ]
+    },
+    {
+      "id": "operation.database_failure",
+      "section": 6,
+      "declaration": "Mapped",
+      "public_api": "Operation.database_failures(mapping)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.database_failures",
+        "typescript:OperationDeclaration.databaseFailures"
+      ]
+    },
+    {
+      "id": "operation.emits",
+      "section": 6,
+      "declaration": "Noop",
+      "public_api": "Operation.emits(event)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.emits",
+        "typescript:OperationDeclaration.emits"
+      ]
+    },
+    {
+      "id": "operation.emission",
+      "section": 6,
+      "declaration": "Write",
+      "public_api": "Operation.emission(event, Emission.output(...))",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:OperationDeclaration.emission",
+        "typescript:OperationDeclaration.emission"
+      ]
+    },
+    {
+      "id": "operation.emission.input",
+      "section": 6,
+      "declaration": "Receive",
+      "public_api": "Emission.input(input_field)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "operation.emission.scalar",
+      "section": 6,
+      "declaration": "Scalar",
+      "public_api": "Emission.output(scalar_port)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "operation.emission.array",
+      "section": 6,
+      "declaration": "ArrayResult",
+      "public_api": "Emission.object(schema, Emission.bind(field, Emission.output(array_port)))",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "operation.emission.literal",
+      "section": 6,
+      "declaration": "PublishLiteral",
+      "public_api": "Emission.literal(value)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "operation.emission.policy",
+      "section": 6,
+      "declaration": "PublishPolicy",
+      "public_api": "Emission.policy(policy, slot)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "operation.failure.payloads",
+      "section": 6,
+      "declaration": "Invalid",
+      "public_api": "Group.failure(..., payload=Property_or_Schema)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:FailureDeclaration",
+        "python:FailureDeclaration.description",
+        "python:FailureDeclaration.explain",
+        "python:FailureDeclaration.payload",
+        "python:FailureDeclaration.ref",
+        "python:FailureDeclaration.tags",
+        "python:FailureDeclaration.to_state",
+        "typescript:FailureDeclaration",
+        "typescript:FailureDeclaration.description",
+        "typescript:FailureDeclaration.explain",
+        "typescript:FailureDeclaration.payload",
+        "typescript:FailureDeclaration.tags",
+        "typescript:FailureDeclaration.toState",
+        "python:failure",
+        "typescript:failure"
+      ]
+    },
+    {
+      "id": "operation.role.CreateRole",
+      "section": 6,
+      "declaration": "CreateRole",
+      "public_api": "Operation.role(OperationRole)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "operation.role.DeleteRole",
+      "section": 6,
+      "declaration": "DeleteRole",
+      "public_api": "Operation.role(OperationRole)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "operation.role.DetailRole",
+      "section": 6,
+      "declaration": "DetailRole",
+      "public_api": "Operation.role(OperationRole)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "operation.role.ListRole",
+      "section": 6,
+      "declaration": "ListRole",
+      "public_api": "Operation.role(OperationRole)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "operation.role.SearchRole",
+      "section": 6,
+      "declaration": "SearchRole",
+      "public_api": "Operation.role(OperationRole)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "operation.role.ValidateRole",
+      "section": 6,
+      "declaration": "ValidateRole",
+      "public_api": "Operation.role(OperationRole)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "operation.role.TransformRole",
+      "section": 6,
+      "declaration": "TransformRole",
+      "public_api": "Operation.role(OperationRole)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "operation.role.ActionRole",
+      "section": 6,
+      "declaration": "ActionRole",
+      "public_api": "Operation.role(OperationRole)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "operation.failure.schema",
+      "section": 6,
+      "declaration": "Conflict",
+      "public_api": "Group.failure(payload=Schema)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "operation.failure.defaults",
+      "section": 6,
+      "declaration": "Write",
+      "public_api": "Feature.failure_defaults(profiles, writes=...)",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": ["typescript:FeatureDeclaration._failureProfiles"]
+    },
+    {
+      "id": "operation.failure.profile.config",
+      "section": 6,
+      "declaration": "Profiled",
+      "public_api": "FailureProfile().http(map_failure(...)).database(database_failure(...))",
+      "example": "capability_examples/operationmatrix.py",
+      "authoring": "passing",
+      "compilation": "not checked",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "python:FailureProfile",
+        "python:FailureProfile.database",
+        "python:FailureProfile.http",
+        "python:database_failure",
+        "python:failure_profile",
+        "python:map_failure",
+        "typescript:DatabaseFailureState",
+        "typescript:FailureProfile",
+        "typescript:FailureProfile.database",
+        "typescript:FailureProfile.http",
+        "typescript:databaseFailure",
+        "typescript:failureProfile",
+        "typescript:mapFailure"
+      ]
+    },
+    {
+      "id": "operation.emits.heterogeneous",
+      "section": 6,
+      "declaration": "Write",
+      "public_api": "Operation.emits(schema_payload_event, payloadless_event)",
+      "example": "capability_examples/operationmatrix.py",
       "authoring": "passing",
       "compilation": "not checked",
       "diagnostic": null,

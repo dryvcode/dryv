@@ -471,3 +471,15 @@ def expression_literal_shapes_remain_explicit() -> None:
     dryv.expression.value(Request)  # EXPECT_ERROR: schema declaration is not literal data
     dryv.expression.value(object())  # EXPECT_ERROR: unsupported literal
     dryv.expression.value({1: "value"})  # EXPECT_ERROR: object keys are strings
+
+
+def invalidation_targets_must_be_operations() -> None:
+    from capability_examples.operationmatrix import Invalid, Write
+
+    Write.invalidates(Invalid)  # EXPECT_ERROR: failure is not an operation
+
+
+def heterogeneous_event_declarations_do_not_relax_payload_bindings() -> None:
+    from capability_examples.operationmatrix import Changed, Write
+
+    Write.emission(Changed, dryv.Emission.literal(42))  # EXPECT_ERROR: schema payload required

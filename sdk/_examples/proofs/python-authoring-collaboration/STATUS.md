@@ -16,15 +16,15 @@ checkpoint `f651922` are committed. The production implementation is no longer u
 The [concrete checklist](authoring_checklist.json) records examples, public calls, declaration
 names and separate authoring/compilation results. Its property section maps all 192 retained
 Python/TypeScript property factory entrypoints, sharing examples for equivalent syntax.
-Properties, fields, schemas and projections now have concrete authoring declarations;
-storage entrypoints have authoring evidence; expressions/policies are being reviewed, and the
-remaining seven sections are not yet reviewed against the finite checklist. This is not a claim of complete coverage.
+Sections 1–5 have public examples and baseline entrypoint mappings. The operation, failure and
+emission pass is in progress; sections 7–12 still need their finite checklist review. This is
+not a claim of complete coverage.
 Missing code must be established by a reproducer rather than inferred from coarse totals.
 
 The current property checklist has 125 authoring declarations passing capture checks and
 192 retained factory entrypoints mapped. This is not a count of distinct semantic features.
-The latest proof suite passes 610 tests; both checkers reject all 190 marked-invalid lines.
-All five component Python typechecks and import checks pass; author package tests: 89, compiler: 74.
+The latest proof suite passes 658 tests; both checkers reject all 192 marked-invalid lines.
+All five component Python typechecks and import checks pass; author package tests: 90, compiler: 74.
 The concrete checklist now has 60 field declarations passing author-only checks, alongside
 the 125 property declarations and 44 schema/projection/consumer cases. Compilation remains a
 separate unchecked pass. The storage pass now includes explicit index options and query-backed views in
@@ -44,6 +44,11 @@ The mixed numeric mypy defect is fixed and the reproducer is now a positive
 [mixed numeric consumer](capability_examples/mixednumeric.py). Both checkers preserve homogeneous
 integer types and accept supported mixed operands, nullable equality and explicit null checks.
 An arbitrary heterogeneous variadic tail retains a numeric union instead of guessing precision.
+
+The [operation matrix](capability_examples/operationmatrix.py) now exercises public contracts,
+execution settings, failures/profiles and typed emissions. Its cache invalidation example exposed
+and fixed a typing restriction that incorrectly required matching port shapes on its targets.
+Read/mutation bindings and interface facets remain assigned to their later owning sections.
 
 The field pass adds [field contracts](capability_examples/fieldcontracts.py): explicit value,
 resolve and options sources; current/sibling input bindings; deferred operation references;

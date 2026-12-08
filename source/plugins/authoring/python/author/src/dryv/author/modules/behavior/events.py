@@ -31,6 +31,7 @@ from dryv.author.modules.foundation.values import canonical_literal
 from dryv.author.modules.schema.fields import Field, FieldInfo, Schema, fields_of, schema_ref
 
 T = TypeVar("T")
+EventPayload = TypeVar("EventPayload", covariant=True)
 S = TypeVar("S", bound=Schema)
 C = TypeVar("C", bound=Context)
 
@@ -39,17 +40,17 @@ class Listener(Protocol):
     def reference(self) -> Ref: ...
 
 
-class Event(Generic[T]):
+class Event(Generic[EventPayload]):
     @overload
     def __init__(self: Event[S], *, payload: type[S]) -> None: ...
 
     @overload
-    def __init__(self, *, payload: Property[T]) -> None: ...
+    def __init__(self, *, payload: Property[EventPayload]) -> None: ...
 
     @overload
     def __init__(self: Event[None], *, payload: None = None) -> None: ...
 
-    def __init__(self, *, payload: type[Schema] | Property[T] | None = None) -> None:
+    def __init__(self, *, payload: type[Schema] | Property[EventPayload] | None = None) -> None:
         self.raw = event()
         self.schema: type[Schema] | None = (
             payload if isinstance(payload, type) else None if payload is None else payload._shape

@@ -286,3 +286,39 @@ def test_expression_and_policy_baseline_has_public_examples() -> None:
         for name in row["baseline_entrypoints"]
     }
     assert mapped == expected
+
+
+def test_operation_contract_baseline_maps_examples_or_explicit_owning_sections() -> None:
+    baseline = cast(
+        dict[str, object], json.loads((ROOT / "official_entrypoints_baseline.json").read_text())
+    )
+    # Read/mutation execution belongs to section 7; transport attachment belongs to section 11.
+    deferred = {
+        "python:OperationDeclaration.query",
+        "typescript:OperationDeclaration.query",
+        "typescript:OperationDeclaration.queryFromInput",
+        "python:OperationDeclaration.mutation",
+        "typescript:OperationDeclaration.mutation",
+        "python:OperationDeclaration.facets",
+        "typescript:OperationDeclaration.facets",
+    }
+    expected = {
+        name
+        for name in baseline
+        if name.startswith(
+            (
+                "python:OperationDeclaration",
+                "typescript:OperationDeclaration",
+                "python:FailureDeclaration",
+                "typescript:FailureDeclaration",
+            )
+        )
+    } - deferred
+    mapped = {
+        name
+        for row in checklist()["capabilities"]
+        if row["section"] == 6
+        for name in row["baseline_entrypoints"]
+        if name in expected
+    }
+    assert mapped == expected

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Generic, Literal, Self, TypeVar, cast, overload
+from typing import TYPE_CHECKING, Generic, Literal, Protocol, Self, TypeVar, cast, overload
 
 from dryv.author.contracts import (
     IdempotencyState,
@@ -197,6 +197,11 @@ class OperationDeclaration(_OperationDeclaration):
                 transaction=effects.transaction.value,
             ),
         )
+
+
+class _OperationTarget(Protocol):
+    @property
+    def ref(self) -> OperationRef | None: ...
 
 
 class Operation(Generic[P, Q]):
@@ -597,9 +602,11 @@ class Operation(Generic[P, Q]):
         self.raw.idempotency(reference)
         return self
 
-    def invalidates(self, *values: Operation[P, Q]) -> Self:
+    def invalidates(self, *values: _OperationTarget) -> Self:
         refs: list[Ref] = []
         for item in values:
+            if not isinstance(item, Operation):
+                raise AuthoringError("Invalidation targets must be operations")
             if item.ref is None:
                 raise AuthoringError("Invalidated operations must be registered")
             refs.append(item.ref)
