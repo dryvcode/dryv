@@ -5,8 +5,8 @@ from pathlib import PurePosixPath
 import pytest
 from pydantic import ValidationError
 
-from dryv.contracts.generation.usage.build import ImportAddressing
-from dryv.modules.generation.context.projection.planning_values import (
+from dryv.engine.contracts.generation.usage.build import ImportAddressing
+from dryv.engine.modules.generation.context.projection.planning_values import (
     _address,
     _address_directory,
 )

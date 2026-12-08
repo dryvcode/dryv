@@ -7,8 +7,8 @@ from typing import Any
 
 import pytest
 
-from dryv.contracts.semantic import DryvIR
-from dryv.modules.semantic.examples import derive_example, derive_example_with_sources
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.modules.semantic.examples import derive_example, derive_example_with_sources
 
 _G = {"$ref": "#/groups/g"}
 

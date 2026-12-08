@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from dryv.contracts.semantic import Dependency
+from dryv.engine.contracts.semantic import Dependency
 
 
 def test_removed_part_containment_reason_is_not_public_inspection_vocabulary() -> None:

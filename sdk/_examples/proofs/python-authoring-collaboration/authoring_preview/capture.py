@@ -5,8 +5,8 @@ from copy import deepcopy
 from dataclasses import fields, is_dataclass
 from typing import cast
 
-import dryv_author as author
-from dryv_author.state import AuthorState, DeclRef
+import dryv.author as author
+from dryv.author.state import AuthorState, DeclRef
 
 
 def references(value: object) -> Iterator[DeclRef]:

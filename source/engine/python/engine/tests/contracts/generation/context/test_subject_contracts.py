@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import get_args, get_origin
 
-from dryv.contracts.generation.context import (
+from dryv.engine.contracts.generation.context import (
     ApplicationContext,
     EventContext,
     FailureContext,

@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Generic, TypeVar
 
-import dryv_author as author
+import dryv.author as author
 
 from .contexts import Context
 from .foundation import Property, Schema

@@ -1,8 +1,16 @@
 from __future__ import annotations
 
-from dryv.contracts.semantic import Application, DryvIR, Group, GroupRef, Info, Policy, PolicyRef
-from dryv.contracts.semantic.foundation.scopes import HttpScope, ScopeFacets
-from dryv.modules.semantic.validation import inspect_runtime_ir
+from dryv.engine.contracts.semantic import (
+    Application,
+    DryvIR,
+    Group,
+    GroupRef,
+    Info,
+    Policy,
+    PolicyRef,
+)
+from dryv.engine.contracts.semantic.foundation.scopes import HttpScope, ScopeFacets
+from dryv.engine.modules.semantic.validation import inspect_runtime_ir
 
 
 def test_inspection_exposes_group_and_application_effective_scope_meaning() -> None:

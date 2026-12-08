@@ -3,10 +3,10 @@ from __future__ import annotations
 import json
 
 import pytest
-from dryv_api.plugins.templates import parse_json_object
+from dryv.api.plugins.templates import parse_json_object
 from jinja2 import UndefinedError
 
-from dryv_jinja.rendering import JinjaRenderer
+from dryv.templating.jinja.rendering import JinjaRenderer
 
 
 def test_renderer_uses_explicit_nested_json_context() -> None:

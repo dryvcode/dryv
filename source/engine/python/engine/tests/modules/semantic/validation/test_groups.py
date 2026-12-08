@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from dryv.contracts.semantic import DryvIR, Group, GroupRef, Info, Policy, PolicyRef
-from dryv.contracts.semantic.foundation.scopes import HttpScope, ScopeFacets
-from dryv.modules.semantic.loading import DocumentFormat, loads
-from dryv.modules.semantic.serialization import serialize_ir_json
-from dryv.modules.semantic.validation import validate_runtime_ir
-from dryv.modules.semantic.validation.common.scopes import (
+from dryv.engine.contracts.semantic import DryvIR, Group, GroupRef, Info, Policy, PolicyRef
+from dryv.engine.contracts.semantic.foundation.scopes import HttpScope, ScopeFacets
+from dryv.engine.modules.semantic.loading import DocumentFormat, loads
+from dryv.engine.modules.semantic.serialization import serialize_ir_json
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
+from dryv.engine.modules.semantic.validation.common.scopes import (
     _effective_group_http_root,
     _effective_group_policies,
 )

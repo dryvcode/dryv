@@ -8,11 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from dryv.contracts.semantic import DryvIR
-from dryv.contracts.semantic.definitions.queries import Query
-from dryv.modules.authoring.ingestion import AuthoringIngestionManager
-from dryv.modules.semantic.serialization import semantic_ir_digest
-from dryv_author import (
+from dryv.author import (
     body,
     dryv,
     expression,
@@ -39,12 +35,16 @@ from dryv_author import (
     unknown,
     view,
 )
-from dryv_author import (
+from dryv.author import (
     query as query_param,
 )
-from dryv_author.state import AuthorState
+from dryv.author.state import AuthorState
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.contracts.semantic.definitions.queries import Query
+from dryv.engine.modules.authoring.ingestion import AuthoringIngestionManager
+from dryv.engine.modules.semantic.serialization import semantic_ir_digest
 
-from dryv_compiler.mapping import AuthoringValidationError, compile_document, compile_ir
+from dryv.compiler.mapping import AuthoringValidationError, compile_document, compile_ir
 
 FIXTURES = Path(__file__).parent / "fixtures"
 REPOSITORY = Path(__file__).resolve().parents[6]
@@ -108,7 +108,7 @@ def test_named_read_compiles_to_query_schema_and_operation() -> None:
 
 
 def test_an_rpc_facet_compiles_validates_and_matches_the_typescript_author() -> None:
-    from dryv.modules.semantic.validation import validate_runtime_ir
+    from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
     files = dryv.group("files")
     sync = files.feature("Sync")
@@ -504,7 +504,7 @@ def test_catalog_fixture_compiles_to_the_expected_shape() -> None:
 
 
 def test_roles_tags_named_ports_and_facets_reach_runtime_ir() -> None:
-    from dryv_author import http, part, path, port, respond, surface, view
+    from dryv.author import http, part, path, port, respond, surface, view
 
     core = dryv.group("core")
     ids = core.properties({"Id": prop.string.uuid().tags("identity")})
@@ -672,8 +672,8 @@ def test_storage_index_predicate_compiles_to_expression_reference() -> None:
 
 
 def test_mutation_author_parity_and_engine_validation() -> None:
-    from dryv.modules.semantic.validation import validate_runtime_ir
-    from dryv_author import assign, from_input, generated_uuid, mutation
+    from dryv.author import assign, from_input, generated_uuid, mutation
+    from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
     domain = dryv.group("domain")
     values = domain.properties({"Id": prop.string.uuid(), "Name": prop.string()})
@@ -706,7 +706,7 @@ def test_mutation_author_parity_and_engine_validation() -> None:
 
 
 def test_storage_descriptions_reach_canonical_ir() -> None:
-    from dryv_author import store
+    from dryv.author import store
 
     domain = dryv.group("domain")
     props = domain.properties({"Id": prop.string.uuid(), "Name": prop.string()})
@@ -760,7 +760,7 @@ def test_storage_descriptions_reach_canonical_ir() -> None:
 
 
 def test_partitioning_authors_canonical_storage_facets() -> None:
-    from dryv_author import partition_series, partitioning, store
+    from dryv.author import partition_series, partitioning, store
 
     records = dryv.group("records")
     props = records.properties({"Id": prop.string.uuid(), "Day": prop.temporal.date()})
@@ -797,7 +797,7 @@ def test_partitioning_authors_canonical_storage_facets() -> None:
 
 
 def test_named_composite_constraints_and_descriptions_compile() -> None:
-    from dryv_author import store
+    from dryv.author import store
 
     records = dryv.group("records")
     props = records.properties({"Id": prop.string.uuid(), "Country": prop.string()})
@@ -852,7 +852,7 @@ def test_named_composite_constraints_and_descriptions_compile() -> None:
 
 
 def test_durable_payloads_parallel_steps_and_store_ownership_compile() -> None:
-    from dryv_author import (
+    from dryv.author import (
         application,
         event,
         event_input,
@@ -915,8 +915,7 @@ def test_durable_payloads_parallel_steps_and_store_ownership_compile() -> None:
 
 
 def test_transaction_query_and_compensation_authoring_lowering() -> None:
-    from dryv.contracts.semantic.definitions.transactions import TransactionQuery
-    from dryv_author import (
+    from dryv.author import (
         assign,
         from_input,
         mutation,
@@ -925,7 +924,8 @@ def test_transaction_query_and_compensation_authoring_lowering() -> None:
         transaction_query,
         workflow,
     )
-    from dryv_author.transactions import TransactionBuilder
+    from dryv.author.transactions import TransactionBuilder
+    from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
 
     group = dryv.group("content")
     props = group.properties({"Text": prop.string()})
@@ -981,9 +981,9 @@ def test_transaction_query_and_compensation_authoring_lowering() -> None:
 
 
 def test_transaction_input_field_named_state_is_business_data() -> None:
-    from dryv.contracts.semantic.definitions.transactions import TransactionQuery
-    from dryv_author import assign, from_input, mutation, store, transaction_query
-    from dryv_author.transactions import TransactionBuilder
+    from dryv.author import assign, from_input, mutation, store, transaction_query
+    from dryv.author.transactions import TransactionBuilder
+    from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
 
     group = dryv.group("names")
     props = group.properties({"Text": prop.string()})
@@ -1026,7 +1026,7 @@ def test_transaction_input_field_named_state_is_business_data() -> None:
 
 
 def test_portable_query_rules_computed_fields_and_hook_bindings_compile() -> None:
-    from dryv_author import change_binding, store
+    from dryv.author import change_binding, store
 
     group = dryv.group("portable")
     props = group.properties({"Text": prop.string(), "Flag": prop.boolean()})
@@ -1098,8 +1098,8 @@ def test_null_equal_unique_index_authoring() -> None:
 
 
 def test_typescript_read_backed_guard_passes_engine_and_native_planning() -> None:
-    from dryv.modules.generation.persistence.capabilities import validate_native_plan
-    from dryv.modules.generation.persistence.planning import persistence_plan
+    from dryv.engine.modules.generation.persistence.capabilities import validate_native_plan
+    from dryv.engine.modules.generation.persistence.planning import persistence_plan
 
     ir = _compile_typescript("guard")
     plan = persistence_plan(ir, "geo.GuardArea", ir.operations["geo.GuardArea"])
@@ -1109,7 +1109,7 @@ def test_typescript_read_backed_guard_passes_engine_and_native_planning() -> Non
 
 
 def test_a_constant_predicate_and_a_keyset_compile_and_validate() -> None:
-    from dryv.modules.semantic.validation import validate_runtime_ir
+    from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
     group = dryv.group("catalogue")
     values = group.properties(
@@ -1156,7 +1156,7 @@ def test_a_constant_predicate_and_a_keyset_compile_and_validate() -> None:
 
 
 def test_index_options_and_geography_compile_to_the_contract() -> None:
-    from dryv_author import geometry
+    from dryv.author import geometry
 
     group = dryv.group("places")
     values = group.properties({"Name": prop.string()})

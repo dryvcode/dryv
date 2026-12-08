@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from dryv_compiler.protocol import (
+from dryv.compiler.protocol import (
     AuthoringServerMessage,
     BatchMessage,
     BeginMessage,
@@ -24,9 +24,9 @@ from dryv_compiler.protocol import (
 
 
 def _entrypoint(tmp_path: Path) -> Path:
-    path = tmp_path / "dryv.py"
+    path = tmp_path / "author.py"
     path.write_text(
-        "from dryv_author import dryv, field, operation, prop, schema\n"
+        "from dryv.author import dryv, field, operation, prop, schema\n"
         "users = dryv.group('users')\n"
         "props = users.properties({'email': prop.string.email()})\n"
         "models = users.schemas({'User': schema({'email': field(props.email)})})\n"
@@ -65,7 +65,7 @@ def test_protocol_parser_uses_canonical_request_names() -> None:
             {
                 "type": "compile-request",
                 "session_id": "session-1",
-                "entrypoint": "./dryv.py",
+                "entrypoint": "./author.py",
                 "protocol_versions": ["dryv.authoring/v1alpha1"],
                 "runtime_ir_versions": ["dryv.ir/v1alpha1"],
                 "batch_size": 32,
@@ -81,7 +81,7 @@ def test_protocol_parser_uses_canonical_request_names() -> None:
                 {
                     "type": "compile-request",
                     "session_id": "s",
-                    "entrypoint": "./dryv.py",
+                    "entrypoint": "./author.py",
                     "protocol_versions": ["dryv.authoring/v1alpha1"],
                     "runtime_ir_versions": ["dryv.ir/v1alpha1"],
                     "sessionId": "legacy",

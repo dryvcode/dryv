@@ -4,17 +4,17 @@ import asyncio
 import json
 
 from aiohttp.test_utils import TestClient, TestServer
-from dryv.contracts.generation.templates import (
+from dryv.engine.contracts.generation.templates import (
     ContextRequirementSet,
     RendererProvider,
     TemplateAnalysisRequest,
     TemplateAnalysisResult,
 )
-from dryv.modules.generation.rendering import RendererRequest, RendererResponse
-from dryv.runtime import create_engine
+from dryv.engine.modules.generation.rendering import RendererRequest, RendererResponse
+from dryv.engine.runtime import create_engine
 
-from dryv_api.contracts.api import API_PROTOCOL_VERSION
-from dryv_api.server import create_app
+from dryv.api.contracts.api import API_PROTOCOL_VERSION
+from dryv.api.server import create_app
 
 
 class _Renderer:

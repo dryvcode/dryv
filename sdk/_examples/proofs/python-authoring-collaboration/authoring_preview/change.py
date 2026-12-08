@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Generic, Literal, TypeVar
 
-import dryv_author as author
-from dryv_author.state import ChangeBindingState
+import dryv.author as author
+from dryv.author.state import ChangeBindingState
 
 from .foundation import Field, FieldInfo
 from .operations import InputField

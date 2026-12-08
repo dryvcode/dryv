@@ -8,7 +8,9 @@
       status: draft,
       updated: 2026-12-04,
       code:
-        [source/engine/python/engine/src/dryv/contracts/semantic/interfaces],
+        [
+          source/engine/python/engine/src/dryv/engine/contracts/semantic/interfaces,
+        ],
     },
 }
 ---

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dryv.modules.generation.context.projection import (
+from dryv.engine.modules.generation.context.projection import (
     NameProjector,
     RequestedField,
     object_to_json,

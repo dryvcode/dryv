@@ -1,10 +1,10 @@
 from pathlib import Path
 
 import pytest
-from dryv_author import AuthoringError, dryv, field, prop, schema
+from dryv.author import AuthoringError, dryv, field, prop, schema
 
-from dryv_compiler.execution.entrypoint import load_author_entrypoint
-from dryv_compiler.mapping.compile import compile_app
+from dryv.compiler.execution.entrypoint import load_author_entrypoint
+from dryv.compiler.mapping.compile import compile_app
 
 
 def test_project_compiles_shared_groups_once_and_keeps_explicit_names() -> None:
@@ -35,14 +35,14 @@ def test_conflicting_canonical_groups_and_apps_are_rejected() -> None:
 def test_loader_uses_explicit_project_despite_module_level_child_apps(tmp_path: Path) -> None:
     source = tmp_path / "contracts.py"
     source.write_text(
-        'from dryv_author import dryv\na = dryv.app("a")\nb = dryv.app("b")\nproject = dryv.project("shop").apps(a,b)\n'
+        'from dryv.author import dryv\na = dryv.app("a")\nb = dryv.app("b")\nproject = dryv.project("shop").apps(a,b)\n'
     )
     loaded = load_author_entrypoint(str(source))
     assert sorted(compile_app(loaded.author).applications) == ["a", "b"]
 
 
 def test_operation_participation_preserves_provider_application_and_contract() -> None:
-    from dryv_author import operation
+    from dryv.author import operation
 
     domain = dryv.group("domain")
     ops = domain.operations({"CreateOrder": operation()})

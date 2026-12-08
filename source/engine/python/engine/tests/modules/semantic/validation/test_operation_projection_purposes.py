@@ -4,8 +4,8 @@ from typing import Literal
 
 import pytest
 
-from dryv.contracts.semantic import DryvIR, OperationRole, ProjectionPurpose
-from dryv.modules.semantic.validation import validate_runtime_ir
+from dryv.engine.contracts.semantic import DryvIR, OperationRole, ProjectionPurpose
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
 
 def _ir(

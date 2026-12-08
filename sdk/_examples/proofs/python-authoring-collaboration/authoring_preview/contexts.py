@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Generic, Self, TypeVar, overload
 
-import dryv_author as author
+import dryv.author as author
 
 from .foundation import Field, Property, Schema, schema_ref
 
@@ -123,7 +123,7 @@ class Expressions:
     def value(value: T) -> Expr[T]:
         from typing import cast
 
-        from dryv_author.state import CanonicalValue
+        from dryv.author.state import CanonicalValue
 
         if value is not None and not isinstance(value, (str, bool, int, float)):
             raise author.AuthoringError("Expression literals must be canonical scalars")

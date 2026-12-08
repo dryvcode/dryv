@@ -1,16 +1,16 @@
 from pathlib import Path
 
-from dryv.contracts.generation.migrations import (
+from dryv.engine.contracts.generation.migrations import (
     DatabaseObservation,
     MigrationPlanRequest,
     MigrationVerificationInput,
     ObservedTable,
     StorageSnapshot,
 )
-from dryv.contracts.semantic import DryvIR
-from dryv.modules.generation.migrations import plan_migration, storage_snapshot
-from dryv.modules.generation.migrations.planning import verify_migration
-from dryv.modules.semantic.loading import DocumentFormat, loads
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.modules.generation.migrations import plan_migration, storage_snapshot
+from dryv.engine.modules.generation.migrations.planning import verify_migration
+from dryv.engine.modules.semantic.loading import DocumentFormat, loads
 from tests.modules.semantic.validation.test_stores import fixture
 
 

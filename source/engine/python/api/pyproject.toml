@@ -29,10 +29,11 @@ dev = [
 dryv = { path = "../engine", editable = true }
 
 [project.scripts]
-dryv-api = "dryv_api.cli.serve:main"
+dryv-api = "dryv.api.cli.serve:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/dryv_api"]
+sources = ["src"]
+only-include = ["src/dryv/api"]
 
 [tool.ruff]
 target-version = "py311"
@@ -60,6 +61,9 @@ line-ending = "lf"
 docstring-code-format = true
 
 [tool.mypy]
+namespace_packages = true
+explicit_package_bases = true
+mypy_path = "src"
 python_version = "3.11"
 strict = true
 plugins = ["pydantic.mypy"]

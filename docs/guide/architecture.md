@@ -107,7 +107,7 @@ apps/                            Client implementations
   site/       Next.js / Bun      website + public docs
 engine/<language>/               backbone implementations
   python/engine/   uv            Runtime (import: dryv)
-  python/api/      uv            API     (import: dryv_api)
+  python/api/      uv            API     (import: dryv.api)
   rust/                          reserved, empty
 plugins/
   authoring/<language>/          author/ + compiler/ + dryv.author.yaml
@@ -119,7 +119,7 @@ sdk/_examples/                       ir/, packs/, projects/
 docs/                           these docs
 ```
 
-Repository paths aren't package namespaces. Python imports stay `dryv` and `dryv_api` wherever the code lives.
+Repository paths aren't package namespaces. Python imports stay `dryv` and `dryv.api` wherever the code lives.
 
 ## Documents and versions
 

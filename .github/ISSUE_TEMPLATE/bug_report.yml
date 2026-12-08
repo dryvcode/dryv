@@ -13,7 +13,7 @@ body:
       label: Component
       options:
         - Engine (dryv)
-        - API (dryv_api)
+        - API (dryv.api)
         - Author SDK or compiler (TypeScript)
         - Author SDK or compiler (Python)
         - Template server (Jinja)

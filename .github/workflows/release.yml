@@ -146,7 +146,7 @@ jobs:
           uv venv /tmp/check
           uv pip install --python /tmp/check/bin/python \
             --find-links /tmp/wheels --find-links ${{ matrix.directory }}/dist "${{ matrix.package }}"
-          /tmp/check/bin/python -c "import dryv_author"
+          /tmp/check/bin/python -c "import dryv.author"
       - name: Publish to PyPI (trusted publishing)
         id: trusted
         if: env.RELEASE == 'true'

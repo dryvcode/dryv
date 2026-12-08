@@ -3,10 +3,10 @@
 from collections.abc import Callable
 from typing import cast
 
-import dryv_author as current
+import dryv.author as current
 import pytest
-from dryv_author.state import AuthorState, SchemaState
-from dryv_compiler.mapping import compile_ir
+from dryv.author.state import AuthorState, SchemaState
+from dryv.compiler.mapping import compile_ir
 
 from authoring_preview.app import App
 from authoring_preview.group import Group
@@ -248,7 +248,7 @@ def test_reused_facet_and_changing_configuration_do_not_retain_inferred_identity
 
 
 def test_same_rejects_non_relations_and_keeps_legacy_meaning_when_valid() -> None:
-    from dryv.modules.semantic.serialization import semantic_ir_digest
+    from dryv.engine.modules.semantic.serialization import semantic_ir_digest
 
     from authoring_preview.schema import Relation, relation
 
@@ -299,7 +299,7 @@ def test_same_rejects_non_relations_and_keeps_legacy_meaning_when_valid() -> Non
 
 
 def test_author_and_engine_use_the_same_inheritance_boundary() -> None:
-    from dryv.modules.semantic.validation.definitions.inheritance import (
+    from dryv.engine.modules.semantic.validation.definitions.inheritance import (
         MAX_SCHEMA_INHERITANCE_DEPTH as engine_depth,
     )
 
@@ -309,7 +309,7 @@ def test_author_and_engine_use_the_same_inheritance_boundary() -> None:
 
 
 def test_identity_default_and_deep_inheritance_match_explicit_typescript_ir() -> None:
-    from dryv.modules.semantic.serialization import semantic_ir_digest
+    from dryv.engine.modules.semantic.serialization import semantic_ir_digest
 
     from tests.test_preview import typescript_ir
 
@@ -355,7 +355,9 @@ def test_identity_default_and_deep_inheritance_match_explicit_typescript_ir() ->
 
 
 def test_collaboration_uses_three_registered_levels_and_preserves_derived_context() -> None:
-    from dryv.modules.semantic.validation.definitions.schema_storage import effective_primary_key
+    from dryv.engine.modules.semantic.validation.definitions.schema_storage import (
+        effective_primary_key,
+    )
 
     from collaboration.models import Task
     from collaboration.task_base import TaskBase

@@ -3,14 +3,14 @@ from __future__ import annotations
 import asyncio
 import unittest
 
-from dryv.contracts.engine import (
+from dryv.engine.contracts.engine import (
     EngineProject,
     PrepareRequest,
     PrepareResult,
     TextFile,
     VirtualWorkspace,
 )
-from dryv.contracts.engine.environment import (
+from dryv.engine.contracts.engine.environment import (
     EnvironmentCapabilities,
     EnvironmentReport,
     EnvironmentRequest,
@@ -22,10 +22,10 @@ from dryv.contracts.engine.environment import (
     ProviderEnsureResult,
     ProviderFact,
 )
-from dryv.modules.execution.environment import prepare_project
-from dryv.modules.semantic.loading.backends import builtin_author_manifest
+from dryv.engine.modules.execution.environment import prepare_project
+from dryv.engine.modules.semantic.loading.backends import builtin_author_manifest
 
-from dryv_api.engine.environment import EnvironmentOrchestrator
+from dryv.api.engine.environment import EnvironmentOrchestrator
 
 
 class PreparationEngine:

@@ -8,7 +8,7 @@ This is the open source part of Dryv, licensed under [Apache-2.0](LICENSE).
 
 | In this repository                                                   | Not in this repository                                   |
 | -------------------------------------------------------------------- | -------------------------------------------------------- |
-| The Engine (`dryv`) and its HTTP/WebSocket API (`dryv_api`)          | The `dryv` command-line client                           |
+| The Engine (`dryv`) and its HTTP/WebSocket API (`dryv.api`)          | The `dryv` command-line client                           |
 | Authoring SDKs and compilers (Python and TypeScript)                 | The VS Code extension                                    |
 | Template servers (Jinja, Handlebars, Liquid, Mustache)               | The documentation website                                |
 | JSON schemas, packs, examples and proofs                             | The Dryv Platform services (accounts, registry, hosting) |
@@ -55,7 +55,7 @@ The engine needs no key or token. `bun run dev` binds it to `127.0.0.1`; never e
 | Path                                                     | What it holds                                                  | Toolchain   |
 | -------------------------------------------------------- | -------------------------------------------------------------- | ----------- |
 | `source/engine/python/engine`                            | Runtime IR, validation, planning, context, generation (`dryv`) | Python / uv |
-| `source/engine/python/api`                               | Transport, sessions, orchestration (`dryv_api`)                | Python / uv |
+| `source/engine/python/api`                               | Transport, sessions, orchestration (`dryv.api`)                | Python / uv |
 | `source/plugins/authoring/python/{author,compiler}`      | Python author SDK and compiler                                 | Python / uv |
 | `source/plugins/authoring/typescript/{author,compiler}`  | TypeScript author SDK and compiler                             | Bun         |
 | `source/plugins/templating/jinja`                        | Jinja template server                                          | Python / uv |
@@ -83,6 +83,7 @@ Run what applies to the files you touched; run `bun run check` before you open a
 | Lint                                  | `bun run lint`                                                                        |
 | Typecheck (TypeScript, mypy, Pyright) | `bun run typecheck`                                                                   |
 | Import rule                           | `bun run check:imports`                                                               |
+| Python wheel namespace isolation      | `bun run check:python-packages`                                                       |
 | All unit tests                        | `bun run test`                                                                        |
 | Docs links and frontmatter            | `python3 scripts/check_docs.py` and `python3 scripts/check_capabilities.py`           |
 | Repository script tests               | `bun run test:orchestration` and `python3 scripts/check_capabilities_test.py`         |
@@ -129,7 +130,7 @@ The tools enforce most of this, so run them rather than memorising it.
 
 **TypeScript and JSON** ([Biome](biome.json) 2.5, config in `biome.json`): two-space indent, double quotes, semicolons, the `recommended` lint rules, TypeScript `strict`. Use configured aliases (`#/…`, `#root/…`, `#repo/…`) and same-directory imports. **Parent-relative imports (`../`) are forbidden.**
 
-**Python** (Ruff and mypy/Pyright, config in each `pyproject.toml`): line length 100, double quotes, Ruff rule sets `E`, `F`, `I`, `UP`, `B`, `SIM`, `RUF` and `TID252`; mypy `strict` with the pydantic plugin; Pyright runs with each package's own virtual environment (`bun run typecheck:python`). Target Python 3.11. Imports stay `dryv` and `dryv_api`, not repository paths. Use typed Pydantic models for known shapes; do not pass `dict[str, Any]` around.
+**Python** (Ruff and mypy/Pyright, config in each `pyproject.toml`): line length 100, double quotes, Ruff rule sets `E`, `F`, `I`, `UP`, `B`, `SIM`, `RUF` and `TID252`; mypy `strict` with the pydantic plugin; Pyright runs with each package's own virtual environment (`bun run typecheck:python`). Target Python 3.11. Imports stay `dryv` and `dryv.api`, not repository paths. Use typed Pydantic models for known shapes; do not pass `dict[str, Any]` around.
 
 **Markdown and YAML** are formatted with Prettier (`bun run format`).
 

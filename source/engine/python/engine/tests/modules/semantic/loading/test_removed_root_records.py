@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from dryv.modules.semantic.loading import DocumentFormat, DocumentParseError, loads
+from dryv.engine.modules.semantic.loading import DocumentFormat, DocumentParseError, loads
 
 
 @pytest.mark.parametrize("kind", ["source", "storage", "exposure", "presentation"])

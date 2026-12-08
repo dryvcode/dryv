@@ -7,7 +7,7 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
-from dryv.contracts.generation.usage import DryvUsage, TaskRegistry
+from dryv.engine.contracts.generation.usage import DryvUsage, TaskRegistry
 from tests.contracts.generation.usage.test_contracts import _usage
 from tests.support.paths import SCHEMAS_ROOT
 
@@ -78,7 +78,7 @@ def test_usage_rejects_bad_tasks_blocks(block: dict[str, object]) -> None:
 def test_usage_schema_declares_the_same_tasks_fields_as_the_contract() -> None:
     schema = _schema("dryv.schema.json")
     declared = schema["$defs"]["tasksSettings"]["properties"]
-    from dryv.contracts.generation.usage import TasksSettings
+    from dryv.engine.contracts.generation.usage import TasksSettings
 
     assert set(declared) == set(TasksSettings.model_fields)
     assert schema["properties"]["tasks"] == {"$ref": "#/$defs/tasksSettings"}

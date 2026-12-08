@@ -22,16 +22,16 @@
 
 ## Where to change what
 
-| Change                            | Location                                                                                                         |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| IR shape or validation            | `source/engine/python/engine/src/dryv/contracts/semantic`, `modules/semantic`                                    |
-| Pack contract                     | `source/engine/python/engine/src/dryv/contracts/generation/packs`, `source/schemas/dryv.pack.schema.json`        |
-| Selection and planning            | `source/engine/python/engine/src/dryv/modules/generation/planning`                                               |
-| Context vocabulary and projection | `source/engine/python/engine/src/dryv/contracts/generation/context`, `modules/generation/context`                |
-| Template protocol                 | `source/engine/python/engine/src/dryv/contracts/generation/templates/protocol.py`, `source/plugins/templating/*` |
-| HTTP routes and sessions          | `source/engine/python/api/src/dryv_api/server`                                                                   |
-| CLI commands                      | `source/apps/cli/src/cli`                                                                                        |
-| Author APIs and compilers         | `source/plugins/authoring/{python,typescript}/{author,compiler}`                                                 |
+| Change                            | Location                                                                                                                |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| IR shape or validation            | `source/engine/python/engine/src/dryv/engine/contracts/semantic`, `modules/semantic`                                    |
+| Pack contract                     | `source/engine/python/engine/src/dryv/engine/contracts/generation/packs`, `source/schemas/dryv.pack.schema.json`        |
+| Selection and planning            | `source/engine/python/engine/src/dryv/engine/modules/generation/planning`                                               |
+| Context vocabulary and projection | `source/engine/python/engine/src/dryv/engine/contracts/generation/context`, `modules/generation/context`                |
+| Template protocol                 | `source/engine/python/engine/src/dryv/engine/contracts/generation/templates/protocol.py`, `source/plugins/templating/*` |
+| HTTP routes and sessions          | `source/engine/python/api/src/dryv/api/server`                                                                          |
+| CLI commands                      | `source/apps/cli/src/cli`                                                                                               |
+| Author APIs and compilers         | `source/plugins/authoring/{python,typescript}/{author,compiler}`                                                        |
 
 ## Checks
 

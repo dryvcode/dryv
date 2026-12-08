@@ -7,7 +7,10 @@
     {
       status: implemented,
       updated: 2026-09-25,
-      code: [source/engine/python/engine/src/dryv/modules/generation/planning],
+      code:
+        [
+          source/engine/python/engine/src/dryv/engine/modules/generation/planning,
+        ],
     },
 }
 ---

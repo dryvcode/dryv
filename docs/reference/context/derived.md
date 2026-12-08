@@ -9,9 +9,9 @@
       updated: 2026-10-04,
       code:
         [
-          source/engine/python/engine/src/dryv/contracts/generation/context,
-          source/engine/python/engine/src/dryv/modules/generation/context,
-          source/engine/python/engine/src/dryv/modules/generation/context/inspection.py,
+          source/engine/python/engine/src/dryv/engine/contracts/generation/context,
+          source/engine/python/engine/src/dryv/engine/modules/generation/context,
+          source/engine/python/engine/src/dryv/engine/modules/generation/context/inspection.py,
           source/plugins/templating/_conformance,
         ],
     },

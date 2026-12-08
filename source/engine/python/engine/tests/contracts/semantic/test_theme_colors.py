@@ -1,7 +1,7 @@
 import pytest
 
-from dryv.contracts.semantic.composition.colors import normalise, parse_css_color
-from dryv.contracts.semantic.composition.theme import ColorThemeToken, ThemeShadowValue
+from dryv.engine.contracts.semantic.composition.colors import normalise, parse_css_color
+from dryv.engine.contracts.semantic.composition.theme import ColorThemeToken, ThemeShadowValue
 
 CASES = {
     "#F2ECE0": "#F2ECE0",

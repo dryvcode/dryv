@@ -3,8 +3,8 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-import dryv.contracts.semantic as ir_contracts
-from dryv.contracts.semantic import (
+import dryv.engine.contracts.semantic as ir_contracts
+from dryv.engine.contracts.semantic import (
     Application,
     DryvIR,
     Event,

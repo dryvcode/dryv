@@ -120,7 +120,7 @@ def test_action_schemas_expose_pinned_and_any_dependency_forms() -> None:
 def test_pack_schema_slot_names_match_the_catalogue() -> None:
     from typing import get_args
 
-    from dryv.contracts.generation.packs import SlotName
+    from dryv.engine.contracts.generation.packs import SlotName
 
     definitions = _schema("dryv.pack.schema.json")["$defs"]
     assert isinstance(definitions, dict)

@@ -6,7 +6,7 @@ import socket
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-from dryv_api.cli.port_owner import address_in_use_message, port_owner
+from dryv.api.cli.port_owner import address_in_use_message, port_owner
 
 
 def _serve(body: bytes) -> tuple[HTTPServer, int]:

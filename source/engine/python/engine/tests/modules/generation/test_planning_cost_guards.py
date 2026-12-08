@@ -14,10 +14,10 @@ from typing import Any, cast
 
 import pytest
 
-from dryv.contracts.engine import BinaryFile, TextFile, VirtualWorkspace
-from dryv.modules.generation.context.projection import storage_snapshots
-from dryv.modules.generation.planning.graph import lookup
-from dryv.modules.generation.planning.models import (
+from dryv.engine.contracts.engine import BinaryFile, TextFile, VirtualWorkspace
+from dryv.engine.modules.generation.context.projection import storage_snapshots
+from dryv.engine.modules.generation.planning.graph import lookup
+from dryv.engine.modules.generation.planning.models import (
     FileIdentity,
     GenerationPlan,
     InvocationIdentity,
@@ -26,12 +26,12 @@ from dryv.modules.generation.planning.models import (
     RepresentationKey,
     SubjectIdentity,
 )
-from dryv.modules.generation.planning.resolution import expressions
-from dryv.modules.semantic.loading.errors import (
+from dryv.engine.modules.generation.planning.resolution import expressions
+from dryv.engine.modules.semantic.loading.errors import (
     WorkspaceResourceNotFoundError,
     WorkspaceResourceTypeError,
 )
-from dryv.modules.semantic.loading.workspace import read_workspace_text
+from dryv.engine.modules.semantic.loading.workspace import read_workspace_text
 
 
 def test_clashing_names_are_computed_once_per_indexes(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -155,10 +155,10 @@ def test_read_workspace_text_behaves_like_a_scan() -> None:
 def test_template_snapshot_resources_are_read_once_per_pack_template(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from dryv.contracts.generation.templates import RendererProvider
-    from dryv.modules.generation.planning import plan_project
-    from dryv.modules.generation.templates import preparation
-    from dryv.resources.canonical_ir import load_canonical_ir_scenario
+    from dryv.engine.contracts.generation.templates import RendererProvider
+    from dryv.engine.modules.generation.planning import plan_project
+    from dryv.engine.modules.generation.templates import preparation
+    from dryv.engine.resources.canonical_ir import load_canonical_ir_scenario
     from tests.modules.generation.planning.support import project_from_documents
 
     pack = (
@@ -213,7 +213,7 @@ def test_relative_path_does_not_depend_on_the_working_directory(
 ) -> None:
     import os
 
-    from dryv.modules.generation.context.projection.planning_values import _relative_path
+    from dryv.engine.modules.generation.context.projection.planning_values import _relative_path
 
     def forbidden() -> str:
         raise AssertionError("relative paths must not read the working directory")
@@ -224,12 +224,15 @@ def test_relative_path_does_not_depend_on_the_working_directory(
 
 
 def test_requirements_and_public_artifacts_are_computed_once_per_object() -> None:
-    from dryv.contracts.generation.templates import (
+    from dryv.engine.contracts.generation.templates import (
         ContextRequirementSet,
         ExactContextRequirement,
     )
-    from dryv.modules.generation.context.projection.requests import compile_request_tree
-    from dryv.modules.generation.templates.paths import InvocationEnvelope, validate_requirements
+    from dryv.engine.modules.generation.context.projection.requests import compile_request_tree
+    from dryv.engine.modules.generation.templates.paths import (
+        InvocationEnvelope,
+        validate_requirements,
+    )
 
     requirements = ContextRequirementSet(
         exact=(ExactContextRequirement(path="schema.name.raw"),),

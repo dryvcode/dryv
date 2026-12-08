@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import yaml
 
-from dryv.contracts.semantic import DryvIR
-from dryv.modules.semantic.validation import validate_runtime_ir
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
 from tests.support.paths import EXAMPLES_ROOT
 
 _EXAMPLE = EXAMPLES_ROOT / "ir" / "dryv.ir.yaml"

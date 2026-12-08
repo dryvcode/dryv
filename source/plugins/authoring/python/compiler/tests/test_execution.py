@@ -4,17 +4,34 @@ from pathlib import Path
 
 import pytest
 
-from dryv_compiler.execution import (
+from dryv.compiler.execution import (
     AuthorEntrypointError,
     EnvironmentStatus,
     capture_author_entrypoint,
     inspect_python_environment,
     load_author_entrypoint,
 )
-from dryv_compiler.mapping import compile_ir
+from dryv.compiler.mapping import compile_ir
+
+
+@pytest.mark.parametrize(
+    "reference",
+    (
+        "dryv.engine.contracts.semantic:DryvIR",
+        "dryv.author.core:Declaration",
+        "dryv.author.state:dataclass",
+        "dryv.author.state:AuthorState.__class__",
+    ),
+)
+def test_snapshot_type_resolution_is_restricted_to_authored_contracts(reference: str) -> None:
+    from dryv.compiler.execution.project import ProjectPythonError, _resolve_type
+
+    with pytest.raises(ProjectPythonError):
+        _resolve_type(reference)
+
 
 _APP = (
-    "from dryv_author import dryv, field, prop, schema\n"
+    "from dryv.author import dryv, field, prop, schema\n"
     "users = dryv.group('users')\n"
     "accounts = users.feature('Accounts')\n"
     "props = accounts.properties({'email': prop.string.email()})\n"
@@ -29,7 +46,7 @@ def _write(path: Path, content: str) -> Path:
 
 
 def test_loads_one_module_level_app(tmp_path: Path) -> None:
-    entrypoint = _write(tmp_path / "dryv.py", _APP)
+    entrypoint = _write(tmp_path / "author.py", _APP)
 
     loaded = load_author_entrypoint(str(entrypoint))
 
@@ -41,15 +58,15 @@ def test_loads_one_module_level_app(tmp_path: Path) -> None:
 def test_registration_origins_point_at_the_declaring_module(tmp_path: Path) -> None:
     module = _write(
         tmp_path / "users_domain.py",
-        "from dryv_author import dryv, field, prop, schema\n"
+        "from dryv.author import dryv, field, prop, schema\n"
         "\n"
         "users = dryv.group('users')\n"
         "props = users.properties({'email': prop.string.email()})\n"
         "users.schemas({'User': schema({'email': field(props.email)})})\n",
     )
     entrypoint = _write(
-        tmp_path / "dryv.py",
-        "from dryv_author import dryv\nfrom users_domain import users\n\napp = dryv.app('users').groups(users)\n",
+        tmp_path / "author.py",
+        "from dryv.author import dryv\nfrom users_domain import users\n\napp = dryv.app('users').groups(users)\n",
     )
 
     state = load_author_entrypoint(str(entrypoint)).author.snapshot()
@@ -64,7 +81,7 @@ def test_registration_origins_point_at_the_declaring_module(tmp_path: Path) -> N
 
 
 def test_subprocess_capture_round_trips_identity_and_ownership(tmp_path: Path) -> None:
-    captured = capture_author_entrypoint(str(_write(tmp_path / "dryv.py", _APP)))
+    captured = capture_author_entrypoint(str(_write(tmp_path / "author.py", _APP)))
 
     ir = compile_ir(captured.state)
 
@@ -74,7 +91,7 @@ def test_subprocess_capture_round_trips_identity_and_ownership(tmp_path: Path) -
 
 
 def test_rejects_entrypoint_without_app(tmp_path: Path) -> None:
-    entrypoint = _write(tmp_path / "dryv.py", "answer = 42\n")
+    entrypoint = _write(tmp_path / "author.py", "answer = 42\n")
 
     with pytest.raises(AuthorEntrypointError, match="did not expose"):
         load_author_entrypoint(str(entrypoint))
@@ -82,8 +99,8 @@ def test_rejects_entrypoint_without_app(tmp_path: Path) -> None:
 
 def test_rejects_multiple_independent_apps(tmp_path: Path) -> None:
     entrypoint = _write(
-        tmp_path / "dryv.py",
-        "from dryv_author import dryv\nfirst = dryv.app('first')\nsecond = dryv.app('second')\n",
+        tmp_path / "author.py",
+        "from dryv.author import dryv\nfirst = dryv.app('first')\nsecond = dryv.app('second')\n",
     )
 
     with pytest.raises(AuthorEntrypointError, match="multiple independent"):
@@ -92,7 +109,7 @@ def test_rejects_multiple_independent_apps(tmp_path: Path) -> None:
 
 def test_environment_report_is_ready_for_valid_entrypoint(tmp_path: Path) -> None:
     entrypoint = _write(
-        tmp_path / "dryv.py", "from dryv_author import dryv\napp = dryv.app('users')\n"
+        tmp_path / "author.py", "from dryv.author import dryv\napp = dryv.app('users')\n"
     )
 
     report = inspect_python_environment(str(entrypoint))

@@ -6,9 +6,9 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import ClassVar, Generic, Self, TypeVar, cast, overload
 
-import dryv_author as author
-from dryv_author.queries import QueryRow, ReadQuery
-from dryv_author.state import (
+import dryv.author as author
+from dryv.author.queries import QueryRow, ReadQuery
+from dryv.author.state import (
     QueryFieldSelectionState,
     QueryOrderState,
     QueryPredicateState,

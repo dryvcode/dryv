@@ -8,10 +8,10 @@ from dataclasses import dataclass
 from typing import Generic as TypedGeneric
 from typing import Self, TypeVar, overload
 
-import dryv_author as author
-from dryv_author.properties import GenericApplicationProperty, GenericDefinitionProperty
-from dryv_author.properties import TypeParameter as SDKParameter
-from dryv_author.state import (
+import dryv.author as author
+from dryv.author.properties import GenericApplicationProperty, GenericDefinitionProperty
+from dryv.author.properties import TypeParameter as SDKParameter
+from dryv.author.state import (
     ArrayTypeState,
     CanonicalValue,
     GenericApplicationState,

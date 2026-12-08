@@ -9,8 +9,8 @@
       updated: 2026-09-25,
       code:
         [
-          source/engine/python/engine/src/dryv/contracts/semantic,
-          source/engine/python/engine/src/dryv/modules/semantic,
+          source/engine/python/engine/src/dryv/engine/contracts/semantic,
+          source/engine/python/engine/src/dryv/engine/modules/semantic,
         ],
     },
 }

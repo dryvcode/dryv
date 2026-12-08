@@ -9,7 +9,7 @@
       updated: 2026-10-05,
       code:
         [
-          source/engine/python/engine/src/dryv/modules/generation,
+          source/engine/python/engine/src/dryv/engine/modules/generation,
           source/apps/cli,
         ],
     },

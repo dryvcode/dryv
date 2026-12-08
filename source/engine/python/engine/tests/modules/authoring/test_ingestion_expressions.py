@@ -3,8 +3,8 @@ from __future__ import annotations
 import hashlib
 import json
 
-from dryv.contracts.authoring import AUTHORING_PROTOCOL_VERSION
-from dryv.modules.authoring import AuthoringIngestionManager
+from dryv.engine.contracts.authoring import AUTHORING_PROTOCOL_VERSION
+from dryv.engine.modules.authoring import AuthoringIngestionManager
 
 
 def test_authoring_ingestion_reconstructs_expression_records() -> None:

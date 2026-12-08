@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dryv.contracts.authoring import AuthorManifest
+from dryv.engine.contracts.authoring import AuthorManifest
 
 
 def test_author_manifest_keeps_version_families_separate() -> None:

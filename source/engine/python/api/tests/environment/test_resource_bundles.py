@@ -8,7 +8,7 @@ import zipfile
 
 import pytest
 
-from dryv_api.server.resources import decode_pack_resource_bundle
+from dryv.api.server.resources import decode_pack_resource_bundle
 
 
 def _sha256(content: bytes) -> str:

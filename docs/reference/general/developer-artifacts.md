@@ -14,9 +14,9 @@
           source/apps/cli/src/developer/authors.ts,
           source/apps/cli/src/workspace/template-server.ts,
           source/apps/cli/src/diagnostics/developer.ts,
-          source/engine/python/engine/src/dryv/contracts/engine/developer.py,
-          source/engine/python/engine/src/dryv/modules/generation/packs/developer.py,
-          source/engine/python/engine/src/dryv/modules/authoring/developer.py,
+          source/engine/python/engine/src/dryv/engine/contracts/engine/developer.py,
+          source/engine/python/engine/src/dryv/engine/modules/generation/packs/developer.py,
+          source/engine/python/engine/src/dryv/engine/modules/authoring/developer.py,
         ],
     },
 }

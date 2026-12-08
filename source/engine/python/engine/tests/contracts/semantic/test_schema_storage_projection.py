@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from dryv.contracts.semantic import Projection, Schema, SchemaStorage
+from dryv.engine.contracts.semantic import Projection, Schema, SchemaStorage
 
 
 def test_storage_is_only_a_schema_facet() -> None:

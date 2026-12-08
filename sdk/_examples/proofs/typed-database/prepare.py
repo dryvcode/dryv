@@ -13,14 +13,14 @@ import sys
 from pathlib import Path
 
 import yaml
-from dryv.contracts.generation.migrations import (
+from dryv.engine.contracts.generation.migrations import (
     DatabaseObservation,
     MigrationPlanRequest,
     MigrationRenderRequest,
     StorageSnapshot,
 )
-from dryv.contracts.generation.packs import DryvPack
-from dryv.contracts.generation.templates import (
+from dryv.engine.contracts.generation.packs import DryvPack
+from dryv.engine.contracts.generation.templates import (
     RendererProvider,
     TemplateAnalysisRequest,
     TemplateAnalysisResult,
@@ -28,12 +28,12 @@ from dryv.contracts.generation.templates import (
     TemplateRenderResult,
     TemplateResource,
 )
-from dryv.modules.authoring.ingestion import AuthoringIngestionManager
-from dryv.modules.generation.migrations import plan_migration
-from dryv.modules.generation.migrations.rendering import render_migration
-from dryv.modules.semantic.loading import load
-from dryv.modules.semantic.validation import validate_runtime_ir
-from dryv_jinja.rendering.analysis import analyze_snapshot, compiled_template
+from dryv.engine.modules.authoring.ingestion import AuthoringIngestionManager
+from dryv.engine.modules.generation.migrations import plan_migration
+from dryv.engine.modules.generation.migrations.rendering import render_migration
+from dryv.engine.modules.semantic.loading import load
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
+from dryv.templating.jinja.rendering.analysis import analyze_snapshot, compiled_template
 
 ROOT = Path(__file__).resolve().parents[4]
 

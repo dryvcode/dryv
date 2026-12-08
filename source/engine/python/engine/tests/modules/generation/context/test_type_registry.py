@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import re
 
-from dryv.modules.generation.context import (
+from dryv.engine.modules.generation.context import (
     CONTEXT_TYPE_BY_KEY,
     CONTEXT_TYPES,
     ContextFieldDefinition,
 )
-from dryv.modules.generation.context.catalogue import CONTEXT_TYPE_REGISTRATIONS
+from dryv.engine.modules.generation.context.catalogue import CONTEXT_TYPE_REGISTRATIONS
 
 
 def _field(type_key: str, field_name: str) -> ContextFieldDefinition:

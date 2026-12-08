@@ -114,7 +114,7 @@ function evidence(): GenerationEvidence {
       [
         new AuthoringSourceProvenance(
           "schema.users.User",
-          new AuthoringSourceLocation("dryv.py", 12, 3),
+          new AuthoringSourceLocation("author.py", 12, 3),
           true,
         ),
       ],
@@ -212,7 +212,7 @@ test("artifact explanation uses persisted generation evidence instead of source 
     "E3",
   ]);
   expect(explanation.authoringProvenance).toEqual([
-    "schema.users.User: dryv.py:12:3",
+    "schema.users.User: author.py:12:3",
   ]);
   expect(explanation.projectImpact).toBe("not analysed");
   expect(explanation.conflict).toBe(false);

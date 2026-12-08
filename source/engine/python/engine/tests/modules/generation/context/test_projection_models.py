@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from dryv.contracts.generation.templates import (
+from dryv.engine.contracts.generation.templates import (
     ContextRequirementSet,
     ExactContextRequirement,
     SubtreeContextRequirement,
 )
-from dryv.modules.generation.context.models import ContextTypeRef
-from dryv.modules.generation.context.projection import (
+from dryv.engine.modules.generation.context.models import ContextTypeRef
+from dryv.engine.modules.generation.context.projection import (
     ProjectedCollection,
     ProjectedField,
     ProjectedNull,
@@ -19,8 +19,8 @@ from dryv.modules.generation.context.projection import (
     object_to_json,
     requested_children,
 )
-from dryv.modules.generation.context.projection.session_error import ContextProjectionError
-from dryv.modules.generation.templates.paths import (
+from dryv.engine.modules.generation.context.projection.session_error import ContextProjectionError
+from dryv.engine.modules.generation.templates.paths import (
     InvocationEnvelope,
     validate_requirements,
 )

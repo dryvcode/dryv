@@ -5,7 +5,12 @@ from pathlib import Path
 
 import pytest
 from aiohttp.test_utils import TestServer
-from dryv.contracts.generation.templates import (
+from dryv.api.plugins.templates import (
+    TemplateProtocolError,
+    TemplateServerClient,
+    parse_json_object,
+)
+from dryv.engine.contracts.generation.templates import (
     RendererContext,
     RendererProvider,
     TemplateAnalysisRequest,
@@ -13,14 +18,9 @@ from dryv.contracts.generation.templates import (
     TemplateResource,
     TemplateSnapshot,
 )
-from dryv_api.plugins.templates import (
-    TemplateProtocolError,
-    TemplateServerClient,
-    parse_json_object,
-)
 
-from dryv_jinja import __version__
-from dryv_jinja.server import create_app
+from dryv.templating.jinja import __version__
+from dryv.templating.jinja.server import create_app
 
 
 def _descriptor(tmp_path: Path, server: TestServer) -> Path:

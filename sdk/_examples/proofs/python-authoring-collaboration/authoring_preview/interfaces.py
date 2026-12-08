@@ -6,8 +6,8 @@ from dataclasses import dataclass
 from http import HTTPStatus
 from typing import ClassVar, Literal, TypeVar
 
-import dryv_author as author
-from dryv_author.state import (
+import dryv.author as author
+from dryv.author.state import (
     DailyScheduleState,
     HttpInputState,
     HttpOutputState,

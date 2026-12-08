@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 
-from dryv_api.server.transport.websocket import _MAX_FRAME_CHARACTERS, _frames
+from dryv.api.server.transport.websocket import _MAX_FRAME_CHARACTERS, _frames
 
 
 def test_small_events_are_sent_unchanged() -> None:

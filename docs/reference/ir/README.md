@@ -7,7 +7,7 @@
     {
       status: implemented,
       updated: 2026-09-25,
-      code: [source/engine/python/engine/src/dryv/contracts/semantic],
+      code: [source/engine/python/engine/src/dryv/engine/contracts/semantic],
     },
 }
 ---
@@ -337,7 +337,7 @@ Authoring must not require Runtime IR to preserve an Authoring-only abstraction.
 
 When materials disagree, authority is:
 
-1. current Runtime IR contracts under `source/engine/python/engine/src/dryv/contracts/semantic/`;
+1. current Runtime IR contracts under `source/engine/python/engine/src/dryv/engine/contracts/semantic/`;
 2. current validators/serialization/loading/inspection behavior;
 3. these spec pages;
 4. the complete example `sdk/_examples/ir/dryv.ir.yaml`.

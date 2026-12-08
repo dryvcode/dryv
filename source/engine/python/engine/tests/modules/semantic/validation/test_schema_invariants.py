@@ -5,10 +5,10 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from dryv.contracts.semantic import CanonicalValue, DryvIR
-from dryv.modules.semantic.invariant_forms import InvariantForm, invariant_form
-from dryv.modules.semantic.schemas import effective_invariants
-from dryv.modules.semantic.validation import validate_runtime_ir
+from dryv.engine.contracts.semantic import CanonicalValue, DryvIR
+from dryv.engine.modules.semantic.invariant_forms import InvariantForm, invariant_form
+from dryv.engine.modules.semantic.schemas import effective_invariants
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
 _GROUP = {"$ref": "#/groups/core"}
 

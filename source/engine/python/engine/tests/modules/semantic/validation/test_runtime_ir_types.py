@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dryv.contracts.semantic import (
+from dryv.engine.contracts.semantic import (
     ArrayTypeExpression,
     CanonicalValue,
     DryvIR,
@@ -25,7 +25,7 @@ from dryv.contracts.semantic import (
     TypeParameterDefinition,
     TypeParameterExpression,
 )
-from dryv.modules.semantic.validation import validate_runtime_ir
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
 from tests.support.ownership import TEST_GROUP, owner_groups
 
 

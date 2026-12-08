@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.scripts]
-dryv-py = "dryv_compiler.cli:main"
+dryv-py = "dryv.compiler.cli:main"
 
 [dependency-groups]
 dev = [
@@ -31,7 +31,8 @@ dryv-author = { path = "../author", editable = true }
 dryv = { path = "../../../../engine/python/engine", editable = true }
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/dryv_compiler"]
+sources = ["src"]
+only-include = ["src/dryv/compiler"]
 
 [tool.ruff]
 target-version = "py311"
@@ -59,10 +60,12 @@ line-ending = "lf"
 docstring-code-format = true
 
 [tool.mypy]
+namespace_packages = true
+explicit_package_bases = true
 python_version = "3.11"
 strict = true
 plugins = ["pydantic.mypy"]
-mypy_path = "../../../../engine/python/engine/src:../author/src"
+mypy_path = "src:../../../../engine/python/engine/src:../author/src"
 files = ["src", "tests"]
 pretty = true
 show_error_codes = true

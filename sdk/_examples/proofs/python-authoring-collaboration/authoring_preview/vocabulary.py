@@ -3,7 +3,7 @@
 from enum import StrEnum
 from typing import TypeVar
 
-from dryv_author import AuthoringError
+from dryv.author import AuthoringError
 
 Choice = TypeVar("Choice", bound=StrEnum)
 

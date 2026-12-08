@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from dryv.contracts.generation.migrations import (
+from dryv.engine.contracts.generation.migrations import (
     DatabaseObservation,
     MigrationPlanRequest,
     MigrationVerificationInput,
@@ -11,11 +11,11 @@ from dryv.contracts.generation.migrations import (
     StorageComment,
     StorageSnapshot,
 )
-from dryv.contracts.semantic import DryvIR
-from dryv.modules.generation.migrations import plan_migration, storage_snapshot
-from dryv.modules.generation.migrations.comments import comment_key
-from dryv.modules.generation.migrations.planning import verify_migration
-from dryv.modules.semantic.loading import load
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.modules.generation.migrations import plan_migration, storage_snapshot
+from dryv.engine.modules.generation.migrations.comments import comment_key
+from dryv.engine.modules.generation.migrations.planning import verify_migration
+from dryv.engine.modules.semantic.loading import load
 
 
 def described_ir() -> DryvIR:

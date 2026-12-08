@@ -72,9 +72,9 @@ class Task(Schema):
         return sh.Facets(storage=Storage("tasks"))
 ```
 
-The intended production paths replace `authoring_preview` with `dryv_author` after example
+The intended production paths replace `authoring_preview` with `dryv.author` after example
 review. No production domain modules are installed by this proof, and it does not shadow or
-modify the installed `dryv_author` package. The Engine still owns the separate `dryv` package.
+modify the installed `dryv.author` package. The Engine still owns the separate `dryv` package.
 The author remains dependency-free; the proof carries `py.typed` and standard typecheckers
 need no plugin. Installed-wheel typing remains part of later production integration.
 

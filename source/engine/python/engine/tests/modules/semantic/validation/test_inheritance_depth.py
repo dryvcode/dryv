@@ -2,10 +2,10 @@
 
 import pytest
 
-from dryv.contracts.semantic import DryvIR
-from dryv.contracts.semantic.definitions.schemas import Schema
-from dryv.contracts.semantic.foundation.refs import GroupRef, SchemaRef
-from dryv.modules.semantic.validation import validate_runtime_ir
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.contracts.semantic.definitions.schemas import Schema
+from dryv.engine.contracts.semantic.foundation.refs import GroupRef, SchemaRef
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
 
 def chain(length: int, *, reverse: bool = False) -> DryvIR:

@@ -8,14 +8,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from dryv_author import SchemaDeclaration
+    from dryv.author import SchemaDeclaration
 
     from .foundation import Schema
     from .stores import GroupFacets, GroupScope
 
-from dryv_author import FeatureDeclaration, GroupDeclaration, Ref
-from dryv_author.core import Declaration
-from dryv_author.state import (
+from dryv.author import FeatureDeclaration, GroupDeclaration, Ref
+from dryv.author.core import Declaration
+from dryv.author.state import (
     DeclarationIdentity,
     GroupState,
     RegistryName,

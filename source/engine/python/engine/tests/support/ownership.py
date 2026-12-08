@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dryv.contracts.semantic import Group, GroupRef
+from dryv.engine.contracts.semantic import Group, GroupRef
 
 TEST_GROUP_NAME = "test"
 TEST_GROUP = GroupRef(ref=f"#/groups/{TEST_GROUP_NAME}")

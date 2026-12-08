@@ -6,9 +6,9 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Generic, Literal, Self, TypeVar, get_args
 
-import dryv_author as author
-from dryv_author.queries import QueryArgument, QueryColumn, QueryRow
-from dryv_author.state import QueryOperator, QueryOrderState, QueryPredicateState
+import dryv.author as author
+from dryv.author.queries import QueryArgument, QueryColumn, QueryRow
+from dryv.author.state import QueryOperator, QueryOrderState, QueryPredicateState
 
 from authoring_preview.foundation import Field, FieldInfo, Property, Schema, schema_ref
 

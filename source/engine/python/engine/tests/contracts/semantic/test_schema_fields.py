@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from dryv.contracts.semantic import FieldQuery, SchemaField
+from dryv.engine.contracts.semantic import FieldQuery, SchemaField
 
 
 def test_common_schema_field_usage_is_flat_and_defaults_are_omitted() -> None:

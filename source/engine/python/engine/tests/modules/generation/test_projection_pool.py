@@ -11,19 +11,22 @@ from typing import Any
 
 import pytest
 
-from dryv.contracts.engine import EngineProject
-from dryv.contracts.generation.templates import ContextRequirementSet, ExactContextRequirement
-from dryv.modules.generation.context.projection import DemandDrivenContextProjector
-from dryv.modules.generation.planning import GenerationPlan, plan_project
-from dryv.modules.generation.projection_pool import (
+from dryv.engine.contracts.engine import EngineProject
+from dryv.engine.contracts.generation.templates import (
+    ContextRequirementSet,
+    ExactContextRequirement,
+)
+from dryv.engine.modules.generation.context.projection import DemandDrivenContextProjector
+from dryv.engine.modules.generation.planning import GenerationPlan, plan_project
+from dryv.engine.modules.generation.projection_pool import (
     ProjectionPool,
     _worker_init,
     configured_workers,
     plan_fingerprint,
     suggested_workers,
 )
-from dryv.modules.generation.templates.paths import validate_requirements
-from dryv.modules.generation.templates.preparation import build_invocation_envelope
+from dryv.engine.modules.generation.templates.paths import validate_requirements
+from dryv.engine.modules.generation.templates.preparation import build_invocation_envelope
 from tests.modules.generation.planning.support import project_from_documents
 from tests.support.paths import EXAMPLES_ROOT
 
@@ -38,7 +41,7 @@ _PATHS = (
 
 def _project() -> tuple[EngineProject, GenerationPlan]:
     root = EXAMPLES_ROOT / "projects" / "rpc-daemon"
-    from dryv.contracts.engine import TextFile
+    from dryv.engine.contracts.engine import TextFile
 
     project = project_from_documents(
         ir=(root / "dryv.ir.yaml").read_text(),

@@ -1,13 +1,15 @@
 """Workspace integrity must reach independent Engine joins and foreign-key planning."""
 
 import pytest
-from dryv.contracts.semantic import DryvIR
-from dryv.contracts.semantic.definitions.queries import QueryRelation
-from dryv.contracts.semantic.foundation.refs import SchemaFieldRef
-from dryv.modules.generation.migrations import storage_snapshot
-from dryv.modules.generation.persistence.planning import path_plan
-from dryv.modules.semantic.validation import validate_runtime_ir
-from dryv.modules.semantic.validation.definitions.schema_storage import effective_storage_indexes
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.contracts.semantic.definitions.queries import QueryRelation
+from dryv.engine.contracts.semantic.foundation.refs import SchemaFieldRef
+from dryv.engine.modules.generation.migrations import storage_snapshot
+from dryv.engine.modules.generation.persistence.planning import path_plan
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
+from dryv.engine.modules.semantic.validation.definitions.schema_storage import (
+    effective_storage_indexes,
+)
 
 from tests.test_preview import capture
 
@@ -95,7 +97,7 @@ def test_composite_foreign_keys_target_the_correct_tables() -> None:
 
 
 def test_cross_schema_same_as_is_rejected_during_capture() -> None:
-    import dryv_author as current
+    import dryv.author as current
 
     from authoring_preview.app import App
     from authoring_preview.group import Group
@@ -134,7 +136,7 @@ def test_cross_schema_same_as_is_rejected_during_capture() -> None:
 
 
 def test_reference_field_tuple_ownership_arity_and_duplicates() -> None:
-    import dryv_author as current
+    import dryv.author as current
 
     from authoring_preview.storage import Storage
     from collaboration.models import Membership, Task, TaskDependency
@@ -166,9 +168,9 @@ def test_reference_field_tuple_ownership_arity_and_duplicates() -> None:
 
 
 def test_reference_handles_match_independent_existing_python_and_typescript_declarations() -> None:
-    import dryv_author as current
-    from dryv.modules.semantic.serialization import semantic_ir_digest
-    from dryv_compiler.mapping import compile_ir
+    import dryv.author as current
+    from dryv.compiler.mapping import compile_ir
+    from dryv.engine.modules.semantic.serialization import semantic_ir_digest
 
     from authoring_preview.app import App
     from authoring_preview.group import Group
@@ -271,7 +273,7 @@ def test_reference_handles_match_independent_existing_python_and_typescript_decl
 
 
 def test_reference_target_must_be_reachable_and_failed_capture_can_be_retried() -> None:
-    import dryv_author as current
+    import dryv.author as current
 
     from authoring_preview.app import App
     from authoring_preview.group import Group
@@ -309,8 +311,8 @@ def test_reference_target_must_be_reachable_and_failed_capture_can_be_retried() 
 
 
 def test_relation_based_references_are_equivalent_and_snapshot_local() -> None:
-    from dryv.modules.semantic.serialization import semantic_ir_digest
-    from dryv_compiler.mapping import compile_ir
+    from dryv.compiler.mapping import compile_ir
+    from dryv.engine.modules.semantic.serialization import semantic_ir_digest
 
     from authoring_preview import dryv
 
@@ -386,7 +388,7 @@ def test_relation_based_references_are_equivalent_and_snapshot_local() -> None:
 
 
 def test_relation_based_reference_diagnostics_and_retry() -> None:
-    import dryv_author as current
+    import dryv.author as current
 
     from authoring_preview import dryv
 

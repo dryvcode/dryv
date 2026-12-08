@@ -5,8 +5,8 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Literal, Self, TypeVar
 
-import dryv_author as author
-from dryv_author.state import FieldArrayState
+import dryv.author as author
+from dryv.author.state import FieldArrayState
 
 from .capture import references
 from .contexts import Context

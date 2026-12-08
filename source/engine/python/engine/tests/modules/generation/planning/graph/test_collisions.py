@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from dryv.contracts.engine import TextFile
-from dryv.modules.generation.planning import plan_project
+from dryv.engine.contracts.engine import TextFile
+from dryv.engine.modules.generation.planning import plan_project
 from tests.modules.generation.planning.support import project_from_documents
 
 _EMPTY_IR = """version: dryv.ir/v1alpha1

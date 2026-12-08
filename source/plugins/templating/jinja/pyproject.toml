@@ -23,13 +23,14 @@ dev = [
 ]
 
 [project.scripts]
-dryv-jinja = "dryv_jinja.cli.serve:main"
+dryv-jinja = "dryv.templating.jinja.cli.serve:main"
 
 [tool.uv.sources]
 dryv-api = { path = "../../../engine/python/api", editable = true }
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/dryv_jinja"]
+sources = ["src"]
+only-include = ["src/dryv/templating/jinja"]
 
 [tool.ruff]
 target-version = "py311"
@@ -57,6 +58,9 @@ line-ending = "lf"
 docstring-code-format = true
 
 [tool.mypy]
+namespace_packages = true
+explicit_package_bases = true
+mypy_path = "src"
 python_version = "3.11"
 strict = true
 files = ["src", "tests"]

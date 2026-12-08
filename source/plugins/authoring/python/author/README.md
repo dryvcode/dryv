@@ -7,10 +7,10 @@ Describe your software once, in Python: schemas, operations, events, policies. T
 ```bash
 uv add --dev dryv-author dryv-compiler     # or: pip install dryv-author dryv-compiler
 npm install -g @dryvcode/cli
-dryv init --author python --author-path dryv.py --yes
+dryv init --author python --author-path author.py --yes
 ```
 
-Requires Python 3.11+. Create `dryv.py` with the example below (it must expose one module-level app or explicit project), then run `dryv validate` and `dryv plan`. Run `dryv docs authoring` for tips. This package only describes meaning; it does not generate code or write files.
+Requires Python 3.11+. Create `author.py` with the example below (it must expose one module-level app or explicit project), then run `dryv validate` and `dryv plan`. Run `dryv docs authoring` for tips. This package only describes meaning; it does not generate code or write files.
 
 Use `prop.enum(["active", "disabled"])` when the member keys and string values
 are identical, or `prop.enum({"InProgress": "in-progress"})` for custom keys.
@@ -24,7 +24,7 @@ underscore. Pack templates can render `in_progress` as `IN_PROGRESS` or
 ## Example
 
 ```python
-from dryv_author import (
+from dryv.author import (
     body,
     dryv,
     field,
@@ -85,7 +85,7 @@ The entrypoint configured in `dryv.yaml` must expose exactly one module-level ap
 Pass a registered boolean expression handle in the index mapping's `where` key:
 
 ```python
-from dryv_author import expression
+from dryv.author import expression
 
 rules = users.expressions(
     {"Active": expression.equal(expression.context("value", "status"), expression.value("active"))}
@@ -267,7 +267,7 @@ queries = content.queries(
 )
 ```
 
-Import `TransactionBuilder` and `transaction_query` from `dryv_author`. Existing operation,
+Import `TransactionBuilder` and `transaction_query` from `dryv.author`. Existing operation,
 schema and store refs remain authoritative. Expose the query through
 `operation().inputs(shapes.PublishInput).outputs(shapes.Publication).query(queries.Publish)`;
 one unnamed schema input now lowers to canonical `input.schema`.
@@ -296,7 +296,7 @@ These declarations describe requirements; target implementations remain explicit
 Use `storage("publications").hook("AuditInsert", event="insert", timing="after",
 coverage="managed-writes", operation=operations.RecordAudit,
 inputs={"publicationId": change_binding("current", "id")})`. Import `change_binding` from
-`dryv_author`. `current`, `previous` and `change-id` sources compile to the same contracts as
+`dryv.author`. `current`, `previous` and `change-id` sources compile to the same contracts as
 TypeScript. Timing and coverage are explicit, and unavailable change rows are rejected.
 
 Read queries support `.rules(boolean_expression)` and computed selections through

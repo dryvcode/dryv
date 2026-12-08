@@ -7,7 +7,7 @@
     {
       status: stable,
       updated: 2026-09-25,
-      code: [source/engine/python/engine/src/dryv/modules],
+      code: [source/engine/python/engine/src/dryv/engine/modules],
     },
 }
 ---

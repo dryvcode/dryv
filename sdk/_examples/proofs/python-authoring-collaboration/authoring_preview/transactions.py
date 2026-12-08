@@ -6,10 +6,10 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Generic, Protocol, TypeVar, overload
 
-import dryv_author as author
-from dryv_author.core import Declaration
-from dryv_author.state import TransactionQueryState, TransactionValueState
-from dryv_author.transactions import TransactionBuilder, TransactionReference
+import dryv.author as author
+from dryv.author.core import Declaration
+from dryv.author.state import TransactionQueryState, TransactionValueState
+from dryv.author.transactions import TransactionBuilder, TransactionReference
 
 from .change import Change, HookBinding
 from .change import binding as change_binding

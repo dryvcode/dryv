@@ -5,9 +5,9 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any
 
-from dryv.contracts.semantic import DryvIR
-from dryv.modules.generation.persistence.planning import persistence_plan
-from dryv.modules.semantic.validation import validate_runtime_ir
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.modules.generation.persistence.planning import persistence_plan
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
 _G = {"$ref": "#/groups/notes"}
 _ITEM = {"$ref": "#/schemas/notes.Note"}

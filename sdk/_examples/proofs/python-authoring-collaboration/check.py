@@ -94,8 +94,8 @@ def check_negative_typing() -> None:
 
 def main() -> None:
     if "--ir" in sys.argv:
-        from dryv_compiler.execution.project import capture_author_entrypoint
-        from dryv_compiler.mapping import compile_ir
+        from dryv.compiler.execution.project import capture_author_entrypoint
+        from dryv.compiler.mapping import compile_ir
 
         captured = capture_author_entrypoint(
             str(ROOT / "author.py"), python_executable=sys.executable

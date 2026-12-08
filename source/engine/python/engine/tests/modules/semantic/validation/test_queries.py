@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import pytest
 
-from dryv.contracts.semantic import DryvIR
-from dryv.modules.semantic.loading.parsing import _parse_ir_jsonl
-from dryv.modules.semantic.schemas import effective_fields
-from dryv.modules.semantic.serialization import serialize_ir_jsonl
-from dryv.modules.semantic.validation import validate_runtime_ir
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.modules.semantic.loading.parsing import _parse_ir_jsonl
+from dryv.engine.modules.semantic.schemas import effective_fields
+from dryv.engine.modules.semantic.serialization import serialize_ir_jsonl
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
 _GROUP = {"$ref": "#/groups/reference"}
 _CODE = "#/properties/primitives/reference.Code"

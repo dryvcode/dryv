@@ -39,7 +39,7 @@ Every page opens with frontmatter:
 ---
 status: stable | draft | locked | implemented | research | superseded
 updated: YYYY-MM-DD
-code: [source/engine/python/engine/src/dryv/modules/generation] # optional
+code: [source/engine/python/engine/src/dryv/engine/modules/generation] # optional
 ---
 ```
 

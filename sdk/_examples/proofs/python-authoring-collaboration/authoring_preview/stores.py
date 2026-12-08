@@ -8,9 +8,9 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Self
 
-import dryv_author as author
-from dryv_author.core import require_scoped_key
-from dryv_author.state import DeclRef, StoreReferenceState, StoreState
+import dryv.author as author
+from dryv.author.core import require_scoped_key
+from dryv.author.state import DeclRef, StoreReferenceState, StoreState
 
 from .origins import user_origin
 

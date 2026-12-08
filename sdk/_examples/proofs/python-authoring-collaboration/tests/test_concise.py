@@ -4,14 +4,14 @@ import sys
 from pathlib import Path
 from typing import cast
 
-import dryv_author as current_author
+import dryv.author as current_author
 import pytest
-from dryv.modules.semantic.schemas import effective_storage_store
-from dryv.modules.semantic.serialization import semantic_ir_digest
-from dryv.modules.semantic.validation import validate_runtime_ir
-from dryv_author.transactions import TransactionBuilder
-from dryv_compiler.execution.project import capture_author_entrypoint
-from dryv_compiler.mapping import compile_ir
+from dryv.author.transactions import TransactionBuilder
+from dryv.compiler.execution.project import capture_author_entrypoint
+from dryv.compiler.mapping import compile_ir
+from dryv.engine.modules.semantic.schemas import effective_storage_store
+from dryv.engine.modules.semantic.serialization import semantic_ir_digest
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
 from authoring_preview import dryv
 from authoring_preview.stores import current
@@ -202,7 +202,7 @@ def test_default_based_capture_preserves_effective_meaning() -> None:
     for name in ("Task", "User", "Workspace", "Membership", "TaskDependency"):
         assert effective_storage_store(ir, f"collaboration.{name}") == "main"
     state = next(item.state for item in captured.state.declarations if item.name == "MoveTaskPlan")
-    from dryv_author.state import TransactionQueryState
+    from dryv.author.state import TransactionQueryState
 
     assert isinstance(state, TransactionQueryState)
     assert state.store.ref == "#/stores/main" and state.isolation == "serializable"
@@ -313,7 +313,7 @@ def test_transaction_defaults_are_deferred_and_do_not_imply_isolation() -> None:
     assert calls == []
     app.stores(Main)
     ir = compile_ir(app.snapshot())
-    from dryv.contracts.semantic.definitions.transactions import TransactionQuery
+    from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
 
     query = ir.queries["deferred.Run"]
     assert isinstance(query, TransactionQuery)

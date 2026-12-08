@@ -79,7 +79,7 @@ Generation returns data rather than mutating a caller's real filesystem.
 
 ## Runtime IR contracts
 
-`dryv.contracts.semantic` includes typed contracts for:
+`dryv.engine.contracts.semantic` includes typed contracts for:
 
 - document metadata and groups;
 - portable internal JSON Pointer references;
@@ -309,7 +309,7 @@ Git credentials remain the responsibility of normal Git tooling and are not copi
 
 ## Loader and serialization
 
-`dryv.modules.semantic.loading` is the serialization boundary for known Dryv documents.
+`dryv.engine.modules.semantic.loading` is the serialization boundary for known Dryv documents.
 
 Successful loading returns typed contracts such as:
 
@@ -409,7 +409,7 @@ The API may expose these capabilities over different transports, but Engine-faci
 
 ## Canonical sample Runtime IR
 
-The Engine owns reusable semantic test input under `dryv.resources.canonical_ir`.
+The Engine owns reusable semantic test input under `dryv.engine.resources.canonical_ir`.
 
 `load_canonical_ir_scenario("complete")` loads the packaged sample through the normal Runtime IR loader and runs normal semantic validation before returning it. `canonical_ir_coverage_gaps()` compares that sample against the current pack selection vocabulary so a newly added selectable subject, role, facet, or surface kind cannot silently remain absent from the canonical pack-test input.
 

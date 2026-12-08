@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dryv.modules.generation.context import METADATA_ROOTS, MetadataRootDefinition
+from dryv.engine.modules.generation.context import METADATA_ROOTS, MetadataRootDefinition
 
 
 def _root(name: str) -> MetadataRootDefinition:
@@ -37,7 +37,7 @@ def test_collectors_are_envelope_metadata_not_selection_subjects() -> None:
 
 
 def test_metadata_context_types_have_explicit_provider_provenance() -> None:
-    from dryv.modules.generation.context import CONTEXT_TYPE_BY_KEY
+    from dryv.engine.modules.generation.context import CONTEXT_TYPE_BY_KEY
 
     application = CONTEXT_TYPE_BY_KEY["application"]
     group = CONTEXT_TYPE_BY_KEY["group"]

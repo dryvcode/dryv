@@ -7,28 +7,28 @@ import json
 import sys
 from pathlib import Path
 
-from dryv.contracts.engine import (
+from dryv.engine.contracts.engine import (
     EngineProject,
     GeneratedTextArtifact,
     GenerateRequest,
     TextFile,
     VirtualWorkspace,
 )
-from dryv.contracts.generation.templates import (
+from dryv.engine.contracts.generation.templates import (
     RendererProvider,
     TemplateAnalysisRequest,
     TemplateAnalysisResult,
     TemplateRenderRequest,
     TemplateRenderResult,
 )
-from dryv.contracts.semantic import DryvIR
-from dryv.contracts.semantic.definitions.schemas import StorageView
-from dryv.contracts.semantic.foundation.refs import QueryRef
-from dryv.modules.semantic.loading import load
-from dryv.runtime import create_engine
-from dryv_api.plugins.templates import parse_json_object
-from dryv_jinja.rendering.analysis import analyze_snapshot, compiled_template
-from dryv_jinja.rendering.context import JsonObjectView
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.contracts.semantic.definitions.schemas import StorageView
+from dryv.engine.contracts.semantic.foundation.refs import QueryRef
+from dryv.engine.modules.semantic.loading import load
+from dryv.engine.runtime import create_engine
+from dryv.api.plugins.templates import parse_json_object
+from dryv.templating.jinja.rendering.analysis import analyze_snapshot, compiled_template
+from dryv.templating.jinja.rendering.context import JsonObjectView
 
 ROOT = Path(__file__).resolve().parents[4]
 

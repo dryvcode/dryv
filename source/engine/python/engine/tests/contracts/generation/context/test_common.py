@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dryv.contracts.generation.context import NameContext, SemanticLinkContext
+from dryv.engine.contracts.generation.context import NameContext, SemanticLinkContext
 
 
 def _name(value: str = "User") -> NameContext:

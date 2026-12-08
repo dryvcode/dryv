@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-import dryv_author as author
-from dryv_author.state import (
+import dryv.author as author
+from dryv.author.state import (
     PartitionBoundState,
     PartitionScalarState,
     RangePartitionSeriesState,

@@ -5,8 +5,8 @@ import asyncio
 import pytest
 from pydantic import ValidationError
 
-from dryv.contracts.generation.packs import PackInputDeclaration
-from dryv.contracts.generation.templates import (
+from dryv.engine.contracts.generation.packs import PackInputDeclaration
+from dryv.engine.contracts.generation.templates import (
     ContextRequirementSet,
     ExactContextRequirement,
     RendererProvider,
@@ -15,8 +15,8 @@ from dryv.contracts.generation.templates import (
     TemplateResource,
     TemplateSnapshot,
 )
-from dryv.modules.generation.templates.analysis import AnalysisCache
-from dryv.modules.generation.templates.paths import (
+from dryv.engine.modules.generation.templates.analysis import AnalysisCache
+from dryv.engine.modules.generation.templates.paths import (
     ContextRequestError,
     DeclaredInput,
     InvocationEnvelope,
@@ -180,7 +180,7 @@ def test_available_view_root_is_not_shadowed_by_unavailable_view_part_root(
 ) -> None:
     from typing import cast
 
-    from dryv.contracts.generation.packs import SelectionScope
+    from dryv.engine.contracts.generation.packs import SelectionScope
 
     result = validate_path(
         parse_path(path), InvocationEnvelope(subject="view", scope=cast(SelectionScope, scope))

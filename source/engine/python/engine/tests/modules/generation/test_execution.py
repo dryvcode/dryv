@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from dryv.contracts.semantic import DryvIR
-from dryv.modules.generation.execution.planning import execution_plan, plan_digest
-from dryv.modules.semantic.execution import validate_calls, validate_structure
-from dryv.modules.semantic.loading import load
-from dryv.modules.semantic.validation import validate_runtime_ir
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.modules.generation.execution.planning import execution_plan, plan_digest
+from dryv.engine.modules.semantic.execution import validate_calls, validate_structure
+from dryv.engine.modules.semantic.loading import load
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
 
 @pytest.fixture
@@ -86,11 +86,17 @@ def test_cross_branch_join_payload_is_rejected(execution_ir: DryvIR) -> None:
 def test_execution_pack_projects_the_immutable_plan(execution_ir: DryvIR) -> None:
     import json
 
-    from dryv.contracts.engine import TextFile
-    from dryv.contracts.generation.templates import ContextRequirementSet, ExactContextRequirement
-    from dryv.modules.generation.context.projection import DemandDrivenContextProjector
-    from dryv.modules.generation.planning import plan_project
-    from dryv.modules.generation.templates.paths import InvocationEnvelope, validate_requirements
+    from dryv.engine.contracts.engine import TextFile
+    from dryv.engine.contracts.generation.templates import (
+        ContextRequirementSet,
+        ExactContextRequirement,
+    )
+    from dryv.engine.modules.generation.context.projection import DemandDrivenContextProjector
+    from dryv.engine.modules.generation.planning import plan_project
+    from dryv.engine.modules.generation.templates.paths import (
+        InvocationEnvelope,
+        validate_requirements,
+    )
     from tests.modules.generation.planning.support import project_from_documents
 
     project = project_from_documents(
@@ -128,7 +134,7 @@ def test_execution_pack_projects_the_immutable_plan(execution_ir: DryvIR) -> Non
 
 
 def test_transaction_query_plans_are_typed_and_same_store(execution_ir: DryvIR) -> None:
-    from dryv.modules.generation.persistence.planning import persistence_plan
+    from dryv.engine.modules.generation.persistence.planning import persistence_plan
 
     atomic = persistence_plan(execution_ir, "Atomic", execution_ir.operations["Atomic"])
     assert atomic.atomic is not None
@@ -140,8 +146,11 @@ def test_transaction_query_plans_are_typed_and_same_store(execution_ir: DryvIR) 
 
 
 def test_transaction_bindings_cannot_escape_a_savepoint(execution_ir: DryvIR) -> None:
-    from dryv.contracts.semantic.definitions.transactions import TransactionQuery, TransactionValue
-    from dryv.modules.semantic.transactions import validate_transaction
+    from dryv.engine.contracts.semantic.definitions.transactions import (
+        TransactionQuery,
+        TransactionValue,
+    )
+    from dryv.engine.modules.semantic.transactions import validate_transaction
 
     query = execution_ir.queries["AtomicSavepoint"]
     assert isinstance(query, TransactionQuery)
@@ -151,8 +160,8 @@ def test_transaction_bindings_cannot_escape_a_savepoint(execution_ir: DryvIR) ->
 
 
 def test_transaction_read_only_and_cross_store_calls_fail(execution_ir: DryvIR) -> None:
-    from dryv.contracts.semantic.definitions.transactions import TransactionQuery
-    from dryv.modules.semantic.transactions import validate_transaction
+    from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
+    from dryv.engine.modules.semantic.transactions import validate_transaction
 
     query = execution_ir.queries["Atomic"]
     assert isinstance(query, TransactionQuery)
@@ -168,8 +177,8 @@ def test_transaction_read_only_and_cross_store_calls_fail(execution_ir: DryvIR) 
 
 
 def test_transaction_executor_pack_must_declare_capability(execution_ir: DryvIR) -> None:
-    from dryv.contracts.engine import TextFile
-    from dryv.modules.generation.planning import plan_project
+    from dryv.engine.contracts.engine import TextFile
+    from dryv.engine.modules.generation.planning import plan_project
     from tests.modules.generation.planning.support import project_from_documents
 
     project = project_from_documents(
@@ -192,8 +201,11 @@ def test_transaction_executor_pack_must_declare_capability(execution_ir: DryvIR)
 
 
 def test_nested_expression_context_rejects_unavailable_step(execution_ir: DryvIR) -> None:
-    from dryv.contracts.semantic.definitions.transactions import TransactionQuery, TransactionValue
-    from dryv.modules.semantic.transactions import validate_transaction
+    from dryv.engine.contracts.semantic.definitions.transactions import (
+        TransactionQuery,
+        TransactionValue,
+    )
+    from dryv.engine.modules.semantic.transactions import validate_transaction
 
     query = execution_ir.queries["AtomicBranches"]
     assert isinstance(query, TransactionQuery)
@@ -220,8 +232,8 @@ def test_nested_expression_context_rejects_unavailable_step(execution_ir: DryvIR
 
 
 def test_portable_transaction_isolation_is_unspecified_and_inherited(execution_ir: DryvIR) -> None:
-    from dryv.contracts.semantic.definitions.transactions import TransactionQuery
-    from dryv.modules.semantic.transactions import transaction_isolation
+    from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
+    from dryv.engine.modules.semantic.transactions import transaction_isolation
 
     query = execution_ir.queries["AtomicNested"]
     assert isinstance(query, TransactionQuery)
@@ -235,9 +247,9 @@ def test_portable_transaction_isolation_is_unspecified_and_inherited(execution_i
 
 
 def test_backend_capabilities_reject_savepoints_and_sql_isolation(execution_ir: DryvIR) -> None:
-    from dryv.contracts.generation.packs.backends import BackendCapabilities
-    from dryv.contracts.semantic.definitions.transactions import TransactionQuery
-    from dryv.modules.generation.persistence.capabilities import validate_backend_operation
+    from dryv.engine.contracts.generation.packs.backends import BackendCapabilities
+    from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
+    from dryv.engine.modules.generation.persistence.capabilities import validate_backend_operation
 
     mongo = BackendCapabilities(
         backend="mongodb",
@@ -258,8 +270,8 @@ def test_backend_capabilities_reject_savepoints_and_sql_isolation(execution_ir: 
 def test_backend_baseline_and_custom_binding_are_explicit() -> None:
     from pydantic import ValidationError
 
-    from dryv.contracts.generation.packs.backends import BackendCapabilities
-    from dryv.contracts.generation.usage.packs import OperationImplementationBinding
+    from dryv.engine.contracts.generation.packs.backends import BackendCapabilities
+    from dryv.engine.contracts.generation.usage.packs import OperationImplementationBinding
 
     with pytest.raises(ValidationError, match="baseline"):
         BackendCapabilities(backend="custom", transactions=True)
@@ -274,9 +286,9 @@ def test_backend_baseline_and_custom_binding_are_explicit() -> None:
 
 
 def test_typed_custom_participants_lower_without_inventing_a_query(execution_ir: DryvIR) -> None:
-    from dryv.contracts.semantic.behavior.operations import OperationEffects
-    from dryv.contracts.semantic.foundation.refs import StoreRef
-    from dryv.modules.generation.persistence.planning import persistence_plan
+    from dryv.engine.contracts.semantic.behavior.operations import OperationEffects
+    from dryv.engine.contracts.semantic.foundation.refs import StoreRef
+    from dryv.engine.modules.generation.persistence.planning import persistence_plan
 
     source = execution_ir.operations["CreateQuiet"]
     custom = source.model_copy(
@@ -294,10 +306,10 @@ def test_typed_custom_participants_lower_without_inventing_a_query(execution_ir:
 
 
 def test_database_objects_reuse_canonical_read_plans(execution_ir: DryvIR) -> None:
-    from dryv.contracts.semantic.definitions.queries import Query
-    from dryv.contracts.semantic.definitions.schemas import StorageView
-    from dryv.contracts.semantic.foundation.refs import QueryRef
-    from dryv.modules.generation.migrations.objects import database_objects_plan
+    from dryv.engine.contracts.semantic.definitions.queries import Query
+    from dryv.engine.contracts.semantic.definitions.schemas import StorageView
+    from dryv.engine.contracts.semantic.foundation.refs import QueryRef
+    from dryv.engine.modules.generation.migrations.objects import database_objects_plan
 
     query = execution_ir.queries["ReadItem"]
     assert isinstance(query, Query)
@@ -320,9 +332,9 @@ def test_database_objects_reuse_canonical_read_plans(execution_ir: DryvIR) -> No
 
 
 def test_storage_hook_bindings_and_recursive_effects_are_validated(execution_ir: DryvIR) -> None:
-    from dryv.contracts.semantic.definitions.hooks import ChangeBinding, StorageHook
-    from dryv.contracts.semantic.foundation.refs import OperationRef
-    from dryv.modules.semantic.storage_hooks import validate_storage_hooks
+    from dryv.engine.contracts.semantic.definitions.hooks import ChangeBinding, StorageHook
+    from dryv.engine.contracts.semantic.foundation.refs import OperationRef
+    from dryv.engine.modules.semantic.storage_hooks import validate_storage_hooks
 
     schema = execution_ir.schemas["Item"]
     assert schema.facets is not None and schema.facets.storage is not None
@@ -358,10 +370,12 @@ def test_storage_hook_bindings_and_recursive_effects_are_validated(execution_ir:
 
 
 def test_query_expression_types_lower_to_the_shared_read_plan(execution_ir: DryvIR) -> None:
-    from dryv.contracts.semantic.definitions.queries import Query, QueryExpressionSelection
-    from dryv.contracts.semantic.foundation.refs import ExpressionRef, PrimitivePropertyRef
-    from dryv.modules.generation.persistence.planning import persistence_plan
-    from dryv.modules.semantic.validation.definitions.queries import validate_query_expression
+    from dryv.engine.contracts.semantic.definitions.queries import Query, QueryExpressionSelection
+    from dryv.engine.contracts.semantic.foundation.refs import ExpressionRef, PrimitivePropertyRef
+    from dryv.engine.modules.generation.persistence.planning import persistence_plan
+    from dryv.engine.modules.semantic.validation.definitions.queries import (
+        validate_query_expression,
+    )
 
     query = execution_ir.queries["ReadItem"]
     assert isinstance(query, Query)
@@ -384,11 +398,17 @@ def test_query_expression_types_lower_to_the_shared_read_plan(execution_ir: Dryv
 def test_database_object_context_projects_explicit_custom_bindings(execution_ir: DryvIR) -> None:
     import json
 
-    from dryv.contracts.engine import TextFile
-    from dryv.contracts.generation.templates import ContextRequirementSet, ExactContextRequirement
-    from dryv.modules.generation.context.projection import DemandDrivenContextProjector
-    from dryv.modules.generation.planning import plan_project
-    from dryv.modules.generation.templates.paths import InvocationEnvelope, validate_requirements
+    from dryv.engine.contracts.engine import TextFile
+    from dryv.engine.contracts.generation.templates import (
+        ContextRequirementSet,
+        ExactContextRequirement,
+    )
+    from dryv.engine.modules.generation.context.projection import DemandDrivenContextProjector
+    from dryv.engine.modules.generation.planning import plan_project
+    from dryv.engine.modules.generation.templates.paths import (
+        InvocationEnvelope,
+        validate_requirements,
+    )
     from tests.modules.generation.planning.support import project_from_documents
 
     project = project_from_documents(

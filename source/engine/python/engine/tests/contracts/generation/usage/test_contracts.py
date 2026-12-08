@@ -5,7 +5,7 @@ import re
 import pytest
 from pydantic import ValidationError
 
-from dryv.contracts.generation.usage import DryvUsage
+from dryv.engine.contracts.generation.usage import DryvUsage
 
 
 def _usage() -> dict[str, object]:

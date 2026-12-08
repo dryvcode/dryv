@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import pytest
 
-from dryv_api.cli.serve import (
+from dryv.api.cli.serve import (
     _DEFAULT_ENGINE_FACTORY,
     _DEFAULT_MAX_REQUEST_SIZE_MB,
     _parser,
 )
-from dryv_api.engine import EnginePort, load_engine
+from dryv.api.engine import EnginePort, load_engine
 
 
 def test_serve_defaults_to_builtin_engine_factory(monkeypatch: pytest.MonkeyPatch) -> None:

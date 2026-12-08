@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from dryv_author import (
+from dryv.author import (
     AuthoringError,
     dryv,
     expression,
@@ -18,7 +18,7 @@ from dryv_author import (
     scope_binding,
     view,
 )
-from dryv_author.state import (
+from dryv.author.state import (
     DeclRef,
     LiteralExpressionState,
     OperationInputBindingState,
@@ -151,7 +151,7 @@ def test_string_formats_are_a_closed_vocabulary() -> None:
 
 
 def test_feature_failure_defaults_distinguish_reads_from_mutations() -> None:
-    from dryv_author import database_failure, failure, failure_profile, http, map_failure, mutation
+    from dryv.author import database_failure, failure, failure_profile, http, map_failure, mutation
 
     group = dryv.group("folders")
     failures = group.failures({"Missing": failure("missing"), "Conflict": failure("conflict")})
@@ -241,7 +241,7 @@ def test_present_part_rejects_an_unknown_view_context() -> None:
 
 
 def test_increment_is_an_assignment_and_rejects_zero() -> None:
-    from dryv_author import increment
+    from dryv.author import increment
 
     assert increment(3).kind == "increment" and increment(3).by == 3
     assert increment().by == 1
@@ -250,7 +250,7 @@ def test_increment_is_an_assignment_and_rejects_zero() -> None:
 
 
 def test_index_options_and_geography_are_checked_and_kept() -> None:
-    from dryv_author import geometry, storage
+    from dryv.author import geometry, storage
 
     facet = storage("places").indexes(
         {"fields": ["name"], "operator_class": "text_pattern_ops"},
@@ -272,7 +272,7 @@ def test_index_options_and_geography_are_checked_and_kept() -> None:
 
 
 def test_merging_registration_maps_rejects_a_repeated_name() -> None:
-    from dryv_author import merge_registrations
+    from dryv.author import merge_registrations
 
     assert merge_registrations({"A": 1}, {"B": 2}) == {"A": 1, "B": 2}
     with pytest.raises(AuthoringError, match="duplicate registration name 'A'"):
@@ -280,7 +280,7 @@ def test_merging_registration_maps_rejects_a_repeated_name() -> None:
 
 
 def test_response_headers_are_checked_and_kept() -> None:
-    from dryv_author import respond, response_header
+    from dryv.author import respond, response_header
 
     output = respond(
         200, headers=[response_header("ETag", field="tag"), response_header("X-Mode", value="a")]

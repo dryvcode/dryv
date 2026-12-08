@@ -10,7 +10,7 @@
       code:
         [
           source/apps/cli/src,
-          source/engine/python/api/src/dryv_api,
+          source/engine/python/api/src/dryv/api,
           source/plugins/authoring/python/dryv.author.yaml,
         ],
     },

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dryv.contracts.semantic import (
+from dryv.engine.contracts.semantic import (
     DryvIR,
     Expression,
     ExpressionRef,
@@ -15,8 +15,8 @@ from dryv.contracts.semantic import (
     SchemaRef,
     StringProperty,
 )
-from dryv.contracts.semantic.behavior.operations import Policy, PolicyContext
-from dryv.modules.semantic.validation import validate_runtime_ir
+from dryv.engine.contracts.semantic.behavior.operations import Policy, PolicyContext
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
 from tests.support.ownership import TEST_GROUP, owner_groups
 
 

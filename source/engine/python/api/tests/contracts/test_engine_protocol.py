@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import unittest
 
-from dryv.contracts.engine import (
+from dryv.engine.contracts.engine import (
     GenerateRequest,
     PlannedArtifact,
     PlannedArtifactTrace,
@@ -17,8 +17,8 @@ from dryv.contracts.engine import (
     ValidateRequest,
 )
 
-from dryv_api.contracts.api import API_PROTOCOL_VERSION
-from dryv_api.server.protocol import (
+from dryv.api.contracts.api import API_PROTOCOL_VERSION
+from dryv.api.server.protocol import (
     encode_plan_result,
     parse_generation_start_text,
     parse_validate_request,

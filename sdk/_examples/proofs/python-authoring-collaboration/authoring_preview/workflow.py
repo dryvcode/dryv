@@ -6,8 +6,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Generic, Literal, Self, TypeVar, cast, overload
 
-import dryv_author as author
-from dryv_author.orchestration import (
+import dryv.author as author
+from dryv.author.orchestration import (
     JoinStep,
     NestedWorkflowStep,
     OperationStep,
@@ -15,7 +15,7 @@ from dryv_author.orchestration import (
     WorkflowStep,
     WorkflowValueSource,
 )
-from dryv_author.state import DeclRef, ExplanationKind, WorkflowRole, WorkflowState
+from dryv.author.state import DeclRef, ExplanationKind, WorkflowRole, WorkflowState
 
 from .contexts import Context
 from .contracts import Policy

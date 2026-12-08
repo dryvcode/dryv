@@ -5,15 +5,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Generic, Literal, Self, TypeVar, overload
 
-import dryv_author as author
-from dryv_author.interaction import (
+import dryv.author as author
+from dryv.author.interaction import (
     CollectPart,
     InvokePart,
     PartDeclaration,
     PresentPart,
     SurfaceKind,
 )
-from dryv_author.state import DeclRef, ViewRole, ViewState
+from dryv.author.state import DeclRef, ViewRole, ViewState
 
 from .contexts import Context, ObjectSlot, ScalarSlot, Slot, slots
 from .foundation import Field, FieldInfo, Schema

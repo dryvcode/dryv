@@ -9,7 +9,7 @@
       updated: 2026-12-05,
       code:
         [
-          source/engine/python/engine/src/dryv/modules/semantic/example_synthesis.py,
+          source/engine/python/engine/src/dryv/engine/modules/semantic/example_synthesis.py,
         ],
     },
 }

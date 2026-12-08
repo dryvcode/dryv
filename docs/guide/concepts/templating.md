@@ -9,7 +9,7 @@
       updated: 2026-09-25,
       code:
         [
-          source/engine/python/engine/src/dryv/contracts/generation/packs,
+          source/engine/python/engine/src/dryv/engine/contracts/generation/packs,
           source/plugins/templating,
         ],
     },

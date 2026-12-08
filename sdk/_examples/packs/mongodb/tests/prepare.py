@@ -4,11 +4,11 @@ import json
 import shutil
 from pathlib import Path
 
-from dryv.contracts.semantic import DryvIR
-from dryv.contracts.semantic.definitions.transactions import TransactionQuery
-from dryv.modules.generation.persistence.planning import persistence_plan
-from dryv.modules.semantic.loading import load
-from dryv.modules.semantic.validation import validate_runtime_ir
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
+from dryv.engine.modules.generation.persistence.planning import persistence_plan
+from dryv.engine.modules.semantic.loading import load
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
 root = Path(__file__).resolve().parents[5]
 ir = load(root / "sdk/_examples/packs/nestjs-execution/tests/fixture/dryv.ir.yaml")

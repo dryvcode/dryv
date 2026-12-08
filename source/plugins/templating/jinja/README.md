@@ -2,7 +2,7 @@
 
 The Jinja plugin is the first runnable implementation of Dryv's shared template-server contract.
 
-It uses the shared typed contract shapes under `engine/python/api/src/dryv_api/contracts/plugins/templates/`; it does not define a Jinja-specific competing contract.
+It uses the shared typed contract shapes under `engine/python/api/src/dryv/api/contracts/plugins/templates/`; it does not define a Jinja-specific competing contract.
 
 ## Analysis and context
 
@@ -11,7 +11,7 @@ Analysed: the server derives exact context requirements from a template snapshot
 ## Structure
 
 ```text
-src/dryv_jinja/
+src/dryv/templating/jinja/
 ├── rendering/
 │   ├── context.py
 │   ├── configuration.py

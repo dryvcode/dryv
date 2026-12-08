@@ -7,13 +7,13 @@ import subprocess
 from dataclasses import replace
 from pathlib import Path
 
-import dryv_author as current
+import dryv.author as current
 import pytest
-from dryv.contracts.semantic import DryvIR
-from dryv.modules.semantic.serialization import semantic_ir_digest
-from dryv_author.properties import CompositeProperty
-from dryv_author.properties import TypeParameter as OfficialParameter
-from dryv_compiler.mapping import compile_ir
+from dryv.author.properties import CompositeProperty
+from dryv.author.properties import TypeParameter as OfficialParameter
+from dryv.compiler.mapping import compile_ir
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.modules.semantic.serialization import semantic_ir_digest
 
 from authoring_preview import dryv
 from authoring_preview.query import Argument, Parameter, Parameters, QueryValue
@@ -256,8 +256,8 @@ def test_capability_examples_compile_through_real_subprocess(name: str) -> None:
     import sys
     from pathlib import Path
 
-    from dryv.modules.semantic.validation import validate_runtime_ir
-    from dryv_compiler.execution.project import capture_author_entrypoint
+    from dryv.compiler.execution.project import capture_author_entrypoint
+    from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
     path = Path(__file__).resolve().parents[1] / f"{name}_author.py"
     state = capture_author_entrypoint(str(path), python_executable=sys.executable).state
@@ -651,7 +651,7 @@ def test_transaction_scalar_operation_results_match_official_sdk() -> None:
         }
     )
 
-    from dryv_author.transactions import TransactionBuilder
+    from dryv.author.transactions import TransactionBuilder
 
     def build(tx: TransactionBuilder) -> object:
         return {"id": tx.call("get", operations.Provide, {})}

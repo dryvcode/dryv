@@ -6,13 +6,16 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
-from dryv.contracts.engine import EngineProject, TextFile
-from dryv.contracts.generation.packs import DryvPack
-from dryv.contracts.generation.templates import ContextRequirementSet, ExactContextRequirement
-from dryv.modules.generation.context.projection import DemandDrivenContextProjector
-from dryv.modules.generation.context.projection.session_error import ContextProjectionError
-from dryv.modules.generation.planning import plan_project
-from dryv.modules.generation.templates.paths import InvocationEnvelope, validate_requirements
+from dryv.engine.contracts.engine import EngineProject, TextFile
+from dryv.engine.contracts.generation.packs import DryvPack
+from dryv.engine.contracts.generation.templates import (
+    ContextRequirementSet,
+    ExactContextRequirement,
+)
+from dryv.engine.modules.generation.context.projection import DemandDrivenContextProjector
+from dryv.engine.modules.generation.context.projection.session_error import ContextProjectionError
+from dryv.engine.modules.generation.planning import plan_project
+from dryv.engine.modules.generation.templates.paths import InvocationEnvelope, validate_requirements
 from tests.modules.generation.planning.support import project_from_documents
 
 _IR = """version: dryv.ir/v1alpha1

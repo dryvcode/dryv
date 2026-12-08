@@ -32,7 +32,7 @@ Regenerate the PNGs after changing an SVG with `sdk/branding/build.sh`. It needs
 
 These are icon-theme style: flat shapes on a transparent background, with no tile and no `~`. Dryv files get the bar-and-pot shape in copper (`#E8B07E` bar, `#B8743F` pot). Dryv folders are brown (`#A8693A`, open `#86522C`) with a cream mark (`#F6E1CB`) as an emblem.
 
-The VS Code extension ships them as the **Dryv** file icon theme (_Preferences → File Icon Theme → Dryv_). It marks `dryv/`, `.dryv/`, `dryv.yaml`, `dryv.lock`, `dryv.pack.yaml`, `dryv.author.yaml`, `dryv.server.yaml`, `*.dryv.ts` and `*.dryv.py`. Other files and folders get matching grey icons.
+The VS Code extension ships them as the **Dryv** file icon theme (_Preferences → File Icon Theme → Dryv_). It marks `dryv/`, `.dryv/`, `dryv.yaml`, `dryv.lock`, `dryv.pack.yaml`, `dryv.author.yaml`, `dryv.server.yaml`, `*.dryv.ts` and `*.author.py`. Other files and folders get matching grey icons.
 
 ## Badge
 

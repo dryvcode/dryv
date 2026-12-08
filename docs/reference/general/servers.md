@@ -9,8 +9,8 @@
       updated: 2026-10-05,
       code:
         [
-          source/engine/python/api/src/dryv_api/contracts/plugins/templates/server.py,
-          source/engine/python/api/src/dryv_api/plugins/templates,
+          source/engine/python/api/src/dryv/api/contracts/plugins/templates/server.py,
+          source/engine/python/api/src/dryv/api/plugins/templates,
           source/apps/cli/src/workspace/server.ts,
           source/apps/cli/src/workspace/template-server.ts,
         ],

@@ -1,10 +1,10 @@
 """Purpose and selection semantics checked against the official compiler and Engine."""
 
-import dryv_author as current
+import dryv.author as current
 import pytest
-from dryv.modules.semantic.serialization import semantic_ir_digest
-from dryv_compiler.mapping import compile_ir
-from dryv_compiler.mapping.index import AuthoringValidationError
+from dryv.compiler.mapping import compile_ir
+from dryv.compiler.mapping.index import AuthoringValidationError
+from dryv.engine.modules.semantic.serialization import semantic_ir_digest
 
 from authoring_preview import dryv
 

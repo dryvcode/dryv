@@ -9,8 +9,8 @@
       updated: 2026-09-25,
       code:
         [
-          source/engine/python/engine/src/dryv/contracts/generation/templates/protocol.py,
-          source/engine/python/engine/src/dryv/modules/generation/templates,
+          source/engine/python/engine/src/dryv/engine/contracts/generation/templates/protocol.py,
+          source/engine/python/engine/src/dryv/engine/modules/generation/templates,
           source/plugins/templating,
         ],
     },

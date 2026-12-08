@@ -6,9 +6,9 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Generic, Literal, Self, TypeVar
 
-import dryv_author as author
-from dryv_author.state import ThemeState, ThemeTokenState
-from dryv_author.theme import ThemeRole, theme_mode, token
+import dryv.author as author
+from dryv.author.state import ThemeState, ThemeTokenState
+from dryv.author.theme import ThemeRole, theme_mode, token
 
 T = TypeVar("T")
 Alias = TypeVar("Alias")
@@ -133,7 +133,7 @@ class Token(TokenInfo, Generic[T]):
         spread: float,
         unit: Literal["px", "rem"] = "px",
     ) -> Token[Shadow]:
-        from dryv_author.state import ThemeDimensionState
+        from dryv.author.state import ThemeDimensionState
 
         return Token[Shadow]._create(
             token.shadow(

@@ -6,10 +6,10 @@ from typing import Literal
 import yaml
 from pydantic import Field
 
-from dryv.contracts.semantic import DryvIR
-from dryv.contracts.semantic.common import ContractModel
-from dryv.modules.semantic.serialization import semantic_ir_digest
-from dryv.modules.semantic.validation import validate_runtime_ir
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.contracts.semantic.common import ContractModel
+from dryv.engine.modules.semantic.serialization import semantic_ir_digest
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
 from tests.support.paths import FIXTURES_ROOT
 
 _FIXTURES = FIXTURES_ROOT / "semantic"

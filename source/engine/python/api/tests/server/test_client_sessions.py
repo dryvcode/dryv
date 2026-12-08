@@ -5,10 +5,10 @@ import json
 
 from aiohttp import ClientWebSocketResponse, WSMsgType, web
 from aiohttp.test_utils import TestClient, TestServer
-from dryv.runtime import create_engine
+from dryv.engine.runtime import create_engine
 
-from dryv_api.activity import ActivityHub
-from dryv_api.contracts.api import (
+from dryv.api.activity import ActivityHub
+from dryv.api.contracts.api import (
     CLIENT_SESSION_PROTOCOL_VERSION,
     ActivityEventKind,
     ActivityStreamKind,
@@ -17,7 +17,7 @@ from dryv_api.contracts.api import (
     ClientKind,
     SubscriptionRequest,
 )
-from dryv_api.server import create_app
+from dryv.api.server import create_app
 
 
 def test_activity_hub_broadcasts_one_project_stream_to_many_clients() -> None:

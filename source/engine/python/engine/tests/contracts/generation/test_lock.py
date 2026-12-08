@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from dryv.contracts.generation.lock import DryvLock
+from dryv.engine.contracts.generation.lock import DryvLock
 
 DIGEST = "sha256:" + ("a" * 64)
 

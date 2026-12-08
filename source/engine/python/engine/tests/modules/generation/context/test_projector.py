@@ -4,20 +4,20 @@ from typing import Any, cast
 
 import pytest
 
-from dryv.contracts.engine import EngineProject, TextFile, VirtualFile, VirtualWorkspace
-from dryv.contracts.generation.packs import PackInputDeclaration
-from dryv.contracts.generation.templates import (
+from dryv.engine.contracts.engine import EngineProject, TextFile, VirtualFile, VirtualWorkspace
+from dryv.engine.contracts.generation.packs import PackInputDeclaration
+from dryv.engine.contracts.generation.templates import (
     ContextRequirementSet,
     ExactContextRequirement,
 )
-from dryv.contracts.semantic import DryvIR, Info, SchemaField
-from dryv.modules.generation.context.projection import (
+from dryv.engine.contracts.semantic import DryvIR, Info, SchemaField
+from dryv.engine.modules.generation.context.projection import (
     ContextProjectionError,
     DemandDrivenContextProjector,
 )
-from dryv.modules.generation.persistence.schemas import field_plan
-from dryv.modules.generation.planning import plan_project
-from dryv.modules.generation.templates.paths import (
+from dryv.engine.modules.generation.persistence.schemas import field_plan
+from dryv.engine.modules.generation.planning import plan_project
+from dryv.engine.modules.generation.templates.paths import (
     DeclaredInput,
     InvocationEnvelope,
     ValidatedRequirements,

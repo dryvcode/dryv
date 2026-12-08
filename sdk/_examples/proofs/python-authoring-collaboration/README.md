@@ -36,7 +36,7 @@ uv run --project source/plugins/authoring/python/compiler python sdk/_examples/p
 
 The complete collaboration example now uses direct declaration classes and small domain
 imports. These review-only modules live under `authoring_preview`; the planned production
-prefix is `dryv_author`, which remains unchanged until example review.
+prefix is `dryv.author`, which remains unchanged until example review.
 
 ```python
 from authoring_preview.schema import Field, Schema

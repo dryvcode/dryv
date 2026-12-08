@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Generic, Literal, Self, TypeVar, cast, overload
 
-import dryv_author as author
-from dryv_author.state import (
+import dryv.author as author
+from dryv.author.state import (
     ExplanationKind,
     IdempotencyState,
     OperationEffectsState,

@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from dryv.modules.generation.context.inspection import context_catalog, context_path
-from dryv.modules.generation.templates.paths import (
+from dryv.engine.modules.generation.context.inspection import context_catalog, context_path
+from dryv.engine.modules.generation.templates.paths import (
     InvocationEnvelope,
     parse_path,
     validate_path,

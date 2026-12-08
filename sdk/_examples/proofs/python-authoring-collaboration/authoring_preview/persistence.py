@@ -7,9 +7,9 @@ from copy import copy
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Literal, TypeVar, overload
 
-import dryv_author as author
-from dryv_author.schemas import StorageFacet, StorageIndexInput
-from dryv_author.state import (
+import dryv.author as author
+from dryv.author.schemas import StorageFacet, StorageIndexInput
+from dryv.author.state import (
     DeclarationIdentity,
     IndexMethod,
     SchemaFacetsState,

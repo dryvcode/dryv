@@ -7,8 +7,8 @@ It captures the typed `AuthorState` snapshot from the project's `dryv.app(...)` 
 ## Commands
 
 ```bash
-dryv-py doctor ./dryv.py
-dryv-py compile ./dryv.py
+dryv-py doctor ./author.py
+dryv-py compile ./author.py
 dryv-py stdio
 ```
 
@@ -20,7 +20,7 @@ Request example:
 {
   "type": "compile-request",
   "session_id": "build-1",
-  "entrypoint": "./dryv.py",
+  "entrypoint": "./author.py",
   "protocol_versions": ["dryv.authoring/v1alpha1"],
   "runtime_ir_versions": ["dryv.ir/v1alpha1"],
   "batch_size": 64
@@ -42,7 +42,7 @@ cancelled
 ## How lowering works
 
 ```text
-dryv.app(...).snapshot()        typed AuthorState (dryv_author.state)
+dryv.app(...).snapshot()        typed AuthorState (dryv.author.state)
     ↓ mapping/index.py          identities → canonical names and pointers
     ↓ mapping/encode.py         states → canonical JSON; query "*" expansion;
                                 projection selections → canonical projection fields

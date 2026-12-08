@@ -2,22 +2,25 @@ from __future__ import annotations
 
 import pytest
 
-from dryv.contracts.engine import Diagnostic
-from dryv.contracts.generation.packs import OutputDefinition
-from dryv.contracts.semantic import DryvIR, Feature, FeatureRef, Group, Info, Schema
-from dryv.contracts.semantic.foundation.refs import GroupRef
-from dryv.modules.generation.planning.models import (
+from dryv.engine.contracts.engine import Diagnostic
+from dryv.engine.contracts.generation.packs import OutputDefinition
+from dryv.engine.contracts.semantic import DryvIR, Feature, FeatureRef, Group, Info, Schema
+from dryv.engine.contracts.semantic.foundation.refs import GroupRef
+from dryv.engine.modules.generation.planning.models import (
     PartitionAxis,
     PlanningError,
     SelectionPartition,
     SubjectIdentity,
 )
-from dryv.modules.generation.planning.resolution.expressions import (
+from dryv.engine.modules.generation.planning.resolution.expressions import (
     planning_environment,
     resolve_output,
     resolve_planning_text,
 )
-from dryv.modules.generation.planning.selection import SemanticIndexes, build_semantic_indexes
+from dryv.engine.modules.generation.planning.selection import (
+    SemanticIndexes,
+    build_semantic_indexes,
+)
 
 
 def _indexes() -> tuple[DryvIR, SemanticIndexes]:

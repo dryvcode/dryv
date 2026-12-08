@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import unittest
 
-from dryv.contracts.engine import (
+from dryv.engine.contracts.engine import (
     AuthorDeveloperResult,
     BinaryFile,
     PackDeveloperPlugin,
@@ -11,7 +11,7 @@ from dryv.contracts.engine import (
     PackDeveloperResult,
 )
 
-from dryv_api.server.protocol import (
+from dryv.api.server.protocol import (
     encode_author_developer_result,
     encode_pack_developer_result,
     parse_pack_developer_request,

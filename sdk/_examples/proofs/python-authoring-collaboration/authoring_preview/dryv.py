@@ -6,9 +6,9 @@ from collections.abc import Callable, Mapping
 from dataclasses import replace
 from typing import Literal, Protocol, Self, TypeVar, cast, overload
 
-import dryv_author as author
-from dryv_author.core import Declaration
-from dryv_author.state import (
+import dryv.author as author
+from dryv.author.core import Declaration
+from dryv.author.state import (
     ApplicationExecutionState,
     ApplicationState,
     AuthorState,

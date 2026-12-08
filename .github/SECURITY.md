@@ -35,7 +35,7 @@ Dryv is pre-release: contracts are at `v1alpha1` and change in place.
 
 ## Scope
 
-In scope: the Engine (`dryv`), the API (`dryv_api`), the authoring SDKs and compilers, the template servers, the schemas, the packs and the container recipes in this repository.
+In scope: the Engine (`dryv`), the API (`dryv.api`), the authoring SDKs and compilers, the template servers, the schemas, the packs and the container recipes in this repository.
 
 Out of scope for this repository: the `dryv` CLI, the VS Code extension, the website, accounts, the registry and hosting. They belong to the Dryv Platform; report those through the Platform's channel in [SUPPORT.md](SUPPORT.md) or to the same security address above.
 

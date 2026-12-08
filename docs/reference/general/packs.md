@@ -9,9 +9,9 @@
       updated: 2026-10-10,
       code:
         [
-          source/engine/python/engine/src/dryv/contracts/generation/packs,
-          source/engine/python/engine/src/dryv/modules/generation/packs,
-          source/engine/python/engine/src/dryv/modules/generation/planning/selection,
+          source/engine/python/engine/src/dryv/engine/contracts/generation/packs,
+          source/engine/python/engine/src/dryv/engine/modules/generation/packs,
+          source/engine/python/engine/src/dryv/engine/modules/generation/planning/selection,
           source/schemas/dryv.pack.schema.json,
         ],
     },

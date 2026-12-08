@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import json
 
-from dryv.contracts.engine import GenerationEvidence, GenerationTrace
-from dryv.contracts.engine.tracing import GenerationMetric
+from dryv.engine.contracts.engine import GenerationEvidence, GenerationTrace
+from dryv.engine.contracts.engine.tracing import GenerationMetric
 
-from dryv_api.contracts.api import GenerationCompleted
-from dryv_api.server.protocol.encoding import _encode, encode_generation_event
+from dryv.api.contracts.api import GenerationCompleted
+from dryv.api.server.protocol.encoding import _encode, encode_generation_event
 
 
 def _trace(value: int) -> GenerationTrace:
@@ -50,7 +50,7 @@ def test_distinct_traces_are_not_merged() -> None:
 def test_the_chunked_completion_encoding_matches_the_plain_one() -> None:
     import asyncio
 
-    from dryv_api.server.protocol import encode_generation_event_async
+    from dryv.api.server.protocol import encode_generation_event_async
 
     trace = _trace(7)
     shared = GenerationCompleted(
@@ -73,7 +73,7 @@ def test_the_chunked_completion_encoding_matches_the_plain_one() -> None:
 def test_a_client_can_ask_for_the_completion_trace_only_once() -> None:
     import asyncio
 
-    from dryv_api.server.protocol import encode_generation_event_async
+    from dryv.api.server.protocol import encode_generation_event_async
 
     trace = _trace(7)
     event = GenerationCompleted(
@@ -96,9 +96,14 @@ def test_a_client_can_ask_for_the_completion_trace_only_once() -> None:
 
 def test_generation_start_accepts_the_completion_option_and_rejects_unknown_ones() -> None:
     import pytest
-    from dryv.contracts.engine import EngineProject, GenerateRequest, TextFile, VirtualWorkspace
+    from dryv.engine.contracts.engine import (
+        EngineProject,
+        GenerateRequest,
+        TextFile,
+        VirtualWorkspace,
+    )
 
-    from dryv_api.server.protocol import parse_generation_start_text
+    from dryv.api.server.protocol import parse_generation_start_text
 
     request = GenerateRequest(
         request_id="r",

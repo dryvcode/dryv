@@ -1,6 +1,6 @@
 import gc
 
-from dryv.modules.generation.gc_pause import gc_paused
+from dryv.engine.modules.generation.gc_pause import gc_paused
 
 
 def test_the_collector_is_paused_until_the_last_nested_use_ends() -> None:

@@ -9,8 +9,8 @@
       updated: 2026-10-04,
       code:
         [
-          source/engine/python/engine/src/dryv/contracts/generation/actions.py,
-          source/engine/python/engine/src/dryv/modules/generation/action_resolution.py,
+          source/engine/python/engine/src/dryv/engine/contracts/generation/actions.py,
+          source/engine/python/engine/src/dryv/engine/modules/generation/action_resolution.py,
           source/apps/cli/src/workspace/actions.ts,
           source/schemas/dryv.pack.schema.json,
           source/schemas/dryv.schema.json,

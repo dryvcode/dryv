@@ -2,11 +2,14 @@ from __future__ import annotations
 
 import pytest
 
-from dryv.contracts.engine import EngineProject, TextFile, VirtualWorkspace
-from dryv.contracts.generation.usage import DryvUsage, IRSource
-from dryv.contracts.semantic import DryvIR, Info
-from dryv.modules.authoring import AuthoringMaterializationError, materialize_authored_project
-from dryv.modules.semantic.loading import load_project_entrypoint, load_workspace_document
+from dryv.engine.contracts.engine import EngineProject, TextFile, VirtualWorkspace
+from dryv.engine.contracts.generation.usage import DryvUsage, IRSource
+from dryv.engine.contracts.semantic import DryvIR, Info
+from dryv.engine.modules.authoring import (
+    AuthoringMaterializationError,
+    materialize_authored_project,
+)
+from dryv.engine.modules.semantic.loading import load_project_entrypoint, load_workspace_document
 
 
 def _project() -> EngineProject:

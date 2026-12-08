@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from dryv.contracts.authoring import AUTHORING_PROTOCOL_VERSION, AuthorManifest
-from dryv.contracts.engine import EngineProject, PrepareRequest, TextFile, VirtualWorkspace
-from dryv.contracts.engine.environment import (
+from dryv.engine.contracts.authoring import AUTHORING_PROTOCOL_VERSION, AuthorManifest
+from dryv.engine.contracts.engine import EngineProject, PrepareRequest, TextFile, VirtualWorkspace
+from dryv.engine.contracts.engine.environment import (
     EnvironmentCapabilities,
     EnvironmentReport,
     PackageFact,
@@ -15,8 +15,8 @@ from dryv.contracts.engine.environment import (
     PackageInstallRequirement,
     ProviderFact,
 )
-from dryv.modules.execution.environment import prepare_project
-from dryv.modules.semantic.loading.backends import BUILTIN_BACKENDS, builtin_author_manifest
+from dryv.engine.modules.execution.environment import prepare_project
+from dryv.engine.modules.semantic.loading.backends import BUILTIN_BACKENDS, builtin_author_manifest
 
 
 def _capabilities() -> EnvironmentCapabilities:
@@ -171,7 +171,7 @@ def test_unknown_author_type_is_blocked_by_usage_validation() -> None:
 def test_builtin_manifests_match_their_implementations(backend: str) -> None:
     language = backend.removeprefix("dryv.")
     plugin = Path(__file__).parents[7] / "plugins" / "authoring" / language / "dryv.author.yaml"
-    bundled = files("dryv.modules.semantic.loading.backends").joinpath(f"{backend}.yaml")
+    bundled = files("dryv.engine.modules.semantic.loading.backends").joinpath(f"{backend}.yaml")
 
     assert bundled.read_text(encoding="utf-8") == plugin.read_text(encoding="utf-8")
 

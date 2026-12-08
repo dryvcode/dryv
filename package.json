@@ -29,6 +29,7 @@
     "source": "bun scripts/source.ts",
     "release": "bun scripts/release.ts",
     "check:imports": "bun scripts/check-imports.ts",
+    "check:python-packages": "python3 scripts/check-python-packages.py",
     "typecheck:python": "bun scripts/check-python-types.ts",
     "typecheck:python:editor": "bun scripts/check-python-types.ts --editor-only",
     "dryvx": "bun source/cli/bin/dryv.ts"

@@ -9,7 +9,7 @@
       updated: 2026-11-03,
       code:
         [
-          source/engine/python/engine/src/dryv/contracts/semantic/composition/theme.py,
+          source/engine/python/engine/src/dryv/engine/contracts/semantic/composition/theme.py,
         ],
     },
 }

@@ -1,15 +1,15 @@
 """Local renderer transport for disposable generated SQL proofs."""
 
-from dryv.contracts.generation.templates import (
+from dryv.engine.contracts.generation.templates import (
     RendererProvider,
     TemplateAnalysisRequest,
     TemplateAnalysisResult,
     TemplateRenderRequest,
     TemplateRenderResult,
 )
-from dryv_api.plugins.templates import parse_json_object
-from dryv_jinja.rendering.analysis import analyze_snapshot, compiled_template
-from dryv_jinja.rendering.context import JsonObjectView
+from dryv.api.plugins.templates import parse_json_object
+from dryv.templating.jinja.rendering.analysis import analyze_snapshot, compiled_template
+from dryv.templating.jinja.rendering.context import JsonObjectView
 
 
 class LocalJinja:

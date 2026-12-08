@@ -7,7 +7,10 @@
     {
       status: implemented,
       updated: 2026-10-05,
-      code: [source/engine/python/engine/src/dryv/contracts/generation/context],
+      code:
+        [
+          source/engine/python/engine/src/dryv/engine/contracts/generation/context,
+        ],
     },
 }
 ---

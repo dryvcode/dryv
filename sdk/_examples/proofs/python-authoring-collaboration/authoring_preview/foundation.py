@@ -1,4 +1,4 @@
-"""Typed values and schema descriptors; all serialized state belongs to dryv_author."""
+"""Typed values and schema descriptors; all serialized state belongs to dryv.author."""
 
 from __future__ import annotations
 
@@ -20,16 +20,16 @@ from typing import (
     overload,
 )
 
-import dryv_author as author
-from dryv_author.properties import (
+import dryv.author as author
+from dryv.author.properties import (
     EnumProperty,
     NumberProperty,
     PropertyDeclaration,
     StringProperty,
     TemporalProperty,
 )
-from dryv_author.schemas import Projection
-from dryv_author.state import (
+from dryv.author.schemas import Projection
+from dryv.author.state import (
     CanonicalValue,
     ExplanationKind,
     ProjectionUsageState,

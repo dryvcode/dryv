@@ -8,7 +8,9 @@
       status: stable,
       updated: 2026-09-25,
       code:
-        [source/engine/python/engine/src/dryv/contracts/semantic/document.py],
+        [
+          source/engine/python/engine/src/dryv/engine/contracts/semantic/document.py,
+        ],
     },
 }
 ---

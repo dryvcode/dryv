@@ -31,7 +31,7 @@ Process-wide limits protect the Engine itself: at most two generations run at on
 
 Because the Engine has no key, it refuses requests a web page could send to it. Only loopback `Host` values (`localhost`, `*.localhost`, `127.0.0.0/8`, `::1`) are served, which stops DNS rebinding; list any other host the Engine is reached by, such as the Playground's internal `engine` host, in `DRYV_API_ALLOWED_HOSTS` (comma or space separated). Requests without an `Origin` header (the CLI, the extension host, server-to-server calls) are allowed; a browser `Origin` must be a loopback page, an allowed host, or a local app shell (`vscode-webview:`, `vscode-file:`, `tauri:`). Anything else gets `421 host_not_allowed` or `403 origin_not_allowed`, on HTTP and WebSocket upgrades alike. `tests/server/test_request_origin.py` covers both checks.
 
-The API uses Engine-owned contracts from `dryv.contracts.engine`, `dryv.contracts.engine.environment`, and the Runtime-owned authoring ingestion implementation. It does not define competing validation, planning, or Runtime IR semantics.
+The API uses Engine-owned contracts from `dryv.engine.contracts.engine`, `dryv.engine.contracts.engine.environment`, and the Runtime-owned authoring ingestion implementation. It does not define competing validation, planning, or Runtime IR semantics.
 
 ## Virtual project boundary
 
@@ -43,7 +43,7 @@ EngineProject
 └── workspace
     └── files
         ├── dryv.yaml
-        ├── dryv.py
+        ├── author.py
         ├── dryv.author.yaml  # current internal author-provider resource
         ├── packs/types/dryv.pack.yaml
         └── packs/types/templates/schema.j2
@@ -277,7 +277,7 @@ The API does not import author SDK declarations, compiler internals, template-la
 Applications that already have an `EnginePort` implementation can host the API directly:
 
 ```python
-from dryv_api.server import create_app
+from dryv.api.server import create_app
 
 app = create_app(engine)
 ```

@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import pytest
 
-from dryv.contracts.generation.packs import PackInputDeclaration
-from dryv.modules.generation.planning.models import PlanningError
-from dryv.modules.generation.planning.resolution.inputs import _resolve_inputs
+from dryv.engine.contracts.generation.packs import PackInputDeclaration
+from dryv.engine.modules.generation.planning.models import PlanningError
+from dryv.engine.modules.generation.planning.resolution.inputs import _resolve_inputs
 
 
 def test_resolve_inputs_uses_supplied_values_and_defaults() -> None:

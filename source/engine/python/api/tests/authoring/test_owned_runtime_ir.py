@@ -4,9 +4,9 @@ import asyncio
 from typing import cast
 
 from aiohttp.test_utils import TestClient, TestServer
-from dryv.runtime import create_engine
+from dryv.engine.runtime import create_engine
 
-from dryv_api.server import create_app
+from dryv.api.server import create_app
 
 
 def _project(ir: str) -> dict[str, object]:

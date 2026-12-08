@@ -1,6 +1,6 @@
 import pytest
 
-from dryv.modules.generation.action_expansion import ActionExpansionError, expand_argv
+from dryv.engine.modules.generation.action_expansion import ActionExpansionError, expand_argv
 
 
 def test_grouped_argv_expands_zipped() -> None:

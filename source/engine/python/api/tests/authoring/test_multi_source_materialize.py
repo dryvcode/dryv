@@ -2,12 +2,12 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from dryv.contracts.engine import EngineProject, TextFile, VirtualWorkspace
-from dryv.contracts.generation.usage import DryvUsage, IRSource
-from dryv.contracts.semantic import DryvIR, Info
-from dryv.modules.semantic.loading import load_project_entrypoint
+from dryv.engine.contracts.engine import EngineProject, TextFile, VirtualWorkspace
+from dryv.engine.contracts.generation.usage import DryvUsage, IRSource
+from dryv.engine.contracts.semantic import DryvIR, Info
+from dryv.engine.modules.semantic.loading import load_project_entrypoint
 
-from dryv_api.authoring import RuntimeAuthoringIngestionAdapter
+from dryv.api.authoring import RuntimeAuthoringIngestionAdapter
 
 _USAGE = """version: dryv/v1alpha1
 sources:

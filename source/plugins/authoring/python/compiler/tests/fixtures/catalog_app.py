@@ -5,7 +5,7 @@ A mid-sized multi-group application that exercises features, applications and su
 
 from __future__ import annotations
 
-from dryv_author import (
+from dryv.author import (
     application,
     body,
     dryv,

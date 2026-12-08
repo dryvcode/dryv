@@ -5,12 +5,12 @@ from typing import get_args
 import pytest
 from pydantic import BaseModel, ValidationError
 
-from dryv.contracts.generation.context.metadata.file import FileContext
-from dryv.contracts.generation.context.operation import (
+from dryv.engine.contracts.generation.context.metadata.file import FileContext
+from dryv.engine.contracts.generation.context.operation import (
     DailyScheduleContext,
     IntervalScheduleContext,
 )
-from dryv.contracts.generation.context.types import (
+from dryv.engine.contracts.generation.context.types import (
     ArrayTypeContext,
     GenericTypeContext,
     LiteralTypeContext,

@@ -8,9 +8,9 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
-from dryv.contracts.semantic import CanonicalValue, DryvIR, SchemaField
-from dryv.modules.semantic.validation import inspect_runtime_ir, validate_runtime_ir
-from dryv.resources.canonical_ir import (
+from dryv.engine.contracts.semantic import CanonicalValue, DryvIR, SchemaField
+from dryv.engine.modules.semantic.validation import inspect_runtime_ir, validate_runtime_ir
+from dryv.engine.resources.canonical_ir import (
     canonical_ir_coverage_gaps,
     canonical_ir_scenario_names,
     load_canonical_ir_scenario,

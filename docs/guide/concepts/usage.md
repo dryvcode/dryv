@@ -7,7 +7,10 @@
     {
       status: stable,
       updated: 2026-10-10,
-      code: [source/engine/python/engine/src/dryv/contracts/generation/usage],
+      code:
+        [
+          source/engine/python/engine/src/dryv/engine/contracts/generation/usage,
+        ],
     },
 }
 ---

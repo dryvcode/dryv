@@ -35,7 +35,7 @@ This is the open source part of Dryv, licensed under [Apache-2.0](LICENSE). It r
 | Path                          | Contents                                                        | Toolchain   |
 | ----------------------------- | --------------------------------------------------------------- | ----------- |
 | `source/engine/python/engine` | Runtime IR, validation, planning, context, generation (`dryv`)  | Python / uv |
-| `source/engine/python/api`    | Transport, sessions, orchestration (`dryv_api`)                 | Python / uv |
+| `source/engine/python/api`    | Transport, sessions, orchestration (`dryv.api`)                 | Python / uv |
 | `source/plugins/authoring/*`  | Author SDKs and compilers (Python, TypeScript)                  | uv / Bun    |
 | `source/plugins/templating/*` | Template servers (Jinja, Handlebars, Liquid, Mustache)          | uv / Bun    |
 | `source/schemas/`             | Published JSON schemas                                          | none        |
@@ -132,7 +132,7 @@ The project is named **Dryvcode**. Its short form, **`dryv`**, is used wherever 
 | Use                                                             | Name                                                                                                        |
 | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Product and brand, website, npm scope, VS Code publisher        | **Dryvcode**: `dryvcode.com`, `@dryvcode/*`, `github.com/dryvcode`                                          |
-| Command, project files, repository, Python packages and imports | **`dryv`**: `dryv plan`, `dryv.yaml`, `dryv.ir.yaml`, `dryv.pack.yaml`, `dryvcode/dryv`, `dryv`, `dryv_api` |
+| Command, project files, repository, Python packages and imports | **`dryv`**: `dryv plan`, `dryv.yaml`, `dryv.ir.yaml`, `dryv.pack.yaml`, `dryvcode/dryv`, `dryv`, `dryv.api` |
 
 The rule is simple: use `dryv` where it's available, and `dryvcode` where it isn't.
 

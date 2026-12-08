@@ -7,10 +7,10 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-import dryv.contracts.semantic as ir_contracts
-from dryv.contracts.semantic import DryvIR
-from dryv.modules.semantic.serialization import serialize_ir_json
-from dryv.modules.semantic.validation import validate_runtime_ir
+import dryv.engine.contracts.semantic as ir_contracts
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.modules.semantic.serialization import serialize_ir_json
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
 
 def _base() -> dict[str, Any]:

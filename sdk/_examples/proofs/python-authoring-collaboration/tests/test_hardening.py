@@ -1,6 +1,6 @@
 """Independent regression checks for semantic defaults and snapshot isolation."""
 
-import dryv_author as current
+import dryv.author as current
 import pytest
 
 from authoring_preview import dryv
@@ -20,7 +20,7 @@ def test_effects_do_not_imply_transaction_participation() -> None:
         value = dryv.field(text)
 
     operation = dryv.operation(input=Payload, output=Payload).effects(writes=(Main.main,))
-    from dryv_author.state import OperationState
+    from dryv.author.state import OperationState
 
     group.operation("Write", operation)
     snapshot = dryv.app("effects").groups(group).stores(Main).snapshot()
@@ -77,7 +77,7 @@ def test_snapshots_do_not_retain_absent_facets() -> None:
 
 def test_changed_relations_and_failed_capture_do_not_mutate_registered_fields() -> None:
     import pytest
-    from dryv_author.state import SchemaState
+    from dryv.author.state import SchemaState
 
     group = dryv.group("relations")
     text = group.property("Text", dryv.property.string())
@@ -115,7 +115,7 @@ def test_changed_relations_and_failed_capture_do_not_mutate_registered_fields() 
 
 def test_apps_require_explicit_cross_group_composition_and_allow_recovery() -> None:
     import pytest
-    from dryv_compiler.mapping import compile_ir
+    from dryv.compiler.mapping import compile_ir
 
     shared = dryv.group("shared")
     text = shared.property("Text", dryv.property.string())
@@ -143,8 +143,8 @@ def test_apps_require_explicit_cross_group_composition_and_allow_recovery() -> N
 
 
 def test_inherited_fields_keep_local_ir_and_bind_to_the_derived_schema() -> None:
-    from dryv.modules.semantic.validation import validate_runtime_ir
-    from dryv_compiler.mapping import compile_ir
+    from dryv.compiler.mapping import compile_ir
+    from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
     group = dryv.group("inheritance")
     text = group.property("Text", dryv.property.string())
@@ -248,7 +248,7 @@ def test_inheritance_rejects_overrides_multiple_parents_and_unregistered_parents
     ],
 )
 def test_engine_retains_storage_inheritance_diagnostics(abstract: bool, message: str) -> None:
-    from dryv_compiler.mapping import AuthoringValidationError, compile_ir
+    from dryv.compiler.mapping import AuthoringValidationError, compile_ir
 
     group = dryv.group("storagerules")
     text = group.property("Text", dryv.property.string())
@@ -278,7 +278,7 @@ def test_engine_retains_storage_inheritance_diagnostics(abstract: bool, message:
 
 
 def test_absent_operation_ports_emit_no_placeholder_schemas() -> None:
-    from dryv_compiler.mapping import compile_ir
+    from dryv.compiler.mapping import compile_ir
 
     group = dryv.group("absent")
     text = group.property("Text", dryv.property.string())
@@ -299,8 +299,8 @@ def test_absent_operation_ports_emit_no_placeholder_schemas() -> None:
 
 
 def test_transaction_calls_support_absent_operation_ports() -> None:
-    from dryv.modules.semantic.validation import validate_runtime_ir
-    from dryv_compiler.mapping import compile_ir
+    from dryv.compiler.mapping import compile_ir
+    from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
     group = dryv.group("absentcalls")
     text = group.property("Text", dryv.property.string())
@@ -343,7 +343,7 @@ def test_transaction_calls_support_absent_operation_ports() -> None:
 
 def test_http_facets_preserve_contract_and_require_one_owner() -> None:
     import pytest
-    from dryv_compiler.mapping import compile_ir
+    from dryv.compiler.mapping import compile_ir
 
     group = dryv.group("httpownership")
     text = group.property("Text", dryv.property.string())
@@ -375,7 +375,7 @@ def test_http_facets_preserve_contract_and_require_one_owner() -> None:
 
 
 def test_explicit_http_field_sources_use_existing_canonical_paths() -> None:
-    from dryv_compiler.mapping import compile_ir
+    from dryv.compiler.mapping import compile_ir
 
     group = dryv.group("httpfields")
     text = group.property("Text", dryv.property.string())
@@ -415,8 +415,8 @@ def test_main_example_preserves_field_paths_through_the_subprocess() -> None:
     import sys
     from pathlib import Path
 
-    from dryv_compiler.execution.project import capture_author_entrypoint
-    from dryv_compiler.mapping import compile_ir
+    from dryv.compiler.execution.project import capture_author_entrypoint
+    from dryv.compiler.mapping import compile_ir
 
     entrypoint = Path(__file__).resolve().parents[1] / "author.py"
     state = capture_author_entrypoint(str(entrypoint), python_executable=sys.executable).state
@@ -461,7 +461,7 @@ def test_every_facade_export_has_an_ownership_and_semantics_review_entry() -> No
 
 
 def test_snapshot_literals_are_detached_without_changing_registration_identity() -> None:
-    from dryv_author.state import SchemaState
+    from dryv.author.state import SchemaState
 
     group = dryv.group("detached")
     text = group.property("Text", dryv.property.string())

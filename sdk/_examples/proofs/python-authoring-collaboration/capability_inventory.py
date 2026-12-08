@@ -11,7 +11,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import TypedDict, cast
 
-import dryv_author
+import dryv.author
 
 REPO = Path(__file__).resolve().parents[4]
 
@@ -36,20 +36,20 @@ def public_names(module: ModuleType) -> list[str]:
 
 def python_entrypoints() -> list[Entrypoint]:
     result: list[Entrypoint] = []
-    names = public_names(dryv_author)
+    names = public_names(dryv.author)
     for name in sorted(names):
-        target: object = getattr(dryv_author, name)
+        target: object = getattr(dryv.author, name)
         module = inspect.getmodule(target)
         source: str = getattr(module, "__file__", "metadata") or "metadata"
-        if "/dryv_author/" not in source and source != "metadata":
+        if "/dryv/author/" not in source and source != "metadata":
             source = "runtime:" + ("metadata" if module is None else module.__name__)
-        result.append(Entrypoint(f"python:{name}", source.split("/dryv_author/")[-1]))
+        result.append(Entrypoint(f"python:{name}", source.split("/dryv/author/")[-1]))
         for member, value in inspect.getmembers(target):
             if member.startswith("_") or not callable(value):
                 continue
             if inspect.ismethod(value) or inspect.isfunction(value):
                 result.append(
-                    Entrypoint(f"python:{name}.{member}", source.split("/dryv_author/")[-1])
+                    Entrypoint(f"python:{name}.{member}", source.split("/dryv/author/")[-1])
                 )
     return result
 
@@ -63,9 +63,9 @@ def namespace_entrypoints() -> list[Entrypoint]:
         if kind in seen:
             return
         module = inspect.getmodule(kind)
-        if module is None or not module.__name__.startswith("dryv_author"):
+        if module is None or not module.__name__.startswith("dryv.author"):
             return
-        source = (getattr(module, "__file__", "metadata") or "metadata").split("/dryv_author/")[-1]
+        source = (getattr(module, "__file__", "metadata") or "metadata").split("/dryv/author/")[-1]
         if kind.__name__ == "_StringApi":
             # String format helpers are public dynamic attributes backed by the SDK's format table.
             formats: object = vars(module).get("_STRING_FORMATS")
@@ -83,8 +83,8 @@ def namespace_entrypoints() -> list[Entrypoint]:
             elif type(member).__name__.endswith("Api"):
                 visit(f"{prefix}.{name}", member, seen | {kind})
 
-    for name in public_names(dryv_author):
-        target: object = getattr(dryv_author, name)
+    for name in public_names(dryv.author):
+        target: object = getattr(dryv.author, name)
         if type(target).__name__.endswith("Api"):
             visit(name, target, frozenset())
     return result

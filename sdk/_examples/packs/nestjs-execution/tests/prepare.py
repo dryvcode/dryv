@@ -8,23 +8,23 @@ import shutil
 import sys
 from pathlib import Path
 
-from dryv.contracts.generation.execution import ExecutionDocument, ExecutionPlan
-from dryv.contracts.generation.migrations import (
+from dryv.engine.contracts.generation.execution import ExecutionDocument, ExecutionPlan
+from dryv.engine.contracts.generation.migrations import (
     DatabaseObservation,
     MigrationPlanRequest,
     MigrationRenderRequest,
     StorageSnapshot,
 )
-from dryv.contracts.generation.packs import DryvPack
-from dryv.contracts.generation.templates import TemplateResource
-from dryv.contracts.semantic import DryvIR
-from dryv.modules.authoring.ingestion import AuthoringIngestionManager
-from dryv.modules.generation.execution.planning import execution_plan, plan_digest
-from dryv.modules.generation.migrations import plan_migration
-from dryv.modules.generation.migrations.rendering import render_migration
-from dryv.modules.generation.persistence.planning import persistence_plan
-from dryv.modules.semantic.loading import load
-from dryv.modules.semantic.validation import validate_runtime_ir
+from dryv.engine.contracts.generation.packs import DryvPack
+from dryv.engine.contracts.generation.templates import TemplateResource
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.modules.authoring.ingestion import AuthoringIngestionManager
+from dryv.engine.modules.generation.execution.planning import execution_plan, plan_digest
+from dryv.engine.modules.generation.migrations import plan_migration
+from dryv.engine.modules.generation.migrations.rendering import render_migration
+from dryv.engine.modules.generation.persistence.planning import persistence_plan
+from dryv.engine.modules.semantic.loading import load
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
 from jinja2 import Environment, StrictUndefined
 from jinja_execution import LocalJinja
 
@@ -35,7 +35,7 @@ async def prepare(output: Path) -> None:
     ir = load(Path(__file__).with_name("fixture") / "dryv.ir.yaml")
     if not isinstance(ir, DryvIR):
         raise TypeError("expected canonical Runtime IR")
-    from dryv.contracts.semantic.definitions.schema_storage import SchemaStorageIndex
+    from dryv.engine.contracts.semantic.definitions.schema_storage import SchemaStorageIndex
 
     item = ir.schemas["Item"]
     assert item.facets is not None and item.facets.storage is not None
@@ -159,7 +159,7 @@ async def prepare(output: Path) -> None:
                 + operation.persistence.model_dump_json(by_alias=True)
                 + " satisfies import('./persistence/persistence.types').Plan;\n"
             )
-    from dryv.contracts.semantic.definitions.transactions import TransactionQuery
+    from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
 
     mongo_ir = ir.model_copy(deep=True)
     for name, query in mongo_ir.queries.items():

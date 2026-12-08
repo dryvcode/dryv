@@ -3,14 +3,14 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from dryv.contracts.generation.packs import DryvPack
-from dryv.contracts.generation.migrations import DatabaseObservation, MigrationPlanRequest, MigrationRenderRequest, StorageSnapshot
-from dryv.contracts.generation.templates import RendererProvider, TemplateAnalysisRequest, TemplateAnalysisResult, TemplateRenderRequest, TemplateRenderResult, TemplateResource
-from dryv.contracts.semantic import DryvIR
-from dryv.modules.generation.migrations import plan_migration
-from dryv.modules.generation.migrations.rendering import render_migration
-from dryv.modules.semantic.loading import load
-from dryv_jinja.rendering.analysis import analyze_snapshot, compiled_template
+from dryv.engine.contracts.generation.packs import DryvPack
+from dryv.engine.contracts.generation.migrations import DatabaseObservation, MigrationPlanRequest, MigrationRenderRequest, StorageSnapshot
+from dryv.engine.contracts.generation.templates import RendererProvider, TemplateAnalysisRequest, TemplateAnalysisResult, TemplateRenderRequest, TemplateRenderResult, TemplateResource
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.modules.generation.migrations import plan_migration
+from dryv.engine.modules.generation.migrations.rendering import render_migration
+from dryv.engine.modules.semantic.loading import load
+from dryv.templating.jinja.rendering.analysis import analyze_snapshot, compiled_template
 
 
 class LocalJinja:
@@ -26,8 +26,8 @@ class LocalJinja:
 
 
 async def main() -> None:
-    from dryv.contracts.semantic.composition.stores import StoreAccess
-    from dryv.contracts.semantic.foundation.refs import StoreRef
+    from dryv.engine.contracts.semantic.composition.stores import StoreAccess
+    from dryv.engine.contracts.semantic.foundation.refs import StoreRef
     pack_root = Path(__file__).resolve().parents[1]
     repo = pack_root.parents[3]
     ir = load(repo / "sdk/_examples/projects/coordinated/expected.ir.yaml")

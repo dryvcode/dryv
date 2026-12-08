@@ -4,11 +4,15 @@ import json
 from pathlib import Path
 
 import pytest
-from dryv.contracts.generation.templates import RendererProvider, TemplateResource, TemplateSnapshot
+from dryv.engine.contracts.generation.templates import (
+    RendererProvider,
+    TemplateResource,
+    TemplateSnapshot,
+)
 from jinja2 import UndefinedError
 
-from dryv_jinja import __version__
-from dryv_jinja.rendering.analysis import JinjaAnalyzer, analyze_snapshot, environment
+from dryv.templating.jinja import __version__
+from dryv.templating.jinja.rendering.analysis import JinjaAnalyzer, analyze_snapshot, environment
 
 
 def snapshot(content: str, extra: tuple[TemplateResource, ...] = ()) -> TemplateSnapshot:
@@ -137,9 +141,9 @@ def test_rich_context_conformance_matches_every_analysed_renderer() -> None:
 
 
 def test_snapshot_tojson_serializes_canonical_nested_examples() -> None:
-    from dryv_api.plugins.templates import parse_json_object
+    from dryv.api.plugins.templates import parse_json_object
 
-    from dryv_jinja.rendering.context import JsonObjectView
+    from dryv.templating.jinja.rendering.context import JsonObjectView
 
     s = snapshot("{{ schema.examples | tojson }}")
     examples = [{"name": "Jirani <shop>", "flags": [True, None]}]

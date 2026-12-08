@@ -4,12 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from dryv.contracts.engine import BinaryFile, EngineProject, TextFile, VirtualWorkspace
-from dryv.contracts.generation import DryvExample
-from dryv.contracts.generation.packs import DryvPack, SelectionTemplateDefinition
-from dryv.contracts.generation.usage import DryvUsage
-from dryv.contracts.semantic import DryvIR
-from dryv.modules.semantic.loading import (
+from dryv.engine.contracts.engine import BinaryFile, EngineProject, TextFile, VirtualWorkspace
+from dryv.engine.contracts.generation import DryvExample
+from dryv.engine.contracts.generation.packs import DryvPack, SelectionTemplateDefinition
+from dryv.engine.contracts.generation.usage import DryvUsage
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.modules.semantic.loading import (
     DocumentFamily,
     DocumentFormat,
     DocumentValidationError,
@@ -277,8 +277,8 @@ def test_rejects_unknown_file_format(tmp_path: Path) -> None:
 def test_large_documents_are_parsed_once_and_each_caller_gets_its_own_payload(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from dryv.modules.semantic.loading import loader, parsing
-    from dryv.modules.semantic.loading.types import DocumentFormat
+    from dryv.engine.modules.semantic.loading import loader, parsing
+    from dryv.engine.modules.semantic.loading.types import DocumentFormat
 
     parsed: list[str] = []
     real = parsing.parse_text

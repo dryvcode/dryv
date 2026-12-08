@@ -1,7 +1,7 @@
 import pytest
 
-from dryv.contracts.generation.actions import ActionOverrides, ActionSet, ChoiceGroup
-from dryv.modules.generation.action_resolution import (
+from dryv.engine.contracts.generation.actions import ActionOverrides, ActionSet, ChoiceGroup
+from dryv.engine.modules.generation.action_resolution import (
     ActionContribution,
     ActionResolutionError,
     resolve_unit_actions,
@@ -314,7 +314,7 @@ def test_plain_version_pattern_rejects_any_dependency() -> None:
 
 
 def test_reusable_install_commands_preserve_choices_dependencies_and_order() -> None:
-    from dryv.contracts.generation.usage import DryvUsage
+    from dryv.engine.contracts.generation.usage import DryvUsage
 
     base = _contribution(
         "entities", runtime={"typeorm": "^0.3"}, dev={"typescript": "^5.8"}, files=("src/item.ts",)

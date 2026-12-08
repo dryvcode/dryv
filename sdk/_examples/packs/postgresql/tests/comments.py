@@ -6,15 +6,15 @@ import asyncio
 import sys
 from pathlib import Path
 
-from dryv.contracts.generation.migrations import (
+from dryv.engine.contracts.generation.migrations import (
     DatabaseObservation,
     MigrationPlanRequest,
     MigrationRenderRequest,
     MigrationVerificationInput,
     StorageSnapshot,
 )
-from dryv.contracts.generation.packs import DryvPack
-from dryv.contracts.generation.templates import (
+from dryv.engine.contracts.generation.packs import DryvPack
+from dryv.engine.contracts.generation.templates import (
     RendererProvider,
     TemplateAnalysisRequest,
     TemplateAnalysisResult,
@@ -22,14 +22,14 @@ from dryv.contracts.generation.templates import (
     TemplateRenderResult,
     TemplateResource,
 )
-from dryv.contracts.semantic import DryvIR
-from dryv.modules.generation.migrations import plan_migration
-from dryv.modules.generation.migrations.planning import verify_migration
-from dryv.modules.generation.migrations.rendering import render_migration
-from dryv.modules.semantic.loading import load
-from dryv_api.plugins.templates import parse_json_object
-from dryv_jinja.rendering.analysis import analyze_snapshot, compiled_template
-from dryv_jinja.rendering.context import JsonObjectView
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.modules.generation.migrations import plan_migration
+from dryv.engine.modules.generation.migrations.planning import verify_migration
+from dryv.engine.modules.generation.migrations.rendering import render_migration
+from dryv.engine.modules.semantic.loading import load
+from dryv.api.plugins.templates import parse_json_object
+from dryv.templating.jinja.rendering.analysis import analyze_snapshot, compiled_template
+from dryv.templating.jinja.rendering.context import JsonObjectView
 from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parents[5]

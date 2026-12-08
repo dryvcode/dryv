@@ -8,17 +8,17 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
-import dryv_author as current
+import dryv.author as current
 import pytest
-from dryv.contracts.semantic import DryvIR
-from dryv.contracts.semantic.definitions.transactions import TransactionQuery
-from dryv.modules.authoring.ingestion import AuthoringIngestionManager
-from dryv.modules.semantic.serialization import semantic_ir_digest
-from dryv.modules.semantic.validation import validate_runtime_ir
-from dryv_author.state import TransactionValueState
-from dryv_author.transactions import TransactionBuilder, TransactionReference
-from dryv_compiler.execution.project import capture_author_entrypoint
-from dryv_compiler.mapping import compile_ir
+from dryv.author.state import TransactionValueState
+from dryv.author.transactions import TransactionBuilder, TransactionReference
+from dryv.compiler.execution.project import capture_author_entrypoint
+from dryv.compiler.mapping import compile_ir
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
+from dryv.engine.modules.authoring.ingestion import AuthoringIngestionManager
+from dryv.engine.modules.semantic.serialization import semantic_ir_digest
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
 from authoring_preview import dryv
 from authoring_preview.foundation import schema_ref
@@ -339,7 +339,7 @@ def test_schemas_without_facets_do_not_gain_storage() -> None:
 
 
 def test_storage_facet_requires_an_explicit_entity_role_for_store_placement() -> None:
-    from dryv_compiler.mapping import AuthoringValidationError
+    from dryv.compiler.mapping import AuthoringValidationError
 
     group = dryv.group("explicit-role")
     text = group.property("Text", dryv.property.string())

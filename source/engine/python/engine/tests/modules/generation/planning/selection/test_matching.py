@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from dryv.contracts.generation.packs import Selection, SelectionFilter, SelectionFilterClause
-from dryv.contracts.semantic import (
+from dryv.engine.contracts.generation.packs import Selection, SelectionFilter, SelectionFilterClause
+from dryv.engine.contracts.semantic import (
     Expression,
     ExpressionValue,
     HttpFacet,
@@ -15,8 +15,8 @@ from dryv.contracts.semantic import (
     SchemaStorage,
     WebSurface,
 )
-from dryv.modules.generation.planning.models import SubjectIdentity
-from dryv.modules.generation.planning.selection import (
+from dryv.engine.modules.generation.planning.models import SubjectIdentity
+from dryv.engine.modules.generation.planning.selection import (
     IndexedSemanticSubject,
     matches_selection,
 )

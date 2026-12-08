@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from dryv.contracts.engine.environment import (
+from dryv.engine.contracts.engine.environment import (
     EnvironmentCapabilities,
     EnvironmentRequirement,
     EnvironmentTextResource,
@@ -50,11 +50,11 @@ def test_process_spawn_is_structured_not_a_shell_command() -> None:
         requirement_id="compiler.spawn",
         reason="run selected provider",
         executable="dryv-py",
-        arguments=["build", "dryv.py"],
+        arguments=["build", "author.py"],
     )
 
     assert requirement.executable == "dryv-py"
-    assert requirement.arguments == ["build", "dryv.py"]
+    assert requirement.arguments == ["build", "author.py"]
 
 
 def test_workspace_apply_uses_typed_environment_resources() -> None:

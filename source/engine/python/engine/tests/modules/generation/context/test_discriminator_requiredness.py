@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from dryv.modules.generation.context import CONTEXT_TYPE_BY_KEY, ContextFieldDefinition
+from dryv.engine.modules.generation.context import CONTEXT_TYPE_BY_KEY, ContextFieldDefinition
 
 
 def _field(type_key: str, field_name: str) -> ContextFieldDefinition:

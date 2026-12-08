@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-import dryv_compiler.compatibility as compatibility_module
-from dryv_compiler.compatibility import AuthorCompatibilityError, validate_author_compatibility
+import dryv.compiler.compatibility as compatibility_module
+from dryv.compiler.compatibility import AuthorCompatibilityError, validate_author_compatibility
 
 
 def test_accepts_matching_author_sdk() -> None:
@@ -20,8 +20,8 @@ def test_rejects_unsupported_author_sdk_version(monkeypatch: pytest.MonkeyPatch)
 
 
 def test_protocol_version_matches_the_engine() -> None:
-    from dryv.contracts.authoring import AUTHORING_PROTOCOL_VERSION as ENGINE_PROTOCOL
+    from dryv.engine.contracts.authoring import AUTHORING_PROTOCOL_VERSION as ENGINE_PROTOCOL
 
-    from dryv_compiler.version import AUTHORING_PROTOCOL_VERSION
+    from dryv.compiler.version import AUTHORING_PROTOCOL_VERSION
 
     assert AUTHORING_PROTOCOL_VERSION == ENGINE_PROTOCOL

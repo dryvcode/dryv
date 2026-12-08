@@ -7,18 +7,18 @@ import pytest
 from aiohttp import WSMsgType
 from aiohttp.client_ws import ClientWebSocketResponse
 from aiohttp.test_utils import TestClient, TestServer
-from dryv.contracts.engine import EngineProject, GenerateRequest, TextFile, VirtualWorkspace
-from dryv.runtime import create_engine
+from dryv.engine.contracts.engine import EngineProject, GenerateRequest, TextFile, VirtualWorkspace
+from dryv.engine.runtime import create_engine
 
-from dryv_api.contracts.api import (
+from dryv.api.contracts.api import (
     API_PROTOCOL_VERSION,
     GenerationCompleted,
     GenerationStart,
     GenerationStarted,
 )
-from dryv_api.server import create_app
-from dryv_api.server.limits import GenerationLimits
-from dryv_api.server.operations import GenerateOperation
+from dryv.api.server import create_app
+from dryv.api.server.limits import GenerationLimits
+from dryv.api.server.operations import GenerateOperation
 
 _REQUEST = GenerateRequest(
     request_id="limited-generation",

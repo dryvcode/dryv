@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Generic, Protocol, Self, TypeVar, overload
 
-import dryv_author as author
-from dryv_author.state import DeclRef, EventRole, ExecutionValueState
+import dryv.author as author
+from dryv.author.state import DeclRef, EventRole, ExecutionValueState
 
 from .contexts import Context, ScalarSlot
 from .contracts import Policy

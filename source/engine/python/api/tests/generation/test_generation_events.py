@@ -3,8 +3,8 @@ from __future__ import annotations
 import json
 import unittest
 
-from dryv_api.contracts.api import ArtifactStarted
-from dryv_api.server.protocol import encode_generation_event
+from dryv.api.contracts.api import ArtifactStarted
+from dryv.api.server.protocol import encode_generation_event
 
 
 class GenerationEventTests(unittest.TestCase):

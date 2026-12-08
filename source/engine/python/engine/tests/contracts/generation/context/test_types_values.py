@@ -5,7 +5,7 @@ from typing import get_args, get_origin
 import pytest
 from pydantic import ValidationError
 
-from dryv.contracts.generation.context import (
+from dryv.engine.contracts.generation.context import (
     CompositeFieldContext,
     PrimitivePropertyContext,
     PropertySemanticValueContext,

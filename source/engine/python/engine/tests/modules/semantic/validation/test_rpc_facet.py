@@ -7,9 +7,9 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from dryv.contracts.semantic import DryvIR
-from dryv.modules.semantic.operations import rpc_method
-from dryv.modules.semantic.validation import validate_runtime_ir
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.modules.semantic.operations import rpc_method
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
 
 def _operation(rpc: dict[str, Any] | None, *, feature: bool = True) -> dict[str, Any]:

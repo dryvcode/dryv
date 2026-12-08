@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dryv.contracts.semantic import (
+from dryv.engine.contracts.semantic import (
     DryvIR,
     EventRef,
     InvokePart,
@@ -20,9 +20,9 @@ from dryv.contracts.semantic import (
     Workflow,
     WorkflowStepRef,
 )
-from dryv.modules.generation.planning.models import SubjectIdentity
-from dryv.modules.generation.planning.resolution.references import semantic_references
-from dryv.modules.generation.planning.selection import IndexedSemanticSubject
+from dryv.engine.modules.generation.planning.models import SubjectIdentity
+from dryv.engine.modules.generation.planning.resolution.references import semantic_references
+from dryv.engine.modules.generation.planning.selection import IndexedSemanticSubject
 from tests.support.ownership import TEST_GROUP
 
 

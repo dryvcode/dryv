@@ -2,11 +2,11 @@
 
 from http import HTTPStatus
 
-import dryv_author as current
-from dryv.modules.semantic.serialization import semantic_ir_digest
-from dryv_author.state import TransactionValueState
-from dryv_author.transactions import TransactionBuilder, TransactionReference
-from dryv_compiler.mapping import compile_ir
+import dryv.author as current
+from dryv.author.state import TransactionValueState
+from dryv.author.transactions import TransactionBuilder, TransactionReference
+from dryv.compiler.mapping import compile_ir
+from dryv.engine.modules.semantic.serialization import semantic_ir_digest
 
 from authoring_preview import dryv
 from tests.test_preview import typescript_ir

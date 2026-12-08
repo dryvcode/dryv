@@ -24,7 +24,8 @@ dev = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/dryv"]
+sources = ["src"]
+only-include = ["src/dryv/engine"]
 
 [tool.ruff]
 target-version = "py311"
@@ -52,6 +53,9 @@ line-ending = "lf"
 docstring-code-format = true
 
 [tool.mypy]
+namespace_packages = true
+explicit_package_bases = true
+mypy_path = "src"
 python_version = "3.11"
 strict = true
 plugins = ["pydantic.mypy"]

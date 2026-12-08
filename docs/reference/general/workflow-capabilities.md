@@ -9,11 +9,11 @@
       updated: 2026-10-06,
       code:
         [
-          source/engine/python/engine/src/dryv/contracts/engine/capabilities.py,
+          source/engine/python/engine/src/dryv/engine/contracts/engine/capabilities.py,
           source/apps/shared/workflows.ts,
           source/apps/cli/src/capabilities/workflows.ts,
           source/apps/vscode/src/core/workflows.ts,
-          source/engine/python/engine/src/dryv/resources/canonical_ir,
+          source/engine/python/engine/src/dryv/engine/resources/canonical_ir,
         ],
     },
 }
@@ -84,7 +84,7 @@ They may be inspected by implementation code but should not be presented as answ
 Dryv owns a canonical sample Runtime IR corpus under:
 
 ```text
-dryv.resources.canonical_ir
+dryv.engine.resources.canonical_ir
 ```
 
 The first scenario is `complete`.

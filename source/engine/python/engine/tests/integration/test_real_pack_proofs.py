@@ -4,11 +4,14 @@ from typing import Any, cast
 
 import pytest
 
-from dryv.contracts.engine import EngineProject, TextFile, VirtualFile, VirtualWorkspace
-from dryv.contracts.generation.templates import ContextRequirementSet, ExactContextRequirement
-from dryv.modules.generation.context.projection import DemandDrivenContextProjector
-from dryv.modules.generation.planning import plan_project
-from dryv.modules.generation.templates.paths import InvocationEnvelope, validate_requirements
+from dryv.engine.contracts.engine import EngineProject, TextFile, VirtualFile, VirtualWorkspace
+from dryv.engine.contracts.generation.templates import (
+    ContextRequirementSet,
+    ExactContextRequirement,
+)
+from dryv.engine.modules.generation.context.projection import DemandDrivenContextProjector
+from dryv.engine.modules.generation.planning import plan_project
+from dryv.engine.modules.generation.templates.paths import InvocationEnvelope, validate_requirements
 from tests.support.paths import EXAMPLES_ROOT
 
 _IR = EXAMPLES_ROOT / "ir" / "dryv.ir.yaml"

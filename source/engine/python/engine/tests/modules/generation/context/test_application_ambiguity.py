@@ -7,15 +7,18 @@ from typing import Any, cast
 import pytest
 import yaml
 
-from dryv.contracts.engine import TextFile
-from dryv.contracts.generation.templates import ContextRequirementSet, ExactContextRequirement
-from dryv.modules.generation.context.projection import (
+from dryv.engine.contracts.engine import TextFile
+from dryv.engine.contracts.generation.templates import (
+    ContextRequirementSet,
+    ExactContextRequirement,
+)
+from dryv.engine.modules.generation.context.projection import (
     ContextProjectionError,
     DemandDrivenContextProjector,
 )
-from dryv.modules.generation.planning import plan_project
-from dryv.modules.generation.templates.paths import InvocationEnvelope, validate_requirements
-from dryv.resources.canonical_ir import load_canonical_ir_scenario
+from dryv.engine.modules.generation.planning import plan_project
+from dryv.engine.modules.generation.templates.paths import InvocationEnvelope, validate_requirements
+from dryv.engine.resources.canonical_ir import load_canonical_ir_scenario
 from tests.modules.generation.planning.support import project_from_documents
 
 _PACK = """\
