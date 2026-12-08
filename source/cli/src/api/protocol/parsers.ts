@@ -1062,6 +1062,55 @@ function parseGenerationMetric(
   );
 }
 
+const PATH_LIST_KEYS = [
+  "requestedPaths",
+  "materializedPaths",
+  "unmaterializedPaths",
+] as const;
+
+/**
+ * A trace sent with the `path_table` option lists each path once in `paths` and the artifact traces hold
+ * positions in it. Expand them so the rest of the client sees the same plain trace as before. Without a
+ * table the artifact is returned unchanged.
+ */
+function expandArtifactPaths(
+  value: unknown,
+  table: unknown,
+  field: string,
+): unknown {
+  if (table === undefined) return value;
+  const paths = textArray(table, "generation trace.paths");
+  const data = object(value, field);
+  const lookup = (index: unknown, name: string): string => {
+    const path =
+      typeof index === "number" && Number.isInteger(index)
+        ? paths[index]
+        : undefined;
+    if (path === undefined) {
+      throw new TypeError(
+        `${name} must be a position in generation trace.paths`,
+      );
+    }
+    return path;
+  };
+  const expanded: Record<string, unknown> = { ...data };
+  for (const key of PATH_LIST_KEYS) {
+    expanded[key] = array(data[key], `${field}.${key}`).map((index, at) =>
+      lookup(index, `${field}.${key}[${at}]`),
+    );
+  }
+  expanded.context = array(data.context, `${field}.context`).map(
+    (entry, at) => {
+      const item = object(entry, `${field}.context[${at}]`);
+      return {
+        ...item,
+        path: lookup(item.path, `${field}.context[${at}].path`),
+      };
+    },
+  );
+  return expanded;
+}
+
 function parseGenerationTrace(value: unknown): GenerationTrace | null {
   if (value === null || value === undefined) return null;
   const trace = object(value, "generation trace");
@@ -1076,6 +1125,7 @@ function parseGenerationTrace(value: unknown): GenerationTrace | null {
       "replay",
       "metrics",
       "valuesRedacted",
+      "paths",
     ],
     "generation trace",
   );
@@ -1094,7 +1144,11 @@ function parseGenerationTrace(value: unknown): GenerationTrace | null {
     ),
     array(trace.artifacts, "generation trace.artifacts").map((item, index) =>
       parseArtifactGenerationTrace(
-        item,
+        expandArtifactPaths(
+          item,
+          trace.paths,
+          `generation trace.artifacts[${index}]`,
+        ),
         `generation trace.artifacts[${index}]`,
       ),
     ),

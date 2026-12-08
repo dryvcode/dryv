@@ -21,6 +21,10 @@ from dryv.api.plugins.templates import (
     TemplateSession,
     load_server_descriptors,
 )
+from dryv.api.plugins.templates.stdio_client import (
+    StdioTemplateServerClient,
+    requested_transport,
+)
 
 _logger = logging.getLogger("dryv.api")
 
@@ -29,10 +33,18 @@ class TemplateRendererConfigurationError(RuntimeError):
     pass
 
 
+class _NoSession:
+    """A stdio server has no WebSocket session to hold."""
+
+    async def close(self) -> None:
+        return None
+
+
 @dataclass(slots=True)
 class _RendererConnection:
-    client: TemplateServerClient
-    session: TemplateSession
+    client: TemplateServerClient | StdioTemplateServerClient
+    session: TemplateSession | _NoSession
+    transport: str = "http"
 
 
 @dataclass(frozen=True, slots=True)
@@ -197,6 +209,24 @@ class TemplateRendererAdapter(RendererPort):
             renderer,
             extra={"scope": "Renderer"},
         )
+        if requested_transport() == "stdio" and configured.descriptor.stdio_command:
+            stdio = await StdioTemplateServerClient.connect(
+                configured.descriptor, cwd=configured.source.parent
+            )
+            if stdio.info.name != renderer:
+                await stdio.close()
+                raise TemplateRendererConfigurationError(
+                    f"template server {configured.source} resolved renderer {stdio.info.name!r}, expected {renderer!r}"
+                )
+            connection = _RendererConnection(client=stdio, session=_NoSession(), transport="stdio")
+            self._connections[renderer] = connection
+            _logger.debug(
+                "Renderer ready name=%s version=%s transport=stdio",
+                stdio.info.name,
+                stdio.info.version,
+                extra={"scope": "Renderer"},
+            )
+            return connection
         client = await TemplateServerClient.connect(
             configured.source,
             descriptor=configured.descriptor,

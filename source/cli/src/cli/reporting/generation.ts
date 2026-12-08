@@ -7,6 +7,7 @@ import type { Diagnostic } from "#root/src/contracts/foundation.js";
 import type {
   ArtifactChange,
   ArtifactChangeKind,
+  ArtifactProgress,
   ConflictResolution,
   CurrentArtifactContent,
 } from "#root/src/workspace/artifacts.js";
@@ -428,4 +429,24 @@ function highlightSource(line: string): string {
     /\b(export|class|interface|type|enum|def|class|const|let|final|public|func|fn)\b/g,
     (value) => chalk.cyan(value),
   );
+}
+
+/** A throttled single-line counter on stderr while artifacts stream in. Silent unless stderr is a terminal. */
+export function liveArtifactProgress(
+  enabled: boolean,
+): ArtifactProgress | undefined {
+  if (!enabled || !process.stderr.isTTY) return undefined;
+  let last = 0;
+  return {
+    received(count) {
+      const now = performance.now();
+      if (now - last < 100) return;
+      last = now;
+      process.stderr.write(`\r  received ${count} artifacts`);
+    },
+    finished(count) {
+      if (last > 0)
+        process.stderr.write(`\r\x1b[K  received ${count} artifacts\n`);
+    },
+  };
 }

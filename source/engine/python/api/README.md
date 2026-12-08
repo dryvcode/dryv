@@ -223,7 +223,13 @@ Template context projection can run in worker processes for large generations (4
 
 Connect to `WS /v1/generate` or the build-specific generation route and send one `generation.start` message containing the canonical `GenerateRequest`.
 
-`generation.start` may also carry `options: { "omit_completion_trace": true }`. `generation.completed` repeats the same trace as `trace` and as `evidence.trace` (about 78 MB each for a 5000-artifact project), so a client that reads only `evidence.trace` can ask for `trace: null`. Without the option the message is unchanged. The starter CLI sets it.
+`generation.completed` carries the trace once, as `evidence.trace`; the top-level `trace` is `null`. The same trace used to be repeated in both places (about 78 MB each for a 5000-artifact project). `generation.start` may carry `options: { "omit_completion_trace": false }` to get the older shape with the trace in both places. When a result has no `evidence`, `trace` stays. The starter CLI reads `evidence.trace`.
+
+`generation.start` may also carry `options: { "path_table": true }`. Each distinct context path of a trace is then sent once, in a `paths` list at the end of the trace, and every artifact trace holds positions in it: `requestedPaths`, `materializedPaths`, `unmaterializedPaths` and `context[].path` become integers. A client expands them with `paths[index]` to get the plain trace back. Without the option the trace is unchanged. The starter CLI sets it; on the SokoBeauty project it takes the completion event from 127.7 to 99.0 million characters.
+
+`generation.start` may carry `options: { "stream_artifacts": true }`. Without it the API sends every `artifact.started`, `artifact.chunk` and `artifact.completed` event only after the Engine has finished the whole run. With it each artifact's events go out as soon as the Engine completes that artifact (in plan order), while the remaining artifacts are still rendering, so a client can report or write files during generation. The events are the same ones in the same order for each artifact; `generation.diagnostic` events and the final `generation.completed` (or `generation.failed`, after any artifacts already sent) still come at the end. An engine that cannot report artifacts early falls back to the older behaviour. The starter CLI sets it.
+
+A `generate` request may carry `previous_trace` so the Engine can explain what changed. Change analysis reads only each artifact's id, path, determinants and the semantic references of its context values, plus the trace's semantic records. A client may therefore send the previous trace without each artifact's `requestedPaths`, `materializedPaths` and `unmaterializedPaths`, and without context values that have no `semanticRefs`; the analysis is the same (tested in `test_change_analysis_slim_previous.py`). The starter CLI does this and keeps the complete evidence in its own state storage.
 
 The API streams typed events:
 

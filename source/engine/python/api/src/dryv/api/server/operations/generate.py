@@ -2,11 +2,20 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
-from collections.abc import AsyncIterator
+import inspect
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from dataclasses import dataclass
+from typing import Protocol, cast
 
-from dryv.engine.contracts.engine import GeneratedBinaryArtifact, GeneratedTextArtifact
+from dryv.engine.contracts.engine import (
+    GeneratedArtifact,
+    GeneratedBinaryArtifact,
+    GeneratedTextArtifact,
+    GenerateRequest,
+    GenerationResult,
+)
 
 from dryv.api.contracts.api import (
     ApiGenerationEvent,
@@ -24,6 +33,56 @@ from dryv.api.engine import EnginePort
 _ARTIFACT_CHUNK_SIZE = 64 * 1024
 
 
+class _StreamingEngine(Protocol):
+    """An engine that reports each artifact as it completes (the Dryv Engine does)."""
+
+    async def generate(
+        self,
+        request: GenerateRequest,
+        *,
+        on_artifact: Callable[[GeneratedArtifact], Awaitable[None]],
+    ) -> GenerationResult: ...
+
+
+def _can_stream(engine: EnginePort) -> bool:
+    return "on_artifact" in inspect.signature(engine.generate).parameters
+
+
+def _artifact_events(request_id: str, artifact: GeneratedArtifact) -> Iterator[ApiGenerationEvent]:
+    yield ArtifactStarted(
+        request_id=request_id,
+        id=artifact.id,
+        pack=artifact.pack,
+        artifact=artifact.artifact,
+        path=artifact.path,
+        action=artifact.action,
+        role=artifact.role,
+        kind=artifact.kind,
+        trace=tuple(artifact.trace),
+        ownership=getattr(artifact, "ownership", "managed"),
+    )
+
+    if isinstance(artifact, GeneratedTextArtifact):
+        for offset in range(0, len(artifact.content), _ARTIFACT_CHUNK_SIZE):
+            yield ArtifactChunk(
+                request_id=request_id,
+                path=artifact.path,
+                content=artifact.content[offset : offset + _ARTIFACT_CHUNK_SIZE],
+                encoding="text",
+            )
+    elif isinstance(artifact, GeneratedBinaryArtifact):
+        for offset in range(0, len(artifact.content), _ARTIFACT_CHUNK_SIZE):
+            chunk = artifact.content[offset : offset + _ARTIFACT_CHUNK_SIZE]
+            yield ArtifactChunk(
+                request_id=request_id,
+                path=artifact.path,
+                content=base64.b64encode(chunk).decode("ascii"),
+                encoding="base64",
+            )
+
+    yield ArtifactCompleted(request_id=request_id, path=artifact.path)
+
+
 @dataclass(slots=True)
 class GenerateOperation:
     engine: EnginePort
@@ -32,14 +91,39 @@ class GenerateOperation:
         request = start.request
         yield GenerationStarted(request_id=request.request_id)
 
+        streaming = start.stream_artifacts and _can_stream(self.engine)
+        queue: asyncio.Queue[GeneratedArtifact] = asyncio.Queue()
+        task: asyncio.Task[GenerationResult]
+        if streaming:
+            # Artifacts reach the client as the Engine completes them, not after the whole run.
+            task = asyncio.ensure_future(
+                cast(_StreamingEngine, self.engine).generate(request, on_artifact=queue.put)
+            )
+        else:
+            task = asyncio.ensure_future(self.engine.generate(request))
         try:
-            result = await self.engine.generate(request)
+            while streaming:
+                getter = asyncio.ensure_future(queue.get())
+                done, _ = await asyncio.wait({task, getter}, return_when=asyncio.FIRST_COMPLETED)
+                if getter in done:
+                    for event in _artifact_events(request.request_id, getter.result()):
+                        yield event
+                    continue
+                getter.cancel()
+                break
+            while not queue.empty():
+                for event in _artifact_events(request.request_id, queue.get_nowait()):
+                    yield event
+            result = await task
             if result.request_id != request.request_id:
                 raise RuntimeError("engine generation result returned a different request_id")
         except Exception as exc:
             message = str(exc).strip() or type(exc).__name__
             yield GenerationFailed(request_id=request.request_id, message=message)
             return
+        finally:
+            if not task.done():
+                task.cancel()
 
         for diagnostic in result.diagnostics:
             yield GenerationDiagnostic(
@@ -63,42 +147,10 @@ class GenerateOperation:
             )
             return
 
-        for artifact in result.artifacts:
-            yield ArtifactStarted(
-                request_id=request.request_id,
-                id=artifact.id,
-                pack=artifact.pack,
-                artifact=artifact.artifact,
-                path=artifact.path,
-                action=artifact.action,
-                role=artifact.role,
-                kind=artifact.kind,
-                trace=tuple(artifact.trace),
-                ownership=getattr(artifact, "ownership", "managed"),
-            )
-
-            if isinstance(artifact, GeneratedTextArtifact):
-                for offset in range(0, len(artifact.content), _ARTIFACT_CHUNK_SIZE):
-                    yield ArtifactChunk(
-                        request_id=request.request_id,
-                        path=artifact.path,
-                        content=artifact.content[offset : offset + _ARTIFACT_CHUNK_SIZE],
-                        encoding="text",
-                    )
-            elif isinstance(artifact, GeneratedBinaryArtifact):
-                for offset in range(0, len(artifact.content), _ARTIFACT_CHUNK_SIZE):
-                    chunk = artifact.content[offset : offset + _ARTIFACT_CHUNK_SIZE]
-                    yield ArtifactChunk(
-                        request_id=request.request_id,
-                        path=artifact.path,
-                        content=base64.b64encode(chunk).decode("ascii"),
-                        encoding="base64",
-                    )
-
-            yield ArtifactCompleted(
-                request_id=request.request_id,
-                path=artifact.path,
-            )
+        if not streaming:
+            for artifact in result.artifacts:
+                for event in _artifact_events(request.request_id, artifact):
+                    yield event
 
         yield GenerationCompleted(
             request_id=request.request_id,

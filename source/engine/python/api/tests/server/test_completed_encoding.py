@@ -122,9 +122,13 @@ def test_generation_start_accepts_the_completion_option_and_rejects_unknown_ones
             message["options"] = options
         return json.dumps(message)
 
-    assert parse_generation_start_text(start(None)).omit_completion_trace is False
-    assert parse_generation_start_text(start({})).omit_completion_trace is False
+    assert parse_generation_start_text(start(None)).omit_completion_trace is True
+    assert parse_generation_start_text(start({})).omit_completion_trace is True
     assert parse_generation_start_text(start({"omit_completion_trace": True})).omit_completion_trace
+    assert (
+        parse_generation_start_text(start({"omit_completion_trace": False})).omit_completion_trace
+        is False
+    )
     with pytest.raises(ValueError):
         parse_generation_start_text(start({"other": 1}))
     with pytest.raises(ValueError):

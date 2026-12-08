@@ -1,0 +1,16 @@
+{
+  "validate": {
+    "valid": true,
+    "diagnostics": []
+  },
+  "plan": {
+    "success": true,
+    "diagnostics": [],
+    "artifactCount": 2,
+    "artifactPaths": [
+      "generated/account.txt",
+      "generated/user.txt"
+    ],
+    "digest": "sha256:8330a652a7aacd97c6ce9be17e44712048ad82a48d028f8fe304e7021cc56880"
+  }
+}

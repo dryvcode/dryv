@@ -39,8 +39,10 @@ from dryv.engine.contracts.semantic import (
     Workflow,
 )
 from dryv.engine.contracts.semantic.foundation.refs import Reference
+from dryv.engine.modules.generation.memo import ObjectMemo
 from dryv.engine.modules.generation.planning.models import PlanningError, SubjectIdentity
 from dryv.engine.modules.semantic.ownership import iter_owned_declarations
+from dryv.engine.work_counters import INDEX_BUILD, count
 
 SelectableSemanticItem: TypeAlias = (
     StringProperty
@@ -303,7 +305,8 @@ def _group_ownership(
     return MappingProxyType(groups)
 
 
-def build_semantic_indexes(ir: DryvIR) -> SemanticIndexes:
+def _build_semantic_indexes(ir: DryvIR) -> SemanticIndexes:
+    count(INDEX_BUILD)
     selection = _selection_index(ir)
     feature_by_subject, group_by_feature = _feature_ownership(ir, selection)
     group_by_subject = _group_ownership(
@@ -321,6 +324,11 @@ def build_semantic_indexes(ir: DryvIR) -> SemanticIndexes:
             group_by_feature=group_by_feature,
         ),
     )
+
+
+# Planning, context projection and the trace fingerprints each ask for the indexes of the same IR; the loader
+# shares one frozen IR per request, so one set of indexes serves all three.
+build_semantic_indexes = ObjectMemo(_build_semantic_indexes, limit=8)
 
 
 def reference_name(value: str) -> str:

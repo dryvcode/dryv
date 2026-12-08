@@ -6,9 +6,11 @@ import json
 from dryv.engine.contracts.engine import SemanticRecordFingerprint
 from dryv.engine.contracts.semantic import DryvIR
 from dryv.engine.modules.generation.planning.selection import build_semantic_indexes
+from dryv.engine.work_counters import DIGEST_COMPUTE, count
 
 
 def _digest_value(value: object) -> str:
+    count(DIGEST_COMPUTE)
     content = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return "sha256:" + hashlib.sha256(content.encode()).hexdigest()
 

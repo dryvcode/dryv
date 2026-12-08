@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Awaitable, Callable
 from time import perf_counter
 
 from dryv.engine.contracts.engine import (
@@ -59,8 +60,11 @@ from dryv.engine.modules.semantic.loading import (
     load_workspace_document,
 )
 from dryv.engine.modules.semantic.validation import validate_runtime_ir
+from dryv.engine.work_counters import work_counted
 
 _ENGINE_VERSION = "0.1.0"
+
+ArtifactSink = Callable[[GeneratedArtifact], Awaitable[None]]
 
 
 def _diagnostic(code: str, message: str, *, source: str = "engine") -> Diagnostic:
@@ -196,7 +200,7 @@ class DryvEngine(
         )
 
     async def plan(self, request: PlanRequest) -> PlanResult:
-        with gc_paused():
+        with work_counted(), gc_paused():
             return await self._plan(request)
 
     async def _plan(self, request: PlanRequest) -> PlanResult:
@@ -226,17 +230,28 @@ class DryvEngine(
         """Resolve one canonical context path, or explain why it is invalid."""
         return context_path(path)
 
-    async def generate(self, request: GenerateRequest) -> GenerationResult:
+    async def generate(
+        self, request: GenerateRequest, *, on_artifact: ArtifactSink | None = None
+    ) -> GenerationResult:
+        """Generate the artifacts of a project.
+
+        `on_artifact`, when given, is awaited with each artifact as soon as it is complete, in plan order, so a
+        caller can report or write it while later artifacts are still rendering. The returned result still
+        carries every artifact and the full trace.
+        """
         pools: list[ProjectionPool] = []
         try:
-            with gc_paused():
-                return await self._generate(request, pools)
+            with work_counted(), gc_paused():
+                return await self._generate(request, pools, on_artifact)
         finally:
             for pool in pools:
                 pool.close()
 
     async def _generate(
-        self, request: GenerateRequest, pools: list[ProjectionPool]
+        self,
+        request: GenerateRequest,
+        pools: list[ProjectionPool],
+        on_artifact: ArtifactSink | None = None,
     ) -> GenerationResult:
         validate_started = perf_counter()
         validation = await self.validate(
@@ -273,6 +288,7 @@ class DryvEngine(
         trace.stage_duration("plan", plan_ms)
         render_started = perf_counter()
         generated: list[GeneratedArtifact] = []
+        streamed = 0  # how many of `generated` went to `on_artifact`
         # Rendered artifacts are prepared, projected and rendered concurrently; results are
         # consumed below in plan order, so output and trace stay deterministic.
         renderer = self._renderer
@@ -338,6 +354,9 @@ class DryvEngine(
                             trace=references,
                         )
                     )
+                if on_artifact is not None and len(generated) > streamed:
+                    await on_artifact(generated[-1])
+                    streamed = len(generated)
                 continue
 
             if self._renderer is None:
@@ -405,6 +424,9 @@ class DryvEngine(
                     trace=references,
                 )
             )
+            if on_artifact is not None:
+                await on_artifact(generated[-1])
+                streamed = len(generated)
 
         trace.stage_duration("render", (perf_counter() - render_started) * 1000)
         try:

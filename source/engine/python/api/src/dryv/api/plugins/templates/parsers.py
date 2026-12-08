@@ -73,12 +73,12 @@ def _string_tuple(value: object, field: str) -> tuple[str, ...]:
     return tuple(_string(item, f"{field}[]") for item in value)
 
 
-def _optional_command(value: object) -> tuple[str, ...] | None:
+def _optional_command(value: object, field: str = "command") -> tuple[str, ...] | None:
     if value is None:
         return None
-    command = _string_tuple(value, "command")
+    command = _string_tuple(value, field)
     if not command:
-        raise ValueError("command must contain at least one item")
+        raise ValueError(f"{field} must contain at least one item")
     return command
 
 
@@ -127,6 +127,7 @@ def parse_server_descriptor(value: object, *, api_version: str | None = None) ->
         name=_string(data.get("name"), "name"),
         url=_string(data.get("url"), "url"),
         command=_optional_command(data.get("command")),
+        stdio_command=_optional_command(data.get("stdio_command"), "stdio_command"),
     )
 
 

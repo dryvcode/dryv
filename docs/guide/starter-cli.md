@@ -53,6 +53,7 @@ bun run dryvx generate --yes --root /tmp/dryv-quickstart         # writes genera
 ## Writing files, and one Engine at a time
 
 - With `--no-input`, `generate` only previews and reports `not-applied`. Add `--yes` to write files: `bun run dryvx generate --yes --no-input --root <project>`.
+- While a run is in progress and stderr is a terminal, the CLI shows a live `received N artifacts` counter as the Engine streams each file. Files are written only after the whole set has arrived, because the conflict check and the removal of stale files need every artifact; a run that is blocked by a conflict therefore writes nothing.
 - An Engine handles one long request at a time, so concurrent plans on one Engine queue up. A second command that finds a listening but busy Engine waits (up to `DRYV_ENGINE_WAIT_SECONDS`, default 300) and then says the Engine is busy; it never starts a second Engine on the same port. To run two things at once, start another Engine on another port and pass `--api`:
 
 ```bash

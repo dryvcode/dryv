@@ -10,6 +10,13 @@ servers:
       - ../../../plugins/templating/jinja
       - dryv-jinja
       - serve
+    stdio_command:
+      - uv
+      - run
+      - --project
+      - ../../../plugins/templating/jinja
+      - dryv-jinja
+      - stdio
   - kind: TEMPLATE_SERVER
     name: handlebars
     url: http://127.0.0.1:8766
@@ -17,6 +24,10 @@ servers:
       - bun
       - ../../../plugins/templating/handlebars/bin/dryv-handlebars.ts
       - serve
+    stdio_command:
+      - bun
+      - ../../../plugins/templating/handlebars/bin/dryv-handlebars.ts
+      - stdio
   - kind: TEMPLATE_SERVER
     name: mustache
     url: http://127.0.0.1:8767
@@ -31,3 +42,7 @@ servers:
       - bun
       - ../../../plugins/templating/liquid/bin/dryv-liquid.ts
       - serve
+    stdio_command:
+      - bun
+      - ../../../plugins/templating/liquid/bin/dryv-liquid.ts
+      - stdio

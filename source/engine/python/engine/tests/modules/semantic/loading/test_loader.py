@@ -274,7 +274,7 @@ def test_rejects_unknown_file_format(tmp_path: Path) -> None:
         load(path)
 
 
-def test_large_documents_are_parsed_once_and_each_caller_gets_its_own_payload(
+def test_large_documents_are_parsed_once_and_share_one_typed_ir(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from dryv.engine.modules.semantic.loading import loader, parsing
@@ -289,6 +289,7 @@ def test_large_documents_are_parsed_once_and_each_caller_gets_its_own_payload(
 
     monkeypatch.setattr(loader, "parse_text", counting)
     monkeypatch.setattr(loader, "_payload_cache", [])
+    monkeypatch.setattr(loader, "_ir_cache", [])
     filler = "".join(f"# {index}\n" for index in range(20000))
     text = (
         "version: dryv.ir/v1alpha1\nkey: big\ninfo: {title: Big, version: '1'}\n"
@@ -299,11 +300,12 @@ def test_large_documents_are_parsed_once_and_each_caller_gets_its_own_payload(
     first = loader.loads(text, format=DocumentFormat.YAML)
     second = loader.loads(text, format=DocumentFormat.YAML)
     assert len(parsed) == 1
-    assert first == second and first is not second
-    assert first.groups["core"] is not second.groups["core"]  # type: ignore[union-attr]
+    # The same text object gives the same frozen IR, so validation and the identity-keyed caches run once.
+    assert first is second
 
-    # Another text object is parsed again, and small documents are never kept.
-    loader.loads(text + "# changed\n", format=DocumentFormat.YAML)
+    # Another text object is parsed again (and is a different IR), and small documents are never kept.
+    changed = loader.loads(text + "# changed\n", format=DocumentFormat.YAML)
+    assert changed is not first
     assert len(parsed) == 2
     small = "version: dryv.ir/v1alpha1\nkey: s\ninfo: {title: S, version: '1'}\n"
     loader.loads(small, format=DocumentFormat.YAML)

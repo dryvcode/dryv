@@ -1,0 +1,38 @@
+---
+{id: TSK-590555B8A854,name: Complete production Python author and compiler replacement,type: task,status: in-progress,priority: medium,created_at: 2026-12-08T15:15:21.864Z,updated_at: 2026-12-08T15:15:26.762Z,order: 1024,extra: {status_history: [{from: planned,to: in-progress,at: 2026-12-08T15:15:26.762Z}],tracking: {segments: [{base_ref: refs/tracking/TSK-590555B8A854/1796742926777-start,started_at: 2026-12-08T15:15:27.280Z}]}}}
+---
+
+# Replace Python authoring after the shared namespace migration
+
+## Goal
+
+Finish the user-approved Python author and compiler replacement using the reviewed schema classes, typed handles, concise imports and predictable defaults. The public packages must support both domain imports and the complete dryv facade without a compatibility surface for the old batch builder API. Canonical Runtime IR remains the only semantic authority.
+
+## Context
+
+The execution goal is already active. Signed baseline commit 9673f42 preserved the review proof; signed namespace commit 7425be0 moved Engine, API, author, compiler and Jinja under the native dryv namespace. The rewrite is now uncommitted work on develop. Existing task workspace and managed AGENTS additions arrived during implementation and are unrelated changes to preserve. The original inventory records 1,650 exported surfaces; a frozen manifest protects its obligations from disappearing when the old public API is removed. Passing tests alone do not close its missing and partial capabilities.
+
+## Acceptance checklist
+
+- [x] Preserve the tested baseline and signed namespace commit without pushing.
+- [ ] Complete typed production contracts, public domains, composition and snapshot lifecycle behavior.
+- [ ] Remove the separate review implementation and migrate maintained consumers and fixtures.
+- [ ] Complete supported capability coverage with evidence and precise documented contract blockers.
+- [ ] Verify positive and deliberately invalid source consumers with both mypy and Pyright, including installed wheels.
+- [ ] Verify subprocess compilation, Engine validation, ownership and independent semantic parity.
+- [ ] Run affected package checks, import checks, documentation checks and bun run check.
+- [ ] Create the signed rewrite commit, report evidence and complete the execution goal only after acceptance.
+
+## Comments
+
+### 2026-12-08T15:21:36.165Z · Alidantech
+
+Namespace migration is committed as 7425be0 after baseline 9673f42. Production consumers now use dryv.author and the preview implementation is removed. Domain contracts, compiler modules and isolated snapshot codecs are in place; 139 consumer regressions, 23 author tests, 70 compiler tests and installed-wheel typing checks have passed at intermediate checkpoints. Null default investigation found existing canonical support; added subprocess and TypeScript parity regressions and fixed authored default presence without an IR extension. Full capability acceptance and the final rewrite commit remain outstanding.
+
+### 2026-12-08T16:15:59.822Z · Alidantech
+
+Production architecture now separates typed group, app, project and snapshot lowering modules. Removed the shipped legacy aggregation facade; independent native-declaration fixtures import their owning internal modules directly. Production proof checks pass: 142 tests, positive mypy/Pyright and all 81 marked invalid lines. Metadata parity includes group, feature, property, schema, field, app and document info; singleton/larger tuples and array cardinality match independent TypeScript fixtures. Full capability acceptance remains incomplete and the rewrite commit remains pending.
+
+### 2026-12-08T16:48:36.693Z · Alidantech
+
+Production proof checkpoint: 156 tests and 91 deliberately invalid lines pass both mypy and Pyright. Added schema invariants with fresh local hooks, explicit query-derived schemas, typed read parameter and policy context bindings, directional array outputs through transports/events/workflows/transactions, major/minor money typing, enum member metadata, query capability expansion and canonical prefix correction. Independent TypeScript fixtures cover these meanings. Installed wheel matrix passes, including seven negative consumer cases and clean component installation/uninstallation scenarios. Full inventory remains 31 implemented, 447 missing, 20 partial coarse families; evidence mapping and remaining supported variants remain active work. Concurrent API edits produced unrelated type diagnostics in streamed-artifact tests and template parser configuration during the last broad run.

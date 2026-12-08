@@ -31,9 +31,11 @@ from dryv.engine.modules.generation.planning.models import GenerationPlan, Plann
 from dryv.engine.modules.generation.templates import PreparedTemplateAnalysis
 from dryv.engine.modules.semantic.loading import load_project_entrypoint, load_workspace_document
 from dryv.engine.modules.semantic.serialization import semantic_ir_digest
+from dryv.engine.work_counters import DIGEST_COMPUTE, count, current_counts
 
 
 def _digest_bytes(value: bytes) -> str:
+    count(DIGEST_COMPUTE)
     return f"sha256:{hashlib.sha256(value).hexdigest()}"
 
 
@@ -349,6 +351,12 @@ class GenerationTraceRecorder:
         metrics = [
             *self._metrics,
             GenerationMetric(name="generation.elapsed", value=elapsed, unit="milliseconds"),
+            # How often counted work ran so far in this generation (see work_counters), so a repeat of the
+            # same work shows up in the trace instead of only in a profile.
+            *(
+                GenerationMetric(name=f"work.{name}", value=value, unit="count")
+                for name, value in current_counts().items()
+            ),
         ]
         return GenerationTrace(
             nodes=sorted(self._nodes, key=lambda item: (item.phase, item.subject, item.id)),

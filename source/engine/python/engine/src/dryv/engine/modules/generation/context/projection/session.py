@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from dryv.engine.contracts.engine import EngineProject
 from dryv.engine.contracts.generation.packs import DryvPack
@@ -17,6 +17,7 @@ from dryv.engine.modules.generation.planning.selection import (
 )
 from dryv.engine.modules.semantic.loading import load_project_entrypoint, load_workspace_document
 
+from .cross_artifact_cache import ProjectionCache
 from .session_error import ContextProjectionError
 from .state import ProjectionState
 
@@ -32,6 +33,8 @@ class ProjectionSession:
     pack_document: DryvPack
     semantic: SemanticIndexes
     state: ProjectionState
+    shared_projections: ProjectionCache = field(default_factory=ProjectionCache)
+    """Schema projections shared by the artifacts of one generation."""
 
 
 def _planned_pack(plan: GenerationPlan, artifact: PlannedFileArtifact) -> PlannedPack:
@@ -55,6 +58,7 @@ class _SharedInputs:
     """Canonical Runtime IR per referenced authoring source name."""
     semantic: dict[str, SemanticIndexes]
     pack_documents: dict[str, DryvPack]
+    projections: ProjectionCache = field(default_factory=ProjectionCache)
 
 
 # The last generation's inputs. Keyed by object identity: a new project or plan reloads.
@@ -141,4 +145,5 @@ def create_projection_session(
         pack_document=_pack_document(shared, pack),
         semantic=shared.semantic[source_name],
         state=ProjectionState(),
+        shared_projections=shared.projections,
     )

@@ -7,6 +7,7 @@ import {
   EngineRequest,
 } from "#root/src/contracts/foundation.js";
 import { contentDigest } from "#root/src/workspace/state.js";
+import { slimPreviousTrace } from "./previous-trace.js";
 
 interface WireVirtualFile {
   kind: "text";
@@ -33,7 +34,11 @@ interface WireGenerationStart {
   api_version: typeof API_PROTOCOL_VERSION;
   request: WireEngineRequest;
   /** The CLI reads the trace from `evidence`, so the Engine need not send it a second time. */
-  options: { omit_completion_trace: true };
+  options: {
+    omit_completion_trace: true;
+    path_table: true;
+    stream_artifacts: true;
+  };
 }
 
 function wireEngineRequest(
@@ -61,7 +66,7 @@ function wireEngineRequest(
       },
     },
     ...(operation === "generate" && previousEvidence !== null
-      ? { previous_trace: previousEvidence.trace }
+      ? { previous_trace: slimPreviousTrace(previousEvidence.trace) }
       : {}),
   };
 }
@@ -88,7 +93,11 @@ export function encodeGenerationStart(
       contentMode,
       previousEvidence,
     ),
-    options: { omit_completion_trace: true },
+    options: {
+      omit_completion_trace: true,
+      path_table: true,
+      stream_artifacts: true,
+    },
   };
   return JSON.stringify(payload);
 }

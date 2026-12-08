@@ -91,7 +91,11 @@ test("generation sends generation.start as its first frame", async () => {
     );
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(sent.map((message) => message.type)).toEqual(["generation.start"]);
-    expect(sent[0]?.options).toEqual({ omit_completion_trace: true });
+    expect(sent[0]?.options).toEqual({
+      omit_completion_trace: true,
+      path_table: true,
+      stream_artifacts: true,
+    });
   } finally {
     globalThis.WebSocket = previous;
     globalThis.fetch = previousFetch;

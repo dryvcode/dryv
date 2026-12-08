@@ -30,6 +30,7 @@ from dryv.engine.modules.semantic.validation.definitions.schema_storage import (
 
 from . import schema_views
 from .classification import project_flags
+from .cross_artifact_cache import resolve_schema_projection
 from .links import project_semantic_link, semantic_link_source
 from .models import (
     ProjectedCollection,
@@ -43,7 +44,6 @@ from .schema_storage import project_schema_storage
 from .semantic_base import _object, _optional_scalar, json_text, project_canonical_value
 from .semantic_schema_examples import project_example_field
 from .semantic_schema_fields import SemanticSchemaFieldProjector
-from .state import ProjectionCacheKey
 
 
 class SemanticSchemaProjector(SemanticSchemaFieldProjector):
@@ -53,9 +53,10 @@ class SemanticSchemaProjector(SemanticSchemaFieldProjector):
         source: Schema,
         request: RequestedRoot | RequestedField,
     ) -> ProjectedObject:
-        key = ProjectionCacheKey("schema", identity.stable_id, request)
-        return self.session.state.resolve(
-            key,
+        return resolve_schema_projection(
+            self.session,
+            identity.stable_id,
+            request,
             lambda: self._project_schema(identity, source, request),
         )
 

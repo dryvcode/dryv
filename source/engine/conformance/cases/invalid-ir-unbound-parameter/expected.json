@@ -1,0 +1,25 @@
+{
+  "validate": {
+    "valid": false,
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "ir.type.unbound_parameter",
+        "source": "runtime"
+      }
+    ]
+  },
+  "plan": {
+    "success": false,
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "ir.type.unbound_parameter",
+        "source": "runtime"
+      }
+    ],
+    "artifactCount": 0,
+    "artifactPaths": [],
+    "digest": null
+  }
+}

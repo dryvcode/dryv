@@ -18,7 +18,7 @@ from dryv.templating.jinja.server.protocol import (
 )
 from dryv.templating.jinja.server.sessions import SessionStore
 
-_CAPABILITIES = (
+CAPABILITIES = (
     "template.upload",
     "render.file",
     "stream.output",
@@ -43,7 +43,7 @@ def create_http_routes(store: SessionStore) -> web.RouteTableDef:
             ready=True,
             websocket_url=f"{websocket_scheme}://{request.host}/ws",
             session_url=f"{request.scheme}://{request.host}/sessions",
-            capabilities=_CAPABILITIES,
+            capabilities=CAPABILITIES,
         )
         return web.Response(text=encode_server_info(info), content_type="application/json")
 

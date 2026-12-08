@@ -1,0 +1,35 @@
+{
+  "validate": {
+    "valid": true,
+    "diagnostics": []
+  },
+  "plan": {
+    "success": true,
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "planner.output.static_path_segment",
+        "source": "pack"
+      }
+    ],
+    "artifactCount": 15,
+    "artifactPaths": [
+      "out/models/src/index.ts",
+      "out/models/src/reference/scheme-row.dto.ts",
+      "out/models/src/reference/scheme.dto.ts",
+      "out/models/src/validators/satisfies.ts",
+      "out/repository/hooks.runtime.ts",
+      "out/repository/objects.runtime.ts",
+      "out/repository/persistence.runtime.ts",
+      "out/repository/persistence.types.ts",
+      "out/repository/redis-cache.ts",
+      "out/repository/reference/features/catalog/list.repository.ts",
+      "out/repository/routines.runtime.ts",
+      "out/repository/snapshot.runtime.ts",
+      "out/repository/transaction.runtime.ts",
+      "out/repository/typeorm-connection.ts",
+      "out/repository/values.runtime.ts"
+    ],
+    "digest": "sha256:68dddbb5bef6b966caa810506c42a31cd099032d94a9e4bccd9925d33fd96168"
+  }
+}

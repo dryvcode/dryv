@@ -7,9 +7,11 @@ from typing import Literal, Self
 from pydantic import Field, JsonValue, RootModel, field_validator, model_validator
 
 from dryv.engine.contracts.semantic.common import ContractModel
+from dryv.engine.work_counters import DIGEST_COMPUTE, count
 
 
 def digest_text(content: str) -> str:
+    count(DIGEST_COMPUTE)
     return "sha256:" + hashlib.sha256(content.encode("utf-8")).hexdigest()
 
 

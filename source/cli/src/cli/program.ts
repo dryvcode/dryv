@@ -171,6 +171,7 @@ import {
   type DiffMode,
   GenerationReporter,
   type OutputMode,
+  liveArtifactProgress,
   reportedConflicts,
 } from "./reporting/generation.ts";
 import { ensureWorkspaceTrust } from "./trust-gate.ts";
@@ -2514,7 +2515,9 @@ async function runPlan(options: CommonCommandOptions): Promise<void> {
     options,
     true,
   );
-  const collector = new GenerationCollector();
+  const collector = new GenerationCollector(
+    liveArtifactProgress(!options.json),
+  );
   let diagnosticCount = 0;
   let generationEvidence: GenerationEvidence | null = null;
   let build: AuthoringBuildReference | null = null;
@@ -2972,7 +2975,9 @@ async function desiredGenerationFacts(
     options,
     true,
   );
-  const collector = new GenerationCollector();
+  const collector = new GenerationCollector(
+    liveArtifactProgress(!options.json),
+  );
   let build: AuthoringBuildReference | null = null;
   let sourceBuilds: readonly SourceAuthoringBuild[] = [];
   let evidence: GenerationEvidence | null = null;

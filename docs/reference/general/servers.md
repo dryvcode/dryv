@@ -68,6 +68,16 @@ servers:
 
 The API template renderer uses only `TEMPLATE_SERVER` entries. `command` is valid only for `TEMPLATE_SERVER`; API endpoints remain observational connection targets. `DRYV_API_SERVER` entries are for clients and tools that need to discover an API endpoint.
 
+## Transports
+
+A Template Server is reached over HTTP by default: the API connects to `url`, reads the discovery response and posts analysis and render requests.
+
+A `TEMPLATE_SERVER` entry may also declare `stdio_command`, a command that serves the same analysis and render requests over its standard input and output. With `DRYV_TEMPLATE_TRANSPORT=stdio` the API starts that command itself and keeps it for the run, so there is no port and no discovery race. A server without `stdio_command` (for example Mustache) stays on HTTP. Any other value of `DRYV_TEMPLATE_TRANSPORT`, or none, means HTTP. A remote `url` is always HTTP, because a remote API cannot start a local command.
+
+The messages are `REQ <id> <op> <bytes>` and `RES <id> <ok|err> <bytes>`, each followed by a body and a newline. `op` is `info`, `analysis` or `render`, and a body is the JSON the HTTP endpoints take and return. Answers are matched by id. If the server process exits, every pending and later request fails with an error naming the server. The request timeout (`DRYV_TEMPLATE_SERVER_TIMEOUT_SECONDS`) applies to both transports.
+
+Both transports share one set of handlers in each server, so the answers are identical. On a large project the stdio run took the same time as HTTP, so HTTP stays the default.
+
 ## Packs and Custom Renderers
 
 Packs continue to declare renderer needs by name/capability in `dryv.pack.yaml`:

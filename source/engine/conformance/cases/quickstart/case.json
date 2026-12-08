@@ -1,0 +1,13 @@
+{
+  "version": "dryv.conformance/v1alpha1",
+  "id": "quickstart",
+  "description": "The quickstart example project: one IR file and one local pack.",
+  "entrypoint": "dryv.yaml",
+  "mounts": [
+    {
+      "from": "repo:sdk/_examples/projects/quickstart",
+      "to": "",
+      "exclude": []
+    }
+  ]
+}

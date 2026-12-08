@@ -1,0 +1,31 @@
+{
+  "validate": {
+    "valid": true,
+    "diagnostics": []
+  },
+  "plan": {
+    "success": true,
+    "diagnostics": [],
+    "artifactCount": 17,
+    "artifactPaths": [
+      "out/analysis_options.yaml",
+      "out/lib/core/user_management/user_management.dart",
+      "out/lib/create_user_request/create_user_request.dart",
+      "out/lib/main.dart",
+      "out/lib/page/page.dart",
+      "out/lib/theme.dart",
+      "out/lib/transport.dart",
+      "out/lib/update_user_request/update_user_request.dart",
+      "out/lib/user_envelope/user_envelope.dart",
+      "out/lib/user_page/user_page.dart",
+      "out/lib/user_profile/user_profile.dart",
+      "out/lib/user_query/user_query.dart",
+      "out/lib/user_read/user_read.dart",
+      "out/lib/user_status/user_status.dart",
+      "out/lib/users_view/users_view.dart",
+      "out/pubspec.yaml",
+      "out/test/widget_test.dart"
+    ],
+    "digest": "sha256:708c402246e0696c84370992099d7f73817dc63bdc4d04c55690f67d32c5d725"
+  }
+}

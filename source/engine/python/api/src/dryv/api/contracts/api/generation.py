@@ -19,8 +19,15 @@ from dryv.engine.contracts.engine import (
 @dataclass(frozen=True, slots=True)
 class GenerationStart:
     request: GenerateRequest
-    omit_completion_trace: bool = False
-    """Opt-in: send `trace: null` in `generation.completed` when `evidence.trace` carries the same trace."""
+    omit_completion_trace: bool = True
+    """Send `trace: null` in `generation.completed` when `evidence.trace` carries the same trace (the default).
+
+    `False` keeps the older shape, with the trace repeated at the top level.
+    """
+    stream_artifacts: bool = False
+    """Opt-in: send each artifact's events as the Engine completes it, before the whole run has finished."""
+    path_table: bool = False
+    """Opt-in: send each trace path once in a `paths` table; artifact traces then hold positions in it."""
 
 
 @dataclass(frozen=True, slots=True)

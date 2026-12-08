@@ -1,0 +1,27 @@
+---
+{id: TSK-C5A8AC5F2B2A,name: "Keep HTTP for remote and custom servers, and prove every transport",type: task,status: planned,priority: medium,created_at: 2026-12-08T15:11:30.879Z,updated_at: 2026-12-08T15:11:30.879Z,order: 12288}
+---
+
+# Keep HTTP for remote and custom servers, and prove every transport
+
+## Goal
+
+Make sure the new transports never remove the HTTP path that remote and third-party Template Servers need, and prove with one shared suite that every transport gives the same results.
+
+## Context
+
+The server documentation says packs declare renderer needs by name, that remote APIs can only reach URLs, and that the Engine must not call arbitrary URLs because a pack asked. Local `command` entries only work where that command exists. Adding in-process and stdio transports must not change those rules, discovery output, the manifest shapes or the doctor checks. The conformance suite for Template Servers in `source/plugins/templating/_conformance` is the place to run each transport against the same cases.
+
+## Acceptance checklist
+
+- [ ] Add a transport selector with clear rules for local, stdio, in-process and remote URL.
+- [ ] Keep `dryv.server.yaml`, discovery and `server doctor` working and update their documentation.
+- [x] Run the conformance suite for every renderer and every transport in one command.
+- [ ] Add a test that a remote URL still works and a pack cannot trigger an arbitrary URL.
+- [ ] Record which transport each renderer used in the trace so runs stay explainable.
+
+## Comments
+
+### 2026-12-08T16:25:29.099Z · Alidantech
+
+Done: DRYV_TEMPLATE_TRANSPORT selector (stdio or http, HTTP default and always for a remote url or a server without stdio_command), documented in docs/reference/general/servers.md, and a test that runs the shared rich-context analysis over stdio for jinja, handlebars and liquid (the HTTP side is covered by each server's own conformance tests; both transports share one handler per server). Not done: trace record of the transport per renderer (it is only in the debug log), a remote-URL test, an in-process mode (dropped, see TSK-FB0B05AB594A). Items left unticked.

@@ -9,6 +9,7 @@ from dryv.engine.contracts.engine import (
     TextFile,
     VirtualWorkspace,
 )
+from dryv.engine.work_counters import RESOURCE_READ, count
 
 from .errors import WorkspaceResourceNotFoundError, WorkspaceResourceTypeError
 from .loader import loads
@@ -38,6 +39,7 @@ def _resources_by_path(workspace: VirtualWorkspace) -> dict[LogicalPath, TextFil
 
 
 def read_workspace_text(workspace: VirtualWorkspace, path: LogicalPath) -> str:
+    count(RESOURCE_READ)
     resource = _resources_by_path(workspace).get(path)
     if resource is None:
         raise WorkspaceResourceNotFoundError(path)

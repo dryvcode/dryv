@@ -127,6 +127,62 @@ Equality gate: artifacts, `/v1/plan` and the `generation.completed` event are id
 
 What would help next (not done): the parent's per-artifact path. Serialising the template snapshot once per template instead of per request (memoised JSON spliced into the request), moving `record_rendered` digests and the render cache key into the workers, and sending render requests from the workers would shift most of the remaining serial work. That is the next measurement to make before adding more processes.
 
+## Baseline for the visibility-preserving wave (2026-12-08)
+
+A second baseline, taken before the wave that removes repeated work and slims the completion event while keeping every progress event and the full trace. Project: the SokoBeauty repository itself (TypeScript contracts, `generate --dry-run` through the starter CLI, one dev Engine with its four Template Servers, Linux). The project has grown since the first table: the plan lists more than 7000 files.
+
+| Run (warm Engine) | `validate` | `plan` | `render` | Engine `total` |
+| ----------------- | ---------- | ------ | -------- | -------------- |
+| 1 (first)         | 0.84 s     | 2.07 s | 13.35 s  | 14.41 s        |
+| 2                 | 0.91 s     | 2.30 s | 9.51 s   | 10.60 s        |
+| 3                 | 0.90 s     | 2.19 s | 9.30 s   | 10.44 s        |
+
+Earlier single runs on the same machine gave 18.98 s (cold) and 24.27 s, so one timing is not evidence: use several runs and the counters below. Client wall time for the whole `generate --dry-run` is about 1 min 45 s, nearly all of it the project's own actions (biome, prettier, installs) running after the Engine finishes. The Engine's peak resident memory is about 1.0 GB. The completion event, sent with `omit_completion_trace`, is 127.6 to 127.7 million characters in 122 frames.
+
+Counted work per generation (`work.*` metrics in the trace and the `work` entry of the `[Generate]` log line; `dryv/engine/work_counters.py`):
+
+| Count                    | SokoBeauty   | Meaning                                                                 |
+| ------------------------ | ------------ | ----------------------------------------------------------------------- |
+| `document.ir_validate`   | 12           | the Runtime IR validated into models (the sample project: 4)            |
+| `document.parse`         | 43           | documents parsed from text                                              |
+| `document.payload_reuse` | 6            | large documents decoded again from the cached JSON text                 |
+| `resource.read`          | 210          | workspace text reads, about 0.03 per artifact: no per-artifact re-reads |
+| `digest.compute`         | about 90,100 | sha256 digests, about 12 per artifact; not yet checked for repeats      |
+
+After sharing one typed IR per request and one set of selection indexes per IR (the loader returns the same frozen `DryvIR` for the same workspace text; `build_semantic_indexes` is memoised by IR identity), `document.ir_validate` on SokoBeauty fell from 12 to 6 (one per distinct IR file) and the sample project's index builds from 3 to 1. A guard test (`tests/modules/semantic/loading/test_shared_ir.py`) forces sharing on for every conformance case and checks that each shared IR still equals a fresh parse after validation and planning, so nothing edits it in place.
+
+Packs are not downloaded per run: they come from a shallow git checkout cached once under the CLI's cache folder. A file-access trace was not taken (`strace` is not installed here); the counters stand in for it and show no repeated resource reads.
+
+Guard tests for the counts are in `tests/integration/test_work_counters.py`; they pin today's counts for the sample project and fail if a count rises.
+
+## Outcome of the visibility-preserving wave (2026-12-08)
+
+Same project and method as the baseline above. Every progress event, the trace and the evidence are still delivered.
+
+| Run (Engine `total`)            | Cold   | Warm   | Notes                                     |
+| ------------------------------- | ------ | ------ | ----------------------------------------- |
+| HTTP Template Servers (default) | 14.7 s | 11.1 s | within the baseline range of 10 to 14 s   |
+| Stdio Template Servers (opt-in) | 28.2 s | 12.9 s | no speedup; no port and no discovery race |
+
+Run-to-run noise on this machine is about 5 s, as large as most single effects, so each change was judged by counted work first and by time second.
+
+Kept:
+
+- Opt-in and default trace trimming: the completion event no longer repeats the trace unless asked (`omit_completion_trace`), and `path_table` shrinks it from 127.7 to 99.0 million characters.
+- Streamed artifacts (`stream_artifacts`): `artifact.*` events leave the API as each file renders, so progress is live; before, nothing left the API until the run finished. The starter CLI shows a live count and still writes only after the whole set has arrived, so conflict checks and stale deletes keep their all-or-nothing behaviour.
+- One typed IR and one set of indexes per request (validations 12 to 6 on SokoBeauty).
+- Work counters and the conformance cases (`source/engine/conformance`), which pin behaviour before any further change.
+- Stdio transport for the Jinja, Handlebars and Liquid servers, selected with `DRYV_TEMPLATE_TRANSPORT=stdio`. HTTP stays the default and is always used for a remote `url`.
+
+Tried and dropped:
+
+- Cross-artifact projection cache: correct (1705 shared hits checked in verify mode) but no measurable gain; it stays behind `DRYV_ENGINE_PROJECTION_CACHE`.
+- Skipping path validation for artifacts: about 0.28 s for 5452 artifacts, not worth losing the check.
+- In-process Jinja renderer: it would serialise Jinja CPU with the Engine's, while two processes overlap today; the stdio subprocess keeps the overlap.
+- WebSocket compression off on loopback, and render concurrency 16 or 256 instead of 64: no clear gain over noise (compression off 14.8 and 19.0 s; concurrency 16 gave 23.1 and 12.6 s, 256 gave 18.4 and 13.3 s), so both were reverted.
+
+Remaining hot spots, for the Later tier: rendering is still about 80% of the Engine total (about 9 to 13 s for 5452 artifacts, mostly Template Server work and context projection); about 90,000 digest computations per run have not been checked for repeats; the 99 million character completion event is still large; the client's own format actions take about a minute after the Engine finishes.
+
 ## Measuring again
 
 Start the Engine with its Template Servers on ports that are free (`dryv-api serve --template-server <descriptor>`), send one `generation.start` over `/v1/generate` with the project as an in-memory workspace, and read the `[Generate] validate / plan / render / total` log lines. Restart the Engine between runs for cold numbers: a second run in the same process is faster (later requests find the Template Server connection and parsed documents warm). For hot spots, a sampler thread over `sys._current_frames()` and `cProfile` toggled by a signal were enough; no extra dependency is needed.

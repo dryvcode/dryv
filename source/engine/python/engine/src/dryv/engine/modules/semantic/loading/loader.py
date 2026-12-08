@@ -12,6 +12,7 @@ from dryv.engine.contracts.generation import DryvExample
 from dryv.engine.contracts.generation.packs import DryvPack
 from dryv.engine.contracts.generation.usage import DryvUsage
 from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.work_counters import DOCUMENT_PARSE, DOCUMENT_PAYLOAD_REUSE, IR_VALIDATE, count
 
 from .errors import DocumentValidationError, InvalidDocumentError, UnsupportedDocumentError
 from .parsing import infer_format, parse_text, read_text
@@ -68,6 +69,7 @@ def parse(payload: object) -> LoadedDocument:
     if family is DocumentFamily.IR:
         if version != _IR_VERSION:
             raise UnsupportedDocumentError(version, family, contract_available=True)
+        count(IR_VALIDATE)
         return _validate_contract(DryvIR, version, payload)
 
     if family is DocumentFamily.PACK:
@@ -111,12 +113,15 @@ def _is_json_plain(value: object) -> bool:
 
 def _cached_payload(content: str, format: DocumentFormat) -> object:
     if len(content) < _PAYLOAD_CACHE_MIN_CHARS:
+        count(DOCUMENT_PARSE)
         return parse_text(content, format)
     with _payload_lock:
         entries = list(_payload_cache)
     for text, cached_format, encoded in entries:
         if text is content and cached_format is format:
+            count(DOCUMENT_PAYLOAD_REUSE)
             return json.loads(encoded)
+    count(DOCUMENT_PARSE)
     payload = parse_text(content, format)
     if _is_json_plain(payload):
         encoded = json.dumps(payload)
@@ -126,10 +131,40 @@ def _cached_payload(content: str, format: DocumentFormat) -> object:
     return payload
 
 
-def loads(content: str, *, format: DocumentFormat) -> LoadedDocument:
-    """Parse serialized text and return its typed Dryv document."""
+# One request asks for the same Runtime IR several times (validation, planning, the trace, context projection,
+# action resolution), and validating a large IR into models costs about 0.1 s each time. The models are frozen
+# and nothing the Engine does edits them, so the typed IR of the last few documents is shared: the same text
+# object (the workspace keeps it alive for the whole request) gives the same `DryvIR`, which also lets the
+# caches keyed by IR identity (selection indexes, storage snapshots) hit across those callers.
+_IR_CACHE_ENTRIES = 4
+_ir_cache: list[tuple[str, DocumentFormat, DryvIR]] = []
+_ir_lock = threading.Lock()
 
-    return parse(_cached_payload(content, format))
+
+def _cached_ir(content: str, format: DocumentFormat) -> LoadedDocument | None:
+    with _ir_lock:
+        entries = list(_ir_cache)
+    for text, cached_format, ir in entries:
+        if text is content and cached_format is format:
+            return ir
+    return None
+
+
+def loads(content: str, *, format: DocumentFormat) -> LoadedDocument:
+    """Parse serialized text and return its typed Dryv document.
+
+    A Runtime IR is shared between calls that pass the same text object; every other document is built anew.
+    """
+
+    cached = _cached_ir(content, format)
+    if cached is not None:
+        return cached
+    document = parse(_cached_payload(content, format))
+    if isinstance(document, DryvIR) and len(content) >= _PAYLOAD_CACHE_MIN_CHARS:
+        with _ir_lock:
+            _ir_cache.append((content, format, document))
+            del _ir_cache[:-_IR_CACHE_ENTRIES]
+    return document
 
 
 def load(path: str | Path) -> LoadedDocument:

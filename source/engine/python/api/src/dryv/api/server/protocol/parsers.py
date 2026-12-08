@@ -187,14 +187,31 @@ def parse_generation_start(value: object) -> GenerationStart:
         raise ValueError(
             f"unsupported API protocol version {api_version!r}; expected {API_PROTOCOL_VERSION!r}"
         )
-    omit_trace = False
+    omit_trace = True
+    path_table = False
+    stream_artifacts = False
     if data.get("options") is not None:
         options = _object(data.get("options"), "generation options")
-        _reject_unknown(options, frozenset({"omit_completion_trace"}), "generation options")
-        flag = options.get("omit_completion_trace", False)
+        _reject_unknown(
+            options,
+            frozenset({"omit_completion_trace", "path_table", "stream_artifacts"}),
+            "generation options",
+        )
+        flag = options.get("omit_completion_trace", True)
         if not isinstance(flag, bool):
             raise ValueError("generation options.omit_completion_trace must be a boolean")
         omit_trace = flag
+        table_flag = options.get("path_table", False)
+        if not isinstance(table_flag, bool):
+            raise ValueError("generation options.path_table must be a boolean")
+        path_table = table_flag
+        stream_flag = options.get("stream_artifacts", False)
+        if not isinstance(stream_flag, bool):
+            raise ValueError("generation options.stream_artifacts must be a boolean")
+        stream_artifacts = stream_flag
     return GenerationStart(
-        request=parse_generate_request(data.get("request")), omit_completion_trace=omit_trace
+        request=parse_generate_request(data.get("request")),
+        omit_completion_trace=omit_trace,
+        path_table=path_table,
+        stream_artifacts=stream_artifacts,
     )

@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 from collections.abc import Callable
+from dataclasses import replace
 
 from aiohttp import WSCloseCode, WSMsgType, web
 from dryv.engine.modules.generation.gc_pause import gc_paused
@@ -151,6 +152,13 @@ def _log_generation_event(event: object) -> None:
             elapsed = metrics.get("generation.elapsed")
             if elapsed is not None:
                 details.append(("total", f"{elapsed / 1000:.2f}s"))
+            work = [
+                f"{metric.name.removeprefix('work.')}={metric.value:g}"
+                for metric in event.trace.metrics
+                if metric.name.startswith("work.") and metric.artifact is None
+            ]
+            if work:
+                details.append(("work", ", ".join(work)))
         if event.actions:
             details.append(("actions", ", ".join(action.id for action in event.actions)))
         log(logging.INFO, "Generate", "Generation completed", details=tuple(details))
@@ -223,10 +231,26 @@ async def _stream_generation(
             _log_generation_event(event)
             _publish_generation_event(activity, context, event)
             encoded = await encode_generation_event_async(
-                event, omit_completion_trace=start.omit_completion_trace
+                event,
+                omit_completion_trace=start.omit_completion_trace,
+                path_table=start.path_table,
             )
-            for frame in _frames(encoded, event.request_id):
+            frames = _frames(encoded, event.request_id)
+            for frame in frames:
                 await socket.send_str(frame)
+            if isinstance(event, GenerationCompleted):
+                log(
+                    logging.INFO,
+                    "Generate",
+                    "Completion event sent",
+                    details=(
+                        ("request", event.request_id),
+                        ("size", f"{len(encoded) / 1_000_000:.1f}M characters"),
+                        ("frames", str(len(frames))),
+                        ("trace", "omitted" if start.omit_completion_trace else "included"),
+                        ("paths", "table" if start.path_table else "repeated"),
+                    ),
+                )
 
     # aiohttp answers a client's ping only while something is receiving, and generation only sends. Without a
     # reader a client that pings (the WebSocket default is every 20 s) sees no pong for the whole run and
@@ -349,9 +373,7 @@ def create_websocket_routes(
         try:
             project = materialize_build_request(request, start.request.project, runtime)
             engine_request = start.request.model_copy(update={"project": project})
-            resolved_start = GenerationStart(
-                request=engine_request, omit_completion_trace=start.omit_completion_trace
-            )
+            resolved_start = replace(start, request=engine_request)
         except Exception as exc:
             message = str(exc) or type(exc).__name__
             publish_activity(

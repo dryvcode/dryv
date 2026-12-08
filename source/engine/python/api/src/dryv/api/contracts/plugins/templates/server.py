@@ -35,6 +35,7 @@ class ServerDescriptor:
     name: str
     url: str
     command: tuple[str, ...] | None = None
+    stdio_command: tuple[str, ...] | None = None
 
     def __post_init__(self) -> None:
         if self.api_version != SERVER_API_VERSION:
@@ -48,6 +49,13 @@ class ServerDescriptor:
                 raise ValueError("command must contain at least one item")
             for item in self.command:
                 _require_text(item, "command item")
+        if self.stdio_command is not None:
+            if self.kind is not ServerKind.TEMPLATE_SERVER:
+                raise ValueError("stdio_command is only valid for TEMPLATE_SERVER")
+            if not self.stdio_command:
+                raise ValueError("stdio_command must contain at least one item")
+            for item in self.stdio_command:
+                _require_text(item, "stdio_command item")
 
 
 @dataclass(frozen=True, slots=True)

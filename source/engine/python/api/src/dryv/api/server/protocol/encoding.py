@@ -6,7 +6,7 @@ import asyncio
 import base64
 import json
 from collections.abc import Callable, Sequence
-from typing import Any
+from typing import Any, cast
 from uuid import uuid4
 
 from dryv.engine.contracts.engine import (
@@ -353,29 +353,68 @@ def _dump_item(item: Any) -> object:
     return item.model_dump(mode="json", by_alias=True)
 
 
-async def _trace_text(trace: GenerationTrace) -> str:
-    """The text `_encode(trace.model_dump(mode="json", by_alias=True))` gives, field by field."""
+class _PathTable:
+    """Every distinct context path of a trace once; records refer to a path by its position."""
+
+    def __init__(self) -> None:
+        self._index: dict[str, int] = {}
+
+    def add(self, path: str) -> int:
+        return self._index.setdefault(path, len(self._index))
+
+    def paths(self) -> list[str]:
+        return list(self._index)
+
+
+_PATH_LIST_KEYS = ("requestedPaths", "materializedPaths", "unmaterializedPaths")
+
+
+def _compact_artifact_trace(item: Any, table: _PathTable) -> object:
+    """An artifact trace with its paths as positions in the table (the lists repeat the same paths per artifact)."""
+    wire = cast("dict[str, Any]", _dump_item(item))
+    for key in _PATH_LIST_KEYS:
+        wire[key] = [table.add(path) for path in wire[key]]
+    for entry in wire["context"]:
+        entry["path"] = table.add(entry["path"])
+    return wire
+
+
+async def _trace_text(trace: GenerationTrace, *, path_table: bool = False) -> str:
+    """The text `_encode(trace.model_dump(mode="json", by_alias=True))` gives, field by field.
+
+    With `path_table` the artifact traces refer to paths by position and the trace gains a `paths` list, the
+    table, after its other fields.
+    """
+    table = _PathTable()
     fields: list[str] = []
     for name, field in type(trace).model_fields.items():
         value = getattr(trace, name)
         key = field.serialization_alias or name
-        if isinstance(value, list):
+        if path_table and name == "artifacts":
+            text = await _list_text(value, lambda item: _compact_artifact_trace(item, table))
+        elif isinstance(value, list):
             text = await _list_text(value, _dump_item)
         elif isinstance(value, BaseModel):
             text = _encode(_dump_item(value))
         else:
             text = _encode(value)
         fields.append(f"{_encode(key)}:{text}")
+    if path_table:
+        fields.append(f"{_encode('paths')}:{_encode(table.paths())}")
     return "{" + ",".join(fields) + "}"
 
 
 async def encode_generation_event_async(
-    event: ApiGenerationEvent, *, omit_completion_trace: bool = False
+    event: ApiGenerationEvent,
+    *,
+    omit_completion_trace: bool = False,
+    path_table: bool = False,
 ) -> str:
     """`encode_generation_event`, but the large completion event is encoded in slices that yield to the loop.
 
     Encoding 175 MB in one call holds the interpreter for seconds, long enough for a client's ping to time out.
-    The text is the same as the one `encode_generation_event` returns.
+    The text is the same as the one `encode_generation_event` returns, unless `path_table` is set: then each
+    trace carries a `paths` table and its artifact traces refer to paths by position.
     """
     if not isinstance(event, GenerationCompleted):
         return encode_generation_event(event)
@@ -414,11 +453,13 @@ async def encode_generation_event_async(
     shared = evidence is not None and trace is not None and evidence.trace is trace
     trace_text = ""
     if trace is not None:
-        trace_text = await _trace_text(trace)
+        trace_text = await _trace_text(trace, path_table=path_table)
         text = text.replace(json.dumps(marks["trace"]), trace_text)
     if evidence is not None:
         etrace_text = (
-            trace_text if shared and trace is not None else await _trace_text(evidence.trace)
+            trace_text
+            if shared and trace is not None
+            else await _trace_text(evidence.trace, path_table=path_table)
         )
         artifacts_text = await _list_text(evidence.artifacts, _wire_planned_artifact)
         text = text.replace(json.dumps(marks["etrace"]), etrace_text)

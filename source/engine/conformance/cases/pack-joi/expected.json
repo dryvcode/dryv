@@ -1,0 +1,19 @@
+{
+  "validate": {
+    "valid": true,
+    "diagnostics": []
+  },
+  "plan": {
+    "success": true,
+    "diagnostics": [],
+    "artifactCount": 5,
+    "artifactPaths": [
+      "out/src/accounts/address.schema.ts",
+      "out/src/accounts/member.schema.ts",
+      "out/src/accounts/register-request.schema.ts",
+      "out/src/enums/role.schema.ts",
+      "out/src/index.ts"
+    ],
+    "digest": "sha256:8b40757a7acbe42b9ab8bb248a24df150115f49998cb1b242c947c89bf45ceee"
+  }
+}

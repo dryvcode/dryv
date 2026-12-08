@@ -190,11 +190,58 @@ def test_real_api_transport_plans_renders_and_streams_trace_references() -> None
             assert artifact_event["path"] == "user.py"
             assert artifact_event["trace"]
             assert events[2]["content"] == "unexpected render"
-            completion_trace = events[4]["trace"]
+            # The trace travels once, as evidence.trace; the top-level trace is null by default.
+            assert events[4]["trace"] is None
+            evidence = events[4]["evidence"]
+            assert isinstance(evidence, dict)
+            completion_trace = evidence["trace"]
             assert isinstance(completion_trace, dict)
             assert completion_trace["version"] == "dryv.trace/v1alpha1"
             assert completion_trace["valuesRedacted"] is True
             assert len(renderer.requests) == 1
+        finally:
+            await client.close()
+
+    asyncio.run(exercise())
+
+
+def test_path_table_option_reaches_the_websocket_encoder() -> None:
+    async def exercise() -> None:
+        client = TestClient(TestServer(create_app(create_engine(_Renderer()))))
+        await client.start_server()
+        try:
+            socket = await client.ws_connect("/v1/generate")
+            await socket.send_str(
+                json.dumps(
+                    {
+                        "type": "generation.start",
+                        "api_version": API_PROTOCOL_VERSION,
+                        "request": _request("generate", "generate-path-table"),
+                        "options": {"path_table": True},
+                    }
+                )
+            )
+            completed: dict[str, object] = {}
+            async for message in socket:
+                if message.type.name != "TEXT":
+                    continue
+                event = json.loads(message.data)
+                if event.get("type") == "generation.completed":
+                    completed = event
+                    break
+            await socket.close()
+            evidence = completed["evidence"]
+            assert isinstance(evidence, dict)
+            trace = evidence["trace"]
+            assert isinstance(trace, dict)
+            paths = trace["paths"]
+            assert isinstance(paths, list)
+            artifacts = trace["artifacts"]
+            assert isinstance(artifacts, list)
+            for artifact in artifacts:
+                for key in ("requestedPaths", "materializedPaths", "unmaterializedPaths"):
+                    assert all(isinstance(index, int) for index in artifact[key])
+                    assert all(0 <= index < len(paths) for index in artifact[key])
         finally:
             await client.close()
 

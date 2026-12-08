@@ -1,0 +1,27 @@
+{
+  "version": "dryv.conformance/v1alpha1",
+  "id": "pack-joi",
+  "description": "The joi example pack planned against its test fixture, with every example pack available under packs/.",
+  "entrypoint": "dryv.yaml",
+  "mounts": [
+    {
+      "from": "repo:sdk/_examples/packs/joi/tests/fixture",
+      "to": "",
+      "exclude": []
+    },
+    {
+      "from": "repo:sdk/_examples/packs",
+      "to": "packs",
+      "exclude": [
+        "*/tests/*",
+        "*/dryv.yaml",
+        "*/node_modules/*"
+      ]
+    },
+    {
+      "from": "repo:sdk/_examples/ir/dryv.ir.yaml",
+      "to": "dryv.ir.yaml",
+      "exclude": []
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "validate": {
+    "valid": true,
+    "diagnostics": []
+  },
+  "plan": {
+    "success": true,
+    "diagnostics": [],
+    "artifactCount": 5,
+    "artifactPaths": [
+      "out/src/base/column-numeric.transformer.ts",
+      "out/src/commerce/cart-item.entity.ts",
+      "out/src/commerce/cart.entity.ts",
+      "out/src/enums/cart-status.enum.ts",
+      "out/src/index.ts"
+    ],
+    "digest": "sha256:f915699c0c56eaea12ad9513c0cc55dc3bd679ee600f1605f7b422df57dd1d3f"
+  }
+}

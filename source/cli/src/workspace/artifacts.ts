@@ -53,7 +53,17 @@ function concatenate(chunks: readonly Uint8Array[]): Uint8Array {
   return Buffer.concat(chunks.map((chunk) => Buffer.from(chunk)));
 }
 
+/** Live feedback while artifacts stream in: called after each completed artifact, and once at the end. */
+export interface ArtifactProgress {
+  received(count: number): void;
+  finished(count: number): void;
+}
+
 export class GenerationCollector {
+  readonly #progress: ArtifactProgress | undefined;
+  constructor(progress?: ArtifactProgress) {
+    this.#progress = progress;
+  }
   readonly #active = new Map<string, ActiveArtifact>();
   readonly #completedPaths = new Set<string>();
   readonly #artifacts: GeneratedArtifact[] = [];
@@ -134,6 +144,7 @@ export class GenerationCollector {
           active.role,
         ),
       );
+      this.#progress?.received(this.#artifacts.length);
     }
   }
 
@@ -143,6 +154,7 @@ export class GenerationCollector {
         `generation ended with incomplete artifacts: ${[...this.#active.keys()].join(", ")}`,
       );
     }
+    this.#progress?.finished(this.#artifacts.length);
     return Object.freeze([...this.#artifacts]);
   }
 }
