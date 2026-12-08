@@ -11,6 +11,11 @@ IR correctness and generation verification are separate follow-up work.
 The [field contracts example](capability_examples/fieldcontracts.py) shows sources, reverse
 navigation, deferred relationships, field modifiers and generated spatial values. Cyclic
 schema/operation references use ordinary explicit annotations for both Python typecheckers.
+The [schema/projection example](capability_examples/schemacontracts.py) covers inheritance, metadata,
+all purposes, opaque projection consumers and typed query-result paths.
+The [maintained catalog consumer](../../../../source/plugins/authoring/python/compiler/tests/fixtures/catalog_app.py)
+now uses public authoring imports throughout; the adjacent frozen reference is retained for later
+semantic verification.
 
 Read the [failures, remaining work and migration prerequisites](STATUS.md) for the current
 acceptance status. Regression checks pass, but full inventory acceptance still fails; this

@@ -5,12 +5,12 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Literal, Self, TypeVar
 
-from dryv.author.contracts import FieldArrayState
 from dryv.author.contracts.foundation.vocabulary import ProjectionPurpose, require_choice
 from dryv.author.modules.behavior.handles import Policy
 from dryv.author.modules.foundation.contexts import Context
 from dryv.author.modules.foundation.core import AuthoringError, Ref
 from dryv.author.modules.schema.fields import FieldInfo, Schema, schema_ref
+from dryv.author.modules.schema.modifiers import Array, array_state
 from dryv.author.modules.schema.schemas import Projection as CanonicalProjection
 from dryv.author.modules.snapshot.capture import references
 
@@ -85,10 +85,15 @@ class Projection:
         *,
         optional: bool | None = None,
         nullable: bool | None = None,
-        array: Literal[False] | FieldArrayState | None = None,
+        array: Literal[False] | Array | None = None,
     ) -> Self:
         self.names((field,))
-        self.raw.usage(field.name, optional=optional, nullable=nullable, array=array)
+        self.raw.usage(
+            field.name,
+            optional=optional,
+            nullable=nullable,
+            array=array if array is None or array is False else array_state(array),
+        )
         return self
 
     def policies(self, *values: Policy[C]) -> Self:

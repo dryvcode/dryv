@@ -282,6 +282,8 @@ class Read:
         self.raw: ReadQuery = read_query(schema_ref(schema))
         self.parameters: type[Parameters] | None = None
         self.pagination: str | None = None
+        self._result_shape: type[Shape] | None = None
+        self._result_fields: tuple[FieldInfo, ...] = ()
 
     @overload
     def select(self, shape: type[Shape], /) -> Read: ...
@@ -293,6 +295,8 @@ class Read:
         if len(fields) == 1 and isinstance(fields[0], type):
             target = fields[0]
             self.raw.select(lambda row: selection(row, target, declaration=self.parameters))
+            self._result_shape = target
+            self._result_fields = ()
         else:
             selected: dict[str, QuerySelectionState] = {}
             for field in fields:
@@ -307,6 +311,8 @@ class Read:
             if not selected:
                 raise AuthoringError("Read must select fields")
             self.raw.select(lambda row: selected)
+            self._result_shape = None
+            self._result_fields = tuple(item for item in fields if not isinstance(item, type))
         return self
 
     def params(self, value: type[Parameters]) -> Read:

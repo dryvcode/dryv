@@ -31,7 +31,7 @@ from dryv.author.modules.foundation.properties import (
 from dryv.author.modules.foundation.properties import TypeParameter as SDKParameter
 from dryv.author.modules.foundation.property import Property
 from dryv.author.modules.foundation.values import PropertySpec, canonical_literal
-from dryv.author.modules.schema.fields import Schema, schema_ref
+from dryv.author.modules.schema.fields import ProjectionSchema, Schema, schema_ref
 
 T = TypeVar("T")
 U = TypeVar("U")
@@ -80,9 +80,15 @@ class Type(TypeInfo, TypedGeneric[T]):
     def ref(value: type[S]) -> Type[S]: ...
 
     @staticmethod
-    def ref(value: Property[R] | type[S]) -> Type[R] | Type[S]:
+    @overload
+    def ref(value: ProjectionSchema) -> Type[Schema]: ...
+
+    @staticmethod
+    def ref(value: Property[R] | type[S] | ProjectionSchema) -> Type[R] | Type[S] | Type[Schema]:
         if isinstance(value, Property):
             return Type[R]._of(ReferenceTypeState(value.ref.ref()))
+        if isinstance(value, ProjectionSchema):
+            return Type[Schema]._of(ReferenceTypeState(schema_ref(value).ref()))
         return Type[S]._of(ReferenceTypeState(schema_ref(value).ref()))
 
     @staticmethod

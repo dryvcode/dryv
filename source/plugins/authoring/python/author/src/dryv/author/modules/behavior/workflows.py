@@ -39,7 +39,13 @@ from dryv.author.modules.foundation.metadata import explanation_kind
 from dryv.author.modules.foundation.property import Property
 from dryv.author.modules.foundation.values import PropertyInfo
 from dryv.author.modules.schema.collections import ArrayElement, array_element, require_element
-from dryv.author.modules.schema.fields import Field, Schema, field_shape, schema_ref
+from dryv.author.modules.schema.fields import (
+    Field,
+    ProjectionSchema,
+    Schema,
+    field_shape,
+    schema_ref,
+)
 
 T = TypeVar("T")
 ValueType = TypeVar("ValueType", covariant=True)
@@ -104,7 +110,7 @@ class Lowering:
 @dataclass(frozen=True, init=False)
 class FlowValue(Generic[ValueType]):
     resolve: Callable[[Lowering], WorkflowValueSource]
-    schema: type[Schema] | None = None
+    schema: type[Schema] | ProjectionSchema | None = None
     _element: ArrayElement | None = None
 
     def __init__(self) -> None:
@@ -117,7 +123,7 @@ class FlowValue(Generic[ValueType]):
     def _of(
         cls,
         resolve: Callable[[Lowering], WorkflowValueSource],
-        schema: type[Schema] | None = None,
+        schema: type[Schema] | ProjectionSchema | None = None,
         *,
         element: ArrayElement | None = None,
     ) -> Self:
@@ -138,6 +144,8 @@ class FlowValue(Generic[ValueType]):
     def field(self: FlowValue[Schema], value: Field[R]) -> FlowValue[R]:
         if self.schema is None:
             raise AuthoringError("Workflow paths require a present named object")
+        if isinstance(self.schema, ProjectionSchema):
+            raise AuthoringError("Builder projection workflow values do not expose inferred fields")
         if value.owner not in self.schema.__mro__:
             raise AuthoringError("Workflow value field belongs to another schema")
 

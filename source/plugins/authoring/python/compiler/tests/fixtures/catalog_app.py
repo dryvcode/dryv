@@ -1,507 +1,559 @@
-"""Catalog and ordering example application used by the compiler tests.
+"""Public typed catalog consumer; catalog_reference.py preserves pre-rewrite declarations.
 
-A mid-sized multi-group application that exercises features, applications and surfaces.
+Schemas describe meaning, facets describe storage/transport, and the declarations below do
+not implement operations, deliver events or execute a user interface.
 """
 
 from __future__ import annotations
 
-from dryv.author.modules.behavior.behavior import body as body
-from dryv.author.modules.behavior.behavior import event as event
-from dryv.author.modules.behavior.behavior import failure as failure
-from dryv.author.modules.behavior.behavior import http as http
-from dryv.author.modules.behavior.behavior import operation as operation
-from dryv.author.modules.behavior.behavior import path as path
-from dryv.author.modules.behavior.behavior import policy as policy
-from dryv.author.modules.behavior.behavior import port as port
-from dryv.author.modules.behavior.behavior import query_object as query_object
-from dryv.author.modules.behavior.behavior import respond as respond
-from dryv.author.modules.behavior.expressions import expression as expression
-from dryv.author.modules.behavior.orchestration import operation_step as operation_step
-from dryv.author.modules.behavior.orchestration import workflow as workflow
-from dryv.author.modules.composition.composition import application as application
-from dryv.author.modules.composition.composition import dryv as dryv
-from dryv.author.modules.foundation.properties import prop as prop
-from dryv.author.modules.interaction.interaction import output_from as output_from
-from dryv.author.modules.interaction.interaction import part as part
-from dryv.author.modules.interaction.interaction import surface as surface
-from dryv.author.modules.interaction.interaction import view as view
-from dryv.author.modules.schema.schemas import field as field
-from dryv.author.modules.schema.schemas import schema as schema
-from dryv.author.modules.schema.schemas import storage as storage
+from enum import Enum
 
-# -- shared ---------------------------------------------------------------------------
-shared = dryv.group("shared")
-shared_properties = shared.properties(
-    {
-        "Id": prop.string.uuid(),
-        "Text": prop.string(),
-        "Count": prop.number.integer(range={"min": 0}),
-        "Money": prop.number.money(minor_units=True, currency="KES", range={"min": 0}),
-        "Coordinate": prop.number(),
-        "Timestamp": prop.string(),
-        "Flag": prop.boolean(),
-    }
-)
-shared_failures = shared.failures(
-    {
-        "NotFound": failure("not_found").description(
-            "The requested Catalog resource does not exist."
-        ),
-        "BusinessUnavailable": failure("business_unavailable").description(
-            "The business cannot currently serve the requested action."
-        ),
-    }
-)
-Id = shared_properties.Id
-Text = shared_properties.Text
-Count = shared_properties.Count
-Money = shared_properties.Money
-Timestamp = shared_properties.Timestamp
-NotFound = shared_failures.NotFound
-Unavailable = shared_failures.BusinessUnavailable
+from dryv.author import dryv
+from dryv.author.schema import Field, Invariant, Schema
+from dryv.author.schema.role import COMMAND, ENTITY, QUERY, REQUEST, RESPONSE, VALUE
 
-# -- business -------------------------------------------------------------------------
-business = dryv.group("BusinessDomain").description(
+shared = dryv.Group("shared")
+Id = shared.property("Id", dryv.Property.string.uuid())
+Text = shared.property("Text", dryv.Property.string())
+Count = shared.property("Count", dryv.Property.integer().range(min=0))
+Money = shared.property(
+    "Money", dryv.Property.number.money(currency="KES", minor_units=True).range(min=0)
+)
+Coordinate = shared.property("Coordinate", dryv.Property.number())
+Timestamp = shared.property("Timestamp", dryv.Property.string())
+Flag = shared.property("Flag", dryv.Property.boolean())
+NotFound = shared.failure(
+    "NotFound", "not_found", description="The requested Catalog resource does not exist."
+)
+Unavailable = shared.failure(
+    "BusinessUnavailable",
+    "business_unavailable",
+    description="The business cannot currently serve the requested action.",
+)
+
+business = dryv.Group("BusinessDomain").description(
     "Businesses, their identity, location, ownership and live operating state."
 )
 business_discovery = business.feature("Discovery")
 business_merchant = business.feature("Merchant")
-business_properties = business.properties(
-    {
-        "BusinessKind": prop.enum(
-            {
-                "mamaMboga": "mama-mboga",
-                "kinyozi": "kinyozi",
-                "mamaFua": "mama-fua",
-                "shop": "shop",
-                "restaurant": "restaurant",
-                "other": "other",
-            }
-        ),
-        "BusinessStatus": prop.enum(["offline", "open", "busy"]),
-    }
-)
-business_policies = business.policies(
-    {
-        "ManageBusiness": policy()
-        .role("authorization")
-        .description("The caller may manage the referenced business.")
-    }
-)
-business_schemas = business_discovery.schemas(
-    {
-        "Business": schema(
-            {
-                "id": field(Id).system(),
-                "name": field(Text),
-                "kind": field(business_properties.BusinessKind),
-                "description": field(Text).optional(),
-                "phone": field(Text).optional(),
-                "whatsapp": field(Text).optional(),
-                "latitude": field(shared_properties.Coordinate),
-                "longitude": field(shared_properties.Coordinate),
-                "status": field(business_properties.BusinessStatus).query(filter="*"),
-                "updatedAt": field(Timestamp).system(),
-            }
-        )
-        .role("entity")
-        .facets(
-            storage=storage("BusinessStore").indexes(
-                {"fields": ["kind"], "name": "by-kind"},
-                {"fields": ["status"], "name": "by-status"},
-            )
-        ),
-        "BusinessHours": schema(
-            {
-                "id": field(Id).system(),
-                "businessId": field(Id).create_only().query(filter="*"),
-                "day": field(Text),
-                "opensAt": field(Text),
-                "closesAt": field(Text),
-            }
-        ).role("value"),
-    }
-) | business_merchant.schemas(
-    {
-        "BusinessStatusUpdate": schema({"status": field(business_properties.BusinessStatus)}).role(
-            "command"
-        )
-    }
-)
-business_events = business.events(
-    {"BusinessStatusChanged": event().role("domain").payload(business_schemas.Business)}
-)
-update_business_status = (
-    operation()
-    .role("update")
-    .tags("merchant")
-    .inputs(port("businessId", Id), port("update", business_schemas.BusinessStatusUpdate))
-    .outputs(port("business", business_schemas.Business))
-    .failures(NotFound)
-    .emits(business_events.BusinessStatusChanged)
-    .authenticated()
-    .requires(business_policies.ManageBusiness)
-)
-update_business_status.facets(
-    http=http("PATCH", "/businesses/{businessId}/status")
-    .input(update_business_status.input(0), path("businessId"))
-    .input(update_business_status.input(1), body())
-    .output(update_business_status.output(0), respond(200))
-    .failure(NotFound, 404)
-)
-business_merchant.operations({"UpdateBusinessStatus": update_business_status})
 
-# -- catalog --------------------------------------------------------------------------
-catalog = dryv.group("CatalogDomain").description(
+
+class BusinessKindValues(Enum):
+    mamaMboga = "mama-mboga"
+    kinyozi = "kinyozi"
+    mamaFua = "mama-fua"
+    shop = "shop"
+    restaurant = "restaurant"
+    other = "other"
+
+
+class BusinessStatusValues(Enum):
+    offline = "offline"
+    open = "open"
+    busy = "busy"
+
+
+BusinessKind = business.property("BusinessKind", dryv.Property.enum(BusinessKindValues))
+BusinessStatus = business.property("BusinessStatus", dryv.Property.enum(BusinessStatusValues))
+ManageBusiness = (
+    business.policy("ManageBusiness")
+    .role(dryv.PolicyRole.AUTHORIZATION)
+    .description("The caller may manage the referenced business.")
+)
+
+
+@business_discovery.schema("Business", role=ENTITY)
+class Business(Schema):
+    id = Field(Id).system()
+    name = Field(Text)
+    kind = Field(BusinessKind)
+    description = Field(Text).optional()
+    phone = Field(Text).optional()
+    whatsapp = Field(Text).optional()
+    latitude = Field(Coordinate)
+    longitude = Field(Coordinate)
+    status = Field(BusinessStatus).query(filter=dryv.FilterSet.ALL)
+    updatedAt = Field(Timestamp).system()
+
+    @classmethod
+    def facets(cls) -> dryv.SchemaFacets:
+        return dryv.SchemaFacets(
+            storage=dryv.Storage("BusinessStore")
+            .index(cls.kind, name="by-kind")
+            .index(cls.status, name="by-status")
+        )
+
+
+@business_discovery.schema("BusinessHours", role=VALUE)
+class BusinessHours(Schema):
+    id = Field(Id).system()
+    businessId = Field(Id).create_only().query(filter=dryv.FilterSet.ALL)
+    day = Field(Text)
+    opensAt = Field(Text)
+    closesAt = Field(Text)
+
+
+@business_merchant.schema("BusinessStatusUpdate", role=COMMAND)
+class BusinessStatusUpdate(Schema):
+    status = Field(BusinessStatus)
+
+
+BusinessStatusChanged = business.event(
+    "BusinessStatusChanged", dryv.Event(payload=Business).role("domain")
+)
+
+
+class UpdateBusinessInput(dryv.Input):
+    businessId = Field(Id)
+    update = Field(BusinessStatusUpdate)
+
+
+UpdateBusinessStatus = business_merchant.operation(
+    "UpdateBusinessStatus",
+    dryv.Operation(input=UpdateBusinessInput, output=Business)
+    .role(dryv.OperationRole.UPDATE)
+    .tags("merchant")
+    .failures(NotFound)
+    .emits(BusinessStatusChanged)
+    .authenticated()
+    .requires(ManageBusiness),
+)
+UpdateBusinessStatus.facets(
+    dryv.OperationFacets(
+        http=dryv.Http.patch("/businesses/{businessId}/status")
+        .input(
+            UpdateBusinessStatus.input.field(UpdateBusinessInput.businessId),
+            dryv.path("businessId"),
+        )
+        .input(UpdateBusinessStatus.input.field(UpdateBusinessInput.update), dryv.body())
+        .output(UpdateBusinessStatus.output, dryv.respond(200))
+        .failure(NotFound, status=404)
+    )
+)
+
+catalog = dryv.Group("CatalogDomain").description(
     "Products, services, pricing and live item availability."
 )
 catalog_discovery = catalog.feature("Discovery")
 catalog_merchant = catalog.feature("Merchant")
-catalog_properties = catalog.properties(
-    {
-        "CatalogKind": prop.enum({"product": "product", "service": "service"}),
-        "AvailabilityStatus": prop.enum(["available", "low-stock", "unavailable"]),
-    }
-)
-catalog_schemas = catalog_discovery.schemas(
-    {
-        "CatalogItem": schema(
-            {
-                "id": field(Id).system(),
-                "businessId": field(Id).create_only().query(filter="*"),
-                "kind": field(catalog_properties.CatalogKind).query(filter="*"),
-                "name": field(Text),
-                "description": field(Text).optional(),
-                "price": field(Money),
-                "currency": field(Text),
-                "discountAmount": field(Money).optional(),
-                "active": field(shared_properties.Flag).query(filter="*"),
-            }
-        )
-        .role("entity")
-        .facets(
-            storage=storage("CatalogStore").indexes(
-                {"fields": ["businessId", "kind"], "name": "by-business-kind"}
-            )
-        ),
-    }
-) | catalog_merchant.schemas(
-    {
-        "ItemAvailability": schema(
-            {
-                "id": field(Id).system(),
-                "itemId": field(Id).create_only().query(filter="*"),
-                "status": field(catalog_properties.AvailabilityStatus).query(filter="*"),
-                "quantity": field(Count).optional(),
-                "updatedAt": field(Timestamp).system(),
-            }
-        ).role("value"),
-        "AvailabilityUpdate": schema(
-            {
-                "status": field(catalog_properties.AvailabilityStatus),
-                "quantity": field(Count).optional(),
-            }
-        ).role("command"),
-    }
-)
-catalog_results = catalog_discovery.schemas(
-    {"CatalogList": schema({"items": field(catalog_schemas.CatalogItem).array()}).role("response")}
-)
-catalog_events = catalog.events(
-    {"AvailabilityChanged": event().role("domain").payload(catalog_schemas.ItemAvailability)}
-)
-list_catalog = (
-    operation()
-    .role("list")
-    .tags("public")
-    .inputs(port("businessId", Id))
-    .outputs(port("catalog", catalog_results.CatalogList))
-)
-list_catalog.facets(
-    http=http("GET", "/businesses/{businessId}/catalog")
-    .input(list_catalog.input(0), path("businessId"))
-    .output(list_catalog.output(0), respond(200))
-)
-update_availability = (
-    operation()
-    .role("update")
-    .tags("merchant")
-    .inputs(port("itemId", Id), port("update", catalog_schemas.AvailabilityUpdate))
-    .outputs(port("availability", catalog_schemas.ItemAvailability))
-    .failures(NotFound)
-    .emits(catalog_events.AvailabilityChanged)
-    .authenticated()
-    .requires(business_policies.ManageBusiness)
-)
-update_availability.facets(
-    http=http("PATCH", "/catalog/{itemId}/availability")
-    .input(update_availability.input(0), path("itemId"))
-    .input(update_availability.input(1), body())
-)
-catalog_operations = catalog_discovery.operations(
-    {"ListCatalog": list_catalog}
-) | catalog_merchant.operations({"UpdateAvailability": update_availability})
 
-# -- queue ----------------------------------------------------------------------------
-queue = dryv.group("QueueDomain").description(
+
+class CatalogKindValues(Enum):
+    product = "product"
+    service = "service"
+
+
+class AvailabilityValues(Enum):
+    available = "available"
+    low_stock = "low-stock"
+    unavailable = "unavailable"
+
+
+CatalogKind = catalog.property("CatalogKind", dryv.Property.enum(CatalogKindValues))
+AvailabilityStatus = catalog.property("AvailabilityStatus", dryv.Property.enum(AvailabilityValues))
+
+
+@catalog_discovery.schema("CatalogItem", role=ENTITY)
+class CatalogItem(Schema):
+    id = Field(Id).system()
+    businessId = Field(Id).create_only().query(filter=dryv.FilterSet.ALL)
+    kind = Field(CatalogKind).query(filter=dryv.FilterSet.ALL)
+    name = Field(Text)
+    description = Field(Text).optional()
+    price = Field(Money)
+    currency = Field(Text)
+    discountAmount = Field(Money).optional()
+    active = Field(Flag).query(filter=dryv.FilterSet.ALL)
+
+    @classmethod
+    def facets(cls) -> dryv.SchemaFacets:
+        return dryv.SchemaFacets(
+            storage=dryv.Storage("CatalogStore").index(
+                cls.businessId, cls.kind, name="by-business-kind"
+            )
+        )
+
+
+@catalog_merchant.schema("ItemAvailability", role=VALUE)
+class ItemAvailability(Schema):
+    id = Field(Id).system()
+    itemId = Field(Id).create_only().query(filter=dryv.FilterSet.ALL)
+    status = Field(AvailabilityStatus).query(filter=dryv.FilterSet.ALL)
+    quantity = Field(Count).optional()
+    updatedAt = Field(Timestamp).system()
+
+
+@catalog_merchant.schema("AvailabilityUpdate", role=COMMAND)
+class AvailabilityUpdate(Schema):
+    status = Field(AvailabilityStatus)
+    quantity = Field(Count).optional()
+
+
+@catalog_discovery.schema("CatalogList", role=RESPONSE)
+class CatalogList(Schema):
+    items = Field(CatalogItem).array()
+
+
+AvailabilityChanged = catalog.event(
+    "AvailabilityChanged", dryv.Event(payload=ItemAvailability).role("domain")
+)
+
+
+class ListCatalogInput(dryv.Input):
+    businessId = Field(Id)
+
+
+ListCatalog = catalog_discovery.operation(
+    "ListCatalog",
+    dryv.Operation(input=ListCatalogInput, output=CatalogList)
+    .role(dryv.OperationRole.LIST)
+    .tags("public"),
+)
+ListCatalog.facets(
+    dryv.OperationFacets(
+        http=dryv.Http.get("/businesses/{businessId}/catalog")
+        .input(ListCatalog.input.field(ListCatalogInput.businessId), dryv.path("businessId"))
+        .output(ListCatalog.output, dryv.respond(200))
+    )
+)
+
+
+class UpdateAvailabilityInput(dryv.Input):
+    itemId = Field(Id)
+    update = Field(AvailabilityUpdate)
+
+
+UpdateAvailability = catalog_merchant.operation(
+    "UpdateAvailability",
+    dryv.Operation(input=UpdateAvailabilityInput, output=ItemAvailability)
+    .role(dryv.OperationRole.UPDATE)
+    .tags("merchant")
+    .failures(NotFound)
+    .emits(AvailabilityChanged)
+    .authenticated()
+    .requires(ManageBusiness),
+)
+UpdateAvailability.facets(
+    dryv.OperationFacets(
+        http=dryv.Http.patch("/catalog/{itemId}/availability")
+        .input(UpdateAvailability.input.field(UpdateAvailabilityInput.itemId), dryv.path("itemId"))
+        .input(UpdateAvailability.input.field(UpdateAvailabilityInput.update), dryv.body())
+    )
+)
+
+queue = dryv.Group("QueueDomain").description(
     "Business queues and customer positions for service businesses."
 )
 queue_discovery = queue.feature("Discovery")
 queue_merchant = queue.feature("Merchant")
-queue_properties = queue.properties(
-    {
-        "QueueStatus": prop.enum(
-            {
-                "waiting": "waiting",
-                "serving": "serving",
-                "completed": "completed",
-                "cancelled": "cancelled",
-            }
-        )
-    }
-)
-queue_schemas = queue_discovery.schemas(
-    {
-        "QueueEntry": schema(
-            {
-                "id": field(Id).system(),
-                "businessId": field(Id).create_only().query(filter="*"),
-                "customerLabel": field(Text),
-                "position": field(Count).system(),
-                "status": field(queue_properties.QueueStatus).query(filter="*"),
-                "joinedAt": field(Timestamp).system(),
-            }
-        )
-        .role("entity")
-        .facets(
-            storage=storage("QueueStore").indexes(
-                {"fields": ["businessId", "status"], "name": "active-queue"}
+
+
+class QueueStatusValues(Enum):
+    waiting = "waiting"
+    serving = "serving"
+    completed = "completed"
+    cancelled = "cancelled"
+
+
+QueueStatus = queue.property("QueueStatus", dryv.Property.enum(QueueStatusValues))
+
+
+@queue_discovery.schema("QueueEntry", role=ENTITY)
+class QueueEntry(Schema):
+    id = Field(Id).system()
+    businessId = Field(Id).create_only().query(filter=dryv.FilterSet.ALL)
+    customerLabel = Field(Text)
+    position = Field(Count).system()
+    status = Field(QueueStatus).query(filter=dryv.FilterSet.ALL)
+    joinedAt = Field(Timestamp).system()
+
+    @classmethod
+    def facets(cls) -> dryv.SchemaFacets:
+        return dryv.SchemaFacets(
+            storage=dryv.Storage("QueueStore").index(
+                cls.businessId, cls.status, name="active-queue"
             )
-        ),
-        "JoinQueueRequest": schema({"customerLabel": field(Text)}).role("request"),
-    }
-)
-queue_results = queue_merchant.schemas(
-    {
-        "AdvanceQueueResult": schema({"entry": field(queue_schemas.QueueEntry).optional()}).role(
-            "response"
         )
-    }
-)
-queue_events = queue.events(
-    {"QueueChanged": event().role("domain").payload(queue_schemas.QueueEntry)}
-)
-join_queue = (
-    operation()
-    .role("create")
+
+
+@queue_discovery.schema("JoinQueueRequest", role=REQUEST)
+class JoinQueueRequest(Schema):
+    customerLabel = Field(Text)
+
+
+@queue_merchant.schema("AdvanceQueueResult", role=RESPONSE)
+class AdvanceQueueResult(Schema):
+    entry = Field(QueueEntry).optional()
+
+
+QueueChanged = queue.event("QueueChanged", dryv.Event(payload=QueueEntry).role("domain"))
+
+
+class JoinQueueInput(dryv.Input):
+    businessId = Field(Id)
+    request = Field(JoinQueueRequest)
+
+
+JoinQueue = queue_discovery.operation(
+    "JoinQueue",
+    dryv.Operation(input=JoinQueueInput, output=QueueEntry)
+    .role(dryv.OperationRole.CREATE)
     .tags("public")
-    .inputs(port("businessId", Id), port("request", queue_schemas.JoinQueueRequest))
-    .outputs(port("entry", queue_schemas.QueueEntry))
     .failures(NotFound, Unavailable)
-    .emits(queue_events.QueueChanged)
+    .emits(QueueChanged),
 )
-join_queue.facets(
-    http=http("POST", "/businesses/{businessId}/queue")
-    .input(join_queue.input(0), path("businessId"))
-    .input(join_queue.input(1), body())
-    .output(join_queue.output(0), respond(201))
-)
-advance_queue = (
-    operation()
-    .role("action")
-    .tags("merchant")
-    .inputs(port("businessId", Id))
-    .outputs(port("result", queue_results.AdvanceQueueResult))
-    .failures(NotFound)
-    .emits(queue_events.QueueChanged)
-    .authenticated()
-    .requires(business_policies.ManageBusiness)
-)
-advance_queue.facets(
-    http=http("POST", "/businesses/{businessId}/queue/advance").input(
-        advance_queue.input(0), path("businessId")
+JoinQueue.facets(
+    dryv.OperationFacets(
+        http=dryv.Http.post("/businesses/{businessId}/queue")
+        .input(JoinQueue.input.field(JoinQueueInput.businessId), dryv.path("businessId"))
+        .input(JoinQueue.input.field(JoinQueueInput.request), dryv.body())
+        .output(JoinQueue.output, dryv.respond(201))
     )
 )
-queue_operations = queue_discovery.operations(
-    {"JoinQueue": join_queue}
-) | queue_merchant.operations({"AdvanceQueue": advance_queue})
 
-# -- commerce -------------------------------------------------------------------------
+
+class AdvanceQueueInput(dryv.Input):
+    businessId = Field(Id)
+
+
+AdvanceQueue = queue_merchant.operation(
+    "AdvanceQueue",
+    dryv.Operation(input=AdvanceQueueInput, output=AdvanceQueueResult)
+    .role(dryv.OperationRole.ACTION)
+    .tags("merchant")
+    .failures(NotFound)
+    .emits(QueueChanged)
+    .authenticated()
+    .requires(ManageBusiness),
+)
+AdvanceQueue.facets(
+    dryv.OperationFacets(
+        http=dryv.Http.post("/businesses/{businessId}/queue/advance").input(
+            AdvanceQueue.input.field(AdvanceQueueInput.businessId), dryv.path("businessId")
+        )
+    )
+)
+
 commerce = (
-    dryv.group("CommerceDomain")
+    dryv.Group("CommerceDomain")
     .description("Carts and customer purchase flow.")
-    .facets(storage_namespace="commerce")
+    .facets(dryv.GroupFacets(storage=dryv.StorageScope(namespace="commerce")))
 )
 commerce_cart = commerce.feature("Commerce")
-commerce_properties = commerce.properties(
-    {
-        "CartStatus": prop.enum(
-            {"active": "active", "submitted": "submitted", "cancelled": "cancelled"}
-        )
-    }
-)
-commerce_rules = commerce.expressions(
-    {
-        "QuantityPositive": expression.greater_than(
-            expression.context("value", "quantity"), expression.value(0)
-        )
-    }
-)
-commerce_schemas = commerce_cart.schemas(
-    {
-        "Cart": schema(
-            {
-                "id": field(Id).system(),
-                "businessId": field(Id).create_only(),
-                "status": field(commerce_properties.CartStatus).query(filter=["equal", "in"]),
-                "totalAmount": field(Money).system(),
-                "createdAt": field(Timestamp).system(),
-            }
-        )
-        .role("entity")
-        .facets(storage=storage("CartStore")),
-        "CartItem": schema(
-            {
-                "id": field(Id).system(),
-                "cartId": field(Id).create_only().query(filter=["contains"]),
-                "itemId": field(Id).create_only(),
-                "quantity": field(Count),
-                "unitPrice": field(Money).system(),
-            }
-        )
-        .role("entity")
-        .invariant(
-            "quantityPositive",
-            commerce_rules.QuantityPositive,
-            message="Quantity must be at least 1",
-        )
-        .facets(
-            storage=storage("CartItemStore").indexes({"fields": ["cartId"], "name": "by-cart"})
-        ),
-        "AddCartItemRequest": schema({"itemId": field(Id), "quantity": field(Count)})
-        .role("request")
-        .invariant(
-            "quantityPositive",
-            commerce_rules.QuantityPositive,
-            message="Quantity must be at least 1",
-        ),
-    }
-)
-commerce_events = commerce.events(
-    {"CartSubmitted": event().role("domain").payload(commerce_schemas.Cart)}
-)
-add_cart_item = (
-    operation()
-    .role("action")
-    .tags("public")
-    .inputs(port("cartId", Id), port("request", commerce_schemas.AddCartItemRequest))
-    .outputs(port("cart", commerce_schemas.Cart))
-    .failures(NotFound, Unavailable)
-)
-add_cart_item.facets(
-    http=http("POST", "/carts/{cartId}/items")
-    .input(add_cart_item.input(0), path("cartId"))
-    .input(add_cart_item.input(1), body())
-    .output(add_cart_item.output(0), respond(200))
-)
-checkout_cart = (
-    operation()
-    .role("action")
-    .tags("public")
-    .inputs(port("cartId", Id))
-    .outputs(port("cart", commerce_schemas.Cart))
-    .failures(NotFound, Unavailable)
-    .emits(commerce_events.CartSubmitted)
-)
-checkout_cart.facets(
-    http=http("POST", "/carts/{cartId}/checkout")
-    .input(checkout_cart.input(0), path("cartId"))
-    .output(checkout_cart.output(0), respond(200))
-)
-commerce_operations = commerce_cart.operations(
-    {"AddCartItem": add_cart_item, "CheckoutCart": checkout_cart}
-)
-checkout_flow = (
-    workflow()
-    .role("process")
-    .inputs(port("cartId", Id), port("request", commerce_schemas.AddCartItemRequest))
-)
-add_item_step = (
-    operation_step(commerce_operations.AddCartItem)
-    .input(0, checkout_flow.input(0))
-    .input(1, checkout_flow.input(1))
-)
-checkout_step = operation_step(commerce_operations.CheckoutCart).input(0, checkout_flow.input(0))
-checkout_flow.steps({"addItem": add_item_step, "checkout": checkout_step}).start(
-    "addItem"
-).transition("addItem", "checkout")
-commerce_cart.workflows({"CheckoutWorkflow": checkout_flow})
 
-# -- discovery ------------------------------------------------------------------------
-discovery = dryv.group("DiscoveryDomain").description(
+
+class CartStatusValues(Enum):
+    active = "active"
+    submitted = "submitted"
+    cancelled = "cancelled"
+
+
+CartStatus = commerce.property("CartStatus", dryv.Property.enum(CartStatusValues))
+
+
+class Quantity(dryv.Composite):
+    quantity = Field(Count)
+
+
+QuantityValue = commerce.property("Quantity", dryv.Property.composite(Quantity))
+
+
+class QuantityCheck(dryv.Context):
+    value = dryv.slot(QuantityValue)
+
+
+QuantityPositive = commerce.expression(
+    "QuantityPositive",
+    contexts=QuantityCheck,
+    build=lambda context: dryv.expression.greater_than(
+        context.field(QuantityCheck.value).field(Quantity.quantity), dryv.expression.value(0)
+    ),
+)
+
+
+@commerce_cart.schema("Cart", role=ENTITY)
+class Cart(Schema):
+    id = Field(Id).system()
+    businessId = Field(Id).create_only()
+    status = Field(CartStatus).query(filter=(dryv.Filter.EQUAL, dryv.Filter.IN))
+    totalAmount = Field(Money).system()
+    createdAt = Field(Timestamp).system()
+
+    @classmethod
+    def facets(cls) -> dryv.SchemaFacets:
+        return dryv.SchemaFacets(storage=dryv.Storage("CartStore"))
+
+
+@commerce_cart.schema("CartItem", role=ENTITY)
+class CartItem(Schema):
+    id = Field(Id).system()
+    cartId = Field(Id).create_only().query(filter=(dryv.Filter.CONTAINS,))
+    itemId = Field(Id).create_only()
+    quantity = Field(Count)
+    unitPrice = Field(Money).system()
+
+    @classmethod
+    def invariants(cls) -> tuple[Invariant, ...]:
+        return (
+            Invariant("quantityPositive", QuantityPositive, message="Quantity must be at least 1"),
+        )
+
+    @classmethod
+    def facets(cls) -> dryv.SchemaFacets:
+        return dryv.SchemaFacets(
+            storage=dryv.Storage("CartItemStore").index(cls.cartId, name="by-cart")
+        )
+
+
+@commerce_cart.schema("AddCartItemRequest", role=REQUEST)
+class AddCartItemRequest(Schema):
+    itemId = Field(Id)
+    quantity = Field(Count)
+
+    @classmethod
+    def invariants(cls) -> tuple[Invariant, ...]:
+        return (
+            Invariant("quantityPositive", QuantityPositive, message="Quantity must be at least 1"),
+        )
+
+
+CartSubmitted = commerce.event("CartSubmitted", dryv.Event(payload=Cart).role("domain"))
+
+
+class AddCartInput(dryv.Input):
+    cartId = Field(Id)
+    request = Field(AddCartItemRequest)
+
+
+AddCartItem = commerce_cart.operation(
+    "AddCartItem",
+    dryv.Operation(input=AddCartInput, output=Cart)
+    .role(dryv.OperationRole.ACTION)
+    .tags("public")
+    .failures(NotFound, Unavailable),
+)
+AddCartItem.facets(
+    dryv.OperationFacets(
+        http=dryv.Http.post("/carts/{cartId}/items")
+        .input(AddCartItem.input.field(AddCartInput.cartId), dryv.path("cartId"))
+        .input(AddCartItem.input.field(AddCartInput.request), dryv.body())
+        .output(AddCartItem.output, dryv.respond(200))
+    )
+)
+
+
+class CheckoutInput(dryv.Input):
+    cartId = Field(Id)
+
+
+CheckoutCart = commerce_cart.operation(
+    "CheckoutCart",
+    dryv.Operation(input=CheckoutInput, output=Cart)
+    .role(dryv.OperationRole.ACTION)
+    .tags("public")
+    .failures(NotFound, Unavailable)
+    .emits(CartSubmitted),
+)
+CheckoutCart.facets(
+    dryv.OperationFacets(
+        http=dryv.Http.post("/carts/{cartId}/checkout")
+        .input(CheckoutCart.input.field(CheckoutInput.cartId), dryv.path("cartId"))
+        .output(CheckoutCart.output, dryv.respond(200))
+    )
+)
+
+
+class CheckoutPorts(dryv.Ports):
+    cartId = dryv.Port(Id)
+    request = dryv.Port(AddCartItemRequest)
+
+
+CheckoutFlow = dryv.Workflow(inputs=CheckoutPorts).role("process")
+add_item = dryv.Call(AddCartItem).input(
+    AddCartItem.input.field(AddCartInput.cartId), CheckoutFlow.input(CheckoutPorts.cartId)
+)
+add_item.input(
+    AddCartItem.input.field(AddCartInput.request), CheckoutFlow.input(CheckoutPorts.request)
+)
+checkout = dryv.Call(CheckoutCart).input(
+    CheckoutCart.input.field(CheckoutInput.cartId), CheckoutFlow.input(CheckoutPorts.cartId)
+)
+CheckoutFlow.step("addItem", add_item).step("checkout", checkout).start(add_item).transition(
+    add_item, checkout
+)
+commerce_cart.workflow("CheckoutWorkflow", CheckoutFlow)
+
+discovery = dryv.Group("DiscoveryDomain").description(
     "Anonymous customer discovery and public business presentation."
 )
 discovery_feature = discovery.feature("Discovery")
-discovery_schemas = discovery_feature.schemas(
-    {
-        "DiscoverBusinessesRequest": schema({"query": field(Text).optional()}).role("query"),
-        "DiscoverBusinessesResult": schema(
-            {"businesses": field(business_schemas.Business).array()}
-        ).role("response"),
-    }
+
+
+@discovery_feature.schema("DiscoverBusinessesRequest", role=QUERY)
+class DiscoverBusinessesRequest(Schema):
+    query = Field(Text).optional()
+
+
+@discovery_feature.schema("DiscoverBusinessesResult", role=RESPONSE)
+class DiscoverBusinessesResult(Schema):
+    businesses = Field(Business).array()
+
+
+class DiscoverInput(dryv.Input):
+    query = Field(DiscoverBusinessesRequest)
+
+
+DiscoverBusinesses = discovery_feature.operation(
+    "DiscoverBusinesses",
+    dryv.Operation(input=DiscoverInput, output=DiscoverBusinessesResult)
+    .role(dryv.OperationRole.SEARCH)
+    .tags("public"),
 )
-discover_businesses = (
-    operation()
-    .role("search")
-    .tags("public")
-    .inputs(port("query", discovery_schemas.DiscoverBusinessesRequest))
-    .outputs(port("result", discovery_schemas.DiscoverBusinessesResult))
-)
-discover_businesses.facets(
-    http=http("GET", "/businesses")
-    .input(discover_businesses.input(0), query_object())
-    .output(discover_businesses.output(0), respond(200))
-)
-get_business = (
-    operation()
-    .role("detail")
-    .tags("public")
-    .inputs(port("businessId", Id))
-    .outputs(port("business", business_schemas.Business))
-    .failures(NotFound)
-)
-get_business.facets(
-    http=http("GET", "/businesses/{businessId}")
-    .input(get_business.input(0), path("businessId"))
-    .output(get_business.output(0), respond(200))
-    .failure(NotFound, 404)
-)
-discovery_operations = discovery_feature.operations(
-    {"DiscoverBusinesses": discover_businesses, "GetBusiness": get_business}
-)
-discovery_view = (
-    view()
-    .role("search")
-    .parts(
-        {
-            "results": part.present(
-                output_from(discovery_operations.DiscoverBusinesses.output(0), ["businesses"])
-            ),
-            "catalog": part.present(
-                output_from(catalog_operations.ListCatalog.output(0), ["items"])
-            ),
-            "queue": part.present(output_from(queue_operations.JoinQueue.output(0))),
-        }
+DiscoverBusinesses.facets(
+    dryv.OperationFacets(
+        http=dryv.Http.get("/businesses")
+        .input(DiscoverBusinesses.input.field(DiscoverInput.query), dryv.query_object())
+        .output(DiscoverBusinesses.output, dryv.respond(200))
     )
 )
-discovery_feature.views({"DiscoveryView": discovery_view})
 
-# -- experience -----------------------------------------------------------------------
-experience = dryv.group("experience").description(
+
+class GetBusinessInput(dryv.Input):
+    businessId = Field(Id)
+
+
+GetBusiness = discovery_feature.operation(
+    "GetBusiness",
+    dryv.Operation(input=GetBusinessInput, output=Business)
+    .role(dryv.OperationRole.DETAIL)
+    .tags("public")
+    .failures(NotFound),
+)
+GetBusiness.facets(
+    dryv.OperationFacets(
+        http=dryv.Http.get("/businesses/{businessId}")
+        .input(GetBusiness.input.field(GetBusinessInput.businessId), dryv.path("businessId"))
+        .output(GetBusiness.output, dryv.respond(200))
+        .failure(NotFound, status=404)
+    )
+)
+DiscoveryView = discovery_feature.view(
+    "DiscoveryView",
+    dryv.View()
+    .role("search")
+    .part(
+        "results",
+        dryv.Present(DiscoverBusinesses.output).select(DiscoverBusinessesResult.businesses),
+    )
+    .part("catalog", dryv.Present(ListCatalog.output).select(CatalogList.items))
+    .part("queue", dryv.Present(JoinQueue.output)),
+)
+
+experience = dryv.Group("experience").description(
     "Catalog application composition. Features live in their domain groups."
 )
-experience_surfaces = experience.surfaces({"Web": surface.web()})
-discovery_view.presentation("web", experience_surfaces.Web)
-experience.applications({"CatalogApplication": application().surfaces(experience_surfaces.Web)})
+Web = experience.surface("Web", dryv.Surface("web"))
+DiscoveryView.presentation("web", Web)
+experience.application("CatalogApplication").surfaces(Web)
 
-app = dryv.app("catalog").groups(shared, business, catalog, queue, commerce, discovery, experience)
+app = dryv.App("catalog").groups(shared, business, catalog, queue, commerce, discovery, experience)

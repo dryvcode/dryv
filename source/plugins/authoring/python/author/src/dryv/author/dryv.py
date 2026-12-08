@@ -195,6 +195,7 @@ from dryv.author.modules.schema.fields import Schema as Schema
 from dryv.author.modules.schema.fields import field as field
 from dryv.author.modules.schema.fields import project_field as project_field
 from dryv.author.modules.schema.invariants import Invariant as Invariant
+from dryv.author.modules.schema.modifiers import Array as Array
 from dryv.author.modules.schema.projection import Projection as Projection
 from dryv.author.modules.schema.sources import Source as Source
 
@@ -205,6 +206,7 @@ __all__ = [
     "App",
     "Argument",
     "Arguments",
+    "Array",
     "ArrayOutput",
     "Assignment",
     "AuthoringError",

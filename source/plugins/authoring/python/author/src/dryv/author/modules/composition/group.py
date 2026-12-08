@@ -51,6 +51,7 @@ from dryv.author.modules.interaction.views import Surface, View
 from dryv.author.modules.persistence.mutation import (
     FailureProfile,
 )
+from dryv.author.modules.persistence.reads import Member
 from dryv.author.modules.persistence.reads import Read as read
 from dryv.author.modules.persistence.stores import GroupFacets, Store
 from dryv.author.modules.persistence.transaction import (
@@ -59,13 +60,16 @@ from dryv.author.modules.persistence.transaction import (
 )
 from dryv.author.modules.persistence.transaction_values import Result
 from dryv.author.modules.schema.fields import (
+    FieldInfo,
     ProjectionSchema,
     Schema,
     fields_of,
     register_schema,
     schema_ref,
 )
+from dryv.author.modules.schema.metadata import SchemaExample, SchemaMetadata
 from dryv.author.modules.schema.projection import Projection
+from dryv.author.modules.schema.query_result import query_selection_path
 from dryv.author.modules.schema.schemas import projection as _projection
 from dryv.author.modules.schema.schemas import schema as _schema
 
@@ -129,10 +133,24 @@ class _Declarations:
         role: SchemaRole | None = None,
         abstract: bool = False,
         query: ReadHandle | None = None,
+        selection: tuple[Member | FieldInfo, ...] = (),
         description: str | None = None,
         tags: tuple[str, ...] = (),
         explanations: tuple[Explanation, ...] = (),
+        examples: tuple[SchemaExample, ...] = (),
     ) -> Callable[[type[S]], type[S]]:
+        metadata = SchemaMetadata(description, tags, explanations, examples)
+        if selection and query is None:
+            raise AuthoringError("A schema result selection requires a registered read")
+        path: tuple[str, ...] | Callable[[], tuple[str, ...]] = ()
+        if query is not None:
+            read_query = query
+
+            def resolve_path() -> tuple[str, ...]:
+                return query_selection_path(read_query, selection)
+
+            path = resolve_path
+
         def decorate(schema: type[S]) -> type[S]:
             registered = register_schema(
                 self.raw,
@@ -142,14 +160,9 @@ class _Declarations:
                 abstract=abstract,
                 owner=self.owner,
                 query=None if query is None else query.ref,
+                selection_path=path,
             )
-            declaration = self.raw.schemas_by_class[registered]
-            if description is not None:
-                declaration.description(description)
-            if tags:
-                declaration.tags(*tags)
-            for explanation in explanations:
-                declaration.explain(explanation_kind(explanation.kind), explanation.text)
+            metadata.apply(self.raw.schemas_by_class[registered])
             return registered
 
         return decorate
@@ -162,10 +175,23 @@ class _Declarations:
         source: type[Schema],
         purpose: ProjectionPurpose,
         policies: tuple[Policy[ContextType], ...] = (),
+        description: str | None = None,
+        tags: tuple[str, ...] = (),
+        explanations: tuple[Explanation, ...] = (),
+        examples: tuple[SchemaExample, ...] = (),
     ) -> Callable[[type[S]], type[S]]: ...
 
     @overload
-    def projection(self, name: str, value: Projection) -> ProjectionSchema: ...
+    def projection(
+        self,
+        name: str,
+        value: Projection,
+        *,
+        description: str | None = None,
+        tags: tuple[str, ...] = (),
+        explanations: tuple[Explanation, ...] = (),
+        examples: tuple[SchemaExample, ...] = (),
+    ) -> ProjectionSchema: ...
 
     def projection(
         self,
@@ -175,11 +201,17 @@ class _Declarations:
         source: type[Schema] | None = None,
         purpose: ProjectionPurpose | None = None,
         policies: tuple[Policy[ContextType], ...] = (),
+        description: str | None = None,
+        tags: tuple[str, ...] = (),
+        explanations: tuple[Explanation, ...] = (),
+        examples: tuple[SchemaExample, ...] = (),
     ) -> Callable[[type[S]], type[S]] | ProjectionSchema:
+        metadata = SchemaMetadata(description, tags, explanations, examples)
         if value is not None:
             if source is not None or purpose is not None or policies:
                 raise AuthoringError("Use a builder or class projection configuration")
             raw = _schema().projection(value.snapshot())
+            metadata.apply(raw)
             self._register("schemas", name, raw)
             self.raw.record(raw)
             return ProjectionSchema._of(raw)
@@ -221,7 +253,11 @@ class _Declarations:
                         nullable=usage.nullable,
                         array=usage.array,
                     )
-            return register_schema(self.raw, name, schema, projection=projection, owner=self.owner)
+            registered = register_schema(
+                self.raw, name, schema, projection=projection, owner=self.owner
+            )
+            metadata.apply(self.raw.schemas_by_class[registered])
+            return registered
 
         return decorate
 
@@ -306,7 +342,7 @@ class _Declarations:
     def read(self, name: str, value: read) -> ReadHandle:
         ref = self._register("queries", name, value.raw)
         self.raw.record(value.raw)
-        return ReadHandle._of(ref, value.parameters)
+        return ReadHandle._of(ref, value.parameters, value)
 
     @overload
     def expression(self, name: str, value: Expr[bool]) -> Expression[NoContext]: ...

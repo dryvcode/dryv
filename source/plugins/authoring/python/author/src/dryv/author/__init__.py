@@ -22,6 +22,7 @@ from dryv.author.modules.foundation.property import Member as Member
 from dryv.author.modules.foundation.property import Variant as Variant
 from dryv.author.modules.persistence.bindings import ParameterBinding as ParameterBinding
 from dryv.author.modules.schema.invariants import Invariant as Invariant
+from dryv.author.modules.schema.modifiers import Array as Array
 from dryv.author.modules.schema.sources import Source as Source
 
 from . import dryv as dryv
@@ -199,6 +200,7 @@ __all__ = [
     "App",
     "Argument",
     "Arguments",
+    "Array",
     "ArrayOutput",
     "Assignment",
     "AuthoringError",

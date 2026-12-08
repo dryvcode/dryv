@@ -1,6 +1,6 @@
 # Python authoring: verification and remaining work
 
-Reviewed on **2026-12-08**, on `develop`.
+Reviewed on **2026-12-09**, on `develop`.
 
 ## Current goal and phase
 
@@ -16,15 +16,18 @@ checkpoint `f651922` are committed. The production implementation is no longer u
 The [concrete checklist](authoring_checklist.json) records examples, public calls, declaration
 names and separate authoring/compilation results. Its property section maps all 192 retained
 Python/TypeScript property factory entrypoints, sharing examples for equivalent syntax.
-The field section now contains concrete declarations and the other ten sections remain unreviewed; this is not a claim of complete coverage.
+Properties, fields, schemas and projections now have concrete authoring declarations;
+the other nine sections remain unreviewed; this is not a claim of complete coverage.
 Missing code must be established by a reproducer rather than inferred from coarse totals.
 
 The current property checklist has 125 authoring declarations passing capture checks and
 192 retained factory entrypoints mapped. This is not a count of distinct semantic features.
-The latest proof suite passes 471 tests; both checkers reject all 165 marked-invalid lines.
-All five component Python typechecks and import checks pass; author package tests: 57, compiler: 73.
+The latest proof suite passes 516 tests; both checkers reject all 171 marked-invalid lines.
+All five component Python typechecks and import checks pass; author package tests: 70, compiler: 74.
 The concrete checklist now has 60 field declarations passing author-only checks, alongside
-the 125 property declarations. Compilation remains a separate unchecked pass.
+the 125 property declarations and 44 schema/projection/consumer cases. Compilation remains a
+separate unchecked pass. Storage views are owned by the next storage-facet review and are not
+claimed complete by the schema registration pass.
 
 The field pass adds [field contracts](capability_examples/fieldcontracts.py): explicit value,
 resolve and options sources; current/sibling input bindings; deferred operation references;
@@ -35,6 +38,18 @@ field presence, sensitivity, policies or persistence. The new `DeferredRelationS
 the already-existing canonical deferred relationship; the closed snapshot decoder includes it.
 No IR extension is introduced. Input/output direction, explicit field value typing and capture
 reachability remain separate from canonical source eligibility and related-navigation checks.
+
+The [schema/projection example](capability_examples/schemacontracts.py) adds multi-level abstract
+inheritance, all schema roles and projection purposes, explicit metadata/examples, pick/omit/rename,
+policy and usage overrides, opaque projection consumers and typed query-result selection paths.
+`schema.helpers.Array` replaces serialized state in public array usage. Query result paths resolve
+against current read metadata during fresh capture.
+
+The [catalog consumer](../../../../source/plugins/authoring/python/compiler/tests/fixtures/catalog_app.py)
+now uses public imports only. Its native predecessor is preserved as `catalog_reference.py` for
+the later semantic verification task. It retains 15 schema identities, nine operations, a workflow
+and discovery view. The explicit reusable quantity value, automatic storage identity and explicit
+index defaults can change structural IR; no semantic digest equivalence is claimed at this stage.
 
 The [property matrix](capability_examples/propertymatrix.py) exercises all 31 string formats,
 numeric presets and constraints, temporal kinds and rules, scalar literals, enum metadata,

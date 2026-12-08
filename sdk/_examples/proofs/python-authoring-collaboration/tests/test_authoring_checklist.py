@@ -3,8 +3,9 @@
 import ast
 import json
 from functools import lru_cache
-from importlib import import_module
+from importlib import import_module, util
 from pathlib import Path
+from types import ModuleType
 from typing import Literal, NotRequired, TypedDict, cast
 
 import pytest
@@ -44,6 +45,19 @@ def checklist() -> Checklist:
 
 
 @lru_cache
+def example_module(example: str) -> ModuleType:
+    if example.startswith("../"):
+        path = (ROOT / example).resolve()
+        assert path.is_relative_to(ROOT.parents[3])
+        spec = util.spec_from_file_location("authoring_checklist_" + path.stem, path)
+        assert spec is not None and spec.loader is not None
+        module = util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+    return import_module(example.removesuffix(".py").replace("/", "."))
+
+
+@lru_cache
 def author_names(example: str) -> frozenset[str]:
     path = ROOT / example
     for node in ast.walk(ast.parse(path.read_text())):
@@ -51,7 +65,7 @@ def author_names(example: str) -> frozenset[str]:
             assert ".modules" not in node.module, f"Internal import in {example}"
             assert ".contracts" not in node.module, f"Serialized contract import in {example}"
             assert not node.module.startswith(("dryv.compiler", "dryv.engine"))
-    module = import_module(example.removesuffix(".py").replace("/", "."))
+    module = example_module(example)
     app = module.app
     assert isinstance(app, dryv.App)
     first = frozenset(item.name for item in app.snapshot().declarations)
@@ -63,7 +77,7 @@ def author_names(example: str) -> frozenset[str]:
 def author_fields(example: str, declaration: str) -> frozenset[str]:
     from dryv.author.contracts import SchemaState
 
-    module = import_module(example.removesuffix(".py").replace("/", "."))
+    module = example_module(example)
     app = module.app
     assert isinstance(app, dryv.App)
     state = next(item.state for item in app.snapshot().declarations if item.name == declaration)
@@ -149,6 +163,46 @@ def test_field_and_source_baseline_is_mapped_to_public_authoring_examples() -> N
                 "typescript:FieldSource",
                 "typescript:SourceInput",
             )
+        )
+    }
+    mapped = {
+        name
+        for row in checklist()["capabilities"]
+        for name in row["baseline_entrypoints"]
+        if name in expected
+    }
+    assert mapped == expected
+
+
+def test_schema_and_projection_baseline_is_mapped_except_storage_view_ownership() -> None:
+    baseline = cast(
+        dict[str, object], json.loads((ROOT / "official_entrypoints_baseline.json").read_text())
+    )
+    # Storage views belong to the next storage-facet pass, rather than a schema-body API.
+    expected = {
+        name
+        for name in baseline
+        if not name.endswith(".views")
+        and (
+            name.startswith(
+                (
+                    "python:SchemaDeclaration",
+                    "typescript:SchemaDeclaration",
+                    "typescript:ProjectionDeclaration",
+                )
+            )
+            or name
+            in {
+                "python:schema",
+                "python:schema_from_query",
+                "python:projection",
+                "typescript:schema",
+                "typescript:schema.fromQuery",
+                "typescript:schema.fromQuerySelection",
+                "typescript:projection",
+                "typescript:SchemaRoleState",
+                "typescript:ProjectionPurposeState",
+            }
         )
     }
     mapped = {

@@ -16,6 +16,7 @@ from dryv.author.modules.schema.fields import FieldInfo, ProjectionSchema, Schem
 
 if TYPE_CHECKING:
     from dryv.author.modules.persistence.query import Parameters
+    from dryv.author.modules.persistence.reads import Read
 
 T = TypeVar("T")
 HandleContext = TypeVar("HandleContext", bound=Context)
@@ -103,15 +104,19 @@ class Expression(Generic[C]):
 class ReadHandle:
     ref: Ref
     parameters: type[Parameters] | None = None
+    _declaration: Read | None = None
 
     def __init__(self) -> None:
         raise TypeError("Register ReadHandle declarations through their owning group")
 
     @classmethod
-    def _of(cls, ref: Ref, parameters: type[Parameters] | None) -> Self:
+    def _of(
+        cls, ref: Ref, parameters: type[Parameters] | None, declaration: Read | None = None
+    ) -> Self:
         result = object.__new__(cls)
         object.__setattr__(result, "ref", ref)
         object.__setattr__(result, "parameters", parameters)
+        object.__setattr__(result, "_declaration", declaration)
         return result
 
 

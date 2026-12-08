@@ -528,3 +528,43 @@ def field_selection_types() -> None:
     assert select.NEVER is Selection.NEVER
     assert_type(dryv.Field(Text).query(select=select.NEVER), dryv.Field[str])
     assert_type(dryv.Field(Text).query(select=select.OPTIONAL), dryv.Field[str])
+
+
+def projection_schema_consumer_types() -> None:
+    from dryv.author.schema import helpers as sh
+    from dryv.author.type import Type
+
+    from capability_examples.schemacontracts import (
+        Envelope,
+        Picked,
+        ProjectedBoth,
+        ProjectedFirst,
+        ProjectedPair,
+        ProjectedRecord,
+        ProjectedTuple,
+        SelectionContext,
+        User,
+    )
+
+    assert_type(dryv.Field(Picked), dryv.Field[dryv.Schema])
+    assert_type(dryv.Field(lambda: Picked), dryv.Field[dryv.Schema])
+    assert_type(Type.ref(Picked), Type[dryv.Schema])
+    assert_type(ProjectedRecord, dryv.Property[dict[str, dryv.Schema]])
+    assert_type(ProjectedTuple, dryv.Property[tuple[dryv.Schema]])
+    assert_type(ProjectedPair, dryv.Property[tuple[str, dryv.Schema]])
+    assert_type(ProjectedFirst, dryv.Property[tuple[dryv.Schema, str]])
+    assert_type(ProjectedBoth, dryv.Property[tuple[dryv.Schema, dryv.Schema]])
+    assert_type(sh.Array(exact=2), dryv.Array)
+    assert_type(User.title, dryv.Field[str])
+    context = dryv.Environment(SelectionContext)
+    value = context.field(SelectionContext.request).field(Envelope.selected)
+    assert_type(value, dryv.ObjectExpr[dryv.Schema])
+
+
+def query_selection_keeps_dynamic_result_schemas_explicit() -> None:
+    from capability_examples.schemacontracts import ContactAddresses, ContactOwners, Named, User
+
+    assert_type(User.title, dryv.Field[str])
+    assert_type(Named.title_field(), dryv.Field[str])
+    assert issubclass(ContactOwners, dryv.Schema)
+    assert issubclass(ContactAddresses, dryv.Schema)

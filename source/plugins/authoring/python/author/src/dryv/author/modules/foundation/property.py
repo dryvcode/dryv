@@ -43,13 +43,13 @@ from dryv.author.modules.schema.schemas import FieldSpec
 if TYPE_CHECKING:
     from dryv.author.modules.behavior.handles import Expression
     from dryv.author.modules.foundation.contexts import Context
-    from dryv.author.modules.schema.fields import Schema
+    from dryv.author.modules.schema.fields import ProjectionSchema, Schema
 
 
 SecondSchema = TypeVar("SecondSchema", bound="Schema")
 
 
-def property_reference(value: PropertyInfo | type[Schema]) -> Ref:
+def property_reference(value: PropertyInfo | type[Schema] | ProjectionSchema) -> Ref:
     from dryv.author.modules.schema.fields import schema_ref
 
     return value.ref if isinstance(value, PropertyInfo) else schema_ref(value)
@@ -150,14 +150,42 @@ class Property(PropertyInfo, Generic[T]):
     def record(keys: Property[K], values: type[S]) -> PropertySpec[dict[K, S]]: ...
 
     @staticmethod
-    def record(
-        keys: Property[K], values: Property[V] | type[S]
-    ) -> PropertySpec[dict[K, V]] | PropertySpec[dict[K, S]]:
-        from dryv.author.modules.schema.fields import schema_ref
+    @overload
+    def record(keys: Property[K], values: ProjectionSchema) -> PropertySpec[dict[K, Schema]]: ...
 
+    @staticmethod
+    def record(
+        keys: Property[K], values: Property[V] | type[S] | ProjectionSchema
+    ) -> PropertySpec[dict[K, V]] | PropertySpec[dict[K, S]] | PropertySpec[dict[K, Schema]]:
+        from dryv.author.modules.schema.fields import ProjectionSchema, Schema, schema_ref
+
+        if isinstance(values, ProjectionSchema):
+            return PropertySpec[dict[K, Schema]](prop.record(keys.ref, schema_ref(values)))
         if isinstance(values, Property):
             return PropertySpec[dict[K, V]](prop.record(keys.ref, values.ref))
         return PropertySpec[dict[K, S]](prop.record(keys.ref, schema_ref(values)))
+
+    @staticmethod
+    @overload
+    def tuple(first: ProjectionSchema, /) -> PropertySpec[tuple[Schema]]: ...
+
+    @staticmethod
+    @overload
+    def tuple(
+        first: ProjectionSchema, second: ProjectionSchema, /
+    ) -> PropertySpec[tuple[Schema, Schema]]: ...
+
+    @staticmethod
+    @overload
+    def tuple(
+        first: ProjectionSchema, second: Property[B] | type[SecondSchema], /
+    ) -> PropertySpec[tuple[Schema, B | SecondSchema]]: ...
+
+    @staticmethod
+    @overload
+    def tuple(
+        first: Property[A] | type[S], second: ProjectionSchema, /
+    ) -> PropertySpec[tuple[A | S, Schema]]: ...
 
     @staticmethod
     @overload
@@ -172,27 +200,42 @@ class Property(PropertyInfo, Generic[T]):
     @staticmethod
     @overload
     def tuple(
-        first: PropertyInfo | type[Schema],
-        second: PropertyInfo | type[Schema],
-        third: PropertyInfo | type[Schema],
+        first: PropertyInfo | type[Schema] | ProjectionSchema,
+        second: PropertyInfo | type[Schema] | ProjectionSchema,
+        third: PropertyInfo | type[Schema] | ProjectionSchema,
         /,
-        *remaining: PropertyInfo | type[Schema],
+        *remaining: PropertyInfo | type[Schema] | ProjectionSchema,
     ) -> PropertySpec[tuple[CanonicalValue, ...]]: ...
 
     @staticmethod
     def tuple(
-        first: Property[A] | type[S] | PropertyInfo,
-        second: Property[B] | type[SecondSchema] | PropertyInfo | None = None,
+        first: Property[A] | type[S] | ProjectionSchema | PropertyInfo,
+        second: Property[B] | type[SecondSchema] | ProjectionSchema | PropertyInfo | None = None,
         /,
-        *remaining: PropertyInfo | type[Schema],
+        *remaining: PropertyInfo | type[Schema] | ProjectionSchema,
     ) -> (
         PropertySpec[tuple[A | S]]
+        | PropertySpec[tuple[Schema]]
+        | PropertySpec[tuple[Schema, Schema]]
+        | PropertySpec[tuple[Schema, B | SecondSchema]]
+        | PropertySpec[tuple[A | S, Schema]]
         | PropertySpec[tuple[A | S, B | SecondSchema]]
         | PropertySpec[tuple[CanonicalValue, ...]]
     ):
+        from dryv.author.modules.schema.fields import ProjectionSchema, Schema
+
         if second is None:
+            if isinstance(first, ProjectionSchema):
+                return PropertySpec[tuple[Schema]](prop.tuple(property_reference(first)))
             return PropertySpec[tuple[A | S]](prop.tuple(property_reference(first)))
         if not remaining:
+            raw = prop.tuple(property_reference(first), property_reference(second))
+            if isinstance(first, ProjectionSchema) and isinstance(second, ProjectionSchema):
+                return PropertySpec[tuple[Schema, Schema]](raw)
+            if isinstance(first, ProjectionSchema):
+                return PropertySpec[tuple[Schema, B | SecondSchema]](raw)
+            if isinstance(second, ProjectionSchema):
+                return PropertySpec[tuple[A | S, Schema]](raw)
             return PropertySpec[tuple[A | S, B | SecondSchema]](
                 prop.tuple(property_reference(first), property_reference(second))
             )

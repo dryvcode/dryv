@@ -1253,3 +1253,19 @@ def test_schema_input_field_rejects_out_of_range_ports(index: int) -> None:
     group.feature("Items").operation("Find", find)
     with pytest.raises(AuthoringValidationError, match="out of range"):
         compile_ir(dryv.app("bad-port").groups(group).snapshot())
+
+
+def test_catalog_consumer_uses_only_public_authoring_imports_and_retains_reference() -> None:
+    import ast
+
+    consumer = FIXTURES / "catalog_app.py"
+    reference = FIXTURES / "catalog_reference.py"
+    assert reference.is_file()
+    assert "Frozen pre-rewrite" in reference.read_text()
+    imports = [
+        node.module
+        for node in ast.walk(ast.parse(consumer.read_text()))
+        if isinstance(node, ast.ImportFrom) and node.module is not None
+    ]
+    assert any(name.startswith("dryv.author") for name in imports)
+    assert all(".modules" not in name and ".contracts" not in name for name in imports)

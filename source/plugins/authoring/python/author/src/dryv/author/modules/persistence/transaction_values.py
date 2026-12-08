@@ -99,7 +99,9 @@ class Value(Generic[ValueType]):
         element = require_element(self._element, index)
         raw = self.raw.at(str(index))
         if element.shape is not None:
-            return ObjectValue[C]._object(cast(type[C], element.shape), raw, self.scope)
+            return ObjectValue[C]._object(
+                cast(type[C] | ProjectionSchema, element.shape), raw, self.scope
+            )
         return Value[T]._of(raw, self.scope)
 
 
@@ -153,7 +155,7 @@ class ObjectValue(Value[InputSchema]):
         shape = field_shape(field, optional=True)
         if shape is not None:
             return ObjectValue[FieldSchema]._object(
-                cast(type[FieldSchema], shape),
+                cast(type[FieldSchema] | ProjectionSchema, shape),
                 raw,
                 self.scope,
                 present=not field.spec.to_state().optional,

@@ -412,3 +412,21 @@ def default_calculation_type_must_match_field_value() -> None:
 
 def field_selection_uses_typed_vocabulary() -> None:
     dryv.Field(Title).query(select="never")  # EXPECT_ERROR: use a Selection member
+
+
+def projection_helpers_do_not_expose_raw_state_or_inferred_members() -> None:
+    from dryv.author.schema import helpers as sh
+
+    from capability_examples.schemacontracts import NamesResult, Picked, User
+
+    sh.Array(min="one")  # EXPECT_ERROR: length is an integer
+    _ = Picked.title  # EXPECT_ERROR: builder projection has no inferred attributes
+    _ = NamesResult.title  # EXPECT_ERROR: query-derived fields are not inferred
+    dryv.Projection(User).usage(User.title, array=True)  # EXPECT_ERROR: use authored Array config
+    dryv.Field(Picked).default(7)  # EXPECT_ERROR: opaque schema default requires an object
+
+
+def query_selection_uses_typed_result_members() -> None:
+    from capability_examples.schemacontracts import Contacts, records
+
+    records.schema("Bad", query=Contacts, selection=("owner",))  # EXPECT_ERROR: typed path

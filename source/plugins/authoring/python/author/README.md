@@ -168,3 +168,45 @@ Port direction and explicit input field value types are checked statically. `Sou
 uses the containing field's type, which is checked by canonical consumers. No source-purpose output
 type equality or executable lookup behavior is inferred. Complex cyclic declarations can require
 explicit field/operation annotations under standard Python typing.
+
+## Schema and projection registration
+
+Schema decorators and both projection registration forms accept explicit descriptions, tags,
+explanations and JSON examples. Examples are copied at registration; class names do not become
+canonical identities automatically. Inheritance uses ordinary single subclass syntax and canonical
+`extends`; only local fields and hooks are emitted for a child.
+
+Use `schema.helpers.Array` (or `dryv.Array`) for builder projection array overrides:
+
+```python
+from dryv.author import dryv
+from dryv.author.schema import helpers as sh
+
+domain = dryv.Group("projection_example")
+Text = domain.property("Text", dryv.Property.string())
+
+
+@domain.schema("User", examples=({"name": "Ada"},))
+class User(dryv.Schema):
+    name = dryv.Field(Text).nullable()
+
+
+Selected = domain.projection(
+    "Selected",
+    dryv.Projection(User)
+    .purpose(dryv.ProjectionPurpose.CUSTOM)
+    .pick(User.name)
+    .usage(User.name, nullable=False, array=sh.Array(min=1, max=3)),
+)
+```
+
+Builder projection handles are accepted by fields, records, tuples and type expressions; they
+support symbolic whole-value forwarding. They do not acquire inferred Python members. Use a
+class projection when you need explicit typed member declarations.
+
+A query-derived schema can select nested structured read output using typed handles:
+`domain.schema("Owners", query=Tasks, selection=(TaskView.owner,))`. Root shape members and selected
+field handles become the existing query-result selection path during fresh snapshot capture.
+Query-derived classes have no inferred member attributes; eligibility of dynamic generic result
+types remains a canonical concern. Storage views belong to storage configuration and are tracked
+separately from these software schema contracts.

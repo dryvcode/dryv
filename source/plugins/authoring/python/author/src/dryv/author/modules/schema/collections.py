@@ -3,13 +3,13 @@
 from dataclasses import dataclass
 
 from dryv.author.modules.foundation.core import AuthoringError
-from dryv.author.modules.schema.fields import FieldInfo, Schema
+from dryv.author.modules.schema.fields import FieldInfo, ProjectionSchema, Schema
 
 
 @dataclass(frozen=True)
 class ArrayElement:
     minimum: int
-    shape: type[Schema] | None
+    shape: type[Schema] | ProjectionSchema | None
 
     def check(self, index: int) -> None:
         if type(index) is not int or index < 0 or index >= self.minimum:
@@ -23,7 +23,11 @@ def array_element(field: FieldInfo) -> ArrayElement | None:
     shape = field._shape
     return ArrayElement(
         state.array.min,
-        shape if isinstance(shape, type) else None if shape is None else shape(),
+        shape
+        if isinstance(shape, (type, ProjectionSchema))
+        else None
+        if shape is None
+        else shape(),
     )
 
 

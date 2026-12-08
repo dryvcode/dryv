@@ -144,12 +144,14 @@ class FieldInfo(Protocol):
     spec: FieldSpec
     source: FieldInfo | None
     usage: ProjectionUsageState
-    _shape: type[Schema] | Callable[[], type[Schema]] | None
+    _shape: type[Schema] | ProjectionSchema | Callable[[], type[Schema] | ProjectionSchema] | None
 
     def reference(self) -> SchemaFieldRefState: ...
 
 
-def field_shape(field: FieldInfo, *, optional: bool = False) -> type[Schema] | None:
+def field_shape(
+    field: FieldInfo, *, optional: bool = False
+) -> type[Schema] | ProjectionSchema | None:
     if (
         (FieldInspection.optional_usage(field.spec) and not optional)
         or FieldInspection.nullable_usage(field.spec)
@@ -157,7 +159,9 @@ def field_shape(field: FieldInfo, *, optional: bool = False) -> type[Schema] | N
     ):
         return None
     shape = field._shape
-    return shape if isinstance(shape, type) else None if shape is None else shape()
+    return (
+        shape if isinstance(shape, (type, ProjectionSchema)) else None if shape is None else shape()
+    )
 
 
 class Field(Generic[T]):
@@ -167,16 +171,27 @@ class Field(Generic[T]):
     @overload
     def __init__(self: Field[S], value: type[S] | Callable[[], type[S]]) -> None: ...
 
-    def __init__(self, value: Property[T] | type[Schema] | Callable[[], type[Schema]]) -> None:
+    @overload
+    def __init__(
+        self: Field[Schema], value: ProjectionSchema | Callable[[], ProjectionSchema]
+    ) -> None: ...
+
+    def __init__(
+        self,
+        value: Property[T]
+        | type[Schema]
+        | ProjectionSchema
+        | Callable[[], type[Schema] | ProjectionSchema],
+    ) -> None:
         if isinstance(value, Property):
             self.spec = _field(value.ref)
-        elif isinstance(value, type):
+        elif isinstance(value, (type, ProjectionSchema)):
             self.spec = _field(lambda: schema_ref(value))
         else:
             self.spec = _field(lambda: schema_ref(value()))
-        self._shape: type[Schema] | Callable[[], type[Schema]] | None = (
-            value._shape if isinstance(value, Property) else value
-        )
+        self._shape: (
+            type[Schema] | ProjectionSchema | Callable[[], type[Schema] | ProjectionSchema] | None
+        ) = value._shape if isinstance(value, Property) else value
         self.name = ""
         self.owner: type[Schema] | None = None
         self.source: FieldInfo | None = None
@@ -227,7 +242,10 @@ class Field(Generic[T]):
         spec: FieldSpec,
         *,
         source: FieldInfo | None = None,
-        shape: type[Schema] | Callable[[], type[Schema]] | None = None,
+        shape: type[Schema]
+        | ProjectionSchema
+        | Callable[[], type[Schema] | ProjectionSchema]
+        | None = None,
     ) -> Field[T]:
         value = object.__new__(cls)
         value.spec = spec
@@ -720,7 +738,17 @@ def field(value: Property[T]) -> Field[T]: ...
 def field(value: type[S] | Callable[[], type[S]]) -> Field[S]: ...
 
 
-def field(value: Property[T] | type[S] | Callable[[], type[S]]) -> Field[T] | Field[S]:
+@overload
+def field(value: ProjectionSchema | Callable[[], ProjectionSchema]) -> Field[Schema]: ...
+
+
+def field(
+    value: Property[T]
+    | type[S]
+    | ProjectionSchema
+    | Callable[[], type[S]]
+    | Callable[[], ProjectionSchema],
+) -> Field[T] | Field[S] | Field[Schema]:
     return Field(value)
 
 
@@ -781,6 +809,7 @@ def register_schema(
     *,
     projection: Projection | None = None,
     query: Ref | None = None,
+    selection_path: tuple[str, ...] | Callable[[], tuple[str, ...]] = (),
     owner: FeatureDeclaration | None = None,
     role: SchemaRole | None = None,
     abstract: bool = False,
@@ -813,13 +842,18 @@ def register_schema(
         )
     if not fields and parent is Schema and not abstract and query is None:
         raise AuthoringError("A schema class must declare fields")
-    raw = (
-        schema_from_query(query)
-        if query is not None
-        else schema_declaration(
+    raw: SchemaDeclaration
+    if query is not None:
+        if callable(selection_path):
+            from dryv.author.modules.schema.query_result import QueryResultSchema
+
+            raw = QueryResultSchema(query, selection_path)
+        else:
+            raw = schema_from_query(query, *selection_path)
+    else:
+        raw = schema_declaration(
             {name: item.spec for name, item in fields.items()} if projection is None else {}
         )
-    )
     raw.abstract(abstract)
     if parent is not Schema:
         raw.extends(schema_ref(parent))

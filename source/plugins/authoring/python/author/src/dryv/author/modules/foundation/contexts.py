@@ -172,7 +172,7 @@ class ObjectExpr(Expr[S]):
         shape = field_shape(field, optional=True)
         if shape is not None:
             return ObjectExpr[FieldSchema]._of(
-                cast(type[FieldSchema], shape),
+                cast(type[FieldSchema] | ProjectionSchema, shape),
                 self.context,
                 path,
                 sources,
