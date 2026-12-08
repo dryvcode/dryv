@@ -1,5 +1,5 @@
 ---
-{id: TSK-9D98CE08FBD1,name: Stdio transport for the Node Template Servers,type: task,status: planned,priority: medium,created_at: 2026-12-08T15:11:30.814Z,updated_at: 2026-12-08T15:11:30.814Z,order: 11264}
+{id: TSK-9D98CE08FBD1,name: Stdio transport for the Node Template Servers,type: task,status: completed,priority: medium,created_at: 2026-12-08T15:11:30.814Z,updated_at: 2026-12-08T18:38:51.494Z,order: 11264,extra: {status_history: [{from: planned,to: completed,at: 2026-12-08T18:38:51.494Z}]}}
 ---
 
 # Stdio transport for the Node Template Servers
@@ -33,3 +33,7 @@ Correction: the crash case is tested (a server that exits fails its pending and 
 ### 2026-12-08T18:07:26.166Z · Alidantech
 
 Added: restart of a stdio server that exited (the next request starts it again), a timeout test (DRYV_TEMPLATE_SERVER_TIMEOUT_SECONDS), and stdio only for local URLs. Decision: batching and the one-time snapshot message are NOT built. Stdio showed no speed gain over HTTP, so saving bytes per request is not where the time goes; the per-artifact frame stays. Cancellation is covered by the pending-request failure on close.
+
+### 2026-12-08T18:38:51.390Z · Alidantech
+
+Closed by decision (project owner): batching and the one-time snapshot message are not planned. Stdio was no faster than HTTP on the large project, so bytes per request are not the bottleneck; revisit only if a profile shows otherwise.

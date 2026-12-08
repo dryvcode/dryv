@@ -3,7 +3,10 @@ import { appendFileSync } from "node:fs";
 import chalk from "chalk";
 import { createTwoFilesPatch } from "diff";
 import { machineResult } from "#root/src/cli/machine.js";
-import type { Diagnostic } from "#root/src/contracts/foundation.js";
+import type {
+  Diagnostic,
+  GeneratedArtifact,
+} from "#root/src/contracts/foundation.js";
 import type {
   ArtifactChange,
   ArtifactChangeKind,
@@ -431,21 +434,28 @@ function highlightSource(line: string): string {
   );
 }
 
-/** A throttled single-line counter on stderr while artifacts stream in. Silent unless stderr is a terminal. */
+/**
+ * Feedback while artifacts stream in: a throttled single-line counter on stderr (only on a terminal), and an
+ * optional callback for each completed artifact.
+ */
 export function liveArtifactProgress(
   enabled: boolean,
+  onArtifact?: (artifact: GeneratedArtifact) => void,
 ): ArtifactProgress | undefined {
-  if (!enabled || !process.stderr.isTTY) return undefined;
+  const show = enabled && process.stderr.isTTY;
+  if (!show && onArtifact === undefined) return undefined;
   let last = 0;
   return {
-    received(count) {
+    received(count, artifact) {
+      if (artifact !== undefined) onArtifact?.(artifact);
+      if (!show) return;
       const now = performance.now();
       if (now - last < 100) return;
       last = now;
       process.stderr.write(`\r  received ${count} artifacts`);
     },
     finished(count) {
-      if (last > 0)
+      if (show && last > 0)
         process.stderr.write(`\r\x1b[K  received ${count} artifacts\n`);
     },
   };

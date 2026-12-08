@@ -55,7 +55,7 @@ function concatenate(chunks: readonly Uint8Array[]): Uint8Array {
 
 /** Live feedback while artifacts stream in: called after each completed artifact, and once at the end. */
 export interface ArtifactProgress {
-  received(count: number): void;
+  received(count: number, artifact?: GeneratedArtifact): void;
   finished(count: number): void;
 }
 
@@ -144,7 +144,7 @@ export class GenerationCollector {
           active.role,
         ),
       );
-      this.#progress?.received(this.#artifacts.length);
+      this.#progress?.received(this.#artifacts.length, this.#artifacts.at(-1));
     }
   }
 
@@ -311,15 +311,55 @@ function contentHash(value: CurrentArtifactContent): string {
   return `sha256:${hash.digest("hex")}`;
 }
 
+type CurrentRead =
+  | { readonly ok: CurrentArtifactContent }
+  | { readonly failed: unknown };
+
+/**
+ * Reads what is on disk for each artifact while the Engine is still rendering, so the comparison that follows
+ * the run finds the answers ready. It only reads: nothing is written before the whole set has arrived and been
+ * checked for conflicts. A read that fails is kept and raised when the comparison asks for it.
+ */
+export class CurrentContentPrefetch {
+  readonly #root: string;
+  readonly #reads = new Map<string, Promise<CurrentRead>>();
+
+  constructor(root: string) {
+    this.#root = root;
+  }
+
+  start(artifact: GeneratedArtifact): void {
+    if (this.#reads.has(artifact.path)) return;
+    this.#reads.set(artifact.path, this.#read(artifact));
+  }
+
+  async take(artifact: GeneratedArtifact): Promise<CurrentArtifactContent> {
+    const read = await (this.#reads.get(artifact.path) ?? this.#read(artifact));
+    this.#reads.delete(artifact.path);
+    if ("failed" in read) throw read.failed;
+    return read.ok;
+  }
+
+  async #read(artifact: GeneratedArtifact): Promise<CurrentRead> {
+    try {
+      const target = resolveSafeProjectPath(this.#root, artifact.path);
+      await assertNoSymlinkTraversal(this.#root, target);
+      return { ok: await currentContent(target, artifact) };
+    } catch (error: unknown) {
+      return { failed: error };
+    }
+  }
+}
+
 export async function inspectArtifactChanges(
   root: string,
   artifacts: readonly GeneratedArtifact[],
+  prefetch?: CurrentContentPrefetch,
 ): Promise<readonly ArtifactChange[]> {
   const changes: ArtifactChange[] = [];
+  const reader = prefetch ?? new CurrentContentPrefetch(root);
   for (const artifact of artifacts) {
-    const target = resolveSafeProjectPath(root, artifact.path);
-    await assertNoSymlinkTraversal(root, target);
-    const current = await currentContent(target, artifact);
+    const current = await reader.take(artifact);
     if (artifact.action === "delete") {
       changes.push(
         new ArtifactChange(

@@ -1106,3 +1106,33 @@ selection and an explicit read rule; independent TypeScript digest parity and ac
 validation are in `tests/test_read_context_ownership.py`. Regressions reproduce foreign ordinary
 and spatial contexts before the fix. This does not establish schema-valued computations or deep
 composite-field paths; those remain separate completion work.
+
+
+### Named structured values retain their declared shape
+
+Registered composite properties retain their authored class shape as private author-only metadata.
+Field modifiers, projections and inherited descriptor binding preserve that metadata. It is neither
+serialized nor reconstructed through a process-wide registry; canonical references and source
+origins remain the authority for compiled meaning. Dynamic records, unions, generic applications
+and dictionaries do not acquire invented Python attributes.
+
+Structured field selections produce `ObjectValue[Shape]` / `ObjectExpr[Shape]`, subtypes of the
+corresponding general `Value[Shape]` / `Expr[Shape]` contracts. Only structured handles expose
+`field`. This design is checked by both mypy and Pyright: a generic bounded-self method alone
+was insufficient to reject nullable and array dereferencing consistently. Scalar, nullable and
+array results therefore retain the general handle without a field-access method. Omission is
+separate from nullability, so optional-object traversal has a capture-time present-object check.
+
+Operation/computation results, scalar policy contexts, workflow inputs/outputs and event payloads
+preserve the same named shape. Property-composite event correlation validates authored member
+ownership without treating a composite as a registered schema. Paths are built from field handles,
+not repeated string segments. The [structured example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/structured.py)
+has independent TypeScript canonical digest equality and actual project-interpreter compilation
+followed by Engine validation. Its Engine negative cases reproduce the existing binding restriction
+`binding paths cannot dereference optional or nullable values` under `ir.query.invalid` and
+`ir.workflow.source_path_invalid`. No hidden schema, flattened input, or IR extension is involved.
+
+Optional/null-safe expression navigation remains a separate Author design gap: the present-object
+restriction demonstrated for value bindings must not be advertised as proof that Engine rejects
+all optional expression contexts. Typed array indexing and dynamic structured shapes remain
+separate completion work.

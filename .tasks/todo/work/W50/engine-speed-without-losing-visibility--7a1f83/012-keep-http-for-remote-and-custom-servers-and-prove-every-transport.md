@@ -1,5 +1,5 @@
 ---
-{id: TSK-C5A8AC5F2B2A,name: "Keep HTTP for remote and custom servers, and prove every transport",type: task,status: planned,priority: medium,created_at: 2026-12-08T15:11:30.879Z,updated_at: 2026-12-08T15:11:30.879Z,order: 12288}
+{id: TSK-C5A8AC5F2B2A,name: "Keep HTTP for remote and custom servers, and prove every transport",type: task,status: completed,priority: medium,created_at: 2026-12-08T15:11:30.879Z,updated_at: 2026-12-08T18:38:51.763Z,order: 12288,extra: {status_history: [{from: planned,to: completed,at: 2026-12-08T18:38:51.763Z}]}}
 ---
 
 # Keep HTTP for remote and custom servers, and prove every transport
@@ -16,7 +16,7 @@ The server documentation says packs declare renderer needs by name, that remote 
 
 - [x] Add a transport selector with clear rules for local, stdio, in-process and remote URL.
 - [x] Keep `dryv.server.yaml`, discovery and `server doctor` working and update their documentation.
-- [ ] Run the conformance suite for every renderer and every transport in one command.
+- [x] Run the conformance suite for every renderer and every transport in one command.
 - [x] Add a test that a remote URL still works and a pack cannot trigger an arbitrary URL.
 - [x] Record which transport each renderer used in the trace so runs stay explainable.
 
@@ -33,3 +33,7 @@ Added: remote url stays HTTP even with stdio requested (test), an unknown or hos
 ### 2026-12-08T18:20:22.534Z · Alidantech
 
 Item 3 is unticked: the stdio conformance test and the per-server HTTP conformance tests are separate commands, not one run across every renderer and transport.
+
+### 2026-12-08T18:38:51.576Z · Alidantech
+
+One command for every renderer and transport: bun run check runs the Jinja pytest suite, the Handlebars, Liquid and Mustache bun suites (HTTP handlers and the shared conformance files), and the API suite including the stdio conformance test for all three stdio servers.

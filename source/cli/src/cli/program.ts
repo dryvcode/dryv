@@ -70,6 +70,7 @@ import {
   type ArtifactChange,
   applyArtifactChanges,
   type ConflictResolution,
+  CurrentContentPrefetch,
   GenerationCollector,
   inspectArtifactChanges,
 } from "#root/src/workspace/artifacts.js";
@@ -170,8 +171,8 @@ import { parityOperation } from "./parity.ts";
 import {
   type DiffMode,
   GenerationReporter,
-  type OutputMode,
   liveArtifactProgress,
+  type OutputMode,
   reportedConflicts,
 } from "./reporting/generation.ts";
 import { ensureWorkspaceTrust } from "./trust-gate.ts";
@@ -2515,8 +2516,9 @@ async function runPlan(options: CommonCommandOptions): Promise<void> {
     options,
     true,
   );
+  const prefetch = new CurrentContentPrefetch(snapshot.root);
   const collector = new GenerationCollector(
-    liveArtifactProgress(!options.json),
+    liveArtifactProgress(!options.json, (artifact) => prefetch.start(artifact)),
   );
   let diagnosticCount = 0;
   let generationEvidence: GenerationEvidence | null = null;
@@ -2553,7 +2555,11 @@ async function runPlan(options: CommonCommandOptions): Promise<void> {
     ...produced,
     ...(await staleDeleteArtifacts(snapshot.root, produced)),
   ];
-  const changes = await inspectArtifactChanges(snapshot.root, artifacts);
+  const changes = await inspectArtifactChanges(
+    snapshot.root,
+    artifacts,
+    prefetch,
+  );
   const baselineDigests = await receiptArtifactDigests(snapshot.root);
   const conflicts = generationConflicts(
     await buildDriftFacts(snapshot.root, artifacts, baselineDigests),
@@ -3352,7 +3358,10 @@ async function runGenerate(options: GenerateCommandOptions): Promise<void> {
     true,
     reporter,
   );
-  const collector = new GenerationCollector();
+  const prefetch = new CurrentContentPrefetch(snapshot.root);
+  const collector = new GenerationCollector(
+    liveArtifactProgress(!options.json, (artifact) => prefetch.start(artifact)),
+  );
   let diagnosticCount = 0;
   let build: AuthoringBuildReference | null = null;
   let sourceBuilds: readonly SourceAuthoringBuild[] = [];
@@ -3477,7 +3486,11 @@ async function runGenerate(options: GenerateCommandOptions): Promise<void> {
     if (files.failures.some((failure) => !failure.invocation.optional))
       process.exitCode = 1;
   }
-  const changes = await inspectArtifactChanges(snapshot.root, artifacts);
+  const changes = await inspectArtifactChanges(
+    snapshot.root,
+    artifacts,
+    prefetch,
+  );
   const baselineDigests = await receiptArtifactDigests(snapshot.root);
   const conflicts = generationConflicts(
     await buildDriftFacts(snapshot.root, artifacts, baselineDigests),
