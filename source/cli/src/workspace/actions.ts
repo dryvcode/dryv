@@ -1,5 +1,14 @@
 /** Apply exact Engine-resolved argv without invoking a shell. */
-import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import {
+  mkdir,
+  readdir,
+  readFile,
+  rm,
+  rmdir,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
 import chalk from "chalk";
 import {
@@ -94,9 +103,11 @@ export async function applyFileActions(
   );
   const paths = [...new Set(steps.flatMap((action) => action.files))].sort();
   const staged = new Set<string>();
-  const stagingRelative = `${readProjectClientSettings(root).workspace.path}/staging`;
+  // One folder per run: two commands on the same project must not delete each other's staged files.
+  const stagingBase = `${readProjectClientSettings(root).workspace.path}/staging`;
+  const stagingRelative = `${stagingBase}/${randomUUID()}`;
   const stagingRoot = safeToolingPath(root, stagingRelative);
-  await rm(stagingRoot, { recursive: true, force: true });
+  await removeStaleStaging(safeToolingPath(root, stagingBase));
   const failures: ActionFailure[] = [];
   try {
     for (const file of paths) {
@@ -169,6 +180,28 @@ export async function applyFileActions(
     );
   } finally {
     await rm(stagingRoot, { recursive: true, force: true });
+    await rmdir(path.dirname(stagingRoot)).catch(() => undefined);
+  }
+}
+
+const STALE_STAGING_MS = 24 * 60 * 60 * 1000;
+
+/** Removes staging folders left by a run that crashed; a folder touched in the last day may belong to a live run. */
+async function removeStaleStaging(base: string): Promise<void> {
+  let names: string[];
+  try {
+    names = await readdir(base);
+  } catch {
+    return;
+  }
+  for (const name of names) {
+    const folder = path.join(base, name);
+    try {
+      if (Date.now() - (await stat(folder)).mtimeMs > STALE_STAGING_MS)
+        await rm(folder, { recursive: true, force: true });
+    } catch {
+      // another run removed it first
+    }
   }
 }
 

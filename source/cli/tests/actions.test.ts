@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  utimes,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -62,6 +70,36 @@ describe("resolved actions", () => {
       "notes\n",
     ]);
     expect(await readFile(path.join(root, "seen.log"), "utf8")).toBe("x\n");
+  });
+
+  test("two runs in one project do not delete each other's staged files", async () => {
+    const root = await project();
+    const run = (content: string) =>
+      applyFileActions(
+        root,
+        [new GeneratedArtifact("artifact:a", "src/a.ts", "write", content, [])],
+        [upper],
+      );
+    const [first, second] = await Promise.all([run("one\n"), run("two\n")]);
+    expect(first.failures).toEqual([]);
+    expect(second.failures).toEqual([]);
+    expect(first.artifacts[0]?.content).toBe("ONE\n");
+    expect(second.artifacts[0]?.content).toBe("TWO\n");
+    expect(await readdir(path.join(root, "dryv")).catch(() => [])).toEqual([]);
+  });
+
+  test("a staging folder left by a crashed run is removed after a day", async () => {
+    const root = await project();
+    const stale = path.join(root, "dryv", "staging", "old-run");
+    await mkdir(stale, { recursive: true });
+    const old = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
+    await utimes(stale, old, old);
+    await applyFileActions(
+      root,
+      [new GeneratedArtifact("artifact:a", "src/a.ts", "write", "x\n", [])],
+      [upper],
+    );
+    expect(await readdir(path.join(root, "dryv")).catch(() => [])).toEqual([]);
   });
 
   test("existing scaffold stays user owned", async () => {
