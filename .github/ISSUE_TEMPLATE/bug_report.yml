@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for the report. This repository does **not** contain the `dryv` CLI, the VS Code extension, the website or the Platform; problems with those go to the channel in [SUPPORT.md](https://github.com/dryvcode/dryv/blob/main/SUPPORT.md). For a security problem, do not file an issue: see [SECURITY.md](https://github.com/dryvcode/dryv/security/policy).
+        Thanks for the report. This repository does **not** contain the `dryv` CLI, the VS Code extension, the website or the Platform; problems with those go to the channel in [SUPPORT.md](https://github.com/dryvcode/dryv/blob/main/.github/SUPPORT.md). For a security problem, do not file an issue: see [SECURITY.md](https://github.com/dryvcode/dryv/security/policy).
   - type: dropdown
     id: component
     attributes:

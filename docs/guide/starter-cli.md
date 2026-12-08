@@ -87,3 +87,19 @@ The catalogue pins no ref, so `pack add` needs `--ref <commit-or-tag>` when `dry
 It is not the Platform and does not call it: no sign-in, no registry or package download, no migrations, no docs publishing, no author or template-server scaffolding. It is **not published** (a private package in this repository) and is **not the official `dryv` command**: the command only calls itself `dryv` in its help. Package pack sources are rejected; use a local path or a Git source.
 
 How it differs from the Platform CLI: the Platform CLI is a separate, published product that signs in to the Platform and may use hosted services. This one is the open-source repository's own client for working with this Engine, started from a clone. See [PROVENANCE.md](../../source/cli/PROVENANCE.md) for what was kept and removed.
+
+## Local storage
+
+The starter CLI keeps its cache and bookkeeping outside the project, under the name `dryvx`:
+
+| OS      | Cache                                              | State and workspace trust                                |
+| ------- | -------------------------------------------------- | -------------------------------------------------------- |
+| Linux   | `$XDG_CACHE_HOME/dryvx` (default `~/.cache/dryvx`) | `$XDG_STATE_HOME/dryvx` (default `~/.local/state/dryvx`) |
+| macOS   | `~/Library/Caches/dryvx`                           | `~/Library/Application Support/dryvx`                    |
+| Windows | `%LOCALAPPDATA%/dryvx/Cache`                       | `%LOCALAPPDATA%/dryvx/State`                             |
+
+State includes project receipts, plans, journals, logs, local checkpoints, and trust records. Checkpoints explicitly configured with `storage: repository` stay in the project so they can be committed.
+
+`DRYV_HOME` sets a custom base containing `cache/` and `state/`. `DRYV_STATE_HOME` overrides the state directory independently and takes precedence over `DRYV_HOME` for state, including trust records. Blank overrides are ignored; relative paths resolve against the working directory. Tests use temporary storage.
+
+Existing `dryv` storage and trust approvals are not imported automatically. Existing project-root `cache/` and `state/` folders are left intact. With the default settings, new CLI bookkeeping goes to the OS folders above.

@@ -39,4 +39,4 @@ In scope: the Engine (`dryv`), the API (`dryv_api`), the authoring SDKs and comp
 
 Out of scope for this repository: the `dryv` CLI, the VS Code extension, the website, accounts, the registry and hosting. They belong to the Dryv Platform; report those through the Platform's channel in [SUPPORT.md](SUPPORT.md) or to the same security address above.
 
-Notes for deployers: the Engine API has no authentication by design. It runs on the user's machine (bound to `127.0.0.1` by default) or as an internal container that is never public. Never expose an Engine to a public network. See [`source/engine/python/api/README.md`](source/engine/python/api/README.md).
+Notes for deployers: the Engine API has no authentication by design. It runs on the user's machine (bound to `127.0.0.1` by default) or as an internal container that is never public. Never expose an Engine to a public network. See [`source/engine/python/api/README.md`](../source/engine/python/api/README.md).

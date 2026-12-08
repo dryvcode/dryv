@@ -12,4 +12,5 @@ bun run dryvx --help
 - The CLI sends no credentials. The Engine has no authentication; do not add key, token or Platform code. `tests/starter.test.ts` fails if such code returns.
 - The throwaway Engine is in `src/engine/throwaway.ts`; failure diagnostics that name the answering server are in `src/engine/probe.ts`.
 - The pack catalogue location logic is `resolvePacksRepo` in `src/resources/catalog.ts`.
-- `DRYV_HOME` and `DRYV_STATE_HOME` redirect the CLI's user-level storage (trust records, caches); tests set them to temporary folders.
+- The starter CLI uses the OS user folders under `dryvx`; see [local storage](README.md#local-storage). There is no separate development mode or `.dev` suffix.
+- `DRYV_HOME` redirects cache and state together; `DRYV_STATE_HOME` overrides state, including trust records. Tests isolate storage in temporary folders.

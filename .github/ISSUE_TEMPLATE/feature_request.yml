@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Features for the `dryv` CLI, the VS Code extension or the Platform are not tracked here; see [SUPPORT.md](https://github.com/dryvcode/dryv/blob/main/SUPPORT.md).
+        Features for the `dryv` CLI, the VS Code extension or the Platform are not tracked here; see [SUPPORT.md](https://github.com/dryvcode/dryv/blob/main/.github/SUPPORT.md).
         Dryv's architecture is `Authoring -> canonical Runtime IR -> packs -> output`. Say which part should own the behaviour (see [AGENTS.md](https://github.com/dryvcode/dryv/blob/main/AGENTS.md)).
   - type: textarea
     id: problem

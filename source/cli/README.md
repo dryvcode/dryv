@@ -27,6 +27,22 @@ If `--api`, `DRYV_API_URL` and `servers.api` in `dryv.yaml` all say nothing, the
 
 `pack search`, `list`, `info` and `add` read a packs checkout: a folder that contains `packs/<layout>/<purpose>/<pack>/dryv.pack.yaml`. It is found from `DRYV_PACKS_REPO` when set, otherwise the project root (`--root`) when it is itself a packs checkout, or a sibling folder named `packs` next to it. Parent directories are not searched. The shell's current directory matters only as the default for `--root`. The catalogue pins no ref: `pack add` needs `--ref <commit-or-tag>` when `dryv.yaml` has no pack source yet.
 
+## Local storage
+
+The starter CLI keeps its cache and bookkeeping outside the project, under the name `dryvx`:
+
+| OS      | Cache                                              | State and workspace trust                                |
+| ------- | -------------------------------------------------- | -------------------------------------------------------- |
+| Linux   | `$XDG_CACHE_HOME/dryvx` (default `~/.cache/dryvx`) | `$XDG_STATE_HOME/dryvx` (default `~/.local/state/dryvx`) |
+| macOS   | `~/Library/Caches/dryvx`                           | `~/Library/Application Support/dryvx`                    |
+| Windows | `%LOCALAPPDATA%/dryvx/Cache`                       | `%LOCALAPPDATA%/dryvx/State`                             |
+
+State includes project receipts, plans, journals, logs, local checkpoints, and trust records. Checkpoints explicitly configured with `storage: repository` stay in the project so they can be committed.
+
+`DRYV_HOME` sets a custom base containing `cache/` and `state/`. `DRYV_STATE_HOME` overrides the state directory independently and takes precedence over `DRYV_HOME` for state, including trust records. Blank overrides are ignored; relative paths resolve against the working directory. Tests use temporary storage.
+
+Existing `dryv` storage and trust approvals are not imported automatically. Existing project-root `cache/` and `state/` folders are left intact. With the default settings, new CLI bookkeeping goes to the OS folders above.
+
 ## Development
 
 ```bash

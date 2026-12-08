@@ -148,7 +148,7 @@ function formatSteps(write: boolean): Step[] {
         "prettier",
         ...(write ? ["--write"] : ["--check"]),
         "--ignore-path",
-        ".prettierignore",
+        ".gitignore",
         ...prettierPaths,
       ],
     },
@@ -207,10 +207,7 @@ const prettierPaths = [
   "README.md",
   "AGENTS.md",
   "CONTRIBUTING.md",
-  "GOVERNANCE.md",
-  "SECURITY.md",
-  "SUPPORT.md",
-  ".github/PULL_REQUEST_TEMPLATE.md",
+  ".github/**/*.md",
   "docs/**/*.md",
   "source/**/*.md",
   "source/**/*.yaml",
@@ -218,6 +215,8 @@ const prettierPaths = [
   "sdk/**/*.yaml",
   "sdk/**/*.yml",
   ".github/**/*.yml",
+  "!**/.next/**",
+  "!sdk/_examples/packs/**/tests/fixture/**",
 ];
 
 function qualitySteps(kind: "lint" | "typecheck" | "test"): Step[] {

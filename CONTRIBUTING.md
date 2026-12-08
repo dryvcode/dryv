@@ -1,6 +1,6 @@
 # Contributing to Dryv
 
-Thank you for helping. This guide tells you what lives in this repository, how to set it up, how to check your change, and how a change gets merged. Please also read the [Code of Conduct](CODE_OF_CONDUCT.md).
+Thank you for helping. This guide tells you what lives in this repository, how to set it up, how to check your change, and how a change gets merged. Please also read the [Code of Conduct](.github/CODE_OF_CONDUCT.md).
 
 ## What this repository is, and what it is not
 
@@ -14,7 +14,7 @@ This is the open source part of Dryv, licensed under [Apache-2.0](LICENSE).
 | JSON schemas, packs, examples and proofs                             | The Dryv Platform services (accounts, registry, hosting) |
 | Docs source (Markdown under `docs`), container recipes, repo scripts | Desktop and mobile apps                                  |
 
-Everything here builds, runs and is tested **without a Platform checkout**. The Platform CLI, editor extensions and hosted services are distributed separately (installation: https://docs.dryvcode.com); see [DISTRIBUTION.md](DISTRIBUTION.md) for the full split. Issues about those products do not belong here: see [Where to report what](#where-to-report-what).
+Everything here builds, runs and is tested **without a Platform checkout**. The Platform CLI, editor extensions and hosted services are distributed separately (installation: https://docs.dryvcode.com); see [DISTRIBUTION.md](docs/reference/distribution.md) for the full split. Issues about those products do not belong here: see [Where to report what](#where-to-report-what).
 
 A few steps run `dryv generate` (the pack fixtures and the generated-output checks). They use the starter CLI in `source/cli`; set `DRYV_CLI` to use another client (see [Checks that need a CLI](#checks-that-need-a-cli)).
 
@@ -161,7 +161,7 @@ For anything large (a new contract, a new template server, a change to the Runti
 
 ### Sign your work (DCO)
 
-This project uses the [Developer Certificate of Origin](DCO) (DCO) instead of a contributor license agreement. By adding a `Signed-off-by` line you certify that you wrote the change or have the right to submit it under the project's license. Sign every commit:
+This project uses the [Developer Certificate of Origin](.github/DCO) (DCO) instead of a contributor license agreement. By adding a `Signed-off-by` line you certify that you wrote the change or have the right to submit it under the project's license. Sign every commit:
 
 ```bash
 git commit -s -m "fix(engine): reject empty pack keys"
@@ -211,13 +211,13 @@ Documentation source is Markdown in `docs` (guides, reference, decisions); packa
 
 ## Where to report what
 
-| You found…                                                                                           | Report it…                                                                                    |
-| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| A bug in the engine, API, authoring SDKs, compilers, template servers, schemas, packs or examples    | In this repository: [new bug report](https://github.com/dryvcode/dryv/issues/new/choose)      |
-| A feature idea for those                                                                             | In this repository: [new feature request](https://github.com/dryvcode/dryv/issues/new/choose) |
-| A mistake or gap in this repository's docs                                                           | In this repository: the docs issue form, or a pull request                                    |
-| A security vulnerability                                                                             | **Not in a public issue.** Follow [SECURITY.md](SECURITY.md)                                  |
-| A problem with the `dryv` CLI, the VS Code extension, the website, accounts, the registry or hosting | The Dryv Platform support channel; see [SUPPORT.md](SUPPORT.md). Such issues are closed here  |
+| You found…                                                                                           | Report it…                                                                                           |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| A bug in the engine, API, authoring SDKs, compilers, template servers, schemas, packs or examples    | In this repository: [new bug report](https://github.com/dryvcode/dryv/issues/new/choose)             |
+| A feature idea for those                                                                             | In this repository: [new feature request](https://github.com/dryvcode/dryv/issues/new/choose)        |
+| A mistake or gap in this repository's docs                                                           | In this repository: the docs issue form, or a pull request                                           |
+| A security vulnerability                                                                             | **Not in a public issue.** Follow [SECURITY.md](.github/SECURITY.md)                                 |
+| A problem with the `dryv` CLI, the VS Code extension, the website, accounts, the registry or hosting | The Dryv Platform support channel; see [SUPPORT.md](.github/SUPPORT.md). Such issues are closed here |
 
 ### Reporting a bug well
 
@@ -225,4 +225,4 @@ Search the existing issues first. Then include: what you ran (exact commands), w
 
 ## Recognition and governance
 
-Decisions are made as described in [GOVERNANCE.md](GOVERNANCE.md). Contributors are credited in the git history and in release notes. Thank you for making Dryv better.
+Decisions are made as described in [GOVERNANCE.md](.github/GOVERNANCE.md). Contributors are credited in the git history and in release notes. Thank you for making Dryv better.

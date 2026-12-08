@@ -19,6 +19,12 @@ Documentation for Dryv, written for contributors and AI agents. User-facing docu
 | [reference](reference/README.md) | Normative specs (IR, packs, context, tracing) and decision records | You need exact shapes, rules, or the reasoning behind them |
 | [agents](agents/README.md)       | Working rules for AI agents                                        | You're an agent. Also read the root `AGENTS.md`            |
 
+## Repository information
+
+- [Distribution](reference/distribution.md): what this repository publishes.
+- [Changelog](CHANGELOG.md): release notes.
+- [Contributing](../CONTRIBUTING.md), [governance](../.github/GOVERNANCE.md), and [support](../.github/SUPPORT.md).
+
 ## Reading order
 
 1. Guide: vision, then architecture, then glossary.

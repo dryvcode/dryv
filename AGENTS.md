@@ -2,7 +2,7 @@
 
 These rules apply to every AI agent working in this repository, and they are a good summary for human contributors too. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Detailed guides are in [`docs/agents/`](docs/agents/), and the full documentation index is [`docs/README.md`](docs/README.md).
 
-This repository is the open source part of Dryv (Apache-2.0): the engine, the API, the authoring SDKs and compilers, the template servers, schemas, packs and examples. The Platform `dryv` CLI, editor extensions and hosted services are distributed separately (see [DISTRIBUTION.md](DISTRIBUTION.md)). Code here must not call, require or assume any of them. The one CLI in this repository is the starter CLI in `source/cli` (run with `bun run dryvx <command>`, never published): it talks only to the Engine and must stay free of Platform login, Platform API calls and Engine keys or tokens.
+This repository is the open source part of Dryv (Apache-2.0): the engine, the API, the authoring SDKs and compilers, the template servers, schemas, packs and examples. The Platform `dryv` CLI, editor extensions and hosted services are distributed separately (see [DISTRIBUTION.md](docs/reference/distribution.md)). Code here must not call, require or assume any of them. The one CLI in this repository is the starter CLI in `source/cli` (run with `bun run dryvx <command>`, never published): it talks only to the Engine and must stay free of Platform login, Platform API calls and Engine keys or tokens.
 
 ## Workflow
 
@@ -12,7 +12,7 @@ This repository is the open source part of Dryv (Apache-2.0): the engine, the AP
 - Read the package's README and tests before changing it.
 - Keep changes small and focused. Update the docs and tests in the same change.
 - Before you finish, run what applies: `bun run check` (everything that works without a CLI), or the package's own checks (`bun run source <component> test`). Run `python3 scripts/check_docs.py` after editing docs.
-- Commit messages follow `type(scope): subject` and end with a `Signed-off-by:` line (`git commit -s`, [DCO](DCO)). See [CONTRIBUTING.md](CONTRIBUTING.md).
+- Commit messages follow `type(scope): subject` and end with a `Signed-off-by:` line (`git commit -s`, [DCO](.github/DCO)). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## CI
 

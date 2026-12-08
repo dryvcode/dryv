@@ -9,6 +9,8 @@
 
 # Reference
 
+- [Distribution](distribution.md): published artifacts and repository boundaries.
+
 - [Pack design](general/pack-design.md): manifest, generated-unit, usage, action, and lock contracts.
 
 Normative contracts and the decisions behind them. If the code and a page here disagree, one of them is a bug. Every page lists the code it describes in its `code` frontmatter.

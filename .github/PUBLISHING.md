@@ -15,20 +15,21 @@ Recommended protection rules:
   - tags `author-*` and `compiler-*`
 
   `author-*` and `compiler-*` cover every language, for example `author-ts-v*` and `compiler-py-v*`, so a new author or compiler needs no new rule. The `engine-v*` image tags don't use this environment.
+
 - **Required reviewers** (optional): each release then waits for your approval before it publishes.
 
 ## 2. Secrets in the `publish` environment
 
 Add these under **Settings → Environments → publish → Environment secrets**.
 
-| Secret | Used for | How to get it |
-| --- | --- | --- |
-| `NPM_TOKEN` | `@dryvcode/author`, `@dryvcode/compiler` | npmjs.com → Access Tokens → **Granular** token with *Read and write* on the `@dryvcode` scope. The `dryvcode` npm organisation must exist. |
+| Secret      | Used for                                 | How to get it                                                                                                                              |
+| ----------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `NPM_TOKEN` | `@dryvcode/author`, `@dryvcode/compiler` | npmjs.com → Access Tokens → **Granular** token with _Read and write_ on the `@dryvcode` scope. The `dryvcode` npm organisation must exist. |
 
 PyPI uses **trusted publishing** first (see step 3), so no secret is needed.
 
-| Secret | Used for | How to get it |
-| --- | --- | --- |
+| Secret                           | Used for                       | How to get it                                                                           |
+| -------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------- |
 | `PYPI_TOKEN` (optional fallback) | `dryv-author`, `dryv-compiler` | pypi.org → Account settings → API tokens. It's used only when trusted publishing fails. |
 
 The engine image needs no secret. It publishes to GHCR with the built-in `GITHUB_TOKEN`.
@@ -37,10 +38,10 @@ The engine image needs no secret. It publishes to GHCR with the built-in `GITHUB
 
 On pypi.org, go to **Your account → Publishing → Add a new pending publisher**. Add one publisher for each project:
 
-| PyPI project | Owner | Repository | Workflow | Environment |
-| --- | --- | --- | --- | --- |
-| `dryv-author` | `dryvcode` | `dryv` | `release.yml` | `publish` |
-| `dryv-compiler` | `dryvcode` | `dryv` | `release.yml` | `publish` |
+| PyPI project    | Owner      | Repository | Workflow      | Environment |
+| --------------- | ---------- | ---------- | ------------- | ----------- |
+| `dryv-author`   | `dryvcode` | `dryv`     | `release.yml` | `publish`   |
+| `dryv-compiler` | `dryvcode` | `dryv`     | `release.yml` | `publish`   |
 
 ## 4. Variables
 
@@ -50,13 +51,13 @@ None are needed. The workflows take everything else from the tag and the package
 
 Each package is released by its own tag. The tag's version must match the package's version, or the job fails before it publishes. Push tags from `main`, releasing the authors first:
 
-| Tag | Publishes | Registry |
-| --- | --- | --- |
-| `author-ts-v0.1.0` | `@dryvcode/author` | npm |
-| `author-py-v0.1.0` | `dryv-author` | PyPI |
-| `compiler-ts-v0.1.0` | `@dryvcode/compiler` | npm |
-| `compiler-py-v0.1.0` | `dryv-compiler` | PyPI |
-| `engine-v0.1.0` | `ghcr.io/dryvcode/dryv-engine:0.1.0` and `:latest` | GHCR ([`engine-image.yml`](workflows/engine-image.yml)) |
+| Tag                  | Publishes                                          | Registry                                                |
+| -------------------- | -------------------------------------------------- | ------------------------------------------------------- |
+| `author-ts-v0.1.0`   | `@dryvcode/author`                                 | npm                                                     |
+| `author-py-v0.1.0`   | `dryv-author`                                      | PyPI                                                    |
+| `compiler-ts-v0.1.0` | `@dryvcode/compiler`                               | npm                                                     |
+| `compiler-py-v0.1.0` | `dryv-compiler`                                    | PyPI                                                    |
+| `engine-v0.1.0`      | `ghcr.io/dryvcode/dryv-engine:0.1.0` and `:latest` | GHCR ([`engine-image.yml`](workflows/engine-image.yml)) |
 
 ```bash
 git checkout main && git pull
@@ -81,7 +82,7 @@ gh workflow run engine-image.yml --ref engine-v0.1.0      # engine image
 
 ## Images
 
-The engine image also publishes `:main` on every merge to `main`. It is the only image this repository publishes. Run it locally; there is no public hosted engine (see [DISTRIBUTION.md](../DISTRIBUTION.md)). The template-server images under `sdk/deploy/template-servers` are build recipes (`docker build`), not published by a workflow.
+The engine image also publishes `:main` on every merge to `main`. It is the only image this repository publishes. Run it locally; there is no public hosted engine (see [DISTRIBUTION.md](../docs/reference/distribution.md)). The template-server images under `sdk/deploy/template-servers` are build recipes (`docker build`), not published by a workflow.
 
 ## Packs
 

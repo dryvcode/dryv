@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
+import { resolveStorageRoots } from "./storage.ts";
 
 export const TRUST_VERSION = "dryv.workspace-trust/v1alpha1" as const;
 
@@ -33,23 +33,6 @@ export class WorkspaceTrustRequired extends Error {
   }
 }
 
-function stateHome(env: NodeJS.ProcessEnv = process.env): string {
-  if (env.DRYV_STATE_HOME !== undefined && env.DRYV_STATE_HOME.trim() !== "")
-    return env.DRYV_STATE_HOME;
-  if (env.XDG_STATE_HOME !== undefined && env.XDG_STATE_HOME.trim() !== "")
-    return path.join(env.XDG_STATE_HOME, "dryv");
-  if (
-    process.platform === "win32" &&
-    env.LOCALAPPDATA !== undefined &&
-    env.LOCALAPPDATA.trim() !== ""
-  ) {
-    return path.join(env.LOCALAPPDATA, "Dryv");
-  }
-  if (process.platform === "darwin")
-    return path.join(os.homedir(), "Library", "Application Support", "Dryv");
-  return path.join(os.homedir(), ".local", "state", "dryv");
-}
-
 async function canonicalWorkspacePath(root: string): Promise<string> {
   return await realpath(root);
 }
@@ -59,7 +42,11 @@ function trustRecordPath(
   env: NodeJS.ProcessEnv = process.env,
 ): string {
   const digest = createHash("sha256").update(canonicalPath).digest("hex");
-  return path.join(stateHome(env), "trusted-workspaces", `${digest}.json`);
+  return path.join(
+    resolveStorageRoots(env).state,
+    "trusted-workspaces",
+    `${digest}.json`,
+  );
 }
 
 function parseTrustRecord(value: unknown): WorkspaceTrustRecord | null {

@@ -26,7 +26,7 @@ The goal is full generation auditability: users and tools should be able to unde
 
 The Canonical Runtime IR remains the only semantic authority. Authoring source locations, compiler identity and other metadata may improve provenance, but they do not become competing software meaning.
 
-See [Cause and effect in generation](docs/guide/cause-and-effect.md) and [Tracing and determinism](docs/reference/tracing.md).
+See [Cause and effect in generation](docs/guide/cause-and-effect.md) and [Tracing and determinism](docs/reference/general/tracing.md).
 
 ## What is in this repository
 
@@ -46,7 +46,7 @@ This is the open source part of Dryv, licensed under [Apache-2.0](LICENSE). It r
 | `sdk/branding/`               | Logo, icons, colours and type ([guide](sdk/branding/README.md)) | ImageMagick |
 | `docs/`                       | Documentation source                                            | Markdown    |
 
-**Not in this repository:** the published Platform `dryv` CLI, editor extensions and hosted services are distributed separately. See https://docs.dryvcode.com, and [DISTRIBUTION.md](DISTRIBUTION.md) for what this repository publishes. The starter CLI in `source/cli` is for working with this repository only: `bun run dryvx <command>` (see [the starter CLI guide](docs/guide/starter-cli.md)). Pack and example checks use it by default, or the CLI named by `DRYV_CLI` (see [`.env.example`](.env.example)).
+**Not in this repository:** the published Platform `dryv` CLI, editor extensions and hosted services are distributed separately. See https://docs.dryvcode.com, and [DISTRIBUTION.md](docs/reference/distribution.md) for what this repository publishes. The starter CLI in `source/cli` is for working with this repository only: `bun run dryvx <command>` (see [the starter CLI guide](docs/guide/starter-cli.md)). Pack and example checks use it by default, or the CLI named by `DRYV_CLI` (see [`.env.example`](.env.example)).
 
 ## Quickstart
 
@@ -118,11 +118,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full guide: layout, coding standa
 
 ## Documentation
 
-- [Release notes (0.1.0)](CHANGELOG.md): what is in the first release.
+- [Release notes (0.1.0)](docs/CHANGELOG.md): what is in the first release.
 - [Docs index](docs/README.md): where everything is.
 - [Architecture](docs/guide/architecture.md): the three tiers and the repository layout.
 - [Cause and effect](docs/guide/cause-and-effect.md): generation auditability and change attribution.
-- [Contributing](CONTRIBUTING.md), [Code of Conduct](CODE_OF_CONDUCT.md), [Security](SECURITY.md), [Governance](GOVERNANCE.md) and [Support](SUPPORT.md).
+- [Contributing](CONTRIBUTING.md), [Code of Conduct](.github/CODE_OF_CONDUCT.md), [Security](.github/SECURITY.md), [Governance](.github/GOVERNANCE.md) and [Support](.github/SUPPORT.md).
 - [Agent rules](AGENTS.md): architecture invariants for AI agents and contributors.
 
 ## Naming
@@ -148,7 +148,7 @@ Pre-release. Contracts are at `v1alpha1` and change in place.
 
 ## License and trademarks
 
-Dryv is created and maintained by [Alidantech Org](https://alidantech.org). Dryv is open source under the [Apache License 2.0](LICENSE). Use it, change it and ship it, including commercially; keep the license text and the [NOTICE](NOTICE) so the authors are credited, and say which files you changed. Contributions are accepted under the same license with a [Developer Certificate of Origin](DCO) sign-off ([CONTRIBUTING.md](CONTRIBUTING.md)).
+Dryv is created and maintained by [Alidantech Org](https://alidantech.org). Dryv is open source under the [Apache License 2.0](LICENSE). Use it, change it and ship it, including commercially; keep the license text and the [NOTICE](NOTICE) so the authors are credited, and say which files you changed. Contributions are accepted under the same license with a [Developer Certificate of Origin](.github/DCO) sign-off ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
 The Apache license does not grant trademark rights. Section 6 of the license says it does not permit use of the licensor's trade names, trademarks, service marks or product names, except to describe the origin of the work and to reproduce the NOTICE. The names **Dryv** and **Dryvcode** and the logo in [`sdk/branding`](sdk/branding/README.md) identify this project and Alidantech Org's products. You may say that your project uses or is built with Dryv (the [badge](sdk/branding/badge/built-with-dryv.svg) is there for that), but please do not use the name or logo for a fork, a product or a service in a way that suggests it is the official Dryv or that Alidantech Org endorses it. If you publish a modified version, give it its own name. The Dryv name and logo are trademarks and are not licensed under Apache-2.0; see [`sdk/branding/TRADEMARKS.md`](sdk/branding/TRADEMARKS.md).
 

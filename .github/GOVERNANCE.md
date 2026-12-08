@@ -4,7 +4,7 @@ Dryv is a small project with a simple model. This page says who decides and how,
 
 ## Roles
 
-- **Maintainer.** Currently the project owner, Alidantech Org, acting through the maintainers listed in [CODEOWNERS](CODEOWNERS). Maintainers review and merge pull requests, triage issues, cut releases and keep the repository healthy. Releases are published only by maintainers, using the process in [`.github/PUBLISHING.md`](.github/PUBLISHING.md).
+- **Maintainer.** Currently the project owner, Alidantech Org, acting through the maintainers listed in [CODEOWNERS](CODEOWNERS). Maintainers review and merge pull requests, triage issues, cut releases and keep the repository healthy. Releases are published only by maintainers, using the process in [`.github/PUBLISHING.md`](PUBLISHING.md).
 - **Contributor.** Anyone who opens an issue, a pull request or a review comment. No special permission is needed.
 
 ## How decisions are made
@@ -17,8 +17,8 @@ Dryv is a small project with a simple model. This page says who decides and how,
 
 ## Becoming a maintainer
 
-Maintainers are invited by the existing maintainers. We look for a sustained record of good contributions in this repository (reviewed and merged pull requests, helpful reviews and triage over several months), judgment that matches the architecture invariants in [AGENTS.md](AGENTS.md), and behaviour in line with the [Code of Conduct](CODE_OF_CONDUCT.md). If you are interested, say so on an issue or write to the maintainers. A maintainer can step down at any time; maintainers who are inactive for a long period may be moved to emeritus status.
+Maintainers are invited by the existing maintainers. We look for a sustained record of good contributions in this repository (reviewed and merged pull requests, helpful reviews and triage over several months), judgment that matches the architecture invariants in [AGENTS.md](../AGENTS.md), and behaviour in line with the [Code of Conduct](CODE_OF_CONDUCT.md). If you are interested, say so on an issue or write to the maintainers. A maintainer can step down at any time; maintainers who are inactive for a long period may be moved to emeritus status.
 
 ## License, trademarks and contributions
 
-All contributions are accepted under [Apache-2.0](LICENSE) with a [Developer Certificate of Origin](DCO) sign-off (see [CONTRIBUTING.md](CONTRIBUTING.md)). The Dryv and Dryvcode names and logo are not licensed by Apache-2.0; see the [README](README.md#license-and-trademarks). Changing this governance document is a larger change.
+All contributions are accepted under [Apache-2.0](../LICENSE) with a [Developer Certificate of Origin](DCO) sign-off (see [CONTRIBUTING.md](../CONTRIBUTING.md)). The Dryv and Dryvcode names and logo are not licensed by Apache-2.0; see the [README](../README.md#license-and-trademarks). Changing this governance document is a larger change.

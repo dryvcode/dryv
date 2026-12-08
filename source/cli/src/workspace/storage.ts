@@ -21,6 +21,7 @@ import path from "node:path";
  * - state  (per project): last-applied receipt, saved plans, journals, logs
  *
  * `DRYV_HOME` forces both under one root (`$DRYV_HOME/cache`, `$DRYV_HOME/state`).
+ * `DRYV_STATE_HOME` overrides state independently, including workspace trust.
  */
 
 export const STORAGE_POLICY = Object.freeze({
@@ -52,29 +53,41 @@ export function resolveStorageRoots(
   home: string = os.homedir(),
 ): StorageRoots {
   const override = env.DRYV_HOME?.trim();
+  const stateOverride = env.DRYV_STATE_HOME?.trim();
+  let roots: StorageRoots;
   if (override) {
     const base = path.resolve(override);
-    return { cache: path.join(base, "cache"), state: path.join(base, "state") };
-  }
-  if (platform === "win32") {
-    const local = env.LOCALAPPDATA ?? path.join(home, "AppData", "Local");
-    return {
-      cache: path.join(local, "dryv", "Cache"),
-      state: path.join(local, "dryv", "State"),
+    roots = {
+      cache: path.join(base, "cache"),
+      state: path.join(base, "state"),
     };
-  }
-  if (platform === "darwin") {
-    return {
-      cache: path.join(home, "Library", "Caches", "dryv"),
-      state: path.join(home, "Library", "Application Support", "dryv"),
+  } else if (platform === "win32") {
+    const local =
+      env.LOCALAPPDATA?.trim() || path.join(home, "AppData", "Local");
+    roots = {
+      cache: path.join(local, "dryvx", "Cache"),
+      state: path.join(local, "dryvx", "State"),
+    };
+  } else if (platform === "darwin") {
+    roots = {
+      cache: path.join(home, "Library", "Caches", "dryvx"),
+      state: path.join(home, "Library", "Application Support", "dryvx"),
+    };
+  } else {
+    roots = {
+      cache: path.join(
+        env.XDG_CACHE_HOME?.trim() || path.join(home, ".cache"),
+        "dryvx",
+      ),
+      state: path.join(
+        env.XDG_STATE_HOME?.trim() || path.join(home, ".local", "state"),
+        "dryvx",
+      ),
     };
   }
   return {
-    cache: path.join(env.XDG_CACHE_HOME ?? path.join(home, ".cache"), "dryv"),
-    state: path.join(
-      env.XDG_STATE_HOME ?? path.join(home, ".local", "state"),
-      "dryv",
-    ),
+    cache: path.resolve(roots.cache),
+    state: path.resolve(stateOverride || roots.state),
   };
 }
 
