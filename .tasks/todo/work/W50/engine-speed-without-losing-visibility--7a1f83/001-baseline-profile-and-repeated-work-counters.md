@@ -16,7 +16,7 @@ The large case plans 5452 artifacts from five pack activations. The notes record
 
 - [x] Run a cold generate on the large project and record phase times, client wall time, peak memory and message sizes.
 - [x] Add counters for IR parses, pack resource reads and snapshot hashes per request, exposed in the log and in tests.
-- [ ] Record a file-access trace of one generate and list any file read more than once.
+- [x] Record a file-access trace of one generate and list any file read more than once.
 - [x] Write the baseline table into the performance notes with the machine and date.
 - [x] Add guard tests that fail if a counter rises above the expected count.
 
@@ -33,3 +33,7 @@ Counters added (work_counters.py; reported as trace metrics work.* and in the Ge
 ### 2026-12-08T15:43:05.466Z · Alidantech
 
 Closed with item 3 (file-access trace) not done: strace is not installed here. The resource.read counter (210 reads, about 0.03 per artifact) stands in for it. Digest repeats (about 90,000, about 12 per artifact) still need checking; that is part of task 9 and 3 to 4 work.
+
+### 2026-12-08T17:29:35.926Z · Alidantech
+
+File-access trace taken with a Python audit hook (strace is not installed). The Engine process opens only 3 non-library files per generation: it never reads project or pack files. One file was read 10 times (the bundled dryv.typescript.yaml manifest); it is now cached. Details in the performance notes.

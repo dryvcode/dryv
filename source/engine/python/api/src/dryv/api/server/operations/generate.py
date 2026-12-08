@@ -5,8 +5,10 @@ from __future__ import annotations
 import asyncio
 import base64
 import inspect
+import logging
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from dataclasses import dataclass
+from time import perf_counter
 from typing import Protocol, cast
 
 from dryv.engine.contracts.engine import (
@@ -29,6 +31,7 @@ from dryv.api.contracts.api import (
     GenerationStarted,
 )
 from dryv.api.engine import EnginePort
+from dryv.api.server.observability import log
 
 _ARTIFACT_CHUNK_SIZE = 64 * 1024
 
@@ -92,6 +95,8 @@ class GenerateOperation:
         yield GenerationStarted(request_id=request.request_id)
 
         streaming = start.stream_artifacts and _can_stream(self.engine)
+        began = perf_counter()
+        first_logged = False
         queue: asyncio.Queue[GeneratedArtifact] = asyncio.Queue()
         task: asyncio.Task[GenerationResult]
         if streaming:
@@ -106,6 +111,14 @@ class GenerateOperation:
                 getter = asyncio.ensure_future(queue.get())
                 done, _ = await asyncio.wait({task, getter}, return_when=asyncio.FIRST_COMPLETED)
                 if getter in done:
+                    if not first_logged:
+                        first_logged = True
+                        log(
+                            logging.INFO,
+                            "Generate",
+                            "First artifact streamed",
+                            details=(("after", f"{perf_counter() - began:.2f}s"),),
+                        )
                     for event in _artifact_events(request.request_id, getter.result()):
                         yield event
                     continue

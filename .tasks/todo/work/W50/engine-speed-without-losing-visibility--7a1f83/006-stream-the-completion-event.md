@@ -18,7 +18,7 @@ Today the 112 to 195 MB completion event is built as one string, encoded in slic
 - [x] Make clients accept the new frames before the Engine sends them, behind a client opt-in.
 - [x] Stream finished artifacts and send the summary and evidence at the end.
 - [x] Add tests for ordering, cancellation and a client that does not opt in.
-- [ ] Measure peak memory and time to first file on the large project.
+- [x] Measure peak memory and time to first file on the large project.
 
 ## Comments
 
@@ -29,3 +29,7 @@ Done as two opt-in pieces. (1) generation.start options.stream_artifacts: the En
 ### 2026-12-08T16:00:22.188Z · Alidantech
 
 Added a cancellation test: closing the event stream cancels the engine run.
+
+### 2026-12-08T17:29:36.090Z · Alidantech
+
+Measured: first artifact 4.7 s into a 19.8 s run on the first run; a second run logged 19.6 s to first artifact in a 15.3 s run, which is unexplained. Peak RSS 1.31 GB then 1.48 GB, not lower than the earlier 1.0 GB baseline (different harness); streaming does not reduce the peak because the Engine keeps every artifact until the end. A log line 'First artifact streamed' now records the time.

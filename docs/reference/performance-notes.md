@@ -183,6 +183,12 @@ Tried and dropped:
 
 Remaining hot spots, for the Later tier: rendering is still about 80% of the Engine total (about 9 to 13 s for 5452 artifacts, mostly Template Server work and context projection); about 90,000 digest computations per run have not been checked for repeats; the 99 million character completion event is still large; the client's own format actions take about a minute after the Engine finishes.
 
+### Follow-up measurements (2026-12-08)
+
+- **File-access trace.** `strace` is not installed, so a Python audit hook (`sys.addaudithook`, `open` events) ran inside the API process for one `generate --dry-run` of SokoBeauty. Outside the standard library and installed packages the Engine process opened only three files: the Engine never reads project or pack files, because the client sends them in the request. The one file opened more than once was the bundled authoring manifest `dryv.typescript.yaml` (10 times); `builtin_author_manifest` is now cached.
+- **Time to first file and peak memory.** Two runs against one Engine: the first artifact left the API 4.7 s into a 19.8 s run (validate 1.0 s, plan 2.3 s, render 18.8 s). In the second run the log reported 19.6 s to the first artifact in a 15.3 s run; I did not find why that figure exceeds the total, so treat it as unexplained. Peak resident memory of the Engine process was 1.31 GB after the first run and 1.48 GB after the second, higher than the 1.0 GB of the first baseline. That baseline came from a different harness, so the two are not directly comparable, and streaming does not by itself lower the peak because the Engine still holds every artifact until the end.
+- **Small examples** (validate and plan in process, best of 5): quickstart 1 ms and 3 ms, rpc-daemon 2 ms and 4 ms, pack-zod 3 ms and 7 ms, pack-nestjs 10 ms and 29 ms. Rendering needs the Template Servers and was not timed for them.
+
 ## Measuring again
 
 Start the Engine with its Template Servers on ports that are free (`dryv-api serve --template-server <descriptor>`), send one `generation.start` over `/v1/generate` with the project as an in-memory workspace, and read the `[Generate] validate / plan / render / total` log lines. Restart the Engine between runs for cold numbers: a second run in the same process is faster (later requests find the Template Server connection and parsed documents warm). For hot spots, a sampler thread over `sys._current_frames()` and `cProfile` toggled by a signal were enough; no extra dependency is needed.

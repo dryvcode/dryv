@@ -25,3 +25,7 @@ The performance notes hold the original measurements and the list of ideas not i
 ### 2026-12-08T16:53:48.583Z · Alidantech
 
 Rerun done on SokoBeauty (HTTP and stdio, two dry-runs each); numbers, kept and dropped ideas and remaining hot spots are in docs/reference/performance-notes.md. Test results: Engine 1133, API 122, Jinja 71, handlebars 18, liquid 24, starter CLI 173, conformance cases pass, mypy/pyright/imports clean for my changes, check_docs clean. bun run check still fails on files that are not part of this wave and that the authoring work is editing: Ruff format in plugins/authoring/python/author, the Python authoring collaboration proof, and Prettier on docs/reference/decisions/0021-python-authoring-design.md and docs/reference/ir/rpc-facet-plan.md. I did not touch them. Not done: the small-examples rerun, and the two large-project carry-overs (file-access trace, large-project conformance case).
+
+### 2026-12-08T17:29:36.355Z · Alidantech
+
+Small examples timed in process (validate and plan best of 5: quickstart 1 and 3 ms, rpc-daemon 2 and 4 ms, pack-zod 3 and 7 ms, pack-nestjs 10 and 29 ms); see the performance notes. There is no earlier small-example baseline to compare against. Item 1 stays unticked for that reason.

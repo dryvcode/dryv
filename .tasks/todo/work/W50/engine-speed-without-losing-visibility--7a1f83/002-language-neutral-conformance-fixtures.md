@@ -29,3 +29,7 @@ Done: case format, 16 cases (quickstart, rpc-daemon, 10 pack fixtures, two negat
 ### 2026-12-08T15:43:05.529Z · Alidantech
 
 Closed with item 4 (large-project case) not done: SokoBeauty is TypeScript authored and needs a compiled IR first.
+
+### 2026-12-08T17:29:36.270Z · Alidantech
+
+Large-project case NOT built. The SokoBeauty workspace is authored in TypeScript, so its Runtime IR exists only after a build (build --ir-out) and its packs come from a git checkout the in-process runner cannot read. Assembling a self-contained, digests-only workspace needs an export step that does not exist yet. Left open.
