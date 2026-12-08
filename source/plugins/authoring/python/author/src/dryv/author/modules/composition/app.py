@@ -23,6 +23,7 @@ from dryv.author.modules.composition.composition import (
     ApplicationDeclaration,
     GroupDeclaration,
 )
+from dryv.author.modules.composition.facets import AppFacets
 from dryv.author.modules.composition.group import Group
 from dryv.author.modules.composition.registration import SourceGroup, user_origin
 from dryv.author.modules.foundation.contexts import Context
@@ -95,6 +96,9 @@ class App:
         raise NotImplementedError
 
     def policies(self, *values: Policy[ContextType]) -> Self:
+        raise NotImplementedError
+
+    def facets(self, facets: AppFacets) -> Self:
         raise NotImplementedError
 
     def surfaces(self, *values: Surface) -> Self:
@@ -221,6 +225,12 @@ class _App(AppDeclaration, App):
         if any(isinstance(item, Ref) for item in values):
             raise AuthoringError("Use typed policy handles")
         super().policies(*(item.ref if isinstance(item, Policy) else item for item in values))
+        return self
+
+    def facets(self, facets: AppFacets | None = None, *, http_root: str | None = None) -> Self:
+        if facets is None or http_root is not None:
+            raise AuthoringError("Use an authored application Facets declaration")
+        super().facets(http_root=None if facets.http is None else facets.http.root)
         return self
 
     def surfaces(self, *values: Ref | Declaration | Surface) -> Self:

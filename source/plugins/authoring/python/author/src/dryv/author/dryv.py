@@ -53,6 +53,8 @@ from dryv.author.modules.behavior.workflows import Wait as Wait
 from dryv.author.modules.behavior.workflows import Workflow as Workflow
 from dryv.author.modules.composition.app import App as App
 from dryv.author.modules.composition.app import app as app
+from dryv.author.modules.composition.facets import AppFacets as AppFacets
+from dryv.author.modules.composition.facets import HttpScope as HttpScope
 from dryv.author.modules.composition.group import Feature as Feature
 from dryv.author.modules.composition.group import Group as Group
 from dryv.author.modules.composition.group import Group as group
@@ -204,6 +206,7 @@ property = PropertyFactory()
 
 __all__ = [
     "App",
+    "AppFacets",
     "Argument",
     "Arguments",
     "Array",
@@ -256,6 +259,7 @@ __all__ = [
     "HookBinding",
     "Http",
     "HttpFailure",
+    "HttpScope",
     "Input",
     "InputField",
     "InputPort",

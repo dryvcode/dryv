@@ -529,3 +529,9 @@ def required_mutation_fields_still_reject_null() -> None:
     from capability_examples.mutationmatrix import Record
 
     dryv.assign(Record.title, dryv.literal_assignment(None))  # EXPECT_ERROR: non-null target
+
+
+def scope_facet_kinds_remain_distinct() -> None:
+    dryv.App("bad_scope").facets(dryv.GroupFacets())  # EXPECT_ERROR: app-facet-kind
+    dryv.Group("bad_scope").facets(dryv.AppFacets())  # EXPECT_ERROR: group-facet-kind
+    dryv.HttpScope(10)  # EXPECT_ERROR: scope-root-value

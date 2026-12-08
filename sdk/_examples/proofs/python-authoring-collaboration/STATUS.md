@@ -18,14 +18,14 @@ names and separate authoring/compilation results. Its property section maps all 
 Python/TypeScript property factory entrypoints, sharing examples for equivalent syntax.
 Sections 1–5 have public examples and baseline entrypoint mappings. The operation, failure and
 emission pass has concrete evidence; read/query/mutation coverage is being reviewed, while
-transaction variants now have a matrix; sections 9–12 still need their finite checklist review. This is
+transaction variants now have a matrix; composition registration and wiring are mapped, while sections 10–12 still need their finite checklist review. This is
 not a claim of complete coverage.
 Missing code must be established by a reproducer rather than inferred from coarse totals.
 
 The current property checklist has 125 authoring declarations passing capture checks and
 192 retained factory entrypoints mapped. This is not a count of distinct semantic features.
-The latest proof suite passes 720 tests; both checkers reject all 202 marked-invalid lines.
-All five component Python typechecks and import checks pass; author package tests: 93, compiler: 74.
+The latest proof suite passes 734 tests; both checkers reject all 205 marked-invalid lines.
+All five component Python typechecks and import checks pass; author package tests: 103, compiler: 74.
 The concrete checklist now has 60 field declarations passing author-only checks, alongside
 the 125 property declarations and 44 schema/projection/consumer cases. Compilation remains a
 separate unchecked pass. The storage pass now includes explicit index options and query-backed views in
@@ -481,3 +481,8 @@ Full inventory acceptance still intentionally fails: 44 implemented, 424 missing
 review families. These coarse families are review obligations, not a count of distinct features.
 The remaining production work and compiler integration must pass acceptance before the final
 rewrite commit.
+
+The [composition matrix](capability_examples/compositionmatrix.py) adds explicit public
+application HTTP scope facets, feature-owned declarations and project/application wiring.
+Scope facets preserve HTTP settings when resolving storage defaults. The focused scope
+regressions cover configuration removal and no-store captures as well as default stores.

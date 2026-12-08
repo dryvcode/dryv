@@ -572,3 +572,9 @@ are allowed; source descriptors and canonical inheritance remain unchanged.
 For full coverage acceptance, run `python capability_inventory.py --require-complete` in the proof
 environment. It still fails while missing/partial inventory families remain. That status is separate
 from the regression suite and the repository checks.
+
+The [composition matrix](capability_examples/compositionmatrix.py) shows feature ownership,
+explicit parent composition, shared authored stores, provider/consumer applications, policy
+attachment and workflow execution configuration. Compile its project from
+`compositionmatrix_author.py`. HTTP scope configuration uses `app.Facets` and `http.Scope`;
+it remains separate from operation transport mappings and store access.

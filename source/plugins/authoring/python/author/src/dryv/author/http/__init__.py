@@ -1,6 +1,7 @@
 """Public domain imports; configuration namespaces contain no app state."""
 
 from dryv.author.http import status as status
+from dryv.author.modules.composition.facets import HttpScope as Scope
 from dryv.author.modules.interface.facets import Http as Http
 from dryv.author.modules.interface.facets import Representation as Representation
 from dryv.author.modules.interface.facets import Response as Response
@@ -28,6 +29,7 @@ __all__ = [
     "Representation",
     "Response",
     "ResponseHeader",
+    "Scope",
     "body",
     "bytes_",
     "cookie",

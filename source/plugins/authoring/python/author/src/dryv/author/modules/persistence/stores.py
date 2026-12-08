@@ -10,6 +10,7 @@ from typing import Self
 
 from dryv.author.contracts import DeclRef, StoreReferenceState, StoreState
 from dryv.author.modules.composition.composition import store as _store
+from dryv.author.modules.composition.facets import HttpScope
 from dryv.author.modules.composition.registration import user_origin
 from dryv.author.modules.foundation.core import AuthoringError, require_scoped_key
 
@@ -63,6 +64,7 @@ class StorageScope:
 
 @dataclass(frozen=True, kw_only=True)
 class GroupFacets:
+    http: HttpScope | None = None
     storage: StorageScope | None = None
 
 

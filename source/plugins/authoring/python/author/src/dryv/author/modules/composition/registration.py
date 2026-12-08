@@ -111,6 +111,7 @@ class SourceGroup(GroupDeclaration):
             state = replace(
                 state,
                 facets=ScopeFacetsState(
+                    http=None if state.facets is None else state.facets.http,
                     storage=StorageScopeState(
                         store=reference(store, self.ref()),
                         namespace=None
@@ -127,6 +128,7 @@ class SourceGroup(GroupDeclaration):
             state = replace(
                 state,
                 facets=ScopeFacetsState(
+                    http=None if state.facets is None else state.facets.http,
                     storage=StorageScopeState(namespace=self.scope_facets.storage.namespace)
                 ),
             )

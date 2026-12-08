@@ -77,8 +77,8 @@ def author_names(example: str) -> frozenset[str]:
             assert ".contracts" not in node.module, f"Serialized contract import in {example}"
             assert not node.module.startswith(("dryv.compiler", "dryv.engine"))
     module = example_module(example)
-    app = module.app
-    assert isinstance(app, dryv.App)
+    app = getattr(module, "project", None) or module.app
+    assert isinstance(app, (dryv.App, dryv.Project))
     first = frozenset(item.name for item in app.snapshot().declarations)
     assert first == frozenset(item.name for item in app.snapshot().declarations)
     return first
@@ -388,3 +388,81 @@ def test_transaction_baseline_and_restrictions_are_explicit() -> None:
     for restriction in data["limitations"]:
         assert (ROOT / restriction["example"]).is_file()
         assert all(restriction.values())
+
+
+def test_composition_baseline_is_mapped_with_interface_and_interaction_ownership_explicit() -> None:
+    baseline = cast(
+        dict[str, object], json.loads((ROOT / "official_entrypoints_baseline.json").read_text())
+    )
+    prefixes = tuple(
+        language + kind
+        for language in ("python:", "typescript:")
+        for kind in (
+            "AppDeclaration",
+            "ApplicationDeclaration",
+            "GroupDeclaration",
+            "FeatureDeclaration",
+            "ProjectDeclaration",
+        )
+    )
+    related = {
+        "typescript:ApplicationOptions",
+        "typescript:ApplicationRef",
+        "typescript:ApplicationState",
+        "typescript:FeatureOwnedRegistry",
+        "typescript:FeatureRef",
+        "typescript:FeatureState",
+        "typescript:GroupOptions",
+        "typescript:GroupRef",
+        "typescript:GroupState",
+        "python:application",
+        "typescript:application",
+        "python:feature",
+        "typescript:feature",
+        "typescript:group",
+    }
+    expected = {name for name in baseline if name.startswith(prefixes) or name in related}
+    mapped = {name for row in checklist()["capabilities"] for name in row["baseline_entrypoints"]}
+    assert not expected - mapped
+
+
+def test_composition_matrix_preserves_ownership_and_explicit_wiring() -> None:
+    from capability_examples.compositionmatrix import project
+
+    snapshot = project.snapshot()
+    assert snapshot == project.snapshot()
+    feature_owned = {
+        item.kind
+        for item in snapshot.declarations
+        if getattr(item.state, "feature", None) is not None
+    }
+    assert {item.name for item in snapshot.declarations} >= {
+        "Records",
+        "Record",
+        "Lookup",
+        "Identity",
+        "Refresh",
+    }
+    applications = {item.name: item.state for item in snapshot.root_applications}
+    assert set(applications) == {"composition_api", "composition_web"}
+    assert len(applications["composition_api"].provides) == 2
+    assert len(applications["composition_web"].consumes) == 2
+    assert applications["composition_api"].stores[0].write
+    assert not applications["composition_web"].stores
+    assert len(applications["composition_api"].policies) == 1
+    assert not applications["composition_web"].policies
+    assert applications["composition_api"].execution is not None
+    assert applications["composition_web"].execution is None
+    assert snapshot.info.title == "Composition contracts"
+    assert feature_owned == {
+        "primitive",
+        "schema",
+        "query",
+        "expression",
+        "policy",
+        "failure",
+        "event",
+        "operation",
+        "view",
+        "workflow",
+    }

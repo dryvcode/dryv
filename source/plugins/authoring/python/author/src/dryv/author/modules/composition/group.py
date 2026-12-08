@@ -511,6 +511,7 @@ class Group(_Declarations):
         return value
 
     def facets(self, facets: GroupFacets) -> Group:
+        self.raw.facets(http_root=None if facets.http is None else facets.http.root)
         self.raw.scope_facets = facets
         return self
 

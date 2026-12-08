@@ -290,6 +290,8 @@ schemas for input and output; absent operation ports do not change that contract
 
 | `Change`, `HookBinding` | Author → storage hook current/previous/change-id inputs | Explicit event/timing/coverage and operation; typed input bindings and source ownership; no inferred effects or implementation | Independent official Python hook digest; wrong-owner and unavailable-row diagnostics |
 
+| `AppFacets`, `HttpScope` | Author / existing application and group scope facets | Explicit absolute HTTP root; no access, policy, provision or port changes; store default lowering preserves HTTP | Scope facet unit regressions and composition matrix |
+
 ## Storage identity, defaults and multilevel inheritance
 
 The reviewed source syntax is now `.identity(*fields)`, unchanged `.unique(*fields)`, and
@@ -562,6 +564,8 @@ independent declarations also have equal digests, and the existing TypeScript pa
 | `type.Generic`, `type.Parameter`, `type.Type` | Author → existing canonical type contracts | Explicit typed declarations; adapter state is not authoring input; ownership and canonical validation remain separate | Completion examples and `tests/test_completion.py`; both typing checkers |
 
 | `storage.Change`, `storage.HookBinding`, `storage.bind` | Author → existing storage hook bindings | Same bind function as facade; fields and operation input values retain types | Hook parity and ownership regression |
+
+| `app.Facets`, `http.Scope` | Author / scope configuration | Identical facade contracts; absolute roots; HTTP and storage configuration remain independent | Scope facet unit tests and typed composition example |
 
 ## Current IR findings and proposals for review
 
@@ -1702,3 +1706,32 @@ The focused path-limit regression invokes the existing canonical resolver on ind
 construction declarations. It establishes that precise restriction, not general Engine acceptance
 or completion of the compiler subprocess pass. These limitations do not excuse missing supported
 implementation, and they introduce no new IR family or semantic extension.
+
+### Composition scope facets and authoring evidence
+
+The production public application contract now accepts an authored facet declaration:
+
+```python
+from dryv.author.app import App, Facets
+from dryv.author.http import Scope
+
+api = App("api").facets(Facets(http=Scope("/api")))
+```
+
+Group facets accept the same HTTP scope alongside their separate storage scope. Domain imports
+`app.Facets` and `http.Scope` are the same contracts exposed as `dryv.AppFacets` and
+`dryv.HttpScope` by the complete facade. Scope roots are explicit absolute paths; query/fragment
+syntax, empty path segments and trailing slashes other than `/` are rejected. This configuration
+lowers only to existing scope HTTP facets. It does not grant store access, provide operations,
+attach policies, change operation ports or execute handlers.
+
+Snapshot-local store defaults preserve the group's HTTP facet instead of replacing it with
+storage configuration. Regression evidence covers a default store, no store, partial namespace
+configuration, repeated snapshots and removing configuration. The focused composition matrix
+also exercises feature-owned declaration kinds, explicit parent composition, app policies,
+provider/consumer wiring, shared store identities and project info. Group-owned applications
+and coordinated application consumers retain their separate examples. Parent references must
+be explicitly composed; a reference alone does not add a group to the application.
+
+These are authoring/capture results. Actual subprocess compilation remains the second pass in
+the finite capability ledger; no new IR semantics or end-to-end acceptance claim is implied.
