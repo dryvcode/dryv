@@ -206,7 +206,11 @@ class GroupDeclaration(Declaration, MetadataMixin):
         origin = caller_origin()
         refs: dict[str, Ref] = {}
         for name, declaration in sorted(values.items()):
-            require_scoped_key(name, f"{registry} registration name")
+            if registry in PROPERTY_REGISTRIES.values():
+                for component in name.split("."):
+                    require_scoped_key(component, f"{registry} registration name component")
+            else:
+                require_scoped_key(name, f"{registry} registration name")
             if declaration.kind != expected:
                 raise AuthoringError(
                     f"invalid {registry} registration for {name}: expected {expected}, "

@@ -93,6 +93,7 @@ def _token(value: str) -> str:
 class RegistryIndex:
     def __init__(self, state: AuthorState) -> None:
         self._identities: dict[int, _Registered] = {}
+        self._names: set[tuple[DeclarationKind, str]] = set()
         self._schemas: dict[int, SchemaState] = {}
         self._operations: dict[int, OperationState] = {}
         self._capabilities: dict[int, QueryCapabilities] = {}
@@ -139,6 +140,9 @@ class RegistryIndex:
             raise AuthoringValidationError(
                 f"declaration registered as both {prior.kind} {prior.name} and {kind} {name}"
             )
+        if (kind, name) in self._names:
+            raise AuthoringValidationError(f"duplicate canonical {kind} identity: {name}")
+        self._names.add((kind, name))
         self._identities[id(identity)] = _Registered(kind, name)
 
     def resolve(self, ref: DeclRef) -> str:

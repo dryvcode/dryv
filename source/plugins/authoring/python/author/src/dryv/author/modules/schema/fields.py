@@ -166,7 +166,7 @@ def field_shape(
 
 class Field(Generic[T]):
     @overload
-    def __init__(self, value: Property[T]) -> None: ...
+    def __init__(self, value: Property[T] | type[Property[T]]) -> None: ...
 
     @overload
     def __init__(self: Field[S], value: type[S] | Callable[[], type[S]]) -> None: ...
@@ -179,19 +179,32 @@ class Field(Generic[T]):
     def __init__(
         self,
         value: Property[T]
+        | type[Property[T]]
         | type[Schema]
         | ProjectionSchema
         | Callable[[], type[Schema] | ProjectionSchema],
     ) -> None:
+        if isinstance(value, type) and issubclass(value, Property):
+            from dryv.author.modules.foundation.families import family_reference
+
+            family_base = family_reference(value)
+            value = Property[T](family_base.ref, family_base._shape)
         if isinstance(value, Property):
             self.spec = _field(value.ref)
         elif isinstance(value, (type, ProjectionSchema)):
-            self.spec = _field(lambda: schema_ref(value))
+            self.spec = _field(lambda: schema_ref(cast(type[Schema] | ProjectionSchema, value)))
         else:
             self.spec = _field(lambda: schema_ref(value()))
         self._shape: (
             type[Schema] | ProjectionSchema | Callable[[], type[Schema] | ProjectionSchema] | None
-        ) = value._shape if isinstance(value, Property) else value
+        ) = (
+            value._shape
+            if isinstance(value, Property)
+            else cast(
+                type[Schema] | ProjectionSchema | Callable[[], type[Schema] | ProjectionSchema],
+                value,
+            )
+        )
         self.name = ""
         self.owner: type[Schema] | None = None
         self.source: FieldInfo | None = None

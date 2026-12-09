@@ -119,7 +119,42 @@ class _Declarations:
         self.raw.record(raw)
         return Generic(ref, parameters)
 
-    def property(self, name: str, value: PropertySpec[T]) -> Property[T]:
+    @overload
+    def property(self, name: str, value: PropertySpec[T]) -> Property[T]: ...
+
+    @overload
+    def property(self, name: str) -> Callable[[type[P]], type[P]]: ...
+
+    def property(
+        self, name: str, value: PropertySpec[T] | None = None
+    ) -> Property[T] | Callable[[type[P]], type[P]]:
+        if value is None:
+            from dryv.author.modules.foundation.families import register_family
+
+            def decorate(family: type[P]) -> type[P]:
+                return register_family(
+                    name,
+                    family,
+                    self.property,
+                    {
+                        key
+                        for registry, key, _, _ in self.raw.entries()
+                        if registry
+                        in {
+                            "primitives",
+                            "enums",
+                            "temporal",
+                            "composites",
+                            "literals",
+                            "unions",
+                            "records",
+                            "tuples",
+                            "generics",
+                        }
+                    },
+                )
+
+            return decorate
         declaration = PropertyCopy.of(value.declaration)
         declaration.identity = DeclarationIdentity(f"dryv.{declaration.kind}")
         ref = self.raw.properties({name: declaration}, self.owner)[name]

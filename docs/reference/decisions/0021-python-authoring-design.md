@@ -570,6 +570,8 @@ independent declarations also have equal digests, and the existing TypeScript pa
 
 | `app.Facets`, `http.Scope` | Author / scope configuration | Identical facade contracts; absolute roots; HTTP and storage configuration remain independent | Scope facet unit tests and typed composition example |
 
+| `property.Normalize` | Author → text normalization metadata | Explicit trim declaration, no executable validator; `normalize(None)` clears it | Subprocess, Engine shape and bounded pack-context tests |
+
 ## Current IR findings and proposals for review
 
 ### Identity vocabulary: proposal only, current primary_key retained
@@ -1836,3 +1838,35 @@ comparison against independent per-operation declarations, and consumer typing c
 API. Existing SourceIt canonical fixtures and generation outputs are the real-project baseline.
 SourceIt adoption requires an SDK revision containing this feature; its pinned vendor source must
 not be silently patched or switched to an unpublished dependency.
+
+## Property families and normalization (2026-12-09)
+
+The approved family syntax uses `@group.property("Name") class Name(Property[str])`,
+a `base` specification, and alternatives such as `allowEmpty = base.derive().length(min=0)`.
+`Field(Name)` selects the base; `Field(Name.allowEmpty)` selects its independently registered
+property. String, number, temporal and enum builders retain their specific method sets through
+`derive()` and metadata modifiers. The decorator preserves class identity and typed member descriptors return ordinary
+property handles. Class inheritance is deliberately unsupported in this addition.
+
+The author resolves complete alternative contracts before capture. It does not add a family
+registry or ask consumers to resolve patches. Bound and pattern components distinguish an
+omitted argument (retain) from explicit `None` (clear). Canonical alternatives have identities
+such as `shared.Name.allowEmpty`, retaining `shared` as their explicit owning group.
+`derive(name="PositiveCount")` supplies an independent stable local identity.
+
+The existing `v1alpha1` string contract gains optional `normalization: { trim: true }` on
+text properties, with the [fixed whitespace semantics](../ir/properties.md#text-normalization).
+This is a reviewed in-place contract addition. No new contract family or runtime validator is
+introduced. Packs remain responsible for whether and how generated applications apply it.
+Sourceit's active contracts and all pack implementations remain unchanged.
+
+| Public API                                       | Owner and canonical destination                               | Defaults and checks                                                                          | Regression evidence                                                                         |
+| ------------------------------------------------ | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `@group.property(name)` / `Property[T]` / `base` | Author → existing property registries                         | Explicit name, required base, class type preserved; reject inheritance, reuse and collisions | Author family tests and positive/invalid consumer checks                                    |
+| `base.derive(name=...)`                          | Author → complete ordinary property declarations              | Immutable copy, inherited settings, inferred dotted member identity unless explicitly named  | Bound clearing, pattern preservation, feature ownership, snapshot and collision regressions |
+| `Field(Family)` / `Field(Family.member)`         | Author → field property reference                             | Same scalar type; omission/nullability remain usage                                          | Both checkers and independent explicit-declaration subprocess digest comparison             |
+| `Normalize.trim()` / `normalize(None)`           | Author/compiler → StringProperty.normalization → pack context | Opt-in, text only, explicit clearing; Engine checks structure and never executes the rule    | Subprocess capture, Engine invalid shapes, bounded context projection                       |
+
+The [complete consumer example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/propertyfamilies.py)
+includes string and numeric alternatives. The existing union-member `Variant` remains distinct
+and unchanged. No standalone `Property.Variant` API was added.

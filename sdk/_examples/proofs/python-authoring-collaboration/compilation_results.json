@@ -1,7 +1,7 @@
 {
   "scope": "Actual project-interpreter capture, snapshot decode, resolution, lowering and JSON serialization. Engine/IR semantic acceptance is separate.",
   "interpreter": "/home/alidante/Projects/personal/alidantech-org/codepot/dryv/source/plugins/authoring/python/author/.venv/bin/python",
-  "inputs_sha256": "3848251754d0c70a3ed48694df395acbefec1473cc3426cf5ebf9ed5a6a9e560",
+  "inputs_sha256": "2c98429372f60464634e87787533074f77e55b86cbdd79baaacb4b5aac485524",
   "results": [
     {
       "example": "capability_examples/choice.py",
@@ -11,6 +11,15 @@
       "diagnostic": null,
       "declarations": 11,
       "document_sha256": "258d3b1d4dcafd2d544df80457e5128efcc0d29006519814b88eb739a045ad0f"
+    },
+    {
+      "example": "capability_examples/propertyfamilies.py",
+      "entrypoint": "sdk/_examples/proofs/python-authoring-collaboration/capability_examples/propertyfamilies.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 7,
+      "document_sha256": "d3de60f6122c49ff374fa2489860a30cb6f8d882c0411fa5e03fa1de5666bb8f"
     },
     {
       "example": "capability_examples/propertymatrix.py",

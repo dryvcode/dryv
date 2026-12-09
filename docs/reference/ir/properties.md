@@ -6,7 +6,7 @@
   extra:
     {
       status: implemented,
-      updated: 2026-09-25,
+      updated: 2026-12-09,
       code: [source/engine/python/engine/src/dryv/engine/contracts/semantic],
     },
 }
@@ -89,6 +89,41 @@ properties:
 `integer` is not a primitive `type`.
 
 Money is a number with `format: money`. In major units it's a `decimal` with precision and scale. With `minor_units: true` it's an `integer` count of minor units (cents). `currency` is an optional ISO 4217 code. `currency` and `minor_units` are valid only on money.
+
+## Text normalization
+
+Text properties may explicitly declare normalization in the existing `v1alpha1` contract:
+
+```yaml
+properties:
+  primitives:
+    shared.Name.allowEmpty:
+      group: { $ref: "#/groups/shared" }
+      type: string
+      kind: text
+      normalization: { trim: true }
+      length: { min: 0, max: 100 }
+```
+
+`normalization` is optional. When absent, it declares no transformation. Initially its only
+supported shape is `{ trim: true }`, valid only for `kind: text`. Trimming means removing
+leading and trailing characters from this fixed Unicode White_Space set before checking
+value constraints: U+0009–U+000D, U+0020, U+0085, U+00A0, U+1680, U+2000–U+200A,
+U+2028, U+2029, U+202F, U+205F and U+3000. Internal whitespace is preserved. U+FEFF and
+U+200B are excluded; consumers must not substitute a language's broader or narrower
+built-in whitespace definition without checking it.
+
+Authoring declares the rule, compilation preserves it, and the Engine validates its shape.
+Examples and defaults are not rewritten by these systems. Packs own generated application
+normalization and validation; the metadata alone does not guarantee runtime enforcement.
+Consumers implementing trimming apply it to present, non-null text values before their
+length and pattern validation. Presence, nullability and array cardinality remain usage rules.
+
+Python family alternatives compile into independent, fully resolved ordinary properties.
+Dotted names retain the explicit `group` reference above; they do not introduce implicit groups
+or a property-family registry. Canonical name collisions are rejected before compiler output
+can overwrite a declaration. Standard pack naming conventions still apply; use explicit
+alternative names when a pack's generated symbols would otherwise collide.
 
 ## Temporal properties
 

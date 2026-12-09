@@ -94,6 +94,7 @@ from dryv.author.contracts.foundation.common import (
     WorkflowPortRefState,
     WorkflowStepRefState,
 )
+from dryv.author.contracts.foundation.normalization import StringNormalizationState
 from dryv.author.contracts.foundation.properties import (
     BooleanPropertyState,
     CompositePropertyState,
@@ -238,6 +239,7 @@ from dryv.author.contracts.snapshot import (
 )
 
 SNAPSHOT_CONTRACTS: tuple[type[object], ...] = (
+    StringNormalizationState,
     DeclarationIdentity,
     DeclRef,
     SchemaFieldRefState,

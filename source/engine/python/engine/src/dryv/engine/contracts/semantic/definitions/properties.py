@@ -102,12 +102,26 @@ class PropertyDefinitionBase(SemanticMetadata):
         return self
 
 
+class StringNormalization(ContractModel):
+    """Unicode White_Space trimming before constraints, when implemented by a consumer."""
+
+    trim: Literal[True]
+
+    @field_validator("trim", mode="before")
+    @classmethod
+    def validate_trim(cls, value: object) -> Literal[True]:
+        if value is not True:
+            raise ValueError("normalization trim must be the boolean true")
+        return True
+
+
 class StringProperty(PropertyDefinitionBase):
     type: Literal["string"] = "string"
     kind: StringKind
     format: StringFormat | None = None
     length: LengthConstraint | None = None
     pattern: PatternConstraint | None = None
+    normalization: StringNormalization | None = None
 
     @model_validator(mode="after")
     def validate_string_shape(self) -> StringProperty:
@@ -115,6 +129,8 @@ class StringProperty(PropertyDefinitionBase):
             if self.format is not None:
                 raise ValueError("text string properties must not define format")
             return self
+        if self.normalization is not None:
+            raise ValueError("normalization requires a text string property")
         if self.format is None:
             raise ValueError("format string properties require format")
         if self.format in _OPAQUE_STRING_FORMATS and (

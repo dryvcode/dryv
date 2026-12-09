@@ -6,7 +6,7 @@
   extra:
     {
       status: implemented,
-      updated: 2026-09-25,
+      updated: 2026-12-09,
       code:
         [
           source/engine/python/engine/src/dryv/engine/contracts/generation/context,
@@ -104,3 +104,16 @@ String formats are a closed vocabulary (`StringFormat`). Anything else is a text
 `uuid`, `ulid`, `email`, `url`, `uri`, `hostname`, `ipv4`, `ipv6`, `phone` (loose), `e164` (strict), `slug`, `hex-color`, `base64`, `hex`, `jwt`, `semver`, `mime-type`, `locale`, `language-tag`, `country-code`, `currency-code`, `path`, `file-path`, `file-name`, `regex`, `html`, `markdown`, `json`, `yaml`, `xml`, `csv`.
 
 `uuid`, `ulid`, `base64`, `hex` and `jwt` are opaque: they can't carry length or pattern constraints. Dates and times are never string formats; use temporal properties.
+
+## Explicit text normalization
+
+| Context path                            | Type                               | Meaning                                                                                             |
+| --------------------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `property.primitive.normalization`      | `StringNormalizationContext\|null` | Explicit text normalization metadata; null when absent or inapplicable.                             |
+| `property.primitive.normalization.trim` | `true`                             | Leading/trailing Unicode White_Space trimming before value constraints, when implemented by a pack. |
+
+The same typed subtree is available through schema and operation semantic-value projections,
+for example `schema.fields[].value.property.primitive.normalization.trim`. Projection is
+bounded by the requested paths. The Engine exposes declarations without transforming values.
+See [text normalization](../ir/properties.md#text-normalization) for the fixed character set.
+Packs decide how to consume this metadata; existing packs have not been rewritten to enforce it.

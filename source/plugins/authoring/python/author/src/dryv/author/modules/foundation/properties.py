@@ -44,6 +44,7 @@ from dryv.author.contracts import (
     TypeParameterState,
     UnionPropertyState,
 )
+from dryv.author.contracts.foundation.normalization import StringNormalizationState
 from dryv.author.modules.foundation.core import (
     AuthoringError,
     Declaration,
@@ -202,6 +203,7 @@ class StringProperty(PropertyDeclaration):
         self._format: StringFormat | None = format
         self._length: LengthState | None = None
         self._pattern: PatternState | None = None
+        self._normalization: StringNormalizationState | None = None
 
     def length(
         self, exact: int | None = None, *, min: int | None = None, max: int | None = None
@@ -248,6 +250,7 @@ class StringProperty(PropertyDeclaration):
             format=self._format,
             length=self._length,
             pattern=self._pattern,
+            normalization=self._normalization,
             **self._base(),
         )
 

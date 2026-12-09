@@ -100,6 +100,23 @@ class SemanticScalarPropertyProjector(SemanticTypeProjector):
                     fields.append(ProjectedField("money", _object(money)))
                 else:
                     fields.append(ProjectedField("money", ProjectedNull()))
+            elif child.name == "normalization":
+                normalization = source.normalization if isinstance(source, StringProperty) else None
+                fields.append(
+                    ProjectedField(
+                        "normalization",
+                        ProjectedNull()
+                        if normalization is None
+                        else _object(
+                            [
+                                ProjectedField(part.name, ProjectedScalar(normalization.trim))
+                                for part in requested_children(
+                                    child, ContextTypeRef("string-normalization")
+                                )
+                            ]
+                        ),
+                    )
+                )
             elif child.name == "constraints":
                 fields.append(
                     ProjectedField(

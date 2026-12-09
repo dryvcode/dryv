@@ -13,7 +13,7 @@ from dryv.author.modules.foundation.core import AuthoringError
 from dryv.author.modules.foundation.properties import (
     TemporalProperty,
 )
-from dryv.author.modules.foundation.values import PropertySpec
+from dryv.author.modules.foundation.values import TemporalSpec
 
 if TYPE_CHECKING:
     from dryv.author.modules.foundation.property import Property
@@ -79,29 +79,29 @@ def offset_state(value: TemporalOffset) -> TemporalDurationState:
 class TemporalFactory:
     offset = TemporalOffset
 
-    def date(self) -> PropertySpec[str]:
-        return PropertySpec(TemporalProperty("date"))
+    def date(self) -> TemporalSpec:
+        return TemporalSpec(TemporalProperty("date"))
 
-    def time(self) -> PropertySpec[str]:
-        return PropertySpec(TemporalProperty("time"))
+    def time(self) -> TemporalSpec:
+        return TemporalSpec(TemporalProperty("time"))
 
-    def datetime(self) -> PropertySpec[str]:
-        return PropertySpec(TemporalProperty("date-time"))
+    def datetime(self) -> TemporalSpec:
+        return TemporalSpec(TemporalProperty("date-time"))
 
-    def instant(self) -> PropertySpec[str]:
-        return PropertySpec(TemporalProperty("instant"))
+    def instant(self) -> TemporalSpec:
+        return TemporalSpec(TemporalProperty("instant"))
 
-    def zoned(self) -> PropertySpec[str]:
-        return PropertySpec(TemporalProperty("zoned-date-time"))
+    def zoned(self) -> TemporalSpec:
+        return TemporalSpec(TemporalProperty("zoned-date-time"))
 
-    def duration(self) -> PropertySpec[str]:
-        return PropertySpec(TemporalProperty("duration"))
+    def duration(self) -> TemporalSpec:
+        return TemporalSpec(TemporalProperty("duration"))
 
-    def yearmonth(self) -> PropertySpec[str]:
-        return PropertySpec(TemporalProperty("year-month"))
+    def yearmonth(self) -> TemporalSpec:
+        return TemporalSpec(TemporalProperty("year-month"))
 
-    def monthday(self) -> PropertySpec[str]:
-        return PropertySpec(TemporalProperty("month-day"))
+    def monthday(self) -> TemporalSpec:
+        return TemporalSpec(TemporalProperty("month-day"))
 
-    def interval(self, point: Property[str]) -> PropertySpec[str]:
-        return PropertySpec(TemporalProperty("interval", point=point.ref))
+    def interval(self, point: Property[str]) -> TemporalSpec:
+        return TemporalSpec(TemporalProperty("interval", point=point.ref))

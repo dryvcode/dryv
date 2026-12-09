@@ -3,7 +3,7 @@
 These runnable consumers use the production `dryv.author` package. The authoring pass and
 actual subprocess compilation pass are complete for the retained supported Python/TypeScript
 baseline. The [finite checklist](authoring_checklist.json) maps all 1,650 retained entrypoints
-to public behavior evidence; all 46 supported example roots compile. Aliases and support
+to public behavior evidence; all 47 supported example roots compile. Aliases and support
 contracts share evidence rather than counting as extra semantic features.
 
 See [current acceptance and genuine restrictions](STATUS.md),
@@ -32,16 +32,16 @@ also uses public typed declarations; its independent reference remains preserved
 
 ## Focused capability consumers
 
-| Area                         | Examples                                                                                                                                                                                                                          |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Properties and types         | [Property matrix](capability_examples/propertymatrix.py), [structured values](capability_examples/structured.py), [pure primitive nodes](capability_examples/typeprimitives.py)                                                   |
-| Fields and schemas           | [Field contracts](capability_examples/fieldcontracts.py), [inheritance/projections](capability_examples/schemacontracts.py), [relationships](capability_examples/relationmatrix.py)                                               |
-| Storage                      | [Layouts, hooks and constraints](capability_examples/storagevariants.py), [views and index options](capability_examples/storagecontracts.py)                                                                                      |
-| Expressions and policies     | [Expression matrix](capability_examples/expressionmatrix.py), [numeric typing](capability_examples/mixednumeric.py), [explicit rule equivalents](capability_examples/ruleequivalents.py)                                          |
-| Operations and persistence   | [Operations/failures/emissions](capability_examples/operationmatrix.py), [mutations](capability_examples/mutationmatrix.py), [queries](capability_examples/querymatrix.py), [read envelopes](capability_examples/readenvelope.py) |
-| Transactions and composition | [Transaction matrix](capability_examples/transactionmatrix.py), [composition](capability_examples/compositionmatrix.py), [group-owned applications](capability_examples/groupapps.py)                                             |
-| Events and workflows         | [Workflow matrix](capability_examples/workflowmatrix.py), [approval](capability_examples/approval.py), [joins/races](capability_examples/joins.py), [nested compensation](capability_examples/nestedcompensation.py)              |
-| Interfaces and interaction   | [HTTP/WebSocket/RPC/schedules](capability_examples/interfacematrix.py), [contexts/navigation/themes](capability_examples/interactionmatrix.py)                                                                                    |
+| Area                         | Examples                                                                                                                                                                                                                                      |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Properties and types         | [Property families](capability_examples/propertyfamilies.py), [property matrix](capability_examples/propertymatrix.py), [structured values](capability_examples/structured.py), [pure primitive nodes](capability_examples/typeprimitives.py) |
+| Fields and schemas           | [Field contracts](capability_examples/fieldcontracts.py), [inheritance/projections](capability_examples/schemacontracts.py), [relationships](capability_examples/relationmatrix.py)                                                           |
+| Storage                      | [Layouts, hooks and constraints](capability_examples/storagevariants.py), [views and index options](capability_examples/storagecontracts.py)                                                                                                  |
+| Expressions and policies     | [Expression matrix](capability_examples/expressionmatrix.py), [numeric typing](capability_examples/mixednumeric.py), [explicit rule equivalents](capability_examples/ruleequivalents.py)                                                      |
+| Operations and persistence   | [Operations/failures/emissions](capability_examples/operationmatrix.py), [mutations](capability_examples/mutationmatrix.py), [queries](capability_examples/querymatrix.py), [read envelopes](capability_examples/readenvelope.py)             |
+| Transactions and composition | [Transaction matrix](capability_examples/transactionmatrix.py), [composition](capability_examples/compositionmatrix.py), [group-owned applications](capability_examples/groupapps.py)                                                         |
+| Events and workflows         | [Workflow matrix](capability_examples/workflowmatrix.py), [approval](capability_examples/approval.py), [joins/races](capability_examples/joins.py), [nested compensation](capability_examples/nestedcompensation.py)                          |
+| Interfaces and interaction   | [HTTP/WebSocket/RPC/schedules](capability_examples/interfacematrix.py), [contexts/navigation/themes](capability_examples/interactionmatrix.py)                                                                                                |
 
 ## Imports
 

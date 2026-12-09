@@ -17,7 +17,7 @@ are not the current completion criteria.
 
 ## Evidence
 
-- [Compilation report](compilation_results.json): 46 example roots pass actual project-interpreter
+- [Compilation report](compilation_results.json): 47 example roots pass actual project-interpreter
   execution, authored capture, snapshot decoding, reference resolution, compiler lowering and
   JSON serialization. Each result includes the entrypoint and output checksum.
 - [Verification driver](verify_compilation.py): uses the author package's virtualenv for project
@@ -61,6 +61,23 @@ SourceIt trial reduced 39 repeated requirements to one app default plus a public
 exception, matched its retained TypeScript canonical baseline and generated zero differing files.
 SourceIt deployment remains dependent on an updated, committed SDK revision; no vendor source
 or dependency pin is silently patched.
+
+## Property families addition
+
+The [property family consumer](capability_examples/propertyfamilies.py) uses `base` and typed,
+immutable `derive()` builders. It adds root 47; every previously recorded example digest remains
+unchanged. Derived contracts emit ordinary complete properties with explicit group ownership,
+including dotted identities such as `shared.Name.allowEmpty`. Optionality and nullability
+remain field usage. Both checkers cover value types and distinct string/numeric/temporal/enum
+builder methods; registration rejects inheritance, descriptor reuse and collisions.
+
+The feature's compiler regressions execute actual subprocess capture, compare independently
+authored complete declarations by semantic digest, validate the full example with the Engine,
+and check failed-capture recovery and source origins. Engine tests expose explicit trimming
+metadata through bounded pack contexts and reject invalid normalization shapes. No application
+validators or packs were rewritten; metadata does not imply runtime enforcement. Sourceit's
+active contracts remain unchanged. These focused semantic checks do not claim completion of
+the broader baseline audit described above.
 
 ## Genuine existing restrictions
 

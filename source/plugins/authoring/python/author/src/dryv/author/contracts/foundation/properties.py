@@ -18,6 +18,7 @@ from dryv.author.contracts.foundation.common import (
     StringFormat,
     TemporalDurationState,
 )
+from dryv.author.contracts.foundation.normalization import StringNormalizationState
 from dryv.author.contracts.foundation.types import TypeExpressionState, TypeParameterState
 from dryv.author.contracts.schema.fields import CompositeFieldState
 
@@ -41,6 +42,7 @@ class StringPropertyState(PropertyBaseState):
     format: StringFormat | None = None
     length: LengthState | None = None
     pattern: PatternState | None = None
+    normalization: StringNormalizationState | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

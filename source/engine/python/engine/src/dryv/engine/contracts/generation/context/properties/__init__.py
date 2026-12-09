@@ -6,7 +6,12 @@ from .base import PropertyContextBase
 from .composite import CompositeFieldContext, CompositePropertyContext
 from .enum import EnumPropertyContext, EnumValueContext
 from .literal import LiteralPropertyContext, LiteralValueContext
-from .primitive import MoneyContext, PrimitiveConstraintsContext, PrimitivePropertyContext
+from .primitive import (
+    MoneyContext,
+    PrimitiveConstraintsContext,
+    PrimitivePropertyContext,
+    StringNormalizationContext,
+)
 from .structural import (
     GenericParameterContext,
     GenericPropertyContext,
@@ -45,6 +50,7 @@ __all__ = [
     "PropertyContext",
     "PropertyContextBase",
     "RecordPropertyContext",
+    "StringNormalizationContext",
     "TemporalConstraintsContext",
     "TemporalPropertyContext",
     "TupleItemContext",

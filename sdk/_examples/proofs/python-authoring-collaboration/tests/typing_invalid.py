@@ -572,3 +572,25 @@ def authentication_defaults() -> None:
     dryv.App("app").authenticated("true")  # EXPECT_ERROR: authentication-app-bool
     dryv.Group("group").authenticated(None)  # EXPECT_ERROR: authentication-group-bool
     dryv.Operation().authenticated(1)  # EXPECT_ERROR: authentication-operation-bool
+
+
+def property_family_types() -> None:
+    from capability_examples.propertyfamilies import Count, Name
+
+    dryv.Property.integer().derive().length(min=1)  # EXPECT_ERROR: numeric-length
+    dryv.Property.string().derive().range(min=1)  # EXPECT_ERROR: string-range
+    dryv.Property.integer().normalize(dryv.Normalize.trim())  # EXPECT_ERROR: numeric-normalization
+    dryv.Field(Name).default(1)  # EXPECT_ERROR: family-field-value
+    dryv.Field(Name.allowEmpty).default(False)  # EXPECT_ERROR: variant-field-value
+    dryv.Field(Count.positive).default("one")  # EXPECT_ERROR: numeric-variant-value
+
+    class Wrong(dryv.Property[int]):
+        base = dryv.Property.string()  # EXPECT_ERROR: family-base-value-type
+
+    dryv.Field(Wrong)
+
+
+def property_builder_domains_remain_specific_after_derivation() -> None:
+    dryv.Property.string().derive().precision("second")  # EXPECT_ERROR: string-temporal-method
+    dryv.Property.temporal.date().derive().length(min=1)  # EXPECT_ERROR: temporal-string-method
+    dryv.Property.boolean().derive().ordered()  # EXPECT_ERROR: boolean-enum-method

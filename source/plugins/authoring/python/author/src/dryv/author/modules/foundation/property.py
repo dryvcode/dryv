@@ -20,6 +20,7 @@ from dryv.author.contracts import (
     SchemaFieldState,
 )
 from dryv.author.modules.foundation.core import AuthoringError, Ref, require_text
+from dryv.author.modules.foundation.families import FamilyContract
 from dryv.author.modules.foundation.number import NumberFactory
 from dryv.author.modules.foundation.properties import prop
 from dryv.author.modules.foundation.string import StringFactory
@@ -29,8 +30,10 @@ from dryv.author.modules.foundation.values import (
     B,
     C,
     E,
+    EnumSpec,
     K,
     LiteralValue,
+    NumberSpec,
     PropertyInfo,
     PropertySpec,
     S,
@@ -99,14 +102,14 @@ class Variant(Generic[T]):
 
 
 @dataclass(frozen=True)
-class Property(PropertyInfo, Generic[T]):
+class Property(PropertyInfo, FamilyContract[T], Generic[T]):
     string: ClassVar[StringFactory]
     number: ClassVar[NumberFactory]
     temporal: ClassVar[TemporalFactory]
 
     @staticmethod
-    def integer() -> PropertySpec[int]:
-        return PropertySpec(prop.number.integer())
+    def integer() -> NumberSpec[int]:
+        return NumberSpec(prop.number.integer())
 
     @staticmethod
     def boolean() -> PropertySpec[bool]:
@@ -120,7 +123,7 @@ class Property(PropertyInfo, Generic[T]):
         return PropertySpec(prop.literal(raw))
 
     @staticmethod
-    def enum(value: type[E], *, members: tuple[Member[E], ...] = ()) -> PropertySpec[E]:
+    def enum(value: type[E], *, members: tuple[Member[E], ...] = ()) -> EnumSpec[E]:
         metadata: dict[str, Member[E]] = {}
         for member in members:
             if type(member.value) is not value:
@@ -139,7 +142,7 @@ class Property(PropertyInfo, Generic[T]):
                 title=None if annotation is None else annotation.title,
                 description=None if annotation is None else annotation.description,
             )
-        return PropertySpec(prop.enum(declarations))
+        return EnumSpec(prop.enum(declarations), _value_type=value)
 
     @staticmethod
     @overload
@@ -355,5 +358,5 @@ class PropertyFactory:
 
     enum = staticmethod(Property.enum)
 
-    def integer(self) -> PropertySpec[int]:
+    def integer(self) -> NumberSpec[int]:
         return Property.integer()

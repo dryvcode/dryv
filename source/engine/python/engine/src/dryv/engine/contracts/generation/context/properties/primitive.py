@@ -46,6 +46,10 @@ class MoneyContext(ContextModel):
     minor_units: bool
 
 
+class StringNormalizationContext(ContextModel):
+    trim: Literal[True]
+
+
 class PrimitivePropertyContext(PropertyContextBase):
     examples: list[CanonicalValue]
     is_: PrimitiveClassificationContext = Field(
@@ -57,4 +61,5 @@ class PrimitivePropertyContext(PropertyContextBase):
     kind: PrimitiveKind | None
     format: str | None
     money: MoneyContext | None
+    normalization: StringNormalizationContext | None = None
     constraints: PrimitiveConstraintsContext

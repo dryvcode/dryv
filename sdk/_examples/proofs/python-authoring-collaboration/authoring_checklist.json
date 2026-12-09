@@ -7390,6 +7390,39 @@
       "compilation": "passing",
       "diagnostic": null,
       "baseline_entrypoints": []
+    },
+    {
+      "id": "property-family-base",
+      "section": 1,
+      "declaration": "Name",
+      "public_api": "@group.property(name) class Name(Property[str]): base = ...",
+      "example": "capability_examples/propertyfamilies.py",
+      "authoring": "passing",
+      "compilation": "passing",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property-family-derive",
+      "section": 1,
+      "declaration": "Name.allowEmpty",
+      "public_api": "base.derive().length(min=0)",
+      "example": "capability_examples/propertyfamilies.py",
+      "authoring": "passing",
+      "compilation": "passing",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
+      "id": "property-family-normalization",
+      "section": 1,
+      "declaration": "Name.untrimmed",
+      "public_api": "Normalize.trim(); base.derive().normalize(None)",
+      "example": "capability_examples/propertyfamilies.py",
+      "authoring": "passing",
+      "compilation": "passing",
+      "diagnostic": null,
+      "baseline_entrypoints": []
     }
   ],
   "limitations": [

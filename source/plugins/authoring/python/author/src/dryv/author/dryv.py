@@ -68,6 +68,7 @@ from dryv.author.modules.foundation.contexts import ObjectSlot as ObjectSlot
 from dryv.author.modules.foundation.contexts import ScalarSlot as ScalarSlot
 from dryv.author.modules.foundation.contexts import expression as expression
 from dryv.author.modules.foundation.contexts import slot as slot
+from dryv.author.modules.foundation.normalization import Normalize as Normalize
 from dryv.author.modules.foundation.property import Member as Member
 from dryv.author.modules.foundation.property import Property as Property
 from dryv.author.modules.foundation.property import PropertyFactory

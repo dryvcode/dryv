@@ -6,89 +6,89 @@ from dryv.author.contracts import (
     StringFormat,
 )
 from dryv.author.modules.foundation.properties import prop
-from dryv.author.modules.foundation.values import PropertySpec
+from dryv.author.modules.foundation.values import StringSpec
 
 
 class StringFactory:
     def __call__(
         self, *, min_length: int | None = None, max_length: int | None = None
-    ) -> PropertySpec[str]:
+    ) -> StringSpec:
         value = prop.string()
         if min_length is not None or max_length is not None:
             value.length(min=min_length, max=max_length)
-        return PropertySpec(value)
+        return StringSpec(value)
 
-    def format(self, value: StringFormat) -> PropertySpec[str]:
-        return PropertySpec(prop.string.format(value))
+    def format(self, value: StringFormat) -> StringSpec:
+        return StringSpec(prop.string.format(value))
 
-    def uuid(self) -> PropertySpec[str]:
-        return PropertySpec(prop.string.uuid())
+    def uuid(self) -> StringSpec:
+        return StringSpec(prop.string.uuid())
 
-    def email(self) -> PropertySpec[str]:
+    def email(self) -> StringSpec:
         return self.format("email")
 
-    def url(self) -> PropertySpec[str]:
+    def url(self) -> StringSpec:
         return self.format("url")
 
-    def uri(self) -> PropertySpec[str]:
+    def uri(self) -> StringSpec:
         return self.format("uri")
 
-    def slug(self) -> PropertySpec[str]:
+    def slug(self) -> StringSpec:
         return self.format("slug")
 
-    def hostname(self) -> PropertySpec[str]:
+    def hostname(self) -> StringSpec:
         return self.format("hostname")
 
-    def ipv4(self) -> PropertySpec[str]:
+    def ipv4(self) -> StringSpec:
         return self.format("ipv4")
 
-    def ipv6(self) -> PropertySpec[str]:
+    def ipv6(self) -> StringSpec:
         return self.format("ipv6")
 
-    def ulid(self) -> PropertySpec[str]:
+    def ulid(self) -> StringSpec:
         return self.format("ulid")
 
-    def base64(self) -> PropertySpec[str]:
+    def base64(self) -> StringSpec:
         return self.format("base64")
 
-    def hex(self) -> PropertySpec[str]:
+    def hex(self) -> StringSpec:
         return self.format("hex")
 
-    def jwt(self) -> PropertySpec[str]:
+    def jwt(self) -> StringSpec:
         return self.format("jwt")
 
-    def html(self) -> PropertySpec[str]:
+    def html(self) -> StringSpec:
         return self.format("html")
 
-    def markdown(self) -> PropertySpec[str]:
+    def markdown(self) -> StringSpec:
         return self.format("markdown")
 
-    def json(self) -> PropertySpec[str]:
+    def json(self) -> StringSpec:
         return self.format("json")
 
-    def yaml(self) -> PropertySpec[str]:
+    def yaml(self) -> StringSpec:
         return self.format("yaml")
 
-    def xml(self) -> PropertySpec[str]:
+    def xml(self) -> StringSpec:
         return self.format("xml")
 
-    def csv(self) -> PropertySpec[str]:
+    def csv(self) -> StringSpec:
         return self.format("csv")
 
-    def phone(self) -> PropertySpec[str]:
+    def phone(self) -> StringSpec:
         return self.format("phone")
 
-    def e164(self) -> PropertySpec[str]:
+    def e164(self) -> StringSpec:
         return self.format("e164")
 
-    def semver(self) -> PropertySpec[str]:
+    def semver(self) -> StringSpec:
         return self.format("semver")
 
-    def locale(self) -> PropertySpec[str]:
+    def locale(self) -> StringSpec:
         return self.format("locale")
 
-    def path(self) -> PropertySpec[str]:
+    def path(self) -> StringSpec:
         return self.format("path")
 
-    def regex(self) -> PropertySpec[str]:
+    def regex(self) -> StringSpec:
         return self.format("regex")

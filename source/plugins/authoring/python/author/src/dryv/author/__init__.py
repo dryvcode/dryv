@@ -18,6 +18,7 @@ from dryv.author.modules.behavior.handles import Calculation as Calculation
 from dryv.author.modules.behavior.handles import PolicyValue as PolicyValue
 from dryv.author.modules.behavior.operations import ArrayOutput as ArrayOutput
 from dryv.author.modules.composition.group import Feature as Feature
+from dryv.author.modules.foundation.normalization import Normalize as Normalize
 from dryv.author.modules.foundation.property import Member as Member
 from dryv.author.modules.foundation.property import Variant as Variant
 from dryv.author.modules.persistence.bindings import ParameterBinding as ParameterBinding
@@ -271,6 +272,7 @@ __all__ = [
     "Mutation",
     "MutationField",
     "Nested",
+    "Normalize",
     "Number",
     "ObjectComputation",
     "ObjectComputed",

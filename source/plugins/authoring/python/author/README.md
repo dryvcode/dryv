@@ -258,3 +258,67 @@ still needs a default. Set a group or operation requirement explicitly; no decla
 duplicated or renamed. Registered declarations and earlier snapshots are never mutated.
 
 See the [scoped example](../../../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/authentication.py).
+
+## Property families and derived contracts
+
+Use a class when several named value contracts share a base. Registration preserves the
+class for both standard typecheckers; it does not create executable records.
+
+```python
+from dryv.author.group import Group
+from dryv.author.property import Normalize, Property
+from dryv.author.schema import Field, Schema
+
+shared = Group("shared")
+
+
+@shared.property("Name")
+class Name(Property[str]):
+    base = Property.string().normalize(Normalize.trim()).length(min=1, max=100)
+    allowEmpty = base.derive().length(min=0)
+    untrimmed = base.derive().normalize(None)
+
+
+@shared.property("Count")
+class Count(Property[int]):
+    base = Property.integer().range(min=0)
+    positive = base.derive().range(min=1)
+
+
+@shared.schema("Profile")
+class Profile(Schema):
+    name = Field(Name)
+    nickname = Field(Name.allowEmpty).optional()
+    previousName = Field(Name).nullable()
+    quantity = Field(Count.positive)
+```
+
+`Field(Name)` references `shared.Name`; `Name.allowEmpty` references
+`shared.Name.allowEmpty`. The owning group remains `shared`. An explicit alternative
+such as `base.derive(name="PositiveCount")` registers `shared.PositiveCount` instead.
+Registration names are authored identities; renaming a derived member changes its inferred
+identity unless an explicit name preserves it. Compose every referenced family's group.
+
+`derive()` copies the complete base contract. Length, pattern and numeric range modifiers
+replace only explicitly supplied components. For example, `length(min=0)` retains the
+maximum of 100; `length(max=None)` clears that bound. To replace an inherited exact length
+with bounds, write `length(exact=None, min=1)`. Contradictory resolved constraints fail.
+Metadata and normalization are retained unless explicitly changed. `normalize(None)` clears
+normalization. Changes never mutate the base or another derived contract. Editing a base
+before constructing its alternatives affects the alternatives built from it.
+
+A family requires one non-derived `base`; alternatives must derive from it. Family inheritance,
+reused member specifications and duplicate identities are rejected. `base` is a value contract,
+not a field default. Nullability, omission and array cardinality remain field usage.
+Ordinary `shared.property("Text", Property.string())` registration remains available.
+The complete `dryv` facade exposes the same `Property` and `Normalize` as domain imports.
+
+`Normalize.trim()` declares leading/trailing Unicode White_Space trimming before value
+constraints; it does not transform values in the author, compiler or Engine. Packs own
+application normalization and validation, and may not implement this declaration. No pack
+runtime implementation is included here. Plain text preserves whitespace and permits empty
+strings unless explicitly constrained. Formatted strings cannot declare this text normalization.
+See the [canonical definition](../../../../../docs/reference/ir/properties.md#text-normalization)
+for the exact character set and the
+[complete family example](../../../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/propertyfamilies.py)
+for field usage and numeric alternatives.
