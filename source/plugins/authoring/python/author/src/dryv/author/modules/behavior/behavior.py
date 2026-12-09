@@ -529,7 +529,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         self._failures: tuple[DeclRef, ...] = ()
         self._emissions: tuple[EventEmissionState, ...] = ()
         self._emits: tuple[DeclRef, ...] = ()
-        self._authenticated = False
+        self._authenticated: bool | None = None
         self._policies: tuple[DeclRef, ...] = ()
         self._scope: OperationScopeState | None = None
         self._mode: Literal["sync", "async"] = "sync"
@@ -650,6 +650,8 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         return self
 
     def authenticated(self, value: bool = True) -> OperationDeclaration:
+        if not isinstance(value, bool):
+            raise AuthoringError("Authentication requires a boolean")
         self._authenticated = value
         return self
 
@@ -805,7 +807,10 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
             failures=failures,
             emits=self._emits,
             emissions=self._emissions or None,
-            access=AccessState(authenticated=self._authenticated, policies=self._policies),
+            access=AccessState(
+                authenticated=False if self._authenticated is None else self._authenticated,
+                policies=self._policies,
+            ),
             scope=self._scope,
             query=self._query,
             mutation=self._mutation,

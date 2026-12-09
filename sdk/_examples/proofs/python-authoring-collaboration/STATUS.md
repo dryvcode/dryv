@@ -17,7 +17,7 @@ are not the current completion criteria.
 
 ## Evidence
 
-- [Compilation report](compilation_results.json): 45 example roots pass actual project-interpreter
+- [Compilation report](compilation_results.json): 46 example roots pass actual project-interpreter
   execution, authored capture, snapshot decoding, reference resolution, compiler lowering and
   JSON serialization. Each result includes the entrypoint and output checksum.
 - [Verification driver](verify_compilation.py): uses the author package's virtualenv for project
@@ -47,6 +47,20 @@ are not the current completion criteria.
 | Relationships                       | [Cardinality/lifecycle choices](capability_examples/relationmatrix.py)                                                                                              |
 | Events and workflows                | [Workflow matrix](capability_examples/workflowmatrix.py), [approval](capability_examples/approval.py), [parallel joins](capability_examples/joins.py)               |
 | Interfaces and interaction          | [Interface matrix](capability_examples/interfacematrix.py), [interaction/theme matrix](capability_examples/interactionmatrix.py)                                    |
+
+## Scoped authentication addition
+
+The [focused example](capability_examples/authentication.py) uses an explicit app requirement,
+a public group default and operation exceptions. Requirements resolve during fresh capture:
+operation → nearest explicit group/parent → composing app → `False`. Shared-operation conflicts
+require an explicit group or operation choice. No policy, access grant, transport or implementation
+is introduced. All 45 prior compilation digests remain unchanged; the new example is root 46.
+Author tests cover precedence, strict booleans, ownership and snapshot isolation; a compiler
+subprocess test compares the result with independent explicit operation requirements. A local
+SourceIt trial reduced 39 repeated requirements to one app default plus a public registration
+exception, matched its retained TypeScript canonical baseline and generated zero differing files.
+SourceIt deployment remains dependent on an updated, committed SDK revision; no vendor source
+or dependency pin is silently patched.
 
 ## Genuine existing restrictions
 

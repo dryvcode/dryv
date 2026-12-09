@@ -496,6 +496,12 @@ class Group(_Declarations):
     def __init__(self, name: str) -> None:
         super().__init__(SourceGroup(name))
 
+    def authenticated(self, value: bool = True) -> Self:
+        if not isinstance(value, bool):
+            raise AuthoringError("Authentication requires a boolean")
+        self.raw.authentication_default = value
+        return self
+
     def feature(self, name: str) -> Feature:
         raw = self.raw.feature(name)
         self.raw.record(raw)

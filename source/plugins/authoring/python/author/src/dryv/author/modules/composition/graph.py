@@ -4,6 +4,7 @@ from dataclasses import dataclass, replace
 
 from dryv.author.contracts import AuthorState, InfoState, RegisteredApplication, SourceLocation
 from dryv.author.modules.composition.app import _App
+from dryv.author.modules.composition.authentication import resolve_authentication
 from dryv.author.modules.composition.composition import _assemble_snapshot
 from dryv.author.modules.composition.registration import SourceGroup
 from dryv.author.modules.foundation.core import AuthoringError
@@ -88,4 +89,5 @@ def capture_applications(
             ),
             {name: declaration.definition for name, declaration in sorted(all_stores.items())},
         )
+        state = resolve_authentication(state, graph.applications, graph.groups)
         return lower_snapshot(state, graph.groups)

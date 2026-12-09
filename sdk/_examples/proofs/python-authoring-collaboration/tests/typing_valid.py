@@ -616,3 +616,9 @@ def nullable_mutation_assignments_accept_null_and_present_values(
 assert_type(dryv.Type.string(), dryv.Type[str])
 assert_type(dryv.Type.number(), dryv.Type[float])
 assert_type(dryv.Type.boolean(), dryv.Type[bool])
+
+
+# Domain and facade imports expose the same scoped authentication defaults.
+authenticated_app = dryv.App("authenticated-example").authenticated()
+authenticated_group = dryv.Group("authenticated-example").authenticated(False)
+authenticated_operation = authenticated_group.operation("Private", dryv.Operation().authenticated())

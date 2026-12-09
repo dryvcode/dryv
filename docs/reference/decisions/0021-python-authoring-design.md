@@ -15,7 +15,7 @@ The reviewed design is implemented in the production `dryv.author` and `dryv.com
 packages under the shared native `dryv` namespace. The [public examples](../../../sdk/_examples/proofs/python-authoring-collaboration/README.md)
 and [current status](../../../sdk/_examples/proofs/python-authoring-collaboration/STATUS.md)
 record the completed authoring/subprocess-compilation acceptance: every retained entrypoint is
-mapped, and all 45 supported example roots capture, decode, resolve, lower and serialize.
+mapped, and all 46 supported example roots capture, decode, resolve, lower and serialize.
 
 The user's current finish line covers public authorability and compilation. Runtime IR semantic
 correctness, independent parity, Engine/backend acceptance, installed artifacts and generation
@@ -1817,3 +1817,22 @@ These are explicit equivalents of the TypeScript conveniences, with no new IR no
 API. The retained pure-type usage-default restriction has a runnable TypeScript reproducer:
 value defaults cannot occupy a pure type-expression position. Python field defaults and
 explicit object omission remain supported; no default is silently discarded.
+
+## Scoped authentication requirements
+
+`App.authenticated(value=True)` and `Group.authenticated(value=True)` are explicit author-only
+default declarations. `Operation.authenticated` remains the final override. Resolution follows
+operation → nearest group/parent → composing app → existing false fallback. Boolean arguments
+are strict; omission is distinct from explicit false. This does not add a facet or change the IR:
+the result is the existing operation `access.authenticated` field. It declares a requirement,
+not an executable authentication mechanism or a policy grant.
+
+Shared operation identities cannot have different canonical requirements in different apps.
+Conflicting app interpretations fail only where a non-overridden operation needs resolution;
+explicit group or operation declarations resolve the ambiguity. Consumption supplies no default.
+Each capture replaces operation access in fresh state and leaves source declarations untouched.
+The focused `authentication.py` proof, author precedence/isolation regressions, compiler subprocess
+comparison against independent per-operation declarations, and consumer typing cases cover this
+API. Existing SourceIt canonical fixtures and generation outputs are the real-project baseline.
+SourceIt adoption requires an SDK revision containing this feature; its pinned vendor source must
+not be silently patched or switched to an unpublished dependency.

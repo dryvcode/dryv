@@ -3,7 +3,7 @@
 These runnable consumers use the production `dryv.author` package. The authoring pass and
 actual subprocess compilation pass are complete for the retained supported Python/TypeScript
 baseline. The [finite checklist](authoring_checklist.json) maps all 1,650 retained entrypoints
-to public behavior evidence; all 45 supported example roots compile. Aliases and support
+to public behavior evidence; all 46 supported example roots compile. Aliases and support
 contracts share evidence rather than counting as extra semantic features.
 
 See [current acceptance and genuine restrictions](STATUS.md),

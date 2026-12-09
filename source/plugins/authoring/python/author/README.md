@@ -78,8 +78,10 @@ tracks acceptance and precise limitations; a passing example is not full capabil
 - Register stores explicitly. An explicit schema store wins over the nearest group default,
   then the app default. A single composed store supplies the app default; several stores
   require an explicit default when an omitted reference needs one.
-- Defaults never introduce storage facets, access, authorization, effects, transaction
-  participation or stronger isolation. Omitted transaction participation is forbidden.
+- Defaults never infer storage facets, access grants, policy requirements, effects, transaction
+  participation or stronger isolation. Authentication defaults require an explicit app or group
+  declaration; unconfigured projects retain the existing false fallback. Omitted transaction
+  participation is forbidden.
 - Contexts and read shapes are authoring declarations, not additional canonical schemas.
 - Snapshot capture evaluates local hooks against fresh state. Inherited meaning comes from
   canonical inheritance, not replaying a parent's hooks against every descendant.
@@ -226,3 +228,33 @@ ports are silently created.
 Review the [transaction matrix](../../../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/transactionmatrix.py)
 and the [capability/limitation ledger](../../../../../sdk/_examples/proofs/python-authoring-collaboration/authoring_checklist.json)
 for runnable declarations, current authoring checks and separate compilation status.
+
+## Authentication defaults
+
+Declare a requirement once on an application, or on a group when only that domain needs it:
+
+```python
+api = dryv.Group("api")
+Register = api.operation("Register", dryv.Operation().authenticated(False))
+ListUsers = api.operation("ListUsers", dryv.Operation())
+app = dryv.App("accounts").authenticated().groups(api).provides(Register, ListUsers)
+
+# Alternatively: a protected group inside a mostly public application.
+admin = dryv.Group("admin").authenticated()
+```
+
+Resolution is explicit operation setting → nearest explicit group/parent setting → composing
+app setting → `False`. Calling `.authenticated()` means `True`; `.authenticated(False)` is
+an explicit exception. Omitting the method inherits; passing `None`, integers or strings is
+invalid. App and group settings are defaults that operations can override, not mandatory
+security floors. Policies remain separate explicit contracts.
+
+The author resolves these settings against the complete graph during each snapshot. Only
+the existing operation `access.authenticated` boolean is emitted; no IR contract extension
+or compiler migration is needed. No handler, policy, transport facet or provision is created.
+Consumers do not change requirements on a provider's operations. If multiple apps compose
+a shared group with conflicting effective defaults, capture fails for each operation that
+still needs a default. Set a group or operation requirement explicitly; no declaration is
+duplicated or renamed. Registered declarations and earlier snapshots are never mutated.
+
+See the [scoped example](../../../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/authentication.py).

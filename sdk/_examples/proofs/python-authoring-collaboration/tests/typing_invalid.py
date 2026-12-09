@@ -565,3 +565,10 @@ def relation_choices_reject_unrecognized_vocabulary() -> None:
 
     dryv.relation(Links.one, Target.id, cardinality="several")  # EXPECT_ERROR: relation-cardinality
     dryv.relation(Links.one, Target.id, on_delete="remove")  # EXPECT_ERROR: relation-lifecycle
+
+
+# Authentication defaults only accept explicit booleans.
+def authentication_defaults() -> None:
+    dryv.App("app").authenticated("true")  # EXPECT_ERROR: authentication-app-bool
+    dryv.Group("group").authenticated(None)  # EXPECT_ERROR: authentication-group-bool
+    dryv.Operation().authenticated(1)  # EXPECT_ERROR: authentication-operation-bool

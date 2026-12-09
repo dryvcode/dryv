@@ -50,6 +50,7 @@ class SourceGroup(GroupDeclaration):
     def __init__(self, name: str) -> None:
         super().__init__(name)
         self._origin = user_origin()
+        self.authentication_default: bool | None = None
         self.scope_facets: GroupFacets | None = None
         self.schemas_by_class: dict[type[Schema], SchemaDeclaration] = {}
         self.origins: dict[DeclarationIdentity, SourceLocation | None] = {}

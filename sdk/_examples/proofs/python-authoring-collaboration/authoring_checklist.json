@@ -7379,6 +7379,17 @@
       "compilation": "passing",
       "diagnostic": null,
       "baseline_entrypoints": []
+    },
+    {
+      "id": "composition.authentication_defaults",
+      "section": 9,
+      "declaration": "ListTasks",
+      "public_api": "App.authenticated and Group.authenticated with Operation.authenticated overrides; nearest group ancestry then app then false; conflicting shared-operation defaults reject capture",
+      "example": "capability_examples/authentication.py",
+      "authoring": "passing",
+      "compilation": "passing",
+      "diagnostic": null,
+      "baseline_entrypoints": []
     }
   ],
   "limitations": [

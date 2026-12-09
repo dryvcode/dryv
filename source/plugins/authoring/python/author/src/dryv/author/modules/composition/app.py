@@ -59,6 +59,9 @@ class App:
     def _reference(self) -> DeclRef:
         raise NotImplementedError
 
+    def authenticated(self, value: bool = True) -> Self:
+        raise NotImplementedError
+
     def info(self, *, title: str, version: str = "0.1.0", description: str | None = None) -> Self:
         raise NotImplementedError
 
@@ -131,6 +134,14 @@ class App:
 
 
 class _App(AppDeclaration, App):
+    authentication_default: bool | None
+
+    def authenticated(self, value: bool = True) -> Self:
+        if not isinstance(value, bool):
+            raise AuthoringError("Authentication requires a boolean")
+        self.authentication_default = value
+        return self
+
     def info(self, *, title: str, version: str = "0.1.0", description: str | None = None) -> Self:
         if self._group is not None:
             raise AuthoringError(
@@ -165,6 +176,7 @@ class _App(AppDeclaration, App):
         super().__init__(name)
         self._origin = user_origin()
         self._info_origin = self._origin
+        self.authentication_default = None
         self.authored_stores: list[Store] = []
         self.default_store: Store | None = None
         self.pending_access: list[tuple[Store | None, bool, bool]] = []
