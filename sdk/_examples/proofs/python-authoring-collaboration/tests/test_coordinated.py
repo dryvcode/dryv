@@ -47,6 +47,10 @@ def test_coordinated_project_matches_original_typescript(tmp_path: Path) -> None
 
 
 def test_reporting_matches_original_typescript(tmp_path: Path) -> None:
-    actual = compile_ir(capture_author_entrypoint(str(ROOT / "coordinated_reporting.py")).state)
+    actual = compile_ir(
+        capture_author_entrypoint(
+            str(ROOT / "coordinated_reporting.py"), python_executable=sys.executable
+        ).state
+    )
     expected = typescript_ir(str(official_entrypoint(tmp_path, "reporting.ts")))
     assert semantic_ir_digest(actual) == semantic_ir_digest(expected)

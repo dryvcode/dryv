@@ -17,6 +17,7 @@ from dryv.author.contracts import (
     NullableTypeState,
     ObjectTypeState,
     ParameterTypeState,
+    PrimitiveTypeState,
     RecordTypeState,
     ReferenceTypeState,
     TupleTypeState,
@@ -71,6 +72,18 @@ class TypeInfo:
 
 @dataclass(frozen=True, init=False)
 class Type(TypeInfo, TypedGeneric[T]):
+    @staticmethod
+    def string() -> Type[str]:
+        return Type[str]._of(PrimitiveTypeState("string"))
+
+    @staticmethod
+    def number() -> Type[float]:
+        return Type[float]._of(PrimitiveTypeState("number"))
+
+    @staticmethod
+    def boolean() -> Type[bool]:
+        return Type[bool]._of(PrimitiveTypeState("boolean"))
+
     @staticmethod
     @overload
     def ref(value: Property[R]) -> Type[R]: ...

@@ -2,6 +2,7 @@
 
 import ast
 import json
+import subprocess
 from functools import lru_cache
 from importlib import import_module, util
 from pathlib import Path
@@ -261,7 +262,7 @@ def test_storage_baseline_entrypoints_have_public_capability_examples() -> None:
         if row["section"] == 4
         for name in row["baseline_entrypoints"]
     }
-    assert mapped == expected
+    assert expected <= mapped
 
 
 def test_expression_and_policy_baseline_has_public_examples() -> None:
@@ -296,7 +297,7 @@ def test_expression_and_policy_baseline_has_public_examples() -> None:
         if row["section"] == 5
         for name in row["baseline_entrypoints"]
     }
-    assert mapped == expected
+    assert expected <= mapped
 
 
 def test_operation_contract_baseline_maps_examples_or_explicit_owning_sections() -> None:
@@ -384,7 +385,7 @@ def test_transaction_baseline_and_restrictions_are_explicit() -> None:
         if row["section"] == 8
         for name in row["baseline_entrypoints"]
     }
-    assert mapped == expected
+    assert expected <= mapped
     for restriction in data["limitations"]:
         assert (ROOT / restriction["example"]).is_file()
         assert all(restriction.values())
@@ -558,3 +559,45 @@ def test_interaction_matrix_includes_every_token_kind_and_keeps_metadata() -> No
     assert theme.tags == ("brand",)
     assert set(theme.modes) == {"light", "dark"}
     assert app.snapshot() == snapshot
+
+
+def test_entire_retained_baseline_has_capability_evidence_without_unknown_names() -> None:
+    baseline = cast(
+        dict[str, object], json.loads((ROOT / "official_entrypoints_baseline.json").read_text())
+    )
+    data = checklist()
+    mapped = {name for row in data["capabilities"] for name in row["baseline_entrypoints"]}
+    assert mapped == set(baseline)
+    assert all(row["authoring"] == "passing" for row in data["capabilities"])
+
+
+def test_retained_pure_type_usage_restriction_has_a_reproducible_diagnostic() -> None:
+    completed = subprocess.run(
+        ["bun", str(ROOT / "fixtures/type-usage-limitation.ts")],
+        cwd=ROOT.parents[3],
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert completed.returncode != 0
+    assert (
+        "TypeError: value usage modifiers are not valid in a pure type position" in completed.stderr
+    )
+
+
+def test_subprocess_compilation_evidence_covers_current_sources_and_all_capabilities() -> None:
+    from verify_compilation import Report, inputs_digest, standalone_examples
+
+    report = cast(Report, json.loads((ROOT / "compilation_results.json").read_text()))
+    expected = {row["example"] for row in checklist()["capabilities"]} | standalone_examples()
+    assert {row["example"] for row in report["results"]} == expected
+    assert len(report["results"]) == len(expected)
+    assert report["inputs_sha256"] == inputs_digest(), (
+        "Rerun verify_compilation.py after source changes"
+    )
+    assert all(
+        row["status"] == "passing" and row["stage"] == "complete" for row in report["results"]
+    )
+    assert all(row["document_sha256"] and row["diagnostic"] is None for row in report["results"])
+    assert all(row["compilation"] == "passing" for row in checklist()["capabilities"])
+    assert all((ROOT.parents[3] / row["entrypoint"]).is_file() for row in report["results"])

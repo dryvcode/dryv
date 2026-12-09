@@ -558,3 +558,10 @@ def interaction_paths_preserve_binding_types_and_reject_unchecked_strings() -> N
     collect.select("details.title")  # EXPECT_ERROR: string-path
     bad_path = (Message.details, "title")
     dryv.Present(Update.output).select(bad_path)  # EXPECT_ERROR: string-field
+
+
+def relation_choices_reject_unrecognized_vocabulary() -> None:
+    from capability_examples.relationmatrix import Links, Target
+
+    dryv.relation(Links.one, Target.id, cardinality="several")  # EXPECT_ERROR: relation-cardinality
+    dryv.relation(Links.one, Target.id, on_delete="remove")  # EXPECT_ERROR: relation-lifecycle

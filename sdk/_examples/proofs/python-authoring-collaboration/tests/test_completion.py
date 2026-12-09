@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 from dataclasses import replace
 from pathlib import Path
 
@@ -1129,7 +1130,9 @@ def test_lookup_example_survives_project_interpreter_capture(tmp_path: Path) -> 
 
     from tests.test_preview import ROOT
 
-    captured = capture_author_entrypoint(str(ROOT / "lookup_author.py"))
+    captured = capture_author_entrypoint(
+        str(ROOT / "lookup_author.py"), python_executable=sys.executable
+    )
     actual = compile_ir(captured.state)
     assert semantic_ir_digest(actual) == semantic_ir_digest(
         typescript_example(tmp_path, "readbinding")
@@ -1407,7 +1410,11 @@ def test_choice_example_compiles_in_the_project_interpreter(tmp_path: Path) -> N
 
     from tests.test_preview import ROOT
 
-    actual = compile_ir(capture_author_entrypoint(str(ROOT / "choice_author.py")).state)
+    actual = compile_ir(
+        capture_author_entrypoint(
+            str(ROOT / "choice_author.py"), python_executable=sys.executable
+        ).state
+    )
     assert semantic_ir_digest(actual) == semantic_ir_digest(
         typescript_example(tmp_path, "uniontypes")
     )

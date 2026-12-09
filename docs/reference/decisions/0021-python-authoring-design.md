@@ -1,9 +1,9 @@
 ---
 {
   id: DOC-PYTHON-AUTHORING-DESIGN,
-  name: "Python authoring design preview",
+  name: "Python authoring design",
   type: documentation,
-  extra: { status: draft, updated: 2026-12-08 },
+  extra: { status: implemented, updated: 2026-12-09 },
 }
 ---
 
@@ -11,25 +11,26 @@
 
 ## Status and decision boundary
 
-This design is supported by a runnable
-[collaboration proof](../../../sdk/_examples/proofs/python-authoring-collaboration/README.md).
-The user approved production integration and a shared Python namespace. The baseline and
-namespace migration are committed; the author/compiler rewrite is in progress on `develop`.
-Examples now use production `dryv.author` imports. Full supported-capability acceptance is
-still required before the rewrite commit. Publishing, pushing and IR extensions are excluded.
+The reviewed design is implemented in the production `dryv.author` and `dryv.compiler`
+packages under the shared native `dryv` namespace. The [public examples](../../../sdk/_examples/proofs/python-authoring-collaboration/README.md)
+and [current status](../../../sdk/_examples/proofs/python-authoring-collaboration/STATUS.md)
+record the completed authoring/subprocess-compilation acceptance: every retained entrypoint is
+mapped, and all 45 supported example roots capture, decode, resolve, lower and serialize.
 
-The [current status ledger](../../../sdk/_examples/proofs/python-authoring-collaboration/STATUS.md)
-records failing acceptance, remaining implementation and evidence, known rejected declarations,
-and prerequisites for a later production migration plan. It is the consolidated readiness
-assessment; historical design examples below do not imply full capability acceptance.
+The user's current finish line covers public authorability and compilation. Runtime IR semantic
+correctness, independent parity, Engine/backend acceptance, installed artifacts and generation
+are separate follow-up verification. Existing regressions remain in place. Publishing, pushing
+and IR extensions are excluded.
 
-The examples consume the production SDK's typed API and domain-split authored contracts.
-The Python compiler subprocess and Engine validate the result. Supporting production changes
-include an optional top-level field on the existing authored input-reference state,
-compiler encoding for whole-schema/field references, and the Engine inheritance preflight
-protecting all producers at 64 authored levels. The existing subprocess codec
-transports that member, and the existing canonical operation-reference contract already
-supports both forms. The production authoring facade is not replaced.
+The sections below retain the design chronology and interim findings. Earlier statements about
+preview-only implementation, missing coverage or an unchecked compiler pass are historical;
+the finite checklist and current status supersede those interim readiness claims. IR improvement
+proposals remain proposals requiring separate review, even though the authoring design is implemented.
+
+Examples use production imports and domain-split authored contracts. Supporting changes include
+explicit top-level operation input references, fresh snapshot lowering, closed snapshot decoding,
+the existing canonical type/facet/path contracts and the 64-level inheritance preflight. The
+complete `from dryv.author import dryv` facade shares its implementation with domain imports.
 
 ## Goals
 
@@ -1793,3 +1794,26 @@ create inferred Python attributes. View contexts themselves remain named values:
 `ViewContextRefState` has no subfield path, so deeper context-source access is not advertised.
 No flattened input or synthetic schema is introduced. Role and mode values remain explicit,
 and aliases resolve authored tokens with ownership/cycle checks instead of guessing values.
+
+### Retained baseline reconciliation
+
+The finite checklist now maps every retained official entrypoint to its owning public behavior
+example. Raw references, state serializers, registration helpers and exported typing support are
+adapter concerns rather than separate authoring features or a promise of callable compatibility
+APIs. Domain guards retain their original obligations, and the complete-baseline guard rejects
+missing and unknown entrypoint names. Equivalent syntax shares capability evidence.
+
+The reconciliation found two public authoring gaps: relation typing omitted `one-to-many` and
+`many-to-many`, and pure primitive type nodes had no public constructor. The relation API now
+covers all four existing cardinalities, with typed lifecycle vocabulary. `Type.string()`,
+`Type.number()` and `Type.boolean()` produce existing primitive expression nodes; they do not
+register or invent named properties. Regressions first reproduce the missing methods and
+checker failures, then inspect authored contracts. The relation matrix declares reference
+contracts without promising physical database enforcement.
+
+The rule-equivalence consumer writes membership, inclusive ranges, implication, null groups,
+exclusive/at-most/at-least-one rules and ordering using existing typed expression operators.
+These are explicit equivalents of the TypeScript conveniences, with no new IR nodes or alias
+API. The retained pure-type usage-default restriction has a runnable TypeScript reproducer:
+value defaults cannot occupy a pure type-expression position. Python field defaults and
+explicit object omission remain supported; no default is silently discarded.

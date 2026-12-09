@@ -611,3 +611,8 @@ def nullable_mutation_assignments_accept_null_and_present_values(
 ) -> None:
     assert_type(dryv.assign(field, dryv.literal_assignment(None)), dryv.MutationField)
     assert_type(dryv.assign(field, present), dryv.MutationField)
+
+
+assert_type(dryv.Type.string(), dryv.Type[str])
+assert_type(dryv.Type.number(), dryv.Type[float])
+assert_type(dryv.Type.boolean(), dryv.Type[bool])

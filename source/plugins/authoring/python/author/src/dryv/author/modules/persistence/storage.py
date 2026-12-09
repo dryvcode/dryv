@@ -63,11 +63,11 @@ class Resolver:
 class Relation:
     source: FieldInfo
     target: FieldInfo
-    cardinality: Literal["many-to-one", "one-to-one"] = "many-to-one"
+    cardinality: Literal["many-to-one", "one-to-one", "one-to-many", "many-to-many"] = "many-to-one"
     enforcement: Literal["foreign-key", "reference"] = "foreign-key"
     resolver: Resolver | None = None
-    on_delete: str | None = None
-    on_update: str | None = None
+    on_delete: Literal["restrict", "cascade", "detach", "reset"] | None = None
+    on_update: Literal["restrict", "cascade", "detach", "reset"] | None = None
     description: str | None = None
 
 
@@ -76,11 +76,13 @@ def relation(
     source: Field[T],
     target: Field[T],
     *,
-    cardinality: Literal["many-to-one", "one-to-one"] = "many-to-one",
+    cardinality: Literal[
+        "many-to-one", "one-to-one", "one-to-many", "many-to-many"
+    ] = "many-to-one",
     enforcement: Literal["foreign-key", "reference"] = "foreign-key",
     resolver: Resolver | None = None,
-    on_delete: str | None = None,
-    on_update: str | None = None,
+    on_delete: Literal["restrict", "cascade", "detach", "reset"] | None = None,
+    on_update: Literal["restrict", "cascade", "detach", "reset"] | None = None,
     description: str | None = None,
 ) -> Relation: ...
 
@@ -90,11 +92,13 @@ def relation(
     source: Field[T | None],
     target: Field[T],
     *,
-    cardinality: Literal["many-to-one", "one-to-one"] = "many-to-one",
+    cardinality: Literal[
+        "many-to-one", "one-to-one", "one-to-many", "many-to-many"
+    ] = "many-to-one",
     enforcement: Literal["foreign-key", "reference"] = "foreign-key",
     resolver: Resolver | None = None,
-    on_delete: str | None = None,
-    on_update: str | None = None,
+    on_delete: Literal["restrict", "cascade", "detach", "reset"] | None = None,
+    on_update: Literal["restrict", "cascade", "detach", "reset"] | None = None,
     description: str | None = None,
 ) -> Relation: ...
 
@@ -103,11 +107,13 @@ def relation(
     source: FieldInfo,
     target: FieldInfo,
     *,
-    cardinality: Literal["many-to-one", "one-to-one"] = "many-to-one",
+    cardinality: Literal[
+        "many-to-one", "one-to-one", "one-to-many", "many-to-many"
+    ] = "many-to-one",
     enforcement: Literal["foreign-key", "reference"] = "foreign-key",
     resolver: Resolver | None = None,
-    on_delete: str | None = None,
-    on_update: str | None = None,
+    on_delete: Literal["restrict", "cascade", "detach", "reset"] | None = None,
+    on_update: Literal["restrict", "cascade", "detach", "reset"] | None = None,
     description: str | None = None,
 ) -> Relation:
     if enforcement == "foreign-key" and resolver is not None:

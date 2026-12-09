@@ -38,7 +38,7 @@ def discover_project_python(entrypoint: str) -> str:
 
     explicit = os.environ.get("DRYV_PROJECT_PYTHON")
     if explicit:
-        explicit_candidate = Path(explicit).expanduser().resolve()
+        explicit_candidate = Path(explicit).expanduser().absolute()
         if explicit_candidate.is_file():
             return str(explicit_candidate)
         raise ProjectPythonError(f"DRYV_PROJECT_PYTHON does not exist: {explicit_candidate}")
@@ -46,13 +46,13 @@ def discover_project_python(entrypoint: str) -> str:
     for name in (".venv", "venv"):
         project_candidate = _venv_python(root, name)
         if project_candidate is not None:
-            return str(project_candidate.resolve())
+            return str(project_candidate.absolute())
 
     active_venv = os.environ.get("VIRTUAL_ENV")
     if active_venv:
         active_candidate = _venv_python(Path(active_venv).parent, Path(active_venv).name)
         if active_candidate is not None:
-            return str(active_candidate.resolve())
+            return str(active_candidate.absolute())
 
     return sys.executable
 
@@ -62,7 +62,9 @@ def _child_environment(executable: str) -> dict[str, str]:
     env.pop("PYTHONHOME", None)
     env["PYTHONNOUSERSITE"] = "1"
 
-    if Path(executable).resolve() == Path(sys.executable).resolve():
+    if os.path.normcase(os.path.abspath(executable)) == os.path.normcase(
+        os.path.abspath(sys.executable)
+    ):
         author_file = dryv.author.__file__
         if author_file is not None:
             author_root = str(Path(author_file).resolve().parents[2])

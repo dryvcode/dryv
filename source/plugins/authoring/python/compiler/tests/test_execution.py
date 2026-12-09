@@ -123,3 +123,33 @@ def test_environment_report_is_ready_for_valid_entrypoint(tmp_path: Path) -> Non
     assert report.status is EnvironmentStatus.READY
     assert report.entrypoint == str(entrypoint.resolve())
     assert report.author_version
+
+
+def test_project_interpreter_discovery_preserves_virtualenv_symlink(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import sys
+
+    from dryv.compiler.modules.execution.project import discover_project_python
+
+    monkeypatch.delenv("DRYV_PROJECT_PYTHON", raising=False)
+    entrypoint = _write(tmp_path / "author.py", _APP)
+    executable = tmp_path / ".venv" / "bin" / "python"
+    executable.parent.mkdir(parents=True)
+    executable.symlink_to(Path(sys.executable).resolve())
+    assert discover_project_python(str(entrypoint)) == str(executable.absolute())
+
+
+def test_distinct_environments_sharing_a_python_binary_do_not_inherit_compiler_paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import sys
+
+    from dryv.compiler.modules.execution.project import _child_environment
+
+    executable = tmp_path / "project" / "bin" / "python"
+    executable.parent.mkdir(parents=True)
+    executable.symlink_to(Path(sys.executable).resolve())
+    monkeypatch.setenv("PYTHONPATH", "compiler-only-source")
+    environment = _child_environment(str(executable))
+    assert environment.get("PYTHONPATH") is None
