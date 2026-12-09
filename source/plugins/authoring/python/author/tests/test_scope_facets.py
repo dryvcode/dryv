@@ -2,7 +2,7 @@
 
 import pytest
 
-from dryv.author import dryv
+from dryv.author import AppFacets, HttpScope, dryv
 from dryv.author.app import Facets
 from dryv.author.contracts import ApplicationState
 from dryv.author.http import Scope
@@ -59,5 +59,5 @@ def test_http_scope_survives_without_a_composed_store(storage: dryv.StorageScope
 
 
 def test_domain_and_facade_scope_contracts_are_identical() -> None:
-    assert Scope is dryv.HttpScope
-    assert Facets is dryv.AppFacets
+    assert Scope is dryv.HttpScope is HttpScope
+    assert Facets is dryv.AppFacets is AppFacets

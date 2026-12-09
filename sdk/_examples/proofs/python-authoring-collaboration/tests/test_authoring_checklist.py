@@ -514,3 +514,47 @@ def test_events_and_workflows_have_finite_baseline_evidence() -> None:
     }
     mapped = {name for row in checklist()["capabilities"] for name in row["baseline_entrypoints"]}
     assert not expected - mapped
+
+
+def test_interface_matrix_covers_explicit_mappings_without_implementation_or_access() -> None:
+    from dryv.author.contracts import OperationState
+
+    from capability_examples.interfacematrix import app
+
+    snapshot = app.snapshot()
+    states = {
+        item.name: item.state
+        for item in snapshot.declarations
+        if isinstance(item.state, OperationState)
+    }
+    assert states["Echo"].facets.http is not None
+    assert states["Echo"].facets.http.description
+    methods = {
+        state.facets.http.method for state in states.values() if state.facets.http is not None
+    }
+    assert methods == {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "TRACE"}
+    assert not states["Head"].inputs and not states["Head"].outputs
+    application = snapshot.root_applications[0].state
+    assert not application.stores and not application.provides and not application.policies
+    assert app.snapshot() == snapshot
+
+
+def test_interaction_matrix_includes_every_token_kind_and_keeps_metadata() -> None:
+    from typing import get_args, get_type_hints
+
+    from dryv.author.contracts import ThemeState, ThemeTokenState, ViewState
+
+    from capability_examples.interactionmatrix import app
+
+    snapshot = app.snapshot()
+    theme = next(item.state for item in snapshot.declarations if isinstance(item.state, ThemeState))
+    assert {token.kind for token in theme.tokens.values()} == set(
+        get_args(get_type_hints(ThemeTokenState)["kind"])
+    )
+    detail = next(item.state for item in snapshot.declarations if item.name == "Detail")
+    assert isinstance(detail, ViewState)
+    assert detail.tags == ("detail",)
+    assert detail.parts["display"].explanations
+    assert theme.tags == ("brand",)
+    assert set(theme.modes) == {"light", "dark"}
+    assert app.snapshot() == snapshot

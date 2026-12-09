@@ -18,14 +18,14 @@ names and separate authoring/compilation results. Its property section maps all 
 Python/TypeScript property factory entrypoints, sharing examples for equivalent syntax.
 Sections 1–5 have public examples and baseline entrypoint mappings. The operation, failure and
 emission pass has concrete evidence; read/query/mutation coverage is being reviewed, while
-transaction variants now have a matrix; composition registration and wiring are mapped, while events/workflow variants now have focused evidence, while sections 11–12 still need their finite checklist review. This is
+transaction variants now have a matrix; composition registration and wiring are mapped, while events/workflow, interface and interaction/theme variants now have focused evidence. The final baseline reconciliation still needs to account for support exports and convenience syntax across all twelve sections. This is
 not a claim of complete coverage.
 Missing code must be established by a reproducer rather than inferred from coarse totals.
 
 The current property checklist has 125 authoring declarations passing capture checks and
 192 retained factory entrypoints mapped. This is not a count of distinct semantic features.
-The latest proof suite passes 747 tests; both checkers reject all 208 marked-invalid lines.
-All five component Python typechecks and import checks pass; author package tests: 104, compiler: 74.
+The latest proof suite passes 769 tests; both checkers reject all 211 marked-invalid lines.
+All five component Python typechecks and import checks pass; author package tests: 106, compiler: 74.
 The concrete checklist now has 60 field declarations passing author-only checks, alongside
 the 125 property declarations and 44 schema/projection/consumer cases. Compilation remains a
 separate unchecked pass. The storage pass now includes explicit index options and query-backed views in
@@ -495,3 +495,18 @@ incompatible scalar bindings, scalar prefixes and unrelated listener declaration
 parallel all/first-success joins, compensation and guaranteed array paths keep their existing
 focused consumers. The final baseline reconciliation must still account for exported support
 contracts and equivalent entrypoints; these are not additional semantic features by themselves.
+
+The [interface matrix](capability_examples/interfacematrix.py) captures all HTTP method/source
+families, responses, representations, headers, WebSocket, RPC and interval/daily schedules.
+The [interaction matrix](capability_examples/interactionmatrix.py) captures nested present/collect
+selections and typed context targets, all surface/view kinds, layouts/flows, invocation,
+navigation, theme token kinds, aliases and modes. Public tags/explanations now reach surface,
+view, part and theme contracts. Explicit source limitations remain in the ledger: view context
+references have no nested source path. App scope contracts also support direct package imports.
+
+At this checkpoint, 435 retained entrypoints still need their final ledger disposition. This
+includes DTOs, aliases and convenience methods, not 435 missing semantic features. In particular,
+TypeScript operand/rule conveniences need runnable equivalents using existing typed expression
+operators, and reference/metadata/type support exports need mapping to their owning examples.
+The authoring pass remains open until that reconciliation is complete; subprocess compilation
+is still the next separate pass.

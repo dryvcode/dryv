@@ -30,6 +30,7 @@ from ._version import AUTHOR_REPRESENTATION_VERSION as AUTHOR_REPRESENTATION_VER
 from ._version import AUTHOR_VERSION as AUTHOR_VERSION
 from ._version import __version__ as __version__
 from .dryv import App as App
+from .dryv import AppFacets as AppFacets
 from .dryv import Argument as Argument
 from .dryv import Arguments as Arguments
 from .dryv import Assignment as Assignment
@@ -71,6 +72,7 @@ from .dryv import GroupFacets as GroupFacets
 from .dryv import HookBinding as HookBinding
 from .dryv import Http as Http
 from .dryv import HttpFailure as HttpFailure
+from .dryv import HttpScope as HttpScope
 from .dryv import Input as Input
 from .dryv import InputField as InputField
 from .dryv import InputPort as InputPort
@@ -198,6 +200,7 @@ __all__ = [
     "AUTHOR_REPRESENTATION_VERSION",
     "AUTHOR_VERSION",
     "App",
+    "AppFacets",
     "Argument",
     "Arguments",
     "Array",
@@ -250,6 +253,7 @@ __all__ = [
     "HookBinding",
     "Http",
     "HttpFailure",
+    "HttpScope",
     "Input",
     "InputField",
     "InputPort",

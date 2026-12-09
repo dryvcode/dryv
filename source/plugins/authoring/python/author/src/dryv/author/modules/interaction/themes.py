@@ -7,7 +7,9 @@ from dataclasses import dataclass
 from typing import Generic, Literal, Self, TypeVar
 
 from dryv.author.contracts import ThemeState, ThemeTokenState
+from dryv.author.contracts.foundation.metadata import KindChoice
 from dryv.author.modules.foundation.core import AuthoringError, Ref
+from dryv.author.modules.foundation.metadata import explanation_kind
 from dryv.author.modules.interaction.theme import ThemeDeclaration as _ThemeDeclaration
 from dryv.author.modules.interaction.theme import ThemeRole, theme, theme_mode, token
 
@@ -183,6 +185,14 @@ class Theme:
 
     def description(self, text: str) -> Self:
         self.raw.description(text)
+        return self
+
+    def tags(self, *values: str) -> Self:
+        self.raw.tags(*values)
+        return self
+
+    def explain(self, kind: KindChoice, text: str) -> Self:
+        self.raw.explain(explanation_kind(kind), text)
         return self
 
     def reference(self) -> Ref:

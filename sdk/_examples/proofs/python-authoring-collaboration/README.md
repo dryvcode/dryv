@@ -583,3 +583,11 @@ The [workflow matrix](capability_examples/workflowmatrix.py) covers payload/list
 named scalar and schema ports, absent ports, role/metadata contracts, guarded transitions and
 nested typed event correlation. `workflowmatrix_author.py` is its compiler entrypoint. Approval,
 parallel joins/races and nested compensation remain in their separate focused examples.
+
+The [interface matrix](capability_examples/interfacematrix.py) demonstrates explicit HTTP
+sources/responses and representations, WebSocket/RPC and schedules; its entrypoint is
+`interfacematrix_author.py`. The [interaction matrix](capability_examples/interactionmatrix.py)
+shows typed contexts, nested field selections, contextual collect targets, navigation,
+metadata and all token kinds; use `interactionmatrix_author.py` as its entrypoint. These are
+public authoring/capture consumers; the goal's separate compilation pass records their
+compiler results after the final baseline reconciliation.

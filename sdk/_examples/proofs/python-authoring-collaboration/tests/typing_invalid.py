@@ -546,3 +546,15 @@ def workflow_correlation_paths_and_listener_kinds_remain_typed() -> None:
     wait.match(Details.key, request, within=prefix)  # EXPECT_ERROR: correlation-value-type
     wait.match(Details.key, key, within=key)  # EXPECT_ERROR: correlation-prefix-type
     dryv.Event().listeners(dryv.View())  # EXPECT_ERROR: listener-declaration-kind
+
+
+def interaction_paths_preserve_binding_types_and_reject_unchecked_strings() -> None:
+    from capability_examples.interactionmatrix import Context, Detail, Details, Message, Update
+
+    collect = dryv.Collect(Update.input)
+    wrong_value = Detail.context(Context.message)
+    prefix = (Message.details,)
+    collect.bind(Details.key, wrong_value, within=prefix)  # EXPECT_ERROR: nested-bind
+    collect.select("details.title")  # EXPECT_ERROR: string-path
+    bad_path = (Message.details, "title")
+    dryv.Present(Update.output).select(bad_path)  # EXPECT_ERROR: string-field

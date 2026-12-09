@@ -292,6 +292,8 @@ schemas for input and output; absent operation ports do not change that contract
 
 | `AppFacets`, `HttpScope` | Author / existing application and group scope facets | Explicit absolute HTTP root; no access, policy, provision or port changes; store default lowering preserves HTTP | Scope facet unit regressions and composition matrix |
 
+| `Surface`, `View`, `Part`, `Theme`, `Present`, `Collect` | Author → existing interaction metadata and path contracts | Tags/explanations remain explicit metadata; nested selections and collect target prefixes use owned field handles; context-source subpaths remain unsupported | Interaction metadata/nested path regressions, focused interaction matrix and marked-invalid typing |
+
 ## Storage identity, defaults and multilevel inheritance
 
 The reviewed source syntax is now `.identity(*fields)`, unchanged `.unique(*fields)`, and
@@ -1761,3 +1763,33 @@ correlation. Existing approval, nested-compensation, parallel join and guarantee
 examples remain separate consumers. Event listeners now statically accept registered operation
 contracts or workflow declarations; unrelated declarations remain runtime kind errors as well.
 These contracts supply neither event delivery nor a running workflow implementation.
+
+### Complete interface and interaction authoring consumers
+
+The focused interface matrix exercises every supported HTTP method, named and whole-schema
+input sources, form/multipart mappings, response representations, static and schema-field
+headers, failure mappings, WebSocket, RPC and interval/daily schedules. Responses retain
+validated integer statuses alongside `HTTPStatus` values. RPC method omission and schedule
+defaults retain their existing meaning; no facet supplies an implementation or app access.
+
+The interaction matrix exercises typed view contexts, all surface/view kinds, presentation
+layouts, collection flows, invocation emphasis, navigation and all theme token kinds. Surface,
+view, part and theme metadata now expose the existing tags/explanations contracts through
+public methods. Fresh lowering copies part metadata without retaining a previous snapshot.
+
+Nested part selections use tuples of field handles:
+
+```python
+Present(Get.output).select((Message.details, Details.title))
+Collect(Update.input).select((Message.details, Details.title)).bind(
+    Details.key, view.context(Context.key), within=(Message.details,)
+)
+```
+
+These lower to existing selection and collect-context target paths. Each hop checks named
+field ownership; array traversal is rejected by the existing interaction path contract. The
+final field in a context binding anchors its value type for both checkers. Selections do not
+create inferred Python attributes. View contexts themselves remain named values: canonical
+`ViewContextRefState` has no subfield path, so deeper context-source access is not advertised.
+No flattened input or synthetic schema is introduced. Role and mode values remain explicit,
+and aliases resolve authored tokens with ownership/cycle checks instead of guessing values.

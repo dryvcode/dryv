@@ -5,7 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Generic, Literal, Self, TypeVar, overload
 
-from dryv.author.contracts import DeclRef, ViewRole, ViewState
+from dryv.author.contracts import DeclRef, ExplanationState, ViewRole, ViewState
+from dryv.author.contracts.foundation.metadata import KindChoice
 from dryv.author.modules.behavior.operations import (
     ArrayOutput,
     InputField,
@@ -15,7 +16,8 @@ from dryv.author.modules.behavior.operations import (
     ValueOutput,
 )
 from dryv.author.modules.foundation.contexts import Context, ObjectSlot, ScalarSlot, Slot, slots
-from dryv.author.modules.foundation.core import AuthoringError, Ref
+from dryv.author.modules.foundation.core import AuthoringError, Ref, normalize_tags, require_text
+from dryv.author.modules.foundation.metadata import explanation_kind
 from dryv.author.modules.interaction.interaction import (
     CollectPart,
     InvokePart,
@@ -29,12 +31,45 @@ from dryv.author.modules.interaction.interaction import (
 from dryv.author.modules.interaction.interaction import ViewDeclaration as _ViewDeclaration
 from dryv.author.modules.interaction.interaction import part as _part
 from dryv.author.modules.interaction.interaction import view as _view
-from dryv.author.modules.schema.fields import Field, FieldInfo, Schema
+from dryv.author.modules.schema.fields import Field, FieldInfo, ProjectionSchema, Schema
 
 T = TypeVar("T")
 S = TypeVar("S", bound=Schema)
 P = TypeVar("P")
 Q = TypeVar("Q")
+
+
+def _field_path(
+    schema: type[Schema] | ProjectionSchema | None, fields: tuple[FieldInfo, ...]
+) -> str:
+    if not fields:
+        raise AuthoringError("Interaction field paths must not be empty")
+    names: list[str] = []
+    current = schema
+    for index, field in enumerate(fields):
+        if not isinstance(current, type) or field.owner not in current.__mro__:
+            raise AuthoringError("Interaction field path belongs to another schema")
+        names.append(field.name)
+        if index + 1 < len(fields):
+            if field.spec.to_state().array is not None:
+                raise AuthoringError("Interaction selection paths cannot traverse arrays")
+            shape = field._shape
+            current = (
+                shape if isinstance(shape, (type, ProjectionSchema)) or shape is None else shape()
+            )
+    return ".".join(names)
+
+
+def _selection(
+    schema: type[Schema] | ProjectionSchema | None,
+    fields: tuple[FieldInfo | tuple[FieldInfo, ...], ...],
+) -> tuple[str, ...]:
+    paths = tuple(
+        _field_path(schema, field if isinstance(field, tuple) else (field,)) for field in fields
+    )
+    if not paths or len(set(paths)) != len(paths):
+        raise AuthoringError("Interaction selection requires distinct field paths")
+    return paths
 
 
 class Surface:
@@ -44,6 +79,14 @@ class Surface:
 
     def description(self, text: str) -> Self:
         self.raw.description(text)
+        return self
+
+    def tags(self, *values: str) -> Self:
+        self.raw.tags(*values)
+        return self
+
+    def explain(self, kind: KindChoice, text: str) -> Self:
+        self.raw.explain(explanation_kind(kind), text)
         return self
 
     def reference(self) -> Ref:
@@ -68,9 +111,21 @@ class Part:
     def __init__(self) -> None:
         self.owner: View | None = None
         self.description_text: str | None = None
+        self._tags: tuple[str, ...] = ()
+        self._explanations: list[ExplanationState] = []
 
     def description(self, text: str) -> Self:
         self.description_text = text
+        return self
+
+    def tags(self, *values: str) -> Self:
+        self._tags = normalize_tags(values, "part tags")
+        return self
+
+    def explain(self, kind: KindChoice, text: str) -> Self:
+        self._explanations.append(
+            ExplanationState(explanation_kind(kind), require_text(text, "part explanation"))
+        )
         return self
 
     def build(self, view: View) -> PartDeclaration:
@@ -118,15 +173,11 @@ class Present(OperationPart):
         self.source = source.ref
         self.operation_identity = source.ref.operation
         self.schema = source.schema if isinstance(source, (OutputPort, ArrayOutput)) else None
-        self.fields: tuple[FieldInfo, ...] | None = None
+        self.fields: tuple[str, ...] | None = None
         self.collection_kind: Literal["list", "table"] | None = None
 
-    def select(self, *fields: FieldInfo) -> Self:
-        if not fields or len({item.name for item in fields}) != len(fields):
-            raise AuthoringError("Presentation requires distinct selected fields")
-        if any(field.owner is not self.schema for field in fields):
-            raise AuthoringError("Presentation field belongs to another output schema")
-        self.fields = fields
+    def select(self, *fields: FieldInfo | tuple[FieldInfo, ...]) -> Self:
+        self.fields = _selection(self.schema, fields)
         return self
 
     def collection(self, value: Literal["list", "table"]) -> Self:
@@ -137,7 +188,7 @@ class Present(OperationPart):
         raw: PresentPart = _part.present(
             output_from(
                 self.source,
-                None if self.fields is None else tuple(field.name for field in self.fields),
+                self.fields,
             )
         )
         if self.collection_kind is not None:
@@ -150,24 +201,23 @@ class Collect(Part, Generic[S]):
     def __init__(self, target: InputPort[S]) -> None:
         super().__init__()
         self.target = target
-        self.fields: tuple[FieldInfo, ...] | None = None
+        self.fields: tuple[str, ...] | None = None
         self.bindings: dict[str, ViewValue[object]] = {}
         self.flow_kind: Literal["inline", "overlay", "destination"] | None = None
 
-    def select(self, *fields: FieldInfo) -> Self:
-        if not fields or len({item.name for item in fields}) != len(fields):
-            raise AuthoringError("Collection requires distinct fields")
-        if any(field.owner is not self.target.schema for field in fields):
-            raise AuthoringError("Collection field belongs to another input schema")
-        self.fields = fields
+    def select(self, *fields: FieldInfo | tuple[FieldInfo, ...]) -> Self:
+        self.fields = _selection(self.target.schema, fields)
         return self
 
-    def bind(self, target: Field[T], value: ViewValue[T]) -> Self:
+    def bind(
+        self, target: Field[T], value: ViewValue[T], *, within: tuple[FieldInfo, ...] = ()
+    ) -> Self:
         from typing import cast
 
-        if target.owner is not self.target.schema or target.name in self.bindings:
+        path = _field_path(self.target.schema, (*within, target))
+        if path in self.bindings:
             raise AuthoringError("Invalid or duplicate collection context binding")
-        self.bindings[target.name] = cast(ViewValue[object], value)
+        self.bindings[path] = cast(ViewValue[object], value)
         return self
 
     def flow(self, value: Literal["inline", "overlay", "destination"]) -> Self:
@@ -177,12 +227,12 @@ class Collect(Part, Generic[S]):
     def build(self, view: View) -> PartDeclaration:
         if self.bindings and self.fields is None:
             raise AuthoringError("Collection context requires explicit collected fields")
-        if self.fields is not None and set(self.bindings) & {field.name for field in self.fields}:
+        if self.fields is not None and set(self.bindings) & set(self.fields):
             raise AuthoringError("Collected fields and contextual fields must be separate")
         raw: CollectPart = _part.collect(
             input_from(
                 self.target.ref,
-                None if self.fields is None else tuple(field.name for field in self.fields),
+                self.fields,
                 {name: self.require(value) for name, value in self.bindings.items()},
             )
         )
@@ -257,6 +307,14 @@ class View:
         self.raw.role(value)
         return self
 
+    def tags(self, *values: str) -> Self:
+        self.raw.tags(*values)
+        return self
+
+    def explain(self, kind: KindChoice, text: str) -> Self:
+        self.raw.explain(explanation_kind(kind), text)
+        return self
+
     def reference(self) -> Ref:
         if self.ref is None:
             raise AuthoringError("View must be registered")
@@ -280,6 +338,9 @@ class ViewDeclaration(_ViewDeclaration):
             built = part.build(value)
             if part.description_text is not None:
                 built.description(part.description_text)
+            built.tags(*part._tags)
+            for explanation in part._explanations:
+                built.explain(explanation.kind, explanation.text)
             raw.parts({name: built})
         state = super().to_state()
         return replace(state, context=raw.to_state().context, parts=raw.to_state().parts)
