@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "Preserve",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noEmit": true,
+    "types": [],
+    "paths": {
+      "#root/*": ["./*"],
+      "@dryvcode/author": [
+        "../../../../source/plugins/authoring/typescript/author/src/index.ts"
+      ]
+    }
+  },
+  "include": ["contracts/**/*.ts"]
+}

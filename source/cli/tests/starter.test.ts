@@ -170,7 +170,17 @@ test.skipIf(!hasUv)(
   async () => {
     const project = tmp();
     cpSync(
-      path.join(repoRoot, "sdk", "_examples", "projects", "quickstart"),
+      path.join(
+        repoRoot,
+        "source",
+        "engine",
+        "python",
+        "engine",
+        "tests",
+        "fixtures",
+        "projects",
+        "quickstart",
+      ),
       project,
       { recursive: true },
     );

@@ -151,7 +151,7 @@ test("real HTTP analysis and rendering reject snapshot mismatch", async () => {
 test("the zod example requests classifications and JSON literals, never kind reconstruction", async () => {
   const template = await Bun.file(
     new URL(
-      "../../../../../sdk/_examples/packs/zod/templates/src/{schema}/$(name).schema.ts.hbs",
+      "../../../../../examples/packs/zod/templates/src/{schema}/$(name).schema.ts.hbs",
       import.meta.url,
     ),
   ).text();

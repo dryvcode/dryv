@@ -39,7 +39,7 @@ This is the open source part of Dryv, licensed under [Apache-2.0](LICENSE). It r
 | `source/plugins/authoring/*`  | Author SDKs and compilers (Python, TypeScript)                  | uv / Bun    |
 | `source/plugins/templating/*` | Template servers (Jinja, Handlebars, Liquid, Mustache)          | uv / Bun    |
 | `source/schemas/`             | Published JSON schemas                                          | none        |
-| `sdk/_examples/`              | Runtime IR, packs, proofs, and example projects                 | mixed       |
+| `examples/`                   | Three packs and two authored example projects                   | mixed       |
 | `sdk/deploy/`                 | Engine and template-server container images                     | Docker      |
 | `source/cli`                  | Starter CLI: clone and run, Engine only, never published        | Bun         |
 | `sdk/scripts/`                | Pack and example checks (they drive the starter CLI)            | Bun         |
@@ -65,7 +65,7 @@ No keys, no login, no Platform. It starts and stops a temporary local Engine by 
 ```bash
 bun run setup
 bun run dryvx --help
-rm -rf /tmp/dryv-quickstart && cp -r sdk/_examples/projects/quickstart /tmp/dryv-quickstart
+python3 examples/projects/quickstart/prepare.py /tmp/dryv-quickstart
 git -C /tmp/dryv-quickstart init -q && git -C /tmp/dryv-quickstart add -A
 bun run dryvx trust --yes --root /tmp/dryv-quickstart
 bun run dryvx validate --root /tmp/dryv-quickstart
@@ -84,11 +84,12 @@ With `bun run dev` running, check the engine and send a sample project through i
 curl -s http://127.0.0.1:8750/            # discovery: "kind":"DRYV_API", and four template servers with "ready":true
 curl -s http://127.0.0.1:8750/health      # {"status": "ok", "service": "dryv-api"}
 
-python3 scripts/engine_sample.py sdk/_examples/projects/quickstart
+python3 examples/projects/quickstart/prepare.py /tmp/dryv-quickstart
+python3 scripts/engine_sample.py /tmp/dryv-quickstart
 # validate: valid=True diagnostics=0
-# plan: success=True artifacts=2
-#   generated/account.txt
-#   generated/user.txt
+# plan: success=True artifacts=7
+#   generated/python/...
+#   generated/typescript/...
 ```
 
 `scripts/engine_sample.py` reads a project directory and posts it as an in-memory workspace to `POST /v1/validate` and `POST /v1/plan` (add `--raw` to see the JSON). The same calls with curl, for a project directory you have turned into a request body, look like this (`DRYV_ENGINE_PORT` changes the port; the Engine needs no key or token):
@@ -97,7 +98,7 @@ python3 scripts/engine_sample.py sdk/_examples/projects/quickstart
 curl -s -X POST http://127.0.0.1:8750/v1/validate -H 'Content-Type: application/json' -d @request.json
 ```
 
-A Dryv project is anchored by a `dryv.yaml` at its root. See `sdk/_examples/projects/` for complete examples, starting with [`quickstart`](sdk/_examples/projects/quickstart/README.md).
+A Dryv project is anchored by a `dryv.yaml` at its root. See `examples/projects/` for complete examples, starting with [`quickstart`](examples/projects/quickstart/README.md).
 
 ## Development
 

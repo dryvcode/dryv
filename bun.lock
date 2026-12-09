@@ -14,9 +14,9 @@
         "yaml": "^2.8.1",
       },
     },
-    "sdk/_examples/proofs/typed-database": {
-      "name": "dryv-typed-database-proof",
-      "devDependencies": {
+    "examples/projects/coordinated": {
+      "name": "dryv-example-coordinated",
+      "dependencies": {
         "@dryvcode/author": "workspace:*",
       },
     },
@@ -264,7 +264,7 @@
 
     "dir-glob": ["dir-glob@3.0.1", "", { "dependencies": { "path-type": "^4.0.0" } }, "sha512-WkrWp9GR4KXfKGYzOLmTuGVi1UWFfws377n9cc55/tb6DuqyF6pcQ5AbiHEshaDpY9v6oaSr2XCDidGmMwdzIA=="],
 
-    "dryv-typed-database-proof": ["dryv-typed-database-proof@workspace:sdk/_examples/proofs/typed-database"],
+    "dryv-example-coordinated": ["dryv-example-coordinated@workspace:examples/projects/coordinated"],
 
     "duplexify": ["duplexify@4.1.3", "", { "dependencies": { "end-of-stream": "^1.4.1", "inherits": "^2.0.3", "readable-stream": "^3.1.1", "stream-shift": "^1.0.2" } }, "sha512-M3BmBhwJRZsSx38lZyhE53Csddgzl5R7xGJNk7CVddZD6CcmwMCH8J+7AprIrQKH7TonKxaCjcv27Qmf+sQ+oA=="],
 

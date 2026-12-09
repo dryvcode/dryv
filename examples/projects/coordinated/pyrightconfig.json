@@ -1,0 +1,6 @@
+{
+  "pythonVersion": "3.11",
+  "typeCheckingMode": "strict",
+  "include": ["contracts"],
+  "extraPaths": ["../../../source/plugins/authoring/python/author/src"]
+}

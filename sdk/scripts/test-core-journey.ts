@@ -3,19 +3,17 @@ import {
   cpSync,
   existsSync,
   mkdtempSync,
-  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 import { cliCommand, skipWithoutCli } from "./cli.ts";
 
 const ROOT = resolve(import.meta.dir, "../..");
-const SDK = join(ROOT, "sdk");
-const PACKS = join(SDK, "_examples", "packs");
-const FIXTURE = join(SDK, "_examples", "projects", "core-journey");
+const PACKS = join(ROOT, "source/engine/python/engine/tests/fixtures/packs");
+const FIXTURE = join(ROOT, "source/cli/tests/fixtures/core-journey");
 const API = process.env.DRYV_API_URL ?? "http://127.0.0.1:8750";
 
 type ChangeExplanation = {
@@ -110,11 +108,17 @@ async function main(): Promise<void> {
       "@dryvcode/author": `file:${join(ROOT, "source/plugins/authoring/typescript/author")}`,
     };
     writeFileSync(packagePath, `${JSON.stringify(manifest, null, 2)}\n`);
-    for (const name of readdirSync(PACKS)) {
+    for (const name of [
+      "class-validator",
+      "typeorm",
+      "nestjs",
+      "nextjs-app-router",
+    ]) {
       if (existsSync(join(PACKS, name, "dryv.pack.yaml")))
         cpSync(join(PACKS, name), join(project, "packs", name), {
           recursive: true,
-          filter: (path) => !path.includes("/tests/"),
+          filter: (path) =>
+            !relative(join(PACKS, name), path).split(sep).includes("tests"),
         });
     }
     run(["git", "init", "-q"], project);
@@ -232,7 +236,7 @@ async function main(): Promise<void> {
       )
     ) {
       throw new Error(
-        "explain output omitted the changed display-name property cause",
+        `explain output omitted the changed display-name property cause\n${JSON.stringify(explanation.causes)}`,
       );
     }
 

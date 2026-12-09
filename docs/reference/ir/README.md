@@ -14,7 +14,7 @@
 
 # Runtime IR spec
 
-The implemented `dryv.ir/v1alpha1` ownership model. Per-concept pages: [properties](properties.md), [schemas](schemas.md), [policies](policies.md), [events](events.md), [operations](operations.md), [workflows](workflows.md), [views](views.md), [parts](parts.md), [presentations](presentations.md), [themes](themes.md), [groups](groups.md). Serialization rules: [naming](naming.md). Complete example: `sdk/_examples/ir/dryv.ir.yaml`.
+The implemented `dryv.ir/v1alpha1` ownership model. Per-concept pages: [properties](properties.md), [schemas](schemas.md), [policies](policies.md), [events](events.md), [operations](operations.md), [workflows](workflows.md), [views](views.md), [parts](parts.md), [presentations](presentations.md), [themes](themes.md), [groups](groups.md). Serialization rules: [naming](naming.md). Complete example: `source/engine/python/engine/tests/fixtures/ir/flagship.ir.yaml`.
 
 ## Meaning
 
@@ -340,4 +340,4 @@ When materials disagree, authority is:
 1. current Runtime IR contracts under `source/engine/python/engine/src/dryv/engine/contracts/semantic/`;
 2. current validators/serialization/loading/inspection behavior;
 3. these spec pages;
-4. the complete example `sdk/_examples/ir/dryv.ir.yaml`.
+4. the complete example `source/engine/python/engine/tests/fixtures/ir/flagship.ir.yaml`.

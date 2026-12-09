@@ -66,10 +66,10 @@ This declares an operation contract and an HTTP facet. Providing the contract do
 supply an executable echo handler. Facets do not register operations, grant access or change
 input/output schemas. Operations can also omit either or both ports.
 
-The [collaboration example](../../../../../sdk/_examples/proofs/python-authoring-collaboration/README.md)
+The [collaboration example](../compiler/tests/consumers/README.md)
 shows schemas and inheritance, relationships, storage facets, authored stores and defaults,
 policies, reads and a transaction. The coordinated and focused capability examples use these
-production imports as well. The [coverage ledger](../../../../../sdk/_examples/proofs/python-authoring-collaboration/STATUS.md)
+production imports as well. The [coverage ledger](../compiler/tests/consumers/STATUS.md)
 tracks acceptance and precise limitations; a passing example is not full capability parity.
 
 ## Boundaries and defaults
@@ -225,8 +225,8 @@ requirements. Nested transaction values use typed field handles; deeper direct m
 paths and arbitrary record/tuple paths remain unsupported. No wrapper schemas or flattened
 ports are silently created.
 
-Review the [transaction matrix](../../../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/transactionmatrix.py)
-and the [capability/limitation ledger](../../../../../sdk/_examples/proofs/python-authoring-collaboration/authoring_checklist.json)
+Review the [transaction matrix](../compiler/tests/consumers/capability_examples/transactionmatrix.py)
+and the [capability/limitation ledger](../compiler/tests/consumers/authoring_checklist.json)
 for runnable declarations, current authoring checks and separate compilation status.
 
 ## Authentication defaults
@@ -257,7 +257,7 @@ a shared group with conflicting effective defaults, capture fails for each opera
 still needs a default. Set a group or operation requirement explicitly; no declaration is
 duplicated or renamed. Registered declarations and earlier snapshots are never mutated.
 
-See the [scoped example](../../../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/authentication.py).
+See the [scoped example](../compiler/tests/consumers/capability_examples/authentication.py).
 
 ## Property families and derived contracts
 
@@ -320,5 +320,5 @@ runtime implementation is included here. Plain text preserves whitespace and per
 strings unless explicitly constrained. Formatted strings cannot declare this text normalization.
 See the [canonical definition](../../../../../docs/reference/ir/properties.md#text-normalization)
 for the exact character set and the
-[complete family example](../../../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/propertyfamilies.py)
+[complete family example](../compiler/tests/consumers/capability_examples/propertyfamilies.py)
 for field usage and numeric alternatives.

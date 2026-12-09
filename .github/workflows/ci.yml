@@ -128,7 +128,7 @@ jobs:
           done
           python3 -c "import json; d = json.load(open('health.json')); assert d['kind'] == 'DRYV_API', d; assert all(s['ready'] for s in d['template_servers']) and len(d['template_servers']) == 4, d"
       - name: Send the quickstart project through the engine API
-        run: python3 scripts/engine_sample.py sdk/_examples/projects/quickstart
+        run: python3 scripts/engine_sample.py source/engine/python/engine/tests/fixtures/projects/quickstart
       - name: Engine log
         if: failure()
         run: cat dev.log

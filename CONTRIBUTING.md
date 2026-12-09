@@ -11,7 +11,7 @@ This is the open source part of Dryv, licensed under [Apache-2.0](LICENSE).
 | The Engine (`dryv`) and its HTTP/WebSocket API (`dryv.api`)          | The `dryv` command-line client                           |
 | Authoring SDKs and compilers (Python and TypeScript)                 | The VS Code extension                                    |
 | Template servers (Jinja, Handlebars, Liquid, Mustache)               | The documentation website                                |
-| JSON schemas, packs, examples and proofs                             | The Dryv Platform services (accounts, registry, hosting) |
+| JSON schemas, packs, examples and regression fixtures                | The Dryv Platform services (accounts, registry, hosting) |
 | Docs source (Markdown under `docs`), container recipes, repo scripts | Desktop and mobile apps                                  |
 
 Everything here builds, runs and is tested **without a Platform checkout**. The Platform CLI, editor extensions and hosted services are distributed separately (installation: https://docs.dryvcode.com); see [DISTRIBUTION.md](docs/reference/distribution.md) for the full split. Issues about those products do not belong here: see [Where to report what](#where-to-report-what).
@@ -45,7 +45,8 @@ curl -s http://127.0.0.1:8750/health
 With the engine running, send the quickstart project through it (no CLI involved):
 
 ```bash
-python3 scripts/engine_sample.py sdk/_examples/projects/quickstart
+python3 examples/projects/quickstart/prepare.py /tmp/dryv-quickstart
+python3 scripts/engine_sample.py /tmp/dryv-quickstart
 ```
 
 The engine needs no key or token. `bun run dev` binds it to `127.0.0.1`; never expose it to a network.
@@ -61,8 +62,8 @@ The engine needs no key or token. `bun run dev` binds it to `127.0.0.1`; never e
 | `source/plugins/templating/jinja`                        | Jinja template server                                          | Python / uv |
 | `source/plugins/templating/{handlebars,liquid,mustache}` | Handlebars, Liquid and Mustache template servers               | Bun         |
 | `source/schemas`                                         | Published JSON schemas                                         | none        |
-| `sdk/_examples/packs`                                    | The maintained packs, each with `tests/` fixtures              | none        |
-| `sdk/_examples/{ir,projects,proofs}`                     | Runtime IR, example projects, proofs                           | mixed       |
+| `examples/packs`                                         | The maintained packs, each with `tests/` fixtures              | none        |
+| `examples/projects`                                      | Python quickstart and coordinated applications                 | mixed       |
 | `sdk/deploy`                                             | Container recipes for the engine and template servers          | Docker      |
 | `sdk/scripts`                                            | Pack and example checks (some need a CLI)                      | Bun         |
 | `sdk/branding`                                           | Logo, icons, colours and type                                  | ImageMagick |
@@ -183,14 +184,14 @@ Dryv is [Apache-2.0](LICENSE). By contributing you agree that your contribution 
 
 ### A pack, or a change to a pack
 
-Packs live in `sdk/_examples/packs/<name>/`. Each has a `dryv.pack.yaml` manifest, `templates/`, a README and `tests/` with a fixture (`tests/check.sh`, `tests/fixture/`) that generates output from the Runtime IR in `sdk/_examples/ir/` or a project fixture and checks it (typecheck, tests).
+Packs live in `examples/packs/<name>/`. Each has a `dryv.pack.yaml` manifest, `templates/`, a README and `tests/` with a fixture (`tests/check.sh`, `tests/fixture/`) that generates output from the Runtime IR in `source/engine/python/engine/tests/fixtures/ir/` or a project fixture and checks it (typecheck, tests).
 
 1. Read the pack's README and its `dryv.pack.yaml`. Check the schema at `source/schemas/dryv.pack.schema.json` and the context reference in `docs/reference/context/`.
 2. Edit the templates and the manifest. Keep generated output deterministic: no timestamps, no unordered iteration.
 3. Update the fixture and `tests/check.sh` so the generated output is still verified.
 4. `bun run format` (Prettier checks pack YAML) and `python3 scripts/check_docs.py` if you touched docs.
 5. Run the fixture with a CLI if you can (`bun sdk/scripts/test-pack.ts <name>`); the Engine can plan the pack without one. The engine tests plan each reusable pack, so also run `(cd source/engine/python/engine && uv run pytest -q)`.
-6. For a new pack, add it to the list in `sdk/_examples/README.md` and give it a README that states what it needs and provides and what is not covered.
+6. Keep the public collection at three packs; broader packs belong in the separate packs repository. For an approved replacement, update the list in `examples/README.md` and give it a README that states what it needs and provides and what is not covered.
 
 ### A template-server change
 
@@ -222,7 +223,7 @@ Documentation source is Markdown in `docs` (guides, reference, decisions); packa
 
 ### Reporting a bug well
 
-Search the existing issues first. Then include: what you ran (exact commands), what you expected, what happened (full error text or the engine's diagnostics), the versions (`bun --version`, `uv --version`, the commit you built from), your OS, and the smallest project or Runtime IR that shows it. The quickstart project (`sdk/_examples/projects/quickstart`) is a good starting point for a reproduction against the engine API.
+Search the existing issues first. Then include: what you ran (exact commands), what you expected, what happened (full error text or the engine's diagnostics), the versions (`bun --version`, `uv --version`, the commit you built from), your OS, and the smallest project or Runtime IR that shows it. The quickstart project (`examples/projects/quickstart`) is a good starting point for a reproduction against the engine API.
 
 ## Recognition and governance
 

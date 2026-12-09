@@ -1,0 +1,66 @@
+[
+  {
+    "pack": "class-validator",
+    "preserved_at": "packs/inject/validation/class-validator"
+  },
+  {
+    "pack": "dart-client-sdk",
+    "preserved_at": "packs/unit/clients/dart-client-sdk"
+  },
+  {
+    "pack": "flutter-app-router",
+    "preserved_at": "packs/unit/frontend/flutter-app"
+  },
+  {
+    "pack": "joi",
+    "preserved_at": "packs/inject/validation/joi"
+  },
+  {
+    "pack": "mongodb",
+    "preserved_at": "archive/dryv-examples/mongodb"
+  },
+  {
+    "pack": "mongodb-execution",
+    "preserved_at": "archive/dryv-examples/mongodb-execution"
+  },
+  {
+    "pack": "mongodb-objects",
+    "preserved_at": "archive/dryv-examples/mongodb-objects"
+  },
+  {
+    "pack": "nestjs",
+    "preserved_at": "packs/unit/backend/nestjs"
+  },
+  {
+    "pack": "nestjs-execution",
+    "preserved_at": "archive/dryv-examples/nestjs-execution"
+  },
+  {
+    "pack": "nestjs-persistence",
+    "preserved_at": "archive/dryv-examples/nestjs-persistence"
+  },
+  {
+    "pack": "nextjs-app-router",
+    "preserved_at": "packs/unit/frontend/nextjs-app"
+  },
+  {
+    "pack": "postgresql-objects",
+    "preserved_at": "archive/dryv-examples/postgresql-objects"
+  },
+  {
+    "pack": "rust-catalog",
+    "preserved_at": "archive/dryv-examples/rust-catalog"
+  },
+  {
+    "pack": "rust-models",
+    "preserved_at": "archive/dryv-examples/rust-models"
+  },
+  {
+    "pack": "store-foundation",
+    "preserved_at": "archive/dryv-examples/store-foundation"
+  },
+  {
+    "pack": "typeorm",
+    "preserved_at": "packs/inject/persistence/typeorm"
+  }
+]

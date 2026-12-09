@@ -30,7 +30,7 @@ bun run dryvx --help                # every command
 Try the loop on a scratch copy of the quickstart project, so nothing is written into the repository. The CLI reads a project through git, so the copy must be a git repository:
 
 ```bash
-rm -rf /tmp/dryv-quickstart && cp -r sdk/_examples/projects/quickstart /tmp/dryv-quickstart
+python3 examples/projects/quickstart/prepare.py /tmp/dryv-quickstart
 git -C /tmp/dryv-quickstart init -q && git -C /tmp/dryv-quickstart add -A
 bun run dryvx trust --yes --root /tmp/dryv-quickstart            # once per project: allow local execution
 bun run dryvx validate --root /tmp/dryv-quickstart              # are the inputs valid?

@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { GenerationEvidence } from "#root/src/contracts/api.js";
+import { generationEvidencePayload } from "#root/src/api/protocol/evidence.js";
+import { parseGenerationEvidence } from "#root/src/api/protocol/parsers.js";
+import { GenerationEvidence } from "#root/src/contracts/api.js";
 import type {
   GeneratedArtifact,
   TraceReference,
@@ -240,7 +242,9 @@ function parseEvidence(
     evidence:
       value.evidence === null || value.evidence === undefined
         ? null
-        : (value.evidence as GenerationEvidence),
+        : value.evidence instanceof GenerationEvidence
+          ? value.evidence
+          : parseGenerationEvidence(value.evidence),
   });
 }
 
@@ -557,7 +561,10 @@ async function writeJsonAtomic(
   filePath: string,
   value: unknown,
 ): Promise<void> {
-  await writeAtomic(filePath, `${JSON.stringify(value, null, 2)}\n`);
+  await writeAtomic(
+    filePath,
+    `${JSON.stringify(value, (_key, item: unknown) => (item instanceof GenerationEvidence ? generationEvidencePayload(item) : item), 2)}\n`,
+  );
 }
 
 async function writeBlob(

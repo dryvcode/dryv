@@ -1,0 +1,17 @@
+version: dryv/v1alpha1
+sources:
+  authoring:
+    main: { type: python, path: contracts, entrypoint: author.py }
+  packs:
+    examples: { path: packs }
+authoring: { source: { $ref: "#/sources/authoring/main" } }
+destinations:
+  api: { path: generated/python }
+  web: { path: generated/typescript }
+packs:
+  api:
+    source: { $ref: "#/sources/packs/examples", path: fastapi-backend }
+    destination: { $ref: "#/destinations/api" }
+  web:
+    source: { $ref: "#/sources/packs/examples", path: zod }
+    destination: { $ref: "#/destinations/web" }

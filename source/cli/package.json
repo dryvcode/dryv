@@ -6,10 +6,10 @@
   "packageManager": "bun@1.4.2",
   "scripts": {
     "start": "bun ./bin/dryv.ts",
-    "test": "bun test",
+    "test": "bun test --path-ignore-patterns \"tests/fixtures/**\"",
     "typecheck": "bunx --bun tsc --noEmit",
     "build": "bun run typecheck",
-    "check": "bun run typecheck && bun test"
+    "check": "bun run typecheck && bun run test"
   },
   "devDependencies": {
     "@types/bun": "1.4.1",

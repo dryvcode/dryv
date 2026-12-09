@@ -104,7 +104,7 @@ def test_failed_project_capture_can_be_fixed_without_retaining_family_state(tmp_
 
 def test_complete_review_example_compiles_and_validates_through_project_python() -> None:
     example = Path(__file__).resolve().parents[6] / (
-        "sdk/_examples/proofs/python-authoring-collaboration/capability_examples/propertyfamilies.py"
+        "source/plugins/authoring/python/compiler/tests/consumers/capability_examples/propertyfamilies.py"
     )
     ir = compile_ir(capture_author_entrypoint(str(example), python_executable=sys.executable).state)
     assert set(ir.properties.primitives) == {

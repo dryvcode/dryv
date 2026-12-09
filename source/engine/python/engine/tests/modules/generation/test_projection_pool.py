@@ -28,7 +28,7 @@ from dryv.engine.modules.generation.projection_pool import (
 from dryv.engine.modules.generation.templates.paths import validate_requirements
 from dryv.engine.modules.generation.templates.preparation import build_invocation_envelope
 from tests.modules.generation.planning.support import project_from_documents
-from tests.support.paths import EXAMPLES_ROOT
+from tests.support.paths import FIXTURES_ROOT
 
 _PATHS = (
     "operation.facets.rpc.method",
@@ -40,7 +40,7 @@ _PATHS = (
 
 
 def _project() -> tuple[EngineProject, GenerationPlan]:
-    root = EXAMPLES_ROOT / "projects" / "rpc-daemon"
+    root = FIXTURES_ROOT / "projects" / "rpc-daemon"
     from dryv.engine.contracts.engine import TextFile
 
     project = project_from_documents(

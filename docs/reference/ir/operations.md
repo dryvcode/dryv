@@ -286,7 +286,7 @@ Rules, checked by validation:
 
 A pack selects these Operations with `facet: rpc` and reads `operation.facets.rpc.method`, `operation.input`, `operation.output`, `operation.failures` and `operation.emits` ([Operation context](../context/operation.md)). `operation.emissions` lists each emitted Event with its payload, so a pack can generate the notification types without selecting the Events separately. It follows the Operation's `emits` list; the IR `emissions` bindings (how the payload value is computed at run time) are not projected.
 
-Authoring: `rpc("method")` in TypeScript, `rpc(method="...")` in Python, passed to `.facets({ rpc: ... })` or `.facets(rpc=...)`. The example `sdk/_examples/projects/rpc-daemon` uses it.
+Authoring: `rpc("method")` in TypeScript, `rpc(method="...")` in Python, passed to `.facets({ rpc: ... })` or `.facets(rpc=...)`. The example `source/engine/python/engine/tests/fixtures/projects/rpc-daemon` uses it.
 
 ## Boundaries
 

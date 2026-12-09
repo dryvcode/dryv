@@ -105,7 +105,7 @@
     "editor.wordWrap": "off"
   },
   "python.analysis.extraPaths": [
-    "./sdk/_examples/proofs/python-authoring-collaboration",
+    "./source/plugins/authoring/python/compiler/tests/consumers",
     "./source/engine/python/api/src",
     "./source/plugins/templating/jinja/src",
     "./source/plugins/authoring/python/author/src",

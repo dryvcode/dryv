@@ -11,7 +11,7 @@ from dryv.engine.modules.semantic.validation import validate_runtime_ir
 def fixture() -> DryvIR:
     root = Path(__file__).resolve().parents[8]
     ir = loads(
-        (root / "sdk/_examples/projects/coordinated/expected.ir.yaml").read_text(),
+        (root / "source/engine/python/engine/tests/fixtures/ir/coordinated.ir.yaml").read_text(),
         format=DocumentFormat.YAML,
     )
     assert isinstance(ir, DryvIR)

@@ -64,7 +64,7 @@ The Engine only checks its shape and ignores it. `dryv.task.schema.json` describ
 ## Examples and maintenance
 
 The [cookbook](../../docs/guide/applications-stores-and-evolution.md) explains current
-configuration, ownership and commands. The [coordinated fixture](../../sdk/_examples/projects/coordinated/README.md)
+configuration, ownership and commands. The [coordinated fixture](../../examples/projects/coordinated/README.md)
 provides a portable scratch project. Keep these schemas aligned with typed Engine contracts;
 `test_schema_alignment.py` covers public field sets and selection/capability vocabulary. Extend
 the current version in place; this work does not introduce parallel contract families or aliases.

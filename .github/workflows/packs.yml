@@ -7,7 +7,7 @@ on:
     branches: [main]
     paths:
       [
-        "sdk/_examples/**",
+        "examples/**",
         "source/engine/**",
         "source/plugins/templating/**",
         "sdk/scripts/test-pack.ts",
@@ -22,7 +22,7 @@ on:
     branches: [main]
     paths:
       [
-        "sdk/_examples/**",
+        "examples/**",
         "source/engine/**",
         "source/plugins/templating/**",
         "sdk/scripts/test-pack.ts",

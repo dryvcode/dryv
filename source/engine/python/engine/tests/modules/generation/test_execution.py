@@ -14,7 +14,7 @@ from dryv.engine.modules.semantic.validation import validate_runtime_ir
 @pytest.fixture
 def execution_ir() -> DryvIR:
     root = Path(__file__).resolve().parents[7]
-    ir = load(root / "sdk/_examples/packs/nestjs-execution/tests/fixture/dryv.ir.yaml")
+    ir = load(root / "source/engine/python/engine/tests/fixtures/ir/execution.ir.yaml")
     assert isinstance(ir, DryvIR)
     return ir
 

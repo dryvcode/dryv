@@ -5,23 +5,46 @@
   "entrypoint": "dryv.yaml",
   "mounts": [
     {
-      "from": "repo:sdk/_examples/packs/nestjs/tests/fixture",
+      "from": "repo:source/engine/python/engine/tests/fixtures/packs/nestjs/tests/fixture",
       "to": "",
       "exclude": []
     },
     {
-      "from": "repo:sdk/_examples/packs",
-      "to": "packs",
+      "from": "repo:source/engine/python/engine/tests/fixtures/packs/nestjs",
+      "to": "packs/nestjs",
       "exclude": [
-        "*/tests/*",
-        "*/dryv.yaml",
-        "*/node_modules/*"
+        "tests/*",
+        "node_modules/*"
       ]
     },
     {
-      "from": "repo:sdk/_examples/ir/dryv.ir.yaml",
+      "from": "repo:source/engine/python/engine/tests/fixtures/packs/class-validator",
+      "to": "packs/class-validator",
+      "exclude": [
+        "tests/*",
+        "node_modules/*"
+      ]
+    },
+    {
+      "from": "repo:source/engine/python/engine/tests/fixtures/packs/typeorm",
+      "to": "packs/typeorm",
+      "exclude": [
+        "tests/*",
+        "node_modules/*"
+      ]
+    },
+    {
+      "from": "repo:source/engine/python/engine/tests/fixtures/ir/flagship.ir.yaml",
       "to": "dryv.ir.yaml",
       "exclude": []
+    },
+    {
+      "from": "repo:examples/packs/zod",
+      "to": "packs/zod",
+      "exclude": [
+        "tests/*",
+        "node_modules/*"
+      ]
     }
   ]
 }

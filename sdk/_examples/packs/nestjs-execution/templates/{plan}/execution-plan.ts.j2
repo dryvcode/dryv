@@ -1,7 +1,0 @@
-import { ExecutionCodec } from './runtime/execution.codec';
-export const executionDigest = {{ pack.execution.digest | tojson }};
-export const executionPlanDocument = {{ pack.execution.document | tojson }};
-export const executionPlanSchema = {{ pack.execution.schema_document }};
-export const executionRecordSchema = {{ pack.execution.record_schema_document }};
-export const executionCodec = new ExecutionCodec(executionPlanSchema, executionRecordSchema);
-export const executionPlan = executionCodec.plan(executionDigest, executionPlanDocument);

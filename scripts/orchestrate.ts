@@ -152,6 +152,21 @@ function formatSteps(write: boolean): Step[] {
         ...prettierPaths,
       ],
     },
+    {
+      name: "Public Python examples format",
+      cwd: root,
+      args: [
+        "uv",
+        "run",
+        "--project",
+        "source/plugins/authoring/python/compiler",
+        "ruff",
+        "format",
+        ...(write ? [] : ["--check"]),
+        "examples",
+        "sdk/scripts/prepare-example.py",
+      ],
+    },
     ...sourcePython.map((cwd) =>
       py(
         cwd,
@@ -171,23 +186,6 @@ export function docsValidationSteps(): Step[] {
       name: "Docs links/frontmatter",
       cwd: root,
       args: ["python3", "scripts/check_docs.py"],
-    },
-    {
-      name: "Python authoring collaboration proof",
-      cwd: root,
-      args: [
-        "uv",
-        "run",
-        "--project",
-        "source/plugins/authoring/python/compiler",
-        "python",
-        "sdk/_examples/proofs/python-authoring-collaboration/check.py",
-      ],
-    },
-    {
-      name: "UI/theme vocabulary proof",
-      cwd: root,
-      args: ["python3", "sdk/_examples/proofs/ui-theme/tests/check.py"],
     },
   ];
 }
@@ -224,11 +222,14 @@ const prettierPaths = [
   "source/**/*.md",
   "source/**/*.yaml",
   "sdk/**/*.md",
+  "examples/**/*.md",
+  "examples/**/*.yaml",
+  "examples/**/*.json",
   "sdk/**/*.yaml",
   "sdk/**/*.yml",
   ".github/**/*.yml",
   "!**/.next/**",
-  "!sdk/_examples/packs/**/tests/fixture/**",
+  "!examples/packs/**/tests/fixture/**",
   "!source/engine/conformance/cases/**/input/**",
 ];
 
@@ -253,10 +254,37 @@ function qualitySteps(kind: "lint" | "typecheck" | "test"): Step[] {
         ],
       },
       ...sourcePython.map((cwd) => py(cwd, "Ruff lint", "ruff", "check", ".")),
+      {
+        name: "Public Python examples lint",
+        cwd: root,
+        args: [
+          "uv",
+          "run",
+          "--project",
+          "source/plugins/authoring/python/compiler",
+          "ruff",
+          "check",
+          "examples",
+          "sdk/scripts/prepare-example.py",
+        ],
+      },
     ];
   if (kind === "typecheck")
     return [
       ...sourceBun.map((cwd) => bun(cwd, "TypeScript", "run", "typecheck")),
+      {
+        name: "Python author consumer typing",
+        cwd: root,
+        args: [
+          "uv",
+          "run",
+          "--project",
+          "source/plugins/authoring/python/compiler",
+          "python",
+          "source/plugins/authoring/python/compiler/tests/consumers/check.py",
+          "--typing-only",
+        ],
+      },
       {
         name: "Python mypy and editor types",
         cwd: root,
@@ -303,6 +331,34 @@ async function check(): Promise<boolean> {
     ),
   ];
   const docs = docsValidationSteps();
+  const consumerChecks: Step[] = [
+    {
+      name: "Python author/compiler consumer regressions",
+      cwd: root,
+      args: [
+        "uv",
+        "run",
+        "--project",
+        "source/plugins/authoring/python/compiler",
+        "python",
+        "source/plugins/authoring/python/compiler/tests/consumers/check.py",
+        "--runtime-only",
+      ],
+    },
+    {
+      name: "Interaction/theme vocabulary regressions",
+      cwd: root,
+      args: [
+        "python3",
+        "source/engine/python/engine/tests/fixtures/interaction/tests/check.py",
+      ],
+    },
+    {
+      name: "Curated examples structure",
+      cwd: root,
+      args: ["bun", "test", "scripts/examples.test.ts"],
+    },
+  ];
   return stages([
     ["format:check", formatSteps(false)],
     ["lint", qualitySteps("lint")],
@@ -314,7 +370,7 @@ async function check(): Promise<boolean> {
           step.name !== `TypeScript: ${relative(compiler)}`,
       ),
     ],
-    ["test", qualitySteps("test")],
+    ["test", [...qualitySteps("test"), ...consumerChecks]],
     ["typecheck and build (serial)", builds, 1],
     ["package smoke", smoke],
     ["docs", docs],

@@ -64,5 +64,5 @@ This validates frontmatter, relative links, and repository paths mentioned in ba
 
 - One topic per page, named by topic (not `part-1-5.md`).
 - State the rule first. Put the reasoning in a decision record.
-- Link to real files in `sdk/_examples/` instead of inlining large examples.
+- Link to real files in `examples/` instead of inlining large examples.
 - Don't re-explain the three tiers; link to the architecture page.

@@ -9,11 +9,19 @@
 
 # Python authoring through a collaboration example
 
+## Current evidence location
+
+The public review phase is complete. The former collaboration directory is now the production
+compiler's `tests/consumers` regression workspace, preserving its capability inventory,
+independent fixtures and negative typing cases. Public consumers are the root quickstart and
+coordinated projects under `examples/projects`. Historical design proposals below retain their
+original context; they are not additional public example projects.
+
 ## Status and decision boundary
 
 The reviewed design is implemented in the production `dryv.author` and `dryv.compiler`
-packages under the shared native `dryv` namespace. The [public examples](../../../sdk/_examples/proofs/python-authoring-collaboration/README.md)
-and [current status](../../../sdk/_examples/proofs/python-authoring-collaboration/STATUS.md)
+packages under the shared native `dryv` namespace. The [public examples](../../../source/plugins/authoring/python/compiler/tests/consumers/README.md)
+and [current status](../../../source/plugins/authoring/python/compiler/tests/consumers/STATUS.md)
 record the completed authoring/subprocess-compilation acceptance: every retained entrypoint is
 mapped, and all 46 supported example roots capture, decode, resolve, lower and serialize.
 
@@ -698,7 +706,7 @@ nominal types or make host-language class identity canonical.
 
 ## Verification and acceptance
 
-Run the [proof command](../../../sdk/_examples/proofs/python-authoring-collaboration/README.md#run).
+Run the [proof command](../../../source/plugins/authoring/python/compiler/tests/consumers/README.md#run).
 It checks both type checkers, marked invalid programs, runtime construction errors,
 real subprocess compilation, Engine validation, source origins, reordered declarations,
 and semantic digest parity across equivalent preview/current-Python/TypeScript declarations,
@@ -757,7 +765,7 @@ both mypy and Pyright accepted the positive declarations and rejected all 63 mar
 
 ## Official SDK capability inventory and expansion status
 
-The checked-in [entrypoint inventory](../../../sdk/_examples/proofs/python-authoring-collaboration/capabilities.json)
+The checked-in [entrypoint inventory](../../../source/plugins/authoring/python/compiler/tests/consumers/capabilities.json)
 records the source and owning domain of 1,650 Python/TypeScript exports and declared public
 members, including exported support contracts. These are source surfaces, not 1,650 distinct
 features. The discovery test fails on added, removed or moved entrypoints until the inventory
@@ -819,7 +827,7 @@ remain rejected. Omit-based selections can grow when source fields are added.
 
 ### Coordinated project evidence
 
-The Python [coordinated author](../../../sdk/_examples/proofs/python-authoring-collaboration/coordinated/author.py)
+The Python [coordinated author](../../../source/plugins/authoring/python/compiler/tests/consumers/coordinated/author.py)
 and standalone reporting app compile through the real subprocess and Engine validator.
 Tests execute the original TypeScript source bytes unchanged inside a temporary consumer
 project linked to the maintained author package. Both complete canonical documents/digests
@@ -876,7 +884,7 @@ The entrypoint inventory now uses the installed TypeScript AST/type-checker API 
 repository's existing `typescript-parser` dependency, rather than a formatting-sensitive regular
 expression scanner. Python discovery includes nested namespace factories and dynamic string-format
 helpers. Both catch previously skipped public entrypoints. The
-[semantic catalog](../../../sdk/_examples/proofs/python-authoring-collaboration/semantic_capabilities.json)
+[semantic catalog](../../../source/plugins/authoring/python/compiler/tests/consumers/semantic_capabilities.json)
 groups 1,650 surfaces into 498 declaration/capability families. These are review families, not a
 completion percentage. Every member variant remains independently visible. Coverage tests reject
 unmapped surfaces, missing evidence files/test functions, and implemented families with uncovered
@@ -884,12 +892,12 @@ variants. Catalog metadata still needs finer capability-specific review before f
 
 ### Working review examples
 
-| Example                                                                                                         | Added meaning                                                                                                                                         | Evidence                                                                                  |
-| --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| [Advanced values](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/advanced.py) | Named composites, records, typed pairs, temporal formats/constraints, explicit canonical generic parameters and applications, nested type expressions | Independent official Python property/generic digests and subprocess validation            |
-| [Reporting](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/reporting.py)      | Typed parameters, predicates, ordering, offset/keyset pagination, computed fields, reverse selections and counts                                      | Basic read digest matches both SDKs; complete example passes subprocess/Engine validation |
-| [Approval](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/approval.py)        | Typed workflow ports, calls, waits/correlation/timeouts, compensation, nested workflows, parallel fork/join, cancellation and execution storage       | Basic workflow digest matches both SDKs; full example passes subprocess/Engine validation |
-| [Interaction](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/interaction.py)  | Surface, list/detail/edit parts, presentations, destinations/transitions and typed light/dark theme tokens/aliases                                    | Theme digest matches both SDKs; full example passes subprocess/Engine validation          |
+| Example                                                                                                              | Added meaning                                                                                                                                         | Evidence                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| [Advanced values](../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/advanced.py) | Named composites, records, typed pairs, temporal formats/constraints, explicit canonical generic parameters and applications, nested type expressions | Independent official Python property/generic digests and subprocess validation            |
+| [Reporting](../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/reporting.py)      | Typed parameters, predicates, ordering, offset/keyset pagination, computed fields, reverse selections and counts                                      | Basic read digest matches both SDKs; complete example passes subprocess/Engine validation |
+| [Approval](../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/approval.py)        | Typed workflow ports, calls, waits/correlation/timeouts, compensation, nested workflows, parallel fork/join, cancellation and execution storage       | Basic workflow digest matches both SDKs; full example passes subprocess/Engine validation |
+| [Interaction](../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/interaction.py)  | Surface, list/detail/edit parts, presentations, destinations/transitions and typed light/dark theme tokens/aliases                                    | Theme digest matches both SDKs; full example passes subprocess/Engine validation          |
 
 Each has a root `<name>_author.py` entrypoint so actual subprocess discovery imports the same source
 an author reviews. Existing collaboration/coordinated examples remain separate. Callbacks construct
@@ -1076,7 +1084,7 @@ class schemas and builder projections retain the exact registered schema referen
 resolve the transaction store as before and add no effects, access, or participation. Explicit
 operation participation remains necessary.
 
-The [production example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/projectionflow.py)
+The [production example](../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/projectionflow.py)
 compiles through the project interpreter, validates with the Engine, and has an independently
 authored TypeScript equivalent in `fixtures/projectionflow.ts`. Regression coverage in
 `tests/test_projection_transactions.py` checks canonical digest equality, repeated capture,
@@ -1140,7 +1148,7 @@ separate from nullability, so optional-object traversal has a capture-time prese
 Operation-call/computation results, transaction policy-context access, workflow inputs/outputs and event payloads
 preserve the same named shape. Property-composite event correlation validates authored member
 ownership without treating a composite as a registered schema. Paths are built from field handles,
-not repeated string segments. The [structured example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/structured.py)
+not repeated string segments. The [structured example](../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/structured.py)
 has independent TypeScript canonical digest equality and actual project-interpreter compilation
 followed by Engine validation. Its Engine negative cases reproduce the existing binding restriction
 `binding paths cannot dereference optional or nullable values` under `ir.query.invalid` and
@@ -1185,7 +1193,7 @@ Canonical identity and value constraints remain Author/Engine checks.
 transaction values. Literal canonical-JSON compatibility and finite numbers are runtime checks;
 no schema is created, no record executes and no default effect, access or participation is inferred.
 
-The [construction example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/construction.py)
+The [construction example](../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/construction.py)
 and its independent native Python declarations have equal complete semantic digests. The
 TypeScript comparison deliberately excludes the record literal: its current transaction `binding`
 helper treats a plain JSON dictionary as a schema-object binding. The preserved
@@ -1195,7 +1203,7 @@ Python/Engine restriction. A separate TypeScript improvement should distinguish 
 values from schema-object bindings using the existing `literal` and `object` contracts; no IR
 extension is needed.
 
-The [control-flow example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/controlflow.py)
+The [control-flow example](../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/controlflow.py)
 adds subprocess/Engine validation and independent TypeScript digest equality for contextual
 guards, scalar evaluation, both branch arms and explicit savepoint recovery. Its callbacks only
 collect declarations. Failed child configuration expires child values; ancestor values remain
@@ -1204,7 +1212,7 @@ scope tests without claiming all transaction or workflow variants are complete.
 
 ### Schema-valued computations and computed selections
 
-The [object computation example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/objectcomputation.py)
+The [object computation example](../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/objectcomputation.py)
 uses the same `Group.computation` entrypoint for properties, schema classes and builder projection
 handles. Property outputs retain `Computation[Context, Value]`; schema outputs return
 `ObjectComputation[Context, Schema]`. These are typed authoring handles over the existing
@@ -1247,7 +1255,7 @@ presence cannot establish semantic sufficiency by itself; that remains a review 
 
 ### Workflow result aggregation and canonical execution ordering
 
-The [join example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/joins.py)
+The [join example](../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/joins.py)
 shows `Join(mode="all", outputs=Pair)` with two explicit result ports, and
 `Join(mode="first-success", outputs=Winner)` with one result mapping per branch. No array
 aggregation or winner policy is inferred. Cancellation, race-loss handling and compensation are
@@ -1267,7 +1275,7 @@ This affects only an unordered selection of enabled workflows, never workflow st
 
 ### Guaranteed typed array paths
 
-The [array path example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/arraypaths.py)
+The [array path example](../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/arraypaths.py)
 uses `value.item(1)` for transaction and workflow arrays declared with `min=2`. Scalar elements
 retain their value type; named schema/composite elements retain typed field navigation. The helper
 lowers the index as an existing path segment. It introduces no new canonical contract, generated
@@ -1288,7 +1296,7 @@ adds fields to IR or mutates the source descriptor.
 
 ### Stored-read comparison and cardinality coverage
 
-The [query matrix example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/querymatrix.py)
+The [query matrix example](../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/querymatrix.py)
 uses every canonical stored-read comparison operator: equal, less-than, less-than-or-equal,
 greater-than, greater-than-or-equal and prefix. Nullable numeric columns accept correctly typed
 non-null parameter handles. This does not widen an integer column to accept string parameters;
@@ -1314,7 +1322,7 @@ to conceal this restriction. Field-query filters and stored-read predicates rema
 
 `Group.application("Name")` registers one canonical group-owned application and returns the same
 public typed `App` contract used for root applications. No batch mapping or raw SDK application
-object escapes the adapter. The [group application example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/groupapps.py)
+object escapes the adapter. The [group application example](../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/groupapps.py)
 separates provision, consumption, surfaces and access. It matches independent TypeScript digests
 and compiles through the actual project interpreter and Engine.
 
@@ -1334,7 +1342,7 @@ recursive composition, fresh failures, provision/consumption and repeated semant
 
 ### Explicit behavior metadata and policy roles
 
-The [behavior metadata example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/behavior_metadata.py)
+The [behavior metadata example](../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/behavior_metadata.py)
 adds description, tags and explanations to registered policy/failure handles and event declarations.
 Metadata operations retain typed handle identity and update only the owning declaration; detached
 snapshots retain their previous metadata. Invalid empty descriptions fail without changing a later
@@ -1349,7 +1357,7 @@ real subprocess/Engine validation and no-hidden-access regressions cover these d
 
 ### Explicit reusable invariant value requirements
 
-The [invariant shape example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/invariantshape.py)
+The [invariant shape example](../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/invariantshape.py)
 uses a named, explicitly registered composite property as the `value` context for one reusable
 rule. Two schema classes attach that rule independently. This declares the extra composite type
 visibly; no schema or property is inferred, and canonical schema inheritance is unchanged.
@@ -1471,7 +1479,7 @@ the completed hook, partitioning and store-placement authoring examples.
 
 ### Storage hooks, constraints and partition variants
 
-The public [storage variants example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/storagevariants.py)
+The public [storage variants example](../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/storagevariants.py)
 now demonstrates insert/update/delete hooks; before/after/after-commit timing; both coverage modes;
 current/previous rows and change IDs; identity and unique indexes; predicate indexes and all five
 index methods; explicit and relation-based references; self matches and acyclicity; and scoped
@@ -1520,7 +1528,7 @@ unbound literal declaration is rejected. Uncomposed references fail fresh snapsh
 | `expression.reference`                                                                                                                 | Author / existing expression reference      | Registered calculation or condition only; preserve ownership, value type and context | Unreachable reference and unbound-context regressions                          |
 | Variadic `expression.add`, `expression.subtract`, `expression.multiply`, `expression.divide`                                           | Author / existing arithmetic node operands  | At least two numeric operands; division yields float                                 | Three-operand example, third-operand context regression, marked value mismatch |
 
-The focused [expression matrix](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/expressionmatrix.py)
+The focused [expression matrix](../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/expressionmatrix.py)
 also covers comparison and logical families, scalar/null literals, typed contextual computations,
 nullable spatial calculations and each policy role. Policy rules, required inputs and provided
 contexts remain contracts; they do not implement authorization or grant access. The finite ledger
@@ -1592,7 +1600,7 @@ and floating literal types remain unchanged in the snapshot. No checker rule is 
 
 ### Operation, failure and emission authoring pass
 
-The public [operation matrix](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/operationmatrix.py)
+The public [operation matrix](../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/operationmatrix.py)
 records absent/input-only/output-only/two-port contracts, schema and scalar results, arrays,
 authored field inputs, all operation roles, metadata, authentication/execution settings, effects,
 policy requirements, checks, scopes, idempotency, cache invalidation, failure payloads/profiles,
@@ -1639,7 +1647,7 @@ query values and string arguments, including nullable string fields; the other c
 value-compatible parameter typing. Canonical property-format eligibility remains an Engine check.
 The negative consumer suite records numeric prefix rejection in both standard checkers.
 
-The public [read envelope](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/readenvelope.py)
+The public [read envelope](../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/readenvelope.py)
 example maps result members through authored output fields:
 
 ```python
@@ -1660,7 +1668,7 @@ fields. Query cardinality and result-shape compatibility remain canonical checks
 output ports accept an envelope. Author checks reject foreign output fields, duplicates and empty
 mappings, and failed configuration leaves the previous query binding intact.
 
-The focused [mutation matrix](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/mutationmatrix.py)
+The focused [mutation matrix](../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/mutationmatrix.py)
 covers create/update/delete/soft-delete, selection, explicit assignments, returning schemas and
 projections, return envelopes and missing failures. Named `Input` value-port declarations avoid
 claiming support for nested mutation input paths. Assignments include input/policy values, literals,
@@ -1680,7 +1688,7 @@ semantic correctness, backend enforcement and generated applications remain sepa
 
 ### Transaction authoring matrix and precise limits
 
-The public [transaction matrix](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/transactionmatrix.py)
+The public [transaction matrix](../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/transactionmatrix.py)
 exercises absent inputs/outputs on operation callees, scalar/schema/composite/array results,
 schema and named value-port inputs, field and whole-object bindings, explicit policy values,
 guards, computation evaluation, one-arm branches, savepoint recovery, all isolation choices,
@@ -1867,6 +1875,6 @@ Sourceit's active contracts and all pack implementations remain unchanged.
 | `Field(Family)` / `Field(Family.member)`         | Author → field property reference                             | Same scalar type; omission/nullability remain usage                                          | Both checkers and independent explicit-declaration subprocess digest comparison             |
 | `Normalize.trim()` / `normalize(None)`           | Author/compiler → StringProperty.normalization → pack context | Opt-in, text only, explicit clearing; Engine checks structure and never executes the rule    | Subprocess capture, Engine invalid shapes, bounded context projection                       |
 
-The [complete consumer example](../../../sdk/_examples/proofs/python-authoring-collaboration/capability_examples/propertyfamilies.py)
+The [complete consumer example](../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/propertyfamilies.py)
 includes string and numeric alternatives. The existing union-member `Variant` remains distinct
 and unchanged. No standalone `Property.Variant` API was added.

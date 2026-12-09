@@ -115,7 +115,7 @@ plugins/
   templating/<renderer>/         Template Servers
     jinja/ (uv)  handlebars/  liquid/  mustache/ (Bun)
 schemas/                         JSON Schemas for editor validation
-sdk/_examples/                       ir/, packs/, projects/
+examples/                       packs/, projects/
 docs/                           these docs
 ```
 

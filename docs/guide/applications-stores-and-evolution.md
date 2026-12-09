@@ -287,7 +287,7 @@ unmanaged objects, and keep its existing releases and production databases uncha
 
 ## Executable acceptance and agent workflow
 
-The sanitized [coordinated fixture](../../sdk/_examples/projects/coordinated/README.md)
+The sanitized [coordinated fixture](../../examples/projects/coordinated/README.md)
 contains the actual authoring examples and a scratch-project preparer. It includes independent
 reporting, explicit projection/policy/expression sharing, separate stores and operation sides.
 Its sample operation pack emits participation metadata; handlers, HTTP runtime wiring and business

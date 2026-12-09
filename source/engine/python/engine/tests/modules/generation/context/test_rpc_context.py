@@ -14,7 +14,7 @@ from dryv.engine.modules.generation.planning import plan_project
 from dryv.engine.modules.generation.templates.paths import InvocationEnvelope, validate_requirements
 from dryv.engine.resources.canonical_ir import load_canonical_ir_scenario
 from tests.modules.generation.planning.support import project_from_documents
-from tests.support.paths import EXAMPLES_ROOT
+from tests.support.paths import FIXTURES_ROOT
 
 _PACK = """\
 version: dryv.pack/v1alpha1
@@ -105,7 +105,7 @@ def test_an_rpc_operation_exposes_its_emitted_events_with_their_payloads() -> No
 
 
 def test_the_rpc_daemon_example_plans_one_file_per_rpc_operation() -> None:
-    root = EXAMPLES_ROOT / "projects" / "rpc-daemon"
+    root = FIXTURES_ROOT / "projects" / "rpc-daemon"
     project = project_from_documents(
         ir=(root / "dryv.ir.yaml").read_text(),
         manifests={"rpc-methods": (root / "packs/rpc-methods/dryv.pack.yaml").read_text()},

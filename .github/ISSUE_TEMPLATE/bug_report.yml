@@ -36,7 +36,7 @@ body:
     id: reproduce
     attributes:
       label: Steps to reproduce
-      description: Exact commands, and the smallest project or Runtime IR that shows the problem. `scripts/engine_sample.py` and `sdk/_examples/projects/quickstart` make a good base.
+      description: Exact commands, and the smallest project or Runtime IR that shows the problem. `scripts/engine_sample.py` and `examples/projects/quickstart` make a good base.
       placeholder: |
         1. bun run setup
         2. bun run dev

@@ -21,7 +21,7 @@ Dryv is open source under Apache-2.0 (see [LICENSE](../../LICENSE) and [NOTICE](
 | `dryv-compiler` (Python compiler)                                          | PyPI, trusted publishing                                                              | `compiler-py-vX.Y.Z` | `release.yml`                                                                                                        |
 | `ghcr.io/dryvcode/dryv-engine` (engine, API and the four template servers) | GHCR (`:X.Y.Z`, `:latest` on tags, `:main` on merges)                                 | `engine-vX.Y.Z`      | [`engine-image.yml`](../../.github/workflows/engine-image.yml)                                                       |
 | Template-server images (Jinja, Handlebars, Liquid, Mustache)               | built by anyone with `docker build`                                                   | none                 | recipes in [`sdk/deploy/template-servers`](../../sdk/deploy/template-servers/README.md); not published by a workflow |
-| Packs                                                                      | published from the separate `dryvcode/packs` repository to https://packs.dryvcode.com | n/a                  | sources and fixtures in `sdk/_examples/packs`, checked by [`packs.yml`](../../.github/workflows/packs.yml)           |
+| Packs                                                                      | published from the separate `dryvcode/packs` repository to https://packs.dryvcode.com | n/a                  | sources and fixtures in `examples/packs`, checked by [`packs.yml`](../../.github/workflows/packs.yml)                |
 
 Setup (secrets, environment, PyPI publishers) and the release procedure are in [`.github/PUBLISHING.md`](../../.github/PUBLISHING.md). `bun run release X.Y.Z` checks versions and creates the tags in batches of three (`--push` publishes).
 
@@ -32,7 +32,7 @@ CI workflows that publish nothing: [`ci.yml`](../../.github/workflows/ci.yml) (f
 ```bash
 bun run setup
 bun run dev                                    # engine API on http://127.0.0.1:8750 with all four template servers
-python3 scripts/engine_sample.py sdk/_examples/projects/quickstart   # validate and plan a sample, no CLI
+python3 scripts/engine_sample.py source/engine/python/engine/tests/fixtures/projects/quickstart   # validate and plan a sample, no CLI
 docker run --rm -p 8750:8750 ghcr.io/dryvcode/dryv-engine:main   # or the published image
 docker build -f sdk/deploy/engine/Dockerfile -t dryv-engine .     # or build it
 ```
@@ -42,7 +42,7 @@ The engine and API need no database, account, key or token. Run them on your own
 The pack and example checks in `sdk/scripts` (`test-pack.ts`, `check-examples.ts --verify-generated`, `test-core-journey.ts`) drive the starter CLI in `source/cli` by default. Point `DRYV_CLI` at another client (an entry point or an executable) to use that instead.
 
 ```bash
-bun run dryvx plan --root sdk/_examples/projects/quickstart   # starts a temporary Engine if none runs
+bun run dryvx plan --root source/engine/python/engine/tests/fixtures/projects/quickstart   # starts a temporary Engine if none runs
 ```
 
 The documentation source is in [`docs/`](../README.md).

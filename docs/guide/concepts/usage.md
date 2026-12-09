@@ -55,7 +55,7 @@ build:
   default_action: generate # plan | generate
 ```
 
-See `sdk/_examples/projects/core-journey/dryv.yaml` for a working project.
+See `source/cli/tests/fixtures/core-journey/dryv.yaml` for a working project.
 
 Published package sources use the registry namespace and package name, with an optional exact release version. Pin the version for repeatable builds. Dryv downloads the immutable archive through Platform's registry API and materializes its files for the Engine; local paths and Git sources remain supported.
 

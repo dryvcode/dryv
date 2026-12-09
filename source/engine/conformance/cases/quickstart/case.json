@@ -5,7 +5,7 @@
   "entrypoint": "dryv.yaml",
   "mounts": [
     {
-      "from": "repo:sdk/_examples/projects/quickstart",
+      "from": "repo:source/engine/python/engine/tests/fixtures/projects/quickstart",
       "to": "",
       "exclude": []
     }

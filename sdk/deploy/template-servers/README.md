@@ -48,7 +48,7 @@ The API is available at `http://127.0.0.1:8750` by default. Generate from the qu
 ```bash
 DRYV_API_URL=http://127.0.0.1:8750 \
   dryv generate \
-    --root sdk/_examples/projects/quickstart --yes
+    --root source/engine/python/engine/tests/fixtures/projects/quickstart --yes
 ```
 
 Stop the stack with:

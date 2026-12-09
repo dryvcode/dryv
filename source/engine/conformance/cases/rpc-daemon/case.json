@@ -5,7 +5,7 @@
   "entrypoint": "dryv.yaml",
   "mounts": [
     {
-      "from": "repo:sdk/_examples/projects/rpc-daemon",
+      "from": "repo:source/engine/python/engine/tests/fixtures/projects/rpc-daemon",
       "to": "",
       "exclude": []
     }

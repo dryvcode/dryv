@@ -10,7 +10,7 @@
     "source/plugins/templating/handlebars",
     "source/plugins/templating/liquid",
     "source/plugins/templating/mustache",
-    "sdk/_examples/proofs/typed-database"
+    "examples/projects/coordinated"
   ],
   "scripts": {
     "setup": "bun install && bun scripts/orchestrate.ts setup-python",

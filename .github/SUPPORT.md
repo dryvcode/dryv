@@ -5,7 +5,7 @@ Where to ask depends on what you are using.
 ## This repository (engine, API, authoring SDKs, compilers, template servers, schemas, packs, examples)
 
 - **Questions and how-tos:** read the [docs](../docs/README.md) first (start with the [architecture guide](../docs/guide/architecture.md)), then the README of the package you use. If that does not answer it, open a [GitHub issue](https://github.com/dryvcode/dryv/issues/new/choose) and pick the question or docs form.
-- **Bugs and feature requests:** use the issue forms. A minimal reproduction (a project directory or a Runtime IR file, and the commands you ran) gets answered fastest. The `sdk/_examples/projects/quickstart` project is a good base.
+- **Bugs and feature requests:** use the issue forms. A minimal reproduction (a project directory or a Runtime IR file, and the commands you ran) gets answered fastest. The `examples/projects/quickstart` project is a good base.
 - **Contributing a fix:** see [CONTRIBUTING.md](../CONTRIBUTING.md).
 - **Security problems:** do not open a public issue. See [SECURITY.md](SECURITY.md).
 

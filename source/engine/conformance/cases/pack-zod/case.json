@@ -5,21 +5,20 @@
   "entrypoint": "dryv.yaml",
   "mounts": [
     {
-      "from": "repo:sdk/_examples/packs/zod/tests/fixture",
+      "from": "repo:examples/packs/zod/tests/fixture",
       "to": "",
       "exclude": []
     },
     {
-      "from": "repo:sdk/_examples/packs",
-      "to": "packs",
+      "from": "repo:examples/packs/zod",
+      "to": "packs/zod",
       "exclude": [
-        "*/tests/*",
-        "*/dryv.yaml",
-        "*/node_modules/*"
+        "tests/*",
+        "node_modules/*"
       ]
     },
     {
-      "from": "repo:sdk/_examples/ir/dryv.ir.yaml",
+      "from": "repo:source/engine/python/engine/tests/fixtures/ir/flagship.ir.yaml",
       "to": "dryv.ir.yaml",
       "exclude": []
     }

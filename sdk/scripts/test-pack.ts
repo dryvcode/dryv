@@ -6,7 +6,7 @@
  *   bun sdk/scripts/test-pack.ts --all
  *   bun sdk/scripts/test-pack.ts --keep <pack>   # keep the rendered project to inspect it
  *
- * For each pack under _examples/packs/<pack> with a tests/ folder:
+ * For each pack under examples/packs/<pack> with a tests/ folder:
  *   1. copy tests/fixture/ into a temporary project, with every example pack under packs/
  *      and the flagship IR as dryv.ir.yaml (unless the fixture brings its own);
  *   2. run `dryv generate --yes` against a Dryv API (started here if none is running);
@@ -19,23 +19,15 @@ import { cliCommand, skipWithoutCli } from "./cli.ts";
 
 const REPO = resolve(import.meta.dir, "..");
 const ROOT = resolve(REPO, "..");
-const PACKS = join(REPO, "_examples", "packs");
+const PACKS = join(ROOT, "examples", "packs");
 const DEFAULT_API_URL = "http://127.0.0.1:8750";
 const API_URL = process.env.DRYV_API_URL ?? DEFAULT_API_URL;
 
 function packsWithTests(): string[] {
-  return (
-    readdirSync(PACKS, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name)
-      // Only packs with a fixture to render; a pack whose tests prepare their own proof (mongodb) has none.
-      .filter(
-        (name) =>
-          existsSync(join(PACKS, name, "tests", "check.sh")) &&
-          existsSync(join(PACKS, name, "tests", "fixture")),
-      )
-      .sort()
-  );
+  return readdirSync(PACKS, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
 }
 
 async function apiResponse(): Promise<Response | null> {
@@ -121,7 +113,10 @@ function prepare(pack: string): string {
   }
   if (!existsSync(join(project, "dryv.ir.yaml"))) {
     cpSync(
-      join(REPO, "_examples", "ir", "dryv.ir.yaml"),
+      join(
+        ROOT,
+        "source/engine/python/engine/tests/fixtures/ir/flagship.ir.yaml",
+      ),
       join(project, "dryv.ir.yaml"),
     );
   }
@@ -147,6 +142,33 @@ async function main(): Promise<number> {
   const failures: string[] = [];
   try {
     for (const pack of packs) {
+      if (!packsWithTests().includes(pack))
+        throw new Error(`Unknown curated pack: ${pack}`);
+      if (pack === "postgresql") {
+        for (const name of ["check", "partitioning"]) {
+          const result = Bun.spawnSync(
+            [
+              "uv",
+              "run",
+              "--project",
+              join(ROOT, "source/plugins/templating/jinja"),
+              "python",
+              join(PACKS, pack, "tests", `${name}.py`),
+            ],
+            {
+              cwd: ROOT,
+              env: {
+                ...process.env,
+                PYTHONPATH: join(ROOT, "source/engine/python/engine/src"),
+              },
+              stdout: "inherit",
+              stderr: "inherit",
+            },
+          );
+          if (result.exitCode !== 0) failures.push(`${pack}:${name}`);
+        }
+        continue;
+      }
       const checks = join(PACKS, pack, "tests", "check.sh");
       if (!existsSync(checks)) {
         console.error(`✖ ${pack}: no tests/check.sh`);

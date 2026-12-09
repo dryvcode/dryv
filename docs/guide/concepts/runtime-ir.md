@@ -18,7 +18,7 @@
 
 # Runtime IR
 
-Canonical Runtime IR is the semantic centre of Dryv. It's the only thing that says what the described software _means_. The exact shape is in [spec/ir](../../reference/ir/README.md), and a complete example is `sdk/_examples/ir/dryv.ir.yaml`.
+Canonical Runtime IR is the semantic centre of Dryv. It's the only thing that says what the described software _means_. The exact shape is in [spec/ir](../../reference/ir/README.md), and a complete example is `source/engine/python/engine/tests/fixtures/ir/flagship.ir.yaml`.
 
 ## Properties of the IR
 

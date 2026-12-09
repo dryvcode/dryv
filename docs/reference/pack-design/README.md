@@ -17,7 +17,7 @@ with [pack design](../general/pack-design.md), [packs](../general/packs.md), and
 
 The locked decisions and approved answers in `06-open-questions.md` remain the
 design authority for unfinished work. Examples here are design examples, not executable
-proof packs; use `sdk/_examples/packs` and `../packs` for running packs.
+proof packs; use `examples/packs` and `../packs` for running packs.
 
 The Canonical Runtime IR remains the only semantic authority. All contracts remain on `v1alpha1`. Do not introduce `v1alpha2`.
 

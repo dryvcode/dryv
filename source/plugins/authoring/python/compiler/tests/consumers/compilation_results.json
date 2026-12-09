@@ -1,0 +1,430 @@
+{
+  "scope": "Actual project-interpreter capture, snapshot decode, resolution, lowering and JSON serialization. Engine/IR semantic acceptance is separate.",
+  "interpreter": "/home/alidante/Projects/personal/alidantech-org/codepot/dryv/source/plugins/authoring/python/compiler/.venv/bin/python3",
+  "inputs_sha256": "956e2aba7127b46b674715358c73a39cbe21cf8481237b07db9d0ea2765feaea",
+  "results": [
+    {
+      "example": "capability_examples/choice.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/choice_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 11,
+      "document_sha256": "258d3b1d4dcafd2d544df80457e5128efcc0d29006519814b88eb739a045ad0f"
+    },
+    {
+      "example": "capability_examples/propertyfamilies.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/capability_examples/propertyfamilies.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 7,
+      "document_sha256": "d3de60f6122c49ff374fa2489860a30cb6f8d882c0411fa5e03fa1de5666bb8f"
+    },
+    {
+      "example": "capability_examples/propertymatrix.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/propertymatrix_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 126,
+      "document_sha256": "c514e9661195d9977899986f73fdf21ec408e388e2b5e14157e21a3c12377c4b"
+    },
+    {
+      "example": "capability_examples/typeprimitives.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/typeprimitives_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 4,
+      "document_sha256": "318e5323cd216859d2ec39834a07cc4320bd6ed6060c26c674414fc3239005b7"
+    },
+    {
+      "example": "capability_examples/fieldcontracts.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/fieldcontracts_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 20,
+      "document_sha256": "fc73b9f6ad6fa493fd988a0af372576e982bbdf1494ae26842654cf4d648e69d"
+    },
+    {
+      "example": "capability_examples/relationmatrix.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/relationmatrix_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 3,
+      "document_sha256": "503ee905edc450858ec72dc5cc0f35663b09ceadc56991a66d38313723cd2079"
+    },
+    {
+      "example": "../../../../../../../source/plugins/authoring/python/compiler/tests/fixtures/catalog_app.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/fixtures/catalog_app.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 58,
+      "document_sha256": "7e0541c6f58831e019585dfd0d977a1681f4b3e8ffecbf7ddfd86d6cefbc091c"
+    },
+    {
+      "example": "capability_examples/invariantshape.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/invariantshape_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 6,
+      "document_sha256": "546ef9c45021f75fedcccda54412137578d846debac76baa89d27525822a504f"
+    },
+    {
+      "example": "capability_examples/schemacontracts.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/schemacontracts_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 51,
+      "document_sha256": "bd109ccadbb803669ea6abce3f96527b7e5ce91701c047ee8a961377a49f6ddd"
+    },
+    {
+      "example": "capability_examples/storagecontracts.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/storagecontracts_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 5,
+      "document_sha256": "ed9f03c9a28c2198fab11dd2842549c40054ea7a796d6f223c5b4b6ac82f432f"
+    },
+    {
+      "example": "capability_examples/storagevariants.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/storagevariants_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 15,
+      "document_sha256": "71041359104d3fa8445ae01311783f1db47a1279547d04476980be1c44c3e328"
+    },
+    {
+      "example": "capability_examples/expressionmatrix.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/expressionmatrix_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 49,
+      "document_sha256": "88cb99bb63a3a5f7cf790b3f7ef314f0ee7f3a58411123b069864bf53386515c"
+    },
+    {
+      "example": "capability_examples/mixednumeric.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/mixednumeric_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 20,
+      "document_sha256": "63fb36487e1e4ffcb5e2751466887f196379a36bd16b65600ce97ae71161623e"
+    },
+    {
+      "example": "capability_examples/ruleequivalents.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/ruleequivalents_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 13,
+      "document_sha256": "6bee8c029f87eadc628a5e5ed6b39740e0506e98633d99d5fea3b4ac97e0c0f1"
+    },
+    {
+      "example": "capability_examples/operationmatrix.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/operationmatrix_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 38,
+      "document_sha256": "dc71b67c94f94a643b10973db265d1000c1a3f790eafec15501946d93bd6347d"
+    },
+    {
+      "example": "capability_examples/lookup.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/lookup_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 8,
+      "document_sha256": "6b062a54a5b6226ac2cad4ba1275d3b12baf697afc9632f1cc1eadf37be3ea50"
+    },
+    {
+      "example": "capability_examples/mutationmatrix.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/mutationmatrix_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 16,
+      "document_sha256": "22275bde261050086391920e48c8b7328a77bad5fe9da28f6a85eeac080adafb"
+    },
+    {
+      "example": "capability_examples/objectcomputation.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/objectcomputation_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 14,
+      "document_sha256": "53eb03e7f77ad6b2c0476397151998e027044c7cb05de4f8397193ac34c04d42"
+    },
+    {
+      "example": "capability_examples/querymatrix.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/querymatrix_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 9,
+      "document_sha256": "e9fa08c627e36930437980fc0695e68a252d6fd810c0de36eb9814eefbae8d6f"
+    },
+    {
+      "example": "capability_examples/readenvelope.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/readenvelope_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 8,
+      "document_sha256": "f8a0990605c775b5e5696bed8641bd6cab8f47107577620bac6c951f50700e68"
+    },
+    {
+      "example": "capability_examples/readnavigation.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/readnavigation_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 7,
+      "document_sha256": "380da75a0112f79b0d17a2145c8b62f285621a65268739682012ed8a68662a86"
+    },
+    {
+      "example": "capability_examples/readownership.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/readownership_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 7,
+      "document_sha256": "dbf0db46176d31ac5e4f29af8cada7715e9d15ff5f52a5936be44f24ab464ce5"
+    },
+    {
+      "example": "capability_examples/reporting.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/reporting_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 9,
+      "document_sha256": "53cbf6b4c9937409306b842cce513450c37b80ea638705e72c24f9fbebb73160"
+    },
+    {
+      "example": "capability_examples/arraypaths.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/arraypaths_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 8,
+      "document_sha256": "23acc1d79089d63a017af1218eb186361bdd511332bf48b82a988b75843212db"
+    },
+    {
+      "example": "capability_examples/construction.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/construction_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 11,
+      "document_sha256": "4ae74450fe10341a22b4dc2f792a7282952776e114e73e471b982b7c624a854d"
+    },
+    {
+      "example": "capability_examples/controlflow.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/controlflow_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 8,
+      "document_sha256": "320841193ebadc4f7a1f6e9e6d6f588ac1e43bd4c8e958fce94c7023abd092c1"
+    },
+    {
+      "example": "capability_examples/projectionflow.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/projectionflow_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 5,
+      "document_sha256": "2bfe9518879602d0e2017ed49101dfd53450e215fb7d7b8f933e44aca1216a32"
+    },
+    {
+      "example": "capability_examples/transactionmatrix.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/transactionmatrix_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 32,
+      "document_sha256": "96942639540bd4cf97ce86df64dc4ac0cbb1bc450f7cc28c0ce717638619e2c7"
+    },
+    {
+      "example": "author.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 32,
+      "document_sha256": "f6504bc1f5063145ae36281fbd99ea08d43d1bab2a540a57ef2b0a36747b03b2"
+    },
+    {
+      "example": "capability_examples/authentication.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/authentication_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 4,
+      "document_sha256": "7eb4d5ef1e562bf2066568e0d2b51eb439c54318893023e2cba5d660279d3bc5"
+    },
+    {
+      "example": "capability_examples/compositionmatrix.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/compositionmatrix_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 17,
+      "document_sha256": "bd9e4d4768a5a3091a7d054d62024d84736735f6c52a058956745aa071c9113f"
+    },
+    {
+      "example": "capability_examples/groupapps.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/groupapps_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 6,
+      "document_sha256": "021ef4fea5d2837f5bc1c9926e69fab5983ae8859c913a265d4142d530d85307"
+    },
+    {
+      "example": "coordinated/author.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/coordinated_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 10,
+      "document_sha256": "30f133237f138a30caaac00334feb0eeb69e63822f06da1548b48e846c671b3b"
+    },
+    {
+      "example": "capability_examples/approval.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/approval_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 9,
+      "document_sha256": "acd51f0537f6718c2828b06235b9a2d370a6b5ed7974bc369ec26e6ad179602d"
+    },
+    {
+      "example": "capability_examples/joins.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/joins_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 6,
+      "document_sha256": "ddd449c1451d6d4dfa5cfb2a3b0cff6286e27d7a98f9813cce5c3dec9a92cf18"
+    },
+    {
+      "example": "capability_examples/nestedcompensation.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/nestedcompensation_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 6,
+      "document_sha256": "0d0b3089898c738175c8ba7437acec483f2d2ddd806f292a20573c2fca17bf7e"
+    },
+    {
+      "example": "capability_examples/workflowmatrix.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/workflowmatrix_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 17,
+      "document_sha256": "8554eca136d94a7ea3d7562ec99e9625061c045c978ce78839309badc09af08b"
+    },
+    {
+      "example": "capability_examples/interfacematrix.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/interfacematrix_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 19,
+      "document_sha256": "3e657bfd1da36f91b1f4ec10a0eb2093386c862764936086f8ac4da5e0e0f82b"
+    },
+    {
+      "example": "capability_examples/advanced.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/advanced_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 16,
+      "document_sha256": "b87e4c6abcfe8c46d5448957e548fc49074c12307f744243c014d68b60466685"
+    },
+    {
+      "example": "capability_examples/behavior_metadata.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/behavior_metadata_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 4,
+      "document_sha256": "0eb61511f7b5b27614c1fcd2c3ef03fd6ccd3f84877117acbea87e56af2c984d"
+    },
+    {
+      "example": "capability_examples/fieldfilters.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/fieldfilters_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 7,
+      "document_sha256": "c9a131764baa16da69f8f5bdde445d44a5655add4802c3be548c317939a31143"
+    },
+    {
+      "example": "capability_examples/inputpathlimit.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/capability_examples/inputpathlimit.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 4,
+      "document_sha256": "4601f22467e5fa61098cb1f035e846eda74bdb74158e0b33ca98fa7f21c8fc73"
+    },
+    {
+      "example": "capability_examples/interaction.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/interaction_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 11,
+      "document_sha256": "32017bee1074c44fedf975045266712f3239b01b557eae5a320554d8fb69aabe"
+    },
+    {
+      "example": "capability_examples/interactionmatrix.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/interactionmatrix_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 18,
+      "document_sha256": "761d36cb405d92f3beefcdcfb67211d7fd6fda0cbb0b3b406fbed967553ce2ac"
+    },
+    {
+      "example": "capability_examples/policycontexts.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/policycontexts_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 6,
+      "document_sha256": "6eeb8a30aaca97ef3e8fdfb4732f57118488409f8d5342c09e675eeb1cbdd8ba"
+    },
+    {
+      "example": "capability_examples/structured.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/structured_author.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 16,
+      "document_sha256": "9f0189da7f032c72735825b032fea423083ffc720e79bcf5689842b541d0eabe"
+    },
+    {
+      "example": "coordinated/reporting.py",
+      "entrypoint": "source/plugins/authoring/python/compiler/tests/consumers/coordinated_reporting.py",
+      "status": "passing",
+      "stage": "complete",
+      "diagnostic": null,
+      "declarations": 0,
+      "document_sha256": "41fa4dab5b9928b94663a15d0d1e4155512fcebb1fccfdab3711797eea8c6c86"
+    }
+  ]
+}

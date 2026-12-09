@@ -20,7 +20,7 @@
 ### Added
 
 - Contributor documentation: `CONTRIBUTING.md`, `.github/CODE_OF_CONDUCT.md`, `.github/SECURITY.md`, `.github/GOVERNANCE.md`, `.github/SUPPORT.md`, `.github/CODEOWNERS`, a DCO sign-off requirement, issue forms and a pull request template, and a `ci.yml` workflow that needs no CLI and no hosted service.
-- `sdk/_examples/projects/quickstart` and `scripts/engine_sample.py`: validate and plan a sample project through the Engine API without a CLI.
+- `source/engine/python/engine/tests/fixtures/projects/quickstart` and `scripts/engine_sample.py`: validate and plan a sample project through the Engine API without a CLI.
 - `LICENSE` and `NOTICE` ship in every published package; every manifest declares Apache-2.0.
 - Optional `tasks:` block in the `dryv.yaml` schema and usage contract (task workspace folder, `idPrefix`, `documents`, `identity`, `quality`, `organization`, `tracking`, `sync`, `git.track`), and `dryv.task.schema.json` with a typed `TaskRegistry` contract for the `dryv.task.yaml` registry.
 

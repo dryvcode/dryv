@@ -1,0 +1,8 @@
+{
+  "name": "dryv-example-coordinated",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@dryvcode/author": "workspace:*"
+  }
+}
