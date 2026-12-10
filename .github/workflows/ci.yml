@@ -2,7 +2,7 @@ name: ci
 
 # Runs on pushes to main and on pull requests into main (see AGENTS.md, CI). It runs only what works
 # from this repository alone: the starter CLI only, no Platform, no secrets. The pack and example checks that
-# drive a CLI are in packs.yml and skip when no CLI is configured (DRYV_CLI).
+# drive a CLI are in packs.yml and use the included starter CLI by default.
 on:
   push:
     branches: [main]
@@ -75,6 +75,7 @@ jobs:
       fail-fast: false
       matrix:
         directory:
+          - source/cli
           - source/plugins/authoring/typescript/author
           - source/plugins/authoring/typescript/compiler
           - source/plugins/templating/handlebars
@@ -85,7 +86,11 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.2
+      - uses: astral-sh/setup-uv@v6
+        if: matrix.directory == 'source/cli'
       - run: bun install --frozen-lockfile
+      - run: sh scripts/check.sh setup-python
+        if: matrix.directory == 'source/cli'
       # The compiler and the template servers build against the author's output.
       - run: bun run build
         working-directory: source/plugins/authoring/typescript/author
@@ -107,6 +112,21 @@ jobs:
       - run: bun run check:docs
       - run: bun run test:orchestration
       - run: bun run check:imports
+
+  consumer-tests:
+    name: Python consumer runtime and interaction proofs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - uses: astral-sh/setup-uv@v6
+      - run: bun install --frozen-lockfile
+      - run: sh scripts/check.sh setup-python
+      - run: bun run source compiler typescript build
+      - run: uv run --project source/plugins/authoring/python/compiler python source/plugins/authoring/python/compiler/tests/consumers/check.py --runtime-only
+      - run: python3 source/engine/python/engine/tests/fixtures/interaction/tests/check.py
 
   engine-smoke:
     name: engine smoke
@@ -147,5 +167,6 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: bun install --frozen-lockfile
       - run: sh scripts/check.sh setup-python
-      # Installs and checks every example project. The steps that run `dryv generate` skip without a CLI.
-      - run: bun run check:examples
+      - run: bun run source compiler typescript build
+      # Typecheck and compile the examples here; packs.yml also checks generated output.
+      - run: bun source/sdk/checks/examples.ts

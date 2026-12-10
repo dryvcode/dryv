@@ -13,7 +13,7 @@ Dryv is a small project with a simple model. This page says who decides and how,
 - **Larger changes** (a new contract, a change to the Runtime IR, a new template server, a new package, a breaking change) start as an issue that states the problem and the proposed design. Discussion is open. If it needs a lasting record, a decision record goes under `docs/reference/decisions/`.
 - We aim for consensus. When there is none, the maintainers decide, and the reasoning is written on the issue. While the project has a single maintainer, that maintainer has the final say.
 - The version family is `v1alpha1` and evolves in place; changes to it are treated as larger changes.
-- Product direction for the proprietary Dryv Platform (the CLI, the VS Code extension and hosted services) is decided by Alidantech Org and is outside this process, though feedback is welcome.
+- Product direction for the proprietary Dryv Platform (the published CLI, the VS Code extension and hosted services) is decided by Alidantech Org and is outside this process, though feedback is welcome.
 
 ## Becoming a maintainer
 

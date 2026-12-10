@@ -45,7 +45,7 @@ On pypi.org, go to **Your account → Publishing → Add a new pending publisher
 
 ## 4. Variables
 
-None are needed. The workflows take everything else from the tag and the package files.
+No variables are required for publishing. Pack/example checks use the included starter CLI by default; the optional `DRYV_CLI` repository variable selects another installed executable.
 
 ## 5. Releasing
 
@@ -63,6 +63,10 @@ Each package is released by its own tag. The tag's version must match the packag
 git checkout main && git pull
 git tag author-ts-v0.1.0 && git push origin author-ts-v0.1.0
 ```
+
+Publishing workflows fetch `origin/main` and reject a release commit that is not already on its history. Manual Engine-image runs must select `main` or a supported release tag; dispatching from `develop` cannot publish. Branch filters remain restricted to `main`.
+
+The npm jobs use `bun pm pack` to convert workspace dependencies to registry versions. They install the resulting tarballs into a fresh npm consumer, then publish that exact tested tarball. The Python jobs install explicit local wheel paths in an isolated environment and import the selected package; compiler checks also run `dryv-py --help`. Registry access is permitted for third-party Python dependencies, not as a substitute for the built Dryv distributions.
 
 Each successful release also creates a GitHub Release with the built files.
 

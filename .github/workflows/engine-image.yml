@@ -12,6 +12,7 @@ on:
         "source/engine/**",
         "source/plugins/templating/**",
         "deploy/engine/**",
+        "source/sdk/checks/release-ref.ts",
         "package.json",
         "bun.lock",
         ".dockerignore",
@@ -24,6 +25,7 @@ on:
         "source/engine/**",
         "source/plugins/templating/**",
         "deploy/engine/**",
+        "source/sdk/checks/release-ref.ts",
         "package.json",
         "bun.lock",
         ".dockerignore",
@@ -42,6 +44,14 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - name: Publishing commit is on main
+        if: github.event_name != 'pull_request'
+        run: bun source/sdk/checks/release-ref.ts
       - uses: docker/setup-buildx-action@v3
 
       # Build once into the local daemon and prove it works before publishing anything.

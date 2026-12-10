@@ -26,5 +26,5 @@ body:
     attributes:
       label: Scope
       options:
-        - label: This is about a document in this repository, not the CLI, the VS Code extension or the Platform.
+        - label: This is about a document in this repository, not the published Platform CLI, the VS Code extension or hosted Platform services.
           required: true

@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Fixed release packaging to test and publish the same npm tarballs with resolved workspace dependencies, and test explicit Python wheels. Publishing now requires a supported ref whose commit is on `main`. CI covers starter CLI tests and Python consumer runtime proofs; pack generation uses the included CLI by default, with complete Python setup and no Dart/Flutter installation. Issue and support guidance distinguishes the starter CLI from Platform products.
+
 - Reduced public branding to shared SVGs, two documentation previews and the organization avatar. Website icons, favicon and social-card sources/exports now live in Platform, which regenerates and synchronizes its own served assets.
 
 - Moved branding to `assets/branding/`, the Engine image recipe to `deploy/engine/`, and pack/example tooling into `source/sdk/`. Removed the duplicate dev runner, optional Compose stack and standalone renderer image recipes. The Core journey is available through `bun run test:core-journey`.

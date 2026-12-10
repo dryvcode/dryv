@@ -20,6 +20,8 @@ on:
       - "compiler-py-v*"
     paths:
       - "source/plugins/authoring/**"
+      - "source/sdk/checks/npm-packages.ts"
+      - "source/sdk/checks/release-ref.ts"
       - "package.json"
       - "bun.lock"
       - ".github/workflows/release.yml"
@@ -27,6 +29,8 @@ on:
     branches: [main]
     paths:
       - "source/plugins/authoring/**"
+      - "source/sdk/checks/npm-packages.ts"
+      - "source/sdk/checks/release-ref.ts"
       - "package.json"
       - "bun.lock"
       - ".github/workflows/release.yml"
@@ -46,9 +50,11 @@ jobs:
           - package: "@dryvcode/author"
             directory: source/plugins/authoring/typescript/author
             prefix: author-ts-v
+            component: author
           - package: "@dryvcode/compiler"
             directory: source/plugins/authoring/typescript/compiler
             prefix: compiler-ts-v
+            component: compiler
     permissions:
       contents: write
       id-token: write
@@ -58,9 +64,14 @@ jobs:
       RELEASE: ${{ startsWith(github.ref, format('refs/tags/{0}', matrix.prefix)) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.2
+      - name: Publishing commit is on main
+        if: env.RELEASE == 'true'
+        run: bun source/sdk/checks/release-ref.ts
       - run: bun install --frozen-lockfile
       - uses: actions/setup-node@v4
         with:
@@ -74,7 +85,7 @@ jobs:
           actual="$(jq -r .version package.json)"
           test "$expected" = "$actual" || { echo "tag $expected != package.json $actual"; exit 1; }
       - name: Build the TypeScript author
-        # The compiler builds against it through file:../author during install.
+        # The compiler builds against the local author workspace.
         working-directory: source/plugins/authoring/typescript/author
         run: bun run build
       - name: Install, build and test
@@ -82,22 +93,21 @@ jobs:
         run: |
           if jq -e '.scripts.build' package.json > /dev/null; then bun run build; fi
           bun run check
-      - name: Pack
-        working-directory: ${{ matrix.directory }}
-        run: npm pack --ignore-scripts
+      - name: Pack and install the exact npm artifacts
+        run: bun source/sdk/checks/npm-packages.ts ${{ matrix.component }} "$RUNNER_TEMP/npm-release"
       - name: Publish to npm
         if: env.RELEASE == 'true'
         working-directory: ${{ matrix.directory }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         # npm accepts provenance only from public repositories; it turns on once the repo is public.
-        run: npm publish --ignore-scripts --access public ${{ github.event.repository.private && ' ' || '--provenance' }}
+        run: npm publish "$RUNNER_TEMP/npm-release/${{ matrix.component }}.tgz" --ignore-scripts --access public ${{ github.event.repository.private && ' ' || '--provenance' }}
       - name: GitHub release
         if: env.RELEASE == 'true'
         uses: softprops/action-gh-release@v2
         with:
           name: ${{ matrix.package }} ${{ github.ref_name }}
-          files: ${{ matrix.directory }}/*.tgz
+          files: ${{ runner.temp }}/npm-release/${{ matrix.component }}.tgz
           generate_release_notes: true
 
   pypi:
@@ -122,6 +132,16 @@ jobs:
       HAS_PYPI_TOKEN: ${{ secrets.PYPI_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - name: Publishing commit is on main
+        if: env.RELEASE == 'true'
+        run: bun source/sdk/checks/release-ref.ts
+      - run: bun install --frozen-lockfile
+      - run: bun run source compiler typescript build
       - uses: astral-sh/setup-uv@v6
         with:
           version: "0.8.x"
@@ -139,14 +159,21 @@ jobs:
         working-directory: ${{ matrix.directory }}
         # --no-sources: the published metadata names registry packages, never local paths.
         run: uv build --no-sources --out-dir dist
-      - name: Installs from the built files alone
-        # The compiler needs the author; build it too so this check runs before either is on PyPI.
+      - name: Installs the exact built wheels outside the checkout
         run: |
-          uv build --no-sources --out-dir /tmp/wheels source/plugins/authoring/python/author
-          uv venv /tmp/check
-          uv pip install --python /tmp/check/bin/python \
-            --find-links /tmp/wheels --find-links ${{ matrix.directory }}/dist "${{ matrix.package }}"
-          /tmp/check/bin/python -c "import dryv.author"
+          uv venv "$RUNNER_TEMP/check"
+          if [ "${{ matrix.package }}" = dryv-compiler ]; then
+            uv build --no-sources --out-dir "$RUNNER_TEMP/wheels" source/plugins/authoring/python/author
+            uv pip install --python "$RUNNER_TEMP/check/bin/python" \
+              "$RUNNER_TEMP"/wheels/*.whl "$GITHUB_WORKSPACE/${{ matrix.directory }}"/dist/*.whl
+            cd "$RUNNER_TEMP"
+            "$RUNNER_TEMP/check/bin/python" -I -c "import dryv.author, dryv.compiler"
+            "$RUNNER_TEMP/check/bin/dryv-py" --help
+          else
+            uv pip install --python "$RUNNER_TEMP/check/bin/python" "$GITHUB_WORKSPACE/${{ matrix.directory }}"/dist/*.whl
+            cd "$RUNNER_TEMP"
+            "$RUNNER_TEMP/check/bin/python" -I -c "import dryv.author"
+          fi
       - name: Publish to PyPI (trusted publishing)
         id: trusted
         if: env.RELEASE == 'true'

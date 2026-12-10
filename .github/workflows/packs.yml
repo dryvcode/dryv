@@ -31,6 +31,12 @@ on:
       ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+env:
+  UV_LOCKED: "1"
+
 jobs:
   render-and-check:
     runs-on: ubuntu-latest
@@ -43,36 +49,21 @@ jobs:
       # so a pull request is checked against its own commits.
       - name: Resolve pinned pack sources from this checkout
         run: git config --global url."$GITHUB_WORKSPACE".insteadOf https://github.com/dryvcode/dryv
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v6
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.2
       - run: bun install --frozen-lockfile
-      - uses: dart-lang/setup-dart@v1
-      # The Flutter pack fixture runs `flutter pub get`, `analyze` and `test`.
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-      - name: Install dependencies
-        run: |
-          (cd source/engine/python/api && uv sync)
-          (cd source/plugins/templating/jinja && uv sync)
+      - name: Install maintained Python environments
+        run: sh scripts/check.sh setup-python
       # Example projects install the TypeScript author and compiler from their folders,
       # which run from build output that isn't committed.
       - name: Build the TypeScript author and compiler
         run: |
           (cd source/plugins/authoring/typescript/author && bun run build)
           (cd source/plugins/authoring/typescript/compiler && bun run build)
-      # The pack and example checks that run `dryv generate` need a `dryv` CLI, which is not in this
-      # repository. Set the DRYV_CLI repository variable to a CLI entry point on the runner to enable them;
-      # the Platform repository runs them with its own CLI (`bun run dryv:examples`).
-      - name: Render every pack fixture and run its checks
-        if: vars.DRYV_CLI != ''
+      # Default to the repository's starter CLI; the override is optional.
+      - name: Render every pack fixture and verify example generation
         env:
           DRYV_CLI: ${{ vars.DRYV_CLI }}
-        run: bun source/sdk/checks/packs.ts --all
-      - name: Check every example project and verify its generated code
-        env:
-          DRYV_CLI: ${{ vars.DRYV_CLI }}
-        run: bun source/sdk/checks/examples.ts ${{ vars.DRYV_CLI != '' && '--verify-generated' || '' }}
+        run: bun run check:examples
