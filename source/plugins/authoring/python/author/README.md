@@ -322,3 +322,46 @@ See the [canonical definition](../../../../../docs/reference/ir/properties.md#te
 for the exact character set and the
 [complete family example](../compiler/tests/consumers/capability_examples/propertyfamilies.py)
 for field usage and numeric alternatives.
+
+## Enum class registration
+
+Pass `Property.enum` without parentheses to register the decorated enum class directly:
+
+```python
+from enum import StrEnum
+
+from dryv.author.group import Group
+from dryv.author.property import Property
+from dryv.author.schema import Field, Schema
+
+
+reviews = Group("reviews")
+
+
+@reviews.property("Status", Property.enum)
+class Status(StrEnum):
+    pending = "pending"
+    approved = "approved"
+
+
+@reviews.schema("Review")
+class Review(Schema):
+    status = Field(Status).default(Status.pending)
+```
+
+Here `reviews` is a group or feature. The decorator returns the original class, preserving
+members, autocomplete and `Field[Status]` typing. The explicit registration name determines
+canonical identity. Standard `Enum`, `StrEnum` and numeric enums use the existing enum value
+rules. Integer and floating-point enum values remain subject to those rules.
+
+Only the existing `Property.enum` builder is accepted in this decorator form; arbitrary
+callbacks are rejected. An enum class can be registered once. Duplicate enum identities,
+class reuse and unregistered class usage fail during authoring; uncomposed references fail
+capture. Registration status is a runtime check, not something standard Python typecheckers
+can prove. A failed registration does not bind the class. Snapshots use the same ordinary enum
+contracts as direct registration, without an enum-class registry in Runtime IR.
+
+Existing forms remain supported: `Status = reviews.property("Status", Property.enum(StatusValue))`
+for an explicit handle (including member metadata), direct scalar registrations, and
+`@reviews.property("Name")` on `Property[str]` families. The facade exposes the same behavior
+through `dryv.Property`, `dryv.Field` and `dryv.field`.

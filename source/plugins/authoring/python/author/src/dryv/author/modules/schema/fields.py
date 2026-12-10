@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from copy import copy
 from dataclasses import dataclass, replace
+from enum import Enum
 from typing import (
     TYPE_CHECKING,
     ClassVar,
@@ -169,6 +170,9 @@ class Field(Generic[T]):
     def __init__(self, value: Property[T] | type[Property[T]]) -> None: ...
 
     @overload
+    def __init__(self: Field[E], value: type[E]) -> None: ...
+
+    @overload
     def __init__(self: Field[S], value: type[S] | Callable[[], type[S]]) -> None: ...
 
     @overload
@@ -180,10 +184,16 @@ class Field(Generic[T]):
         self,
         value: Property[T]
         | type[Property[T]]
+        | type[E]
         | type[Schema]
         | ProjectionSchema
         | Callable[[], type[Schema] | ProjectionSchema],
     ) -> None:
+        if isinstance(value, type) and issubclass(value, Enum):
+            from dryv.author.modules.foundation.enum_registration import enum_reference
+
+            reference = enum_reference(value)
+            value = Property[T](reference.ref)
         if isinstance(value, type) and issubclass(value, Property):
             from dryv.author.modules.foundation.families import family_reference
 
@@ -748,6 +758,10 @@ def field(value: Property[T]) -> Field[T]: ...
 
 
 @overload
+def field(value: type[E]) -> Field[E]: ...
+
+
+@overload
 def field(value: type[S] | Callable[[], type[S]]) -> Field[S]: ...
 
 
@@ -757,11 +771,12 @@ def field(value: ProjectionSchema | Callable[[], ProjectionSchema]) -> Field[Sch
 
 def field(
     value: Property[T]
+    | type[E]
     | type[S]
     | ProjectionSchema
     | Callable[[], type[S]]
     | Callable[[], ProjectionSchema],
-) -> Field[T] | Field[S] | Field[Schema]:
+) -> Field[T] | Field[E] | Field[S] | Field[Schema]:
     return Field(value)
 
 

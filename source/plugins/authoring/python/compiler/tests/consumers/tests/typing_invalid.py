@@ -594,3 +594,22 @@ def property_builder_domains_remain_specific_after_derivation() -> None:
     dryv.Property.string().derive().precision("second")  # EXPECT_ERROR: string-temporal-method
     dryv.Property.temporal.date().derive().length(min=1)  # EXPECT_ERROR: temporal-string-method
     dryv.Property.boolean().derive().ordered()  # EXPECT_ERROR: boolean-enum-method
+
+
+enum_group = dryv.Group("enum_typing")
+
+
+@enum_group.property("DecoratedStatus", dryv.Property.enum)
+class DecoratedStatus(Enum):
+    pending = "pending"
+
+
+@enum_group.property("OtherStatus", dryv.Property.enum)
+class OtherStatus(Enum):
+    pending = "pending"
+
+
+dryv.Field(DecoratedStatus).default("pending")  # EXPECT_ERROR: enum values require their enum class
+dryv.Field(DecoratedStatus).default(OtherStatus.pending)  # EXPECT_ERROR: different enum value
+enum_group.property("Invalid", dryv.Property.string)  # EXPECT_ERROR: unsupported class builder
+enum_group.property("Invalid", dryv.Property.enum)(str)  # EXPECT_ERROR: not an Enum subclass

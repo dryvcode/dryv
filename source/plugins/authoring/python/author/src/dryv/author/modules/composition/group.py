@@ -41,11 +41,17 @@ from dryv.author.modules.foundation.contexts import (
     ObjectExpr,
 )
 from dryv.author.modules.foundation.core import AuthoringError, Declaration, OperationRef, Ref
+from dryv.author.modules.foundation.enum_registration import (
+    EnumBuilder,
+    EnumDecorator,
+    bind_enum,
+    require_unregistered_enum,
+)
 from dryv.author.modules.foundation.metadata import explanation_kind
 from dryv.author.modules.foundation.property import Property
 from dryv.author.modules.foundation.types import Generic, TypeInfo, definition
 from dryv.author.modules.foundation.types import Parameter as TypeParameter
-from dryv.author.modules.foundation.values import PropertyCopy, PropertyInfo, PropertySpec
+from dryv.author.modules.foundation.values import E, PropertyCopy, PropertyInfo, PropertySpec
 from dryv.author.modules.interaction.themes import Theme
 from dryv.author.modules.interaction.views import Surface, View
 from dryv.author.modules.persistence.mutation import (
@@ -125,9 +131,25 @@ class _Declarations:
     @overload
     def property(self, name: str) -> Callable[[type[P]], type[P]]: ...
 
+    @overload
+    def property(self, name: str, value: EnumBuilder) -> EnumDecorator: ...
+
     def property(
-        self, name: str, value: PropertySpec[T] | None = None
-    ) -> Property[T] | Callable[[type[P]], type[P]]:
+        self, name: str, value: PropertySpec[T] | EnumBuilder | None = None
+    ) -> Property[T] | Callable[[type[P]], type[P]] | EnumDecorator:
+        if value is not None and not isinstance(value, PropertySpec):
+            if value is not Property.enum:
+                raise AuthoringError(
+                    "Only Property.enum is supported as a property decorator builder"
+                )
+
+            def decorate_enum(enum: type[E]) -> type[E]:
+                require_unregistered_enum(enum)
+                reference = self.property(name, Property.enum(enum))
+                bind_enum(enum, reference)
+                return enum
+
+            return decorate_enum
         if value is None:
             from dryv.author.modules.foundation.families import register_family
 

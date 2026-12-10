@@ -622,3 +622,19 @@ assert_type(dryv.Type.boolean(), dryv.Type[bool])
 authenticated_app = dryv.App("authenticated-example").authenticated()
 authenticated_group = dryv.Group("authenticated-example").authenticated(False)
 authenticated_operation = authenticated_group.operation("Private", dryv.Operation().authenticated())
+
+
+enum_group = dryv.Group("enum_typing")
+
+
+@enum_group.property("DecoratedStatus", dryv.Property.enum)
+class DecoratedStatus(Enum):
+    pending = "pending"
+    approved = "approved"
+
+
+assert_type(dryv.Field(DecoratedStatus), dryv.Field[DecoratedStatus])
+assert_type(dryv.field(DecoratedStatus).nullable(), dryv.Field[DecoratedStatus | None])
+assert_type(
+    dryv.Field(DecoratedStatus).default(DecoratedStatus.pending), dryv.Field[DecoratedStatus]
+)
