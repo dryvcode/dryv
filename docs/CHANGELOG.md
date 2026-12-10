@@ -4,6 +4,12 @@
 
 ### Changed
 
+- Reduced public branding to shared SVGs, two documentation previews and the organization avatar. Website icons, favicon and social-card sources/exports now live in Platform, which regenerates and synchronizes its own served assets.
+
+- Moved branding to `assets/branding/`, the Engine image recipe to `deploy/engine/`, and pack/example tooling into `source/sdk/`. Removed the duplicate dev runner, optional Compose stack and standalone renderer image recipes. The Core journey is available through `bun run test:core-journey`.
+
+- Repository tooling now lives under `source/sdk/`, with tests in `source/sdk/tests/` and four shell launchers in `scripts/`. Removed the sample API client and the test that enforced fixed example folder counts. Documentation checks validate links and repository paths without requiring frontmatter.
+
 - The Engine needs no keys, tokens or database. It keeps sessions in memory and applies process-wide generation limits. The pack registry and the knowledge base (vocabulary, docs) are served by the Dryv Platform API, not by the Engine.
 - The pack and example checks that run `dryv generate` skip cleanly (exit 0) when no CLI is found; `DRYV_REQUIRE_CLI=1` makes that a failure.
 - The whole repository is now licensed under the Apache License 2.0. You may use and modify Dryv freely; keep the `LICENSE` and `NOTICE` files and mark files you changed.
@@ -11,7 +17,7 @@
 ### Added
 
 - Contributor documentation: `CONTRIBUTING.md`, `.github/CODE_OF_CONDUCT.md`, `.github/SECURITY.md`, `.github/GOVERNANCE.md`, `.github/SUPPORT.md`, `.github/CODEOWNERS`, a DCO sign-off requirement, issue forms and a pull request template, and a `ci.yml` workflow that needs no CLI and no hosted service.
-- `source/engine/python/engine/tests/fixtures/projects/quickstart` and `scripts/engine_sample.py`: validate and plan a sample project through the Engine API without a CLI.
+- `source/engine/python/engine/tests/fixtures/projects/quickstart`: a sample project for Engine validation and planning.
 - `LICENSE` and `NOTICE` ship in every published package; every manifest declares Apache-2.0.
 - Optional `tasks:` block in the `dryv.yaml` schema and usage contract (task workspace folder, `idPrefix`, `documents`, `identity`, `quality`, `organization`, `tracking`, `sync`, `git.track`), and `dryv.task.schema.json` with a typed `TaskRegistry` contract for the `dryv.task.yaml` registry.
 

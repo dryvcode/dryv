@@ -6,12 +6,15 @@ This repository is the open source part of Dryv (Apache-2.0): the engine, the AP
 
 ## Workflow
 
+- Keep `scripts/` limited to `dev.sh`, `check.sh`, `source.sh`, and `release.sh`. They only locate the repository and launch a command. Put tooling implementation in `source/sdk/commands/`, checks in `source/sdk/checks/`, and tests in `source/sdk/tests/`; read `source/sdk/README.md` first.
+- Keep artwork in `assets/branding/` and the published Engine deployment in `deploy/engine/`. Do not recreate the removed top-level `sdk/`, duplicate dev runner, optional Compose stack, or standalone renderer image recipes without an explicit request.
+- Keep tooling focused: extend an existing command before adding a new entry point. Do not add unused helpers, duplicate checks, speculative abstractions, boilerplate documentation, or tests that merely freeze folder counts. Tests should verify useful behavior and failure handling. Update callers and docs when moving or removing a tool.
 - The repository has two long-lived branches: `develop` for all work, and `main`, the only branch that publishes. `develop` is merged into `main` through a pull request. Nothing goes to `main` before `develop`.
 - Outside contributors work on a topic branch off `develop` (`feat/...`, `fix/...`, `docs/...`) and open a pull request into `develop`. Do not push to `main`, and do not merge, unless a maintainer asks.
 - Decide which system owns a behaviour before you edit: Client, API, Engine, Author, Compiler, or Template Server.
 - Read the package's README and tests before changing it.
 - Keep changes small and focused. Update the docs and tests in the same change.
-- Before you finish, run what applies: `bun run check` (everything that works without a CLI), or the package's own checks (`bun run source <component> test`). Run `python3 scripts/check_docs.py` after editing docs.
+- Before you finish, run what applies: `bun run check` (everything that works without a CLI), or the package's own checks (`bun run source <component> test`). Run `bun run check:docs` after editing docs.
 - Commit messages follow `type(scope): subject` and end with a `Signed-off-by:` line (`git commit -s`, [DCO](.github/DCO)). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## CI
@@ -19,7 +22,7 @@ This repository is the open source part of Dryv (Apache-2.0): the engine, the AP
 - GitHub Actions run only for `main`: pushes to `main` and pull requests into `main`.
 - Never edit `.github/workflows/` to run on `develop` or any other branch. Keep `branches: [main]` on every `push` and `pull_request` trigger.
 - Don't expect CI results on `develop`. Checks run when `develop` is merged into `main`; run `bun run check` locally before you open a pull request.
-- `.github/workflows/ci.yml` runs only what works from this repository alone: no hosted service. Checks that drive a `dryv` CLI (`sdk/scripts/test-pack.ts`, `check-examples.ts --verify-generated`, `test-core-journey.ts`) use the starter CLI in `source/cli`; set `DRYV_CLI` to use another.
+- `.github/workflows/ci.yml` runs only what works from this repository alone: no hosted service. Checks that drive a `dryv` CLI (`source/sdk/checks/packs.ts`, `source/sdk/checks/examples.ts --verify-generated`, `bun run test:core-journey`) use the starter CLI in `source/cli`; set `DRYV_CLI` to use another.
 
 ## Architecture invariants
 

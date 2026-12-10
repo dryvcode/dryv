@@ -1,7 +1,7 @@
 name: ci
 
 # Runs on pushes to main and on pull requests into main (see AGENTS.md, CI). It runs only what works
-# from this repository alone: no `dryv` CLI, no Platform, no secrets. The pack and example checks that
+# from this repository alone: the starter CLI only, no Platform, no secrets. The pack and example checks that
 # drive a CLI are in packs.yml and skip when no CLI is configured (DRYV_CLI).
 on:
   push:
@@ -32,7 +32,7 @@ jobs:
           bun-version: 1.4.2
       - uses: astral-sh/setup-uv@v6
       - run: bun install --frozen-lockfile
-      - run: bun scripts/orchestrate.ts setup-python
+      - run: sh scripts/check.sh setup-python
       - run: bun run format:check
       - run: bun run lint
 
@@ -45,7 +45,7 @@ jobs:
           bun-version: 1.4.2
       - uses: astral-sh/setup-uv@v6
       - run: bun install --frozen-lockfile
-      - run: bun scripts/orchestrate.ts setup-python
+      - run: sh scripts/check.sh setup-python
       - run: bun run typecheck
 
   python-tests:
@@ -104,7 +104,7 @@ jobs:
         with:
           bun-version: 1.4.2
       - run: bun install --frozen-lockfile
-      - run: python3 scripts/check_docs.py
+      - run: bun run check:docs
       - run: bun run test:orchestration
       - run: bun run check:imports
 
@@ -118,7 +118,7 @@ jobs:
           bun-version: 1.4.2
       - uses: astral-sh/setup-uv@v6
       - run: bun install --frozen-lockfile
-      - run: bun scripts/orchestrate.ts setup-python
+      - run: sh scripts/check.sh setup-python
       - name: Start the engine with its template servers
         run: |
           bun run dev > dev.log 2>&1 &
@@ -127,8 +127,11 @@ jobs:
             sleep 1
           done
           python3 -c "import json; d = json.load(open('health.json')); assert d['kind'] == 'DRYV_API', d; assert all(s['ready'] for s in d['template_servers']) and len(d['template_servers']) == 4, d"
-      - name: Send the quickstart project through the engine API
-        run: python3 scripts/engine_sample.py source/engine/python/engine/tests/fixtures/projects/quickstart
+      - name: Validate and plan the quickstart project
+        run: |
+          bun run dryvx trust --root source/engine/python/engine/tests/fixtures/projects/quickstart --yes --no-input
+          bun run dryvx validate --root source/engine/python/engine/tests/fixtures/projects/quickstart --api http://127.0.0.1:8750 --json --no-input
+          bun run dryvx plan --root source/engine/python/engine/tests/fixtures/projects/quickstart --api http://127.0.0.1:8750 --json --no-input
       - name: Engine log
         if: failure()
         run: cat dev.log
@@ -143,6 +146,6 @@ jobs:
           bun-version: 1.4.2
       - uses: astral-sh/setup-uv@v6
       - run: bun install --frozen-lockfile
-      - run: bun scripts/orchestrate.ts setup-python
+      - run: sh scripts/check.sh setup-python
       # Installs and checks every example project. The steps that run `dryv generate` skip without a CLI.
       - run: bun run check:examples

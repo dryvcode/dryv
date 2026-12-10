@@ -78,7 +78,7 @@ The catalogue pins no ref, so `pack add` needs `--ref <commit-or-tag>` when `dry
 
 It is not the Platform and does not call it: no sign-in, no registry or package download, no migrations, no docs publishing, no author or template-server scaffolding. It is **not published** (a private package in this repository) and is **not the official `dryv` command**: the command only calls itself `dryv` in its help. Package pack sources are rejected; use a local path or a Git source.
 
-How it differs from the Platform CLI: the Platform CLI is a separate, published product that signs in to the Platform and may use hosted services. This one is the open-source repository's own client for working with this Engine, started from a clone. See [PROVENANCE.md](../../source/cli/PROVENANCE.md) for what was kept and removed.
+How it differs from the Platform CLI: the Platform CLI is a separate, published product that signs in to the Platform and may use hosted services. This one is the open-source repository's own client for working with this Engine, started from a clone. See the [starter CLI README](../../source/cli/README.md) for its supported commands.
 
 ## Local storage
 

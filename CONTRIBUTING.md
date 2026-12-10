@@ -42,11 +42,13 @@ curl -s http://127.0.0.1:8750/    # discovery document: {"kind":"DRYV_API", ...}
 curl -s http://127.0.0.1:8750/health
 ```
 
-With the engine running, send the quickstart project through it (no CLI involved):
+With the engine running, validate and plan the quickstart project using the starter CLI:
 
 ```bash
 python3 examples/projects/quickstart/prepare.py /tmp/dryv-quickstart
-python3 scripts/engine_sample.py /tmp/dryv-quickstart
+bun run dryvx trust --root /tmp/dryv-quickstart --yes
+bun run dryvx validate --root /tmp/dryv-quickstart
+bun run dryvx plan --root /tmp/dryv-quickstart
 ```
 
 The engine needs no key or token. `bun run dev` binds it to `127.0.0.1`; never expose it to a network.
@@ -64,10 +66,10 @@ The engine needs no key or token. `bun run dev` binds it to `127.0.0.1`; never e
 | `source/schemas`                                         | Published JSON schemas                                         | none        |
 | `examples/packs`                                         | The maintained packs, each with `tests/` fixtures              | none        |
 | `examples/projects`                                      | Python quickstart and coordinated applications                 | mixed       |
-| `sdk/deploy`                                             | Container recipes for the engine and template servers          | Docker      |
-| `sdk/scripts`                                            | Pack and example checks (some need a CLI)                      | Bun         |
-| `sdk/branding`                                           | Logo, icons, colours and type                                  | ImageMagick |
-| `scripts`                                                | Repository tooling: `dev.ts`, `orchestrate.ts`, docs checks    | Bun, Python |
+| `deploy`                                                 | Published Engine container recipe                              | Docker      |
+| `assets/branding`                                        | Logo, icons, colours and type                                  | ImageMagick |
+| `scripts`                                                | Four shell launchers: dev, check, source and release           | POSIX sh    |
+| `source/sdk`                                             | Repository command implementations, checks and tests           | Bun, Python |
 | `docs`                                                   | Documentation source (architecture, guides, reference, ADRs)   | Markdown    |
 
 The architecture is `Authoring → canonical Runtime IR → template packs → generated output`. Decide which system owns a behaviour before you edit. [`AGENTS.md`](AGENTS.md) lists the invariants (the Runtime IR is the only semantic authority; template servers never decide paths; no `dict[str, Any]` past the parsing boundary; no parent-relative imports). They apply to people as much as to agents.
@@ -86,8 +88,8 @@ Run what applies to the files you touched; run `bun run check` before you open a
 | Import rule                           | `bun run check:imports`                                                               |
 | Python wheel namespace isolation      | `bun run check:python-packages`                                                       |
 | All unit tests                        | `bun run test`                                                                        |
-| Docs links and frontmatter            | `python3 scripts/check_docs.py` and `python3 scripts/check_capabilities.py`           |
-| Repository script tests               | `bun run test:orchestration` and `python3 scripts/check_capabilities_test.py`         |
+| Docs links and paths                  | `bun run check:docs`                                                                  |
+| Repository script tests               | `bun run test:orchestration`                                                          |
 | Example projects install and check    | `bun run check:examples` (generation steps skip without a CLI)                        |
 | Container images                      | `bun run check:infra` (needs Docker)                                                  |
 
@@ -107,23 +109,25 @@ bun run source compiler typescript test
 bun run source handlebars test        # likewise liquid, mustache
 
 # Repository scripts
-bun test scripts/orchestrate.test.ts
+bun run test:orchestration
 ```
 
 The TypeScript compiler builds against the author, so build the author first if you run a compiler command by hand (`bun run source author typescript build`). `bun run check` does this for you.
 
 ### Checks that need a CLI
 
-`sdk/scripts/test-pack.ts`, `sdk/scripts/check-examples.ts --verify-generated` and `sdk/scripts/test-core-journey.ts` run `dryv trust|build|generate|plan|status`. They use the starter CLI in `source/cli` (Engine only, never published; it starts a temporary Engine when none runs):
+`source/sdk/checks/packs.ts`, `source/sdk/checks/examples.ts --verify-generated` and `source/sdk/tests/integration/core-journey.ts` run `dryv trust|build|generate|plan|status`. They use the starter CLI in `source/cli` (Engine only, never published; it starts a temporary Engine when none runs):
 
 ```bash
 # optional: use another client instead of the starter CLI
 # export DRYV_CLI=/path/to/dryv.ts   # a TypeScript entry point (run with Bun) or an executable
-bun sdk/scripts/test-pack.ts zod     # one pack fixture; --all runs every pack
-bun sdk/scripts/check-examples.ts --verify-generated
+bun source/sdk/checks/packs.ts zod     # one pack fixture; --all runs every pack
+bun source/sdk/checks/examples.ts --verify-generated
 ```
 
 If the starter CLI cannot be found they print `skipped, no dryv CLI found` and exit 0; `DRYV_REQUIRE_CLI=1` makes that a failure. A pull request that changes a pack should say whether you ran its fixture; if you cannot, a maintainer will.
+
+Repository tooling belongs in `source/sdk/commands`, `source/sdk/checks`, and `source/sdk/tests`. Keep `scripts/` limited to the four shell launchers; see [the tooling guide](source/sdk/README.md).
 
 ## Coding standards
 
@@ -189,8 +193,8 @@ Packs live in `examples/packs/<name>/`. Each has a `dryv.pack.yaml` manifest, `t
 1. Read the pack's README and its `dryv.pack.yaml`. Check the schema at `source/schemas/dryv.pack.schema.json` and the context reference in `docs/reference/context/`.
 2. Edit the templates and the manifest. Keep generated output deterministic: no timestamps, no unordered iteration.
 3. Update the fixture and `tests/check.sh` so the generated output is still verified.
-4. `bun run format` (Prettier checks pack YAML) and `python3 scripts/check_docs.py` if you touched docs.
-5. Run the fixture with a CLI if you can (`bun sdk/scripts/test-pack.ts <name>`); the Engine can plan the pack without one. The engine tests plan each reusable pack, so also run `(cd source/engine/python/engine && uv run pytest -q)`.
+4. `bun run format` (Prettier checks pack YAML) and `bun run check:docs` if you touched docs.
+5. Run the fixture with a CLI if you can (`bun source/sdk/checks/packs.ts <name>`); the Engine can plan the pack without one. The engine tests plan each reusable pack, so also run `(cd source/engine/python/engine && uv run pytest -q)`.
 6. Keep the public collection at three packs; broader packs belong in the separate packs repository. For an approved replacement, update the list in `examples/README.md` and give it a README that states what it needs and provides and what is not covered.
 
 ### A template-server change
@@ -206,9 +210,9 @@ The four servers implement the same protocol (`dryv.templates/v1alpha1`): `sourc
 
 Documentation source is Markdown in `docs` (guides, reference, decisions); package READMEs live beside the code. Start at [`docs/README.md`](docs/README.md).
 
-- Every page under `docs` opens with frontmatter (`status`, `updated`, and optionally `code`). The statuses and their meaning are in that README.
+- Pages under `docs` use plain Markdown without required frontmatter.
 - Write for the reader who does not know the codebase; state what is verified and what is not. Do not claim a capability without a test.
-- Run `python3 scripts/check_docs.py` (links, frontmatter, referenced paths) and `bun run format` before you push.
+- Run `bun run check:docs` (links and referenced paths) and `bun run format` before you push.
 - Documentation that describes the CLI, the VS Code extension or the Platform belongs to those products; here, link to the Platform's docs rather than restating them.
 
 ## Where to report what

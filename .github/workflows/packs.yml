@@ -10,9 +10,7 @@ on:
         "examples/**",
         "source/engine/**",
         "source/plugins/templating/**",
-        "sdk/scripts/test-pack.ts",
-        "sdk/scripts/check-examples.ts",
-        "sdk/scripts/cli.ts",
+        "source/sdk/**",
         "package.json",
         "bun.lock",
         "source/plugins/authoring/**",
@@ -25,9 +23,7 @@ on:
         "examples/**",
         "source/engine/**",
         "source/plugins/templating/**",
-        "sdk/scripts/test-pack.ts",
-        "sdk/scripts/check-examples.ts",
-        "sdk/scripts/cli.ts",
+        "source/sdk/**",
         "package.json",
         "bun.lock",
         "source/plugins/authoring/**",
@@ -75,8 +71,8 @@ jobs:
         if: vars.DRYV_CLI != ''
         env:
           DRYV_CLI: ${{ vars.DRYV_CLI }}
-        run: bun sdk/scripts/test-pack.ts --all
+        run: bun source/sdk/checks/packs.ts --all
       - name: Check every example project and verify its generated code
         env:
           DRYV_CLI: ${{ vars.DRYV_CLI }}
-        run: bun sdk/scripts/check-examples.ts ${{ vars.DRYV_CLI != '' && '--verify-generated' || '' }}
+        run: bun source/sdk/checks/examples.ts ${{ vars.DRYV_CLI != '' && '--verify-generated' || '' }}

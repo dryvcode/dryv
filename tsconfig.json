@@ -16,9 +16,10 @@
       "#repo/*": [
         "./*"
       ]
-    }
+    },
+    "allowImportingTsExtensions": true
   },
   "include": [
-    "scripts/**/*.ts"
+    "source/sdk/**/*.ts"
   ]
 }

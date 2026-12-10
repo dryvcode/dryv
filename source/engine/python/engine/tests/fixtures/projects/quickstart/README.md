@@ -4,13 +4,12 @@ The smallest project the Engine accepts: one Runtime IR file (`dryv.ir.yaml`), o
 (`packs/validation`) that plans one text file per schema, rendered by the Jinja template server, and the
 `dryv.yaml` that wires them together.
 
-It needs no CLI. Start the Engine (`bun run dev`) and send the project to it:
+Start the Engine with `bun run dev`, then validate and plan with the repository's starter CLI:
 
 ```bash
-python3 scripts/engine_sample.py source/engine/python/engine/tests/fixtures/projects/quickstart          # validate, then plan
-python3 scripts/engine_sample.py source/engine/python/engine/tests/fixtures/projects/quickstart --raw    # print the raw JSON replies
+bun run dryvx trust --root source/engine/python/engine/tests/fixtures/projects/quickstart --yes
+bun run dryvx validate --root source/engine/python/engine/tests/fixtures/projects/quickstart
+bun run dryvx plan --root source/engine/python/engine/tests/fixtures/projects/quickstart
 ```
 
-The script reads every file under the directory, sends them as the request's in-memory workspace to
-`POST /v1/validate` and `POST /v1/plan`, and prints the diagnostics and the planned artifacts
-(`generated/user.txt` and `generated/account.txt`). Nothing is written to disk.
+The pack plans `generated/user.txt` and `generated/account.txt`. Validation and planning do not write generated files.

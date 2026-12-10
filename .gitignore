@@ -30,5 +30,5 @@ state/projects
 .dryv/
 state/
 cache/
-# Scratch copies made by sdk/scripts/check-examples.ts
+# Scratch copies made by source/sdk/checks/examples.ts
 .dryv-check-*/

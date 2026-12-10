@@ -82,7 +82,7 @@ gh workflow run engine-image.yml --ref engine-v0.1.0      # engine image
 
 ## Images
 
-The engine image also publishes `:main` on every merge to `main`. It is the only image this repository publishes. Run it locally; there is no public hosted engine (see [DISTRIBUTION.md](../docs/reference/distribution.md)). The template-server images under `sdk/deploy/template-servers` are build recipes (`docker build`), not published by a workflow.
+The engine image also publishes `:main` on every merge to `main`. It is the only image this repository publishes. Run it locally; there is no public hosted engine (see [DISTRIBUTION.md](../docs/reference/distribution.md)). The Engine image bundles Jinja and Handlebars. Standalone template-server image recipes and the optional Compose stack are no longer maintained here.
 
 ## Packs
 

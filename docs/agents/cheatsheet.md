@@ -30,6 +30,6 @@
 cd source/engine/python/engine && uv run ruff check . && uv run mypy && uv run pytest
 cd source/engine/python/api    && uv run ruff check . && uv run mypy && uv run pytest
 cd source/apps/cli             && bun run check
-python3 scripts/check_docs.py
+bun run check:docs
 python3 scripts/check_capabilities.py
 ```

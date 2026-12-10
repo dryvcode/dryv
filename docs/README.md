@@ -22,34 +22,13 @@ Documentation for Dryv, written for contributors and AI agents. User-facing docu
 2. Guide concepts, in pipeline order: authoring, Runtime IR, engine, templating, usage.
 3. Reference and systems pages as your task needs them.
 
-## Status
-
-Every page opens with frontmatter:
-
-```yaml
----
-status: stable | draft | locked | implemented | research | superseded
-updated: YYYY-MM-DD
-code: [source/engine/python/engine/src/dryv/engine/modules/generation] # optional
----
-```
-
-| Status        | Meaning                                                |
-| ------------- | ------------------------------------------------------ |
-| `stable`      | Current and accurate explanation                       |
-| `draft`       | Being designed; may change                             |
-| `locked`      | Contract agreed; changing it needs a decision record   |
-| `implemented` | Contract agreed and backed by code and tests at `code` |
-| `research`    | Exploration only; not a commitment                     |
-| `superseded`  | Replaced; links to its replacement                     |
-
 ## Checking docs
 
 ```bash
-python3 scripts/check_docs.py
+bun run check:docs
 ```
 
-This validates frontmatter, relative links, and repository paths mentioned in backticks. It runs in CI only for `main` (pushes and pull requests into `main`), never on `develop`; see the CI section of the root [README](../README.md).
+This validates relative links and repository paths mentioned in backticks. Pages use plain Markdown without required frontmatter. It runs in CI only for `main` (pushes and pull requests into `main`), never on `develop`; see the CI section of the root [README](../README.md).
 
 ## Writing rules
 

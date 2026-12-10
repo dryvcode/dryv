@@ -20,6 +20,6 @@ Set `inputs.swagger: true` on a `class-validator` pack activation to emit `@nest
 
 **Provides:** `schema.validation` and `schema.types` (the DTO classes) and `property.enum.types` (enums).
 
-**Test:** `bun sdk/scripts/test-pack.ts class-validator` renders `tests/fixture` (a registration request), typechecks and runs the default DTO validation tests before installing Swagger, then temporarily installs `@nestjs/swagger`, typechecks the opt-in output and checks its reflected property metadata.
+**Test:** `bun source/sdk/checks/packs.ts class-validator` renders `tests/fixture` (a registration request), typechecks and runs the default DTO validation tests before installing Swagger, then temporarily installs `@nestjs/swagger`, typechecks the opt-in output and checks its reflected property metadata.
 
 Generated imports use configured destination import addressing when provided, otherwise the `#root/*` project-root alias. Configure that alias in TypeScript and the runtime/bundler (for example `"paths": {"#root/*": ["./*"]}`). Parent-relative imports are forbidden.

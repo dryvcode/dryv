@@ -41,6 +41,6 @@ UserManagementModule.register(UserManagementService, {
 
 The generated resolver interface has one typed method per scoped Operation. Each returned `bindingN` corresponds to an explicit Policy-provided value and persisted target documented beside the generated type. The controller rejects submitted fields that map to scope-bound targets, including query-projection aliases, before invoking the service. It fails closed if a required resolver value is absent. Scoped service methods receive the typed scope object as a separate first argument; the handwritten application service combines trusted predicates conjunctively with ordinary filters. The pack does not evaluate Policies or build persistence queries. Unscoped feature modules retain `Module.register(Implementation)` and existing service signatures.
 
-**Test:** `bun sdk/scripts/test-pack.ts nestjs` renders the flagship IR twice (over class-validator + TypeORM, and over zod), typechecks both against the real framework, then boots them and sends valid and invalid requests.
+**Test:** `bun source/sdk/checks/packs.ts nestjs` renders the flagship IR twice (over class-validator + TypeORM, and over zod), typechecks both against the real framework, then boots them and sends valid and invalid requests.
 
 Generated imports use configured destination import addressing when provided, otherwise the `#root/*` project-root alias. Configure that alias in TypeScript and the runtime/bundler (for example `"paths": {"#root/*": ["./*"]}`). Parent-relative imports are forbidden.

@@ -12,7 +12,7 @@ repo = next(
 subprocess.run(
     [
         str(repo / "source/plugins/authoring/python/compiler/.venv/bin/python"),
-        str(repo / "sdk/scripts/prepare-example.py"),
+        str(repo / "source/sdk/checks/prepare-example.py"),
         str(Path(__file__).resolve().parent),
         sys.argv[1],
     ],

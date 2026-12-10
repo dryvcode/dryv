@@ -13,7 +13,7 @@ There are exactly three packs:
 Projects share these packs rather than embedding copies. Run `bun run setup` first. Preparation captures production Python contracts through the actual compiler subprocess, validates Runtime IR, checks repeat compilation, and checks equivalent TypeScript roots where present. It writes IR and pack sources into an unused scratch directory; existing directories are never overwritten.
 
 ```bash
-bun sdk/scripts/check-examples.ts                       # typing, compilation and language parity
+bun source/sdk/checks/examples.ts                       # typing, compilation and language parity
 bun run check:examples                                 # also pack fixtures and repeat generation
 ```
 

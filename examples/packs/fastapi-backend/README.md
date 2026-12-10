@@ -17,6 +17,6 @@ Services raise `fastapi.HTTPException` for failures such as "not found".
 
 An HTTP `query-object` binding is generated as a Pydantic model parameter with FastAPI's `Query()` marker, so its declared fields arrive from GET query parameters instead of a request body. The fixture exercises create, detail, filtered list and update routes; update uses the authored edit projection and rejects fields outside that shape.
 
-**Test:** `bun sdk/scripts/test-pack.ts fastapi-backend` renders the flagship IR into a small app with in-memory services and runs its tests against the real endpoints.
+**Test:** `bun source/sdk/checks/packs.ts fastapi-backend` renders the flagship IR into a small app with in-memory services and runs its tests against the real endpoints.
 
 Generated Python imports use workspace-root package paths, such as `app.gen.models.user`, so the workspace root must be on Python’s import path. Parent-relative imports are forbidden.

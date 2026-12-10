@@ -13,4 +13,4 @@ Start with the root [`AGENTS.md`](../../AGENTS.md), which holds the non-negotiab
 2. Read the relevant [reference](../reference/README.md) page and its `code` paths.
 3. Read the package's README and tests.
 4. Keep generated paths and pack choices out of Authoring, framework syntax out of the IR, and renderer syntax inside Template Servers.
-5. Update the spec in the same change as the code, then run `python3 scripts/check_docs.py`.
+5. Update the spec in the same change as the code, then run `bun run check:docs`.

@@ -6,6 +6,7 @@
       "name": "dryv-repository",
       "devDependencies": {
         "@biomejs/biome": "2.5.15",
+        "@types/bun": "1.4.1",
         "ignore": "^7.0.5",
         "prettier": "3.9.10",
         "pyright": "1.1.414",

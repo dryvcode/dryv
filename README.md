@@ -32,19 +32,19 @@ See [Cause and effect in generation](docs/guide/cause-and-effect.md) and [Tracin
 
 This is the open source part of Dryv, licensed under [Apache-2.0](LICENSE). It runs and is tested on its own: you do not need the Platform `dryv` CLI, the VS Code extension or any Platform service. A starter CLI for the Engine is included.
 
-| Path                          | Contents                                                        | Toolchain   |
-| ----------------------------- | --------------------------------------------------------------- | ----------- |
-| `source/engine/python/engine` | Runtime IR, validation, planning, context, generation (`dryv`)  | Python / uv |
-| `source/engine/python/api`    | Transport, sessions, orchestration (`dryv.api`)                 | Python / uv |
-| `source/plugins/authoring/*`  | Author SDKs and compilers (Python, TypeScript)                  | uv / Bun    |
-| `source/plugins/templating/*` | Template servers (Jinja, Handlebars, Liquid, Mustache)          | uv / Bun    |
-| `source/schemas/`             | Published JSON schemas                                          | none        |
-| `examples/`                   | Three packs and two authored example projects                   | mixed       |
-| `sdk/deploy/`                 | Engine and template-server container images                     | Docker      |
-| `source/cli`                  | Starter CLI: clone and run, Engine only, never published        | Bun         |
-| `sdk/scripts/`                | Pack and example checks (they drive the starter CLI)            | Bun         |
-| `sdk/branding/`               | Logo, icons, colours and type ([guide](sdk/branding/README.md)) | ImageMagick |
-| `docs/`                       | Documentation source                                            | Markdown    |
+| Path                          | Contents                                                           | Toolchain   |
+| ----------------------------- | ------------------------------------------------------------------ | ----------- |
+| `source/engine/python/engine` | Runtime IR, validation, planning, context, generation (`dryv`)     | Python / uv |
+| `source/engine/python/api`    | Transport, sessions, orchestration (`dryv.api`)                    | Python / uv |
+| `source/plugins/authoring/*`  | Author SDKs and compilers (Python, TypeScript)                     | uv / Bun    |
+| `source/plugins/templating/*` | Template servers (Jinja, Handlebars, Liquid, Mustache)             | uv / Bun    |
+| `source/schemas/`             | Published JSON schemas                                             | none        |
+| `examples/`                   | Three packs and two authored example projects                      | mixed       |
+| `deploy/`                     | Published Engine container image                                   | Docker      |
+| `source/cli`                  | Starter CLI: clone and run, Engine only, never published           | Bun         |
+| `source/sdk/`                 | Repository commands, checks and tests                              | Bun         |
+| `assets/branding/`            | Logo, icons, colours and type ([guide](assets/branding/README.md)) | ImageMagick |
+| `docs/`                       | Documentation source                                               | Markdown    |
 
 **Not in this repository:** the published Platform `dryv` CLI, editor extensions and hosted services are distributed separately. See https://docs.dryvcode.com, and [DISTRIBUTION.md](docs/reference/distribution.md) for what this repository publishes. The starter CLI in `source/cli` is for working with this repository only: `bun run dryvx <command>` (see [the starter CLI guide](docs/guide/starter-cli.md)). Pack and example checks use it by default, or the CLI named by `DRYV_CLI` (see [`.env.example`](.env.example)).
 
@@ -78,25 +78,16 @@ Errors, packs and Engine options: [the starter CLI guide](docs/guide/starter-cli
 
 ### Talk to the Engine directly
 
-With `bun run dev` running, check the engine and send a sample project through it, with no CLI:
+With `bun run dev` running, inspect the Engine directly:
 
 ```bash
-curl -s http://127.0.0.1:8750/            # discovery: "kind":"DRYV_API", and four template servers with "ready":true
-curl -s http://127.0.0.1:8750/health      # {"status": "ok", "service": "dryv-api"}
-
-python3 examples/projects/quickstart/prepare.py /tmp/dryv-quickstart
-python3 scripts/engine_sample.py /tmp/dryv-quickstart
-# validate: valid=True diagnostics=0
-# plan: success=True artifacts=7
-#   generated/python/...
-#   generated/typescript/...
+curl -s http://127.0.0.1:8750/            # discovery and template-server readiness
+curl -s http://127.0.0.1:8750/health      # API health
 ```
 
-`scripts/engine_sample.py` reads a project directory and posts it as an in-memory workspace to `POST /v1/validate` and `POST /v1/plan` (add `--raw` to see the JSON). The same calls with curl, for a project directory you have turned into a request body, look like this (`DRYV_ENGINE_PORT` changes the port; the Engine needs no key or token):
-
-```bash
-curl -s -X POST http://127.0.0.1:8750/v1/validate -H 'Content-Type: application/json' -d @request.json
-```
+The API accepts an in-memory project workspace at `POST /v1/validate` and `POST /v1/plan`.
+See the [API guide](docs/guide/systems/api.md) for its contracts. To validate or plan a
+project directory from this checkout, use the starter CLI commands above.
 
 A Dryv project is anchored by a `dryv.yaml` at its root. See `examples/projects/` for complete examples, starting with [`quickstart`](examples/projects/quickstart/README.md).
 
@@ -114,6 +105,8 @@ bun run check:infra      # Docker image builds and health checks (needs Docker)
 ```
 
 `bun run check` is what a pull request must pass, and it needs no CLI. Aggregate checks run independent steps and report all failures. Target one component with the dispatcher: `bun run source` lists the components and actions, for example `bun run source engine test` or `bun run source author typescript build`. Forward arguments after `--`.
+
+Repository tooling lives in [source/sdk](source/sdk/README.md); `scripts/` contains four shell launchers.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the full guide: layout, coding standards, how to run each test suite, commit style and the pull request workflow.
 
@@ -151,8 +144,8 @@ Pre-release. Contracts are at `v1alpha1` and change in place.
 
 Dryv is created and maintained by [Alidantech Org](https://alidantech.org). Dryv is open source under the [Apache License 2.0](LICENSE). Use it, change it and ship it, including commercially; keep the license text and the [NOTICE](NOTICE) so the authors are credited, and say which files you changed. Contributions are accepted under the same license with a [Developer Certificate of Origin](.github/DCO) sign-off ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
-The Apache license does not grant trademark rights. Section 6 of the license says it does not permit use of the licensor's trade names, trademarks, service marks or product names, except to describe the origin of the work and to reproduce the NOTICE. The names **Dryv** and **Dryvcode** and the logo in [`sdk/branding`](sdk/branding/README.md) identify this project and Alidantech Org's products. You may say that your project uses or is built with Dryv (the [badge](sdk/branding/badge/built-with-dryv.svg) is there for that), but please do not use the name or logo for a fork, a product or a service in a way that suggests it is the official Dryv or that Alidantech Org endorses it. If you publish a modified version, give it its own name. The Dryv name and logo are trademarks and are not licensed under Apache-2.0; see [`sdk/branding/TRADEMARKS.md`](sdk/branding/TRADEMARKS.md).
+The Apache license does not grant trademark rights. Section 6 of the license says it does not permit use of the licensor's trade names, trademarks, service marks or product names, except to describe the origin of the work and to reproduce the NOTICE. The names **Dryv** and **Dryvcode** and the logo in [`assets/branding`](assets/branding/README.md) identify this project and Alidantech Org's products. You may say that your project uses or is built with Dryv (the [badge](assets/branding/badge/built-with-dryv.svg) is there for that), but please do not use the name or logo for a fork, a product or a service in a way that suggests it is the official Dryv or that Alidantech Org endorses it. If you publish a modified version, give it its own name. The Dryv name and logo are trademarks and are not licensed under Apache-2.0; see [`assets/branding/TRADEMARKS.md`](assets/branding/TRADEMARKS.md).
 
 ## Clients
 
-A starter `dryv` CLI lives in `source/cli` (clone and run, never published: `bun run dryvx <command>`, see [the guide](docs/guide/starter-cli.md)). The Platform `dryv` CLI, editor extensions and the documentation site are distributed separately; see https://docs.dryvcode.com. Contributors run the engine from source (`bun run setup`, then `bun run dev`) as shown in the quickstart. The checks in `sdk/scripts` that run a `dryv` command use the starter CLI by default, or the one named by `DRYV_CLI`.
+A starter `dryv` CLI lives in `source/cli` (clone and run, never published: `bun run dryvx <command>`, see [the guide](docs/guide/starter-cli.md)). The Platform `dryv` CLI, editor extensions and the documentation site are distributed separately; see https://docs.dryvcode.com. Contributors run the engine from source (`bun run setup`, then `bun run dev`) as shown in the quickstart. The checks in `source/sdk/checks` that run a `dryv` command use the starter CLI by default, or the one named by `DRYV_CLI`.

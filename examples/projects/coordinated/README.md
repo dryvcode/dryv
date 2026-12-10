@@ -21,4 +21,4 @@ FastAPI emits schema models; Zod emits validation schemas for the selected appli
 
 PostgreSQL is selected through `migrations.pack`, separately from normal generation. For migration planning/verification use disposable databases, explicitly approve the selected store and configure `MAIN_ADMIN_URL` or `OPERATIONS_ADMIN_URL`. See the [migration guide](../../../docs/guide/applications-stores-and-evolution.md) for backfills, approval and supported mappings. Do not apply migrations to a real database as an example check.
 
-Run `bun sdk/scripts/check-examples.ts coordinated --verify-generated` for typing, compilation/parity and deterministic generation. PostgreSQL pack tests exercise planning and actual Jinja rendering; live database tests require their documented disposable-server prerequisites.
+Run `bun source/sdk/checks/examples.ts coordinated --verify-generated` for typing, compilation/parity and deterministic generation. PostgreSQL pack tests exercise planning and actual Jinja rendering; live database tests require their documented disposable-server prerequisites.

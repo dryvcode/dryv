@@ -291,9 +291,9 @@ Canonical references use `$ref`.
 
 See:
 
-- `docs/design/ir-properties.md`
-- `docs/design/canonical-naming.md`
-- `docs/design/ir.md`
+- [Property context](../context/property.primitive.md)
+- [Canonical naming](naming.md)
+- [Runtime IR](README.md)
 
 ## Authoring expectations
 

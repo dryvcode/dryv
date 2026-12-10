@@ -20,7 +20,7 @@ body:
     id: suggestion
     attributes:
       label: Suggested fix
-      description: If you can, say what it should say. A pull request is welcome; run `python3 scripts/check_docs.py` first.
+      description: If you can, say what it should say. A pull request is welcome; run `bun run check:docs` first.
   - type: checkboxes
     id: scope
     attributes:

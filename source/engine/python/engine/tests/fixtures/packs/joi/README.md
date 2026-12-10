@@ -15,4 +15,4 @@ Generates `export const XSchema = Joi.object({...})` for every schema and `Joi.a
 
 **Provides:** `schema.validation`. Joi has no type inference, so a consumer that needs types binds `schema.types` to another pack.
 
-**Test:** `bun sdk/scripts/test-pack.ts joi` renders the registration fixture, typechecks it, and validates valid and invalid samples.
+**Test:** `bun source/sdk/checks/packs.ts joi` renders the registration fixture, typechecks it, and validates valid and invalid samples.

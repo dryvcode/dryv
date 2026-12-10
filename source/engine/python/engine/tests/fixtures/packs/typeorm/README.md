@@ -20,6 +20,6 @@ Column names follow the `naming_strategy` input (`snake`, the default, or `camel
 
 **Provides:** `schema.persistence` (entities) and `property.enum.types` (enums).
 
-**Test:** `bun sdk/scripts/test-pack.ts typeorm` renders `tests/fixture` (a commerce model), typechecks it against `typeorm`, and checks the registered metadata: tables, column types, checks, indexes and both relation sides.
+**Test:** `bun source/sdk/checks/packs.ts typeorm` renders `tests/fixture` (a commerce model), typechecks it against `typeorm`, and checks the registered metadata: tables, column types, checks, indexes and both relation sides.
 
 Generated imports use configured destination import addressing when provided, otherwise the `#root/*` project-root alias. Configure that alias in TypeScript and the runtime/bundler (for example `"paths": {"#root/*": ["./*"]}`). Parent-relative imports are forbidden.

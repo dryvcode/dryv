@@ -17,4 +17,4 @@ Generates `export const XSchema = z.object({...})` and `export type X = z.infer<
 
 **Provides:** `schema.validation` (the `XSchema` constants). The inferred types are exported too, but a slot carries one symbol, so the pack doesn't claim `schema.types`.
 
-**Test:** `bun sdk/scripts/test-pack.ts zod` renders the registration fixture, typechecks it, and parses valid and invalid samples.
+**Test:** `bun source/sdk/checks/packs.ts zod` renders the registration fixture, typechecks it, and parses valid and invalid samples.
