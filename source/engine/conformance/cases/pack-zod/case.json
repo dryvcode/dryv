@@ -1,16 +1,16 @@
 {
   "version": "dryv.conformance/v1alpha1",
   "id": "pack-zod",
-  "description": "The zod example pack planned against its test fixture, with every example pack available under packs/.",
+  "description": "The zod pack fixture planned against its test project.",
   "entrypoint": "dryv.yaml",
   "mounts": [
     {
-      "from": "repo:examples/packs/zod/tests/fixture",
+      "from": "repo:source/engine/python/engine/tests/fixtures/packs/zod/tests/fixture",
       "to": "",
       "exclude": []
     },
     {
-      "from": "repo:examples/packs/zod",
+      "from": "repo:source/engine/python/engine/tests/fixtures/packs/zod",
       "to": "packs/zod",
       "exclude": [
         "tests/*",

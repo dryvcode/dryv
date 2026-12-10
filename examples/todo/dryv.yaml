@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../source/schemas/dryv.schema.json
+
+# Project file: where the contract is, which packs read it, and where their output goes.
+version: dryv/v1alpha1
+sources:
+  authoring:
+    # The contract, written in TypeScript.
+    main: { type: typescript, path: contracts, entrypoint: author.ts }
+  packs:
+    # A copy of examples/packs, made by `bun run example` (a project can only
+    # use packs inside its own folder).
+    examples: { path: .packs }
+authoring:
+  source: { $ref: "#/sources/authoring/main" }
+# One key per pack: Dryv merges dependency lists per destination key.
+destinations:
+  api: { path: _generated }
+  web: { path: _generated/web }
+packs:
+  # _generated/api (FastAPI) and _generated/db (SQLite schema).
+  backend:
+    source: { $ref: "#/sources/packs/examples", path: backend }
+    destination: { $ref: "#/destinations/api" }
+  # _generated/web/schemas (Zod) and _generated/web/client (typed fetch).
+  web:
+    source: { $ref: "#/sources/packs/examples", path: web }
+    destination: { $ref: "#/destinations/web" }

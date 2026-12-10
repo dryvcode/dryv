@@ -1,6 +1,5 @@
 #!/usr/bin/env bun
 import { join, resolve } from "node:path";
-import { cliAvailable } from "#repo/source/sdk/checks/cli.ts";
 
 const root = resolve(import.meta.dir, "../../..");
 type Step = { name: string; cwd: string; args: string[] };
@@ -149,6 +148,9 @@ function formatSteps(write: boolean): Step[] {
         ...(write ? ["--write"] : ["--check"]),
         "--ignore-path",
         ".gitignore",
+        // Keeps generated output out of the check.
+        "--ignore-path",
+        "examples/.gitignore",
         ...prettierPaths,
       ],
     },
@@ -165,6 +167,21 @@ function formatSteps(write: boolean): Step[] {
         ...(write ? [] : ["--check"]),
         "examples",
         "source/sdk",
+      ],
+    },
+    {
+      name: "Prettier example and pack-test sources",
+      cwd: root,
+      args: [
+        "bun",
+        "x",
+        "prettier",
+        ...(write ? ["--write"] : ["--check"]),
+        "--ignore-path",
+        ".gitignore",
+        // Some of these folders do not exist in every checkout.
+        "--no-error-on-unmatched-pattern",
+        ...exampleSourcePaths,
       ],
     },
     ...sourcePython.map((cwd) =>
@@ -229,7 +246,18 @@ const prettierPaths = [
   ".github/**/*.yml",
   "!**/.next/**",
   "!examples/packs/**/tests/fixture/**",
+  // Frozen copy of a retired example pack's test project; kept byte for byte.
+  "!source/engine/python/engine/tests/fixtures/packs/zod/tests/fixture/**",
   "!source/engine/conformance/cases/**/input/**",
+];
+
+/** Handwritten code in examples and pack tests; Ruff formats their Python with the rest of `examples`. */
+const exampleSourcePaths = [
+  "examples/!(packs)/{contracts,web,tests,app}/**/*.{ts,html,css}",
+  "examples/packs/*/tests/**/*.ts",
+  "!**/_generated/**",
+  "!**/data/**",
+  "!**/node_modules/**",
 ];
 
 function qualitySteps(kind: "lint" | "typecheck" | "test"): Step[] {
@@ -276,6 +304,11 @@ function qualitySteps(kind: "lint" | "typecheck" | "test"): Step[] {
         args: ["bun", "run", "typecheck:sdk"],
       },
       ...sourceBun.map((cwd) => bun(cwd, "TypeScript", "run", "typecheck")),
+      {
+        name: "Example and pack-test sources (strict)",
+        cwd: root,
+        args: ["bun", "source/sdk/checks/examples.ts", "--types"],
+      },
       {
         name: "Python author consumer typing",
         cwd: root,
@@ -387,24 +420,6 @@ async function check(): Promise<boolean> {
 }
 
 async function examples(): Promise<boolean> {
-  if (!cliAvailable()) {
-    // Generation needs a `dryv` CLI, which is not in this repository. Still install and check every
-    // example project, and skip the steps that generate (see DRYV_CLI in .env.example).
-    console.log(
-      "- pack and example generation: skipped, no dryv CLI found. Run `bun run setup`, or set DRYV_CLI to a CLI entry point to run them.",
-    );
-    return group(
-      "Example project checks (no generation)",
-      [
-        {
-          name: "Example projects",
-          cwd: root,
-          args: ["bun", "source/sdk/checks/examples.ts"],
-        },
-      ],
-      1,
-    );
-  }
   let api: ReturnType<typeof Bun.spawn> | null = null;
   let apiReady = false;
   try {

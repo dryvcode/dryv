@@ -4,9 +4,9 @@
 
 The public review phase is complete. The former collaboration directory is now the production
 compiler's `tests/consumers` regression workspace, preserving its capability inventory,
-independent fixtures and negative typing cases. Public consumers are the root quickstart and
-coordinated projects under `examples/projects`. Historical design proposals below retain their
-original context; they are not additional public example projects.
+independent fixtures and negative typing cases. The public Python consumer is the
+`examples/store` project. Historical design proposals below retain their original context; they are
+not additional public example projects.
 
 ## Status and decision boundary
 

@@ -42,10 +42,11 @@ curl -s http://127.0.0.1:8750/    # discovery document: {"kind":"DRYV_API", ...}
 curl -s http://127.0.0.1:8750/health
 ```
 
-With the engine running, validate and plan the quickstart project using the starter CLI:
+With the engine running, validate and plan a sample project using the starter CLI:
 
 ```bash
-python3 examples/projects/quickstart/prepare.py /tmp/dryv-quickstart
+cp -r source/engine/python/engine/tests/fixtures/projects/quickstart /tmp/dryv-quickstart
+git -C /tmp/dryv-quickstart init -q && git -C /tmp/dryv-quickstart add -A
 bun run dryvx trust --root /tmp/dryv-quickstart --yes
 bun run dryvx validate --root /tmp/dryv-quickstart
 bun run dryvx plan --root /tmp/dryv-quickstart
@@ -55,22 +56,22 @@ The engine needs no key or token. `bun run dev` binds it to `127.0.0.1`; never e
 
 ## Repository layout
 
-| Path                                                     | What it holds                                                  | Toolchain   |
-| -------------------------------------------------------- | -------------------------------------------------------------- | ----------- |
-| `source/engine/python/engine`                            | Runtime IR, validation, planning, context, generation (`dryv`) | Python / uv |
-| `source/engine/python/api`                               | Transport, sessions, orchestration (`dryv.api`)                | Python / uv |
-| `source/plugins/authoring/python/{author,compiler}`      | Python author SDK and compiler                                 | Python / uv |
-| `source/plugins/authoring/typescript/{author,compiler}`  | TypeScript author SDK and compiler                             | Bun         |
-| `source/plugins/templating/jinja`                        | Jinja template server                                          | Python / uv |
-| `source/plugins/templating/{handlebars,liquid,mustache}` | Handlebars, Liquid and Mustache template servers               | Bun         |
-| `source/schemas`                                         | Published JSON schemas                                         | none        |
-| `examples/packs`                                         | The maintained packs, each with `tests/` fixtures              | none        |
-| `examples/projects`                                      | Python quickstart and coordinated applications                 | mixed       |
-| `deploy`                                                 | Published Engine container recipe                              | Docker      |
-| `assets/branding`                                        | Logo, icons, colours and type                                  | ImageMagick |
-| `scripts`                                                | Four shell launchers: dev, check, source and release           | POSIX sh    |
-| `source/sdk`                                             | Repository command implementations, checks and tests           | Bun, Python |
-| `docs`                                                   | Documentation source (architecture, guides, reference, ADRs)   | Markdown    |
+| Path                                                     | What it holds                                                    | Toolchain   |
+| -------------------------------------------------------- | ---------------------------------------------------------------- | ----------- |
+| `source/engine/python/engine`                            | Runtime IR, validation, planning, context, generation (`dryv`)   | Python / uv |
+| `source/engine/python/api`                               | Transport, sessions, orchestration (`dryv.api`)                  | Python / uv |
+| `source/plugins/authoring/python/{author,compiler}`      | Python author SDK and compiler                                   | Python / uv |
+| `source/plugins/authoring/typescript/{author,compiler}`  | TypeScript author SDK and compiler                               | Bun         |
+| `source/plugins/templating/jinja`                        | Jinja template server                                            | Python / uv |
+| `source/plugins/templating/{handlebars,liquid,mustache}` | Handlebars, Liquid and Mustache template servers                 | Bun         |
+| `source/schemas`                                         | Published JSON schemas                                           | none        |
+| `examples/todo`, `examples/store`                        | Runnable example applications, authored in TypeScript and Python | mixed       |
+| `examples/packs`                                         | The two packs they use, each with `tests/` fixtures              | none        |
+| `deploy`                                                 | Published Engine container recipe                                | Docker      |
+| `assets/branding`                                        | Logo, icons, colours and type                                    | ImageMagick |
+| `scripts`                                                | Four shell launchers: dev, check, source and release             | POSIX sh    |
+| `source/sdk`                                             | Repository command implementations, checks and tests             | Bun, Python |
+| `docs`                                                   | Documentation source (architecture, guides, reference, ADRs)     | Markdown    |
 
 The architecture is `Authoring → canonical Runtime IR → template packs → generated output`. Decide which system owns a behaviour before you edit. [`AGENTS.md`](AGENTS.md) lists the invariants (the Runtime IR is the only semantic authority; template servers never decide paths; no `dict[str, Any]` past the parsing boundary; no parent-relative imports). They apply to people as much as to agents.
 
@@ -90,7 +91,7 @@ Run what applies to the files you touched; run `bun run check` before you open a
 | All unit tests                        | `bun run test`                                                                        |
 | Docs links and paths                  | `bun run check:docs`                                                                  |
 | Repository script tests               | `bun run test:orchestration`                                                          |
-| Example projects install and check    | `bun run check:examples` (generation steps skip without a CLI)                        |
+| Pack fixtures and both examples       | `bun run check:examples`                                                              |
 | Container images                      | `bun run check:infra` (needs Docker)                                                  |
 
 Individual suites:
@@ -195,7 +196,7 @@ Packs live in `examples/packs/<name>/`. Each has a `dryv.pack.yaml` manifest, `t
 3. Update the fixture and `tests/check.sh` so the generated output is still verified.
 4. `bun run format` (Prettier checks pack YAML) and `bun run check:docs` if you touched docs.
 5. Run the fixture with a CLI if you can (`bun source/sdk/checks/packs.ts <name>`); the Engine can plan the pack without one. The engine tests plan each reusable pack, so also run `(cd source/engine/python/engine && uv run pytest -q)`.
-6. Keep the public collection at three packs; broader packs belong in the separate packs repository. For an approved replacement, update the list in `examples/README.md` and give it a README that states what it needs and provides and what is not covered.
+6. Keep the public collection at two packs; broader packs belong in the separate packs repository. For an approved replacement, update the list in `examples/README.md` and give it a README that states what it needs and provides and what is not covered.
 
 ### A template-server change
 

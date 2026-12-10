@@ -1,4 +1,4 @@
-"""Same canonical meaning as projects/coordinated/contracts/main.ts."""
+"""Same canonical meaning as fixtures/coordinated/main.ts."""
 
 from dryv.author.app import App, Project
 from dryv.author.context import expression

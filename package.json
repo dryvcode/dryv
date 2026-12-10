@@ -9,8 +9,7 @@
     "source/plugins/authoring/typescript/compiler",
     "source/plugins/templating/handlebars",
     "source/plugins/templating/liquid",
-    "source/plugins/templating/mustache",
-    "examples/projects/coordinated"
+    "source/plugins/templating/mustache"
   ],
   "scripts": {
     "setup": "bun install && sh scripts/check.sh setup-python",
@@ -23,6 +22,9 @@
     "test": "sh scripts/check.sh test",
     "check": "sh scripts/check.sh check",
     "check:examples": "sh scripts/check.sh examples",
+    "example": "bun source/sdk/commands/example.ts",
+    "example:todo": "bun source/sdk/commands/example.ts todo",
+    "example:store": "bun source/sdk/commands/example.ts store",
     "check:infra": "sh scripts/check.sh infra",
     "check:all": "sh scripts/check.sh all",
     "test:orchestration": "bun test source/sdk/tests && python3 -m unittest discover -s source/sdk/tests -p \"test_*.py\"",

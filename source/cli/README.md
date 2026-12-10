@@ -4,7 +4,7 @@ A clone-and-run command-line client for the open-source Dryv Engine. It is **not
 
 ```bash
 bun run setup                                    # once: install dependencies and Python environments
-python3 examples/projects/quickstart/prepare.py /tmp/dryv-quickstart
+cp -r source/engine/python/engine/tests/fixtures/projects/quickstart /tmp/dryv-quickstart
 git -C /tmp/dryv-quickstart init -q
 git -C /tmp/dryv-quickstart add -A
 bun run dryvx trust --root /tmp/dryv-quickstart --yes

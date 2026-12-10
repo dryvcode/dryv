@@ -22,7 +22,12 @@ bun run typecheck:python
 bun run check:python-packages
 bun run test:orchestration
 bun run check:examples
+bun run example <todo|store> [run|install|generate|test|check|reset|why <path>] [--open] [--fix]
 ```
+
+`commands/example.ts` (also `bun run example:todo` and `example:store`) runs `uv sync` and, when there is a `package.json`, `bun install` in `examples/<name>`, trusts and generates it with the starter CLI using this checkout's `dryv-py` and `dryv-ts`, builds `web/main.ts` into `_generated/static`, and starts `app.main:app` with Uvicorn on port 8001 (todo) or 8002 (store), or `PORT`. A project can only use packs inside its own folder, so when `dryv.yaml` names `.packs` the runner copies `examples/packs/{backend,web}` there and gives the CLI a throwaway git index that lists the (ignored) copy; the repository index is not touched. `reset` removes `_generated/`, `data/` and `.packs/`, and generating without `_generated/` overwrites the CLI's records of the deleted files. `why <path>` runs `dryvx why` for one generated file. An example needs `dryv.yaml`, `app/main.py` and a `pyproject.toml` that sets pytest's `pythonpath = ["."]`. Python contracts need `dryv-author` there as a path dependency. TypeScript contracts need a `package.json` with `"@dryvcode/author": "file:../../source/plugins/authoring/typescript/author"` and a `tsconfig.json` that includes them; the example is not a root workspace.
+
+`install` only installs dependencies. Generation runs the packs' actions; a failing required action fails the command with the action's output above the error. `check` installs, checks the handwritten code in `app/`, `tests/`, `contracts/` and `web/` (Python with this checkout's Ruff; TypeScript, HTML and CSS with Prettier), generates, then runs Pyright and, when there is a `tsconfig.json`, `tsc`. `check --fix` applies Ruff and Prettier fixes to those folders first; it never rewrites `_generated/`.
 
 `bun run release X.Y.Z` checks release prerequisites and previews tags; it does not run the test suite. Run the full checks before releasing. Adding `--push` creates and pushes publishing tags and requires a clean, current `main`.
 
@@ -30,7 +35,9 @@ Extend existing commands before adding new tools. Keep the launchers small, use 
 
 `checks/release-ref.ts` enforces publishing from `main` history. `checks/npm-packages.ts <author|compiler> <output-directory>` packs already-built TypeScript packages with Bun and verifies the exact tarballs in an isolated npm consumer. Publishing workflows use these checks without rebuilding the artifacts afterward.
 
-`checks/cli.ts` resolves the starter CLI or `DRYV_CLI` override. `checks/prepare-example.py` is the shared preparation code used by the two example projects. `checks/examples.ts` verifies author typing, compilation parity and optionally repeat generation; `checks/packs.ts` runs pack fixtures and their checks.
+`checks/cli.ts` resolves the starter CLI or `DRYV_CLI` override. `checks/packs.ts` runs pack fixtures and their checks. `checks/examples.ts [<name>...]` verifies each runnable example: no generated files tracked; two clean copies generate identical output; generating again changes nothing and the checkout's `_generated/` matches; strict Pyright and `tsc`; the example's tests; and a started application serving `/` and `/docs`. It installs and generates through `commands/example.ts`, and removes its temporary copies and processes. `bun run check:examples` runs both.
+
+`bun run format` and `format:check` cover the handwritten code of examples and pack tests (Ruff for Python, Prettier for TypeScript, HTML and CSS). `bun run typecheck` runs `checks/examples.ts --types`: strict Pyright and `tsc --strict` over pack fixture contracts and each runnable example (generated first, because its code imports the output). Other pack fixture code is typechecked by `checks/packs.ts` after it generates. `_generated/` and `data/` are never checked as sources.
 
 Run `bun run dev` in another terminal, then `bun run test:core-journey` for the longer author/build/generate integration test. It uses temporary workspaces and checks runtime behavior, scaffold preservation, explainability and managed-file conflicts. It requires a running API with connected renderers and installs the generated project's dependencies. It is separate from the fast tooling tests.
 

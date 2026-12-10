@@ -1,6 +1,6 @@
 # Pack spec: `dryv.pack.yaml`
 
-A pack selects IR subjects, discovers templates from its filesystem, and declares generated identity: names, paths, symbols, imports and exports. Working examples: `examples/packs/fastapi-backend`, `source/engine/python/engine/tests/fixtures/packs/nestjs`, `source/engine/python/engine/tests/fixtures/packs/dart-client-sdk`.
+A pack selects IR subjects, discovers templates from its filesystem, and declares generated identity: names, paths, symbols, imports and exports. Working examples: `examples/packs/backend`, `examples/packs/web`, `source/engine/python/engine/tests/fixtures/packs/nestjs`, `source/engine/python/engine/tests/fixtures/packs/dart-client-sdk`.
 
 Editor validation:
 

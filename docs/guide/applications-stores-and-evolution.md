@@ -218,8 +218,15 @@ Keep four states distinct: authored contracts, approved generation, applied ledg
 observed live structure. Approving output never records a database migration as applied.
 
 ```yaml
+sources:
+  packs:
+    official: { repository: https://github.com/dryvcode/packs }
 migrations:
-  pack: { $ref: "#/sources/packs/examples", path: postgresql }
+  pack:
+    {
+      $ref: "#/sources/packs/official",
+      path: unit/persistence/postgres-migrations,
+    }
   directory: dryv/migrations
 ```
 
@@ -278,11 +285,11 @@ unmanaged objects, and keep its existing releases and production databases uncha
 
 ## Executable acceptance and agent workflow
 
-The sanitized [coordinated fixture](../../examples/projects/coordinated/README.md)
-contains the actual authoring examples and a scratch-project preparer. It includes independent
-reporting, explicit projection/policy/expression sharing, separate stores and operation sides.
-Its sample operation pack emits participation metadata; handlers, HTTP runtime wiring and business
-logic remain application/production-pack work.
+The coordinated contracts under the Python compiler's
+[consumer tests](../../source/plugins/authoring/python/compiler/tests/consumers/README.md)
+hold equivalent Python and TypeScript authoring for independent reporting, explicit
+projection/policy/expression sharing, separate stores and operation sides. For a runnable project
+with two applications, see the [store example](../../examples/store/README.md).
 
 Implementation tasks close after code/docs and affected typecheck/formatting gates. Record each
 milestone immediately in the task checklist. Test sources belong to that code phase; execute the

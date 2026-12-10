@@ -69,7 +69,7 @@ Each item is a generated dependency: `symbol`, `symbols`, `path`, `template`, `p
 
 Jinja, Handlebars and Liquid read the same vocabulary. `source/plugins/templating/_conformance/` holds one case written in all three; each renderer's tests check that it yields the same leaf requirement paths (exact paths that are not a prefix of another; Handlebars `{{#with}}` also lists the object it tests, which the engine merges into the same request tree). Mustache is render-only: its sections don't distinguish booleans, objects and lists, so it can't derive exact requirements.
 
-The `examples/packs/zod` pack is the logic-light proof: one Handlebars template with no custom helpers whose output is byte-identical to its earlier Jinja version. Other packs stay on Jinja, where macros keep target mappings readable, and use derived flags instead of `kind` comparisons.
+The zod pack in `source/engine/python/engine/tests/fixtures/packs/zod` is the logic-light proof: one Handlebars template with no custom helpers whose output is byte-identical to its earlier Jinja version. Other packs stay on Jinja, where macros keep target mappings readable, and use derived flags instead of `kind` comparisons.
 
 ## Known gaps
 

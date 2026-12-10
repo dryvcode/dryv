@@ -1,24 +1,35 @@
 # Dryv examples
 
-Start with [quickstart](projects/quickstart/README.md), then explore shared groups, stores and application participation in [coordinated](projects/coordinated/README.md).
+Two small applications you can run, and the two packs that generate them. Each has a web page, an interactive API page at `/docs` and a local SQLite file; no database server, account or key.
 
-There are exactly three packs:
-
-| Pack                                               | Demonstrates                                                                                             |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| [fastapi-backend](packs/fastapi-backend/README.md) | Pydantic models, abstract services and HTTP router factories; application code supplies implementations. |
-| [zod](packs/zod/README.md)                         | TypeScript validation schemas and inferred types.                                                        |
-| [postgresql](packs/postgresql/README.md)           | Rendering Engine-planned migration operations; activated through `migrations.pack`.                      |
-
-Projects share these packs rather than embedding copies. Run `bun run setup` first. Preparation captures production Python contracts through the actual compiler subprocess, validates Runtime IR, checks repeat compilation, and checks equivalent TypeScript roots where present. It writes IR and pack sources into an unused scratch directory; existing directories are never overwritten.
+| Example                  | Authored in | Shows                                                                                               |
+| ------------------------ | ----------- | --------------------------------------------------------------------------------------------------- |
+| [todo](todo/README.md)   | TypeScript  | One contract becoming an API, a database schema and a browser client. Start here.                   |
+| [store](store/README.md) | Python      | Several domains, shared values, access rules, a transaction and two applications from one contract. |
 
 ```bash
-bun source/sdk/checks/examples.ts                       # typing, compilation and language parity
-bun run check:examples                                 # also pack fixtures and repeat generation
+bun run setup            # once
+bun run example:todo     # http://127.0.0.1:8001
+bun run example:store    # http://127.0.0.1:8002
 ```
 
-Generated output belongs in the scratch directory. `--verify-generated` renders each project twice and checks that its generated files are byte-identical. Pack fixtures additionally check generated Python and TypeScript consumers.
+## Packs
 
-The former capability matrices and negative typing cases are regression fixtures under the Python compiler's `tests/consumers`, not extra public projects. Engine conformance packs and CLI journey inputs live under their owning tests. The retained capability inventory and independent semantic baselines remain there.
+| Pack                               | Generates                                                                |
+| ---------------------------------- | ------------------------------------------------------------------------ |
+| [backend](packs/backend/README.md) | Pydantic models, abstract services, FastAPI routers and a SQLite schema. |
+| [web](packs/web/README.md)         | Zod schemas, inferred types and a typed fetch client.                    |
 
-Other pack implementations are maintained in the separate [packs repository](https://github.com/dryvcode/packs). Before removal, each retired example was matched to an existing counterpart or preserved as source under that repository's `archive/dryv-examples`. Those archives are not active catalogue entries or publication claims.
+Generated output goes to each example's `_generated/` and is never committed.
+
+## Checks
+
+```bash
+bun run check:examples                       # pack fixtures, then both examples
+bun source/sdk/checks/examples.ts todo       # one example
+bun source/sdk/checks/packs.ts backend       # one pack
+```
+
+For each example the check copies it to two clean directories, generates both and compares them byte for byte, generates again expecting no change, typechecks contracts, handwritten and generated code strictly, runs the tests, and starts the application to request its page and `/docs`. It also fails if generated files are committed, or if the `_generated/` in your checkout differs from a fresh generation.
+
+Other pack implementations are maintained in the separate [packs repository](https://github.com/dryvcode/packs).

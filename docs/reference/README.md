@@ -43,5 +43,5 @@ Normative contracts and the decisions behind them. If the code and a page here d
 These contracts are proven by tests, not by documents:
 
 - **Semantic fixtures:** `source/engine/python/engine/tests/fixtures/semantic/catalog.yaml` indexes positive, negative and proposed cases. `source/engine/python/engine/tests/acceptance/test_semantic_fixtures.py` checks the diagnostics and that the digest doesn't depend on insertion order.
-- **Real pack proofs:** `source/engine/python/engine/tests/integration/test_real_pack_proofs.py` runs `examples/packs/{nestjs,fastapi-backend,dart-client-sdk}` against `source/engine/python/engine/tests/fixtures/ir/flagship.ir.yaml`. It checks paths, symbols, dependencies, exports and syntax.
+- **Real pack proofs:** `source/engine/python/engine/tests/integration/test_real_pack_proofs.py` plans the packs in `source/engine/python/engine/tests/fixtures/packs/` against `source/engine/python/engine/tests/fixtures/ir/flagship.ir.yaml`. It checks paths, symbols, dependencies, exports and syntax.
 - **Renderer conformance:** each `source/plugins/templating/*/tests` suite covers analysis and strict snapshot rendering.

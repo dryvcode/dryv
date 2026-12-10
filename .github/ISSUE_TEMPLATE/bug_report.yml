@@ -37,7 +37,7 @@ body:
     id: reproduce
     attributes:
       label: Steps to reproduce
-      description: Exact commands, and the smallest project or Runtime IR that shows the problem. `examples/projects/quickstart` makes a good base.
+      description: Exact commands, and the smallest project or Runtime IR that shows the problem. `examples/todo` makes a good base.
       placeholder: |
         1. bun run setup
         2. bun run dev

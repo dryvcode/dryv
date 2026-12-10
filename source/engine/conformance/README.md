@@ -99,6 +99,6 @@ packs change, so refresh them with `DRYV_CONFORMANCE_UPDATE=1` when that is inte
 ## What the cases do not cover yet
 
 - Rendered content. Cases stop at the plan because rendering needs Template Servers; pack tests under
-  `examples/packs/*/tests` cover rendered output.
+  `examples/packs/*/tests` cover rendered output of the public packs.
 - Projects authored in TypeScript or Python (`core-journey`) and projects that need a preparation step
-  (`coordinated`, `nestjs-execution`). They need a compiled IR first.
+  (`nestjs-execution`). They need a compiled IR first.

@@ -10,12 +10,15 @@
  *   1. copy tests/fixture/ into a temporary project, with every example pack under packs/
  *      and the flagship IR as dryv.ir.yaml (unless the fixture brings its own);
  *   2. run `dryv generate --yes` against a Dryv API (started here if none is running);
- *   3. run tests/check.sh inside the project; a non-zero exit fails the pack.
+ *   3. run tests/check.sh inside the project; a non-zero exit fails the pack;
+ *   4. strictly typecheck the fixture's handwritten code, which can only be done next to the generated
+ *      output it imports (fixture contracts are checked by `examples.ts --types`).
  */
 import { cpSync, existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { cliCommand, skipWithoutCli } from "./cli.ts";
+import { strictPyright } from "./examples.ts";
 
 const ROOT = resolve(import.meta.dir, "../../..");
 const PACKS = join(ROOT, "examples", "packs");
@@ -125,6 +128,28 @@ function prepare(pack: string): string {
   return project;
 }
 
+/** Pyright and tsc in strict mode over the fixture's own code, inside the rendered project. */
+function typecheckFixture(pack: string, project: string): number {
+  const fixture = join(PACKS, pack, "tests", "fixture");
+  const handwritten = (pattern: string) =>
+    [...new Bun.Glob(pattern).scanSync(fixture)].filter(
+      (file) => !/(^|\/)(contracts|node_modules|_generated|data)\//.test(file),
+    );
+  const python = handwritten("**/*.py").map((file) => join(project, file));
+  const environment = join(project, ".venv/bin/python");
+  if (python.length > 0 && !strictPyright(python, environment, [project]))
+    return 1;
+  if (
+    handwritten("**/*.ts").length > 0 &&
+    existsSync(join(project, "tsconfig.json"))
+  )
+    return run(
+      [join(ROOT, "node_modules/.bin/tsc"), "-p", "tsconfig.json", "--strict"],
+      project,
+    );
+  return 0;
+}
+
 async function main(): Promise<number> {
   skipWithoutCli("pack fixture generation");
   const args = process.argv.slice(2);
@@ -143,31 +168,6 @@ async function main(): Promise<number> {
     for (const pack of packs) {
       if (!packsWithTests().includes(pack))
         throw new Error(`Unknown curated pack: ${pack}`);
-      if (pack === "postgresql") {
-        for (const name of ["check", "partitioning"]) {
-          const result = Bun.spawnSync(
-            [
-              "uv",
-              "run",
-              "--project",
-              join(ROOT, "source/plugins/templating/jinja"),
-              "python",
-              join(PACKS, pack, "tests", `${name}.py`),
-            ],
-            {
-              cwd: ROOT,
-              env: {
-                ...process.env,
-                PYTHONPATH: join(ROOT, "source/engine/python/engine/src"),
-              },
-              stdout: "inherit",
-              stderr: "inherit",
-            },
-          );
-          if (result.exitCode !== 0) failures.push(`${pack}:${name}`);
-        }
-        continue;
-      }
       const checks = join(PACKS, pack, "tests", "check.sh");
       if (!existsSync(checks)) {
         console.error(`✖ ${pack}: no tests/check.sh`);
@@ -187,8 +187,9 @@ async function main(): Promise<number> {
               project,
             )
           : trusted;
-      const checked =
+      const tested =
         generated === 0 ? run(["bash", checks], project) : generated;
+      const checked = tested === 0 ? typecheckFixture(pack, project) : tested;
       if (checked === 0) {
         console.log(`✓ ${pack}${keep ? ` (project kept at ${project})` : ""}`);
         if (!keep) rmSync(project, { recursive: true, force: true });

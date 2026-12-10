@@ -39,7 +39,7 @@ This is the open source part of Dryv, licensed under [Apache-2.0](LICENSE). It r
 | `source/plugins/authoring/*`  | Author SDKs and compilers (Python, TypeScript)                     | uv / Bun    |
 | `source/plugins/templating/*` | Template servers (Jinja, Handlebars, Liquid, Mustache)             | uv / Bun    |
 | `source/schemas/`             | Published JSON schemas                                             | none        |
-| `examples/`                   | Three packs and two authored example projects                      | mixed       |
+| `examples/`                   | Two runnable example applications and the two packs they use       | mixed       |
 | `deploy/`                     | Published Engine container image                                   | Docker      |
 | `source/cli`                  | Starter CLI: clone and run, Engine only, never published           | Bun         |
 | `source/sdk/`                 | Repository commands, checks and tests                              | Bun         |
@@ -58,6 +58,23 @@ bun run setup     # bun install, then uv sync in every Python project
 bun run dev       # the Engine API on http://127.0.0.1:8750 with the four template servers
 ```
 
+### Run an example
+
+After `bun run setup`, one command generates an example and starts it. No database server, key or running Engine is needed:
+
+```bash
+bun run example:todo               # prints http://127.0.0.1:8001 (API page at /docs)
+bun run example:store              # prints http://127.0.0.1:8002
+bun run example todo install       # install its dependencies only
+bun run example todo generate      # generate only
+bun run example todo test          # generate, then run its tests and type checks
+bun run example todo check         # check formatting, lint and types of handwritten code
+bun run example todo check --fix   # fix formatting and lint, then check types
+bun run example todo reset         # delete its _generated/ and data/
+```
+
+Add `--open` to open the browser, or set `PORT` to use another port. Ctrl+C stops everything.
+
 ### Try the starter CLI
 
 No keys, no login, no Platform. It starts and stops a temporary local Engine by itself (default `http://127.0.0.1:8750`), so `bun run dev` is optional here. Use a scratch copy so nothing is written into the repository:
@@ -65,7 +82,7 @@ No keys, no login, no Platform. It starts and stops a temporary local Engine by 
 ```bash
 bun run setup
 bun run dryvx --help
-python3 examples/projects/quickstart/prepare.py /tmp/dryv-quickstart
+cp -r source/engine/python/engine/tests/fixtures/projects/quickstart /tmp/dryv-quickstart
 git -C /tmp/dryv-quickstart init -q && git -C /tmp/dryv-quickstart add -A
 bun run dryvx trust --yes --root /tmp/dryv-quickstart
 bun run dryvx validate --root /tmp/dryv-quickstart
@@ -89,7 +106,7 @@ The API accepts an in-memory project workspace at `POST /v1/validate` and `POST 
 See the [API guide](docs/guide/systems/api.md) for its contracts. To validate or plan a
 project directory from this checkout, use the starter CLI commands above.
 
-A Dryv project is anchored by a `dryv.yaml` at its root. See `examples/projects/` for complete examples, starting with [`quickstart`](examples/projects/quickstart/README.md).
+A Dryv project is anchored by a `dryv.yaml` at its root. See [the examples](examples/README.md) for complete applications, starting with [`todo`](examples/todo/README.md).
 
 ## Development
 
@@ -100,7 +117,7 @@ bun run lint             # Biome and Ruff lint, import boundaries
 bun run typecheck        # TypeScript, mypy and Pyright
 bun run test             # Bun and pytest suites
 bun run check            # all of the above plus builds, smokes, docs and script tests
-bun run check:examples   # install and check the example projects (generation needs a CLI)
+bun run check:examples   # render the pack fixtures and verify both examples end to end
 bun run check:infra      # Docker image builds and health checks (needs Docker)
 ```
 
@@ -132,7 +149,7 @@ The rule is simple: use `dryv` where it's available, and `dryvcode` where it isn
 
 ## CI
 
-GitHub Actions run only for `main`: pushes to `main` and pull requests into `main`. Day-to-day work lands on `develop`, and `develop` is merged into `main`, the only branch that publishes. [`ci.yml`](.github/workflows/ci.yml) runs everything that works from this repository alone: format and lint, typechecks, the Python and TypeScript test suites, the repository script tests, the docs checks, an engine smoke test (start the engine, call it, send the quickstart project) and the example-project checks. The `packs and examples` workflow also renders pack fixtures when a `DRYV_CLI` repository variable points at a CLI.
+GitHub Actions run only for `main`: pushes to `main` and pull requests into `main`. Day-to-day work lands on `develop`, and `develop` is merged into `main`, the only branch that publishes. [`ci.yml`](.github/workflows/ci.yml) runs everything that works from this repository alone: format and lint, typechecks, the Python and TypeScript test suites, the repository script tests, the docs checks, an engine smoke test (start the engine, call it, send the quickstart project) and the example checks. The `packs and examples` workflow runs `bun run check:examples`, with the starter CLI unless a `DRYV_CLI` repository variable points at another.
 
 > Keep `branches: [main]` on the `push` and `pull_request` triggers of every workflow in `.github/workflows/`.
 

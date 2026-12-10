@@ -12,7 +12,7 @@ from dryv.engine.contracts.generation.templates import (
 from dryv.engine.modules.generation.context.projection import DemandDrivenContextProjector
 from dryv.engine.modules.generation.planning import plan_project
 from dryv.engine.modules.generation.templates.paths import InvocationEnvelope, validate_requirements
-from tests.support.paths import FIXTURES_ROOT, REPOSITORY_ROOT
+from tests.support.paths import FIXTURES_ROOT
 
 _IR = FIXTURES_ROOT / "ir" / "flagship.ir.yaml"
 _PACKS = FIXTURES_ROOT / "packs"
@@ -29,8 +29,6 @@ _COMPANIONS: dict[str, dict[str, str]] = {
 
 def _pack_files(pack_name: str) -> list[VirtualFile]:
     pack_root = _PACKS / pack_name
-    if not pack_root.exists():
-        pack_root = REPOSITORY_ROOT / "examples/packs" / pack_name
     files: list[VirtualFile] = []
     for source in sorted(pack_root.rglob("*")):
         relative_path = source.relative_to(pack_root)

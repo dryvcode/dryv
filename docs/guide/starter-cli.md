@@ -18,10 +18,10 @@ bun run setup                       # bun install, then uv sync in every Python 
 bun run dryvx --help                # every command
 ```
 
-Try the loop on a scratch copy of the quickstart project, so nothing is written into the repository. The CLI reads a project through git, so the copy must be a git repository:
+Try the loop on a scratch copy of a small sample project (a Runtime IR file and one pack), so nothing is written into the repository. The CLI reads a project through git, so the copy must be a git repository:
 
 ```bash
-python3 examples/projects/quickstart/prepare.py /tmp/dryv-quickstart
+cp -r source/engine/python/engine/tests/fixtures/projects/quickstart /tmp/dryv-quickstart
 git -C /tmp/dryv-quickstart init -q && git -C /tmp/dryv-quickstart add -A
 bun run dryvx trust --yes --root /tmp/dryv-quickstart            # once per project: allow local execution
 bun run dryvx validate --root /tmp/dryv-quickstart              # are the inputs valid?
@@ -29,6 +29,8 @@ bun run dryvx plan --root /tmp/dryv-quickstart                   # what would be
 bun run dryvx generate --dry-run --root /tmp/dryv-quickstart     # the exact changes; writes nothing
 bun run dryvx generate --yes --root /tmp/dryv-quickstart         # writes generated/account.txt and generated/user.txt
 ```
+
+For complete applications authored in TypeScript and Python, run `bun run example:todo` or `bun run example:store` (see [the examples](../../examples/README.md)).
 
 `generate --dry-run` and `generate --check` exit with code 2 when changes are pending; that is a result, not a failure. For scripts and agents add `--json --no-input`.
 

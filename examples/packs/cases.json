@@ -1,0 +1,741 @@
+{
+  "description": "Accept/reject cases shared by the example packs. The schemas are declared in backend/tests/fixture/contracts/author.py; JSON keys are the authored field names.",
+  "cases": [
+    {
+      "schema": "BookCreate",
+      "name": "complete",
+      "input": {
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "bk-12-x",
+        "title": "Dune",
+        "price": 5,
+        "listPrice": 10
+      },
+      "valid": true
+    },
+    {
+      "schema": "BookCreate",
+      "name": "other prefix and suffix",
+      "input": {
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "ab-99-y",
+        "title": "Dune",
+        "price": 5,
+        "listPrice": 10
+      },
+      "valid": true
+    },
+    {
+      "schema": "BookCreate",
+      "name": "price equal to list price",
+      "input": {
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "bk-12-x",
+        "title": "Dune",
+        "price": 10,
+        "listPrice": 10
+      },
+      "valid": true
+    },
+    {
+      "schema": "BookCreate",
+      "name": "price above list price",
+      "input": {
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "bk-12-x",
+        "title": "Dune",
+        "price": 11,
+        "listPrice": 10
+      },
+      "valid": false
+    },
+    {
+      "schema": "BookCreate",
+      "name": "negative price",
+      "input": {
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "bk-12-x",
+        "title": "Dune",
+        "price": -1,
+        "listPrice": 10
+      },
+      "valid": false
+    },
+    {
+      "schema": "BookCreate",
+      "name": "unknown field",
+      "input": {
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "bk-12-x",
+        "title": "Dune",
+        "price": 5,
+        "listPrice": 10,
+        "colour": "red"
+      },
+      "valid": false
+    },
+    {
+      "schema": "BookCreate",
+      "name": "missing required field",
+      "input": {
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "bk-12-x",
+        "price": 5,
+        "listPrice": 10
+      },
+      "valid": false
+    },
+    {
+      "schema": "BookCreate",
+      "name": "null for a required field",
+      "input": {
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "bk-12-x",
+        "title": null,
+        "price": 5,
+        "listPrice": 10
+      },
+      "valid": false
+    },
+    {
+      "schema": "BookCreate",
+      "name": "empty title",
+      "input": {
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "bk-12-x",
+        "title": "",
+        "price": 5,
+        "listPrice": 10
+      },
+      "valid": false
+    },
+    {
+      "schema": "BookCreate",
+      "name": "title too long",
+      "input": {
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "bk-12-x",
+        "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "price": 5,
+        "listPrice": 10
+      },
+      "valid": false
+    },
+    {
+      "schema": "BookCreate",
+      "name": "writer id is not a uuid",
+      "input": {
+        "writerId": "123",
+        "code": "bk-12-x",
+        "title": "Dune",
+        "price": 5,
+        "listPrice": 10
+      },
+      "valid": false
+    },
+    {
+      "schema": "BookCreate",
+      "name": "code is not a slug",
+      "input": {
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "bk-12--x",
+        "title": "Dune",
+        "price": 5,
+        "listPrice": 10
+      },
+      "valid": false
+    },
+    {
+      "schema": "BookCreate",
+      "name": "code too short",
+      "input": {
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "b-1",
+        "title": "Dune",
+        "price": 5,
+        "listPrice": 10
+      },
+      "valid": false
+    },
+    {
+      "schema": "BookCreate",
+      "name": "code too long",
+      "input": {
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "bk-12-aaaaaaaaaaaaaaaaaaaa-x",
+        "title": "Dune",
+        "price": 5,
+        "listPrice": 10
+      },
+      "valid": false
+    },
+    {
+      "schema": "BookCreate",
+      "name": "code misses a match pattern",
+      "input": {
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "9k-12-x",
+        "title": "Dune",
+        "price": 5,
+        "listPrice": 10
+      },
+      "valid": false
+    },
+    {
+      "schema": "BookCreate",
+      "name": "code has a wrong prefix",
+      "input": {
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "cd-12-x",
+        "title": "Dune",
+        "price": 5,
+        "listPrice": 10
+      },
+      "valid": false
+    },
+    {
+      "schema": "BookCreate",
+      "name": "code has a wrong suffix",
+      "input": {
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "bk-12-z",
+        "title": "Dune",
+        "price": 5,
+        "listPrice": 10
+      },
+      "valid": false
+    },
+    {
+      "schema": "BookCreate",
+      "name": "code misses the allowed pattern",
+      "input": {
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "bk-1-2-x",
+        "title": "Dune",
+        "price": 5,
+        "listPrice": 10
+      },
+      "valid": false
+    },
+    {
+      "schema": "BookCreate",
+      "name": "code contains a denied pattern",
+      "input": {
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "bk-12-zz-x",
+        "title": "Dune",
+        "price": 5,
+        "listPrice": 10
+      },
+      "valid": false
+    },
+    {
+      "schema": "Book",
+      "name": "defaults may be omitted",
+      "input": {
+        "id": "00000000-0000-4000-8000-0000000000aa",
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "bk-12-x",
+        "title": "Dune",
+        "price": 5,
+        "listPrice": 10
+      },
+      "valid": true
+    },
+    {
+      "schema": "Book",
+      "name": "explicit values",
+      "input": {
+        "id": "00000000-0000-4000-8000-0000000000aa",
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "bk-12-x",
+        "title": "Dune",
+        "price": 5,
+        "listPrice": 10,
+        "genre": "history",
+        "inStock": false,
+        "subtitle": "One"
+      },
+      "valid": true
+    },
+    {
+      "schema": "Book",
+      "name": "nullable default accepts null",
+      "input": {
+        "id": "00000000-0000-4000-8000-0000000000aa",
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "bk-12-x",
+        "title": "Dune",
+        "price": 5,
+        "listPrice": 10,
+        "subtitle": null
+      },
+      "valid": true
+    },
+    {
+      "schema": "Book",
+      "name": "null for a non-nullable default",
+      "input": {
+        "id": "00000000-0000-4000-8000-0000000000aa",
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "bk-12-x",
+        "title": "Dune",
+        "price": 5,
+        "listPrice": 10,
+        "genre": null
+      },
+      "valid": false
+    },
+    {
+      "schema": "Book",
+      "name": "value outside the enum",
+      "input": {
+        "id": "00000000-0000-4000-8000-0000000000aa",
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "bk-12-x",
+        "title": "Dune",
+        "price": 5,
+        "listPrice": 10,
+        "genre": "poetry"
+      },
+      "valid": false
+    },
+    {
+      "schema": "Book",
+      "name": "pages below range",
+      "input": {
+        "id": "00000000-0000-4000-8000-0000000000aa",
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "bk-12-x",
+        "title": "Dune",
+        "price": 5,
+        "listPrice": 10,
+        "pages": 0
+      },
+      "valid": false
+    },
+    {
+      "schema": "Book",
+      "name": "pages above range",
+      "input": {
+        "id": "00000000-0000-4000-8000-0000000000aa",
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "bk-12-x",
+        "title": "Dune",
+        "price": 5,
+        "listPrice": 10,
+        "pages": 5001
+      },
+      "valid": false
+    },
+    {
+      "schema": "Book",
+      "name": "pages is not an integer",
+      "input": {
+        "id": "00000000-0000-4000-8000-0000000000aa",
+        "writerId": "00000000-0000-4000-8000-0000000000aa",
+        "code": "bk-12-x",
+        "title": "Dune",
+        "price": 5,
+        "listPrice": 10,
+        "pages": 1.5
+      },
+      "valid": false
+    },
+    {
+      "schema": "Writer",
+      "name": "complete",
+      "input": {
+        "id": "00000000-0000-4000-8000-0000000000aa",
+        "name": "Ann",
+        "email": "a@example.com"
+      },
+      "valid": true
+    },
+    {
+      "schema": "Writer",
+      "name": "invalid email",
+      "input": {
+        "id": "00000000-0000-4000-8000-0000000000aa",
+        "name": "Ann",
+        "email": "ann"
+      },
+      "valid": false
+    },
+    {
+      "schema": "Presence",
+      "name": "optional fields omitted",
+      "input": {
+        "requiredValue": "a",
+        "requiredNullable": "b"
+      },
+      "valid": true
+    },
+    {
+      "schema": "Presence",
+      "name": "required value omitted",
+      "input": {
+        "requiredNullable": "b"
+      },
+      "valid": false
+    },
+    {
+      "schema": "Presence",
+      "name": "required value null",
+      "input": {
+        "requiredValue": null,
+        "requiredNullable": "b"
+      },
+      "valid": false
+    },
+    {
+      "schema": "Presence",
+      "name": "required nullable omitted",
+      "input": {
+        "requiredValue": "a"
+      },
+      "valid": false
+    },
+    {
+      "schema": "Presence",
+      "name": "required nullable null",
+      "input": {
+        "requiredValue": "a",
+        "requiredNullable": null
+      },
+      "valid": true
+    },
+    {
+      "schema": "Presence",
+      "name": "optional value present",
+      "input": {
+        "requiredValue": "a",
+        "requiredNullable": "b",
+        "optionalValue": "c"
+      },
+      "valid": true
+    },
+    {
+      "schema": "Presence",
+      "name": "optional value null",
+      "input": {
+        "requiredValue": "a",
+        "requiredNullable": "b",
+        "optionalValue": null
+      },
+      "valid": false
+    },
+    {
+      "schema": "Presence",
+      "name": "optional nullable null",
+      "input": {
+        "requiredValue": "a",
+        "requiredNullable": "b",
+        "optionalNullable": null
+      },
+      "valid": true
+    },
+    {
+      "schema": "Presence",
+      "name": "optional nullable present",
+      "input": {
+        "requiredValue": "a",
+        "requiredNullable": "b",
+        "optionalNullable": "d"
+      },
+      "valid": true
+    },
+    {
+      "schema": "Shapes",
+      "name": "complete",
+      "input": {
+        "scores": {
+          "a": 1
+        },
+        "pair": ["a", 2],
+        "edition": "hardcover",
+        "boxed": {
+          "value": 3
+        },
+        "published": "2026-01-31",
+        "codes": ["bk-12-x"]
+      },
+      "valid": true
+    },
+    {
+      "schema": "Shapes",
+      "name": "record value of the wrong type",
+      "input": {
+        "scores": {
+          "a": "many"
+        },
+        "pair": ["a", 2],
+        "edition": "hardcover",
+        "boxed": {
+          "value": 3
+        },
+        "published": "2026-01-31",
+        "codes": ["bk-12-x"]
+      },
+      "valid": false
+    },
+    {
+      "schema": "Shapes",
+      "name": "record value out of range",
+      "input": {
+        "scores": {
+          "a": 0
+        },
+        "pair": ["a", 2],
+        "edition": "hardcover",
+        "boxed": {
+          "value": 3
+        },
+        "published": "2026-01-31",
+        "codes": ["bk-12-x"]
+      },
+      "valid": false
+    },
+    {
+      "schema": "Shapes",
+      "name": "record key too long",
+      "input": {
+        "scores": {
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": 1
+        },
+        "pair": ["a", 2],
+        "edition": "hardcover",
+        "boxed": {
+          "value": 3
+        },
+        "published": "2026-01-31",
+        "codes": ["bk-12-x"]
+      },
+      "valid": false
+    },
+    {
+      "schema": "Shapes",
+      "name": "tuple too short",
+      "input": {
+        "scores": {
+          "a": 1
+        },
+        "pair": ["a"],
+        "edition": "hardcover",
+        "boxed": {
+          "value": 3
+        },
+        "published": "2026-01-31",
+        "codes": ["bk-12-x"]
+      },
+      "valid": false
+    },
+    {
+      "schema": "Shapes",
+      "name": "tuple too long",
+      "input": {
+        "scores": {
+          "a": 1
+        },
+        "pair": ["a", 2, 3],
+        "edition": "hardcover",
+        "boxed": {
+          "value": 3
+        },
+        "published": "2026-01-31",
+        "codes": ["bk-12-x"]
+      },
+      "valid": false
+    },
+    {
+      "schema": "Shapes",
+      "name": "tuple element of the wrong type",
+      "input": {
+        "scores": {
+          "a": 1
+        },
+        "pair": [1, 2],
+        "edition": "hardcover",
+        "boxed": {
+          "value": 3
+        },
+        "published": "2026-01-31",
+        "codes": ["bk-12-x"]
+      },
+      "valid": false
+    },
+    {
+      "schema": "Shapes",
+      "name": "different literal",
+      "input": {
+        "scores": {
+          "a": 1
+        },
+        "pair": ["a", 2],
+        "edition": "paperback",
+        "boxed": {
+          "value": 3
+        },
+        "published": "2026-01-31",
+        "codes": ["bk-12-x"]
+      },
+      "valid": false
+    },
+    {
+      "schema": "Shapes",
+      "name": "generic value of the wrong type",
+      "input": {
+        "scores": {
+          "a": 1
+        },
+        "pair": ["a", 2],
+        "edition": "hardcover",
+        "boxed": {
+          "value": "three"
+        },
+        "published": "2026-01-31",
+        "codes": ["bk-12-x"]
+      },
+      "valid": false
+    },
+    {
+      "schema": "Shapes",
+      "name": "generic value out of range",
+      "input": {
+        "scores": {
+          "a": 1
+        },
+        "pair": ["a", 2],
+        "edition": "hardcover",
+        "boxed": {
+          "value": 0
+        },
+        "published": "2026-01-31",
+        "codes": ["bk-12-x"]
+      },
+      "valid": false
+    },
+    {
+      "schema": "Shapes",
+      "name": "generic list with a null item",
+      "input": {
+        "scores": {
+          "a": 1
+        },
+        "pair": ["a", 2],
+        "edition": "hardcover",
+        "boxed": {
+          "value": 1,
+          "history": [1, null]
+        },
+        "published": "2026-01-31",
+        "codes": ["bk-12-x"]
+      },
+      "valid": true
+    },
+    {
+      "schema": "Shapes",
+      "name": "generic optional list is not nullable",
+      "input": {
+        "scores": {
+          "a": 1
+        },
+        "pair": ["a", 2],
+        "edition": "hardcover",
+        "boxed": {
+          "value": 1,
+          "history": null
+        },
+        "published": "2026-01-31",
+        "codes": ["bk-12-x"]
+      },
+      "valid": false
+    },
+    {
+      "schema": "Shapes",
+      "name": "unknown field inside a generic",
+      "input": {
+        "scores": {
+          "a": 1
+        },
+        "pair": ["a", 2],
+        "edition": "hardcover",
+        "boxed": {
+          "value": 1,
+          "other": 1
+        },
+        "published": "2026-01-31",
+        "codes": ["bk-12-x"]
+      },
+      "valid": false
+    },
+    {
+      "schema": "Shapes",
+      "name": "not a date",
+      "input": {
+        "scores": {
+          "a": 1
+        },
+        "pair": ["a", 2],
+        "edition": "hardcover",
+        "boxed": {
+          "value": 3
+        },
+        "published": "yesterday",
+        "codes": ["bk-12-x"]
+      },
+      "valid": false
+    },
+    {
+      "schema": "Shapes",
+      "name": "array too short",
+      "input": {
+        "scores": {
+          "a": 1
+        },
+        "pair": ["a", 2],
+        "edition": "hardcover",
+        "boxed": {
+          "value": 3
+        },
+        "published": "2026-01-31",
+        "codes": []
+      },
+      "valid": false
+    },
+    {
+      "schema": "Shapes",
+      "name": "array too long",
+      "input": {
+        "scores": {
+          "a": 1
+        },
+        "pair": ["a", 2],
+        "edition": "hardcover",
+        "boxed": {
+          "value": 3
+        },
+        "published": "2026-01-31",
+        "codes": ["bk-12-x", "bk-12-x", "bk-12-x", "bk-12-x"]
+      },
+      "valid": false
+    },
+    {
+      "schema": "Shapes",
+      "name": "array item breaks its rules",
+      "input": {
+        "scores": {
+          "a": 1
+        },
+        "pair": ["a", 2],
+        "edition": "hardcover",
+        "boxed": {
+          "value": 3
+        },
+        "published": "2026-01-31",
+        "codes": ["nope"]
+      },
+      "valid": false
+    }
+  ]
+}

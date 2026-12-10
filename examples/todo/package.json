@@ -1,0 +1,14 @@
+{
+  "name": "dryv-example-todo",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@biomejs/biome": "2.2.4",
+    "@dryvcode/author": "file:../../source/plugins/authoring/typescript/author",
+    "prettier": "3.6.2",
+    "typescript": "^5.9.0"
+  },
+  "dependencies": {
+    "zod": "^4.1.0"
+  }
+}

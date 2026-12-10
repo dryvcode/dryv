@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dryv example store</title>
+    <link rel="icon" href="data:," />
+    <style>
+      :root {
+        --ink: #1d2433;
+        --muted: #667089;
+        --line: #e3e6ee;
+        --paper: #ffffff;
+        --wash: #f5f6fa;
+        --accent: #3d4fd6;
+        --good: #147a4b;
+        --bad: #b3261e;
+        font-family: system-ui, sans-serif;
+        color: var(--ink);
+        background: var(--wash);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem clamp(1rem, 4vw, 3rem);
+        background: var(--ink);
+        color: white;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 1.3rem;
+      }
+      header small {
+        color: #aab2c8;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 22rem;
+        gap: 1.5rem;
+        padding: 1.5rem clamp(1rem, 4vw, 3rem);
+        align-items: start;
+      }
+      @media (max-width: 860px) {
+        main {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      h2 {
+        font-size: 1.05rem;
+        margin: 0 0 0.75rem;
+      }
+      section,
+      .card {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 1rem;
+      }
+      aside,
+      .column {
+        display: grid;
+        gap: 1.5rem;
+      }
+      input,
+      select,
+      button {
+        font: inherit;
+        padding: 0.45rem 0.7rem;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: white;
+        color: var(--ink);
+        max-width: 100%;
+      }
+      button {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: white;
+        cursor: pointer;
+      }
+      button.quiet {
+        background: white;
+        color: var(--accent);
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      .filters,
+      .pager,
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        align-items: center;
+      }
+      .row {
+        justify-content: space-between;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+        gap: 1rem;
+        margin: 1rem 0;
+      }
+      .card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+      }
+      .card h3 {
+        margin: 0;
+        font-size: 1rem;
+      }
+      .card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+        flex: 1;
+      }
+      .price s,
+      .muted {
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+      .price {
+        font-weight: 600;
+      }
+      form.stack {
+        display: grid;
+        gap: 0.5rem;
+      }
+      #message {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        margin: 0;
+        padding: 0.6rem clamp(1rem, 4vw, 3rem);
+        background: #e5f4ec;
+        color: var(--good);
+      }
+      #message.bad {
+        background: #fbeae9;
+        color: var(--bad);
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>The Dryv Store</h1>
+        <small>An example. Sign-in is a demo: no passwords.</small>
+      </div>
+      <label>
+        Signed in as
+        <select id="who">
+          <option value="">Visitor (not signed in)</option>
+          <option value="demo-ada">Ada, customer (demo)</option>
+          <option value="demo-grace">Grace, customer (demo)</option>
+          <option value="demo-staff">Sam, staff (demo)</option>
+        </select>
+      </label>
+    </header>
+    <p id="message" role="status" hidden></p>
+    <main>
+      <div class="column">
+        <section>
+          <h2>Catalogue</h2>
+          <form id="filters" class="filters">
+            <input
+              name="search"
+              type="search"
+              placeholder="Search"
+              maxlength="60"
+            />
+            <select name="category">
+              <option value="">All shelves</option>
+              <option value="kitchen">Kitchen</option>
+              <option value="stationery">Stationery</option>
+              <option value="apparel">Apparel</option>
+            </select>
+            <label
+              ><input name="inStockOnly" type="checkbox" /> In stock only</label
+            >
+            <button>Filter</button>
+          </form>
+          <div id="products" class="grid"></div>
+          <div class="pager">
+            <button id="previous" class="quiet">Previous</button>
+            <span id="page-label" class="muted"></span>
+            <button id="next" class="quiet">Next</button>
+          </div>
+        </section>
+        <section id="office" hidden>
+          <h2>Back office: orders</h2>
+          <div id="queue"></div>
+        </section>
+      </div>
+      <aside>
+        <section id="cart-panel">
+          <h2>Your basket</h2>
+          <div id="cart"></div>
+          <button id="order">Place order</button>
+        </section>
+        <section id="mine-panel" hidden>
+          <h2>Your orders</h2>
+          <div id="mine"></div>
+        </section>
+        <section id="add-panel" hidden>
+          <h2>Back office: add a product</h2>
+          <form id="add" class="stack">
+            <input name="sku" placeholder="SKU, such as mug-red" required />
+            <input name="name" placeholder="Name" required />
+            <input name="description" placeholder="Description" required />
+            <select name="category">
+              <option value="kitchen">Kitchen</option>
+              <option value="stationery">Stationery</option>
+              <option value="apparel">Apparel</option>
+            </select>
+            <input
+              name="price"
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="Price"
+              required
+            />
+            <input
+              name="stock"
+              type="number"
+              min="0"
+              step="1"
+              placeholder="Stock"
+              required
+            />
+            <button>Add product</button>
+          </form>
+        </section>
+      </aside>
+    </main>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

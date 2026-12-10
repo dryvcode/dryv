@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../source/schemas/dryv.schema.json
+
+# Project file: where the contract is, which packs read it, and where their output goes.
+version: dryv/v1alpha1
+sources:
+  authoring:
+    main: { type: python, path: contracts, entrypoint: author.py }
+  packs:
+    # A copy of examples/packs, made by `bun run example` (a project can only
+    # use packs inside its own folder).
+    examples: { path: .packs }
+authoring: { source: { $ref: "#/sources/authoring/main" } }
+# Two applications from one contract; each gets only its own routes and client functions.
+applications:
+  shop:
+    authoring: { $ref: "#/sources/authoring/main" }
+    application: { $ref: "#/applications/shop" }
+    packs: [{ $ref: "#/packs/shop-api" }, { $ref: "#/packs/shop-web" }]
+  office:
+    authoring: { $ref: "#/sources/authoring/main" }
+    application: { $ref: "#/applications/office" }
+    packs: [{ $ref: "#/packs/office-api" }, { $ref: "#/packs/office-web" }]
+destinations:
+  shop-api: { path: _generated/shop }
+  office-api: { path: _generated/office }
+  shop-web: { path: _generated/web/shop }
+  office-web: { path: _generated/web/office }
+packs:
+  shop-api:
+    source: { $ref: "#/sources/packs/examples", path: backend }
+    destination: { $ref: "#/destinations/shop-api" }
+  office-api:
+    source: { $ref: "#/sources/packs/examples", path: backend }
+    destination: { $ref: "#/destinations/office-api" }
+  shop-web:
+    source: { $ref: "#/sources/packs/examples", path: web }
+    destination: { $ref: "#/destinations/shop-web" }
+  office-web:
+    source: { $ref: "#/sources/packs/examples", path: web }
+    destination: { $ref: "#/destinations/office-web" }

@@ -1,0 +1,14 @@
+version: dryv/v1alpha1
+sources:
+  authoring:
+    main: { type: ir, path: dryv.ir.yaml }
+  packs:
+    local: { path: packs }
+authoring:
+  source: { $ref: "#/sources/authoring/main" }
+destinations:
+  web: { path: _generated/web }
+packs:
+  web:
+    source: { $ref: "#/sources/packs/local", path: web }
+    destination: { $ref: "#/destinations/web" }

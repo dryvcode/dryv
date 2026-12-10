@@ -1,0 +1,229 @@
+# yaml-language-server: $schema=../../../source/schemas/dryv.pack.schema.json
+
+version: dryv.pack/v1alpha1
+key: examples.web
+source: templates
+
+info:
+  title: Web schemas and client
+  version: 0.1.0
+  description: Zod schemas, TypeScript types and a typed fetch client for the browser.
+  languages: [typescript]
+  frameworks: [zod]
+
+plugins:
+  - name: handlebars
+    extensions: [.hbs]
+
+selections:
+  enums: { subject: property.enum, scope: each }
+  primitives: { subject: property.primitive, scope: each }
+  temporals: { subject: property.temporal, scope: each }
+  literals: { subject: property.literal, scope: each }
+  records: { subject: property.record, scope: each }
+  tuples: { subject: property.tuple, scope: each }
+  unions: { subject: property.union, scope: each }
+  composites: { subject: property.composite, scope: each }
+  generics: { subject: property.generic, scope: each }
+  schemas: { subject: schema, scope: each }
+  failures: { subject: failure, scope: all }
+  # Only operations reachable over HTTP get a client function.
+  operations:
+    { subject: operation, filter: { all: { facet: http } }, scope: each }
+
+# Every reusable property and schema becomes one module exporting `<Name>Schema` and `<Name>`,
+# so each rule is written once and referenced everywhere else.
+templates:
+  enum:
+    $ref: "#/selections/enums"
+    output:
+      { name: $(subject.name.kebab), symbol: $(subject.name.pascal)Schema }
+
+  primitive:
+    $ref: "#/selections/primitives"
+    output:
+      { name: $(subject.name.kebab), symbol: $(subject.name.pascal)Schema }
+
+  temporal:
+    $ref: "#/selections/temporals"
+    output:
+      { name: $(subject.name.kebab), symbol: $(subject.name.pascal)Schema }
+
+  literal:
+    $ref: "#/selections/literals"
+    output:
+      { name: $(subject.name.kebab), symbol: $(subject.name.pascal)Schema }
+
+  record:
+    $ref: "#/selections/records"
+    output:
+      { name: $(subject.name.kebab), symbol: $(subject.name.pascal)Schema }
+    imports: &types
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/primitive"
+      - $ref: "#/templates/temporal"
+      - $ref: "#/templates/literal"
+      - $ref: "#/templates/record"
+      - $ref: "#/templates/tuple"
+      - $ref: "#/templates/union"
+      - $ref: "#/templates/composite"
+      - $ref: "#/templates/generic"
+      - $ref: "#/templates/schema"
+
+  tuple:
+    $ref: "#/selections/tuples"
+    output:
+      { name: $(subject.name.kebab), symbol: $(subject.name.pascal)Schema }
+    imports: *types
+
+  union:
+    $ref: "#/selections/unions"
+    output:
+      { name: $(subject.name.kebab), symbol: $(subject.name.pascal)Schema }
+
+  composite:
+    $ref: "#/selections/composites"
+    output:
+      { name: $(subject.name.kebab), symbol: $(subject.name.pascal)Schema }
+    imports: *types
+
+  generic:
+    $ref: "#/selections/generics"
+    output:
+      { name: $(subject.name.kebab), symbol: $(subject.name.pascal)Schema }
+    imports: *types
+
+  schema:
+    $ref: "#/selections/schemas"
+    output:
+      { name: $(subject.name.kebab), symbol: $(subject.name.pascal)Schema }
+    imports: *types
+
+  operation:
+    $ref: "#/selections/operations"
+    output: { name: $(subject.name.kebab), symbol: $(subject.name.camel) }
+    imports: *types
+
+  # The operation context links to a failure without its code, so the codes get their own file.
+  failure-codes:
+    $ref: "#/selections/failures"
+
+  schemas-index:
+    exports:
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/primitive"
+      - $ref: "#/templates/temporal"
+      - $ref: "#/templates/literal"
+      - $ref: "#/templates/record"
+      - $ref: "#/templates/tuple"
+      - $ref: "#/templates/union"
+      - $ref: "#/templates/composite"
+      - $ref: "#/templates/generic"
+      - $ref: "#/templates/schema"
+
+  client-index:
+    exports:
+      - $ref: "#/templates/operation"
+
+provides:
+  schema.validation:
+    $ref: "#/templates/schema"
+  operation.client:
+    $ref: "#/templates/operation"
+
+# Handlebars cannot escape comment text, encode a literal, or stop a render. This step does
+# those three things on the staged files: it makes doc comments safe, writes literal values, and
+# fails the run naming anything the pack cannot represent. Skipping it (`--no-actions`) leaves
+# files that do not compile, never files that are silently wrong.
+# Libraries the generated code imports, and the tools its actions run.
+dependencies:
+  runtime:
+    zod: ^4.1.0
+  dev:
+    "@biomejs/biome": 2.2.4
+    prettier: 3.6.2
+    typescript: ^5.9.0
+
+# `files` actions run on staged output, in order, before it is compared and written.
+# `final` actions run afterwards, from the destination folder. `--no-actions` skips all of them.
+actions:
+  finalize:
+    stage: files
+    extensions: [.ts]
+    commands:
+      - run:
+          - bun
+          - -e
+          - |
+            const fs = require("fs");
+            for (const file of process.argv.slice(1)) {
+              const source = fs.readFileSync(file, "utf8")
+                .replace(/^([ \t]*)\/\*@dryv-doc\n([\s\S]*?)\n[ \t]*@dryv-doc\*\//gm, (_, pad, text) =>
+                  [pad + "/**", ...text.split("*/").join("*\\/").split("\n").map((line) => (pad + " * " + line.trim()).trimEnd()), pad + " */"].join("\n"))
+                .replace(/__DRYV_LITERAL__\((\w+)\)<<<([\s\S]*?)>>>__/g, (_, kind, value) =>
+                  kind === "string" ? JSON.stringify(value) : kind === "null" ? "null" : value);
+              for (const found of source.matchAll(/<<<DRYV_UNSUPPORTED ([^>]*)>>>/g)) {
+                console.error("web pack cannot generate " + found[1]);
+                process.exitCode = 1;
+              }
+              fs.writeFileSync(file, source);
+            }
+          - $(files)
+
+  # An empty configuration of its own, so a biome.json around the project cannot change (or break)
+  # the generated files.
+  autofix:
+    stage: files
+    after: [finalize]
+    extensions: [.ts]
+    commands:
+      - run:
+          - bun
+          - -e
+          - |
+            const fs = require("fs");
+            const path = require("path");
+            const config = fs.mkdtempSync(path.join(require("os").tmpdir(), "dryv-biome-"));
+            fs.writeFileSync(path.join(config, "biome.json"), "{}");
+            const run = Bun.spawnSync(
+              ["bun", "x", "@biomejs/biome@2.2.4", "lint", "--config-path=" + config,
+               "--vcs-enabled=false", "--write", "--unsafe",
+               "--only=correctness/noUnusedImports", "--only=complexity/useLiteralKeys",
+               ...process.argv.slice(1)],
+              { stdio: ["ignore", "inherit", "inherit"] },
+            );
+            fs.rmSync(config, { recursive: true, force: true });
+            process.exit(run.exitCode);
+          - $(files)
+
+  format:
+    stage: files
+    after: [autofix]
+    extensions: [.ts]
+    commands:
+      - run:
+          [
+            bun,
+            x,
+            prettier@3.6.2,
+            --no-config,
+            --ignore-path,
+            .prettier-none,
+            --write,
+            $(files),
+          ]
+
+  install:
+    stage: final
+    dependencies:
+      args:
+        - dev: { bun: [--dev] }
+        - { pinned: "$(name)@$(version)", any: "$(name)" }
+    commands:
+      - run: [bun, add]
+
+  typecheck:
+    stage: final
+    after: [install]
+    commands:
+      - run: [bun, x, tsc, --noEmit]

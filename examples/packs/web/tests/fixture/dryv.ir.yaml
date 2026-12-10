@@ -1,0 +1,516 @@
+version: dryv.ir/v1alpha1
+key: web-fixture
+info: { title: Web pack fixture, version: "1" }
+groups:
+  shop:
+    description: Everything the web pack can represent.
+    facets:
+      http: { root: /api }
+features:
+  shop.Catalog: { group: { $ref: "#/groups/shop" } }
+properties:
+  primitives:
+    shop.Id:
+      {
+        group: { $ref: "#/groups/shop" },
+        type: string,
+        kind: format,
+        format: uuid,
+      }
+    shop.Title:
+      {
+        group: { $ref: "#/groups/shop" },
+        type: string,
+        kind: text,
+        length: { min: 1, max: 20 },
+        description: "A title. Ends a comment */ safely.",
+      }
+    shop.Code:
+      group: { $ref: "#/groups/shop" }
+      type: string
+      kind: format
+      format: slug
+      length: { min: 4, max: 20 }
+      pattern:
+        match: ["[0-9]", "^[a-z]"]
+        starts: ["ab-", "bk-"]
+        ends: ["-x", "-y"]
+        allow: ["[0-9]{2}"]
+        deny: ["zz"]
+    shop.Email:
+      {
+        group: { $ref: "#/groups/shop" },
+        type: string,
+        kind: format,
+        format: email,
+      }
+    shop.Quantity:
+      {
+        group: { $ref: "#/groups/shop" },
+        type: number,
+        kind: integer,
+        range: { min: 0, max: 100 },
+      }
+    shop.Price:
+      {
+        group: { $ref: "#/groups/shop" },
+        type: number,
+        kind: decimal,
+        precision: 6,
+        scale: 2,
+      }
+    shop.Flag: { group: { $ref: "#/groups/shop" }, type: boolean }
+  enums:
+    shop.Colour:
+      group: { $ref: "#/groups/shop" }
+      values:
+        red: { value: red }
+        blue: { value: blue }
+  literals:
+    shop.Marker: { group: { $ref: "#/groups/shop" }, value: 'say "hi" \ bye' }
+    shop.Version: { group: { $ref: "#/groups/shop" }, value: 2 }
+  temporal:
+    shop.Day: { group: { $ref: "#/groups/shop" }, kind: date }
+    shop.Moment:
+      {
+        group: { $ref: "#/groups/shop" },
+        kind: instant,
+        precision: millisecond,
+      }
+    shop.Wait: { group: { $ref: "#/groups/shop" }, kind: duration }
+  records:
+    shop.Stock:
+      group: { $ref: "#/groups/shop" }
+      keys: { kind: primitive, name: string }
+      values: { kind: reference, $ref: "#/properties/primitives/shop.Quantity" }
+    shop.Aliases:
+      group: { $ref: "#/groups/shop" }
+      keys: { kind: primitive, name: string }
+      values: { kind: array, items: { kind: primitive, name: string } }
+    shop.Notes:
+      group: { $ref: "#/groups/shop" }
+      keys: { kind: primitive, name: string }
+      values: { kind: nullable, value: { kind: primitive, name: string } }
+  tuples:
+    shop.Point:
+      group: { $ref: "#/groups/shop" }
+      items:
+        - { kind: primitive, name: number }
+        - { kind: reference, $ref: "#/properties/primitives/shop.Title" }
+  composites:
+    shop.Contact:
+      group: { $ref: "#/groups/shop" }
+      fields:
+        email: { kind: property, $ref: "#/properties/primitives/shop.Email" }
+  generics:
+    shop.Page:
+      group: { $ref: "#/groups/shop" }
+      kind: definition
+      parameters: [{ name: T }]
+      value:
+        kind: object
+        fields:
+          items: { kind: array, items: { kind: parameter, name: T } }
+          total:
+            { kind: reference, $ref: "#/properties/primitives/shop.Quantity" }
+        required: [items, total]
+    shop.ProductPage:
+      group: { $ref: "#/groups/shop" }
+      kind: application
+      $ref: "#/properties/generics/shop.Page"
+      arguments: [{ kind: reference, $ref: "#/schemas/shop.Product" }]
+expressions:
+  shop.LowIsBelowHigh:
+    group: { $ref: "#/groups/shop" }
+    value:
+      operator: less-than-or-equal
+      left: { context: value, path: [minQuantity] }
+      right: { context: value, path: [maxQuantity] }
+  shop.EitherPositive:
+    group: { $ref: "#/groups/shop" }
+    value:
+      operator: or
+      values:
+        - {
+            operator: greater-than,
+            left: { context: value, path: [a] },
+            right: { value: 0 },
+          }
+        - {
+            operator: greater-than,
+            left: { context: value, path: [b] },
+            right: { value: 0 },
+          }
+  shop.Totals:
+    group: { $ref: "#/groups/shop" }
+    value:
+      operator: and
+      values:
+        - operator: equal
+          left: { context: value, path: [total] }
+          right:
+            {
+              operator: add,
+              values:
+                [{ context: value, path: [a] }, { context: value, path: [b] }],
+            }
+        - {
+            operator: less-than,
+            left: { context: value, path: [total] },
+            right: { value: 50 },
+          }
+  shop.OneSide:
+    group: { $ref: "#/groups/shop" }
+    value:
+      operator: or
+      values:
+        - operator: and
+          values:
+            - {
+                operator: greater-than,
+                left: { context: value, path: [a] },
+                right: { value: 0 },
+              }
+            - {
+                operator: equal,
+                left: { context: value, path: [b] },
+                right: { value: 0 },
+              }
+        - operator: and
+          values:
+            - {
+                operator: equal,
+                left: { context: value, path: [a] },
+                right: { value: 0 },
+              }
+            - {
+                operator: greater-than,
+                left: { context: value, path: [b] },
+                right: { value: 0 },
+              }
+schemas:
+  shop.Either:
+    group: { $ref: "#/groups/shop" }
+    fields:
+      a: { kind: property, $ref: "#/properties/primitives/shop.Quantity" }
+      b: { kind: property, $ref: "#/properties/primitives/shop.Quantity" }
+    invariants:
+      - {
+          name: eitherPositive,
+          rule: { $ref: "#/expressions/shop.EitherPositive" },
+        }
+  shop.Sum:
+    group: { $ref: "#/groups/shop" }
+    fields:
+      a: { kind: property, $ref: "#/properties/primitives/shop.Quantity" }
+      b: { kind: property, $ref: "#/properties/primitives/shop.Quantity" }
+      total: { kind: property, $ref: "#/properties/primitives/shop.Quantity" }
+    invariants:
+      - { name: totals, rule: { $ref: "#/expressions/shop.Totals" } }
+  shop.Sides:
+    group: { $ref: "#/groups/shop" }
+    fields:
+      a: { kind: property, $ref: "#/properties/primitives/shop.Quantity" }
+      b: { kind: property, $ref: "#/properties/primitives/shop.Quantity" }
+    invariants:
+      - { name: oneSide, rule: { $ref: "#/expressions/shop.OneSide" } }
+  shop.Product:
+    group: { $ref: "#/groups/shop" }
+    role: response
+    description: "A thing for sale. */ not code"
+    fields:
+      product_id: { kind: property, $ref: "#/properties/primitives/shop.Id" }
+      displayName:
+        { kind: property, $ref: "#/properties/primitives/shop.Title" }
+      code:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/shop.Code",
+          optional: true,
+        }
+      price: { kind: property, $ref: "#/properties/primitives/shop.Price" }
+      colour:
+        { kind: property, $ref: "#/properties/enums/shop.Colour", default: red }
+      active:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/shop.Flag",
+          default: false,
+        }
+      note:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/shop.Title",
+          nullable: true,
+        }
+      subtitle:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/shop.Title",
+          optional: true,
+        }
+      tags:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/shop.Title",
+          array: { max: 3 },
+          optional: true,
+        }
+      marker:
+        {
+          kind: property,
+          $ref: "#/properties/literals/shop.Marker",
+          optional: true,
+        }
+      version:
+        {
+          kind: property,
+          $ref: "#/properties/literals/shop.Version",
+          optional: true,
+        }
+      released:
+        {
+          kind: property,
+          $ref: "#/properties/temporal/shop.Day",
+          optional: true,
+        }
+      updated_at:
+        {
+          kind: property,
+          $ref: "#/properties/temporal/shop.Moment",
+          optional: true,
+        }
+      lead_time:
+        {
+          kind: property,
+          $ref: "#/properties/temporal/shop.Wait",
+          optional: true,
+        }
+      stock:
+        {
+          kind: property,
+          $ref: "#/properties/records/shop.Stock",
+          optional: true,
+        }
+      aliases:
+        {
+          kind: property,
+          $ref: "#/properties/records/shop.Aliases",
+          optional: true,
+        }
+      location:
+        {
+          kind: property,
+          $ref: "#/properties/tuples/shop.Point",
+          optional: true,
+        }
+      contact:
+        {
+          kind: property,
+          $ref: "#/properties/composites/shop.Contact",
+          optional: true,
+        }
+      extra: { kind: unknown, optional: true }
+  shop.Category:
+    group: { $ref: "#/groups/shop" }
+    role: value
+    description: A tree of categories.
+    fields:
+      title: { kind: property, $ref: "#/properties/primitives/shop.Title" }
+      children: { kind: schema, $ref: "#/schemas/shop.Category", array: {} }
+      parent:
+        {
+          kind: schema,
+          $ref: "#/schemas/shop.Category",
+          optional: true,
+          nullable: true,
+        }
+  shop.Range:
+    group: { $ref: "#/groups/shop" }
+    role: value
+    fields:
+      minQuantity:
+        { kind: property, $ref: "#/properties/primitives/shop.Quantity" }
+      maxQuantity:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/shop.Quantity",
+          optional: true,
+        }
+    invariants:
+      - name: lowIsBelowHigh
+        rule: { $ref: "#/expressions/shop.LowIsBelowHigh" }
+        message: The minimum must not exceed the maximum.
+  shop.NewProduct:
+    group: { $ref: "#/groups/shop" }
+    role: request
+    fields:
+      display_name:
+        { kind: property, $ref: "#/properties/primitives/shop.Title" }
+      price: { kind: property, $ref: "#/properties/primitives/shop.Price" }
+failures:
+  shop.ProductNotFound:
+    { group: { $ref: "#/groups/shop" }, code: product_not_found }
+  shop.ProductExists: { group: { $ref: "#/groups/shop" }, code: product_exists }
+operations:
+  shop.CreateProduct:
+    group: { $ref: "#/groups/shop" }
+    role: create
+    feature: { $ref: "#/features/shop.Catalog" }
+    description: Add a product.
+    failures: [{ $ref: "#/failures/shop.ProductExists" }]
+    input: { schema: { $ref: "#/schemas/shop.NewProduct" } }
+    output: { value: { $ref: "#/schemas/shop.Product" } }
+    facets:
+      http:
+        method: POST
+        path: /products
+        inputs:
+          - port: { $ref: "#/operations/shop.CreateProduct", direction: input }
+            source: { kind: body }
+        outputs:
+          - port: { $ref: "#/operations/shop.CreateProduct", direction: output }
+            response: { status: 201 }
+        failures:
+          - { failure: { $ref: "#/failures/shop.ProductExists" }, status: 409 }
+  shop.GetProduct:
+    group: { $ref: "#/groups/shop" }
+    role: detail
+    feature: { $ref: "#/features/shop.Catalog" }
+    failures: [{ $ref: "#/failures/shop.ProductNotFound" }]
+    input:
+      fields:
+        - {
+            name: product_id,
+            value: { $ref: "#/properties/primitives/shop.Id" },
+          }
+        - {
+            name: trace_id,
+            value: { $ref: "#/properties/primitives/shop.Title" },
+          }
+    output: { value: { $ref: "#/schemas/shop.Product" } }
+    facets:
+      http:
+        method: GET
+        path: /products/{product_id}
+        inputs:
+          - port:
+              {
+                $ref: "#/operations/shop.GetProduct",
+                direction: input,
+                field: product_id,
+              }
+            source: { kind: path, name: product_id }
+          - port:
+              {
+                $ref: "#/operations/shop.GetProduct",
+                direction: input,
+                field: trace_id,
+              }
+            source: { kind: header, name: X-Trace-Id }
+        outputs:
+          - port: { $ref: "#/operations/shop.GetProduct", direction: output }
+            response: { status: 200 }
+        failures:
+          - {
+              failure: { $ref: "#/failures/shop.ProductNotFound" },
+              status: 404,
+            }
+  shop.ListProducts:
+    group: { $ref: "#/groups/shop" }
+    role: list
+    feature: { $ref: "#/features/shop.Catalog" }
+    input:
+      fields:
+        - {
+            name: search_text,
+            value: { $ref: "#/properties/primitives/shop.Title" },
+          }
+        - { name: colour, value: { $ref: "#/properties/enums/shop.Colour" } }
+    output: { value: { $ref: "#/properties/generics/shop.ProductPage" } }
+    facets:
+      http:
+        method: GET
+        path: /products
+        inputs:
+          - port:
+              {
+                $ref: "#/operations/shop.ListProducts",
+                direction: input,
+                field: search_text,
+              }
+            source: { kind: query, name: search_text }
+          - port:
+              {
+                $ref: "#/operations/shop.ListProducts",
+                direction: input,
+                field: colour,
+              }
+            source: { kind: query, name: colour }
+        outputs:
+          - port: { $ref: "#/operations/shop.ListProducts", direction: output }
+            response: { status: 200 }
+  shop.DeleteProduct:
+    group: { $ref: "#/groups/shop" }
+    role: delete
+    feature: { $ref: "#/features/shop.Catalog" }
+    input:
+      fields:
+        - {
+            name: product_id,
+            value: { $ref: "#/properties/primitives/shop.Id" },
+          }
+    facets:
+      http:
+        method: DELETE
+        path: /products/{product_id}
+        inputs:
+          - port:
+              {
+                $ref: "#/operations/shop.DeleteProduct",
+                direction: input,
+                field: product_id,
+              }
+            source: { kind: path, name: product_id }
+  shop.RenameProduct:
+    group: { $ref: "#/groups/shop" }
+    role: update
+    feature: { $ref: "#/features/shop.Catalog" }
+    input:
+      fields:
+        - {
+            name: product_id,
+            value: { $ref: "#/properties/primitives/shop.Id" },
+          }
+        - {
+            name: newName,
+            value: { $ref: "#/properties/primitives/shop.Title" },
+          }
+    facets:
+      http:
+        method: PATCH
+        path: /products/{product_id}
+        inputs:
+          - port:
+              {
+                $ref: "#/operations/shop.RenameProduct",
+                direction: input,
+                field: product_id,
+              }
+            source: { kind: path, name: product_id }
+          - port:
+              {
+                $ref: "#/operations/shop.RenameProduct",
+                direction: input,
+                field: newName,
+              }
+            source: { kind: body }
+applications:
+  shop:
+    groups: [{ $ref: "#/groups/shop" }]
+    provides:
+      - { $ref: "#/operations/shop.CreateProduct" }
+      - { $ref: "#/operations/shop.GetProduct" }
+      - { $ref: "#/operations/shop.ListProducts" }
+      - { $ref: "#/operations/shop.DeleteProduct" }
+      - { $ref: "#/operations/shop.RenameProduct" }

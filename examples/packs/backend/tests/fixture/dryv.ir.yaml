@@ -1,0 +1,1344 @@
+{
+  "version": "dryv.ir/v1alpha1",
+  "key": "library",
+  "info": {
+    "title": "library",
+    "version": "0.1.0"
+  },
+  "stores": {},
+  "groups": {
+    "library": {
+      "policies": [],
+      "facets": {
+        "http": {
+          "root": "/library"
+        }
+      }
+    }
+  },
+  "properties": {
+    "primitives": {
+      "library.Code": {
+        "group": {
+          "$ref": "#/groups/library"
+        },
+        "examples": [],
+        "removed": false,
+        "type": "string",
+        "kind": "format",
+        "format": "slug",
+        "length": {
+          "min": 4,
+          "max": 20
+        },
+        "pattern": {
+          "match": [
+            "[0-9]",
+            "^[a-z]"
+          ],
+          "starts": [
+            "ab-",
+            "bk-"
+          ],
+          "ends": [
+            "-x",
+            "-y"
+          ],
+          "allow": [
+            "[0-9]{2}"
+          ],
+          "deny": [
+            "zz"
+          ]
+        }
+      },
+      "library.Email": {
+        "group": {
+          "$ref": "#/groups/library"
+        },
+        "examples": [],
+        "removed": false,
+        "type": "string",
+        "kind": "format",
+        "format": "email"
+      },
+      "library.Flag": {
+        "group": {
+          "$ref": "#/groups/library"
+        },
+        "examples": [],
+        "removed": false,
+        "type": "boolean"
+      },
+      "library.Id": {
+        "group": {
+          "$ref": "#/groups/library"
+        },
+        "examples": [],
+        "removed": false,
+        "type": "string",
+        "kind": "format",
+        "format": "uuid"
+      },
+      "library.Pages": {
+        "group": {
+          "$ref": "#/groups/library"
+        },
+        "examples": [],
+        "removed": false,
+        "type": "number",
+        "kind": "integer",
+        "range": {
+          "min": 1,
+          "max": 5000
+        }
+      },
+      "library.Price": {
+        "group": {
+          "$ref": "#/groups/library"
+        },
+        "examples": [],
+        "removed": false,
+        "type": "number",
+        "kind": "number",
+        "range": {
+          "min": 0
+        }
+      },
+      "library.Title": {
+        "group": {
+          "$ref": "#/groups/library"
+        },
+        "examples": [],
+        "removed": false,
+        "type": "string",
+        "kind": "text",
+        "length": {
+          "min": 1,
+          "max": 100
+        }
+      }
+    },
+    "enums": {
+      "library.Genre": {
+        "group": {
+          "$ref": "#/groups/library"
+        },
+        "examples": [],
+        "removed": false,
+        "values": {
+          "fiction": {
+            "value": "fiction"
+          },
+          "history": {
+            "value": "history"
+          },
+          "science": {
+            "value": "science"
+          }
+        },
+        "ordered": false
+      }
+    },
+    "composites": {
+      "library.Priced": {
+        "group": {
+          "$ref": "#/groups/library"
+        },
+        "examples": [],
+        "removed": false,
+        "fields": {
+          "listPrice": {
+            "kind": "property",
+            "$ref": "#/properties/primitives/library.Price"
+          },
+          "price": {
+            "kind": "property",
+            "$ref": "#/properties/primitives/library.Price"
+          }
+        },
+        "invariants": []
+      }
+    },
+    "literals": {
+      "library.Edition": {
+        "group": {
+          "$ref": "#/groups/library"
+        },
+        "examples": [],
+        "removed": false,
+        "value": "hardcover"
+      }
+    },
+    "unions": {},
+    "records": {
+      "library.Scores": {
+        "group": {
+          "$ref": "#/groups/library"
+        },
+        "examples": [],
+        "removed": false,
+        "keys": {
+          "kind": "reference",
+          "$ref": "#/properties/primitives/library.Title"
+        },
+        "values": {
+          "kind": "reference",
+          "$ref": "#/properties/primitives/library.Pages"
+        }
+      }
+    },
+    "tuples": {
+      "library.Pair": {
+        "group": {
+          "$ref": "#/groups/library"
+        },
+        "examples": [],
+        "removed": false,
+        "items": [
+          {
+            "kind": "reference",
+            "$ref": "#/properties/primitives/library.Title"
+          },
+          {
+            "kind": "reference",
+            "$ref": "#/properties/primitives/library.Pages"
+          }
+        ]
+      }
+    },
+    "generics": {
+      "library.Boxed": {
+        "group": {
+          "$ref": "#/groups/library"
+        },
+        "examples": [],
+        "removed": false,
+        "kind": "definition",
+        "parameters": [
+          {
+            "name": "Item"
+          }
+        ],
+        "value": {
+          "kind": "object",
+          "fields": {
+            "history": {
+              "kind": "array",
+              "items": {
+                "kind": "nullable",
+                "value": {
+                  "kind": "parameter",
+                  "name": "Item"
+                }
+              }
+            },
+            "value": {
+              "kind": "parameter",
+              "name": "Item"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        }
+      },
+      "library.BoxedPages": {
+        "group": {
+          "$ref": "#/groups/library"
+        },
+        "examples": [],
+        "removed": false,
+        "kind": "application",
+        "$ref": "#/properties/generics/library.Boxed",
+        "arguments": [
+          {
+            "kind": "reference",
+            "$ref": "#/properties/primitives/library.Pages"
+          }
+        ]
+      }
+    },
+    "temporal": {
+      "library.Day": {
+        "group": {
+          "$ref": "#/groups/library"
+        },
+        "examples": [],
+        "removed": false,
+        "kind": "date"
+      }
+    }
+  },
+  "schemas": {
+    "library.Award": {
+      "group": {
+        "$ref": "#/groups/library"
+      },
+      "fields": {
+        "bookId": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Id",
+          "relation": {
+            "target": {
+              "$ref": "#/schemas/library.Book",
+              "field": "id"
+            },
+            "enforcement": "foreign-key",
+            "cardinality": "many-to-one",
+            "on_delete": "cascade"
+          }
+        },
+        "id": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Id"
+        },
+        "name": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Title"
+        }
+      },
+      "facets": {
+        "storage": {
+          "hooks": [],
+          "name": "awards",
+          "kind": "persistent",
+          "primary_key": [
+            "id"
+          ]
+        }
+      }
+    },
+    "library.Book": {
+      "group": {
+        "$ref": "#/groups/library"
+      },
+      "fields": {
+        "archived": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Flag",
+          "default": false
+        },
+        "code": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Code"
+        },
+        "genre": {
+          "kind": "property",
+          "$ref": "#/properties/enums/library.Genre",
+          "default": "fiction"
+        },
+        "id": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Id"
+        },
+        "inStock": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Flag",
+          "default": true
+        },
+        "listPrice": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Price"
+        },
+        "motto": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Title",
+          "default": "He said \"hi\" \\ it's fine"
+        },
+        "pages": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Pages",
+          "default": 100
+        },
+        "price": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Price"
+        },
+        "subtitle": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Title",
+          "nullable": true,
+          "default": null
+        },
+        "title": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Title"
+        },
+        "writerId": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Id",
+          "relation": {
+            "target": {
+              "$ref": "#/schemas/library.Writer",
+              "field": "id"
+            },
+            "enforcement": "foreign-key",
+            "cardinality": "many-to-one",
+            "on_delete": "restrict"
+          }
+        }
+      },
+      "facets": {
+        "storage": {
+          "hooks": [],
+          "name": "books",
+          "kind": "persistent",
+          "primary_key": [
+            "id"
+          ],
+          "indexes": [
+            {
+              "fields": [
+                "code"
+              ],
+              "unique": true
+            },
+            {
+              "fields": [
+                "title"
+              ]
+            }
+          ]
+        }
+      },
+      "invariants": [
+        {
+          "name": "priceWithinList",
+          "rule": {
+            "$ref": "#/expressions/library.WithinList"
+          },
+          "message": "price exceeds list price"
+        }
+      ]
+    },
+    "library.BookCreate": {
+      "group": {
+        "$ref": "#/groups/library"
+      },
+      "fields": {
+        "code": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Code"
+        },
+        "listPrice": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Price"
+        },
+        "price": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Price"
+        },
+        "title": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Title"
+        },
+        "writerId": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Id"
+        }
+      },
+      "invariants": [
+        {
+          "name": "priceWithinList",
+          "rule": {
+            "$ref": "#/expressions/library.WithinList"
+          },
+          "message": "price exceeds list price"
+        }
+      ]
+    },
+    "library.BookFilter": {
+      "group": {
+        "$ref": "#/groups/library"
+      },
+      "fields": {
+        "genre": {
+          "kind": "property",
+          "$ref": "#/properties/enums/library.Genre",
+          "optional": true
+        },
+        "maxPages": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Pages",
+          "default": 500
+        }
+      }
+    },
+    "library.Presence": {
+      "group": {
+        "$ref": "#/groups/library"
+      },
+      "fields": {
+        "optionalNullable": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Title",
+          "optional": true,
+          "nullable": true
+        },
+        "optionalValue": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Title",
+          "optional": true
+        },
+        "requiredNullable": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Title",
+          "nullable": true
+        },
+        "requiredValue": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Title"
+        }
+      }
+    },
+    "library.Shapes": {
+      "group": {
+        "$ref": "#/groups/library"
+      },
+      "fields": {
+        "boxed": {
+          "kind": "property",
+          "$ref": "#/properties/generics/library.BoxedPages"
+        },
+        "codes": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Code",
+          "array": {
+            "min": 1,
+            "max": 3
+          }
+        },
+        "edition": {
+          "kind": "property",
+          "$ref": "#/properties/literals/library.Edition"
+        },
+        "pair": {
+          "kind": "property",
+          "$ref": "#/properties/tuples/library.Pair"
+        },
+        "published": {
+          "kind": "property",
+          "$ref": "#/properties/temporal/library.Day"
+        },
+        "scores": {
+          "kind": "property",
+          "$ref": "#/properties/records/library.Scores"
+        }
+      }
+    },
+    "library.Writer": {
+      "group": {
+        "$ref": "#/groups/library"
+      },
+      "fields": {
+        "email": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Email"
+        },
+        "id": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Id"
+        },
+        "name": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Title"
+        }
+      },
+      "facets": {
+        "storage": {
+          "hooks": [],
+          "name": "writers",
+          "kind": "persistent",
+          "primary_key": [
+            "id"
+          ],
+          "indexes": [
+            {
+              "fields": [
+                "email"
+              ],
+              "unique": true
+            }
+          ]
+        }
+      }
+    }
+  },
+  "queries": {},
+  "expressions": {
+    "library.Always": {
+      "group": {
+        "$ref": "#/groups/library"
+      },
+      "value": {
+        "value": true
+      }
+    },
+    "library.WithinList": {
+      "group": {
+        "$ref": "#/groups/library"
+      },
+      "value": {
+        "operator": "less-than-or-equal",
+        "left": {
+          "context": "value",
+          "path": [
+            "price"
+          ]
+        },
+        "right": {
+          "context": "value",
+          "path": [
+            "listPrice"
+          ]
+        }
+      }
+    }
+  },
+  "policies": {
+    "library.Librarian": {
+      "group": {
+        "$ref": "#/groups/library"
+      },
+      "rule": {
+        "$ref": "#/expressions/library.Always"
+      }
+    }
+  },
+  "failures": {
+    "library.BookNotFound": {
+      "group": {
+        "$ref": "#/groups/library"
+      },
+      "code": "BOOK_NOT_FOUND"
+    },
+    "library.DuplicateCode": {
+      "group": {
+        "$ref": "#/groups/library"
+      },
+      "code": "DUPLICATE_CODE",
+      "payload": {
+        "kind": "reference",
+        "$ref": "#/schemas/library.BookCreate"
+      }
+    }
+  },
+  "events": {},
+  "operations": {
+    "library.CreateBook": {
+      "group": {
+        "$ref": "#/groups/library"
+      },
+      "feature": {
+        "$ref": "#/features/library.Books"
+      },
+      "input": {
+        "schema": {
+          "$ref": "#/schemas/library.BookCreate"
+        }
+      },
+      "output": {
+        "value": {
+          "$ref": "#/schemas/library.Book"
+        }
+      },
+      "failures": [
+        {
+          "$ref": "#/failures/library.DuplicateCode"
+        }
+      ],
+      "emits": [],
+      "emissions": [],
+      "access": {
+        "authenticated": true,
+        "policies": []
+      },
+      "checks": [],
+      "database_failures": [],
+      "execution": {
+        "mode": "sync",
+        "invalidates": []
+      },
+      "facets": {
+        "http": {
+          "method": "POST",
+          "path": "/books",
+          "inputs": [
+            {
+              "port": {
+                "$ref": "#/operations/library.CreateBook",
+                "direction": "input"
+              },
+              "source": {
+                "kind": "body",
+                "representation": {
+                  "kind": "json"
+                }
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "port": {
+                "$ref": "#/operations/library.CreateBook",
+                "direction": "output"
+              },
+              "response": {
+                "status": 201,
+                "representations": [
+                  {
+                    "kind": "json"
+                  }
+                ],
+                "headers": []
+              }
+            }
+          ],
+          "failures": [
+            {
+              "failure": {
+                "$ref": "#/failures/library.DuplicateCode"
+              },
+              "status": 409
+            }
+          ]
+        }
+      }
+    },
+    "library.DeleteBook": {
+      "group": {
+        "$ref": "#/groups/library"
+      },
+      "feature": {
+        "$ref": "#/features/library.Books"
+      },
+      "input": {
+        "fields": [
+          {
+            "name": "id",
+            "value": {
+              "$ref": "#/properties/primitives/library.Id"
+            }
+          }
+        ]
+      },
+      "failures": [],
+      "emits": [],
+      "emissions": [],
+      "access": {
+        "authenticated": false,
+        "policies": [
+          {
+            "$ref": "#/policies/library.Librarian"
+          }
+        ]
+      },
+      "checks": [],
+      "database_failures": [],
+      "execution": {
+        "mode": "sync",
+        "invalidates": []
+      },
+      "facets": {
+        "http": {
+          "method": "DELETE",
+          "path": "/books/{id}",
+          "inputs": [
+            {
+              "port": {
+                "$ref": "#/operations/library.DeleteBook",
+                "direction": "input",
+                "field": "id"
+              },
+              "source": {
+                "kind": "path",
+                "name": "id"
+              }
+            }
+          ],
+          "outputs": [],
+          "failures": []
+        }
+      }
+    },
+    "library.EchoPresence": {
+      "group": {
+        "$ref": "#/groups/library"
+      },
+      "feature": {
+        "$ref": "#/features/library.Shelf"
+      },
+      "input": {
+        "schema": {
+          "$ref": "#/schemas/library.Presence"
+        }
+      },
+      "output": {
+        "value": {
+          "$ref": "#/schemas/library.Presence"
+        }
+      },
+      "failures": [],
+      "emits": [],
+      "emissions": [],
+      "access": {
+        "authenticated": false,
+        "policies": []
+      },
+      "checks": [],
+      "database_failures": [],
+      "execution": {
+        "mode": "sync",
+        "invalidates": []
+      },
+      "facets": {
+        "http": {
+          "method": "POST",
+          "path": "/presence",
+          "inputs": [
+            {
+              "port": {
+                "$ref": "#/operations/library.EchoPresence",
+                "direction": "input"
+              },
+              "source": {
+                "kind": "body",
+                "representation": {
+                  "kind": "json"
+                }
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "port": {
+                "$ref": "#/operations/library.EchoPresence",
+                "direction": "output"
+              },
+              "response": {
+                "status": 200,
+                "representations": [
+                  {
+                    "kind": "json"
+                  }
+                ],
+                "headers": []
+              }
+            }
+          ],
+          "failures": []
+        }
+      }
+    },
+    "library.EchoShapes": {
+      "group": {
+        "$ref": "#/groups/library"
+      },
+      "feature": {
+        "$ref": "#/features/library.Shelf"
+      },
+      "input": {
+        "schema": {
+          "$ref": "#/schemas/library.Shapes"
+        }
+      },
+      "output": {
+        "value": {
+          "$ref": "#/schemas/library.Shapes"
+        }
+      },
+      "failures": [],
+      "emits": [],
+      "emissions": [],
+      "access": {
+        "authenticated": false,
+        "policies": []
+      },
+      "checks": [],
+      "database_failures": [],
+      "execution": {
+        "mode": "sync",
+        "invalidates": []
+      },
+      "facets": {
+        "http": {
+          "method": "POST",
+          "path": "/shapes",
+          "inputs": [
+            {
+              "port": {
+                "$ref": "#/operations/library.EchoShapes",
+                "direction": "input"
+              },
+              "source": {
+                "kind": "body",
+                "representation": {
+                  "kind": "json"
+                }
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "port": {
+                "$ref": "#/operations/library.EchoShapes",
+                "direction": "output"
+              },
+              "response": {
+                "status": 200,
+                "representations": [
+                  {
+                    "kind": "json"
+                  }
+                ],
+                "headers": []
+              }
+            }
+          ],
+          "failures": []
+        }
+      }
+    },
+    "library.FilterBooks": {
+      "group": {
+        "$ref": "#/groups/library"
+      },
+      "feature": {
+        "$ref": "#/features/library.Books"
+      },
+      "input": {
+        "schema": {
+          "$ref": "#/schemas/library.BookFilter"
+        }
+      },
+      "output": {
+        "value": {
+          "$ref": "#/schemas/library.Book"
+        },
+        "array": {}
+      },
+      "failures": [],
+      "emits": [],
+      "emissions": [],
+      "access": {
+        "authenticated": false,
+        "policies": []
+      },
+      "checks": [],
+      "database_failures": [],
+      "execution": {
+        "mode": "sync",
+        "invalidates": []
+      },
+      "facets": {
+        "http": {
+          "method": "GET",
+          "path": "/books",
+          "inputs": [
+            {
+              "port": {
+                "$ref": "#/operations/library.FilterBooks",
+                "direction": "input"
+              },
+              "source": {
+                "kind": "query-object"
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "port": {
+                "$ref": "#/operations/library.FilterBooks",
+                "direction": "output"
+              },
+              "response": {
+                "status": 200,
+                "representations": [
+                  {
+                    "kind": "json"
+                  }
+                ],
+                "headers": []
+              }
+            }
+          ],
+          "failures": []
+        }
+      }
+    },
+    "library.GetBook": {
+      "group": {
+        "$ref": "#/groups/library"
+      },
+      "feature": {
+        "$ref": "#/features/library.Books"
+      },
+      "input": {
+        "fields": [
+          {
+            "name": "id",
+            "value": {
+              "$ref": "#/properties/primitives/library.Id"
+            }
+          }
+        ]
+      },
+      "output": {
+        "value": {
+          "$ref": "#/schemas/library.Book"
+        }
+      },
+      "failures": [
+        {
+          "$ref": "#/failures/library.BookNotFound"
+        }
+      ],
+      "emits": [],
+      "emissions": [],
+      "access": {
+        "authenticated": false,
+        "policies": []
+      },
+      "checks": [],
+      "database_failures": [],
+      "execution": {
+        "mode": "sync",
+        "invalidates": []
+      },
+      "facets": {
+        "http": {
+          "method": "GET",
+          "path": "/books/{id}",
+          "inputs": [
+            {
+              "port": {
+                "$ref": "#/operations/library.GetBook",
+                "direction": "input",
+                "field": "id"
+              },
+              "source": {
+                "kind": "path",
+                "name": "id"
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "port": {
+                "$ref": "#/operations/library.GetBook",
+                "direction": "output"
+              },
+              "response": {
+                "status": 200,
+                "representations": [
+                  {
+                    "kind": "json"
+                  }
+                ],
+                "headers": []
+              }
+            }
+          ],
+          "failures": [
+            {
+              "failure": {
+                "$ref": "#/failures/library.BookNotFound"
+              },
+              "status": 404
+            }
+          ]
+        }
+      }
+    },
+    "library.RenameBook": {
+      "group": {
+        "$ref": "#/groups/library"
+      },
+      "feature": {
+        "$ref": "#/features/library.Books"
+      },
+      "input": {
+        "fields": [
+          {
+            "name": "id",
+            "value": {
+              "$ref": "#/properties/primitives/library.Id"
+            }
+          },
+          {
+            "name": "title",
+            "value": {
+              "$ref": "#/properties/primitives/library.Title"
+            }
+          }
+        ]
+      },
+      "output": {
+        "value": {
+          "$ref": "#/schemas/library.Book"
+        }
+      },
+      "failures": [
+        {
+          "$ref": "#/failures/library.BookNotFound"
+        }
+      ],
+      "emits": [],
+      "emissions": [],
+      "access": {
+        "authenticated": false,
+        "policies": [
+          {
+            "$ref": "#/policies/library.Librarian"
+          }
+        ]
+      },
+      "checks": [],
+      "database_failures": [],
+      "execution": {
+        "mode": "sync",
+        "invalidates": []
+      },
+      "facets": {
+        "http": {
+          "method": "PATCH",
+          "path": "/books/{id}",
+          "inputs": [
+            {
+              "port": {
+                "$ref": "#/operations/library.RenameBook",
+                "direction": "input",
+                "field": "id"
+              },
+              "source": {
+                "kind": "path",
+                "name": "id"
+              }
+            },
+            {
+              "port": {
+                "$ref": "#/operations/library.RenameBook",
+                "direction": "input",
+                "field": "title"
+              },
+              "source": {
+                "kind": "body",
+                "representation": {
+                  "kind": "json"
+                }
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "port": {
+                "$ref": "#/operations/library.RenameBook",
+                "direction": "output"
+              },
+              "response": {
+                "status": 200,
+                "representations": [
+                  {
+                    "kind": "json"
+                  }
+                ],
+                "headers": []
+              }
+            }
+          ],
+          "failures": [
+            {
+              "failure": {
+                "$ref": "#/failures/library.BookNotFound"
+              },
+              "status": 404
+            }
+          ]
+        }
+      }
+    },
+    "library.SearchBooks": {
+      "group": {
+        "$ref": "#/groups/library"
+      },
+      "feature": {
+        "$ref": "#/features/library.Books"
+      },
+      "input": {
+        "fields": [
+          {
+            "name": "term",
+            "value": {
+              "$ref": "#/properties/primitives/library.Title"
+            }
+          },
+          {
+            "name": "limit",
+            "value": {
+              "$ref": "#/properties/primitives/library.Pages"
+            }
+          },
+          {
+            "name": "traceId",
+            "value": {
+              "$ref": "#/properties/primitives/library.Title"
+            }
+          },
+          {
+            "name": "session",
+            "value": {
+              "$ref": "#/properties/primitives/library.Title"
+            }
+          }
+        ]
+      },
+      "output": {
+        "value": {
+          "$ref": "#/schemas/library.Book"
+        },
+        "array": {}
+      },
+      "failures": [],
+      "emits": [],
+      "emissions": [],
+      "access": {
+        "authenticated": false,
+        "policies": []
+      },
+      "checks": [],
+      "database_failures": [],
+      "execution": {
+        "mode": "sync",
+        "invalidates": []
+      },
+      "facets": {
+        "http": {
+          "method": "GET",
+          "path": "/search",
+          "inputs": [
+            {
+              "port": {
+                "$ref": "#/operations/library.SearchBooks",
+                "direction": "input",
+                "field": "term"
+              },
+              "source": {
+                "kind": "query",
+                "name": "q"
+              }
+            },
+            {
+              "port": {
+                "$ref": "#/operations/library.SearchBooks",
+                "direction": "input",
+                "field": "limit"
+              },
+              "source": {
+                "kind": "query",
+                "name": "limit"
+              }
+            },
+            {
+              "port": {
+                "$ref": "#/operations/library.SearchBooks",
+                "direction": "input",
+                "field": "traceId"
+              },
+              "source": {
+                "kind": "header",
+                "name": "X-Trace-Id"
+              }
+            },
+            {
+              "port": {
+                "$ref": "#/operations/library.SearchBooks",
+                "direction": "input",
+                "field": "session"
+              },
+              "source": {
+                "kind": "cookie",
+                "name": "session"
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "port": {
+                "$ref": "#/operations/library.SearchBooks",
+                "direction": "output"
+              },
+              "response": {
+                "status": 200,
+                "representations": [
+                  {
+                    "kind": "json"
+                  }
+                ],
+                "headers": []
+              }
+            }
+          ],
+          "failures": []
+        }
+      }
+    }
+  },
+  "views": {},
+  "workflows": {},
+  "surfaces": {},
+  "themes": {},
+  "features": {
+    "library.Books": {
+      "group": {
+        "$ref": "#/groups/library"
+      }
+    },
+    "library.Shelf": {
+      "group": {
+        "$ref": "#/groups/library"
+      }
+    }
+  },
+  "applications": {
+    "library": {
+      "stores": [],
+      "provides": [
+        {
+          "$ref": "#/operations/library.CreateBook"
+        },
+        {
+          "$ref": "#/operations/library.DeleteBook"
+        },
+        {
+          "$ref": "#/operations/library.EchoPresence"
+        },
+        {
+          "$ref": "#/operations/library.EchoShapes"
+        },
+        {
+          "$ref": "#/operations/library.FilterBooks"
+        },
+        {
+          "$ref": "#/operations/library.GetBook"
+        },
+        {
+          "$ref": "#/operations/library.RenameBook"
+        },
+        {
+          "$ref": "#/operations/library.SearchBooks"
+        }
+      ],
+      "consumes": [],
+      "groups": [
+        {
+          "$ref": "#/groups/library"
+        }
+      ],
+      "policies": [],
+      "surfaces": [],
+      "destinations": {},
+      "transitions": {}
+    }
+  }
+}
