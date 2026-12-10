@@ -15,6 +15,7 @@ node_modules/
 .vscode-test/
 .idea
 .docs
+.vscode/
 
 # Environment
 .env
