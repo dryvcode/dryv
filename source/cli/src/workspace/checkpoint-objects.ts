@@ -40,8 +40,8 @@ export async function safeCheckpointPath(
   const base = await realpath(root);
   let current = base;
   const parts = relative.split("/");
-  for (let i = 0; i < parts.length; i++) {
-    current = path.join(current, parts[i]!);
+  for (const [i, part] of parts.entries()) {
+    current = path.join(current, part);
     try {
       const stat = await lstat(current);
       if (stat.isSymbolicLink())

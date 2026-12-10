@@ -172,9 +172,11 @@ type Parameter =
   | PropertyRef
   | { readonly value: PropertyRef; readonly optional: true };
 type Parameters = Readonly<Record<string, Parameter>>;
+type EmptyQueryShape = Readonly<Record<never, never>>;
+
 type ExtraArguments<P> = P extends { readonly __extra?: infer X }
   ? unknown extends X
-    ? {}
+    ? EmptyQueryShape
     : {
         readonly [K in keyof X]: QueryArgument<
           X[K] extends { readonly value: infer V }
@@ -182,7 +184,7 @@ type ExtraArguments<P> = P extends { readonly __extra?: infer X }
             : InferRefField<X[K]>
         >;
       }
-  : {};
+  : EmptyQueryShape;
 type Arguments<P> =
   P extends SchemaRef<infer Fields>
     ? {
@@ -211,8 +213,8 @@ function parametersState(values: Parameters): ReadQueryState["parameters"] {
 
 export class QueryDeclaration<
   F extends RefFieldMap,
-  P = {},
-  S extends Selection = {},
+  P = EmptyQueryShape,
+  S extends Selection = EmptyQueryShape,
 > extends Declaration<"query"> {
   declare readonly __fields?: S;
   declare readonly __input: P extends SchemaRef ? P : unknown;
@@ -256,7 +258,10 @@ export class QueryDeclaration<
    * Take the parameters from the fields of `schema`. `extra` adds parameters that are not fields of it (for
    * example a cursor); they are bound on the operation like any other parameter.
    */
-  input<const Input extends SchemaRef, const Extra extends Parameters = {}>(
+  input<
+    const Input extends SchemaRef,
+    const Extra extends Parameters = EmptyQueryShape,
+  >(
     schema: Input,
     extra?: Extra,
   ): QueryDeclaration<F, Input & { readonly __extra?: Extra }, S> {

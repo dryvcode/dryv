@@ -40,10 +40,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -64,10 +64,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -104,10 +104,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -128,10 +128,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -201,10 +201,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -355,10 +355,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -409,10 +409,10 @@
     "covered_variants": [],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_feature_owned_declarations_and_failure_payload_match_official_sdk"
+      "tests/ownership/test_declaration_parity.py::test_feature_owned_declarations_and_failure_payload_match_official_sdk"
     ],
     "examples": [
-      "tests/test_completion.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -481,10 +481,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -505,10 +505,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -563,10 +563,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+      "tests/behavior/test_interface_parity.py::test_interface_descriptions_and_failure_representations_match_typescript"
     ],
     "examples": [
-      "tests/test_completion.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -640,10 +640,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -700,9 +700,9 @@
     ],
     "defaults": "No new role or metadata inferred. Metadata does not provide authorization, authentication, provision, effects, access or delivery.",
     "evidence": [
-      "tests/test_behavior_metadata.py::test_policy_failure_and_event_metadata_matches_independent_typescript",
-      "tests/test_behavior_metadata.py::test_behavior_metadata_compiles_through_the_actual_project_interpreter",
-      "tests/test_behavior_metadata.py::test_behavior_metadata_does_not_infer_access_or_implementation_and_snapshots_remain_detached"
+      "tests/behavior/test_behavior_metadata.py::test_policy_failure_and_event_metadata_matches_independent_typescript",
+      "tests/behavior/test_behavior_metadata.py::test_behavior_metadata_compiles_through_the_actual_project_interpreter",
+      "tests/behavior/test_behavior_metadata.py::test_behavior_metadata_does_not_infer_access_or_implementation_and_snapshots_remain_detached"
     ],
     "examples": [
       "capability_examples/behavior_metadata.py"
@@ -765,10 +765,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -795,17 +795,17 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_array_operation_outputs_preserve_direction_and_canonical_meaning",
-      "tests/test_completion.py::test_operation_read_bindings_use_typed_parameters_and_contexts",
-      "tests/test_coordinated.py",
-      "tests/test_expanded_capabilities.py",
-      "tests/test_hardening.py"
+      "tests/behavior/test_operation_parity.py::test_array_operation_outputs_preserve_direction_and_canonical_meaning",
+      "tests/behavior/test_operation_parity.py::test_operation_read_bindings_use_typed_parameters_and_contexts",
+      "tests/integration/test_coordinated.py",
+      "tests/inventory/test_expanded_capabilities.py",
+      "tests/integration/test_hardening.py"
     ],
     "examples": [
-      "tests/test_completion.py",
-      "tests/test_coordinated.py",
-      "tests/test_expanded_capabilities.py",
-      "tests/test_hardening.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py",
+      "tests/integration/test_coordinated.py",
+      "tests/inventory/test_expanded_capabilities.py",
+      "tests/integration/test_hardening.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -1094,10 +1094,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -1131,14 +1131,14 @@
     ],
     "defaults": "No rule, required/provided contexts, authentication, access or implementation inferred. Context-free rules retain explicit required contexts.",
     "evidence": [
-      "tests/test_policy_contexts.py::test_policy_rules_cannot_rebind_a_same_named_foreign_context",
-      "tests/test_policy_contexts.py::test_provided_policy_context_does_not_become_rule_input",
-      "tests/test_policy_contexts.py::test_policy_schema_references_are_deferred_until_capture_and_failed_capture_recovers",
-      "tests/test_policy_contexts.py::test_policy_required_provided_contexts_and_rule_match_independent_typescript",
-      "tests/test_policy_contexts.py::test_policy_context_contracts_compile_through_actual_project_interpreter",
-      "tests/test_policy_contexts.py::test_policy_context_reference_reachability_and_app_isolation",
-      "tests/test_policy_contexts.py::test_context_free_rules_preserve_explicit_required_context_without_inferring_provided_values",
-      "tests/test_policy_contexts.py::test_policy_rule_reachability_and_duplicate_registration_preserve_owned_identity"
+      "tests/behavior/test_policy_contexts.py::test_policy_rules_cannot_rebind_a_same_named_foreign_context",
+      "tests/behavior/test_policy_contexts.py::test_provided_policy_context_does_not_become_rule_input",
+      "tests/behavior/test_policy_contexts.py::test_policy_schema_references_are_deferred_until_capture_and_failed_capture_recovers",
+      "tests/behavior/test_policy_contexts.py::test_policy_required_provided_contexts_and_rule_match_independent_typescript",
+      "tests/behavior/test_policy_contexts.py::test_policy_context_contracts_compile_through_actual_project_interpreter",
+      "tests/behavior/test_policy_contexts.py::test_policy_context_reference_reachability_and_app_isolation",
+      "tests/behavior/test_policy_contexts.py::test_context_free_rules_preserve_explicit_required_context_without_inferring_provided_values",
+      "tests/behavior/test_policy_contexts.py::test_policy_rule_reachability_and_duplicate_registration_preserve_owned_identity"
     ],
     "examples": [
       "capability_examples/policycontexts.py",
@@ -1260,10 +1260,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -1284,10 +1284,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -1324,10 +1324,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -1364,10 +1364,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -1388,10 +1388,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -1444,10 +1444,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+      "tests/behavior/test_interface_parity.py::test_interface_descriptions_and_failure_representations_match_typescript"
     ],
     "examples": [
-      "tests/test_completion.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -1486,10 +1486,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+      "tests/behavior/test_interface_parity.py::test_interface_descriptions_and_failure_representations_match_typescript"
     ],
     "examples": [
-      "tests/test_completion.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -1545,10 +1545,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -1585,10 +1585,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+      "tests/behavior/test_interface_parity.py::test_interface_descriptions_and_failure_representations_match_typescript"
     ],
     "examples": [
-      "tests/test_completion.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -1627,10 +1627,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -1659,12 +1659,12 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript",
-      "tests/test_coordinated.py"
+      "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript",
+      "tests/integration/test_coordinated.py"
     ],
     "examples": [
-      "tests/test_completion.py",
-      "tests/test_coordinated.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py",
+      "tests/integration/test_coordinated.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -1873,11 +1873,11 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_feature_owned_declarations_and_failure_payload_match_official_sdk",
-      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+      "tests/ownership/test_declaration_parity.py::test_feature_owned_declarations_and_failure_payload_match_official_sdk",
+      "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
     "examples": [
-      "tests/test_completion.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -1939,10 +1939,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+      "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
     "examples": [
-      "tests/test_completion.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -1987,17 +1987,17 @@
     ],
     "defaults": "No provision, consumption, access or storage introduced by registration. Store resolution uses explicit application/project scope. Group-owned apps are not duplicate root applications.",
     "evidence": [
-      "tests/test_group_applications.py::test_group_application_returns_a_typed_handle_and_retains_its_canonical_owner",
-      "tests/test_group_applications.py::test_group_application_collects_its_explicit_groups_stores_and_access_without_inference",
-      "tests/test_group_applications.py::test_group_application_cannot_be_registered_twice_or_as_a_root",
-      "tests/test_group_applications.py::test_group_application_conflicting_store_identity_fails_without_poisoning_other_apps",
-      "tests/test_group_applications.py::test_recursive_application_group_composition_terminates_without_duplicating_declarations",
-      "tests/test_group_applications.py::test_group_applications_match_independently_authored_typescript",
-      "tests/test_group_applications.py::test_group_applications_compile_through_actual_project_interpreter",
-      "tests/test_group_applications.py::test_project_store_defaults_apply_to_reachable_group_apps_without_leaking_to_plain_capture",
-      "tests/test_group_applications.py::test_reachable_group_app_groups_reject_conflicting_names_then_capture_recovers",
-      "tests/test_group_applications.py::test_entrypoint_loaders_select_the_root_when_group_apps_are_exported",
-      "tests/test_group_applications.py::test_group_application_cannot_silently_discard_document_info"
+      "tests/ownership/test_group_applications.py::test_group_application_returns_a_typed_handle_and_retains_its_canonical_owner",
+      "tests/ownership/test_group_applications.py::test_group_application_collects_its_explicit_groups_stores_and_access_without_inference",
+      "tests/ownership/test_group_applications.py::test_group_application_cannot_be_registered_twice_or_as_a_root",
+      "tests/ownership/test_group_applications.py::test_group_application_conflicting_store_identity_fails_without_poisoning_other_apps",
+      "tests/ownership/test_group_applications.py::test_recursive_application_group_composition_terminates_without_duplicating_declarations",
+      "tests/ownership/test_group_applications.py::test_group_applications_match_independently_authored_typescript",
+      "tests/ownership/test_group_applications.py::test_group_applications_compile_through_actual_project_interpreter",
+      "tests/ownership/test_group_applications.py::test_project_store_defaults_apply_to_reachable_group_apps_without_leaking_to_plain_capture",
+      "tests/ownership/test_group_applications.py::test_reachable_group_app_groups_reject_conflicting_names_then_capture_recovers",
+      "tests/ownership/test_group_applications.py::test_entrypoint_loaders_select_the_root_when_group_apps_are_exported",
+      "tests/ownership/test_group_applications.py::test_group_application_cannot_silently_discard_document_info"
     ],
     "examples": [
       "capability_examples/groupapps.py"
@@ -2080,10 +2080,10 @@
     "covered_variants": [],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_theme_tokens_aliases_and_modes_match_official"
+      "tests/behavior/test_theme_parity.py::test_theme_tokens_aliases_and_modes_match_official"
     ],
     "examples": [
-      "tests/test_completion.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -2171,10 +2171,10 @@
     "covered_variants": [],
     "defaults": "No inferred attributes for dynamic structures. Present named object navigation only; omission and null remain separate.",
     "evidence": [
-      "tests/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
-      "tests/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess",
-      "tests/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
-      "tests/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover"
+      "tests/schemas/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
+      "tests/schemas/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess",
+      "tests/schemas/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
+      "tests/behavior/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover"
     ],
     "examples": [
       "capability_examples/structured.py"
@@ -3382,10 +3382,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript"
+      "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
     "examples": [
-      "tests/test_completion.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -5599,10 +5599,10 @@
     "covered_variants": [],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_theme_tokens_aliases_and_modes_match_official"
+      "tests/behavior/test_theme_parity.py::test_theme_tokens_aliases_and_modes_match_official"
     ],
     "examples": [
-      "tests/test_completion.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -5893,10 +5893,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -5933,10 +5933,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -5957,10 +5957,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -6048,10 +6048,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -6072,10 +6072,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -6113,10 +6113,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+      "tests/behavior/test_interface_parity.py::test_interface_descriptions_and_failure_representations_match_typescript"
     ],
     "examples": [
-      "tests/test_completion.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -6277,10 +6277,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -6301,10 +6301,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -6362,10 +6362,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -6386,10 +6386,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -6465,10 +6465,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -6508,10 +6508,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -6548,10 +6548,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+      "tests/behavior/test_interface_parity.py::test_interface_descriptions_and_failure_representations_match_typescript"
     ],
     "examples": [
-      "tests/test_completion.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -6592,10 +6592,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+      "tests/behavior/test_interface_parity.py::test_interface_descriptions_and_failure_representations_match_typescript"
     ],
     "examples": [
-      "tests/test_completion.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -6617,10 +6617,10 @@
     "covered_variants": [],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_lookup_example_survives_project_interpreter_capture"
+      "tests/integration/test_subprocess_parity.py::test_lookup_example_survives_project_interpreter_capture"
     ],
     "examples": [
-      "tests/test_completion.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -6704,10 +6704,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -6752,10 +6752,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_interface_descriptions_and_failure_representations_match_typescript"
+      "tests/behavior/test_interface_parity.py::test_interface_descriptions_and_failure_representations_match_typescript"
     ],
     "examples": [
-      "tests/test_completion.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -6795,10 +6795,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "examples": [
-      "tests/test_expanded_capabilities.py"
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -7070,10 +7070,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_projections.py"
+      "tests/schemas/test_projections.py"
     ],
     "examples": [
-      "tests/test_projections.py"
+      "tests/schemas/test_projections.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -7240,10 +7240,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_composite_rules_keep_their_distinct_canonical_contract"
+      "tests/schemas/test_value_parity.py::test_composite_rules_keep_their_distinct_canonical_contract"
     ],
     "examples": [
-      "tests/test_completion.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -7284,10 +7284,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_enum_member_metadata_preserves_enum_types_and_canonical_meaning"
+      "tests/ownership/test_declaration_parity.py::test_enum_member_metadata_preserves_enum_types_and_canonical_meaning"
     ],
     "examples": [
-      "tests/test_completion.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -7309,10 +7309,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_enum_member_metadata_preserves_enum_types_and_canonical_meaning"
+      "tests/ownership/test_declaration_parity.py::test_enum_member_metadata_preserves_enum_types_and_canonical_meaning"
     ],
     "examples": [
-      "tests/test_completion.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -7528,12 +7528,12 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_advanced_properties_match_independent_official_declarations",
-      "tests/test_completion.py::test_generic_arity_and_unbound_parameters_are_author_errors",
-      "tests/test_completion.py::test_money_units_preserve_value_types_and_match_typescript"
+      "tests/schemas/test_value_parity.py::test_advanced_properties_match_independent_official_declarations",
+      "tests/schemas/test_value_parity.py::test_generic_arity_and_unbound_parameters_are_author_errors",
+      "tests/schemas/test_value_parity.py::test_money_units_preserve_value_types_and_match_typescript"
     ],
     "examples": [
-      "tests/test_completion.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -7653,10 +7653,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_money_units_preserve_value_types_and_match_typescript"
+      "tests/schemas/test_value_parity.py::test_money_units_preserve_value_types_and_match_typescript"
     ],
     "examples": [
-      "tests/test_completion.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -8088,15 +8088,15 @@
     ],
     "defaults": "No persistence, effects, access, participation, isolation or implementation inferred",
     "evidence": [
-      "tests/test_object_computations.py::test_object_computations_reject_different_schema_identity_before_registration",
-      "tests/test_object_computations.py::test_schema_and_projection_computations_match_independent_typescript",
-      "tests/test_object_computations.py::test_schema_and_projection_computations_use_the_project_interpreter",
-      "tests/test_object_computations.py::test_schema_computation_output_reachability_is_checked_at_capture",
-      "tests/test_object_computations.py::test_schema_computation_retains_deferred_registration_and_failed_capture_recovery",
-      "tests/test_object_computations.py::test_untyped_callers_cannot_use_rule_handles_as_computations",
-      "tests/test_object_computations.py::test_whole_record_stored_read_computations_preserve_the_engine_restriction",
-      "tests/test_read_context_ownership.py::test_computed_selection_and_rules_reject_same_named_foreign_record_fields",
-      "tests/test_read_context_ownership.py::test_inherited_read_context_has_typescript_parity_and_subprocess_evidence"
+      "tests/behavior/test_object_computations.py::test_object_computations_reject_different_schema_identity_before_registration",
+      "tests/behavior/test_object_computations.py::test_schema_and_projection_computations_match_independent_typescript",
+      "tests/behavior/test_object_computations.py::test_schema_and_projection_computations_use_the_project_interpreter",
+      "tests/behavior/test_object_computations.py::test_schema_computation_output_reachability_is_checked_at_capture",
+      "tests/behavior/test_object_computations.py::test_schema_computation_retains_deferred_registration_and_failed_capture_recovery",
+      "tests/behavior/test_object_computations.py::test_untyped_callers_cannot_use_rule_handles_as_computations",
+      "tests/behavior/test_object_computations.py::test_whole_record_stored_read_computations_preserve_the_engine_restriction",
+      "tests/behavior/test_read_context_ownership.py::test_computed_selection_and_rules_reject_same_named_foreign_record_fields",
+      "tests/behavior/test_read_context_ownership.py::test_inherited_read_context_has_typescript_parity_and_subprocess_evidence"
     ],
     "examples": [
       "capability_examples/objectcomputation.py",
@@ -8146,15 +8146,15 @@
     ],
     "defaults": "Explicit operators and arguments; equal for fixed literals; null(True); order(asc). No access, policy or paging inferred.",
     "evidence": [
-      "tests/test_query_matrix.py::test_read_query_enum_literals_lower_to_the_existing_scalar_constant",
-      "tests/test_query_matrix.py::test_query_literal_numbers_must_be_finite",
-      "tests/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
-      "tests/test_query_matrix.py::test_query_matrix_compiles_through_the_actual_project_interpreter",
-      "tests/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
-      "tests/test_query_matrix.py::test_prefix_requires_a_string_property_even_when_python_value_types_match",
-      "tests/test_query_matrix.py::test_temporal_literals_retain_the_current_engine_restriction",
-      "tests/test_completion.py::test_query_symbols_cannot_escape_callbacks_or_cross_parameter_owners",
-      "tests/test_completion.py::test_query_parameters_predicates_order_and_pagination_match_official"
+      "tests/behavior/test_query_matrix.py::test_read_query_enum_literals_lower_to_the_existing_scalar_constant",
+      "tests/behavior/test_query_matrix.py::test_query_literal_numbers_must_be_finite",
+      "tests/behavior/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
+      "tests/behavior/test_query_matrix.py::test_query_matrix_compiles_through_the_actual_project_interpreter",
+      "tests/behavior/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
+      "tests/behavior/test_query_matrix.py::test_prefix_requires_a_string_property_even_when_python_value_types_match",
+      "tests/behavior/test_query_matrix.py::test_temporal_literals_retain_the_current_engine_restriction",
+      "tests/behavior/test_operation_parity.py::test_query_symbols_cannot_escape_callbacks_or_cross_parameter_owners",
+      "tests/behavior/test_operation_parity.py::test_query_parameters_predicates_order_and_pagination_match_official"
     ],
     "examples": [
       "capability_examples/querymatrix.py",
@@ -8252,9 +8252,9 @@
     "covered_variants": [],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_read_context_ownership.py::test_computed_selection_and_rules_reject_same_named_foreign_record_fields",
-      "tests/test_read_context_ownership.py::test_inherited_read_context_has_typescript_parity_and_subprocess_evidence",
-      "tests/test_read_context_ownership.py::test_spatial_computation_sources_cannot_be_rebound_to_same_named_foreign_fields"
+      "tests/behavior/test_read_context_ownership.py::test_computed_selection_and_rules_reject_same_named_foreign_record_fields",
+      "tests/behavior/test_read_context_ownership.py::test_inherited_read_context_has_typescript_parity_and_subprocess_evidence",
+      "tests/behavior/test_read_context_ownership.py::test_spatial_computation_sources_cannot_be_rebound_to_same_named_foreign_fields"
     ],
     "examples": [
       "capability_examples/readownership.py"
@@ -8300,11 +8300,11 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
-      "tests/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
-      "tests/test_read_context_ownership.py::test_computed_selection_and_rules_reject_same_named_foreign_record_fields",
-      "tests/test_read_context_ownership.py::test_inherited_read_context_has_typescript_parity_and_subprocess_evidence",
-      "tests/test_read_context_ownership.py::test_spatial_computation_sources_cannot_be_rebound_to_same_named_foreign_fields"
+      "tests/behavior/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
+      "tests/behavior/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
+      "tests/behavior/test_read_context_ownership.py::test_computed_selection_and_rules_reject_same_named_foreign_record_fields",
+      "tests/behavior/test_read_context_ownership.py::test_inherited_read_context_has_typescript_parity_and_subprocess_evidence",
+      "tests/behavior/test_read_context_ownership.py::test_spatial_computation_sources_cannot_be_rebound_to_same_named_foreign_fields"
     ],
     "examples": [
       "capability_examples/querymatrix.py",
@@ -8481,16 +8481,16 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript",
-      "tests/test_coordinated.py",
-      "tests/test_preview.py",
-      "tests/test_projections.py"
+      "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript",
+      "tests/integration/test_coordinated.py",
+      "tests/integration/test_preview.py",
+      "tests/schemas/test_projections.py"
     ],
     "examples": [
-      "tests/test_completion.py",
-      "tests/test_coordinated.py",
-      "tests/test_preview.py",
-      "tests/test_projections.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py",
+      "tests/integration/test_coordinated.py",
+      "tests/integration/test_preview.py",
+      "tests/schemas/test_projections.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -8834,10 +8834,10 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_coordinated.py"
+      "tests/integration/test_coordinated.py"
     ],
     "examples": [
-      "tests/test_coordinated.py"
+      "tests/integration/test_coordinated.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -8918,19 +8918,19 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_metadata_owners_and_document_info_match_typescript",
-      "tests/test_completion.py::test_schema_invariants_are_local_fresh_contracts_with_typescript_parity",
-      "tests/test_identity_defaults.py",
-      "tests/test_invariant_shapes.py::test_explicit_composite_invariant_context_can_be_reused_by_compatible_schemas",
-      "tests/test_invariant_shapes.py::test_invariant_value_contract_checks_collection_cardinality",
-      "tests/test_invariant_shapes.py::test_reusable_composite_invariant_compiles_through_actual_project_interpreter",
-      "tests/test_invariant_shapes.py::test_reusable_composite_invariant_context_matches_independent_typescript",
-      "tests/test_invariant_shapes.py::test_reusable_invariant_shape_rejects_incompatible_fields_and_failed_capture_recovers"
+      "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript",
+      "tests/schemas/test_schema_parity.py::test_schema_invariants_are_local_fresh_contracts_with_typescript_parity",
+      "tests/ownership/test_identity_defaults.py",
+      "tests/schemas/test_invariant_shapes.py::test_explicit_composite_invariant_context_can_be_reused_by_compatible_schemas",
+      "tests/schemas/test_invariant_shapes.py::test_invariant_value_contract_checks_collection_cardinality",
+      "tests/schemas/test_invariant_shapes.py::test_reusable_composite_invariant_compiles_through_actual_project_interpreter",
+      "tests/schemas/test_invariant_shapes.py::test_reusable_composite_invariant_context_matches_independent_typescript",
+      "tests/schemas/test_invariant_shapes.py::test_reusable_invariant_shape_rejects_incompatible_fields_and_failed_capture_recovers"
     ],
     "examples": [
       "capability_examples/invariantshape.py",
-      "tests/test_completion.py",
-      "tests/test_identity_defaults.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py",
+      "tests/ownership/test_identity_defaults.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -9051,10 +9051,10 @@
     "covered_variants": [],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_lookup_example_survives_project_interpreter_capture"
+      "tests/integration/test_subprocess_parity.py::test_lookup_example_survives_project_interpreter_capture"
     ],
     "examples": [
-      "tests/test_completion.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -9370,10 +9370,10 @@
     "covered_variants": [],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_storage_hooks_use_typed_change_sources_and_match_official_sdk"
+      "tests/schemas/test_schema_parity.py::test_storage_hooks_use_typed_change_sources_and_match_official_sdk"
     ],
     "examples": [
-      "tests/test_completion.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -9432,16 +9432,16 @@
     ],
     "defaults": "No persistence, effects, access, participation, isolation or implementation inferred",
     "evidence": [
-      "tests/test_completion.py::test_transaction_scalar_operation_results_match_official_sdk",
-      "tests/test_object_computations.py::test_builder_projection_computation_values_remain_opaque",
-      "tests/test_object_computations.py::test_object_computations_reject_different_schema_identity_before_registration",
-      "tests/test_object_computations.py::test_projection_context_values_cannot_substitute_another_projection_with_the_same_fields",
-      "tests/test_object_computations.py::test_schema_and_projection_computations_match_independent_typescript",
-      "tests/test_object_computations.py::test_schema_and_projection_computations_use_the_project_interpreter",
-      "tests/test_object_computations.py::test_schema_computation_output_reachability_is_checked_at_capture",
-      "tests/test_object_computations.py::test_schema_computation_retains_deferred_registration_and_failed_capture_recovery",
-      "tests/test_object_computations.py::test_untyped_callers_cannot_use_rule_handles_as_computations",
-      "tests/test_transaction_controlflow.py::test_transaction_controlflow_matches_independent_typescript"
+      "tests/behavior/test_operation_parity.py::test_transaction_scalar_operation_results_match_official_sdk",
+      "tests/behavior/test_object_computations.py::test_builder_projection_computation_values_remain_opaque",
+      "tests/behavior/test_object_computations.py::test_object_computations_reject_different_schema_identity_before_registration",
+      "tests/behavior/test_object_computations.py::test_projection_context_values_cannot_substitute_another_projection_with_the_same_fields",
+      "tests/behavior/test_object_computations.py::test_schema_and_projection_computations_match_independent_typescript",
+      "tests/behavior/test_object_computations.py::test_schema_and_projection_computations_use_the_project_interpreter",
+      "tests/behavior/test_object_computations.py::test_schema_computation_output_reachability_is_checked_at_capture",
+      "tests/behavior/test_object_computations.py::test_schema_computation_retains_deferred_registration_and_failed_capture_recovery",
+      "tests/behavior/test_object_computations.py::test_untyped_callers_cannot_use_rule_handles_as_computations",
+      "tests/behavior/test_transaction_controlflow.py::test_transaction_controlflow_matches_independent_typescript"
     ],
     "examples": [
       "capability_examples/objectcomputation.py",
@@ -9508,30 +9508,30 @@
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_transaction_scalar_operation_results_match_official_sdk",
-      "tests/test_expanded_capabilities.py",
-      "tests/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover",
-      "tests/test_projection_transactions.py::test_builder_projection_transaction_whole_values_match_typescript",
-      "tests/test_projection_transactions.py::test_projection_values_reject_mixed_bindings_foreign_scopes_and_inferred_fields",
-      "tests/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
-      "tests/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
-      "tests/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess",
-      "tests/test_transaction_construction.py::test_construction_checks_ownership_completeness_duplicates_and_scope",
-      "tests/test_transaction_construction.py::test_official_typescript_record_literal_limitation_is_reproduced",
-      "tests/test_transaction_construction.py::test_shared_construction_meaning_matches_typescript_without_the_record_literal",
-      "tests/test_transaction_construction.py::test_transaction_construction_matches_independent_native_python",
-      "tests/test_transaction_controlflow.py::test_child_failure_expires_values_and_does_not_poison_next_capture",
-      "tests/test_transaction_controlflow.py::test_context_binding_variants_reject_foreign_duplicate_and_incomplete_contexts",
-      "tests/test_transaction_controlflow.py::test_transaction_controlflow_compiles_through_subprocess_and_engine",
-      "tests/test_transaction_controlflow.py::test_transaction_controlflow_matches_independent_typescript"
+      "tests/behavior/test_operation_parity.py::test_transaction_scalar_operation_results_match_official_sdk",
+      "tests/inventory/test_expanded_capabilities.py",
+      "tests/behavior/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover",
+      "tests/behavior/test_projection_transactions.py::test_builder_projection_transaction_whole_values_match_typescript",
+      "tests/behavior/test_projection_transactions.py::test_projection_values_reject_mixed_bindings_foreign_scopes_and_inferred_fields",
+      "tests/schemas/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
+      "tests/schemas/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
+      "tests/schemas/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess",
+      "tests/behavior/test_transaction_construction.py::test_construction_checks_ownership_completeness_duplicates_and_scope",
+      "tests/behavior/test_transaction_construction.py::test_official_typescript_record_literal_limitation_is_reproduced",
+      "tests/behavior/test_transaction_construction.py::test_shared_construction_meaning_matches_typescript_without_the_record_literal",
+      "tests/behavior/test_transaction_construction.py::test_transaction_construction_matches_independent_native_python",
+      "tests/behavior/test_transaction_controlflow.py::test_child_failure_expires_values_and_does_not_poison_next_capture",
+      "tests/behavior/test_transaction_controlflow.py::test_context_binding_variants_reject_foreign_duplicate_and_incomplete_contexts",
+      "tests/behavior/test_transaction_controlflow.py::test_transaction_controlflow_compiles_through_subprocess_and_engine",
+      "tests/behavior/test_transaction_controlflow.py::test_transaction_controlflow_matches_independent_typescript"
     ],
     "examples": [
       "capability_examples/construction.py",
       "capability_examples/controlflow.py",
       "capability_examples/projectionflow.py",
       "capability_examples/structured.py",
-      "tests/test_completion.py",
-      "tests/test_expanded_capabilities.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py",
+      "tests/inventory/test_expanded_capabilities.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -9618,14 +9618,14 @@
     "covered_variants": [],
     "defaults": "No inferred attributes for dynamic structures. Present named object navigation only; omission and null remain separate.",
     "evidence": [
-      "tests/test_array_paths.py::test_engine_independently_rejects_array_indexes_above_canonical_minimum",
-      "tests/test_array_paths.py::test_guaranteed_array_paths_compile_through_actual_project_interpreter",
-      "tests/test_array_paths.py::test_guaranteed_array_paths_match_independent_typescript",
-      "tests/test_array_paths.py::test_named_array_elements_preserve_shape_and_reject_unguaranteed_indexes",
-      "tests/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover",
-      "tests/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
-      "tests/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
-      "tests/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess"
+      "tests/schemas/test_array_paths.py::test_engine_independently_rejects_array_indexes_above_canonical_minimum",
+      "tests/schemas/test_array_paths.py::test_guaranteed_array_paths_compile_through_actual_project_interpreter",
+      "tests/schemas/test_array_paths.py::test_guaranteed_array_paths_match_independent_typescript",
+      "tests/schemas/test_array_paths.py::test_named_array_elements_preserve_shape_and_reject_unguaranteed_indexes",
+      "tests/behavior/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover",
+      "tests/schemas/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
+      "tests/schemas/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
+      "tests/schemas/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess"
     ],
     "examples": [
       "capability_examples/arraypaths.py",
@@ -9703,9 +9703,9 @@
     ],
     "defaults": "No compensation is inferred. A compensation is one dedicated operation call; all its inputs must be bound explicitly. Failure/cancellation/race policy remains separately authored.",
     "evidence": [
-      "tests/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
-      "tests/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
-      "tests/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
+      "tests/behavior/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
+      "tests/behavior/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
+      "tests/behavior/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
     ],
     "examples": [
       "capability_examples/nestedcompensation.py"
@@ -9735,12 +9735,12 @@
     ],
     "defaults": "Join mode explicit; no race-loss, cancellation, compensation or execution configuration inferred",
     "evidence": [
-      "tests/test_workflow_joins.py::test_workflow_join_outputs_compile_through_subprocess_and_engine",
-      "tests/test_workflow_joins.py::test_all_join_and_first_success_outputs_match_independent_typescript",
-      "tests/test_workflow_joins.py::test_execution_workflow_selection_order_does_not_change_canonical_meaning",
-      "tests/test_workflow_joins.py::test_missing_race_branch_output_has_an_engine_diagnostic_and_capture_recovers",
-      "tests/test_workflow_joins.py::test_join_sources_must_belong_to_their_declared_branch",
-      "tests/test_workflow_joins.py::test_join_rejects_foreign_workflow_values_duplicate_outputs_and_reused_pairing"
+      "tests/behavior/test_workflow_joins.py::test_workflow_join_outputs_compile_through_subprocess_and_engine",
+      "tests/behavior/test_workflow_joins.py::test_all_join_and_first_success_outputs_match_independent_typescript",
+      "tests/behavior/test_workflow_joins.py::test_execution_workflow_selection_order_does_not_change_canonical_meaning",
+      "tests/behavior/test_workflow_joins.py::test_missing_race_branch_output_has_an_engine_diagnostic_and_capture_recovers",
+      "tests/behavior/test_workflow_joins.py::test_join_sources_must_belong_to_their_declared_branch",
+      "tests/behavior/test_workflow_joins.py::test_join_rejects_foreign_workflow_values_duplicate_outputs_and_reused_pairing"
     ],
     "examples": [
       "capability_examples/joins.py"
@@ -9776,12 +9776,12 @@
     ],
     "defaults": "Join mode explicit; no race-loss, cancellation, compensation or execution configuration inferred",
     "evidence": [
-      "tests/test_workflow_joins.py::test_workflow_join_outputs_compile_through_subprocess_and_engine",
-      "tests/test_workflow_joins.py::test_all_join_and_first_success_outputs_match_independent_typescript",
-      "tests/test_workflow_joins.py::test_execution_workflow_selection_order_does_not_change_canonical_meaning",
-      "tests/test_workflow_joins.py::test_missing_race_branch_output_has_an_engine_diagnostic_and_capture_recovers",
-      "tests/test_workflow_joins.py::test_join_sources_must_belong_to_their_declared_branch",
-      "tests/test_workflow_joins.py::test_join_rejects_foreign_workflow_values_duplicate_outputs_and_reused_pairing"
+      "tests/behavior/test_workflow_joins.py::test_workflow_join_outputs_compile_through_subprocess_and_engine",
+      "tests/behavior/test_workflow_joins.py::test_all_join_and_first_success_outputs_match_independent_typescript",
+      "tests/behavior/test_workflow_joins.py::test_execution_workflow_selection_order_does_not_change_canonical_meaning",
+      "tests/behavior/test_workflow_joins.py::test_missing_race_branch_output_has_an_engine_diagnostic_and_capture_recovers",
+      "tests/behavior/test_workflow_joins.py::test_join_sources_must_belong_to_their_declared_branch",
+      "tests/behavior/test_workflow_joins.py::test_join_rejects_foreign_workflow_values_duplicate_outputs_and_reused_pairing"
     ],
     "examples": [
       "capability_examples/joins.py"
@@ -9815,9 +9815,9 @@
     ],
     "defaults": "No compensation is inferred. A compensation is one dedicated operation call; all its inputs must be bound explicitly. Failure/cancellation/race policy remains separately authored.",
     "evidence": [
-      "tests/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
-      "tests/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
-      "tests/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
+      "tests/behavior/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
+      "tests/behavior/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
+      "tests/behavior/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
     ],
     "examples": [
       "capability_examples/nestedcompensation.py"
@@ -9848,9 +9848,9 @@
     ],
     "defaults": "No compensation is inferred. A compensation is one dedicated operation call; all its inputs must be bound explicitly. Failure/cancellation/race policy remains separately authored.",
     "evidence": [
-      "tests/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
-      "tests/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
-      "tests/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
+      "tests/behavior/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
+      "tests/behavior/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
+      "tests/behavior/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
     ],
     "examples": [
       "capability_examples/nestedcompensation.py"
@@ -9880,9 +9880,9 @@
     ],
     "defaults": "No compensation is inferred. A compensation is one dedicated operation call; all its inputs must be bound explicitly. Failure/cancellation/race policy remains separately authored.",
     "evidence": [
-      "tests/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
-      "tests/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
-      "tests/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
+      "tests/behavior/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
+      "tests/behavior/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
+      "tests/behavior/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
     ],
     "examples": [
       "capability_examples/nestedcompensation.py"
@@ -9907,9 +9907,9 @@
     ],
     "defaults": "No compensation is inferred. A compensation is one dedicated operation call; all its inputs must be bound explicitly. Failure/cancellation/race policy remains separately authored.",
     "evidence": [
-      "tests/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
-      "tests/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
-      "tests/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
+      "tests/behavior/test_workflow_compensation.py::test_nested_compensation_has_independent_typescript_and_subprocess_evidence",
+      "tests/behavior/test_workflow_compensation.py::test_nested_compensation_checks_dedicated_call_and_failed_capture_recovery",
+      "tests/behavior/test_workflow_compensation.py::test_nested_compensation_rejects_foreign_workflow_values"
     ],
     "examples": [
       "capability_examples/nestedcompensation.py"
@@ -9968,10 +9968,10 @@
     "covered_variants": [],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_completion.py::test_capability_examples_compile_through_real_subprocess"
+      "tests/integration/test_subprocess_parity.py::test_capability_examples_compile_through_real_subprocess"
     ],
     "examples": [
-      "tests/test_completion.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
@@ -10095,20 +10095,20 @@
     "covered_variants": [],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
-      "tests/test_array_paths.py::test_engine_independently_rejects_array_indexes_above_canonical_minimum",
-      "tests/test_array_paths.py::test_guaranteed_array_paths_compile_through_actual_project_interpreter",
-      "tests/test_array_paths.py::test_guaranteed_array_paths_match_independent_typescript",
-      "tests/test_array_paths.py::test_named_array_elements_preserve_shape_and_reject_unguaranteed_indexes",
-      "tests/test_completion.py::test_workflow_nested_field_paths_match_official_sdk",
-      "tests/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover",
-      "tests/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
-      "tests/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
-      "tests/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess"
+      "tests/schemas/test_array_paths.py::test_engine_independently_rejects_array_indexes_above_canonical_minimum",
+      "tests/schemas/test_array_paths.py::test_guaranteed_array_paths_compile_through_actual_project_interpreter",
+      "tests/schemas/test_array_paths.py::test_guaranteed_array_paths_match_independent_typescript",
+      "tests/schemas/test_array_paths.py::test_named_array_elements_preserve_shape_and_reject_unguaranteed_indexes",
+      "tests/behavior/test_workflow_parity.py::test_workflow_nested_field_paths_match_official_sdk",
+      "tests/behavior/test_expression_ownership.py::test_context_schema_must_be_composed_and_failed_capture_can_recover",
+      "tests/schemas/test_structured_values.py::test_engine_rejects_binding_paths_through_absent_composites",
+      "tests/schemas/test_structured_values.py::test_named_structured_paths_have_independent_typescript_semantics",
+      "tests/schemas/test_structured_values.py::test_structured_consumer_compiles_through_actual_subprocess"
     ],
     "examples": [
       "capability_examples/arraypaths.py",
       "capability_examples/structured.py",
-      "tests/test_completion.py"
+      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [

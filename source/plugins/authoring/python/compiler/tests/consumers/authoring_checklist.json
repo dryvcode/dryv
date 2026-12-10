@@ -7448,7 +7448,7 @@
       "id": "transaction.path_domains",
       "scope": "Paths support named schemas/composites and array positions guaranteed by minimum length, not arbitrary record/tuple keys.",
       "example": "capability_examples/construction.py",
-      "reproducer": "tests/test_transaction_limits.py::test_generic_record_and_tuple_paths_remain_explicitly_unsupported",
+      "reproducer": "tests/behavior/test_transaction_limits.py::test_generic_record_and_tuple_paths_remain_explicitly_unsupported",
       "diagnostic": "value binding path does not traverse a named object",
       "existing_contract": "Engine execution.children resolves schema/composite references only; resolve_path checks presence and array bounds.",
       "proposal": "Review generic record/tuple path semantics and missing-key behavior separately; existing path wire syntax alone is not support."

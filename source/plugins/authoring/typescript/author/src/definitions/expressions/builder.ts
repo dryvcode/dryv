@@ -2,7 +2,7 @@ import type { CanonicalScalar } from "#/contracts/index";
 import {
   context,
   expression,
-  ExpressionDeclaration,
+  type ExpressionDeclaration,
   value,
 } from "#/definitions/expressions/expression";
 
@@ -179,7 +179,7 @@ export const when = Object.freeze({
   exactlyOne(...fields: readonly Operand[]): Operand {
     needTwo("exactlyOne", fields);
     return anyOf(
-      fields.map((chosen, index) =>
+      fields.map((_chosen, index) =>
         allOf(
           fields.map((f, position) =>
             position === index ? f.isNotNull() : f.isNull(),

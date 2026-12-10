@@ -51,3 +51,7 @@ uv build
 Run `bun run typecheck:python` and `bun run check:python-packages` from the repository root
 for Pyright, installed-wheel consumers, subprocess capture, package isolation and resources.
 See [architecture](../../../../../docs/documentation/concepts/authoring/python-compiler.md) for responsibility boundaries and canonical naming.
+
+## Test organization
+
+Tests group execution, protocol, mapping and integration evidence under `tests/`. Consumer regressions retain their separate environment under `tests/consumers/`. Reusable file inputs stay in fixtures; helpers preserve typed scenario inputs and explicit resource cleanup.

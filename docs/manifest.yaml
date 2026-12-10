@@ -503,8 +503,8 @@ documents:
       - check:docs
       - check
     evidence:
-      - source/plugins/authoring/python/compiler/tests/test_enum_decorators.py
-      - source/plugins/authoring/typescript/author/tests/origin.test.ts
+      - source/plugins/authoring/python/compiler/tests/mapping/test_enum_decorators.py
+      - source/plugins/authoring/typescript/author/tests/ownership/origin.test.ts
   - id: guide.cause-and-effect
     path: docs/documentation/concepts/generation/cause-and-effect.md
     title: Cause and effect in generation
@@ -589,8 +589,8 @@ documents:
       - check:docs
       - check
     evidence:
-      - source/plugins/authoring/python/compiler/tests/test_enum_decorators.py
-      - source/plugins/authoring/typescript/author/tests/origin.test.ts
+      - source/plugins/authoring/python/compiler/tests/mapping/test_enum_decorators.py
+      - source/plugins/authoring/typescript/author/tests/ownership/origin.test.ts
   - id: guide.concepts.runtime-ir
     path: docs/documentation/concepts/generation/runtime-ir.md
     title: Runtime IR
@@ -661,8 +661,8 @@ documents:
       - check:docs
       - check
     evidence:
-      - source/plugins/authoring/python/compiler/tests/test_enum_decorators.py
-      - source/plugins/authoring/typescript/author/tests/origin.test.ts
+      - source/plugins/authoring/python/compiler/tests/mapping/test_enum_decorators.py
+      - source/plugins/authoring/typescript/author/tests/ownership/origin.test.ts
   - id: guide.systems.client
     path: docs/documentation/concepts/architecture/systems/client.md
     title: Client
@@ -691,8 +691,8 @@ documents:
       - check:docs
       - check
     evidence:
-      - source/plugins/authoring/python/compiler/tests/test_enum_decorators.py
-      - source/plugins/authoring/typescript/author/tests/origin.test.ts
+      - source/plugins/authoring/python/compiler/tests/mapping/test_enum_decorators.py
+      - source/plugins/authoring/typescript/author/tests/ownership/origin.test.ts
   - id: guide.systems.engine
     path: docs/documentation/concepts/architecture/systems/engine.md
     title: Engine
@@ -764,8 +764,8 @@ documents:
       - check:docs
       - check
     evidence:
-      - source/plugins/authoring/python/compiler/tests/test_enum_decorators.py
-      - source/plugins/authoring/typescript/author/tests/origin.test.ts
+      - source/plugins/authoring/python/compiler/tests/mapping/test_enum_decorators.py
+      - source/plugins/authoring/typescript/author/tests/ownership/origin.test.ts
   - id: guide.concepts.usage
     path: docs/documentation/concepts/applications/usage.md
     title: Usage
@@ -822,8 +822,8 @@ documents:
       - check:docs
       - check
     evidence:
-      - source/plugins/authoring/python/compiler/tests/test_enum_decorators.py
-      - source/plugins/authoring/typescript/author/tests/origin.test.ts
+      - source/plugins/authoring/python/compiler/tests/mapping/test_enum_decorators.py
+      - source/plugins/authoring/typescript/author/tests/ownership/origin.test.ts
   - id: documentation.guides.authoring-typescript
     path: docs/documentation/guides/authoring/typescript.md
     title: Author meaning in TypeScript
@@ -838,8 +838,8 @@ documents:
       - check:docs
       - check
     evidence:
-      - source/plugins/authoring/python/compiler/tests/test_enum_decorators.py
-      - source/plugins/authoring/typescript/author/tests/origin.test.ts
+      - source/plugins/authoring/python/compiler/tests/mapping/test_enum_decorators.py
+      - source/plugins/authoring/typescript/author/tests/ownership/origin.test.ts
   - id: documentation.guides.checkpoints-and-drift
     path: docs/documentation/guides/applications/checkpoints-and-drift.md
     title: Inspect drift and approve a generation baseline
@@ -869,8 +869,8 @@ documents:
       - check
       - check:examples
     evidence:
-      - source/sdk/tests/example.test.ts
-      - source/sdk/tests/examples-guard.test.ts
+      - source/sdk/tests/commands/example.test.ts
+      - source/sdk/tests/checks/examples-guard.test.ts
   - id: source.engine.python.api.OBSERVABILITY
     path: docs/documentation/guides/operations/observability.md
     title: Dryv API observability
@@ -900,8 +900,8 @@ documents:
       - check
       - check:examples
     evidence:
-      - source/sdk/tests/example.test.ts
-      - source/sdk/tests/examples-guard.test.ts
+      - source/sdk/tests/commands/example.test.ts
+      - source/sdk/tests/checks/examples-guard.test.ts
   - id: documentation.guides.testing-packs
     path: docs/documentation/guides/packs/testing.md
     title: Test packs and their generated output
@@ -917,8 +917,8 @@ documents:
       - check
       - check:examples
     evidence:
-      - source/sdk/tests/example.test.ts
-      - source/sdk/tests/examples-guard.test.ts
+      - source/sdk/tests/commands/example.test.ts
+      - source/sdk/tests/checks/examples-guard.test.ts
   - id: documentation.guides.troubleshooting
     path: docs/documentation/guides/operations/troubleshooting.md
     title: Troubleshoot a generation or example failure
@@ -1003,8 +1003,8 @@ documents:
       - check:docs
       - check
     evidence:
-      - source/plugins/authoring/python/compiler/tests/test_enum_decorators.py
-      - source/plugins/authoring/typescript/author/tests/origin.test.ts
+      - source/plugins/authoring/python/compiler/tests/mapping/test_enum_decorators.py
+      - source/plugins/authoring/typescript/author/tests/ownership/origin.test.ts
   - id: documentation.reference.author-typescript
     path: docs/documentation/reference/authoring/typescript.md
     title: "@dryvcode/author"
@@ -1019,8 +1019,8 @@ documents:
       - check:docs
       - check
     evidence:
-      - source/plugins/authoring/python/compiler/tests/test_enum_decorators.py
-      - source/plugins/authoring/typescript/author/tests/origin.test.ts
+      - source/plugins/authoring/python/compiler/tests/mapping/test_enum_decorators.py
+      - source/plugins/authoring/typescript/author/tests/ownership/origin.test.ts
   - id: reference.general.cli-interaction
     path: docs/documentation/reference/client/interaction.md
     title: CLI interaction and automation
@@ -1215,8 +1215,8 @@ documents:
       - check
       - check:examples
     evidence:
-      - source/sdk/tests/example.test.ts
-      - source/sdk/tests/examples-guard.test.ts
+      - source/sdk/tests/commands/example.test.ts
+      - source/sdk/tests/checks/examples-guard.test.ts
   - id: documentation.reference.context.operation
     path: docs/documentation/reference/context/operation.md
     title: operation
@@ -1801,8 +1801,8 @@ documents:
       - check
       - check:examples
     evidence:
-      - source/sdk/tests/example.test.ts
-      - source/sdk/tests/examples-guard.test.ts
+      - source/sdk/tests/commands/example.test.ts
+      - source/sdk/tests/checks/examples-guard.test.ts
   - id: reference.general.packs
     path: docs/documentation/reference/packs/manifest.md
     title: "Pack spec: `dryv.pack.yaml`"
@@ -1818,8 +1818,8 @@ documents:
       - check
       - check:examples
     evidence:
-      - source/sdk/tests/example.test.ts
-      - source/sdk/tests/examples-guard.test.ts
+      - source/sdk/tests/commands/example.test.ts
+      - source/sdk/tests/checks/examples-guard.test.ts
   - id: documentation.reference.packs.index
     path: docs/documentation/reference/packs/README.md
     title: Packs
@@ -1835,8 +1835,8 @@ documents:
       - check
       - check:examples
     evidence:
-      - source/sdk/tests/example.test.ts
-      - source/sdk/tests/examples-guard.test.ts
+      - source/sdk/tests/commands/example.test.ts
+      - source/sdk/tests/checks/examples-guard.test.ts
   - id: documentation.reference.packs.backend
     path: docs/documentation/reference/packs/backend.md
     title: "Backend pack: FastAPI and SQLite"
@@ -1852,8 +1852,8 @@ documents:
       - check
       - check:examples
     evidence:
-      - source/sdk/tests/example.test.ts
-      - source/sdk/tests/examples-guard.test.ts
+      - source/sdk/tests/commands/example.test.ts
+      - source/sdk/tests/checks/examples-guard.test.ts
   - id: documentation.reference.packs.web
     path: docs/documentation/reference/packs/web.md
     title: "Web pack: Zod schemas and a typed client"
@@ -1869,8 +1869,8 @@ documents:
       - check
       - check:examples
     evidence:
-      - source/sdk/tests/example.test.ts
-      - source/sdk/tests/examples-guard.test.ts
+      - source/sdk/tests/commands/example.test.ts
+      - source/sdk/tests/checks/examples-guard.test.ts
   - id: documentation.reference.protocols.index
     path: docs/documentation/reference/protocols/README.md
     title: Protocols
@@ -2055,8 +2055,8 @@ documents:
       - check
       - check:examples
     evidence:
-      - source/sdk/tests/example.test.ts
-      - source/sdk/tests/examples-guard.test.ts
+      - source/sdk/tests/commands/example.test.ts
+      - source/sdk/tests/checks/examples-guard.test.ts
   - id: documentation.tutorials.first-pack
     path: docs/documentation/tutorials/first-pack.md
     title: Follow a pack from selection to output
@@ -2072,8 +2072,8 @@ documents:
       - check
       - check:examples
     evidence:
-      - source/sdk/tests/example.test.ts
-      - source/sdk/tests/examples-guard.test.ts
+      - source/sdk/tests/commands/example.test.ts
+      - source/sdk/tests/checks/examples-guard.test.ts
   - id: design.archive.documentation-migration
     path: docs/design/archive/documentation-migration.md
     title: Documentation migration audit
@@ -2091,8 +2091,8 @@ documents:
     checks:
       - check
     evidence:
-      - source/plugins/authoring/python/compiler/tests/consumers/tests/test_hardening.py
-      - source/plugins/authoring/python/compiler/tests/consumers/tests/test_import_style.py
+      - source/plugins/authoring/python/compiler/tests/consumers/tests/integration/test_hardening.py
+      - source/plugins/authoring/python/compiler/tests/consumers/tests/public_api/test_import_style.py
   - id: documentation.guides.authoring.index
     path: docs/documentation/guides/authoring/README.md
     title: Authoring guides

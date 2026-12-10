@@ -286,7 +286,7 @@ schemas for input and output; absent operation ports do not change that contract
 | `Emission`, `EmissionBinding`, `EmissionValue`, `Event` | Author event declarations → canonical events and emissions | Explicit payloads/listeners; typed values and operation ownership; no handler execution | Independent event IR parity and ownership regressions |
 | `ValueOutput` | Author → single canonical property output | Preserves property value type; no synthesized schema or output field path | Scalar output parity and typing tests |
 
-| `Argument`, `Arguments`, `Call`, `Collect`, `Composite`, `Computation`, `ObjectComputation`, `Computed`, `ObjectComputed`, `FlowValue`, `Fork`, `Generic`, `Invoke`, `Join`, `Mode`, `Nested`, `Order`, `Parameter`, `Parameters`, `Part`, `Port`, `Ports`, `Predicate`, `Present`, `Presentation`, `QueryValue`, `Row`, `Step`, `Surface`, `Theme`, `Token`, `Tokens`, `Type`, `TypeParameter`, `View`, `ViewValue`, `Wait`, `Workflow`, `computed`, `count`, `reverse` | Author → existing type expressions, read queries, workflows, views, themes and application configuration | No inferred access/effects; typed callback scope, directional ports, token kinds and registration reachability; see completion review below | `tests/test_completion.py`, positive/negative typing, real subprocess and independent Python/TypeScript parity |
+| `Argument`, `Arguments`, `Call`, `Collect`, `Composite`, `Computation`, `ObjectComputation`, `Computed`, `ObjectComputed`, `FlowValue`, `Fork`, `Generic`, `Invoke`, `Join`, `Mode`, `Nested`, `Order`, `Parameter`, `Parameters`, `Part`, `Port`, `Ports`, `Predicate`, `Present`, `Presentation`, `QueryValue`, `Row`, `Step`, `Surface`, `Theme`, `Token`, `Tokens`, `Type`, `TypeParameter`, `View`, `ViewValue`, `Wait`, `Workflow`, `computed`, `count`, `reverse` | Author → existing type expressions, read queries, workflows, views, themes and application configuration | No inferred access/effects; typed callback scope, directional ports, token kinds and registration reachability; see completion review below | the domain parity suites under `tests/schemas/`, `tests/behavior/` and `tests/ownership/`, positive/negative typing, real subprocess and independent Python/TypeScript parity |
 
 | `Color`, `Dimension`, `Duration`, `Easing`, `Font`, `Number`, `Read`, `Shadow`, `Weight` | Author → typed token kinds and existing read queries | Same contracts through facade and domain imports; no additional canonical declarations for marker kinds | Import identity and completion typing tests |
 
@@ -506,7 +506,7 @@ supported import choices. None of these new spellings change defaults or Runtime
 Every exported name in the domain modules is covered here. Schema helper exports are limited to schema-owned configuration, relations, and projection
 helpers; operation/group helpers currently export only `Facets`. Declaration constructors
 remain direct imports. Existing direct exports are retained as another import choice. Existing
-facade names above stay supported. Regression evidence is in `tests/test_import_style.py`,
+facade names above stay supported. Regression evidence is in `tests/public_api/test_import_style.py`,
 the valid/marked-invalid typing fixtures, unchanged facade regressions, independent SDK parity,
 and real subprocess/Engine validation. No defaults or canonical destinations change. HTTP status exports are audited as the
 closed set of standard-library enum members using runtime identity/completeness checks;
@@ -553,19 +553,19 @@ independent declarations also have equal digests, and the existing TypeScript pa
 | `event.Emission`, `event.EmissionBinding`, `event.EmissionValue`, `event.Event` | Author → existing domain contracts | Explicit declarations and typed ownership | Expanded parity/typing tests |
 | `operation.ValueOutput` | Author → single canonical property output | Explicit property reference; output direction retained | Scalar output parity and typing tests |
 
-| `property.Composite` | Author → existing canonical property contracts | Explicit typed declarations; adapter state is not authoring input; ownership and canonical validation remain separate | Completion examples and `tests/test_completion.py`; both typing checkers |
+| `property.Composite` | Author → existing canonical property contracts | Explicit typed declarations; adapter state is not authoring input; ownership and canonical validation remain separate | Completion examples and the domain parity suites under `tests/schemas/`, `tests/behavior/` and `tests/ownership/`; both typing checkers |
 
-| `query.Argument`, `query.Arguments`, `query.Order`, `query.Parameter`, `query.Parameters`, `query.Predicate`, `query.QueryValue`, `query.Row` | Author → existing canonical query contracts | Explicit typed declarations; adapter state is not authoring input; ownership and canonical validation remain separate | Completion examples and `tests/test_completion.py`; both typing checkers |
+| `query.Argument`, `query.Arguments`, `query.Order`, `query.Parameter`, `query.Parameters`, `query.Predicate`, `query.QueryValue`, `query.Row` | Author → existing canonical query contracts | Explicit typed declarations; adapter state is not authoring input; ownership and canonical validation remain separate | Completion examples and the domain parity suites under `tests/schemas/`, `tests/behavior/` and `tests/ownership/`; both typing checkers |
 
-| `read.computed`, `read.count`, `read.reverse` | Author → existing canonical read contracts | Explicit typed declarations; adapter state is not authoring input; ownership and canonical validation remain separate | Completion examples and `tests/test_completion.py`; both typing checkers |
+| `read.computed`, `read.count`, `read.reverse` | Author → existing canonical read contracts | Explicit typed declarations; adapter state is not authoring input; ownership and canonical validation remain separate | Completion examples and the domain parity suites under `tests/schemas/`, `tests/behavior/` and `tests/ownership/`; both typing checkers |
 
-| `workflow.Call`, `workflow.FlowValue`, `workflow.Fork`, `workflow.Join`, `workflow.Nested`, `workflow.Port`, `workflow.Ports`, `workflow.Step`, `workflow.Wait`, `workflow.Workflow` | Author → existing canonical workflow contracts | Explicit typed declarations; adapter state is not authoring input; ownership and canonical validation remain separate | Completion examples and `tests/test_completion.py`; both typing checkers |
+| `workflow.Call`, `workflow.FlowValue`, `workflow.Fork`, `workflow.Join`, `workflow.Nested`, `workflow.Port`, `workflow.Ports`, `workflow.Step`, `workflow.Wait`, `workflow.Workflow` | Author → existing canonical workflow contracts | Explicit typed declarations; adapter state is not authoring input; ownership and canonical validation remain separate | Completion examples and the domain parity suites under `tests/schemas/`, `tests/behavior/` and `tests/ownership/`; both typing checkers |
 
-| `theme.Color`, `theme.Dimension`, `theme.Duration`, `theme.Easing`, `theme.Font`, `theme.Mode`, `theme.Number`, `theme.Shadow`, `theme.Theme`, `theme.Token`, `theme.Tokens`, `theme.Weight` | Author → existing canonical theme contracts | Explicit typed declarations; adapter state is not authoring input; ownership and canonical validation remain separate | Completion examples and `tests/test_completion.py`; both typing checkers |
+| `theme.Color`, `theme.Dimension`, `theme.Duration`, `theme.Easing`, `theme.Font`, `theme.Mode`, `theme.Number`, `theme.Shadow`, `theme.Theme`, `theme.Token`, `theme.Tokens`, `theme.Weight` | Author → existing canonical theme contracts | Explicit typed declarations; adapter state is not authoring input; ownership and canonical validation remain separate | Completion examples and the domain parity suites under `tests/schemas/`, `tests/behavior/` and `tests/ownership/`; both typing checkers |
 
-| `interaction.Collect`, `interaction.Invoke`, `interaction.Part`, `interaction.Present`, `interaction.Presentation`, `interaction.Surface`, `interaction.View`, `interaction.ViewValue` | Author → existing canonical interaction contracts | Explicit typed declarations; adapter state is not authoring input; ownership and canonical validation remain separate | Completion examples and `tests/test_completion.py`; both typing checkers |
+| `interaction.Collect`, `interaction.Invoke`, `interaction.Part`, `interaction.Present`, `interaction.Presentation`, `interaction.Surface`, `interaction.View`, `interaction.ViewValue` | Author → existing canonical interaction contracts | Explicit typed declarations; adapter state is not authoring input; ownership and canonical validation remain separate | Completion examples and the domain parity suites under `tests/schemas/`, `tests/behavior/` and `tests/ownership/`; both typing checkers |
 
-| `type.Generic`, `type.Parameter`, `type.Type` | Author → existing canonical type contracts | Explicit typed declarations; adapter state is not authoring input; ownership and canonical validation remain separate | Completion examples and `tests/test_completion.py`; both typing checkers |
+| `type.Generic`, `type.Parameter`, `type.Type` | Author → existing canonical type contracts | Explicit typed declarations; adapter state is not authoring input; ownership and canonical validation remain separate | Completion examples and the domain parity suites under `tests/schemas/`, `tests/behavior/` and `tests/ownership/`; both typing checkers |
 
 | `storage.Change`, `storage.HookBinding`, `storage.bind` | Author → existing storage hook bindings | Same bind function as facade; fields and operation input values retain types | Hook parity and ownership regression |
 
@@ -1080,7 +1080,7 @@ operation participation remains necessary.
 The [production example](../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/projectionflow.py)
 compiles through the project interpreter, validates with the Engine, and has an independently
 authored TypeScript equivalent in `fixtures/projectionflow.ts`. Regression coverage in
-`tests/test_projection_transactions.py` checks canonical digest equality, repeated capture,
+`tests/behavior/test_projection_transactions.py` checks canonical digest equality, repeated capture,
 foreign scopes, same-shaped foreign schema identities, mixed bindings and recovery after a
 failed capture. Consumer checks reject incompatible class-schema values in both mypy and
 Pyright; dynamic projection identities remain a capture-time check. This uses the existing
@@ -1099,7 +1099,7 @@ to normal and nested invoking steps, including ownership after failed captures.
 
 The focused `capability_examples/nestedcompensation.py` consumer has independent TypeScript
 canonical digest equality and real project-interpreter capture followed by Engine validation.
-`tests/test_workflow_compensation.py` includes foreign workflow sources, missing compensation
+`tests/behavior/test_workflow_compensation.py` includes foreign workflow sources, missing compensation
 inputs, reuse and failed-capture recovery. The public `Value`, `ObjectValue`, `FieldBinding`,
 `ContextBinding`, `Result` and `FlowValue` contracts no longer accept raw references or lowering
 callbacks through constructors. Consumers obtain them from typed transactions, `bind`, `result`
@@ -1119,7 +1119,7 @@ compatibility and sensitive/read-policy-protected fields.
 
 The focused `readownership.py` example covers an abstract base, a stored descendant, a computed
 selection and an explicit read rule; independent TypeScript digest parity and actual subprocess
-validation are in `tests/test_read_context_ownership.py`. Regressions reproduce foreign ordinary
+validation are in `tests/behavior/test_read_context_ownership.py`. Regressions reproduce foreign ordinary
 and spatial contexts before the fix. This does not establish schema-valued computations or deep
 composite-field paths; those remain separate completion work.
 
@@ -1165,7 +1165,7 @@ Expression values retain their context declaration provenance through arithmetic
 logical operators and nested field selection. A callback cannot substitute another context with
 matching member names. Context-free registration rejects contextual values unless the explicit
 context/build contract is used. `Expr` constructors are closed so public construction cannot drop
-that provenance. Regressions in `tests/test_expression_ownership.py` reproduce uncomposed and
+that provenance. Regressions in `tests/behavior/test_expression_ownership.py` reproduce uncomposed and
 unregistered context schemas, unreachable computation outputs, mixed-context callbacks, logical
 and arithmetic composition, and standalone spatial source dependencies.
 
@@ -1243,7 +1243,7 @@ defaults, output typing, runtime/Engine restrictions, examples and independent e
 The acceptance command audits the entire mapping before considering completion: missing original
 or newly discovered entrypoints, duplicate/unmapped variants, inconsistent implemented statuses,
 missing examples and nonexistent evidence functions fail the gate. It still rejects missing or
-partial supported capabilities. `tests/test_inventory_audit.py` verifies these invariants. Evidence
+partial supported capabilities. `tests/inventory/test_inventory_audit.py` verifies these invariants. Evidence
 presence cannot establish semantic sufficiency by itself; that remains a review obligation.
 
 ### Workflow result aggregation and canonical execution ordering

@@ -42,3 +42,5 @@ Extend existing commands before adding new tools. Keep the launchers small, use 
 Run `bun run dev` in another terminal, then `bun run test:core-journey` for the longer author/build/generate integration test. It uses temporary workspaces and checks runtime behavior, scaffold preservation, explainability and managed-file conflicts. It requires a running API with connected renderers and installs the generated project's dependencies. It is separate from the fast tooling tests.
 
 Project artwork lives in `assets/branding/`; the published Engine image recipe lives in `deploy/engine/`. The optional Compose stack and standalone renderer image recipes were removed. Local development still runs all four renderers from source with `bun run dev`.
+
+Run source checks, example checks and the core journey sequentially: they share local service ports and source build output. `bun run check:all` serializes source and example checks while running the independently ported container checks in parallel. A failed source stage still allows the example stage to report its own result.

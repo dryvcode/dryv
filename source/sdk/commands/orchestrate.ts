@@ -79,6 +79,28 @@ export function runBounded<T>(
   ).then(() => undefined);
 }
 
+export interface FullCheckTasks {
+  source(): Promise<boolean>;
+  examples(): Promise<boolean>;
+  infrastructure(): Promise<boolean>;
+}
+
+export interface FullCheckResults {
+  source: boolean;
+  examples: boolean;
+  infrastructure: boolean;
+}
+
+/** Source and example checks share service ports; container checks use their own port. */
+export async function runFullChecks(
+  tasks: FullCheckTasks,
+): Promise<FullCheckResults> {
+  const infrastructure = tasks.infrastructure();
+  const source = await tasks.source();
+  const examples = await tasks.examples();
+  return { source, examples, infrastructure: await infrastructure };
+}
+
 async function run(step: Step): Promise<Result> {
   console.log(`\n▶ ${step.name}`);
   try {
@@ -605,11 +627,15 @@ export async function main(
   if (command === "examples") return (await examples()) ? 0 : 1;
   if (command === "infra") return (await infra()) ? 0 : 1;
   if (command === "all") {
-    const [sourceOk, examplesOk, infraOk] = await Promise.all([
-      check(),
-      examples(),
-      infra(),
-    ]);
+    const {
+      source: sourceOk,
+      examples: examplesOk,
+      infrastructure: infraOk,
+    } = await runFullChecks({
+      source: check,
+      examples,
+      infrastructure: infra,
+    });
     console.log(
       `Full check results: source=${sourceOk}, examples=${examplesOk}, infrastructure=${infraOk}`,
     );

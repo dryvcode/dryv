@@ -27,7 +27,7 @@
     "example:store": "bun source/sdk/commands/example.ts store",
     "check:infra": "sh scripts/check.sh infra",
     "check:all": "sh scripts/check.sh all",
-    "test:orchestration": "bun test source/sdk/tests",
+    "test:orchestration": "bun test source/sdk/tests --path-ignore-patterns \"source/sdk/tests/fixtures/**\"",
     "source": "sh scripts/source.sh",
     "release": "sh scripts/release.sh",
     "check:imports": "bun source/sdk/checks/imports.ts",

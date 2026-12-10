@@ -45,3 +45,5 @@ Local storage remains the default. Review what the baseline contains before comm
 `bun run dryvx undo --root <project>` uses the latest valid application journal, when available. It is not a general history restore or database rollback. Example `reset` deletes generated files, copied packs and local data; it is deliberately destructive and should not be presented as drift repair for a real project.
 
 See [the starter CLI README](../../../../source/cli/README.md) for storage overrides and supported commands, and [troubleshooting](../operations/troubleshooting.md) before discarding unexpected output.
+
+A successful generation receipt requires captured Runtime IR for every application source included in its checkpoint. An incomplete capture fails with `successful generation omitted Runtime IR source` before the receipt is updated. Existing approved checkpoints remain intact.

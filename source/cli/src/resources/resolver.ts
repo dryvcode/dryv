@@ -5,7 +5,6 @@ import {
 import type {
   GitPackSource,
   LocalPackSource,
-  PackagePackSource,
   PackResolveRequest,
   ResolvedPackResource,
 } from "./contracts.ts";

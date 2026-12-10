@@ -13,6 +13,7 @@ This repository is the open source part of Dryv (Apache-2.0): the engine, the AP
 - Outside contributors work on a topic branch off `develop` (`feat/<topic>`, `fix/<topic>`, `docs/<topic>`) and open a pull request into `develop`. Do not push to `main`, and do not merge, unless a maintainer asks.
 - Decide which system owns a behaviour before you edit: Client, API, Engine, Author, Compiler, or Template Server.
 - Read the package's README and tests before changing it.
+- Place tests under their owning package, grouped by behavior. Use short subject filenames within domain folders; keep complete workflows in integration suites. Reuse focused typed fixtures, keep file inputs in `tests/fixtures/`, and give temporary resources guaranteed teardown. Preserve discovered cases and assertions when moving tests; update all runners and references. See the [testing guide](docs/contributing/development/testing.md).
 - Keep changes small and focused. Update the docs and tests in the same change.
 - Before you finish, run what applies: `bun run check` (everything that works without a CLI), or the package's own checks (`bun run source <component> test`). Run `bun run check:docs` after editing docs.
 - Commit messages follow `type(scope): subject` and end with a `Signed-off-by:` line (`git commit -s`, [DCO](.github/DCO)). See [CONTRIBUTING.md](CONTRIBUTING.md).

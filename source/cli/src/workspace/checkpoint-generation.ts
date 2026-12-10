@@ -287,11 +287,10 @@ export async function recordSuccessfulGeneration(
             (source) =>
               sourceNames.has(source.name) && under(input.path, source.path),
           ) ||
-          packNames.some(
-            (pack) =>
-              config.packPaths[pack] !== undefined &&
-              under(input.path, config.packPaths[pack]!),
-          ),
+          packNames.some((pack) => {
+            const root = config.packPaths[pack];
+            return root !== undefined && under(input.path, root);
+          }),
       );
     const completed: Record<string, ApprovedCheckpoint> = {};
     const candidate: ApprovedCheckpoint = {
@@ -313,14 +312,20 @@ export async function recordSuccessfulGeneration(
       completed.project = candidate;
     for (const app of apps) {
       if (app.packs.some((pack) => !packs.includes(pack))) continue;
+      const source = sources[app.source];
+      const sourceFormat = sourceFormats[app.source];
+      if (source === undefined || sourceFormat === undefined)
+        throw new Error(
+          `successful generation omitted Runtime IR source: ${app.source}`,
+        );
       const scope = `app:${app.source}:${app.semantic}`;
       completed[scope] = {
         ...candidate,
         scope,
         apps: [app.name],
         packs: [...app.packs].sort(),
-        sources: { [app.source]: sources[app.source]! },
-        sourceFormats: { [app.source]: sourceFormats[app.source]! },
+        sources: { [app.source]: source },
+        sourceFormats: { [app.source]: sourceFormat },
         inputs: scopedInputs(new Set([app.source]), app.packs),
         files: files.filter(
           (file) => file.pack === null || app.packs.includes(file.pack),

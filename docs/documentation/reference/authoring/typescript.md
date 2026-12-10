@@ -10,6 +10,8 @@ npm install -D @dryvcode/author @dryvcode/compiler
 
 The [TypeScript guide](../../guides/authoring/typescript.md) uses the maintained Todo contract. This package describes meaning; it does not generate code or write files.
 
+The compiler environment check supports project-local and workspace-hoisted Author installations. A symlinked entrypoint is inspected in its source project, matching execution.
+
 ## Model
 
 ```text

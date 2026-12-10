@@ -100,8 +100,15 @@ class StdioTemplateServerClient:
                 parts = header.decode("ascii").split()
                 if len(parts) != 4 or parts[0] != "RES":
                     raise TemplateServerRequestError(f"malformed response header {header[:80]!r}")
+                if parts[2] not in ("ok", "err"):
+                    raise TemplateServerRequestError("invalid response status")
+                if not parts[3].isascii() or not parts[3].isdecimal():
+                    raise TemplateServerRequestError("invalid response byte count")
                 size = int(parts[3])
-                body = (await stream.readexactly(size + 1))[:-1].decode("utf-8")
+                data = await stream.readexactly(size + 1)
+                if data[-1:] != b"\n":
+                    raise TemplateServerRequestError("response body must end with a newline")
+                body = data[:-1].decode("utf-8")
                 future = self._pending.pop(int(parts[1]), None)
                 if future is None or future.done():
                     continue
@@ -112,7 +119,12 @@ class StdioTemplateServerClient:
                         TemplateServerRequestError(f"Template Server request failed: {body[:2000]}")
                     )
         except (asyncio.IncompleteReadError, TemplateServerRequestError, ValueError) as exc:
-            self._fail_pending(exc)
+            error = (
+                exc
+                if isinstance(exc, TemplateServerRequestError)
+                else TemplateServerRequestError(f"malformed template response: {exc}")
+            )
+            self._fail_pending(error)
             return
         self._fail_pending(
             TemplateServerRequestError(
@@ -137,12 +149,14 @@ class StdioTemplateServerClient:
         future: asyncio.Future[str] = asyncio.get_running_loop().create_future()
         self._pending[request_id] = future
         data = body.encode("utf-8")
-        stdin.write(f"REQ {request_id} {op} {len(data)}\n".encode("ascii") + data + b"\n")
         try:
+            stdin.write(f"REQ {request_id} {op} {len(data)}\n".encode("ascii") + data + b"\n")
             await stdin.drain()
             return await asyncio.wait_for(future, timeout=request_timeout_seconds())
         except BaseException:
             self._pending.pop(request_id, None)
+            if not future.done():
+                future.cancel()
             raise
 
     async def analyze(self, request: TemplateAnalysisRequest) -> TemplateAnalysisResult:

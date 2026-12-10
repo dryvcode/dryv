@@ -52,7 +52,7 @@ dryv.app(...).snapshot()        typed AuthorState (dryv.author.contracts)
 
 Author states mirror canonical shapes, so lowering is structural. Registry names are group-qualified (`group.Name`). The app itself is emitted as the application named by its key.
 
-Fixture: `tests/test_compiler.py` compiles `tests/fixtures/catalog_app.py`, a multi-group catalog application, and checks the resulting Runtime IR shape.
+Fixture: `tests/mapping/test_declarations.py` compiles `tests/fixtures/catalog_app.py`, a multi-group catalog application, and checks the resulting Runtime IR shape.
 
 Operation scope bindings use `scope_binding(schema.field("field"), policy_ref, "providedName")` and are lowered to the same canonical `scope.bindings` shape as TypeScript authoring. The compiler resolves declaration references and orders bindings deterministically; it does not evaluate Policies or build database queries.
 

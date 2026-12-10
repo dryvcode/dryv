@@ -228,7 +228,7 @@ Dryv already has much of the required single-run evidence:
 - generated artifacts distinguish managed and scaffold ownership;
 - author compilers already support canonical-record source locations.
 
-Current evidence already supports cross-run change analysis and retained Client state. See [the slim previous-trace regression](../../../../source/engine/python/engine/tests/integration/test_change_analysis_slim_previous.py), [artifact explanation tests](../../../../source/cli/tests/explain.test.ts) and [checkpoint approval tests](../../../../source/cli/tests/checkpoint-generation.test.ts). These prove bounded behavior, not complete attribution for arbitrary handwritten source or every generated-language effect.
+Current evidence already supports cross-run change analysis and retained Client state. See [the slim previous-trace regression](../../../../source/engine/python/engine/tests/integration/test_change_analysis_slim_previous.py), [artifact explanation tests](../../../../source/cli/tests/workspace/explain.test.ts) and [checkpoint approval tests](../../../../source/cli/tests/workspace/checkpoints/generation.test.ts). These prove bounded behavior, not complete attribution for arbitrary handwritten source or every generated-language effect.
 
 Further granularity, a persisted ChangePlan and a semantic `explain ir` command are design proposals, not promises of currently available interfaces. See [remaining cause-attribution design](../../../design/planning/cause-attribution.md). Preserve the current evidence and tests when refining that design.
 

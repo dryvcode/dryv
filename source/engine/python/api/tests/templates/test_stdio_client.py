@@ -37,9 +37,9 @@ _SERVER = textwrap.dedent(
 )
 
 
-def _descriptor(tmp_path: Path) -> ServerDescriptor:
+def _descriptor(tmp_path: Path, source: str = _SERVER) -> ServerDescriptor:
     script = tmp_path / "server.py"
-    script.write_text(_SERVER)
+    script.write_text(source)
     return ServerDescriptor(
         api_version=SERVER_API_VERSION,
         kind=ServerKind.TEMPLATE_SERVER,
@@ -52,15 +52,17 @@ def _descriptor(tmp_path: Path) -> ServerDescriptor:
 def test_connects_reports_errors_and_fails_pending_when_the_server_dies(tmp_path: Path) -> None:
     async def run() -> None:
         client = await StdioTemplateServerClient.connect(_descriptor(tmp_path), cwd=tmp_path)
-        assert client.info.name == "fake"
-        assert client.info.capabilities == ("analysis.v1alpha1",)
-        with pytest.raises(TemplateServerRequestError, match="boom"):
-            await client._request("analysis", "{}")
-        with pytest.raises(TemplateServerRequestError, match="exited"):
-            await client._request("render", "{}")
-        with pytest.raises(TemplateServerRequestError):
-            await client._request("analysis", "{}")
-        await client.close()
+        try:
+            assert client.info.name == "fake"
+            assert client.info.capabilities == ("analysis.v1alpha1",)
+            with pytest.raises(TemplateServerRequestError, match="boom"):
+                await client._request("analysis", "{}")
+            with pytest.raises(TemplateServerRequestError, match="exited"):
+                await client._request("render", "{}")
+            with pytest.raises(TemplateServerRequestError):
+                await client._request("analysis", "{}")
+        finally:
+            await client.close()
 
     asyncio.run(run())
 
@@ -72,3 +74,47 @@ def test_transport_defaults_to_http(monkeypatch: pytest.MonkeyPatch) -> None:
     assert requested_transport() == "stdio"
     monkeypatch.setenv("DRYV_TEMPLATE_TRANSPORT", "carrier-pigeon")
     assert requested_transport() == "http"
+
+
+@pytest.mark.parametrize(
+    "header, ending", [("RES 1 ok", "X"), ("RES 1 huh", "\n"), ("RES 1 ok -1", "\n")]
+)
+def test_rejects_malformed_response_frames(tmp_path: Path, header: str, ending: str) -> None:
+    body = '{"name":"fake","version":"1","protocolVersion":"p","ready":true,"capabilities":[]}'
+    frame = (
+        f"{header} {len(body)}\n{body}{ending}" if not header.endswith("-1") else "RES 1 ok -1\n\n"
+    )
+    script = f"import sys\nsys.stdin.buffer.readline()\nsys.stdout.buffer.write({frame.encode()!r})\nsys.stdout.buffer.flush()\n"
+
+    async def run() -> None:
+        client: StdioTemplateServerClient | None = None
+        try:
+            with pytest.raises(TemplateServerRequestError):
+                client = await StdioTemplateServerClient.connect(
+                    _descriptor(tmp_path, script), cwd=tmp_path
+                )
+        finally:
+            if client is not None:
+                await client.close()
+
+    asyncio.run(run())
+
+
+def test_write_failure_removes_the_pending_request(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail_write(writer: asyncio.StreamWriter, data: bytes) -> None:
+        raise BrokenPipeError("scripted write failure")
+
+    async def run() -> None:
+        client = await StdioTemplateServerClient.connect(_descriptor(tmp_path), cwd=tmp_path)
+        try:
+            with monkeypatch.context() as patch:
+                patch.setattr(asyncio.StreamWriter, "write", fail_write)
+                with pytest.raises(BrokenPipeError, match="scripted write failure"):
+                    await client._request("analysis", "{}")
+            assert not client._pending
+        finally:
+            await client.close()
+
+    asyncio.run(run())

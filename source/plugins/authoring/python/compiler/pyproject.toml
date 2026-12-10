@@ -65,7 +65,7 @@ explicit_package_bases = true
 python_version = "3.11"
 strict = true
 plugins = ["pydantic.mypy"]
-mypy_path = "src:../../../../engine/python/engine/src:../author/src"
+mypy_path = "src:tests:../../../../engine/python/engine/src:../author/src"
 files = ["src", "tests"]
 exclude = ["tests/consumers/"]
 pretty = true
@@ -79,7 +79,7 @@ warn_required_dynamic_aliases = true
 warn_untyped_fields = true
 
 [tool.pytest.ini_options]
-pythonpath = ["src", "../author/src", "../../../../engine/python/engine/src"]
+pythonpath = ["tests", "src", "../author/src", "../../../../engine/python/engine/src"]
 testpaths = ["tests"]
 norecursedirs = ["consumers"]
 addopts = ["--strict-config", "--strict-markers", "-ra"]

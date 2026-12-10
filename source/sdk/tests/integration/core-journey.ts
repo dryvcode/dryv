@@ -13,7 +13,7 @@ import { cliCommand, skipWithoutCli } from "#repo/source/sdk/checks/cli.ts";
 
 const ROOT = resolve(import.meta.dir, "../../../..");
 const PACKS = join(ROOT, "source/engine/python/engine/tests/fixtures/packs");
-const FIXTURE = join(ROOT, "source/cli/tests/fixtures/core-journey");
+const FIXTURE = join(ROOT, "source/sdk/tests/fixtures/projects/core-journey");
 const API = process.env.DRYV_API_URL ?? "http://127.0.0.1:8750";
 
 type ChangeExplanation = {

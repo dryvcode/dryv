@@ -56,6 +56,8 @@ A `TEMPLATE_SERVER` entry may also declare `stdio_command`, a command that serve
 
 The messages are `REQ <id> <op> <bytes>` and `RES <id> <ok|err> <bytes>`, each followed by a body and a newline. `op` is `info`, `analysis` or `render`, and a body is the JSON the HTTP endpoints take and return. Answers are matched by id. If the server process exits, every pending request fails with an error naming the server, and the next request starts the server again. The request timeout (`DRYV_TEMPLATE_SERVER_TIMEOUT_SECONDS`) applies to both transports.
 
+Stdio frames use nonnegative decimal byte counts and a newline after each body. Invalid counts, incorrect terminators and incomplete frames fail the transport; analysis and render failures remain request errors so subsequent valid requests can continue. A failed request write releases its pending state.
+
 Each run's trace carries `work.renderer.<name>.<transport>.analysis` and `.render` counts, so the transport used per renderer is visible in the evidence. Both transports share one set of handlers in each server, so the answers are identical. On a large project the stdio run took the same time as HTTP, so HTTP stays the default.
 
 ## Packs and Custom Renderers

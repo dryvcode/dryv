@@ -51,8 +51,12 @@ export function drain(buffer: Buffer, write: (chunk: Buffer) => void): Buffer {
     if (tag !== "REQ" || !id || !op || !count || extra.length > 0)
       throw new TypeError("malformed request header");
     const size = Number(count);
+    if (!/^\d+$/.test(count) || !Number.isSafeInteger(size) || size < 0)
+      throw new TypeError("invalid request byte count");
     const bodyStart = end + 1;
     if (buffer.length < bodyStart + size + 1) return buffer;
+    if (buffer[bodyStart + size] !== 0x0a)
+      throw new TypeError("request body must end with a newline");
     const body = buffer.subarray(bodyStart, bodyStart + size).toString("utf8");
     buffer = buffer.subarray(bodyStart + size + 1);
     try {
@@ -76,4 +80,5 @@ export async function serveStdio(): Promise<void> {
       process.stdout.write(data);
     });
   }
+  if (pending.length > 0) throw new TypeError("request frame ended early");
 }

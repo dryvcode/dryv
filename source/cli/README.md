@@ -54,4 +54,4 @@ bun run source cli typecheck
 bun run source cli test
 ```
 
-Tests live in `tests/`; `tests/starter.test.ts` covers the pack path, Engine detection, the absence of Platform code, and plan and generate on the quickstart sample (it needs `uv`).
+Tests follow their owning domains under `tests/`: workspace, API, authoring, resources, environment, Engine, guides and CLI presentation. `tests/architecture/` checks Platform separation; `tests/integration/quickstart.test.ts` runs the real quickstart (it needs `uv`). Immutable inputs live in `tests/fixtures/`; suite-owned temporary directory helpers live in `tests/support/`.

@@ -1,7 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { createTwoFilesPatch } from "diff";
-import { DryvApiClient } from "#root/src/api/client.js";
 import { generationEvidencePayload } from "#root/src/api/protocol/evidence.js";
 import {
   parseChangeAnalysis,
@@ -182,12 +181,12 @@ export async function explainApprovedChanges(
           currentDigest,
           binary,
           patch:
-            options.fullDiff && !binary
+            options.fullDiff && left !== null && right !== null
               ? createTwoFilesPatch(
                   `approved/${file.path}`,
                   `${comparison}/${file.path}`,
-                  left!,
-                  right!,
+                  left,
+                  right,
                 )
               : null,
         });

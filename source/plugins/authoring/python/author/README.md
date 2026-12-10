@@ -6,3 +6,7 @@ those declarations and lowers them to canonical Runtime IR; the SDK does not exe
 handlers, evaluate authorization, generate source or choose packs and output paths.
 
 Read the [maintained documentation](../../../../../docs/documentation/reference/authoring/python.md) for configuration, usage, limits and verification.
+
+## Test organization
+
+Tests group properties, schemas, behavior, ownership and public API evidence under `tests/`. Reusable file inputs stay in fixtures; helpers preserve typed scenario inputs and explicit resource cleanup.

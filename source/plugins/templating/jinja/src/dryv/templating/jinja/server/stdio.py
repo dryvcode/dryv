@@ -67,11 +67,14 @@ def _read_request(stream: BinaryIO) -> tuple[int, str, str] | None:
     parts = header.decode("utf-8").split()
     if len(parts) != 4 or parts[0] != "REQ":
         raise ValueError(f"malformed request header {header[:80]!r}")
+    if not parts[3].isascii() or not parts[3].isdecimal():
+        raise ValueError("invalid request byte count")
     size = int(parts[3])
     body = stream.read(size)
     if len(body) != size:
         raise ValueError("request body ended early")
-    stream.read(1)  # the newline after the body
+    if stream.read(1) != b"\n":
+        raise ValueError("request body must end with a newline")
     return int(parts[1]), parts[2], body.decode("utf-8")
 
 

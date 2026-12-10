@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any, cast
 
-from dryv.engine.contracts.engine import TextFile
+from dryv.engine.contracts.engine import EngineProject, TextFile
 from dryv.engine.contracts.generation.templates import (
     ContextRequirementSet,
     ExactContextRequirement,
@@ -44,7 +44,7 @@ templates:
 """
 
 
-def _project() -> Any:
+def _project() -> EngineProject:
     return project_from_documents(
         ir=load_canonical_ir_scenario("complete").content,
         manifests={"sockets": _PACK},

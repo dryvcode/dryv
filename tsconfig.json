@@ -21,5 +21,8 @@
   },
   "include": [
     "source/sdk/**/*.ts"
+  ],
+  "exclude": [
+    "source/sdk/tests/fixtures"
   ]
 }

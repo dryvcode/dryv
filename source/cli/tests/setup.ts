@@ -1,9 +1,29 @@
-import { mkdtempSync } from "node:fs";
-import os from "node:os";
-import path from "node:path";
+import { beforeEach, afterEach } from "bun:test";
+import { temporaryDirectories } from "#root/tests/support/workspace.ts";
 
-// Keep Dryv's user-level storage out of the real home directory during tests.
-process.env.DRYV_HOME = mkdtempSync(path.join(os.tmpdir(), "dryv-test-home-"));
-
-// A developer override must not redirect test state or trust into their real storage.
-delete process.env.DRYV_STATE_HOME;
+const temporary = temporaryDirectories();
+const previousHome = process.env.DRYV_HOME;
+const previousStateHome = process.env.DRYV_STATE_HOME;
+function isolatedHome(): void {
+  process.env.DRYV_HOME = temporary.create();
+  delete process.env.DRYV_STATE_HOME;
+}
+isolatedHome();
+beforeEach(isolatedHome);
+afterEach(() => {
+  try {
+    temporary.cleanup();
+  } finally {
+    delete process.env.DRYV_STATE_HOME;
+  }
+});
+process.once("exit", () => {
+  try {
+    temporary.cleanup();
+  } finally {
+    if (previousHome === undefined) delete process.env.DRYV_HOME;
+    else process.env.DRYV_HOME = previousHome;
+    if (previousStateHome === undefined) delete process.env.DRYV_STATE_HOME;
+    else process.env.DRYV_STATE_HOME = previousStateHome;
+  }
+});
