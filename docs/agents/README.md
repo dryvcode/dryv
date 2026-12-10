@@ -1,12 +1,3 @@
----
-{
-  id: DOC-AGENTS-README,
-  name: "Agent guides",
-  type: documentation,
-  extra: { status: stable, updated: 2026-09-25 },
-}
----
-
 # Agent guides
 
 Start with the root [`AGENTS.md`](../../AGENTS.md), which holds the non-negotiable rules. These pages add detail:

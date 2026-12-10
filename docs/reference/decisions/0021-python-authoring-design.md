@@ -1,12 +1,3 @@
----
-{
-  id: DOC-PYTHON-AUTHORING-DESIGN,
-  name: "Python authoring design",
-  type: documentation,
-  extra: { status: implemented, updated: 2026-12-09 },
-}
----
-
 # Python authoring through a collaboration example
 
 ## Current evidence location

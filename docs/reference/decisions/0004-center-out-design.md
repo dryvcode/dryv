@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-DECISIONS-0004-CENTER-OUT-DESIGN,
-  name: "0004: Design generation center-out",
-  type: documentation,
-  extra: { status: locked, updated: 2026-09-25 },
-}
----
-
 # 0004: Design generation center-out
 
 **Context.** Redesigning Runtime IR and Authoring in the abstract kept producing concepts that packs couldn't use deterministically.

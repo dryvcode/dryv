@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-PACK-DESIGN-09-ACTION-RESOLUTION,
-  name: "Action resolution",
-  type: documentation,
-  extra: { status: research, updated: 2026-10-04 },
-}
----
-
 # Action resolution
 
 Status: **design direction**

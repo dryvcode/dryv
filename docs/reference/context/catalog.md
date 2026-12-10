@@ -1,20 +1,3 @@
----
-{
-  id: DOC-REFERENCE-CONTEXT-CATALOG,
-  name: "Context Variable Catalogue",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-10-05,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/generation/context,
-        ],
-    },
-}
----
-
 # Context Variable Catalogue
 
 This is the pack-author index for renderer-facing context paths.

@@ -1,13 +1,3 @@
----
-{
-  id: DOC-REFERENCE-IR-GAP-DECISIONS,
-  name: "Engine gaps: findings and decisions needed",
-  type: documentation,
-  extra:
-    { status: draft, updated: 2026-12-04, code: [source/plugins/authoring] },
-}
----
-
 # Engine gaps: findings and decisions needed
 
 What was checked while closing the Engine and authoring gaps, what was fixed, and the surfaces that need an owner decision before anything is built. Names in examples are neutral.

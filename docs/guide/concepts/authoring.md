@@ -1,18 +1,3 @@
----
-{
-  id: DOC-GUIDE-CONCEPTS-AUTHORING,
-  name: "Authoring",
-  type: documentation,
-  extra:
-    {
-      status: stable,
-      updated: 2026-09-25,
-      code:
-        [source/plugins/authoring/python, source/plugins/authoring/typescript],
-    },
-}
----
-
 # Authoring
 
 Authoring is where software meaning is declared in a host language. It then compiles into canonical Runtime IR. Authoring is a _frontend_ into Dryv meaning, never a competing authority.

@@ -1,23 +1,3 @@
----
-{
-  id: DOC-REFERENCE-CONTEXT-DERIVED,
-  name: "Derived context",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-10-04,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/generation/context,
-          source/engine/python/engine/src/dryv/engine/modules/generation/context,
-          source/engine/python/engine/src/dryv/engine/modules/generation/context/inspection.py,
-          source/plugins/templating/_conformance,
-        ],
-    },
-}
----
-
 # Derived context
 
 Beside the raw, IR-shaped context, the engine offers **derived** context: deterministic facts that templates would otherwise reconstruct. It exists so a template can mostly look like the code it emits, in any renderer, including logic-light ones such as Handlebars.

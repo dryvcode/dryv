@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-PACK-DESIGN-08-ACTION-COMMAND-SCHEMA,
-  name: "Action and command schema",
-  type: documentation,
-  extra: { status: research, updated: 2026-10-04 },
-}
----
-
 # Action and command schema
 
 Status: **design direction**

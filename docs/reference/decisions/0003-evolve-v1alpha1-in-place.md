@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-DECISIONS-0003-EVOLVE-V1ALPHA1-IN-PLACE,
-  name: "0003: Evolve `v1alpha1` in place",
-  type: documentation,
-  extra: { status: locked, updated: 2026-09-25 },
-}
----
-
 # 0003: Evolve `v1alpha1` in place
 
 **Context.** Dryv is pre-release and nothing frozen has shipped. Keeping several alpha versions would create duplicate contracts and migration layers for shapes that were never promised.

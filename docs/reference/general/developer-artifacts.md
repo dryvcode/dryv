@@ -1,27 +1,3 @@
----
-{
-  id: DOC-REFERENCE-GENERAL-DEVELOPER-ARTIFACTS,
-  name: "Developer artifact workflows",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-10-06,
-      code:
-        [
-          source/apps/cli/src/cli/developer-artifacts.ts,
-          source/apps/cli/src/developer/packs.ts,
-          source/apps/cli/src/developer/authors.ts,
-          source/apps/cli/src/workspace/template-server.ts,
-          source/apps/cli/src/diagnostics/developer.ts,
-          source/engine/python/engine/src/dryv/engine/contracts/engine/developer.py,
-          source/engine/python/engine/src/dryv/engine/modules/generation/packs/developer.py,
-          source/engine/python/engine/src/dryv/engine/modules/authoring/developer.py,
-        ],
-    },
-}
----
-
 # Developer artifact workflows
 
 Dryv provides first-class development harnesses for pack and Author/Compiler plugins. These workflows use the same Client → API → Engine contracts as normal Dryv operations; they are not terminal-only validation scripts.

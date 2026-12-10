@@ -1,20 +1,3 @@
----
-{
-  id: DOC-REFERENCE-CONTEXT-README,
-  name: "Template Context Reference",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-10-05,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/generation/context,
-        ],
-    },
-}
----
-
 # Template Context Reference
 
 This directory documents the renderer-facing context that pack templates can request.

@@ -1,20 +1,3 @@
----
-{
-  id: DOC-GUIDE-GLOSSARY,
-  name: "Glossary",
-  type: documentation,
-  extra:
-    {
-      status: stable,
-      updated: 2026-09-25,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/semantic/document.py,
-        ],
-    },
-}
----
-
 # Glossary
 
 Canonical Dryv vocabulary. The full contracts are in [spec/ir](../reference/ir/README.md).

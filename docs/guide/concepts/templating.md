@@ -1,21 +1,3 @@
----
-{
-  id: DOC-GUIDE-CONCEPTS-TEMPLATING,
-  name: "Templating",
-  type: documentation,
-  extra:
-    {
-      status: stable,
-      updated: 2026-09-25,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/generation/packs,
-          source/plugins/templating,
-        ],
-    },
-}
----
-
 # Templating
 
 Templating defines how Runtime IR becomes files. It _consumes_ meaning and never redefines it.

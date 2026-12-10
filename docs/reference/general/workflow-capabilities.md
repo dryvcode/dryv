@@ -1,24 +1,3 @@
----
-{
-  id: DOC-REFERENCE-GENERAL-WORKFLOW-CAPABILITIES,
-  name: "Workflow capabilities and canonical test IR",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-10-06,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/engine/capabilities.py,
-          source/apps/shared/workflows.ts,
-          source/apps/cli/src/capabilities/workflows.ts,
-          source/apps/vscode/src/core/workflows.ts,
-          source/engine/python/engine/src/dryv/engine/resources/canonical_ir,
-        ],
-    },
-}
----
-
 # Workflow capabilities and canonical test IR
 
 Dryv presents capabilities in terms of supported product workflows.

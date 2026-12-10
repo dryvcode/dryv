@@ -1,13 +1,3 @@
----
-{
-  id: DOC-GUIDE-SYSTEMS-API,
-  name: "API",
-  type: documentation,
-  extra:
-    { status: stable, updated: 2026-09-25, code: [source/engine/python/api] },
-}
----
-
 # API
 
 **Purpose:** process and network orchestration. It exposes Engine operations over transports and coordinates Clients, authored builds and Template Servers, without becoming a semantic model.

@@ -1,20 +1,3 @@
----
-{
-  id: DOC-GUIDE-CONCEPTS-USAGE,
-  name: "Usage",
-  type: documentation,
-  extra:
-    {
-      status: stable,
-      updated: 2026-10-10,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/generation/usage,
-        ],
-    },
-}
----
-
 # Usage
 
 Usage connects a real project to IR and packs. It's the simplest tier, and it never defines meaning or generation logic.

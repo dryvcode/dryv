@@ -1,13 +1,3 @@
----
-{
-  id: DOC-GUIDE-SYSTEMS-TEMPLATE-SERVER,
-  name: "Template Server",
-  type: documentation,
-  extra:
-    { status: stable, updated: 2026-09-25, code: [source/plugins/templating] },
-}
----
-
 # Template Server
 
 **Purpose:** renderer providers. A Template Server parses its own template language, reports which context paths a template reads, and renders an immutable snapshot with explicit context. It's semantically dumb.

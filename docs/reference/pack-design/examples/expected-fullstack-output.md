@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-PACK-DESIGN-EXAMPLES-EXPECTED-FULLSTACK-OUTPUT,
-  name: "Expected full-stack output",
-  type: documentation,
-  extra: { status: research, updated: 2026-10-04 },
-}
----
-
 # Expected full-stack output
 
 Given [fullstack-monorepo.dryv.yaml](projects/fullstack-monorepo.dryv.yaml), the workspace should conceptually resolve into three generated units.

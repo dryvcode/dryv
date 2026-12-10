@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-DECISIONS-README,
-  name: "Decisions",
-  type: documentation,
-  extra: { status: stable, updated: 2026-09-25 },
-}
----
-
 # Decisions
 
 Short, numbered records of _why_ Dryv is shaped the way it is. Name files `NNNN-short-title.md` and never renumber them. When a decision is replaced, mark it `status: superseded` and link to its replacement.

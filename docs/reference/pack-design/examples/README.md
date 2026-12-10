@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-PACK-DESIGN-EXAMPLES-README,
-  name: "Pack design examples",
-  type: documentation,
-  extra: { status: research, updated: 2026-10-04 },
-}
----
-
 # Pack design examples
 
 These examples are **design fixtures**, not a claim that the current Engine accepts every proposed field.

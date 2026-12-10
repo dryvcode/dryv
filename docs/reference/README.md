@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-README,
-  name: "Reference",
-  type: documentation,
-  extra: { status: stable, updated: 2026-10-05 },
-}
----
-
 # Reference
 
 - [Distribution](distribution.md): published artifacts and repository boundaries.

@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-GENERAL-PACK-DESIGN,
-  name: "Pack Design",
-  type: documentation,
-  extra: { status: draft, updated: 2026-10-04 },
-}
----
-
 # Pack Design
 
 The [approved design record](../pack-design/README.md) preserves the locked

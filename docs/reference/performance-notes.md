@@ -1,21 +1,3 @@
----
-{
-  id: DOC-REFERENCE-PERFORMANCE-NOTES,
-  name: "Engine performance notes",
-  type: documentation,
-  extra:
-    {
-      status: draft,
-      updated: 2026-12-04,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/modules/generation,
-          source/engine/python/api/src/dryv/api,
-        ],
-    },
-}
----
-
 # Engine performance notes
 
 What was measured on a large contract, what was changed, what it bought, and what was left. The numbers are from one machine (Linux, one Engine process, Python 3.12) and are meant for comparing before and after, not as a guarantee.

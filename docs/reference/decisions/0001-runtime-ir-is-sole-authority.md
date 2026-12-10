@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-DECISIONS-0001-RUNTIME-IR-IS-SOLE-AUTHORITY,
-  name: "0001: Runtime IR is the only semantic authority",
-  type: documentation,
-  extra: { status: locked, updated: 2026-09-25 },
-}
----
-
 # 0001: Runtime IR is the only semantic authority
 
 **Context.** Dryv has several authoring languages, many packs and renderers, and several clients. If any of them defined meaning of its own, the models would diverge.

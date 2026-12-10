@@ -4,7 +4,6 @@
     "cache": true,
     "state": true,
     ".dockerignore": true,
-    ".gitignore": true,
     "biome.json": true,
     "bun.lock": true,
     "tsconfig.json": true,

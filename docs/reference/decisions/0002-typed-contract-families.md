@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-DECISIONS-0002-TYPED-CONTRACT-FAMILIES,
-  name: "0002: Typed contracts in separate families",
-  type: documentation,
-  extra: { status: locked, updated: 2026-09-25 },
-}
----
-
 # 0002: Typed contracts in separate families
 
 **Context.** Early planners walked `dict[str, Any]` trees and parsed `$ref` strings everywhere, which hid structure and let layers leak into each other.

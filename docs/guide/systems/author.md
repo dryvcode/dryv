@@ -1,21 +1,3 @@
----
-{
-  id: DOC-GUIDE-SYSTEMS-AUTHOR,
-  name: "Author",
-  type: documentation,
-  extra:
-    {
-      status: stable,
-      updated: 2026-10-06,
-      code:
-        [
-          source/plugins/authoring/python/author,
-          source/plugins/authoring/typescript/author,
-        ],
-    },
-}
----
-
 # Author
 
 **Purpose:** language-native APIs for describing software meaning before it becomes Runtime IR. Author and Compiler are separate systems, even when they're paired by language.

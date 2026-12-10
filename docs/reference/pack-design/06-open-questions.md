@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-PACK-DESIGN-06-OPEN-QUESTIONS,
-  name: "Open questions before implementation",
-  type: documentation,
-  extra: { status: draft, updated: 2026-10-04 },
-}
----
-
 # Open questions before implementation
 
 Nothing in this file should be guessed by the implementation AI.

@@ -1,20 +1,3 @@
----
-{
-  id: DOC-REFERENCE-CONTEXT-METADATA-PACK,
-  name: "pack \u2014 pack configuration metadata context",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-09-25,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/generation/context,
-        ],
-    },
-}
----
-
 # pack — pack configuration metadata context
 
 **Selectable subject:** no  

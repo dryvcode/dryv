@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-PACK-DESIGN-05-STARTERS-RECIPES-AND-OWNERSHIP,
-  name: "Starters, recipes and ownership",
-  type: documentation,
-  extra: { status: research, updated: 2026-10-04 },
-}
----
-
 # Starters, recipes and ownership
 
 ## Starter

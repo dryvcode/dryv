@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-DECISIONS-0010-AUTHORITY-BOUNDARIES,
-  name: "0010: Machine authority belongs to the Client",
-  type: documentation,
-  extra: { status: locked, updated: 2026-09-25 },
-}
----
-
 # 0010: Machine authority belongs to the Client
 
 **Context.** Dryv must run locally, remotely, in editors and in playgrounds without changing behaviour.

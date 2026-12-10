@@ -1,17 +1,3 @@
----
-{
-  id: DOC-GUIDE-SYSTEMS-CLIENT,
-  name: "Client",
-  type: documentation,
-  extra:
-    {
-      status: stable,
-      updated: 2026-10-05,
-      code: [source/apps/cli, source/apps/vscode],
-    },
-}
----
-
 # Client
 
 **Purpose:** the user- and environment-facing system. It connects a caller and a workspace to the API. It is the only system with authority over the caller's machine.

@@ -1,21 +1,3 @@
----
-{
-  id: DOC-GUIDE-SYSTEMS-COMPILER,
-  name: "Compiler",
-  type: documentation,
-  extra:
-    {
-      status: stable,
-      updated: 2026-09-25,
-      code:
-        [
-          source/plugins/authoring/python/compiler,
-          source/plugins/authoring/typescript/compiler,
-        ],
-    },
-}
----
-
 # Compiler
 
 **Purpose:** runs an Author implementation and translates authored definitions into the Authoring Protocol stream that Runtime ingests.

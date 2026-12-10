@@ -1,12 +1,3 @@
----
-{
-  id: DOC-AGENTS-CHEATSHEET,
-  name: "Cheatsheet",
-  type: documentation,
-  extra: { status: stable, updated: 2026-10-05 },
-}
----
-
 # Cheatsheet
 
 ## Documents

@@ -1,17 +1,3 @@
----
-{
-  id: DOC-REFERENCE-IR-NAMING,
-  name: "Canonical Dryv Naming Contract",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-09-25,
-      code: [source/engine/python/engine/src/dryv/engine/contracts/semantic],
-    },
-}
----
-
 # Canonical Dryv Naming Contract
 
 This document defines the serialization vocabulary shared by Runtime IR, the Authoring Protocol, compilers, loaders, serializers, packs, inspection, and tooling.

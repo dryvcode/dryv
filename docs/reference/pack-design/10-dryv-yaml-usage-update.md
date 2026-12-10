@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-PACK-DESIGN-10-DRYV-YAML-USAGE-UPDATE,
-  name: "dryv.yaml usage update from pack design",
-  type: documentation,
-  extra: { status: research, updated: 2026-10-04 },
-}
----
-
 # dryv.yaml usage update from pack design
 
 Status: **proposed Usage-tier change caused by the pack-design redesign**

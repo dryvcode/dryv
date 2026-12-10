@@ -1,20 +1,3 @@
----
-{
-  id: DOC-REFERENCE-GENERAL-ARTIFACT-GRAPH,
-  name: "Artifact graph and file planning",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-09-25,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/modules/generation/planning,
-        ],
-    },
-}
----
-
 # Artifact graph and file planning
 
 Planning turns selections and the template filesystem into concrete files, symbols and edges **before rendering** ([decision 0007](../decisions/0007-plan-before-render.md)).

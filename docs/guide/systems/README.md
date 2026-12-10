@@ -1,12 +1,3 @@
----
-{
-  id: DOC-GUIDE-SYSTEMS-README,
-  name: "Systems",
-  type: documentation,
-  extra: { status: stable, updated: 2026-09-25 },
-}
----
-
 # Systems
 
 Dryv is documented by **architectural system**. A system is a stable role with fixed responsibilities. Each page has the same shape: purpose, owns, never, implementations, capabilities, failure behaviour and commands.

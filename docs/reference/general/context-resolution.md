@@ -1,20 +1,3 @@
----
-{
-  id: DOC-REFERENCE-GENERAL-CONTEXT-RESOLUTION,
-  name: "Context resolution",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-09-25,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/modules/generation/context,
-        ],
-    },
-}
----
-
 # Context resolution
 
 The `DemandDrivenContextProjector` turns validated requirement paths into the minimal render context for one file. It resolves directly from IR and planning indexes. There's no expanded context-IR copy ([decision 0005](../decisions/0005-demand-driven-context.md)).

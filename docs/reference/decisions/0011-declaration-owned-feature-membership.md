@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-DECISIONS-0011-DECLARATION-OWNED-FEATURE-MEMBERSHIP,
-  name: "0011: Declarations name their owner",
-  type: documentation,
-  extra: { status: locked, updated: 2026-09-25 },
-}
----
-
 # 0011: Declarations name their owner
 
 **Context.** Features listed their members (`Feature.schemas`, `Feature.operations`…), so two features could claim the same schema, and the conflict only surfaced at generation time. `Group.features` duplicated `Feature.group`. Features could also nest.

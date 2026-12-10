@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-GENERAL-VOCABULARY,
-  name: "Dryv Canonical Vocabulary",
-  type: documentation,
-  extra: { status: draft, updated: 2026-10-05 },
-}
----
-
 # Dryv Canonical Vocabulary
 
 This document defines the rules governing vocabulary across Dryv.

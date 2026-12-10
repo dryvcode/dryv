@@ -1,17 +1,3 @@
----
-{
-  id: DOC-GUIDE-CONCEPTS-ENGINE,
-  name: "Engine behaviour",
-  type: documentation,
-  extra:
-    {
-      status: stable,
-      updated: 2026-09-25,
-      code: [source/engine/python/engine/src/dryv/engine/modules],
-    },
-}
----
-
 # Engine behaviour
 
 The Engine coordinates meaning and generation. It works on explicit data (a virtual workspace, IR, usage, packs and template resources) and returns plans, artifacts and traces. It behaves identically whether it's embedded as a library or called through the API.

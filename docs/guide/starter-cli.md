@@ -1,12 +1,3 @@
----
-{
-  id: DOC-GUIDE-STARTER-CLI,
-  name: "Starter CLI",
-  type: documentation,
-  extra: { status: stable, updated: 2026-12-04 },
-}
----
-
 # Starter CLI: clone and start
 
 The repository includes a small command-line client for the open-source Engine in [`source/cli`](../../source/cli/README.md). You clone the repository and run it with `bun run dryvx <command>`. It talks only to the Engine: **no keys, no login, no Platform**.

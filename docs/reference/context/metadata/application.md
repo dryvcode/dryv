@@ -1,20 +1,3 @@
----
-{
-  id: DOC-REFERENCE-CONTEXT-METADATA-APPLICATION,
-  name: "application \u2014 global metadata context",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-09-25,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/generation/context,
-        ],
-    },
-}
----
-
 # application — global metadata context
 
 **Selectable subject:** no

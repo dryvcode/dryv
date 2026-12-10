@@ -1,20 +1,3 @@
----
-{
-  id: DOC-REFERENCE-DECISIONS-0007-PLAN-BEFORE-RENDER,
-  name: "0007: Plan everything before rendering",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-09-25,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/modules/generation/planning,
-        ],
-    },
-}
----
-
 # 0007: Plan everything before rendering
 
 **Context.** Discovering symbols or imports by parsing rendered code ties Dryv to target languages and makes output order-dependent.

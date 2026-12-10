@@ -1,23 +1,3 @@
----
-{
-  id: DOC-GUIDE-ARCHITECTURE,
-  name: "Architecture",
-  type: documentation,
-  extra:
-    {
-      status: stable,
-      updated: 2026-10-05,
-      code:
-        [
-          source/engine/python/engine,
-          source/engine/python/api,
-          source/plugins,
-          source/apps,
-        ],
-    },
-}
----
-
 # Architecture
 
 This page is the single source for Dryv's tiers and repository layout. Other pages link here instead of repeating it.

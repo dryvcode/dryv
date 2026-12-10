@@ -1,24 +1,3 @@
----
-{
-  id: DOC-REFERENCE-GENERAL-ACTIONS,
-  name: "Generation actions",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-10-04,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/generation/actions.py,
-          source/engine/python/engine/src/dryv/engine/modules/generation/action_resolution.py,
-          source/apps/cli/src/workspace/actions.ts,
-          source/schemas/dryv.pack.schema.json,
-          source/schemas/dryv.schema.json,
-        ],
-    },
-}
----
-
 # Generation actions
 
 Packs and Usage declare a flat top-level `actions` registry keyed by action ID.

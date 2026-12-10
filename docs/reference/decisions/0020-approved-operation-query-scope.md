@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-DECISIONS-0020-APPROVED-OPERATION-QUERY-SCOPE,
-  name: "0020: Approved operation query scope",
-  type: documentation,
-  extra: { status: locked, updated: 2026-11-05 },
-}
----
-
 # 0020: Approved operation query scope
 
 **Context.** The repository has query projections and reusable Policies, but no trusted record-scope contract. Proposal 11 compared the existing contracts and listed unresolved semantic choices. On 2026-11-05 the owner approved proposal 11 for implementation, including its Operation ownership, conjunctive filtering, no-inference and fail-closed behavior. Earlier owner answers specified Policy-provided values, attached-policy binding, record-selecting operation coverage, evaluator-to-operation-context handoff, and explicit validation rejection of client-supplied scope fields.

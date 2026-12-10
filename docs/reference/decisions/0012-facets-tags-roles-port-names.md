@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-DECISIONS-0012-FACETS-TAGS-ROLES-PORT-NAMES,
-  name: "0012: Operation facets, universal tags, roles, named ports",
-  type: documentation,
-  extra: { status: locked, updated: 2026-09-25 },
-}
----
-
 # 0012: Operation facets, universal tags, roles, named ports
 
 **Context.** The pack contract (decision 0006) locked classifiers the IR couldn't represent. Operation reachability was stored as named `exposures`, many subjects had no tags, schemas had no role, and ports were positional only.

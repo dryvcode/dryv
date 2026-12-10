@@ -1,20 +1,3 @@
----
-{
-  id: DOC-REFERENCE-DECISIONS-0006-SELECTION-MEMBERSHIP-VS-SCOPE,
-  name: "0006: Filters decide membership; scope decides cardinality",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-09-25,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/generation/packs/selection.py,
-        ],
-    },
-}
----
-
 # 0006: Filters decide membership; scope decides cardinality
 
 **Context.** Earlier pack formats mixed querying, grouping and context shaping in one place, and grew toward a query language.

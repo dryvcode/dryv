@@ -1,20 +1,3 @@
----
-{
-  id: DOC-REFERENCE-RPC-PROTOCOL,
-  name: "JSON-RPC protocol for Dryv-generated daemons",
-  type: documentation,
-  extra:
-    {
-      status: draft,
-      updated: 2026-12-04,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/semantic/interfaces,
-        ],
-    },
-}
----
-
 # JSON-RPC protocol for Dryv-generated daemons
 
 This is the wire protocol that packs generating from the [`rpc` facet](ir/operations.md#rpc) implement, so a generated server and a generated client agree. It is JSON-RPC 2.0 with the fixed conventions below. Packs and their shared runtimes link here; they do not restate it. The Runtime IR decides _what_ is callable (method, params, result, failures, emitted Events); this page decides _how_ it travels.

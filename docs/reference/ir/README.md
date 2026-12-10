@@ -1,17 +1,3 @@
----
-{
-  id: DOC-REFERENCE-IR-README,
-  name: "Runtime IR spec",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-09-25,
-      code: [source/engine/python/engine/src/dryv/engine/contracts/semantic],
-    },
-}
----
-
 # Runtime IR spec
 
 The implemented `dryv.ir/v1alpha1` ownership model. Per-concept pages: [properties](properties.md), [schemas](schemas.md), [policies](policies.md), [events](events.md), [operations](operations.md), [workflows](workflows.md), [views](views.md), [parts](parts.md), [presentations](presentations.md), [themes](themes.md), [groups](groups.md). Serialization rules: [naming](naming.md). Complete example: `source/engine/python/engine/tests/fixtures/ir/flagship.ir.yaml`.

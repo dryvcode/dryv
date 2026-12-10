@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-PACK-DESIGN-00-LOCKED-DECISIONS,
-  name: "Locked pack-design decisions",
-  type: documentation,
-  extra: { status: locked, updated: 2026-10-04 },
-}
----
-
 # Locked pack-design decisions
 
 Status: **locked for this design review**

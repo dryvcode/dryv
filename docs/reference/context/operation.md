@@ -1,20 +1,3 @@
----
-{
-  id: DOC-REFERENCE-CONTEXT-OPERATION,
-  name: "operation",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-11-11,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/generation/context,
-        ],
-    },
-}
----
-
 # operation
 
 Derived additions: `facets.http.is.*`, `inputs[].is.*`, `input_groups.<kind>[]`, `path.effective` and `path.segments[]`. See [derived.md](derived.md#http-views).

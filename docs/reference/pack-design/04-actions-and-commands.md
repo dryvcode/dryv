@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-PACK-DESIGN-04-ACTIONS-AND-COMMANDS,
-  name: "Actions and commands",
-  type: documentation,
-  extra: { status: research, updated: 2026-10-04 },
-}
----
-
 # Actions and commands
 
 ## Goal

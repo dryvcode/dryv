@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-PACK-DESIGN-07-TEMPLATE-FILESYSTEM,
-  name: "Template filesystem and resource behavior",
-  type: documentation,
-  extra: { status: research, updated: 2026-10-04 },
-}
----
-
 # Template filesystem and resource behavior
 
 This document applies the locked rules from [00-locked-decisions.md](00-locked-decisions.md).

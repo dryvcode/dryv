@@ -1,12 +1,3 @@
----
-{
-  id: DOC-GUIDE-README,
-  name: "Guide",
-  type: documentation,
-  extra: { status: stable, updated: 2026-10-05 },
-}
----
-
 # Guide
 
 How Dryv works, from the idea down to each system. Start here.

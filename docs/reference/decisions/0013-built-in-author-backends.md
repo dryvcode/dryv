@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-DECISIONS-0013-BUILT-IN-AUTHOR-BACKENDS,
-  name: "0013: Built-in authoring backends",
-  type: documentation,
-  extra: { status: locked, updated: 2026-09-25 },
-}
----
-
 # 0013: Built-in authoring backends
 
 **Context.** The Engine read `dryv.author.yaml` from the user project, so every authored project had to copy the implementation's manifest and keep it current.

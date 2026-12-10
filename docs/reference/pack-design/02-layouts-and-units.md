@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-PACK-DESIGN-02-LAYOUTS-AND-UNITS,
-  name: "Layouts and generated units",
-  type: documentation,
-  extra: { status: research, updated: 2026-10-04 },
-}
----
-
 # Layouts and generated units
 
 ## Proposed layout contract

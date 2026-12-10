@@ -1,24 +1,3 @@
----
-{
-  id: DOC-REFERENCE-GENERAL-CLI-INTERACTION,
-  name: "CLI interaction and automation",
-  type: documentation,
-  extra:
-    {
-      status: stable,
-      updated: 2026-10-06,
-      code:
-        [
-          source/apps/cli/src/cli/machine.ts,
-          source/apps/cli/src/cli/parity.ts,
-          source/apps/cli/src/cli/interaction.ts,
-          source/apps/cli/src/cli/ui.ts,
-          source/apps/cli/src/cli/program.ts,
-        ],
-    },
-}
----
-
 # CLI interaction and automation
 
 Dryv exposes one project-operation model through human CLI output, guided prompts, a full-screen terminal interface, CI/automation JSON, and future agent clients.

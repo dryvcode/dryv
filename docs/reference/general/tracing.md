@@ -1,17 +1,3 @@
----
-{
-  id: DOC-REFERENCE-GENERAL-TRACING,
-  name: "Tracing and determinism",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-09-25,
-      code: [source/engine/python/engine/src/dryv/engine/modules/generation],
-    },
-}
----
-
 # Tracing and determinism
 
 `GenerationResult.trace` exposes a `dryv.trace/v1alpha1` graph, and artifacts keep compact `TraceReference` links into it.

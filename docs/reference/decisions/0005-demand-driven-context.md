@@ -1,20 +1,3 @@
----
-{
-  id: DOC-REFERENCE-DECISIONS-0005-DEMAND-DRIVEN-CONTEXT,
-  name: "0005: Demand-driven template context",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-09-25,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/modules/generation/context,
-        ],
-    },
-}
----
-
 # 0005: Demand-driven template context
 
 **Context.** Eagerly expanding every reference and name variant for every template wasted memory, blurred cache keys, and exposed far more than templates used.

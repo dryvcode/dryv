@@ -1,17 +1,3 @@
----
-{
-  id: DOC-REFERENCE-DECISIONS-0008-OWNERSHIP-OVER-ROOT-REGISTRIES,
-  name: "0008: Meaning lives with its owner",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-09-25,
-      code: [source/engine/python/engine/src/dryv/engine/contracts/semantic],
-    },
-}
----
-
 # 0008: Meaning lives with its owner
 
 **Context.** Early IR drafts had root registries for `sources`, `storage`, `exposures` and `presentations`, which duplicated relationships held elsewhere.

@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-PACK-DESIGN-01-CORE-MODEL,
-  name: "Core model",
-  type: documentation,
-  extra: { status: research, updated: 2026-10-04 },
-}
----
-
 # Core model
 
 ## 1. Pack

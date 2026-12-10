@@ -1,20 +1,3 @@
----
-{
-  id: DOC-REFERENCE-CONTEXT-METADATA-FILE,
-  name: "file \u2014 generated artifact metadata context",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-09-25,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/generation/context,
-        ],
-    },
-}
----
-
 # file — generated artifact metadata context
 
 Planning-derived additions: `file.dependency_groups` and `file.dependencies[].is_self`. See [derived.md](../derived.md#planned-generated-representations).

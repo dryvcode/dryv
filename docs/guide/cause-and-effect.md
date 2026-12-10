@@ -1,21 +1,3 @@
----
-{
-  id: DOC-GUIDE-CAUSE-AND-EFFECT,
-  name: "Cause and effect in generation",
-  type: documentation,
-  extra:
-    {
-      status: draft,
-      updated: 2026-10-05,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/modules/generation,
-          source/apps/cli,
-        ],
-    },
-}
----
-
 # Cause and effect in generation
 
 Dryv generation must be auditable.

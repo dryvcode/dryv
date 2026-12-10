@@ -1,12 +1,3 @@
----
-{
-  id: DOC-GUIDE-AGENT-CONNECTIVITY,
-  name: "Agent connectivity",
-  type: documentation,
-  extra: { status: stable, updated: 2026-10-05 },
-}
----
-
 # Agent connectivity
 
 Dryv should be usable directly by AI agents through the same contracts humans use.

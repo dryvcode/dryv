@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-DECISIONS-0014-PACK-COMPOSITION-SLOTS,
-  name: "0014: Pack composition through capability slots",
-  type: documentation,
-  extra: { status: locked, updated: 2026-10-07 },
-}
----
-
 # 0014: Pack composition through capability slots
 
 **Context.** A pack can import only from its own templates. Framework packs such as NestJS therefore re-implement DTOs and entities badly instead of using dedicated validation and persistence packs.

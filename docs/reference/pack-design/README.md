@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-PACK-DESIGN-README,
-  name: "Pack design decisions and examples",
-  type: documentation,
-  extra: { status: draft, updated: 2026-10-04 },
-}
----
-
 # Pack design decisions and examples
 
 This directory preserves the approved pack-design decisions, design detail,

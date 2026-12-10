@@ -1,17 +1,3 @@
----
-{
-  id: DOC-GUIDE-SYSTEMS-ENGINE,
-  name: "Engine",
-  type: documentation,
-  extra:
-    {
-      status: stable,
-      updated: 2026-09-25,
-      code: [source/engine/python/engine],
-    },
-}
----
-
 # Engine
 
 **Purpose:** the semantic Runtime. It owns Runtime IR meaning and turns validated IR, usage and packs into explicit plans and generated artifacts.

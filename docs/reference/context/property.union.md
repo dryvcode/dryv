@@ -1,20 +1,3 @@
----
-{
-  id: DOC-REFERENCE-CONTEXT-PROPERTY-UNION,
-  name: "property.union",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-09-25,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/generation/context,
-        ],
-    },
-}
----
-
 # property.union
 
 ## Intent

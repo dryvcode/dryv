@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-PACK-DESIGN-03-COMPOSITION-AND-BINDINGS,
-  name: "Composition and capability bindings",
-  type: documentation,
-  extra: { status: research, updated: 2026-10-04 },
-}
----
-
 # Composition and capability bindings
 
 ## Principle

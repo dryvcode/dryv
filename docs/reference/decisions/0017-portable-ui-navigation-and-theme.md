@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-DECISIONS-0017-PORTABLE-UI-NAVIGATION-AND-THEME,
-  name: "0017: Minimum portable UI, navigation and theme vocabulary",
-  type: documentation,
-  extra: { status: locked, updated: 2026-11-03 },
-}
----
-
 # 0017: Minimum portable UI, navigation and theme vocabulary
 
 **Context.** The maintained Next.js, Flutter and SwiftUI proof showed that existing Views and Parts can derive ordinary controls, but cannot preserve tabular intent, overlay flow, destinations, transitions, action emphasis or a shared semantic theme. It also showed that device names, framework widgets and fixed layout breakpoints are target decisions. The proof and its guess log are research evidence; this record approves only the minimum vocabulary below.

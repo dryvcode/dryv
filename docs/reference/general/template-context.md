@@ -1,22 +1,3 @@
----
-{
-  id: DOC-REFERENCE-GENERAL-TEMPLATE-CONTEXT,
-  name: "Template analysis protocol",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-09-25,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/generation/templates/protocol.py,
-          source/engine/python/engine/src/dryv/engine/modules/generation/templates,
-          source/plugins/templating,
-        ],
-    },
-}
----
-
 # Template analysis protocol
 
 For the derived vocabulary templates can request (classifications, presence facts, JSON literals, HTTP views, storage, generated representations) and the CLI discovery commands, see [context/derived.md](../context/derived.md).

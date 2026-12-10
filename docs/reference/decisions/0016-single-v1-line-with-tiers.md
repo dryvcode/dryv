@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-DECISIONS-0016-SINGLE-V1-LINE-WITH-TIERS,
-  name: "0016: One v1 line, work split into tiers",
-  type: documentation,
-  extra: { status: superseded, updated: 2026-11-03 },
-}
----
-
 # 0016: One v1 line, work split into tiers
 
 **Superseded.** Decision [0003](0003-evolve-v1alpha1-in-place.md) now owns both in-place contract evolution and the Core/Later planning-tier rule. This record is retained to preserve history and must not be treated as a second version-policy authority.

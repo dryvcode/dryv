@@ -1,12 +1,3 @@
----
-{
-  id: DOC-GUIDE-CONCEPTS-README,
-  name: "Concepts",
-  type: documentation,
-  extra: { status: stable, updated: 2026-09-25 },
-}
----
-
 # Concepts
 
 How each part of Dryv behaves, in pipeline order. Concepts explain responsibilities and rules. Exact shapes are in [reference](../../reference/README.md).

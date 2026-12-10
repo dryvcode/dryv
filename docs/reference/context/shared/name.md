@@ -1,20 +1,3 @@
----
-{
-  id: DOC-REFERENCE-CONTEXT-SHARED-NAME,
-  name: "NameContext",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-10-05,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/generation/context,
-        ],
-    },
-}
----
-
 # NameContext
 
 `NameContext` is the shared renderer-facing shape for a semantic name.

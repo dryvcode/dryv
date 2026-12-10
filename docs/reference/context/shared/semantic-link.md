@@ -1,20 +1,3 @@
----
-{
-  id: DOC-REFERENCE-CONTEXT-SHARED-SEMANTIC-LINK,
-  name: "SemanticLinkContext",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-10-05,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/generation/context,
-        ],
-    },
-}
----
-
 # SemanticLinkContext
 
 `SemanticLinkContext` is a bounded link to another semantic subject.

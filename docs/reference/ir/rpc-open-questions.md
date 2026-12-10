@@ -1,20 +1,3 @@
----
-{
-  id: DOC-REFERENCE-IR-RPC-OPEN-QUESTIONS,
-  name: "RPC facet: choices made while the owner was away",
-  type: documentation,
-  extra:
-    {
-      status: draft,
-      updated: 2026-12-04,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/semantic/interfaces,
-        ],
-    },
-}
----
-
 # RPC facet: choices made while the owner was away
 
 The `rpc` facet was built while the owner was unavailable. Each question below was answered with the most conservative option (the one easiest to loosen later). The owner may overturn any of them; none is a new contract version, since `v1alpha1` is evolved in place.

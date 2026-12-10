@@ -1,17 +1,3 @@
----
-{
-  id: DOC-REFERENCE-IR-PRESENTATIONS,
-  name: "Presentations",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-09-25,
-      code: [source/engine/python/engine/src/dryv/engine/contracts/semantic],
-    },
-}
----
-
 # Presentations
 
 ## Meaning

@@ -1,22 +1,3 @@
----
-{
-  id: DOC-GUIDE-CONCEPTS-EXECUTION,
-  name: "Execution model",
-  type: documentation,
-  extra:
-    {
-      status: stable,
-      updated: 2026-09-25,
-      code:
-        [
-          source/apps/cli/src,
-          source/engine/python/api/src/dryv/api,
-          source/plugins/authoring/python/dryv.author.yaml,
-        ],
-    },
-}
----
-
 # Execution model
 
 Dryv is polyglot inside (Bun CLI, Python Engine/API, Python/TypeScript compilers, Python/Bun renderers), but it should feel like one tool with one `dryv` command.

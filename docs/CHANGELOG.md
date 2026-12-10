@@ -1,12 +1,3 @@
----
-{
-  id: DOC-CHANGELOG,
-  name: "Changelog",
-  type: documentation,
-  extra: { status: stable, updated: 2026-12-08 },
-}
----
-
 # Changelog
 
 ## Unreleased

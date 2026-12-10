@@ -1,23 +1,3 @@
----
-{
-  id: DOC-REFERENCE-GENERAL-PACKS,
-  name: "Pack spec: `dryv.pack.yaml`",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-10-10,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/generation/packs,
-          source/engine/python/engine/src/dryv/engine/modules/generation/packs,
-          source/engine/python/engine/src/dryv/engine/modules/generation/planning/selection,
-          source/schemas/dryv.pack.schema.json,
-        ],
-    },
-}
----
-
 # Pack spec: `dryv.pack.yaml`
 
 A pack selects IR subjects, discovers templates from its filesystem, and declares generated identity: names, paths, symbols, imports and exports. Working examples: `examples/packs/fastapi-backend`, `source/engine/python/engine/tests/fixtures/packs/nestjs`, `source/engine/python/engine/tests/fixtures/packs/dart-client-sdk`.

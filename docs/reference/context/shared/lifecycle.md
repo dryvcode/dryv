@@ -1,20 +1,3 @@
----
-{
-  id: DOC-REFERENCE-CONTEXT-SHARED-LIFECYCLE,
-  name: "LifecycleContext",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-10-05,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/generation/context,
-        ],
-    },
-}
----
-
 # LifecycleContext
 
 `LifecycleContext` exposes deprecation and removal metadata for reusable semantic subjects.

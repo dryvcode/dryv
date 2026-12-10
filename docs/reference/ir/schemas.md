@@ -1,17 +1,3 @@
----
-{
-  id: DOC-REFERENCE-IR-SCHEMAS,
-  name: "Schemas",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-09-25,
-      code: [source/engine/python/engine/src/dryv/engine/contracts/semantic],
-    },
-}
----
-
 # Schemas
 
 This document describes the canonical Runtime IR contract. Authoring implementations may expose richer helpers, but they must lower into these resolved forms. Runtime IR does not preserve authoring selectors, shorthand, or compatibility shapes.

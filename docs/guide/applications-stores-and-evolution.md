@@ -1,12 +1,3 @@
----
-{
-  id: DOC-APPLICATIONS-STORES-EVOLUTION,
-  name: Applications stores and evolution,
-  type: documentation,
-  extra: { status: implemented, updated: 2026-11-25 },
-}
----
-
 # Applications, stores and approved evolution
 
 Dryv keeps shared meaning in canonical `dryv.ir/v1alpha1`. Applications select responsibilities;

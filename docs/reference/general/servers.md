@@ -1,23 +1,3 @@
----
-{
-  id: DOC-REFERENCE-GENERAL-SERVERS,
-  name: "Server manifests",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-10-05,
-      code:
-        [
-          source/engine/python/api/src/dryv/api/contracts/plugins/templates/server.py,
-          source/engine/python/api/src/dryv/api/plugins/templates,
-          source/apps/cli/src/workspace/server.ts,
-          source/apps/cli/src/workspace/template-server.ts,
-        ],
-    },
-}
----
-
 # Server manifests
 
 Normal projects configure client connections in `dryv.yaml`. Standalone server manifests remain infrastructure wiring for API deployments and Template Server development.

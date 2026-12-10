@@ -1,12 +1,3 @@
----
-{
-  id: DOC-DISTRIBUTION,
-  name: "Distribution",
-  type: documentation,
-  extra: { status: stable, updated: 2026-12-08 },
-}
----
-
 # Distribution: what this repository publishes
 
 Dryv is open source under Apache-2.0 (see [LICENSE](../../LICENSE) and [NOTICE](../../NOTICE)). This repository holds the engine, its HTTP API, the authoring SDKs and compilers, the template servers, schemas, packs and examples. The Platform `dryv` CLI, editor extensions such as the VS Code extension, the website and hosted services (the Dryv Platform) are distributed separately; see https://docs.dryvcode.com. Nothing here needs them, and nothing here calls them. This repository also holds a starter CLI in [`source/cli`](../../source/cli/README.md): it is for cloning and running here, it talks only to the Engine, and it is never published (private package, no release wiring).

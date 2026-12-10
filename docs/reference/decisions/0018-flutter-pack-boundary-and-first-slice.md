@@ -1,12 +1,3 @@
----
-{
-  id: DOC-REFERENCE-DECISIONS-0018-FLUTTER-PACK-BOUNDARY-AND-FIRST-SLICE,
-  name: "0018: Flutter application pack boundary and first slice",
-  type: documentation,
-  extra: { status: locked, updated: 2026-11-04 },
-}
----
-
 # 0018: Flutter application pack boundary and first slice
 
 **Context.** Decision [0017](0017-portable-ui-navigation-and-theme.md) approves the portable View/Part intent, Application-owned destinations/transitions and semantic Theme contract. The maintained [cross-target proof](../../../source/engine/python/engine/tests/fixtures/interaction/README.md) contains Flutter source that maps those ideas to Flutter widgets, but it is research-only. The production Dart client pack covers HTTP operations and models; no Flutter application pack exists. Existing generation context exposes Operation HTTP paths and bindings, View Parts/presentations, Application destinations/transitions and resolved Theme values.

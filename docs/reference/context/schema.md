@@ -1,20 +1,3 @@
----
-{
-  id: DOC-REFERENCE-CONTEXT-SCHEMA,
-  name: "schema",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-09-25,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/generation/context,
-        ],
-    },
-}
----
-
 # schema
 
 Derived additions: `has_*` presence facts, `*_json` literals, `fields[].storage.primary_key` and field-link `generated`. See [derived.md](derived.md).

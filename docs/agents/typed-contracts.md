@@ -1,12 +1,3 @@
----
-{
-  id: DOC-AGENTS-TYPED-CONTRACTS,
-  name: "Typed Python Contracts",
-  type: documentation,
-  extra: { status: locked, updated: 2026-09-25 },
-}
----
-
 # Typed Python Contracts
 
 Dryv Python code must keep contract boundaries strongly typed.

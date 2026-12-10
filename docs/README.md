@@ -1,12 +1,3 @@
----
-{
-  id: DOC-README,
-  name: "Dryv docs",
-  type: documentation,
-  extra: { status: stable, updated: 2026-09-24 },
-}
----
-
 # Dryv docs
 
 Documentation for Dryv, written for contributors and AI agents. User-facing documentation is published at https://docs.dryvcode.com.

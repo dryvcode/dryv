@@ -1,17 +1,3 @@
----
-{
-  id: DOC-REFERENCE-IR-PROPERTIES,
-  name: "Properties",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-12-09,
-      code: [source/engine/python/engine/src/dryv/engine/contracts/semantic],
-    },
-}
----
-
 # Properties
 
 Properties are reusable value definitions shared across Dryv Authoring, canonical Runtime IR, and template packs.

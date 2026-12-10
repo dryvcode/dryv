@@ -1,20 +1,3 @@
----
-{
-  id: DOC-REFERENCE-IR-EXAMPLE-SYNTHESIS,
-  name: "Synthesised examples",
-  type: documentation,
-  extra:
-    {
-      status: draft,
-      updated: 2026-12-05,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/modules/semantic/example_synthesis.py,
-        ],
-    },
-}
----
-
 # Synthesised examples
 
 `schema.example` is one valid value of a schema. A property that has an authored `examples` entry always supplies that value. Only when a property has none does the Engine synthesise a witness from the property's format and constraints. The rules are the same for every project, they use no clock and no randomness, and the same IR always gives the same value. `schema.example_sources` says, per field, whether a value was authored, an enum's first value, or synthesised, and by which rule (see [schema context](../context/schema.md)).

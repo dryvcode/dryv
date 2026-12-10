@@ -1,20 +1,3 @@
----
-{
-  id: DOC-REFERENCE-CONTEXT-SHARED-SEMANTIC-VALUE,
-  name: "SemanticValueContext",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-09-25,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/generation/context,
-        ],
-    },
-}
----
-
 # SemanticValueContext
 
 Derived additions: `value.is.*` classification flags and `value.generated` planned representations. See [derived.md](../derived.md).

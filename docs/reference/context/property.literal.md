@@ -1,20 +1,3 @@
----
-{
-  id: DOC-REFERENCE-CONTEXT-PROPERTY-LITERAL,
-  name: "property.literal",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-09-25,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/generation/context,
-        ],
-    },
-}
----
-
 # property.literal
 
 ## Intent

@@ -1,20 +1,3 @@
----
-{
-  id: DOC-REFERENCE-IR-RPC-FACET-PLAN,
-  name: "RPC facet plan and gap audit",
-  type: documentation,
-  extra:
-    {
-      status: draft,
-      updated: 2026-12-04,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/semantic/interfaces,
-        ],
-    },
-}
----
-
 # RPC facet plan and gap audit
 
 A design note. The `rpc` facet itself is now implemented (see [RPC](operations.md#rpc) and [open questions](rpc-open-questions.md)); the audit and hop map below record how it was planned. It records what the Runtime IR and the Engine can express today for transports, events and HTTP bodies, and what adding a facet for JSON-RPC over stdio or a local socket would touch. The owner has decided the facet name (`rpc`), the framing, where the transport code lives and which packs come first (see [Decided](#decided)); the method-naming rule and the protocol-spec location are still open and keep placeholders (`<method>`). Contracts stay `v1alpha1` and are extended in place ([AGENTS.md](../../../AGENTS.md)); no parallel contract family and no new version.

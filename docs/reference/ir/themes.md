@@ -1,20 +1,3 @@
----
-{
-  id: DOC-REFERENCE-IR-THEMES,
-  name: "Themes",
-  type: documentation,
-  extra:
-    {
-      status: implemented,
-      updated: 2026-11-03,
-      code:
-        [
-          source/engine/python/engine/src/dryv/engine/contracts/semantic/composition/theme.py,
-        ],
-    },
-}
----
-
 # Themes
 
 ## Meaning

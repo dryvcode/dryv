@@ -1,12 +1,3 @@
----
-{
-  id: DOC-GUIDE-VISION,
-  name: "Vision",
-  type: documentation,
-  extra: { status: stable, updated: 2026-09-25 },
-}
----
-
 # Vision
 
 Real software is verbose and specific to its runtime. Much of its _meaning_ doesn't change with the implementation. Dryv captures that meaning once, before anyone commits to the technical primitives used to implement it.
