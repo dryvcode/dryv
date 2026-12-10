@@ -1,3 +1,4 @@
+import path from "node:path";
 import chalk from "chalk";
 import { CLI_DIAGNOSTIC, printMachineResult } from "#root/src/cli/machine.js";
 import { explainApprovedChanges } from "#root/src/workspace/checkpoint-explain.js";
@@ -179,8 +180,10 @@ export async function runWhy(
       chalk.dim(`  ... ${explanation.generatedDependents.length - 20} more`),
     );
   console.log("\nAuthoring source");
+  // Compilers report absolute paths; show them relative to the project.
+  const projectPrefix = `${path.resolve(options.root)}${path.sep}`;
   for (const item of explanation.authoringProvenance.slice(0, 20))
-    console.log(`  ${item}`);
+    console.log(`  ${item.replace(projectPrefix, "")}`);
   if (explanation.authoringProvenance.length === 0)
     console.log("  unavailable");
   if (explanation.authoringProvenance.length > 20)

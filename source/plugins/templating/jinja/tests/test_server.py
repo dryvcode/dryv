@@ -141,3 +141,23 @@ def test_snapshot_analysis_and_strict_render_use_identical_resources(tmp_path: P
             await server.close()
 
     asyncio.run(exercise())
+
+
+def test_template_server_reports_why_a_template_failed_over_the_socket(tmp_path: Path) -> None:
+    async def exercise() -> None:
+        server = TestServer(create_app())
+        await server.start_server()
+        try:
+            async with (
+                await TemplateServerClient.connect(_descriptor(tmp_path, server)) as client,
+                await client.open_session("jinja-failing-template") as session,
+            ):
+                await session.put_template("broken", "{{ 1 // 0 }}")
+                with pytest.raises(TemplateProtocolError, match="ZeroDivisionError"):
+                    await session.render_file(
+                        file_id="broken", template_id="broken", context=parse_json_object({})
+                    )
+        finally:
+            await server.close()
+
+    asyncio.run(exercise())

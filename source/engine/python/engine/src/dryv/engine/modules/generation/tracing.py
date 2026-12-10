@@ -93,14 +93,15 @@ class GenerationTraceRecorder:
                     )
                 )
                 self._semantic_records.extend(semantic_record_fingerprints(ir, source_name))
-            self._authoring_provenance = [
-                AuthoringSourceProvenance(
-                    ref=item.ref,
-                    location=None,
-                    available=False,
+            for record in self._semantic_records:
+                location = project.authoring_locations.get(record.source or "", {}).get(record.ref)
+                self._authoring_provenance.append(
+                    AuthoringSourceProvenance(
+                        ref=record.ref,
+                        location=location,
+                        available=location is not None,
+                    )
                 )
-                for item in self._semantic_records
-            ]
         for pack in plan.packs:
             resources: list[tuple[str, str]] = []
             boundary = pack.pack_root.rstrip("/") + "/"

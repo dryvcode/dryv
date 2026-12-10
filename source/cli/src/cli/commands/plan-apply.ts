@@ -600,6 +600,9 @@ export async function desiredGenerationFacts(
   readonly evidenceUnavailable: boolean;
   readonly receiptArtifacts: Map<string, string>;
 }> {
+  // `status`, `why` and `explain` reach the Engine only through here, so start the temporary
+  // local Engine when nothing is listening, as `plan` and `generate` do.
+  options = await optionsWithResolvedApi(options);
   const { client, request, snapshot, session } = await createWorkspaceRequest(
     options,
     true,

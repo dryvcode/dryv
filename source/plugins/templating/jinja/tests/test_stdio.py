@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
 import json
 import subprocess
 import sys
 
+import pytest
+from aiohttp.test_utils import TestClient, TestServer
 from dryv.engine.contracts.generation.templates import (
     RendererProvider,
     TemplateAnalysisRequest,
@@ -17,6 +20,7 @@ from dryv.engine.contracts.generation.templates import (
 
 from dryv.templating.jinja import __version__
 from dryv.templating.jinja.rendering.analysis import analyze_snapshot
+from dryv.templating.jinja.server import create_app
 from dryv.templating.jinja.server.stdio import handle, serve_stdio
 
 
@@ -93,3 +97,41 @@ def test_the_process_serves_over_stdin_and_stdout() -> None:
     answers = _responses(process.stdout)
     assert answers[0][:2] == (7, "ok") and json.loads(answers[0][2])["name"] == "jinja"
     assert answers[1][:2] == (8, "err")
+
+
+@pytest.mark.parametrize(
+    ("template", "expected"),
+    [
+        ("{{ file.symbol.missing.deeper }}", "UndefinedError"),
+        ("{{ 1 // (file.symbol | length - 4) }}", "ZeroDivisionError"),
+    ],
+)
+def test_a_failing_template_reports_why_and_the_server_keeps_serving(
+    template: str, expected: str
+) -> None:
+    s = snapshot(template)
+    request = TemplateRenderRequest.model_validate_json(
+        json.dumps(
+            {
+                "request_id": "r1",
+                "snapshot": json.loads(s.model_dump_json()),
+                "identity": json.loads(analyze_snapshot(s).identity.model_dump_json()),
+                "context": {"file": {"symbol": "User"}},
+            }
+        )
+    )
+    sink = io.BytesIO()
+    serve_stdio(
+        io.BytesIO(_frame(1, "render", request.model_dump_json()) + _frame(2, "info", "")), sink
+    )
+    failed, after = _responses(sink.getvalue())
+    assert failed[1] == "err" and expected in failed[2]
+    assert after[1] == "ok"
+
+    async def over_http() -> tuple[int, str]:
+        async with TestClient(TestServer(create_app())) as client:
+            response = await client.post("/render", data=request.model_dump_json())
+            return response.status, await response.text()
+
+    status, body = asyncio.run(over_http())
+    assert status == 400 and expected in body

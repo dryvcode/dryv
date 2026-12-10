@@ -260,6 +260,9 @@ const exampleSourcePaths = [
   "!**/node_modules/**",
 ];
 
+/** Generates both examples through a temporary Engine on the default ports. */
+const EXAMPLE_TYPES = "Example and pack-test sources (strict)";
+
 function qualitySteps(kind: "lint" | "typecheck" | "test"): Step[] {
   if (kind === "lint")
     return [
@@ -305,7 +308,7 @@ function qualitySteps(kind: "lint" | "typecheck" | "test"): Step[] {
       },
       ...sourceBun.map((cwd) => bun(cwd, "TypeScript", "run", "typecheck")),
       {
-        name: "Example and pack-test sources (strict)",
+        name: EXAMPLE_TYPES,
         cwd: root,
         args: ["bun", "source/sdk/checks/examples.ts", "--types"],
       },
@@ -391,15 +394,16 @@ async function check(): Promise<boolean> {
       ],
     },
   ];
-  return stages([
+  const parallel = await stages([
     ["format:check", formatSteps(false)],
     ["lint", qualitySteps("lint")],
     [
       "typecheck",
       qualitySteps("typecheck").filter(
         (step) =>
-          step.cwd !== compiler ||
-          step.name !== `TypeScript: ${relative(compiler)}`,
+          step.name !== EXAMPLE_TYPES &&
+          (step.cwd !== compiler ||
+            step.name !== `TypeScript: ${relative(compiler)}`),
       ),
     ],
     ["test", [...qualitySteps("test"), ...consumerChecks]],
@@ -417,6 +421,15 @@ async function check(): Promise<boolean> {
       ],
     ],
   ]);
+  // The CLI tests start their own temporary Engine on the same ports, and whichever stops first
+  // takes it away from the other. The builds also rewrite the author dist the examples import.
+  const examplesTyped = await stages([
+    [
+      "example types (after the parallel stages)",
+      qualitySteps("typecheck").filter((step) => step.name === EXAMPLE_TYPES),
+    ],
+  ]);
+  return parallel && examplesTyped;
 }
 
 async function examples(): Promise<boolean> {

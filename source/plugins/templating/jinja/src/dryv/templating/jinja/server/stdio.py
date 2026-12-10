@@ -26,11 +26,12 @@ from dryv.engine.contracts.generation.templates import (
 from dryv.templating.jinja import __version__
 from dryv.templating.jinja.rendering.analysis import analyze_snapshot, compiled_template
 from dryv.templating.jinja.rendering.context import JsonObjectView
+from dryv.templating.jinja.rendering.errors import RENDER_ERRORS, describe_render_error
 from dryv.templating.jinja.server.transport.http import CAPABILITIES
 
 
 def handle(op: str, body: str) -> str:
-    """The answer body for one request body, or a ValueError/TypeError the caller reports."""
+    """The answer body for one request body, or a render error the caller reports."""
     if op == "info":
         return json.dumps(
             {
@@ -91,5 +92,5 @@ def serve_stdio(source: BinaryIO, sink: BinaryIO) -> None:
         request_id, op, body = request
         try:
             _write_response(sink, request_id, True, handle(op, body))
-        except (ValueError, TypeError) as exc:
-            _write_response(sink, request_id, False, str(exc) or type(exc).__name__)
+        except RENDER_ERRORS as exc:
+            _write_response(sink, request_id, False, describe_render_error(exc))

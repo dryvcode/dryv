@@ -8,12 +8,16 @@ API only chooses when to request this transformation for a completed build.
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 
 from dryv.engine.contracts.engine import EngineProject, TextFile, VirtualWorkspace
+from dryv.engine.contracts.engine.tracing import AuthoringSourceLocation as TraceSourceLocation
 from dryv.engine.contracts.generation.usage import AuthorSource, DryvUsage, IRSource
 from dryv.engine.contracts.semantic import DryvIR
 from dryv.engine.modules.semantic.loading import load_project_entrypoint
 from dryv.engine.modules.semantic.serialization import canonical_ir_json
+
+from .provenance import AuthoringSourceLocation
 
 
 class AuthoringMaterializationError(RuntimeError):
@@ -36,6 +40,7 @@ def materialize_authored_project(
     *,
     runtime_path: str,
     source_name: str | None = None,
+    source_locations: Mapping[str, AuthoringSourceLocation] | None = None,
 ) -> EngineProject:
     """Return an equivalent virtual project whose usage source is canonical IR.
 
@@ -95,7 +100,12 @@ def materialize_authored_project(
     )
     files.append(TextFile(path=runtime_path, content=canonical_ir_json(runtime_ir)))
 
+    locations = {
+        ref: TraceSourceLocation(path=item.path, line=item.line, column=item.column)
+        for ref, item in (source_locations or {}).items()
+    }
     return EngineProject(
         entrypoint=project.entrypoint,
         workspace=VirtualWorkspace(files=files),
+        authoring_locations={**project.authoring_locations, resolved_name: locations},
     )

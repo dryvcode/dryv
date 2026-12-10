@@ -10,6 +10,7 @@ from dryv.engine.contracts.generation.templates import (
 
 from dryv.templating.jinja.rendering.analysis import analyze_snapshot, compiled_template
 from dryv.templating.jinja.rendering.context import JsonObjectView
+from dryv.templating.jinja.rendering.errors import RENDER_ERRORS, describe_render_error
 
 
 def create_analysis_routes() -> web.RouteTableDef:
@@ -21,8 +22,8 @@ def create_analysis_routes() -> web.RouteTableDef:
             parsed = TemplateAnalysisRequest.model_validate_json(await request.text())
             result = analyze_snapshot(parsed.snapshot)
             return web.Response(text=result.model_dump_json(), content_type="application/json")
-        except (ValueError, TypeError) as exc:
-            raise web.HTTPBadRequest(text=str(exc)) from exc
+        except RENDER_ERRORS as exc:
+            raise web.HTTPBadRequest(text=describe_render_error(exc)) from exc
 
     @routes.post("/render")
     async def render(request: web.Request) -> web.Response:
@@ -38,7 +39,7 @@ def create_analysis_routes() -> web.RouteTableDef:
                 content=template.render(context),
             )
             return web.Response(text=result.model_dump_json(), content_type="application/json")
-        except (ValueError, TypeError) as exc:
-            raise web.HTTPBadRequest(text=str(exc)) from exc
+        except RENDER_ERRORS as exc:
+            raise web.HTTPBadRequest(text=describe_render_error(exc)) from exc
 
     return routes

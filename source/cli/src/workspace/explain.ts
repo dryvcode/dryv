@@ -87,10 +87,13 @@ function authoringForArtifact(
       .map((item) => {
         if (!item.available || item.location === null)
           return `${item.ref}: unavailable`;
-        const location =
-          item.location.column === null
-            ? `${item.location.path}:${item.location.line ?? 1}`
-            : `${item.location.path}:${item.location.line ?? 1}:${item.location.column}`;
+        const location = [
+          item.location.path,
+          item.location.line,
+          item.location.line === null ? null : item.location.column,
+        ]
+          .filter((part) => part !== null)
+          .join(":");
         return `${item.ref}: ${location}`;
       })
       .sort(),

@@ -604,6 +604,9 @@ def test_generate_preserves_successful_trace_stages_on_render_failure() -> None:
     )
 
     assert result.success is False
+    [failure] = result.diagnostics
+    assert "$(subject.name.kebab).py.j2 of pack demo" in failure.message
+    assert "deliberate render failure" in failure.message
     assert result.trace is not None
     phases = {node.phase for node in result.trace.nodes}
     assert {"semantic", "selection", "planning", "diagnostic"} <= phases

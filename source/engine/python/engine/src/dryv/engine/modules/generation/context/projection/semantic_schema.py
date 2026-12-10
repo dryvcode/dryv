@@ -219,7 +219,7 @@ class SemanticSchemaProjector(SemanticSchemaFieldProjector):
                         project_flags(
                             child,
                             "invariant-form-classification",
-                            frozenset({form.kind}),
+                            frozenset({form.kind.replace("-", "_")}),
                         ),
                     )
                 )

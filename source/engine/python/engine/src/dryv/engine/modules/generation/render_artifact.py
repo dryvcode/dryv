@@ -111,7 +111,8 @@ class ArtifactRenderMixin:
             except Exception as exc:
                 outcome.failure = _diagnostic(
                     "generator.render_failed",
-                    str(exc) or type(exc).__name__,
+                    f"Template {artifact.source_path} of pack {artifact.pack} failed: "
+                    f"{str(exc) or type(exc).__name__}",
                     source="generator",
                 )
         return outcome

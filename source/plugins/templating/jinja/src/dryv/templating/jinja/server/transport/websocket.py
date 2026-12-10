@@ -16,9 +16,9 @@ from dryv.api.contracts.plugins.templates import (
     TemplatePut,
     TemplateReady,
 )
-from jinja2 import TemplateError
 
 from dryv.templating.jinja.rendering import JinjaRenderer
+from dryv.templating.jinja.rendering.errors import RENDER_ERRORS, describe_render_error
 from dryv.templating.jinja.server.protocol import (
     encode_template_server_message,
     parse_template_client_message_text,
@@ -141,9 +141,8 @@ async def _render_file(
         ):
             if content:
                 await _send(socket, FileChunk(file_id=request.file_id, content=content))
-    except (TemplateError, ValueError, TypeError) as exc:
-        message = str(exc).strip() or type(exc).__name__
-        await _send(socket, FileFailed(file_id=request.file_id, message=message))
+    except RENDER_ERRORS as exc:
+        await _send(socket, FileFailed(file_id=request.file_id, message=describe_render_error(exc)))
         return
 
     await _send(socket, FileCompleted(file_id=request.file_id))

@@ -8,7 +8,7 @@ from dryv.engine.contracts.engine.environment.capabilities import EnvironmentRep
 from dryv.engine.contracts.semantic.common import ContractModel
 
 from .files import LogicalPath, TextFile, VirtualWorkspace
-from .tracing import GenerationTrace
+from .tracing import AuthoringSourceLocation, GenerationTrace
 
 ENGINE_CONTRACT_VERSION: Literal["dryv.engine/v1alpha1"] = "dryv.engine/v1alpha1"
 
@@ -16,6 +16,9 @@ ENGINE_CONTRACT_VERSION: Literal["dryv.engine/v1alpha1"] = "dryv.engine/v1alpha1
 class EngineProject(ContractModel):
     entrypoint: LogicalPath = "dryv.yaml"
     workspace: VirtualWorkspace
+    # Where each authored record was declared: authoring source name -> semantic ref -> location.
+    # Materializing an authored build fills this so generation traces can point back at the contract.
+    authoring_locations: dict[str, dict[str, AuthoringSourceLocation]] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def validate_entrypoint(self) -> EngineProject:
