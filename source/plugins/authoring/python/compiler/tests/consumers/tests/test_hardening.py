@@ -456,7 +456,7 @@ def test_every_facade_export_has_an_ownership_and_semantics_review_entry() -> No
     repository = next(
         parent for parent in Path(__file__).resolve().parents if (parent / "source/engine").is_dir()
     )
-    decision = repository / "docs/reference/decisions/0021-python-authoring-design.md"
+    decision = repository / "docs/contributing/development/python-authoring-review.md"
     matrix = decision.read_text().split("## Public API review matrix\n", 1)[1].split("\n## ", 1)[0]
     reviewed = set(re.findall(r"`([A-Za-z_]\w*)`", matrix))
     assert set(dryv.__all__) <= reviewed

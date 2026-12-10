@@ -27,7 +27,7 @@
     "example:store": "bun source/sdk/commands/example.ts store",
     "check:infra": "sh scripts/check.sh infra",
     "check:all": "sh scripts/check.sh all",
-    "test:orchestration": "bun test source/sdk/tests && python3 -m unittest discover -s source/sdk/tests -p \"test_*.py\"",
+    "test:orchestration": "bun test source/sdk/tests",
     "source": "sh scripts/source.sh",
     "release": "sh scripts/release.sh",
     "check:imports": "bun source/sdk/checks/imports.ts",
@@ -35,18 +35,23 @@
     "typecheck:python": "bun source/sdk/checks/python-types.ts",
     "typecheck:python:editor": "bun source/sdk/checks/python-types.ts --editor-only",
     "dryvx": "bun source/cli/bin/dryv.ts",
-    "check:docs": "python3 source/sdk/checks/docs.py",
+    "check:docs": "bun source/sdk/checks/docs.ts",
     "typecheck:sdk": "bunx --bun tsc --noEmit -p tsconfig.json",
     "test:core-journey": "bun source/sdk/tests/integration/core-journey.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
     "@types/bun": "1.4.1",
+    "@types/mdast": "^4.0.4",
+    "github-slugger": "^2.0.0",
     "ignore": "^7.0.5",
     "prettier": "3.9.10",
     "pyright": "1.1.414",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
     "typescript": "7.0.2",
     "typescript-parser": "npm:typescript@5.9.3",
+    "unified": "^11.0.5",
     "yaml": "^2.8.1"
   },
   "overrides": {

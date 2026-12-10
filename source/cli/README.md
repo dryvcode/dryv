@@ -15,7 +15,7 @@ bun run dryvx generate --dry-run --root /tmp/dryv-quickstart
 
 The command calls itself `dryv` in its help and messages; `bun run dryvx <command>` is how you start it from this repository.
 
-Step-by-step: [docs/guide/starter-cli.md](../../docs/guide/starter-cli.md). Where the code comes from and what changed: [PROVENANCE.md](PROVENANCE.md).
+Step-by-step: [docs/documentation/guides/operations/starter-cli.md](../../docs/documentation/guides/operations/starter-cli.md).
 
 ## Commands
 

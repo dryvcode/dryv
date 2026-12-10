@@ -51,19 +51,9 @@ the root project, with no machine-specific checkout paths.
 and native dependency evidence. It records non-secret environment prerequisite names, never their
 values. It does not replace an ecosystem lock file or an approved generation checkpoint.
 
-## Task workspace (optional)
-
-`dryv.yaml` may carry an optional `tasks:` block (`tasksSettings` in `dryv.schema.json`) that
-configures the Platform task workspace: `workspace` folder, `idPrefix`, `documents` roots,
-`identity`, `quality`, `organization`, `tracking`, `sync.enabled`/`sync.ignore` and `git.track`.
-The Engine only checks its shape and ignores it. `dryv.task.schema.json` describes the
-`dryv.task.yaml` registry (`version: 1`, `entries` with `path`, `id`, `title`, `type`, `tags`,
-`sha256`, `size`, `updatedAt`), which Platform rebuilds from the files; it is separate from
-`dryv.lock.yaml`.
-
 ## Examples and maintenance
 
-The [cookbook](../../docs/guide/applications-stores-and-evolution.md) explains current
+The [cookbook](../../docs/documentation/concepts/applications/stores-and-evolution.md) explains current
 configuration, ownership and commands. The [store example](../../examples/store/README.md)
 is a runnable project with two applications. Keep these schemas aligned with typed Engine contracts;
 `test_schema_alignment.py` covers public field sets and selection/capability vocabulary. Extend

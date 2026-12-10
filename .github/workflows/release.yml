@@ -8,7 +8,7 @@ name: Release packages
 #   compiler-py-v0.1.0   dryv-compiler           PyPI (trusted publishing)
 #
 # The engine image is released by engine-v* tags in engine-image.yml. Pushes and pull requests on main
-# build and pack every package without publishing. Setup: .github/PUBLISHING.md.
+# build and pack every package without publishing. Setup: docs/contributing/releases.md.
 
 on:
   push:
@@ -58,7 +58,7 @@ jobs:
     permissions:
       contents: write
       id-token: write
-    # Tag builds run in the `publish` environment, which holds the secrets (see .github/PUBLISHING.md).
+    # Tag builds run in the `publish` environment, which holds the secrets (see docs/contributing/releases.md).
     environment: ${{ startsWith(github.ref, format('refs/tags/{0}', matrix.prefix)) && 'publish' || '' }}
     env:
       RELEASE: ${{ startsWith(github.ref, format('refs/tags/{0}', matrix.prefix)) }}
@@ -192,7 +192,7 @@ jobs:
       - name: PyPI publish failed
         if: env.RELEASE == 'true' && steps.trusted.outcome == 'failure' && env.HAS_PYPI_TOKEN != 'true'
         run: |
-          echo "::error::Trusted publishing failed and no PYPI_TOKEN fallback is set. See .github/PUBLISHING.md."
+          echo "::error::Trusted publishing failed and no PYPI_TOKEN fallback is set. See docs/contributing/releases.md."
           exit 1
       - name: GitHub release
         if: env.RELEASE == 'true'

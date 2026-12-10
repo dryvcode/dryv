@@ -56,7 +56,7 @@ describe("command entry points", () => {
       {
         name: "Docs links and paths",
         cwd: root,
-        args: ["python3", "source/sdk/checks/docs.py"],
+        args: ["bun", "source/sdk/checks/docs.ts"],
       },
     ]);
   });

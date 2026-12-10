@@ -2,7 +2,7 @@
 
 These pin the current reach of the Engine's context for a pack that generates a socket or event server:
 the `websocket` facet exposes its path, an Operation exposes the Events it emits (`emits`), and an Event
-exposes its payload and listeners. The audit note `docs/reference/ir/rpc-facet-plan.md` refers to them.
+exposes its payload and listeners. The audit note `docs/design/archive/rpc-facet-plan.md` refers to them.
 """
 
 from __future__ import annotations

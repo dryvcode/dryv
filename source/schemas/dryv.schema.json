@@ -4,12 +4,7 @@
   "title": "Dryv Usage",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "version",
-    "sources",
-    "destinations",
-    "authoring"
-  ],
+  "required": ["version", "sources", "destinations", "authoring"],
   "properties": {
     "version": {
       "const": "dryv/v1alpha1"
@@ -17,10 +12,7 @@
     "sources": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "authoring",
-        "packs"
-      ],
+      "required": ["authoring", "packs"],
       "properties": {
         "authoring": {
           "type": "object",
@@ -29,10 +21,7 @@
               {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "type",
-                  "path"
-                ],
+                "required": ["type", "path"],
                 "properties": {
                   "type": {
                     "const": "ir"
@@ -45,17 +34,10 @@
               {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "type",
-                  "path",
-                  "entrypoint"
-                ],
+                "required": ["type", "path", "entrypoint"],
                 "properties": {
                   "type": {
-                    "enum": [
-                      "python",
-                      "typescript"
-                    ]
+                    "enum": ["python", "typescript"]
                   },
                   "path": {
                     "$ref": "#/$defs/path"
@@ -75,9 +57,7 @@
               {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "path"
-                ],
+                "required": ["path"],
                 "properties": {
                   "path": {
                     "$ref": "#/$defs/path"
@@ -87,10 +67,7 @@
               {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "repository",
-                  "ref"
-                ],
+                "required": ["repository", "ref"],
                 "properties": {
                   "repository": {
                     "type": "string",
@@ -157,9 +134,7 @@
     "authoring": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "source"
-      ],
+      "required": ["source"],
       "properties": {
         "source": {
           "$ref": "#/$defs/authoringSourceRef"
@@ -180,17 +155,10 @@
       "additionalProperties": false,
       "properties": {
         "cache": {
-          "enum": [
-            "reuse",
-            "refresh",
-            "disabled"
-          ]
+          "enum": ["reuse", "refresh", "disabled"]
         },
         "default_action": {
-          "enum": [
-            "plan",
-            "generate"
-          ]
+          "enum": ["plan", "generate"]
         },
         "selection": {
           "$ref": "#/$defs/BuildSelection"
@@ -253,9 +221,7 @@
           "additionalProperties": {
             "type": "object",
             "additionalProperties": false,
-            "required": [
-              "url"
-            ],
+            "required": ["url"],
             "properties": {
               "url": {
                 "type": "string",
@@ -286,10 +252,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "id",
-          "run"
-        ],
+        "required": ["id", "run"],
         "properties": {
           "run": {
             "type": "array",
@@ -311,9 +274,6 @@
         }
       },
       "description": "Reusable project argv declarations with unique IDs; actions reference these IDs."
-    },
-    "tasks": {
-      "$ref": "#/$defs/tasksSettings"
     }
   },
   "$defs": {
@@ -327,9 +287,7 @@
     },
     "destination": {
       "type": "object",
-      "required": [
-        "path"
-      ],
+      "required": ["path"],
       "properties": {
         "path": {
           "$ref": "#/$defs/path"
@@ -339,19 +297,13 @@
     "importAddressing": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "prefix"
-      ],
+      "required": ["prefix"],
       "oneOf": [
         {
-          "required": [
-            "root"
-          ]
+          "required": ["root"]
         },
         {
-          "required": [
-            "path"
-          ]
+          "required": ["path"]
         }
       ],
       "properties": {
@@ -374,10 +326,7 @@
           "description": "Path separator in addresses (default /; . for Python modules, :: for Rust)."
         },
         "extension": {
-          "enum": [
-            "keep",
-            "strip"
-          ],
+          "enum": ["keep", "strip"],
           "description": "Keep or strip the file extension (default keep)."
         }
       }
@@ -385,9 +334,7 @@
     "irDestination": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "path"
-      ],
+      "required": ["path"],
       "properties": {
         "path": {
           "$ref": "#/$defs/path"
@@ -402,11 +349,7 @@
         "formats": {
           "type": "array",
           "items": {
-            "enum": [
-              "yaml",
-              "json",
-              "jsonl"
-            ]
+            "enum": ["yaml", "json", "jsonl"]
           }
         }
       }
@@ -430,10 +373,7 @@
     "packActivationSource": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "$ref",
-        "path"
-      ],
+      "required": ["$ref", "path"],
       "properties": {
         "$ref": {
           "type": "string",
@@ -455,9 +395,7 @@
     "codeDestinationRef": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "$ref"
-      ],
+      "required": ["$ref"],
       "properties": {
         "$ref": {
           "type": "string",
@@ -482,9 +420,7 @@
     "reference": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "$ref"
-      ],
+      "required": ["$ref"],
       "properties": {
         "$ref": {
           "type": "string"
@@ -509,10 +445,7 @@
     "activation": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "source",
-        "destination"
-      ],
+      "required": ["source", "destination"],
       "properties": {
         "source": {
           "$ref": "#/$defs/packActivationSource"
@@ -538,20 +471,12 @@
           "additionalProperties": {
             "oneOf": [
               {
-                "type": [
-                  "string",
-                  "number",
-                  "boolean"
-                ]
+                "type": ["string", "number", "boolean"]
               },
               {
                 "type": "array",
                 "items": {
-                  "type": [
-                    "string",
-                    "number",
-                    "boolean"
-                  ]
+                  "type": ["string", "number", "boolean"]
                 }
               }
             ]
@@ -582,11 +507,7 @@
         },
         "operations": {
           "default": "provided",
-          "enum": [
-            "provided",
-            "consumed",
-            "all"
-          ],
+          "enum": ["provided", "consumed", "all"],
           "title": "Operations",
           "type": "string"
         },
@@ -610,15 +531,10 @@
     "action": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "stage"
-      ],
+      "required": ["stage"],
       "properties": {
         "stage": {
-          "enum": [
-            "files",
-            "final"
-          ]
+          "enum": ["files", "final"]
         },
         "name": {
           "type": "string"
@@ -641,9 +557,7 @@
         "dependencies": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "args"
-          ],
+          "required": ["args"],
           "properties": {
             "args": {
               "type": "array",
@@ -665,9 +579,7 @@
               {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "run"
-                ],
+                "required": ["run"],
                 "properties": {
                   "run": {
                     "type": "array",
@@ -730,10 +642,7 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "pinned",
-            "any"
-          ],
+          "required": ["pinned", "any"],
           "properties": {
             "pinned": {
               "type": "string",
@@ -750,14 +659,10 @@
           "additionalProperties": false,
           "oneOf": [
             {
-              "required": [
-                "runtime"
-              ]
+              "required": ["runtime"]
             },
             {
-              "required": [
-                "dev"
-              ]
+              "required": ["dev"]
             }
           ],
           "properties": {
@@ -800,10 +705,7 @@
           "type": "array"
         }
       },
-      "required": [
-        "authoring",
-        "application"
-      ],
+      "required": ["authoring", "application"],
       "title": "ApplicationActivation",
       "type": "object"
     },
@@ -817,9 +719,7 @@
           "pattern": "^#/packs/[^/]+$"
         }
       },
-      "required": [
-        "$ref"
-      ],
+      "required": ["$ref"],
       "title": "PackActivationRef",
       "type": "object"
     },
@@ -833,9 +733,7 @@
           "pattern": "^#/applications/[^/]+$"
         }
       },
-      "required": [
-        "$ref"
-      ],
+      "required": ["$ref"],
       "title": "ApplicationRef",
       "type": "object"
     },
@@ -849,9 +747,7 @@
           "pattern": "^#/sources/authoring/[^/]+$"
         }
       },
-      "required": [
-        "$ref"
-      ],
+      "required": ["$ref"],
       "title": "AuthoringSourceRef",
       "type": "object"
     },
@@ -879,11 +775,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "database",
-        "runtime_env",
-        "admin_env"
-      ],
+      "required": ["database", "runtime_env", "admin_env"],
       "title": "StoreConnection",
       "type": "object"
     },
@@ -892,10 +784,7 @@
       "properties": {
         "storage": {
           "default": "local",
-          "enum": [
-            "local",
-            "repository"
-          ],
+          "enum": ["local", "repository"],
           "title": "Storage",
           "type": "string"
         },
@@ -927,9 +816,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "pack"
-      ],
+      "required": ["pack"],
       "title": "MigrationSettings",
       "type": "object"
     },
@@ -948,10 +835,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "$ref",
-        "path"
-      ],
+      "required": ["$ref", "path"],
       "title": "PackActivationSource",
       "type": "object"
     },
@@ -998,9 +882,7 @@
           "pattern": "^#/stores/[^/]+$"
         }
       },
-      "required": [
-        "$ref"
-      ],
+      "required": ["$ref"],
       "title": "StoreRef",
       "type": "object"
     },
@@ -1013,9 +895,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "$ref"
-      ],
+      "required": ["$ref"],
       "title": "OperationRef",
       "type": "object"
     },
@@ -1032,11 +912,7 @@
         },
         "target": {
           "default": "application",
-          "enum": [
-            "application",
-            "function",
-            "procedure"
-          ],
+          "enum": ["application", "function", "procedure"],
           "title": "Target",
           "type": "string"
         },
@@ -1093,130 +969,9 @@
           "title": "Name"
         }
       },
-      "required": [
-        "operation"
-      ],
+      "required": ["operation"],
       "title": "OperationImplementationBinding",
       "type": "object"
-    },
-    "tasksSettings": {
-      "type": "object",
-      "additionalProperties": false,
-      "description": "Optional task workspace settings used by clients. The Engine does not read them; they are validated for shape only. task.yaml stays a fallback when this block is absent.",
-      "properties": {
-        "workspace": {
-          "type": "string",
-          "minLength": 1,
-          "pattern": "^(?![A-Za-z]:)(?!.*\\\\)(?!\\.$)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!/)[^/]+(?:/[^/]+)*$",
-          "default": "tasks",
-          "description": "Folder holding the task records, relative to the project root; not the root itself."
-        },
-        "idPrefix": {
-          "type": "string",
-          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
-          "description": "Prefix for new task identifiers."
-        },
-        "documents": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "^(?![A-Za-z]:)(?!.*\\\\)(?!\\.$)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!/)[^/]+(?:/[^/]+)*$"
-          },
-          "description": "Roots whose Markdown files are registered in dryv.task.yaml. Frontmatter is optional."
-        },
-        "identity": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "name": {
-              "type": "string",
-              "minLength": 1
-            }
-          }
-        },
-        "quality": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "mode": {
-              "enum": [
-                "reject",
-                "warn",
-                "off"
-              ]
-            },
-            "minTaskWords": {
-              "type": "integer",
-              "minimum": 0
-            },
-            "minChecklistItems": {
-              "type": "integer",
-              "minimum": 0
-            },
-            "minGroupDocWords": {
-              "type": "integer",
-              "minimum": 0
-            }
-          }
-        },
-        "organization": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "weekStart": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 7
-            },
-            "autoArchiveAfterDays": {
-              "type": [
-                "integer",
-                "null"
-              ],
-              "minimum": 0
-            }
-          }
-        },
-        "tracking": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "enabled": {
-              "type": "boolean"
-            }
-          }
-        },
-        "sync": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "enabled": {
-              "type": "boolean",
-              "default": false
-            },
-            "ignore": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "minLength": 1
-              },
-              "description": "Extra ignore patterns on top of the built-in secrets rules."
-            }
-          }
-        },
-        "git": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "track": {
-              "type": "boolean",
-              "default": false,
-              "description": "true keeps the workspace visible to git; default is a local git exclusion."
-            }
-          }
-        }
-      }
     }
   }
 }

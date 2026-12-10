@@ -108,7 +108,7 @@ def test_public_import_surface_is_covered_by_design_review() -> None:
     root = next(
         parent for parent in Path(__file__).resolve().parents if (parent / "source/engine").is_dir()
     )
-    decision = root / "docs/reference/decisions/0021-python-authoring-design.md"
+    decision = root / "docs/contributing/development/python-authoring-review.md"
     review = (
         decision.read_text().split("## Domain import review matrix\n", 1)[1].split("\n## ", 1)[0]
     )

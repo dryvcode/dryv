@@ -37,6 +37,15 @@ def test_usage_has_typed_sources_destinations_and_activation_refs() -> None:
     assert usage.destinations.code["backend"].choose["js.package_manager"] == "pnpm"
 
 
+@pytest.mark.parametrize("tasks", [{}, {"workspace": "tasks", "sync": {"enabled": True}}])
+def test_usage_rejects_platform_task_configuration(tasks: dict[str, object]) -> None:
+    with pytest.raises(ValidationError) as error:
+        DryvUsage.model_validate({**_usage(), "tasks": tasks})
+    assert [(item["loc"], item["type"]) for item in error.value.errors()] == [
+        (("tasks",), "extra_forbidden")
+    ]
+
+
 def test_activation_destination_ref_accepts_relative_root_segments() -> None:
     value = _usage()
     value["packs"]["api"]["destination"] = {  # type: ignore[index]

@@ -102,6 +102,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -109,7 +111,15 @@ jobs:
         with:
           bun-version: 1.4.2
       - run: bun install --frozen-lockfile
-      - run: bun run check:docs
+      - name: Check docs and approved retirements
+        env:
+          DOCS_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$DOCS_BASE" ] && git cat-file -e "$DOCS_BASE^{commit}" 2>/dev/null; then
+            bun run check:docs --base "$DOCS_BASE"
+          else
+            bun run check:docs
+          fi
       - run: bun run test:orchestration
       - run: bun run check:imports
 

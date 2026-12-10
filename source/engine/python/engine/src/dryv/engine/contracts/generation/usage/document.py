@@ -135,56 +135,6 @@ class StoreConnection(ContractModel):
     admin_env: str = Field(pattern=r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
-class TasksSync(ContractModel):
-    enabled: bool = False
-    ignore: list[str] = Field(default_factory=list)
-
-
-class TasksGit(ContractModel):
-    track: bool = False
-
-
-class TasksIdentity(ContractModel):
-    name: str | None = Field(default=None, min_length=1)
-
-
-class TasksQuality(ContractModel):
-    mode: Literal["reject", "warn", "off"] | None = None
-    minTaskWords: int | None = Field(default=None, ge=0)
-    minChecklistItems: int | None = Field(default=None, ge=0)
-    minGroupDocWords: int | None = Field(default=None, ge=0)
-
-
-class TasksOrganization(ContractModel):
-    weekStart: int | None = Field(default=None, ge=1, le=7)
-    autoArchiveAfterDays: int | None = Field(default=None, ge=0)
-
-
-class TasksTracking(ContractModel):
-    enabled: bool | None = None
-
-
-class TasksSettings(ContractModel):
-    """Optional task workspace settings for clients; the engine never reads them."""
-
-    workspace: str = "tasks"
-    idPrefix: str | None = Field(default=None, pattern=r"^[A-Za-z][A-Za-z0-9_-]*$")
-    documents: list[str] = Field(default_factory=list)
-    identity: TasksIdentity | None = None
-    quality: TasksQuality | None = None
-    organization: TasksOrganization | None = None
-    tracking: TasksTracking | None = None
-    sync: TasksSync = Field(default_factory=TasksSync)
-    git: TasksGit = Field(default_factory=TasksGit)
-
-    @field_validator("workspace", "documents", mode="after")
-    @classmethod
-    def project_relative(cls, value: str | list[str]) -> str | list[str]:
-        for item in [value] if isinstance(value, str) else value:
-            CheckpointSettings.portable_path(item)
-        return value
-
-
 class ApplicationActivation(ContractModel):
     authoring: AuthoringSourceRef
     application: ApplicationRef
@@ -209,7 +159,6 @@ class DryvUsage(ContractModel):
     applications: dict[str, ApplicationActivation] = Field(default_factory=dict)
     packs: dict[str, PackActivation] = Field(default_factory=dict)
     build: BuildSettings = Field(default_factory=BuildSettings)
-    tasks: TasksSettings | None = None
 
     @field_validator("ignore")
     @classmethod

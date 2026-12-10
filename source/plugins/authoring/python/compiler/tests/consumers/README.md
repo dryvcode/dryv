@@ -6,9 +6,9 @@ baseline. The [finite checklist](authoring_checklist.json) maps all 1,650 retain
 to public behavior evidence; all 47 supported example roots compile. Aliases and support
 contracts share evidence rather than counting as extra semantic features.
 
-See [current acceptance and genuine restrictions](STATUS.md),
+See [current acceptance and genuine restrictions](../../../../../../../docs/design/archive/python-consumer-status.md),
 [compilation results](compilation_results.json), and the
-[design decision](../../../../../../../docs/reference/decisions/0021-python-authoring-design.md).
+[design decision](../../../../../../../docs/design/decisions/0021-python-authoring-design.md).
 Runtime IR semantic correctness, independent parity, Engine/backend acceptance, installed
 artifacts and generated applications are the separately agreed follow-up.
 

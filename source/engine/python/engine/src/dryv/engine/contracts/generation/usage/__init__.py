@@ -16,7 +16,6 @@ from .document import (
     DryvUsage,
     ProjectServers,
     ProjectTemplateServer,
-    TasksSettings,
     WorkspaceSettings,
 )
 from .packs import (
@@ -35,7 +34,6 @@ from .sources import (
     UsageSource,
     UsageSources,
 )
-from .task_registry import TaskRegistry, TaskRegistryEntry, TaskRegistrySync
 
 __all__ = [
     "AuthorSource",
@@ -59,10 +57,6 @@ __all__ = [
     "PackSourceRef",
     "ProjectServers",
     "ProjectTemplateServer",
-    "TaskRegistry",
-    "TaskRegistryEntry",
-    "TaskRegistrySync",
-    "TasksSettings",
     "UsageReference",
     "UsageSource",
     "UsageSources",

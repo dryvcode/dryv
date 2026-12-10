@@ -1,0 +1,37 @@
+# Applications, stores and evolution
+
+Applications compose canonical groups, policies, surfaces and scope facets. Usage activates a particular canonical application and its participating packs; it does not invent another semantic application. Independent authored roots remain independent.
+
+The runnable [Store](../../../../examples/store/README.md) declares `shop` and `office` in Python and selects them in Usage. Shared models do not imply shared operation visibility. See [coordinated applications](../../guides/applications/composition.md) for the current runnable path.
+
+## Stores and persistence
+
+Canonical stores express persistence identity and associations. Usage store connections supply target/environment configuration, never credential values. A Client supplies environment facts and any approved database operations; the Engine plans from typed data. The Backend example generates SQLite and does not demonstrate PostgreSQL migration execution.
+
+## Approved generation
+
+Keep authored input, successful generation, approved checkpoint, applied database state and observed live structure separate. A checkpoint is not a migration ledger. See [checkpoints and drift](../../guides/applications/checkpoints-and-drift.md) and [Usage](../../reference/configuration/usage.md).
+
+## Engine migration planning
+
+Engine migration contracts and planning/rendering are implemented. They compare approved target snapshots with supplied baseline/observation facts, emit typed changes and require explicit interventions for unsupported or destructive transitions. Templates render the selected SQL syntax; they do not infer schema differences. There is no `migrate` command group in the included starter CLI.
+
+Read the [migration runtime](../../../../source/engine/python/engine/src/dryv/engine/modules/generation/migrations/runtime.py) and owning [migration tests](../../../../source/engine/python/engine/tests/modules/generation) for exact operations. Database execution clients and external SQL packs must be documented by their owner; their existence is not proof of a runnable workflow here.
+
+## PostgreSQL partition layouts
+
+Canonical storage facets support list/range/hash partitions, bounded calendar series, nested layouts and key compatibility validation. The Engine expands bounds deterministically without a clock and projects layouts only to capable packs. Partitioning is schema meaning, not a Usage placement override. This does not promise automatic data movement, expiry or conversion of populated tables.
+
+## PostgreSQL descriptions
+
+Typed snapshots carry managed namespace/table/column/constraint/index comments separately from structural changes. Description removal and drift are explicit. Generated SQL is pack-owned; credentials and live catalog access remain Client responsibilities.
+
+## PostgreSQL integrity evolution
+
+Migration planning supports the bounded enum/invariant/composite-reference mappings implemented by its contracts and tests. Unsupported expressions or transitions require explicit rejection/intervention rather than weaker enforcement. These Engine capabilities are broader than the SQLite example pack and must not be described as a PostgreSQL example application.
+
+## Portable execution implementations
+
+Operations, queries and schemas remain canonical declarations. Target packs implement a bounded subset; a declared transaction, workflow, event or schedule does not prove runtime execution. Store's [enforcement matrix](../../../../examples/store/README.md#what-the-contract-covers-and-what-actually-runs) records generated, handwritten and declaration-only behavior.
+
+Historical external client procedures, experiments and broader pack claims remain in the [application/store review](../../../design/archive/applications-stores-review.md). They are not installation instructions for this checkout.

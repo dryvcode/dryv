@@ -32,3 +32,7 @@ state/
 cache/
 # Scratch copies made by source/sdk/checks/examples.ts
 .dryv-check-*/
+
+# Local task configuration and workspaces
+/task.yaml
+/.tasks/

@@ -35,4 +35,4 @@ Keep new exports limited to documented consumers. Generate website-specific size
 
 Use the logos without stretching or changing their colors. Keep dark and light variants legible against their backgrounds. File and folder icons use transparent backgrounds and copper/brown tones; the monochrome glyph inherits its surrounding text color.
 
-The names and artwork are trademarks. See [TRADEMARKS.md](TRADEMARKS.md) for usage guidance.
+The names and artwork are trademarks. See [TRADEMARKS.md](../../docs/contributing/branding.md) for usage guidance.

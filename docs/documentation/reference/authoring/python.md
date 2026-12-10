@@ -1,0 +1,369 @@
+# dryv-author
+
+A dependency-free Python 3.11+ SDK for declaring software meaning. Use typed schema
+classes, registered handles, explicit facets and small domain imports. The compiler captures
+those declarations and lowers them to canonical Runtime IR; the SDK does not execute
+handlers, evaluate authorization, generate source or choose packs and output paths.
+
+For the runnable public project, start with [Store](../../../../examples/store/README.md) or [the Python authoring guide](../../guides/authoring/python.md). Consumer fixtures below provide additional bounded regression evidence, not additional supported application examples.
+
+## Install and import
+
+```bash
+uv add --dev dryv-author dryv-compiler
+```
+
+The distribution is `dryv-author`; its import namespace is `dryv.author`. It can be
+installed without the Engine or API. Use `author.py` for your entrypoint, because a local
+`dryv.py` can shadow the shared namespace.
+
+Choose small domain imports or the complete facade:
+
+```python
+from dryv.author.schema import Field, Relation, Schema
+from dryv.author.schema import helpers as sh
+from dryv.author.http import Http, body, respond
+
+# The same underlying definitions are also available through one import.
+from dryv.author import dryv
+```
+
+The old batch registration API is not a supported public interface. Schema classes declare
+software meaning; they are not executable records or database row instances.
+
+## Example
+
+Save this as `author.py`:
+
+```python
+from dryv.author import dryv
+from dryv.author.app import App
+from dryv.author.http import Http, body, respond
+from dryv.author.http.status import OK
+from dryv.author.operation import Operation
+from dryv.author.operation import helpers as oh
+from dryv.author.schema import Field, Schema
+
+users = dryv.group("users")
+accounts = users.feature("Accounts")
+Name = accounts.property("Name", dryv.Property.string())
+
+
+@accounts.schema("User")
+class User(Schema):
+    name = Field(Name)
+
+
+Echo = accounts.operation("Echo", Operation(input=User, output=User))
+Echo.facets(
+    oh.Facets(
+        http=Http.post("/users/echo").input(Echo.input, body()).output(Echo.output, respond(OK))
+    )
+)
+
+app = App("accounts").groups(users).provides(Echo)
+```
+
+This declares an operation contract and an HTTP facet. Providing the contract does not
+supply an executable echo handler. Facets do not register operations, grant access or change
+input/output schemas. Operations can also omit either or both ports.
+
+The [collaboration example](../../../../source/plugins/authoring/python/compiler/tests/consumers/README.md)
+shows schemas and inheritance, relationships, storage facets, authored stores and defaults,
+policies, reads and a transaction. The coordinated and focused capability examples use these
+production imports as well. The [coverage ledger](../../../design/archive/python-consumer-status.md)
+tracks acceptance and precise limitations; a passing example is not full capability parity.
+
+## Boundaries and defaults
+
+- Relationships describe field meaning; storage constraints belong to schema storage facets.
+- Register stores explicitly. An explicit schema store wins over the nearest group default,
+  then the app default. A single composed store supplies the app default; several stores
+  require an explicit default when an omitted reference needs one.
+- Defaults never infer storage facets, access grants, policy requirements, effects, transaction
+  participation or stronger isolation. Authentication defaults require an explicit app or group
+  declaration; unconfigured projects retain the existing false fallback. Omitted transaction
+  participation is forbidden.
+- Contexts and read shapes are authoring declarations, not additional canonical schemas.
+- Snapshot capture evaluates local hooks against fresh state. Inherited meaning comes from
+  canonical inheritance, not replaying a parent's hooks against every descendant.
+- Distinct UUID properties have Python `str` values. Dynamic selections and generic
+  applications do not promise inferred Python attributes.
+
+## Development
+
+```bash
+uv run ruff check src tests
+uv run mypy
+uv run pytest -q
+```
+
+From the repository root, `bun run typecheck:python` also runs Pyright with the package's
+interpreter. `bun run check:python-packages` checks independently installed wheels and both
+positive and deliberately invalid consumer typing. Published artifacts include `py.typed`.
+
+## Reusable property declarations
+
+Registering the same property specification under different explicit names creates independent
+declaration identities. Modifiers return fresh specifications and do not change earlier registrations.
+Records can reference schema classes; one- and two-member tuples preserve their member types.
+Larger tuples keep canonical structure without promising inferred member attributes.
+
+```python
+from dryv.author import dryv
+
+values = dryv.Group("values")
+base = dryv.Property.temporal.instant()
+Created = values.property("Created", base.past())
+Recent = values.property("Recent", base.past(dryv.Property.temporal.offset(days=7)))
+Soon = values.property("Soon", base.future(dryv.Property.temporal.offset(hours=2)))
+Limit = values.computation("Limit", dryv.expression.value("2020-01-01"))
+Date = values.property("Date", dryv.Property.temporal.date().between(min=Limit))
+Score = values.property("Score", dryv.Property.number.score(min=0, max=100))
+```
+
+An offset is an authored relative constraint, not an executable clock value. Calendar components
+are integers; seconds can be fractional. Components must be finite and nonnegative. Temporal
+range references use registered calculations rather than property declarations. The compiler
+and canonical consumers retain responsibility for restrictions on the resulting temporal meaning.
+
+## Field-local sources and navigation
+
+Use `Source` from `dryv.author.schema` or the identical `dryv.Source`. Source builders name
+a purpose and an operation output explicitly. Inputs name operation input fields and the value
+to supply; `Source.current()` means the containing field's current value.
+
+```python
+from dryv.author import dryv
+from dryv.author.schema import Field, Source
+
+domain = dryv.Group("source_example")
+Text = domain.property("Text", dryv.Property.string())
+
+
+class LookupInput(dryv.Input):
+    value = Field(Text)
+
+
+Lookup = domain.operation("Lookup", dryv.Operation(input=LookupInput, output=Text))
+
+
+@domain.schema("Filter")
+class Filter(dryv.Schema):
+    text = Field(Text).sources(
+        resolver=Source.resolve(Lookup.output).input(
+            Lookup.input.field(LookupInput.value), Source.current()
+        )
+    )
+```
+
+`Source.value(...)`, `.resolve(...)` and `.options(...)` lower only to field source contracts.
+They do not register or implement operations or grant access. Input bindings and source builders
+are immutable. Use a zero-argument callback for a source or field reference declared later; callbacks
+build contracts during fresh capture and do not execute application behavior.
+
+`Field.related(via=..., inverse=..., cardinality=...)` declares navigation through an existing
+field relation. `Field.defer("external.User.id", reason="Pending contract")` records an explicit
+unresolved relationship as a plain typed field. It does not create a foreign key. These are
+separate from ordinary `Relation` declarations and storage constraints. Related, deferred and
+ordinary relations cannot be combined on one field.
+
+Port direction and explicit input field value types are checked statically. `Source.current()`
+uses the containing field's type, which is checked by canonical consumers. No source-purpose output
+type equality or executable lookup behavior is inferred. Complex cyclic declarations can require
+explicit field/operation annotations under standard Python typing.
+
+## Schema and projection registration
+
+Schema decorators and both projection registration forms accept explicit descriptions, tags,
+explanations and JSON examples. Examples are copied at registration; class names do not become
+canonical identities automatically. Inheritance uses ordinary single subclass syntax and canonical
+`extends`; only local fields and hooks are emitted for a child.
+
+Use `schema.helpers.Array` (or `dryv.Array`) for builder projection array overrides:
+
+```python
+from dryv.author import dryv
+from dryv.author.schema import helpers as sh
+
+domain = dryv.Group("projection_example")
+Text = domain.property("Text", dryv.Property.string())
+
+
+@domain.schema("User", examples=({"name": "Ada"},))
+class User(dryv.Schema):
+    name = dryv.Field(Text).nullable()
+
+
+Selected = domain.projection(
+    "Selected",
+    dryv.Projection(User)
+    .purpose(dryv.ProjectionPurpose.CUSTOM)
+    .pick(User.name)
+    .usage(User.name, nullable=False, array=sh.Array(min=1, max=3)),
+)
+```
+
+Builder projection handles are accepted by fields, records, tuples and type expressions; they
+support symbolic whole-value forwarding. They do not acquire inferred Python members. Use a
+class projection when you need explicit typed member declarations.
+
+A query-derived schema can select nested structured read output using typed handles:
+`domain.schema("Owners", query=Tasks, selection=(TaskView.owner,))`. Root shape members and selected
+field handles become the existing query-result selection path during fresh snapshot capture.
+Query-derived classes have no inferred member attributes; eligibility of dynamic generic result
+types remains a canonical concern. Storage views belong to storage configuration and are tracked
+separately from these software schema contracts.
+
+## Mutation values and transaction boundaries
+
+Nullable mutation targets accept explicit null literals and compatible present input values.
+Omission remains separate from null. `default_assignment(field)` refers to that same target
+field's authored default; using it in an assignment to a different field is rejected.
+
+Transaction operation calls support absent, scalar, schema, composite and array result contracts.
+Transaction roots themselves retain the existing named-schema/projection input and output
+requirements. Nested transaction values use typed field handles; deeper direct mutation input
+paths and arbitrary record/tuple paths remain unsupported. No wrapper schemas or flattened
+ports are silently created.
+
+Review the [transaction matrix](../../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/transactionmatrix.py)
+and the [capability/limitation ledger](../../../../source/plugins/authoring/python/compiler/tests/consumers/authoring_checklist.json)
+for runnable declarations, current authoring checks and separate compilation status.
+
+## Authentication defaults
+
+Declare a requirement once on an application, or on a group when only that domain needs it:
+
+```python
+api = dryv.Group("api")
+Register = api.operation("Register", dryv.Operation().authenticated(False))
+ListUsers = api.operation("ListUsers", dryv.Operation())
+app = dryv.App("accounts").authenticated().groups(api).provides(Register, ListUsers)
+
+# Alternatively: a protected group inside a mostly public application.
+admin = dryv.Group("admin").authenticated()
+```
+
+Resolution is explicit operation setting → nearest explicit group/parent setting → composing
+app setting → `False`. Calling `.authenticated()` means `True`; `.authenticated(False)` is
+an explicit exception. Omitting the method inherits; passing `None`, integers or strings is
+invalid. App and group settings are defaults that operations can override, not mandatory
+security floors. Policies remain separate explicit contracts.
+
+The author resolves these settings against the complete graph during each snapshot. Only
+the existing operation `access.authenticated` boolean is emitted; no IR contract extension
+or compiler migration is needed. No handler, policy, transport facet or provision is created.
+Consumers do not change requirements on a provider's operations. If multiple apps compose
+a shared group with conflicting effective defaults, capture fails for each operation that
+still needs a default. Set a group or operation requirement explicitly; no declaration is
+duplicated or renamed. Registered declarations and earlier snapshots are never mutated.
+
+See the [scoped example](../../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/authentication.py).
+
+## Property families and derived contracts
+
+Use a class when several named value contracts share a base. Registration preserves the
+class for both standard typecheckers; it does not create executable records.
+
+```python
+from dryv.author.group import Group
+from dryv.author.property import Normalize, Property
+from dryv.author.schema import Field, Schema
+
+shared = Group("shared")
+
+
+@shared.property("Name")
+class Name(Property[str]):
+    base = Property.string().normalize(Normalize.trim()).length(min=1, max=100)
+    allowEmpty = base.derive().length(min=0)
+    untrimmed = base.derive().normalize(None)
+
+
+@shared.property("Count")
+class Count(Property[int]):
+    base = Property.integer().range(min=0)
+    positive = base.derive().range(min=1)
+
+
+@shared.schema("Profile")
+class Profile(Schema):
+    name = Field(Name)
+    nickname = Field(Name.allowEmpty).optional()
+    previousName = Field(Name).nullable()
+    quantity = Field(Count.positive)
+```
+
+`Field(Name)` references `shared.Name`; `Name.allowEmpty` references
+`shared.Name.allowEmpty`. The owning group remains `shared`. An explicit alternative
+such as `base.derive(name="PositiveCount")` registers `shared.PositiveCount` instead.
+Registration names are authored identities; renaming a derived member changes its inferred
+identity unless an explicit name preserves it. Compose every referenced family's group.
+
+`derive()` copies the complete base contract. Length, pattern and numeric range modifiers
+replace only explicitly supplied components. For example, `length(min=0)` retains the
+maximum of 100; `length(max=None)` clears that bound. To replace an inherited exact length
+with bounds, write `length(exact=None, min=1)`. Contradictory resolved constraints fail.
+Metadata and normalization are retained unless explicitly changed. `normalize(None)` clears
+normalization. Changes never mutate the base or another derived contract. Editing a base
+before constructing its alternatives affects the alternatives built from it.
+
+A family requires one non-derived `base`; alternatives must derive from it. Family inheritance,
+reused member specifications and duplicate identities are rejected. `base` is a value contract,
+not a field default. Nullability, omission and array cardinality remain field usage.
+Ordinary `shared.property("Text", Property.string())` registration remains available.
+The complete `dryv` facade exposes the same `Property` and `Normalize` as domain imports.
+
+`Normalize.trim()` declares leading/trailing Unicode White_Space trimming before value
+constraints; it does not transform values in the author, compiler or Engine. Packs own
+application normalization and validation, and may not implement this declaration. No pack
+runtime implementation is included here. Plain text preserves whitespace and permits empty
+strings unless explicitly constrained. Formatted strings cannot declare this text normalization.
+See the [canonical definition](../ir/properties.md#text-normalization)
+for the exact character set and the
+[complete family example](../../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/propertyfamilies.py)
+for field usage and numeric alternatives.
+
+## Enum class registration
+
+Pass `Property.enum` without parentheses to register the decorated enum class directly:
+
+```python
+from enum import StrEnum
+
+from dryv.author.group import Group
+from dryv.author.property import Property
+from dryv.author.schema import Field, Schema
+
+
+reviews = Group("reviews")
+
+
+@reviews.property("Status", Property.enum)
+class Status(StrEnum):
+    pending = "pending"
+    approved = "approved"
+
+
+@reviews.schema("Review")
+class Review(Schema):
+    status = Field(Status).default(Status.pending)
+```
+
+Here `reviews` is a group or feature. The decorator returns the original class, preserving
+members, autocomplete and `Field[Status]` typing. The explicit registration name determines
+canonical identity. Standard `Enum`, `StrEnum` and numeric enums use the existing enum value
+rules. Integer and floating-point enum values remain subject to those rules.
+
+Only the existing `Property.enum` builder is accepted in this decorator form; arbitrary
+callbacks are rejected. An enum class can be registered once. Duplicate enum identities,
+class reuse and unregistered class usage fail during authoring; uncomposed references fail
+capture. Registration status is a runtime check, not something standard Python typecheckers
+can prove. A failed registration does not bind the class. Snapshots use the same ordinary enum
+contracts as direct registration, without an enum-class registry in Runtime IR.
+
+Existing forms remain supported: `Status = reviews.property("Status", Property.enum(StatusValue))`
+for an explicit handle (including member metadata), direct scalar registrations, and
+`@reviews.property("Name")` on `Property[str]` families. The facade exposes the same behavior
+through `dryv.Property`, `dryv.Field` and `dryv.field`.

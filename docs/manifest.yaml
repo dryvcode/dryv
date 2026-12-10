@@ -1,0 +1,2246 @@
+documents:
+  - id: CHANGELOG
+    path: docs/CHANGELOG.md
+    title: Changelog
+    audience: contributor
+    state: current
+    checks:
+      - check:docs
+  - id: README
+    path: docs/README.md
+    title: Dryv documentation
+    audience: contributor
+    state: current
+    checks:
+      - check:docs
+  - id: agents.index
+    path: docs/contributing/README.md
+    title: Contributor guide
+    audience: contributor
+    state: current
+    checks:
+      - check:docs
+  - id: assets.branding.TRADEMARKS
+    path: docs/contributing/branding.md
+    title: Trademarks
+    audience: contributor
+    state: current
+    checks:
+      - check:docs
+  - id: contributing.coding
+    path: docs/contributing/development/coding.md
+    title: Coding and approval rules
+    audience: contributor
+    state: current
+    checks:
+      - check:docs
+  - id: agents.cheatsheet
+    path: docs/contributing/development/commands.md
+    title: Contributor commands
+    audience: contributor
+    state: current
+    checks:
+      - check:docs
+  - id: contributing.documentation
+    path: docs/contributing/documentation/maintenance.md
+    title: Documentation maintenance
+    audience: contributor
+    state: current
+    checks:
+      - check:docs
+  - id: contributing.markdown
+    path: docs/contributing/documentation/markdown.md
+    title: Markdown profile
+    audience: contributor
+    state: current
+    checks:
+      - check:docs
+  - id: .github.PUBLISHING
+    path: docs/contributing/releases.md
+    title: Publishing setup
+    audience: contributor
+    state: current
+    checks:
+      - check:docs
+  - id: contributing.testing
+    path: docs/contributing/development/testing.md
+    title: Testing and evidence
+    audience: contributor
+    state: current
+    checks:
+      - check:docs
+  - id: contributing.tooling
+    path: docs/contributing/development/tooling.md
+    title: Repository tooling
+    audience: contributor
+    state: current
+    checks:
+      - check:docs
+  - id: agents.typed-contracts
+    path: docs/contributing/development/typed-contracts.md
+    title: Typed Python Contracts
+    audience: contributor
+    state: current
+    checks:
+      - check:docs
+  - id: design.index
+    path: docs/design/README.md
+    title: Design and history
+    audience: design
+    state: current
+    checks:
+      - check:docs
+  - id: design.archive.index
+    path: docs/design/archive/README.md
+    title: Archive
+    audience: design
+    state: historical
+    checks:
+      - check:docs
+  - id: design.archive.applications-stores-review
+    path: docs/design/archive/applications-stores-review.md
+    title: Applications, stores and approved evolution
+    audience: design
+    state: historical
+    checks:
+      - check:docs
+  - id: reference.ir.gap-decisions
+    path: docs/design/archive/gap-decisions.md
+    title: "Engine gaps: findings and decisions needed"
+    audience: design
+    state: historical
+    checks:
+      - check:docs
+  - id: reference.pack-design.00-locked-decisions
+    path: docs/design/archive/pack-redesign/00-locked-decisions.md
+    title: Locked pack-design decisions
+    audience: design
+    state: historical
+    checks:
+      - check:docs
+  - id: reference.pack-design.01-core-model
+    path: docs/design/archive/pack-redesign/01-core-model.md
+    title: Core model
+    audience: design
+    state: historical
+    checks:
+      - check:docs
+  - id: reference.pack-design.02-layouts-and-units
+    path: docs/design/archive/pack-redesign/02-layouts-and-units.md
+    title: Layouts and generated units
+    audience: design
+    state: historical
+    checks:
+      - check:docs
+  - id: reference.pack-design.03-composition-and-bindings
+    path: docs/design/archive/pack-redesign/03-composition-and-bindings.md
+    title: Composition and capability bindings
+    audience: design
+    state: historical
+    checks:
+      - check:docs
+  - id: reference.pack-design.04-actions-and-commands
+    path: docs/design/archive/pack-redesign/04-actions-and-commands.md
+    title: Actions and commands
+    audience: design
+    state: historical
+    checks:
+      - check:docs
+  - id: reference.pack-design.05-starters-recipes-and-ownership
+    path: docs/design/archive/pack-redesign/05-starters-recipes-and-ownership.md
+    title: Starters, recipes and ownership
+    audience: design
+    state: historical
+    checks:
+      - check:docs
+  - id: reference.pack-design.06-open-questions
+    path: docs/design/archive/pack-redesign/06-open-questions.md
+    title: Open questions before implementation
+    audience: design
+    state: historical
+    checks:
+      - check:docs
+  - id: reference.pack-design.07-template-filesystem
+    path: docs/design/archive/pack-redesign/07-template-filesystem.md
+    title: Template filesystem and resource behavior
+    audience: design
+    state: historical
+    checks:
+      - check:docs
+  - id: reference.pack-design.08-action-command-schema
+    path: docs/design/archive/pack-redesign/08-action-command-schema.md
+    title: Action and command schema
+    audience: design
+    state: historical
+    checks:
+      - check:docs
+  - id: reference.pack-design.09-action-resolution
+    path: docs/design/archive/pack-redesign/09-action-resolution.md
+    title: Action resolution
+    audience: design
+    state: historical
+    checks:
+      - check:docs
+  - id: reference.pack-design.10-dryv-yaml-usage-update
+    path: docs/design/archive/pack-redesign/10-dryv-yaml-usage-update.md
+    title: dryv.yaml usage update from pack design
+    audience: design
+    state: historical
+    checks:
+      - check:docs
+  - id: reference.pack-design.index
+    path: docs/design/archive/pack-redesign/README.md
+    title: Pack design decisions and examples
+    audience: design
+    state: historical
+    checks:
+      - check:docs
+  - id: reference.pack-design.examples.index
+    path: docs/design/archive/pack-redesign/examples/README.md
+    title: Pack design examples
+    audience: design
+    state: historical
+    checks:
+      - check:docs
+  - id: reference.pack-design.examples.expected-fullstack-output
+    path: docs/design/archive/pack-redesign/examples/expected-fullstack-output.md
+    title: Expected full-stack output
+    audience: design
+    state: historical
+    checks:
+      - check:docs
+  - id: reference.performance-notes
+    path: docs/design/archive/performance-notes.md
+    title: Engine performance notes
+    audience: design
+    state: historical
+    checks:
+      - check:docs
+  - id: design.decisions.0021-python-authoring-design
+    path: docs/design/archive/python-authoring-review.md
+    title: Python authoring through a collaboration example
+    audience: design
+    state: historical
+    checks:
+      - check:docs
+  - id: source.plugins.authoring.python.compiler.tests.consumers.STATUS
+    path: docs/design/archive/python-consumer-status.md
+    title: "Python authoring and compilation: current acceptance"
+    audience: design
+    state: historical
+    checks:
+      - check:docs
+  - id: reference.ir.rpc-facet-plan
+    path: docs/design/archive/rpc-facet-plan.md
+    title: RPC facet plan and gap audit
+    audience: design
+    state: historical
+    checks:
+      - check:docs
+  - id: reference.ir.rpc-open-questions
+    path: docs/design/archive/rpc-open-questions.md
+    title: "RPC facet: choices made while the owner was away"
+    audience: design
+    state: historical
+    checks:
+      - check:docs
+  - id: concepts.vocabulary
+    path: docs/design/archive/vocabulary-review.md
+    title: Dryv Canonical Vocabulary
+    audience: design
+    state: historical
+    checks:
+      - check:docs
+  - id: reference.decisions.0001-runtime-ir-is-sole-authority
+    path: docs/design/decisions/0001-runtime-ir-is-sole-authority.md
+    title: "0001: Runtime IR is the only semantic authority"
+    audience: design
+    state: accepted
+    checks:
+      - check:docs
+  - id: reference.decisions.0002-typed-contract-families
+    path: docs/design/decisions/0002-typed-contract-families.md
+    title: "0002: Typed contracts in separate families"
+    audience: design
+    state: accepted
+    checks:
+      - check:docs
+  - id: reference.decisions.0003-evolve-v1alpha1-in-place
+    path: docs/design/decisions/0003-evolve-v1alpha1-in-place.md
+    title: "0003: Evolve `v1alpha1` in place"
+    audience: design
+    state: accepted
+    checks:
+      - check:docs
+  - id: reference.decisions.0004-center-out-design
+    path: docs/design/decisions/0004-center-out-design.md
+    title: "0004: Design generation center-out"
+    audience: design
+    state: accepted
+    checks:
+      - check:docs
+  - id: reference.decisions.0005-demand-driven-context
+    path: docs/design/decisions/0005-demand-driven-context.md
+    title: "0005: Demand-driven template context"
+    audience: design
+    state: accepted
+    checks:
+      - check:docs
+  - id: reference.decisions.0006-selection-membership-vs-scope
+    path: docs/design/decisions/0006-selection-membership-vs-scope.md
+    title: "0006: Filters decide membership; scope decides cardinality"
+    audience: design
+    state: accepted
+    checks:
+      - check:docs
+  - id: reference.decisions.0007-plan-before-render
+    path: docs/design/decisions/0007-plan-before-render.md
+    title: "0007: Plan everything before rendering"
+    audience: design
+    state: accepted
+    checks:
+      - check:docs
+  - id: reference.decisions.0008-ownership-over-root-registries
+    path: docs/design/decisions/0008-ownership-over-root-registries.md
+    title: "0008: Meaning lives with its owner"
+    audience: design
+    state: accepted
+    checks:
+      - check:docs
+  - id: reference.decisions.0009-canonical-naming-domains
+    path: docs/design/decisions/0009-canonical-naming-domains.md
+    title: "0009: Four naming domains"
+    audience: design
+    state: accepted
+    checks:
+      - check:docs
+  - id: reference.decisions.0010-authority-boundaries
+    path: docs/design/decisions/0010-authority-boundaries.md
+    title: "0010: Machine authority belongs to the Client"
+    audience: design
+    state: accepted
+    checks:
+      - check:docs
+  - id: reference.decisions.0011-declaration-owned-feature-membership
+    path: docs/design/decisions/0011-declaration-owned-feature-membership.md
+    title: "0011: Declarations name their owner"
+    audience: design
+    state: accepted
+    checks:
+      - check:docs
+  - id: reference.decisions.0012-facets-tags-roles-port-names
+    path: docs/design/decisions/0012-facets-tags-roles-port-names.md
+    title: "0012: Operation facets, universal tags, roles, named ports"
+    audience: design
+    state: accepted
+    checks:
+      - check:docs
+  - id: reference.decisions.0013-built-in-author-backends
+    path: docs/design/decisions/0013-built-in-author-backends.md
+    title: "0013: Built-in authoring backends"
+    audience: design
+    state: accepted
+    checks:
+      - check:docs
+  - id: reference.decisions.0014-pack-composition-slots
+    path: docs/design/decisions/0014-pack-composition-slots.md
+    title: "0014: Pack composition through capability slots"
+    audience: design
+    state: accepted
+    checks:
+      - check:docs
+  - id: reference.decisions.0016-single-v1-line-with-tiers
+    path: docs/design/decisions/0016-single-v1-line-with-tiers.md
+    title: "0016: One v1 line, work split into tiers"
+    audience: design
+    state: superseded
+    checks:
+      - check:docs
+  - id: reference.decisions.0017-portable-ui-navigation-and-theme
+    path: docs/design/decisions/0017-portable-ui-navigation-and-theme.md
+    title: "0017: Minimum portable UI, navigation and theme vocabulary"
+    audience: design
+    state: accepted
+    checks:
+      - check:docs
+  - id: reference.decisions.0018-flutter-pack-boundary-and-first-slice
+    path: docs/design/decisions/0018-flutter-pack-boundary-and-first-slice.md
+    title: "0018: Flutter application pack boundary and first slice"
+    audience: design
+    state: accepted
+    checks:
+      - check:docs
+  - id: reference.decisions.0020-approved-operation-query-scope
+    path: docs/design/decisions/0020-approved-operation-query-scope.md
+    title: "0020: Approved operation query scope"
+    audience: design
+    state: accepted
+    checks:
+      - check:docs
+  - id: reference.decisions.0021-python-authoring-design
+    path: docs/design/decisions/0021-python-authoring-design.md
+    title: "0021: Python authoring design"
+    audience: design
+    state: accepted
+    checks:
+      - check:docs
+  - id: reference.decisions.index
+    path: docs/design/decisions/README.md
+    title: Decisions
+    audience: design
+    state: accepted
+    checks:
+      - check:docs
+  - id: design.planning.index
+    path: docs/design/planning/README.md
+    title: Planning
+    audience: design
+    state: proposed
+    checks:
+      - check:docs
+  - id: guide.agent-connectivity
+    path: docs/design/planning/agent-connectivity.md
+    title: Agent connectivity
+    audience: design
+    state: proposed
+    checks:
+      - check:docs
+  - id: design.planning.cause-attribution
+    path: docs/design/planning/cause-attribution.md
+    title: Finer cause attribution
+    audience: design
+    state: proposed
+    checks:
+      - check:docs
+  - id: design.planning.context-gaps
+    path: docs/design/planning/context-gaps.md
+    title: Context design questions
+    audience: design
+    state: proposed
+    checks:
+      - check:docs
+  - id: design.planning.pack-composition
+    path: docs/design/planning/pack-composition.md
+    title: Pack composition follow-up
+    audience: design
+    state: proposed
+    checks:
+      - check:docs
+  - id: guide.vision
+    path: docs/design/vision.md
+    title: Vision
+    audience: design
+    state: current
+    checks:
+      - check:docs
+  - id: documentation.index
+    path: docs/documentation/README.md
+    title: Dryv documentation
+    audience: public
+    state: current
+    route: /docs
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: guide.concepts.index
+    path: docs/documentation/concepts/README.md
+    title: Concepts
+    audience: public
+    state: current
+    route: /docs/concepts
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: guide.applications-stores-and-evolution
+    path: docs/documentation/concepts/applications/stores-and-evolution.md
+    title: Applications, stores and evolution
+    audience: public
+    state: current
+    route: /docs/concepts/applications-stores-and-evolution
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: guide.architecture
+    path: docs/documentation/concepts/architecture/overview.md
+    title: Architecture
+    audience: public
+    state: current
+    route: /docs/concepts/architecture
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: guide.concepts.authoring
+    path: docs/documentation/concepts/authoring/overview.md
+    title: Authoring
+    audience: public
+    state: current
+    route: /docs/concepts/authoring
+    tracks:
+      - source/plugins/authoring/**
+      - examples/todo/contracts/**
+      - examples/store/contracts/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/plugins/authoring/python/compiler/tests/test_enum_decorators.py
+      - source/plugins/authoring/typescript/author/tests/origin.test.ts
+  - id: guide.cause-and-effect
+    path: docs/documentation/concepts/generation/cause-and-effect.md
+    title: Cause and effect in generation
+    audience: public
+    state: current
+    route: /docs/concepts/cause-and-effect
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: guide.concepts.engine
+    path: docs/documentation/concepts/generation/engine.md
+    title: Engine behaviour
+    audience: public
+    state: current
+    route: /docs/concepts/engine
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: guide.concepts.execution
+    path: docs/documentation/concepts/architecture/execution.md
+    title: Execution model
+    audience: public
+    state: current
+    route: /docs/concepts/execution
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: documentation.concepts.generation-workflow
+    path: docs/documentation/concepts/generation/workflow.md
+    title: From authored meaning to running behavior
+    audience: public
+    state: current
+    route: /docs/usage/workflow
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: guide.glossary
+    path: docs/documentation/concepts/glossary.md
+    title: Glossary
+    audience: public
+    state: current
+    route: /docs/concepts/glossary
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: source.plugins.authoring.python.compiler.ARCHITECTURE
+    path: docs/documentation/concepts/authoring/python-compiler.md
+    title: dryv-compiler
+    audience: public
+    state: current
+    route: /docs/concepts/python-compiler
+    tracks:
+      - source/plugins/authoring/**
+      - examples/todo/contracts/**
+      - examples/store/contracts/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/plugins/authoring/python/compiler/tests/test_enum_decorators.py
+      - source/plugins/authoring/typescript/author/tests/origin.test.ts
+  - id: guide.concepts.runtime-ir
+    path: docs/documentation/concepts/generation/runtime-ir.md
+    title: Runtime IR
+    audience: public
+    state: current
+    route: /docs/concepts/runtime-ir
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: guide.starter-cli
+    path: docs/documentation/guides/operations/starter-cli.md
+    title: "Starter CLI: clone and start"
+    audience: public
+    state: current
+    route: /docs/concepts/starter-cli
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: guide.systems.index
+    path: docs/documentation/concepts/architecture/systems/README.md
+    title: Systems
+    audience: public
+    state: current
+    route: /docs/concepts/systems
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: guide.systems.api
+    path: docs/documentation/concepts/architecture/systems/api.md
+    title: API
+    audience: public
+    state: current
+    route: /docs/concepts/systems/api
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: guide.systems.author
+    path: docs/documentation/concepts/architecture/systems/author.md
+    title: Author
+    audience: public
+    state: current
+    route: /docs/concepts/systems/author
+    tracks:
+      - source/plugins/authoring/**
+      - examples/todo/contracts/**
+      - examples/store/contracts/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/plugins/authoring/python/compiler/tests/test_enum_decorators.py
+      - source/plugins/authoring/typescript/author/tests/origin.test.ts
+  - id: guide.systems.client
+    path: docs/documentation/concepts/architecture/systems/client.md
+    title: Client
+    audience: public
+    state: current
+    route: /docs/concepts/systems/client
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: guide.systems.compiler
+    path: docs/documentation/concepts/architecture/systems/compiler.md
+    title: Compiler
+    audience: public
+    state: current
+    route: /docs/concepts/systems/compiler
+    tracks:
+      - source/plugins/authoring/**
+      - examples/todo/contracts/**
+      - examples/store/contracts/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/plugins/authoring/python/compiler/tests/test_enum_decorators.py
+      - source/plugins/authoring/typescript/author/tests/origin.test.ts
+  - id: guide.systems.engine
+    path: docs/documentation/concepts/architecture/systems/engine.md
+    title: Engine
+    audience: public
+    state: current
+    route: /docs/concepts/systems/engine
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: guide.systems.template-server
+    path: docs/documentation/concepts/architecture/systems/template-server.md
+    title: Template Server
+    audience: public
+    state: current
+    route: /docs/concepts/systems/template-server
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: documentation.concepts.template-context
+    path: docs/documentation/concepts/generation/context.md
+    title: How templates receive context
+    audience: public
+    state: current
+    route: /docs/concepts/template-context
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: guide.concepts.templating
+    path: docs/documentation/concepts/generation/templating.md
+    title: Templating
+    audience: public
+    state: current
+    route: /docs/concepts/packs
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: source.plugins.authoring.typescript.compiler.ARCHITECTURE
+    path: docs/documentation/concepts/authoring/typescript-compiler.md
+    title: "@dryvcode/compiler"
+    audience: public
+    state: current
+    route: /docs/concepts/typescript-compiler
+    tracks:
+      - source/plugins/authoring/**
+      - examples/todo/contracts/**
+      - examples/store/contracts/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/plugins/authoring/python/compiler/tests/test_enum_decorators.py
+      - source/plugins/authoring/typescript/author/tests/origin.test.ts
+  - id: guide.concepts.usage
+    path: docs/documentation/concepts/applications/usage.md
+    title: Usage
+    audience: public
+    state: current
+    route: /docs/concepts/usage
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: reference.general.vocabulary
+    path: docs/documentation/concepts/architecture/vocabulary.md
+    title: Vocabulary and naming
+    audience: public
+    state: current
+    route: /docs/concepts/vocabulary
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: documentation.guides.index
+    path: docs/documentation/guides/README.md
+    title: Guides
+    audience: public
+    state: current
+    route: /docs/guides
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: documentation.guides.authoring-python
+    path: docs/documentation/guides/authoring/python.md
+    title: Author meaning in Python
+    audience: public
+    state: current
+    route: /authoring/python
+    tracks:
+      - source/plugins/authoring/**
+      - examples/todo/contracts/**
+      - examples/store/contracts/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/plugins/authoring/python/compiler/tests/test_enum_decorators.py
+      - source/plugins/authoring/typescript/author/tests/origin.test.ts
+  - id: documentation.guides.authoring-typescript
+    path: docs/documentation/guides/authoring/typescript.md
+    title: Author meaning in TypeScript
+    audience: public
+    state: current
+    route: /authoring/typescript
+    tracks:
+      - source/plugins/authoring/**
+      - examples/todo/contracts/**
+      - examples/store/contracts/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/plugins/authoring/python/compiler/tests/test_enum_decorators.py
+      - source/plugins/authoring/typescript/author/tests/origin.test.ts
+  - id: documentation.guides.checkpoints-and-drift
+    path: docs/documentation/guides/applications/checkpoints-and-drift.md
+    title: Inspect drift and approve a generation baseline
+    audience: public
+    state: current
+    route: /docs/guides/checkpoints-and-drift
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: documentation.guides.coordinated-applications
+    path: docs/documentation/guides/applications/composition.md
+    title: Generate coordinated applications
+    audience: public
+    state: current
+    route: /docs/guides/coordinated-applications
+    tracks:
+      - examples/**
+      - source/sdk/checks/examples.ts
+      - source/sdk/commands/example.ts
+    checks:
+      - check:docs
+      - check
+      - check:examples
+    evidence:
+      - source/sdk/tests/example.test.ts
+      - source/sdk/tests/examples-guard.test.ts
+  - id: source.engine.python.api.OBSERVABILITY
+    path: docs/documentation/guides/operations/observability.md
+    title: Dryv API observability
+    audience: public
+    state: current
+    route: /docs/guides/observability
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: documentation.guides.running-examples
+    path: docs/documentation/guides/applications/running-examples.md
+    title: Run, inspect and reset the examples
+    audience: public
+    state: current
+    route: /docs/guides/running-examples
+    tracks:
+      - examples/**
+      - source/sdk/checks/examples.ts
+      - source/sdk/commands/example.ts
+    checks:
+      - check:docs
+      - check
+      - check:examples
+    evidence:
+      - source/sdk/tests/example.test.ts
+      - source/sdk/tests/examples-guard.test.ts
+  - id: documentation.guides.testing-packs
+    path: docs/documentation/guides/packs/testing.md
+    title: Test packs and their generated output
+    audience: public
+    state: current
+    route: /docs/guides/testing-packs
+    tracks:
+      - examples/**
+      - source/sdk/checks/examples.ts
+      - source/sdk/commands/example.ts
+    checks:
+      - check:docs
+      - check
+      - check:examples
+    evidence:
+      - source/sdk/tests/example.test.ts
+      - source/sdk/tests/examples-guard.test.ts
+  - id: documentation.guides.troubleshooting
+    path: docs/documentation/guides/operations/troubleshooting.md
+    title: Troubleshoot a generation or example failure
+    audience: public
+    state: current
+    route: /docs/guides/troubleshooting
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: documentation.reference.index
+    path: docs/documentation/reference/README.md
+    title: Reference
+    audience: public
+    state: current
+    route: /docs/reference
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: reference.general.actions
+    path: docs/documentation/reference/configuration/actions.md
+    title: Generation actions
+    audience: public
+    state: current
+    route: /docs/reference/actions
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: documentation.reference.api-implementation
+    path: docs/documentation/reference/engine/api.md
+    title: Dryv API
+    audience: public
+    state: current
+    route: /docs/reference/api-implementation
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: reference.general.artifact-graph
+    path: docs/documentation/reference/engine/artifact-graph.md
+    title: Artifact graph and file planning
+    audience: public
+    state: current
+    route: /docs/reference/artifact-graph
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: documentation.reference.author-python
+    path: docs/documentation/reference/authoring/python.md
+    title: dryv-author
+    audience: public
+    state: current
+    route: /docs/reference/author-python
+    tracks:
+      - source/plugins/authoring/**
+      - examples/todo/contracts/**
+      - examples/store/contracts/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/plugins/authoring/python/compiler/tests/test_enum_decorators.py
+      - source/plugins/authoring/typescript/author/tests/origin.test.ts
+  - id: documentation.reference.author-typescript
+    path: docs/documentation/reference/authoring/typescript.md
+    title: "@dryvcode/author"
+    audience: public
+    state: current
+    route: /docs/reference/author-typescript
+    tracks:
+      - source/plugins/authoring/**
+      - examples/todo/contracts/**
+      - examples/store/contracts/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/plugins/authoring/python/compiler/tests/test_enum_decorators.py
+      - source/plugins/authoring/typescript/author/tests/origin.test.ts
+  - id: reference.general.cli-interaction
+    path: docs/documentation/reference/client/interaction.md
+    title: CLI interaction and automation
+    audience: public
+    state: current
+    route: /docs/reference/cli-interaction
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: reference.general.context-resolution
+    path: docs/documentation/reference/templates/context-resolution.md
+    title: Context resolution
+    audience: public
+    state: current
+    route: /docs/reference/context-resolution
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.index
+    path: docs/documentation/reference/context/README.md
+    title: Template Context Reference
+    audience: public
+    state: current
+    route: /docs/reference/context
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.catalog
+    path: docs/documentation/reference/context/catalog.md
+    title: Context Variable Catalogue
+    audience: public
+    state: current
+    route: /docs/reference/context/catalog
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.derived
+    path: docs/documentation/reference/context/derived.md
+    title: Derived context
+    audience: public
+    state: current
+    route: /docs/reference/context/derived
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.event
+    path: docs/documentation/reference/context/event.md
+    title: event
+    audience: public
+    state: current
+    route: /docs/reference/context/event
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.expression
+    path: docs/documentation/reference/context/expression.md
+    title: expression
+    audience: public
+    state: current
+    route: /docs/reference/context/expression
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.failure
+    path: docs/documentation/reference/context/failure.md
+    title: failure
+    audience: public
+    state: current
+    route: /docs/reference/context/failure
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.metadata.application
+    path: docs/documentation/reference/context/metadata/application.md
+    title: application — global metadata context
+    audience: public
+    state: current
+    route: /docs/reference/context/metadata/application
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.metadata.feature
+    path: docs/documentation/reference/context/metadata/feature.md
+    title: feature — collection metadata context
+    audience: public
+    state: current
+    route: /docs/reference/context/metadata/feature
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.metadata.file
+    path: docs/documentation/reference/context/metadata/file.md
+    title: file — generated artifact metadata context
+    audience: public
+    state: current
+    route: /docs/reference/context/metadata/file
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.metadata.group
+    path: docs/documentation/reference/context/metadata/group.md
+    title: group — collection metadata context
+    audience: public
+    state: current
+    route: /docs/reference/context/metadata/group
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.metadata.pack
+    path: docs/documentation/reference/context/metadata/pack.md
+    title: pack — pack configuration metadata context
+    audience: public
+    state: current
+    route: /docs/reference/context/metadata/pack
+    tracks:
+      - examples/**
+      - source/sdk/checks/examples.ts
+      - source/sdk/commands/example.ts
+    checks:
+      - check:docs
+      - check
+      - check:examples
+    evidence:
+      - source/sdk/tests/example.test.ts
+      - source/sdk/tests/examples-guard.test.ts
+  - id: documentation.reference.context.operation
+    path: docs/documentation/reference/context/operation.md
+    title: operation
+    audience: public
+    state: current
+    route: /docs/reference/context/operation
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.policy
+    path: docs/documentation/reference/context/policy.md
+    title: policy
+    audience: public
+    state: current
+    route: /docs/reference/context/policy
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.property.composite
+    path: docs/documentation/reference/context/properties/composite.md
+    title: property.composite
+    audience: public
+    state: current
+    route: /docs/reference/context/property-composite
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.property.enum
+    path: docs/documentation/reference/context/properties/enum.md
+    title: property.enum
+    audience: public
+    state: current
+    route: /docs/reference/context/property-enum
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.property.generic
+    path: docs/documentation/reference/context/properties/generic.md
+    title: property.generic
+    audience: public
+    state: current
+    route: /docs/reference/context/property-generic
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.property.literal
+    path: docs/documentation/reference/context/properties/literal.md
+    title: property.literal
+    audience: public
+    state: current
+    route: /docs/reference/context/property-literal
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.property.primitive
+    path: docs/documentation/reference/context/properties/primitive.md
+    title: property.primitive
+    audience: public
+    state: current
+    route: /docs/reference/context/property-primitive
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.property.record
+    path: docs/documentation/reference/context/properties/record.md
+    title: property.record
+    audience: public
+    state: current
+    route: /docs/reference/context/property-record
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.property.temporal
+    path: docs/documentation/reference/context/properties/temporal.md
+    title: property.temporal
+    audience: public
+    state: current
+    route: /docs/reference/context/property-temporal
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.property.tuple
+    path: docs/documentation/reference/context/properties/tuple.md
+    title: property.tuple
+    audience: public
+    state: current
+    route: /docs/reference/context/property-tuple
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.property.union
+    path: docs/documentation/reference/context/properties/union.md
+    title: property.union
+    audience: public
+    state: current
+    route: /docs/reference/context/property-union
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.schema
+    path: docs/documentation/reference/context/schema.md
+    title: schema
+    audience: public
+    state: current
+    route: /docs/reference/context/schema
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.shared.index
+    path: docs/documentation/reference/context/shared/README.md
+    title: Shared Context Contracts
+    audience: public
+    state: current
+    route: /docs/reference/context/shared
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.shared.explanation
+    path: docs/documentation/reference/context/shared/explanation.md
+    title: ExplanationContext
+    audience: public
+    state: current
+    route: /docs/reference/context/shared/explanation
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.shared.lifecycle
+    path: docs/documentation/reference/context/shared/lifecycle.md
+    title: LifecycleContext
+    audience: public
+    state: current
+    route: /docs/reference/context/shared/lifecycle
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.shared.name
+    path: docs/documentation/reference/context/shared/name.md
+    title: NameContext
+    audience: public
+    state: current
+    route: /docs/reference/context/shared/name
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.shared.semantic-link
+    path: docs/documentation/reference/context/shared/semantic-link.md
+    title: SemanticLinkContext
+    audience: public
+    state: current
+    route: /docs/reference/context/shared/semantic-link
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.shared.semantic-path
+    path: docs/documentation/reference/context/shared/semantic-path.md
+    title: SemanticPathContext
+    audience: public
+    state: current
+    route: /docs/reference/context/shared/semantic-path
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.shared.semantic-value
+    path: docs/documentation/reference/context/shared/semantic-value.md
+    title: SemanticValueContext
+    audience: public
+    state: current
+    route: /docs/reference/context/shared/semantic-value
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.surface
+    path: docs/documentation/reference/context/views/surface.md
+    title: surface
+    audience: public
+    state: current
+    route: /docs/reference/context/surface
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.view
+    path: docs/documentation/reference/context/views/view.md
+    title: view
+    audience: public
+    state: current
+    route: /docs/reference/context/view
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.view.part
+    path: docs/documentation/reference/context/views/part.md
+    title: view.part
+    audience: public
+    state: current
+    route: /docs/reference/context/view-part
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: documentation.reference.context.workflow
+    path: docs/documentation/reference/context/workflow.md
+    title: workflow
+    audience: public
+    state: current
+    route: /docs/reference/context/workflow
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: reference.general.developer-artifacts
+    path: docs/documentation/reference/packs/development.md
+    title: Developer artifact workflows
+    audience: public
+    state: current
+    route: /docs/reference/developer-artifacts
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: documentation.reference.distribution
+    path: docs/documentation/reference/distribution.md
+    title: "Distribution: what this repository publishes"
+    audience: public
+    state: current
+    route: /docs/reference/distribution
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: documentation.reference.engine-implementation
+    path: docs/documentation/reference/engine/implementation.md
+    title: Dryv Engine
+    audience: public
+    state: current
+    route: /docs/reference/engine-implementation
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: documentation.reference.ir.index
+    path: docs/documentation/reference/ir/README.md
+    title: Runtime IR spec
+    audience: public
+    state: current
+    route: /docs/reference/ir
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/semantic/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/acceptance/test_semantic_fixtures.py
+  - id: documentation.reference.ir.events
+    path: docs/documentation/reference/ir/events.md
+    title: Events
+    audience: public
+    state: current
+    route: /docs/reference/ir/events
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/semantic/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/acceptance/test_semantic_fixtures.py
+  - id: documentation.reference.ir.example-synthesis
+    path: docs/documentation/reference/ir/example-synthesis.md
+    title: Synthesised examples
+    audience: public
+    state: current
+    route: /docs/reference/ir/example-synthesis
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/semantic/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/acceptance/test_semantic_fixtures.py
+  - id: documentation.reference.ir.groups
+    path: docs/documentation/reference/ir/groups.md
+    title: Groups
+    audience: public
+    state: current
+    route: /docs/reference/ir/groups
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/semantic/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/acceptance/test_semantic_fixtures.py
+  - id: documentation.reference.ir.naming
+    path: docs/documentation/reference/ir/naming.md
+    title: Canonical Dryv Naming Contract
+    audience: public
+    state: current
+    route: /docs/reference/ir/naming
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/semantic/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/acceptance/test_semantic_fixtures.py
+  - id: documentation.reference.ir.operations
+    path: docs/documentation/reference/ir/operations.md
+    title: Operations
+    audience: public
+    state: current
+    route: /docs/reference/ir/operations
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/semantic/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/acceptance/test_semantic_fixtures.py
+  - id: documentation.reference.ir.parts
+    path: docs/documentation/reference/ir/parts.md
+    title: Parts
+    audience: public
+    state: current
+    route: /docs/reference/ir/parts
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/semantic/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/acceptance/test_semantic_fixtures.py
+  - id: documentation.reference.ir.policies
+    path: docs/documentation/reference/ir/policies.md
+    title: Policies
+    audience: public
+    state: current
+    route: /docs/reference/ir/policies
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/semantic/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/acceptance/test_semantic_fixtures.py
+  - id: documentation.reference.ir.presentations
+    path: docs/documentation/reference/ir/presentations.md
+    title: Presentations
+    audience: public
+    state: current
+    route: /docs/reference/ir/presentations
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/semantic/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/acceptance/test_semantic_fixtures.py
+  - id: documentation.reference.ir.properties
+    path: docs/documentation/reference/ir/properties.md
+    title: Properties
+    audience: public
+    state: current
+    route: /docs/reference/ir/properties
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/semantic/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/acceptance/test_semantic_fixtures.py
+  - id: documentation.reference.ir.schemas
+    path: docs/documentation/reference/ir/schemas.md
+    title: Schemas
+    audience: public
+    state: current
+    route: /docs/reference/ir/schemas
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/semantic/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/acceptance/test_semantic_fixtures.py
+  - id: documentation.reference.ir.themes
+    path: docs/documentation/reference/ir/themes.md
+    title: Themes
+    audience: public
+    state: current
+    route: /docs/reference/ir/themes
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/semantic/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/acceptance/test_semantic_fixtures.py
+  - id: documentation.reference.ir.views
+    path: docs/documentation/reference/ir/views.md
+    title: Views
+    audience: public
+    state: current
+    route: /docs/reference/ir/views
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/semantic/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/acceptance/test_semantic_fixtures.py
+  - id: documentation.reference.ir.workflows
+    path: docs/documentation/reference/ir/workflows.md
+    title: Workflows
+    audience: public
+    state: current
+    route: /docs/reference/ir/workflows
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/semantic/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/acceptance/test_semantic_fixtures.py
+  - id: reference.general.pack-design
+    path: docs/documentation/reference/packs/contracts.md
+    title: Pack contract overview
+    audience: public
+    state: current
+    route: /docs/reference/pack-design
+    tracks:
+      - examples/**
+      - source/sdk/checks/examples.ts
+      - source/sdk/commands/example.ts
+    checks:
+      - check:docs
+      - check
+      - check:examples
+    evidence:
+      - source/sdk/tests/example.test.ts
+      - source/sdk/tests/examples-guard.test.ts
+  - id: reference.general.packs
+    path: docs/documentation/reference/packs/manifest.md
+    title: "Pack spec: `dryv.pack.yaml`"
+    audience: public
+    state: current
+    route: /docs/reference/packs
+    tracks:
+      - examples/**
+      - source/sdk/checks/examples.ts
+      - source/sdk/commands/example.ts
+    checks:
+      - check:docs
+      - check
+      - check:examples
+    evidence:
+      - source/sdk/tests/example.test.ts
+      - source/sdk/tests/examples-guard.test.ts
+  - id: documentation.reference.packs.index
+    path: docs/documentation/reference/packs/README.md
+    title: Packs
+    audience: public
+    state: current
+    route: /docs/reference/packs/index
+    tracks:
+      - examples/**
+      - source/sdk/checks/examples.ts
+      - source/sdk/commands/example.ts
+    checks:
+      - check:docs
+      - check
+      - check:examples
+    evidence:
+      - source/sdk/tests/example.test.ts
+      - source/sdk/tests/examples-guard.test.ts
+  - id: documentation.reference.packs.backend
+    path: docs/documentation/reference/packs/backend.md
+    title: "Backend pack: FastAPI and SQLite"
+    audience: public
+    state: current
+    route: /docs/reference/packs/backend
+    tracks:
+      - examples/**
+      - source/sdk/checks/examples.ts
+      - source/sdk/commands/example.ts
+    checks:
+      - check:docs
+      - check
+      - check:examples
+    evidence:
+      - source/sdk/tests/example.test.ts
+      - source/sdk/tests/examples-guard.test.ts
+  - id: documentation.reference.packs.web
+    path: docs/documentation/reference/packs/web.md
+    title: "Web pack: Zod schemas and a typed client"
+    audience: public
+    state: current
+    route: /docs/reference/packs/web
+    tracks:
+      - examples/**
+      - source/sdk/checks/examples.ts
+      - source/sdk/commands/example.ts
+    checks:
+      - check:docs
+      - check
+      - check:examples
+    evidence:
+      - source/sdk/tests/example.test.ts
+      - source/sdk/tests/examples-guard.test.ts
+  - id: documentation.reference.protocols.index
+    path: docs/documentation/reference/protocols/README.md
+    title: Protocols
+    audience: public
+    state: current
+    route: /docs/reference/protocols
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: reference.rpc-protocol
+    path: docs/documentation/reference/protocols/rpc.md
+    title: JSON-RPC protocol for Dryv-generated daemons
+    audience: public
+    state: current
+    route: /docs/reference/protocols/rpc
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: documentation.reference.renderers.index
+    path: docs/documentation/reference/templates/renderers/README.md
+    title: Renderers
+    audience: public
+    state: current
+    route: /docs/reference/renderers
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: documentation.reference.renderers.handlebars
+    path: docs/documentation/reference/templates/renderers/handlebars.md
+    title: Dryv Handlebars Template Server
+    audience: public
+    state: current
+    route: /docs/reference/renderers/handlebars
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: documentation.reference.renderers.jinja
+    path: docs/documentation/reference/templates/renderers/jinja.md
+    title: Dryv Jinja Plugin
+    audience: public
+    state: current
+    route: /docs/reference/renderers/jinja
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: documentation.reference.renderers.liquid
+    path: docs/documentation/reference/templates/renderers/liquid.md
+    title: Dryv Liquid Template Server
+    audience: public
+    state: current
+    route: /docs/reference/renderers/liquid
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: documentation.reference.renderers.mustache
+    path: docs/documentation/reference/templates/renderers/mustache.md
+    title: Dryv Mustache Template Server
+    audience: public
+    state: current
+    route: /docs/reference/renderers/mustache
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: reference.general.servers
+    path: docs/documentation/reference/engine/servers.md
+    title: Server manifests
+    audience: public
+    state: current
+    route: /docs/reference/servers
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: reference.general.template-context
+    path: docs/documentation/reference/templates/analysis-protocol.md
+    title: Template analysis protocol
+    audience: public
+    state: current
+    route: /docs/reference/template-context
+    tracks:
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/context/**
+      - source/engine/python/engine/src/dryv/engine/modules/generation/context/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/modules/generation/context/test_documentation_consistency.py
+      - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
+  - id: reference.general.tracing
+    path: docs/documentation/reference/engine/tracing.md
+    title: Tracing and determinism
+    audience: public
+    state: current
+    route: /docs/reference/tracing
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: documentation.reference.usage
+    path: docs/documentation/reference/configuration/usage.md
+    title: Usage configuration
+    audience: public
+    state: current
+    route: /docs/reference/usage
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: reference.general.workflow-capabilities
+    path: docs/documentation/reference/engine/workflow-capabilities.md
+    title: Workflow capabilities and canonical test IR
+    audience: public
+    state: current
+    route: /docs/reference/workflow-capabilities
+    tracks:
+      - source/engine/**
+      - source/cli/**
+    checks:
+      - check:docs
+      - check
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: documentation.tutorials.first-generation
+    path: docs/documentation/tutorials/first-generation.md
+    title: Generate and run your first application
+    audience: public
+    state: current
+    route: /docs/getting-started
+    tracks:
+      - examples/**
+      - source/sdk/checks/examples.ts
+      - source/sdk/commands/example.ts
+    checks:
+      - check:docs
+      - check
+      - check:examples
+    evidence:
+      - source/sdk/tests/example.test.ts
+      - source/sdk/tests/examples-guard.test.ts
+  - id: documentation.tutorials.first-pack
+    path: docs/documentation/tutorials/first-pack.md
+    title: Follow a pack from selection to output
+    audience: public
+    state: current
+    route: /pack-builders/first-pack
+    tracks:
+      - examples/**
+      - source/sdk/checks/examples.ts
+      - source/sdk/commands/example.ts
+    checks:
+      - check:docs
+      - check
+      - check:examples
+    evidence:
+      - source/sdk/tests/example.test.ts
+      - source/sdk/tests/examples-guard.test.ts
+  - id: design.archive.documentation-migration
+    path: docs/design/archive/documentation-migration.md
+    title: Documentation migration audit
+    audience: design
+    state: historical
+    checks:
+      - check:docs
+  - id: contributing.python-authoring-review
+    path: docs/contributing/development/python-authoring-review.md
+    title: Python authoring API review evidence
+    audience: contributor
+    state: current
+    tracks:
+      - source/plugins/authoring/python/author/**
+    checks:
+      - check
+    evidence:
+      - source/plugins/authoring/python/compiler/tests/consumers/tests/test_hardening.py
+      - source/plugins/authoring/python/compiler/tests/consumers/tests/test_import_style.py
+  - id: documentation.guides.authoring.index
+    path: docs/documentation/guides/authoring/README.md
+    title: Authoring guides
+    audience: public
+    state: current
+    route: /docs/guides/authoring
+    checks:
+      - check:docs
+  - id: documentation.guides.applications.index
+    path: docs/documentation/guides/applications/README.md
+    title: Application guides
+    audience: public
+    state: current
+    route: /docs/guides/applications
+    checks:
+      - check:docs
+  - id: documentation.guides.packs.index
+    path: docs/documentation/guides/packs/README.md
+    title: Pack guides
+    audience: public
+    state: current
+    route: /docs/guides/packs
+    checks:
+      - check:docs
+  - id: documentation.guides.operations.index
+    path: docs/documentation/guides/operations/README.md
+    title: Operations guides
+    audience: public
+    state: current
+    route: /docs/guides/operations
+    checks:
+      - check:docs
+  - id: documentation.concepts.architecture.index
+    path: docs/documentation/concepts/architecture/README.md
+    title: Architecture concepts
+    audience: public
+    state: current
+    route: /docs/concepts/architecture/index
+    checks:
+      - check:docs
+  - id: documentation.concepts.authoring.index
+    path: docs/documentation/concepts/authoring/README.md
+    title: Authoring concepts
+    audience: public
+    state: current
+    route: /docs/concepts/authoring/index
+    checks:
+      - check:docs
+  - id: documentation.concepts.generation.index
+    path: docs/documentation/concepts/generation/README.md
+    title: Generation concepts
+    audience: public
+    state: current
+    route: /docs/concepts/generation
+    checks:
+      - check:docs
+  - id: documentation.concepts.applications.index
+    path: docs/documentation/concepts/applications/README.md
+    title: Application concepts
+    audience: public
+    state: current
+    route: /docs/concepts/applications
+    checks:
+      - check:docs
+  - id: documentation.reference.authoring.index
+    path: docs/documentation/reference/authoring/README.md
+    title: Authoring API reference
+    audience: public
+    state: current
+    route: /docs/reference/authoring
+    checks:
+      - check:docs
+  - id: documentation.reference.configuration.index
+    path: docs/documentation/reference/configuration/README.md
+    title: Configuration reference
+    audience: public
+    state: current
+    route: /docs/reference/configuration
+    checks:
+      - check:docs
+  - id: documentation.reference.engine.index
+    path: docs/documentation/reference/engine/README.md
+    title: Engine and API reference
+    audience: public
+    state: current
+    route: /docs/reference/engine
+    checks:
+      - check:docs
+  - id: documentation.reference.client.index
+    path: docs/documentation/reference/client/README.md
+    title: Client reference
+    audience: public
+    state: current
+    route: /docs/reference/client
+    checks:
+      - check:docs
+  - id: documentation.reference.templates.index
+    path: docs/documentation/reference/templates/README.md
+    title: Template reference
+    audience: public
+    state: current
+    route: /docs/reference/templates
+    checks:
+      - check:docs
+  - id: documentation.reference.context.properties.index
+    path: docs/documentation/reference/context/properties/README.md
+    title: Property context
+    audience: public
+    state: current
+    route: /docs/reference/context/properties
+    checks:
+      - check:docs
+  - id: documentation.reference.context.views.index
+    path: docs/documentation/reference/context/views/README.md
+    title: View and surface context
+    audience: public
+    state: current
+    route: /docs/reference/context/views
+    checks:
+      - check:docs
+  - id: contributing.development.index
+    path: docs/contributing/development/README.md
+    title: Development guidance
+    audience: contributor
+    state: current
+    checks:
+      - check:docs
+  - id: contributing.documentation.index
+    path: docs/contributing/documentation/README.md
+    title: Documentation guidance
+    audience: contributor
+    state: current
+    checks:
+      - check:docs
+snippets:
+  - id: web-enum-template
+    document: documentation.tutorials.first-pack
+    source: examples/packs/web/templates/schemas/{enum}/$(name).enum.ts.hbs
+    selection: whole-file
+    language: handlebars
+  - id: minimal-schema-template
+    document: documentation.concepts.template-context
+    source: source/engine/python/engine/tests/fixtures/projects/quickstart/packs/validation/templates/{schema}/$(subject.name.kebab).txt.j2
+    selection: whole-file
+    language: jinja
+retired:
+  - id: guide.index
+    reason:
+      Merged the overlapping guide reading-order index into the concepts and product documentation
+      indexes; no contract or regression evidence removed.
+    replacement: guide.concepts.index

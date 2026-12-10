@@ -4,6 +4,9 @@
 
 ### Changed
 
+- Reorganized verified product documentation separately from contributor rules and design history. Added an explicit documentation catalog, source-backed snippets, Markdown AST validation, and scoped approval/evidence rules. Todo/Store and Backend/Web are the public teaching surface.
+- Removed ignored Platform task workspace settings and registry contracts from public Engine Usage and JSON schemas. A `tasks` property is now rejected as an extra Usage field; remove it from `dryv.yaml`. Local task configuration stays ignored and is not a contributor prerequisite.
+
 - Fixed release packaging to test and publish the same npm tarballs with resolved workspace dependencies, and test explicit Python wheels. Publishing now requires a supported ref whose commit is on `main`. CI covers starter CLI tests and Python consumer runtime proofs; pack generation uses the included CLI by default, with complete Python setup and no Dart/Flutter installation. Issue and support guidance distinguishes the starter CLI from Platform products.
 
 - Reduced public branding to shared SVGs, two documentation previews and the organization avatar. Website icons, favicon and social-card sources/exports now live in Platform, which regenerates and synchronizes its own served assets.
@@ -13,7 +16,7 @@
 - Repository tooling now lives under `source/sdk/`, with tests in `source/sdk/tests/` and four shell launchers in `scripts/`. Removed the sample API client and the test that enforced fixed example folder counts. Documentation checks validate links and repository paths without requiring frontmatter.
 
 - The Engine needs no keys, tokens or database. It keeps sessions in memory and applies process-wide generation limits. The pack registry and the knowledge base (vocabulary, docs) are served by the Dryv Platform API, not by the Engine.
-- The pack and example checks that run `dryv generate` skip cleanly (exit 0) when no CLI is found; `DRYV_REQUIRE_CLI=1` makes that a failure.
+- Pack and application checks use the included starter CLI. Runnable examples are generated and tested; successful skipping is not a substitute for their end-to-end proof.
 - The whole repository is now licensed under the Apache License 2.0. You may use and modify Dryv freely; keep the `LICENSE` and `NOTICE` files and mark files you changed.
 
 ### Added
@@ -21,11 +24,10 @@
 - Contributor documentation: `CONTRIBUTING.md`, `.github/CODE_OF_CONDUCT.md`, `.github/SECURITY.md`, `.github/GOVERNANCE.md`, `.github/SUPPORT.md`, `.github/CODEOWNERS`, a DCO sign-off requirement, issue forms and a pull request template, and a `ci.yml` workflow that needs no CLI and no hosted service.
 - `source/engine/python/engine/tests/fixtures/projects/quickstart`: a sample project for Engine validation and planning.
 - `LICENSE` and `NOTICE` ship in every published package; every manifest declares Apache-2.0.
-- Optional `tasks:` block in the `dryv.yaml` schema and usage contract (task workspace folder, `idPrefix`, `documents`, `identity`, `quality`, `organization`, `tracking`, `sync`, `git.track`), and `dryv.task.schema.json` with a typed `TaskRegistry` contract for the `dryv.task.yaml` registry.
 
 ## 0.1.0
 
-The first public release of Dryvcode. The authors and compilers are published at 0.1.0 on npm and PyPI.
+Historical release notes from before the repository split. Platform CLI and hosted pack entries below describe that separately owned release history, not this checkout's current inventory. The authors and compilers were published at 0.1.0 on npm and PyPI.
 
 ### Author and compile
 

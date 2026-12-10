@@ -50,4 +50,4 @@ uv build
 
 Run `bun run typecheck:python` and `bun run check:python-packages` from the repository root
 for Pyright, installed-wheel consumers, subprocess capture, package isolation and resources.
-See [architecture](ARCHITECTURE.md) for responsibility boundaries and canonical naming.
+See [architecture](../../../../../docs/documentation/concepts/authoring/python-compiler.md) for responsibility boundaries and canonical naming.
