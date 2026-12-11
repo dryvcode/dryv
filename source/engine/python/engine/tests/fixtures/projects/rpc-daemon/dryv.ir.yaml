@@ -1,0 +1,85 @@
+version: dryv.ir/v1alpha1
+key: rpc-daemon
+info:
+  title: RPC daemon
+  version: "1"
+groups:
+  files: {}
+features:
+  files.Sync:
+    group:
+      $ref: "#/groups/files"
+properties:
+  primitives:
+    files.Id:
+      group:
+        $ref: "#/groups/files"
+      type: string
+      kind: format
+      format: uuid
+schemas:
+  files.File:
+    group:
+      $ref: "#/groups/files"
+    fields:
+      id:
+        kind: property
+        $ref: "#/properties/primitives/files.Id"
+failures:
+  files.FileNotFound:
+    group:
+      $ref: "#/groups/files"
+    feature:
+      $ref: "#/features/files.Sync"
+    code: file_not_found
+    payload:
+      kind: reference
+      $ref: "#/properties/primitives/files.Id"
+events:
+  files.FileChanged:
+    group:
+      $ref: "#/groups/files"
+    feature:
+      $ref: "#/features/files.Sync"
+    role: domain
+    payload:
+      $ref: "#/schemas/files.File"
+operations:
+  files.GetFile:
+    group:
+      $ref: "#/groups/files"
+    feature:
+      $ref: "#/features/files.Sync"
+    role: detail
+    failures:
+      - $ref: "#/failures/files.FileNotFound"
+    input:
+      fields:
+        - name: id
+          value:
+            $ref: "#/properties/primitives/files.Id"
+    output:
+      value:
+        $ref: "#/schemas/files.File"
+    facets:
+      rpc:
+        method: files.get
+  files.TouchFile:
+    group:
+      $ref: "#/groups/files"
+    feature:
+      $ref: "#/features/files.Sync"
+    role: action
+    failures:
+      - $ref: "#/failures/files.FileNotFound"
+    emits:
+      - $ref: "#/events/files.FileChanged"
+    input:
+      fields:
+        - name: id
+          value:
+            $ref: "#/properties/primitives/files.Id"
+    facets:
+      rpc:
+        description: Marks a file changed; clients get a files.FileChanged notification.
+        method: files.touch

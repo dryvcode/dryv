@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from dryv.modules.generation.context.inspection import context_catalog, context_path
-from dryv.modules.generation.templates.paths import (
+from dryv.engine.modules.generation.context.inspection import context_catalog, context_path
+from dryv.engine.modules.generation.templates.paths import (
     InvocationEnvelope,
     parse_path,
     validate_path,
@@ -66,3 +66,14 @@ def test_invalid_paths_have_stable_codes(path: str, code: str) -> None:
 def test_inspected_paths_are_the_paths_requirement_validation_accepts(path: str) -> None:
     assert context_path(path).info is not None
     validate_path(parse_path(path), InvocationEnvelope(subject="schema", scope="each"))
+
+
+def test_two_level_invariant_groups_are_reachable_from_templates() -> None:
+    result = context_path("schema.invariants[].form.groups[].comparisons[].left.field.camel")
+    assert result.error is None, result.error
+
+
+def test_example_sources_say_where_each_example_value_came_from() -> None:
+    for tail in ("field", "origin", "rule"):
+        result = context_path(f"schema.example_sources[].{tail}")
+        assert result.error is None, result.error

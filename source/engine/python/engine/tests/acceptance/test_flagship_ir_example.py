@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import yaml
 
-from dryv.contracts.semantic import DryvIR
-from dryv.modules.semantic.validation import validate_runtime_ir
-from tests.support.paths import EXAMPLES_ROOT
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
+from tests.support.paths import FIXTURES_ROOT
 
-_EXAMPLE = EXAMPLES_ROOT / "ir" / "dryv.ir.yaml"
+_EXAMPLE = FIXTURES_ROOT / "ir" / "flagship.ir.yaml"
 
 
 def test_flagship_ir_example_matches_current_runtime_ir() -> None:

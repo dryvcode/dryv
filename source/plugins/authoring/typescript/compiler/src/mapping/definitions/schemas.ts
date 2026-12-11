@@ -116,12 +116,13 @@ function compileTarget(
 ): JsonObject {
   if (!("identity" in target)) {
     if (target.kind === "geometry") {
-      const { shape, srid, dimensions } = target.geometry;
+      const { shape, srid, dimensions, geography } = target.geometry;
       return {
         kind: "geometry",
         geometry: {
           shape,
           srid,
+          ...(geography === true ? { geography: true } : {}),
           ...(dimensions === undefined || dimensions === "xy"
             ? {}
             : { dimensions }),
@@ -498,6 +499,12 @@ export function compileSchema(
                 ...(index.method === undefined || index.method === "btree"
                   ? {}
                   : { method: index.method }),
+                ...(index.operatorClass === undefined
+                  ? {}
+                  : { operator_class: index.operatorClass }),
+                ...(index.textSearch === undefined
+                  ? {}
+                  : { text_search: index.textSearch }),
                 ...(index.name === undefined ? {} : { name: index.name }),
                 ...(index.where === undefined
                   ? {}
@@ -522,6 +529,13 @@ export function compileSchema(
                       : { scope: [...constraint.scope] }),
                     start: constraint.start,
                     end: constraint.end,
+                    ...(constraint.where === undefined
+                      ? {}
+                      : {
+                          where: ref(
+                            resolver.pointer(constraint.where, "expression"),
+                          ),
+                        }),
                   };
                 }
                 if (constraint.kind === "references") {

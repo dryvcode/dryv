@@ -5,6 +5,7 @@ import type {
 } from "#/contracts/index";
 
 import type { FeatureDeclaration } from "#/composition/feature";
+import { callerOrigin } from "#/foundation/origin";
 import type { GroupDeclaration } from "#/foundation/group";
 
 export abstract class Declaration<K extends DeclarationKind> {
@@ -18,6 +19,8 @@ export abstract class Declaration<K extends DeclarationKind> {
   constructor(kind: K) {
     this.kind = kind;
     this.identity = Symbol(`dryv.${kind}`);
+    const origin = callerOrigin();
+    if (origin !== undefined) this._origin = origin;
   }
 
   /** Internal identity reference used by registered refs and snapshot lowering. */

@@ -4,44 +4,56 @@
   "private": true,
   "packageManager": "bun@1.4.2",
   "workspaces": [
+    "source/cli",
     "source/plugins/authoring/typescript/author",
     "source/plugins/authoring/typescript/compiler",
     "source/plugins/templating/handlebars",
     "source/plugins/templating/liquid",
-    "source/plugins/templating/mustache",
-    "sdk/_examples/proofs/typed-database"
+    "source/plugins/templating/mustache"
   ],
   "scripts": {
-    "setup": "bun install && bun scripts/orchestrate.ts setup-python",
-    "dev": "bun scripts/dev.ts",
-    "dev:engine": "bun scripts/dev.ts --engine-only",
-    "format": "bun scripts/orchestrate.ts format",
-    "format:check": "bun scripts/orchestrate.ts format:check",
-    "lint": "bun scripts/orchestrate.ts lint",
-    "typecheck": "bun scripts/orchestrate.ts typecheck",
-    "test": "bun scripts/orchestrate.ts test",
-    "check": "bun scripts/orchestrate.ts check",
-    "check:examples": "bun scripts/orchestrate.ts examples",
-    "check:infra": "bun scripts/orchestrate.ts infra",
-    "check:all": "bun scripts/orchestrate.ts all",
-    "test:orchestration": "bun test scripts/orchestrate.test.ts",
-    "source": "bun scripts/source.ts",
-    "release": "bun scripts/release.ts",
-    "check:imports": "bun scripts/check-imports.ts",
-    "typecheck:python": "bun scripts/check-python-types.ts",
-    "typecheck:python:editor": "bun scripts/check-python-types.ts --editor-only"
+    "setup": "sh scripts/check.sh setup",
+    "dev": "sh scripts/dev.sh",
+    "dev:engine": "sh scripts/dev.sh --engine-only",
+    "format": "sh scripts/check.sh format",
+    "format:check": "sh scripts/check.sh format:check",
+    "lint": "sh scripts/check.sh lint",
+    "typecheck": "sh scripts/check.sh typecheck",
+    "test": "sh scripts/check.sh test",
+    "check": "sh scripts/check.sh check",
+    "check:examples": "sh scripts/check.sh examples",
+    "example": "sh scripts/check.sh --entry example",
+    "example:todo": "sh scripts/check.sh --entry example todo",
+    "example:store": "sh scripts/check.sh --entry example store",
+    "check:infra": "sh scripts/check.sh infra",
+    "check:all": "sh scripts/check.sh all",
+    "test:orchestration": "bun test source/sdk/tests --path-ignore-patterns \"source/sdk/tests/fixtures/**\"",
+    "source": "sh scripts/source.sh",
+    "release": "sh scripts/release.sh",
+    "check:imports": "bun source/sdk/checks/imports.ts",
+    "check:python-packages": "python3 source/sdk/checks/python-packages.py",
+    "typecheck:python": "bun source/sdk/checks/python-types.ts",
+    "typecheck:python:editor": "bun source/sdk/checks/python-types.ts --editor-only",
+    "dryvx": "sh scripts/check.sh --entry cli",
+    "check:docs": "bun source/sdk/checks/docs.ts",
+    "typecheck:sdk": "bunx --bun tsc --noEmit -p tsconfig.json",
+    "test:core-journey": "bun source/sdk/tests/integration/core-journey.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
+    "@types/bun": "1.4.1",
+    "@types/mdast": "^4.0.4",
+    "github-slugger": "^2.0.0",
+    "ignore": "^7.0.5",
     "prettier": "3.9.10",
     "pyright": "1.1.414",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
     "typescript": "7.0.2",
     "typescript-parser": "npm:typescript@5.9.3",
+    "unified": "^11.0.5",
     "yaml": "^2.8.1",
-    "ignore": "^7.0.5"
-  },
-  "overrides": {
-    "@dryvcode/author": "workspace:*"
+    "tsc-alias": "1.9.4"
   },
   "imports": {
     "#root/*": {
@@ -50,5 +62,6 @@
       "default": "./dist/*"
     },
     "#repo/*": "./*"
-  }
+  },
+  "type": "module"
 }

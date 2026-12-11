@@ -16,4 +16,3 @@
 **/.dryv/.cache
 **/.dryv/materialized
 .git
-sdk/_examples

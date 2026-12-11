@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.scripts]
-dryv-py = "dryv_compiler.cli:main"
+dryv-py = "dryv.compiler.cli:main"
 
 [dependency-groups]
 dev = [
@@ -31,7 +31,8 @@ dryv-author = { path = "../author", editable = true }
 dryv = { path = "../../../../engine/python/engine", editable = true }
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/dryv_compiler"]
+sources = ["src"]
+only-include = ["src/dryv/compiler"]
 
 [tool.ruff]
 target-version = "py311"
@@ -59,11 +60,14 @@ line-ending = "lf"
 docstring-code-format = true
 
 [tool.mypy]
+namespace_packages = true
+explicit_package_bases = true
 python_version = "3.11"
 strict = true
 plugins = ["pydantic.mypy"]
-mypy_path = "../../../../engine/python/engine/src:../author/src"
+mypy_path = "src:tests:../../../../engine/python/engine/src:../author/src"
 files = ["src", "tests"]
+exclude = ["tests/consumers/"]
 pretty = true
 show_error_codes = true
 warn_unreachable = true
@@ -75,8 +79,9 @@ warn_required_dynamic_aliases = true
 warn_untyped_fields = true
 
 [tool.pytest.ini_options]
-pythonpath = ["src", "../author/src", "../../../../engine/python/engine/src"]
+pythonpath = ["tests", "src", "../author/src", "../../../../engine/python/engine/src"]
 testpaths = ["tests"]
+norecursedirs = ["consumers"]
 addopts = ["--strict-config", "--strict-markers", "-ra"]
 
 [tool.ruff.lint.flake8-tidy-imports]

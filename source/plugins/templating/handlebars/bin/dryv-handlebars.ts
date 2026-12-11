@@ -5,11 +5,18 @@ import { parseArgs } from "node:util";
 import { createApp } from "#root/src/server/app.js";
 
 function usage(): never {
-  console.error("Usage: dryv-handlebars serve [--host <host>] [--port <port>]");
+  console.error(
+    "Usage: dryv-handlebars serve [--host <host>] [--port <port>] | stdio",
+  );
   process.exit(2);
 }
 
 const [command, ...arguments_] = process.argv.slice(2);
+if (command === "stdio") {
+  const { serveStdio } = await import("#root/src/server/transport/stdio.js");
+  await serveStdio();
+  process.exit(0);
+}
 if (command !== "serve") usage();
 
 const { values } = parseArgs({

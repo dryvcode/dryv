@@ -1,0 +1,6 @@
+// The code of every declared failure, which the server sends as `detail.code`. Do not edit.
+export const failureCodes = {
+{{#each failures}}
+  "{{{name.qualified}}}": __DRYV_LITERAL__(string)<<<{{{code}}}>>>__,
+{{/each}}
+} as const;

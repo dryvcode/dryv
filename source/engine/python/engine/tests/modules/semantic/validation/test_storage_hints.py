@@ -3,8 +3,8 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from dryv.contracts.semantic import DryvIR, NumberProperty
-from dryv.modules.semantic.schemas import effective_storage_namespace
+from dryv.engine.contracts.semantic import DryvIR, NumberProperty
+from dryv.engine.modules.semantic.schemas import effective_storage_namespace
 from tests.support.ownership import TEST_GROUP
 
 

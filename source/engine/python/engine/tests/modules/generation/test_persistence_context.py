@@ -1,9 +1,11 @@
 from __future__ import annotations
 
-from dryv.contracts.generation.context.persistence import PersistencePlan, SelectionPlan
-from dryv.contracts.semantic import DryvIR, SchemaField
-from dryv.modules.generation.context.projection.behavior_operations import persistence_selections
-from dryv.modules.generation.persistence.planning import persistence_plan
+from dryv.engine.contracts.generation.context.persistence import PersistencePlan, SelectionPlan
+from dryv.engine.contracts.semantic import DryvIR, SchemaField
+from dryv.engine.modules.generation.context.projection.behavior_operations import (
+    persistence_selections,
+)
+from dryv.engine.modules.generation.persistence.planning import persistence_plan
 from tests.modules.semantic.validation.test_queries import _ir, _related_ir
 
 

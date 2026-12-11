@@ -1,0 +1,38 @@
+{
+  "name": "@dryvcode/starter-cli",
+  "version": "0.1.0",
+  "description": "Clone-and-run starter CLI for the open-source Dryv Engine (not published)",
+  "type": "module",
+  "packageManager": "bun@1.4.2",
+  "scripts": {
+    "start": "bun ./bin/dryv.ts",
+    "test": "bun test --path-ignore-patterns \"tests/fixtures/**\"",
+    "typecheck": "bunx --bun tsc --noEmit",
+    "build": "bun ../sdk/commands/orchestrate.ts build-cli",
+    "check": "bun run typecheck && bun run test"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.1",
+    "@zip.js/zip.js": "2.11.2",
+    "chalk": "^5.4.1",
+    "commander": "^14.0.0",
+    "diff": "^8.0.2",
+    "ignore": "^7.0.5",
+    "typescript": "7.0.2",
+    "yaml": "^2.8.1"
+  },
+  "author": "Alidantech Org (https://alidantech.org)",
+  "license": "Apache-2.0",
+  "imports": {
+    "#root/*": {
+      "types": "./dist/*",
+      "development": "./*",
+      "default": "./dist/*"
+    }
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.18.0",
+    "bun": ">=1.4.2"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "version": "dryv.conformance/v1alpha1",
+  "id": "invalid-ir-unbound-parameter",
+  "description": "A generic definition whose value names a parameter it does not declare; validation and planning must report ir.type.unbound_parameter.",
+  "entrypoint": "dryv.yaml",
+  "mounts": [
+    {
+      "from": "case:input",
+      "to": "",
+      "exclude": []
+    }
+  ]
+}

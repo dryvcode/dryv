@@ -1,0 +1,5 @@
+method: {{ operation.facets.rpc.method }}
+params: {% if operation.input %}{{ operation.input.kind }}{% else %}none{% endif %}
+result: {% if operation.output %}yes{% else %}none{% endif %}
+failures:{% for failure in operation.failures %} {{ failure.name.raw }}{% endfor %}
+notifications:{% for item in operation.emissions %} {{ item.event.name.raw }}({{ item.payload.schema.name.raw }}){% endfor %}

@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from dryv.contracts.engine import Diagnostic
-from dryv.contracts.generation.packs import Selection, SelectionFilter, SelectionFilterClause
-from dryv.contracts.semantic import DryvIR, Feature, FeatureRef, Group, Info, Schema
-from dryv.contracts.semantic.foundation.refs import GroupRef
-from dryv.modules.generation.planning.selection import (
+from dryv.engine.contracts.engine import Diagnostic
+from dryv.engine.contracts.generation.packs import Selection, SelectionFilter, SelectionFilterClause
+from dryv.engine.contracts.semantic import DryvIR, Feature, FeatureRef, Group, Info, Schema
+from dryv.engine.contracts.semantic.foundation.refs import GroupRef
+from dryv.engine.modules.generation.planning.selection import (
     build_semantic_indexes,
     plan_selection_partitions,
 )

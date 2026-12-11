@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from dryv_api.contracts.api import CLIENT_CAPABILITIES_VERSION
-from dryv_api.server.protocol.capabilities import parse_client_capabilities_text
+from dryv.api.contracts.api import CLIENT_CAPABILITIES_VERSION
+from dryv.api.server.protocol.capabilities import parse_client_capabilities_text
 
 
 def _payload() -> dict[str, object]:

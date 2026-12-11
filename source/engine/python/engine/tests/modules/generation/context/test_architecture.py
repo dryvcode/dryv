@@ -34,7 +34,7 @@ def test_context_contracts_do_not_import_planner_models() -> None:
 
     for path in sorted((SOURCE_ROOT / "contracts" / "generation" / "context").rglob("*.py")):
         content = path.read_text(encoding="utf-8")
-        if "dryv.modules.generation.planning" in content:
+        if "dryv.engine.modules.generation.planning" in content:
             offenders.append(str(path.relative_to(SOURCE_ROOT)))
 
     assert offenders == []

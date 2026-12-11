@@ -1,0 +1,618 @@
+"""Typed group authoring construction."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Self, TypeVar, overload
+
+if TYPE_CHECKING:
+    from dryv.author.modules.composition.app import App
+
+from dryv.author.contracts import DeclarationIdentity, RegistryName
+from dryv.author.contracts.foundation.metadata import Explanation, KindChoice
+from dryv.author.contracts.foundation.vocabulary import (
+    Isolation,
+    ProjectionPurpose,
+    SchemaRole,
+    require_choice,
+)
+from dryv.author.modules.behavior.behavior import failure as _failure
+from dryv.author.modules.behavior.events import Event
+from dryv.author.modules.behavior.handles import (
+    Calculation,
+    Computation,
+    Expression,
+    Failure,
+    ObjectComputation,
+    Policy,
+    ReadHandle,
+    TransactionHandle,
+)
+from dryv.author.modules.behavior.operations import Operation
+from dryv.author.modules.behavior.policies import AuthoredPolicy
+from dryv.author.modules.behavior.workflows import Workflow
+from dryv.author.modules.composition.composition import FeatureDeclaration
+from dryv.author.modules.composition.registration import SourceGroup
+from dryv.author.modules.foundation.contexts import (
+    Context,
+    Environment,
+    Expr,
+    NoContext,
+    ObjectExpr,
+)
+from dryv.author.modules.foundation.core import AuthoringError, Declaration, OperationRef, Ref
+from dryv.author.modules.foundation.enum_registration import (
+    EnumBuilder,
+    EnumDecorator,
+    bind_enum,
+    require_unregistered_enum,
+)
+from dryv.author.modules.foundation.metadata import explanation_kind
+from dryv.author.modules.foundation.property import Property
+from dryv.author.modules.foundation.types import Generic, TypeInfo, definition
+from dryv.author.modules.foundation.types import Parameter as TypeParameter
+from dryv.author.modules.foundation.values import E, PropertyCopy, PropertyInfo, PropertySpec
+from dryv.author.modules.interaction.themes import Theme
+from dryv.author.modules.interaction.views import Surface, View
+from dryv.author.modules.persistence.mutation import (
+    FailureProfile,
+)
+from dryv.author.modules.persistence.reads import Member
+from dryv.author.modules.persistence.reads import Read as read
+from dryv.author.modules.persistence.stores import GroupFacets, Store
+from dryv.author.modules.persistence.transaction import (
+    Transaction,
+    build_transaction,
+)
+from dryv.author.modules.persistence.transaction_values import Result
+from dryv.author.modules.schema.fields import (
+    FieldInfo,
+    ProjectionSchema,
+    Schema,
+    fields_of,
+    register_schema,
+    schema_ref,
+)
+from dryv.author.modules.schema.metadata import SchemaExample, SchemaMetadata
+from dryv.author.modules.schema.projection import Projection
+from dryv.author.modules.schema.query_result import query_selection_path
+from dryv.author.modules.schema.schemas import projection as _projection
+from dryv.author.modules.schema.schemas import schema as _schema
+
+T = TypeVar("T")
+
+S = TypeVar("S", bound=Schema)
+
+ContextType = TypeVar("ContextType", bound=Context)
+
+InputSchema = TypeVar("InputSchema", bound=Schema)
+
+P = TypeVar("P")
+
+Q = TypeVar("Q")
+
+OutputSchema = TypeVar("OutputSchema", bound=Schema)
+
+
+class _Declarations:
+    def __init__(self, group: SourceGroup, owner: FeatureDeclaration | None = None) -> None:
+        self.raw = group
+        self.owner = owner
+
+    def description(self, value: str) -> Self:
+        target = self.raw if self.owner is None else self.owner
+        target.description(value)
+        return self
+
+    def tags(self, *values: str) -> Self:
+        target = self.raw if self.owner is None else self.owner
+        target.tags(*values)
+        return self
+
+    def explain(self, kind: KindChoice, text: str) -> Self:
+        target = self.raw if self.owner is None else self.owner
+        target.explain(explanation_kind(kind), text)
+        return self
+
+    def _register(self, registry: RegistryName, name: str, value: Declaration) -> Ref:
+        return self.raw.register(registry, name, value, self.owner)
+
+    def generic(
+        self, name: str, *, parameters: tuple[TypeParameter, ...], body: TypeInfo
+    ) -> Generic:
+        raw = definition(parameters, body)
+        ref = self.raw.properties({name: raw}, self.owner)[name]
+        self.raw.record(raw)
+        return Generic(ref, parameters)
+
+    @overload
+    def property(self, name: str, value: PropertySpec[T]) -> Property[T]: ...
+
+    @overload
+    def property(self, name: str) -> Callable[[type[P]], type[P]]: ...
+
+    @overload
+    def property(self, name: str, value: EnumBuilder) -> EnumDecorator: ...
+
+    def property(
+        self, name: str, value: PropertySpec[T] | EnumBuilder | None = None
+    ) -> Property[T] | Callable[[type[P]], type[P]] | EnumDecorator:
+        if value is not None and not isinstance(value, PropertySpec):
+            if value is not Property.enum:
+                raise AuthoringError(
+                    "Only Property.enum is supported as a property decorator builder"
+                )
+
+            def decorate_enum(enum: type[E]) -> type[E]:
+                require_unregistered_enum(enum)
+                reference = self.property(name, Property.enum(enum))
+                bind_enum(enum, reference)
+                return enum
+
+            return decorate_enum
+        if value is None:
+            from dryv.author.modules.foundation.families import register_family
+
+            def decorate(family: type[P]) -> type[P]:
+                return register_family(
+                    name,
+                    family,
+                    self.property,
+                    {
+                        key
+                        for registry, key, _, _ in self.raw.entries()
+                        if registry
+                        in {
+                            "primitives",
+                            "enums",
+                            "temporal",
+                            "composites",
+                            "literals",
+                            "unions",
+                            "records",
+                            "tuples",
+                            "generics",
+                        }
+                    },
+                )
+
+            return decorate
+        declaration = PropertyCopy.of(value.declaration)
+        declaration.identity = DeclarationIdentity(f"dryv.{declaration.kind}")
+        ref = self.raw.properties({name: declaration}, self.owner)[name]
+        self.raw.record(declaration)
+        return Property(ref, value._shape)
+
+    def schema(
+        self,
+        name: str,
+        *,
+        role: SchemaRole | None = None,
+        abstract: bool = False,
+        query: ReadHandle | None = None,
+        selection: tuple[Member | FieldInfo, ...] = (),
+        description: str | None = None,
+        tags: tuple[str, ...] = (),
+        explanations: tuple[Explanation, ...] = (),
+        examples: tuple[SchemaExample, ...] = (),
+    ) -> Callable[[type[S]], type[S]]:
+        metadata = SchemaMetadata(description, tags, explanations, examples)
+        if selection and query is None:
+            raise AuthoringError("A schema result selection requires a registered read")
+        path: tuple[str, ...] | Callable[[], tuple[str, ...]] = ()
+        if query is not None:
+            read_query = query
+
+            def resolve_path() -> tuple[str, ...]:
+                return query_selection_path(read_query, selection)
+
+            path = resolve_path
+
+        def decorate(schema: type[S]) -> type[S]:
+            registered = register_schema(
+                self.raw,
+                name,
+                schema,
+                role=role,
+                abstract=abstract,
+                owner=self.owner,
+                query=None if query is None else query.ref,
+                selection_path=path,
+            )
+            metadata.apply(self.raw.schemas_by_class[registered])
+            return registered
+
+        return decorate
+
+    @overload
+    def projection(
+        self,
+        name: str,
+        *,
+        source: type[Schema],
+        purpose: ProjectionPurpose,
+        policies: tuple[Policy[ContextType], ...] = (),
+        description: str | None = None,
+        tags: tuple[str, ...] = (),
+        explanations: tuple[Explanation, ...] = (),
+        examples: tuple[SchemaExample, ...] = (),
+    ) -> Callable[[type[S]], type[S]]: ...
+
+    @overload
+    def projection(
+        self,
+        name: str,
+        value: Projection,
+        *,
+        description: str | None = None,
+        tags: tuple[str, ...] = (),
+        explanations: tuple[Explanation, ...] = (),
+        examples: tuple[SchemaExample, ...] = (),
+    ) -> ProjectionSchema: ...
+
+    def projection(
+        self,
+        name: str,
+        value: Projection | None = None,
+        *,
+        source: type[Schema] | None = None,
+        purpose: ProjectionPurpose | None = None,
+        policies: tuple[Policy[ContextType], ...] = (),
+        description: str | None = None,
+        tags: tuple[str, ...] = (),
+        explanations: tuple[Explanation, ...] = (),
+        examples: tuple[SchemaExample, ...] = (),
+    ) -> Callable[[type[S]], type[S]] | ProjectionSchema:
+        metadata = SchemaMetadata(description, tags, explanations, examples)
+        if value is not None:
+            if source is not None or purpose is not None or policies:
+                raise AuthoringError("Use a builder or class projection configuration")
+            raw = _schema().projection(value.snapshot())
+            metadata.apply(raw)
+            self._register("schemas", name, raw)
+            self.raw.record(raw)
+            return ProjectionSchema._of(raw)
+        if source is None or purpose is None:
+            raise AuthoringError("Projection source and purpose are required")
+        require_choice(purpose, ProjectionPurpose)
+
+        def decorate(schema: type[S]) -> type[S]:
+            fields = fields_of(schema)
+            if any(
+                item.source is None or item.source.owner is not source for item in fields.values()
+            ):
+                raise AuthoringError("Projection fields must explicitly reference its source")
+            sources = {name: item.source for name, item in fields.items()}
+            picked = [item.name for item in sources.values() if item is not None]
+            if len(set(picked)) != len(picked):
+                raise AuthoringError("A projection cannot select the same source field twice")
+            renamed = {
+                item.name: name
+                for name, item in sources.items()
+                if item is not None and item.name != name
+            }
+            projection = _projection(schema_ref(source)).purpose(purpose.value)
+            projection.pick(*picked).rename(renamed)
+            if policies:
+                projection.policies(*(item.ref for item in policies))
+            for output, member in fields.items():
+                original = sources[output]
+                assert original is not None
+                usage = member.usage
+                if (
+                    usage.optional is not None
+                    or usage.nullable is not None
+                    or usage.array is not None
+                ):
+                    projection.usage(
+                        original.name,
+                        optional=usage.optional,
+                        nullable=usage.nullable,
+                        array=usage.array,
+                    )
+            registered = register_schema(
+                self.raw, name, schema, projection=projection, owner=self.owner
+            )
+            metadata.apply(self.raw.schemas_by_class[registered])
+            return registered
+
+        return decorate
+
+    def operation(self, name: str, value: Operation[P, Q]) -> Operation[P, Q]:
+        registered = self._register("operations", name, value.raw)
+        if not isinstance(registered, OperationRef):
+            raise AuthoringError("Expected an operation registration")
+        value.ref = registered
+        self.raw.record(value.raw)
+        return value
+
+    def event(self, name: str, value: Event[T]) -> Event[T]:
+        if value.ref is not None:
+            raise AuthoringError("Event is already registered")
+        value.ref = self._register("events", name, value.raw)
+        self.raw.record(value.raw)
+        return value
+
+    def failure(
+        self,
+        name: str,
+        code: str,
+        *,
+        payload: PropertyInfo | type[Schema] | None = None,
+        description: str | None = None,
+    ) -> Failure:
+        raw = _failure(code)
+        if payload is not None:
+            raw.payload(payload.ref if isinstance(payload, PropertyInfo) else schema_ref(payload))
+        if description is not None:
+            raw.description(description)
+        ref = self._register("failures", name, raw)
+        self.raw.record(raw)
+        return Failure._of(ref)
+
+    @overload
+    def policy(
+        self,
+        name: str,
+        *,
+        provides: type[ContextType],
+        requires: type[Context] | None = None,
+        rule: Expression[Context] | None = None,
+    ) -> Policy[ContextType]: ...
+
+    @overload
+    def policy(
+        self,
+        name: str,
+        *,
+        requires: type[Context] | None = None,
+        rule: Expression[Context] | None = None,
+    ) -> Policy[NoContext]: ...
+
+    def policy(
+        self,
+        name: str,
+        *,
+        provides: type[ContextType] | None = None,
+        requires: type[Context] | None = None,
+        rule: Expression[Context] | None = None,
+    ) -> Policy[ContextType] | Policy[NoContext]:
+        raw = AuthoredPolicy(requires, provides, rule)
+        ref = self._register("policies", name, raw)
+        self.raw.record(raw)
+        return Policy._of(ref, NoContext) if provides is None else Policy._of(ref, provides)
+
+    def view(self, name: str, value: View) -> View:
+        if value.ref is not None:
+            raise AuthoringError("View is already registered")
+        value.ref = self._register("views", name, value.raw)
+        self.raw.record(value.raw)
+        return value
+
+    def workflow(self, name: str, value: Workflow) -> Workflow:
+        if value.ref is not None:
+            raise AuthoringError("Workflow is already registered")
+        value.ref = self._register("workflows", name, value.raw)
+        self.raw.record(value.raw)
+        return value
+
+    def read(self, name: str, value: read) -> ReadHandle:
+        ref = self._register("queries", name, value.raw)
+        self.raw.record(value.raw)
+        return ReadHandle._of(ref, value.parameters, value)
+
+    @overload
+    def expression(self, name: str, value: Expr[bool]) -> Expression[NoContext]: ...
+
+    @overload
+    def expression(
+        self,
+        name: str,
+        *,
+        contexts: type[ContextType],
+        build: Callable[[Environment[ContextType]], Expr[bool]],
+    ) -> Expression[ContextType]: ...
+
+    def expression(
+        self,
+        name: str,
+        value: Expr[bool] | None = None,
+        *,
+        contexts: type[ContextType] | None = None,
+        build: Callable[[Environment[ContextType]], Expr[bool]] | None = None,
+    ) -> Expression[ContextType] | Expression[NoContext]:
+        if value is not None and contexts is None and build is None:
+            if value._contexts:
+                raise AuthoringError(
+                    "Contextual values require explicit context and builder arguments"
+                )
+            ref = self._register("expressions", name, value.raw)
+            self.raw.record_expression(ref, None, value._sources)
+            self.raw.record(value.raw)
+            return Expression._of(ref, NoContext, value._sources)
+        if value is not None or contexts is None or build is None:
+            raise AuthoringError("Use a literal expression or explicit context and builder")
+        value = build(Environment(contexts))
+        if any(owner is not contexts for owner in value._contexts):
+            raise AuthoringError("Expression uses values from a different context declaration")
+        built = value.raw
+        ref = self._register("expressions", name, built)
+        self.raw.record_expression(ref, contexts, value._sources)
+        self.raw.record(built)
+        return Expression._of(ref, contexts, value._sources)
+
+    @overload
+    def computation(self, name: str, value: Expr[T]) -> Calculation[T]: ...
+
+    @overload
+    def computation(
+        self, name: str, value: Expr[int] | Expr[float]
+    ) -> Calculation[int | float]: ...
+
+    @overload
+    def computation(
+        self,
+        name: str,
+        *,
+        contexts: type[ContextType],
+        output: Property[T],
+        build: Callable[[Environment[ContextType]], Expr[T]],
+    ) -> Computation[ContextType, T]: ...
+
+    @overload
+    def computation(
+        self,
+        name: str,
+        *,
+        contexts: type[ContextType],
+        output: type[S],
+        build: Callable[[Environment[ContextType]], ObjectExpr[S]],
+    ) -> ObjectComputation[ContextType, S]: ...
+
+    @overload
+    def computation(
+        self,
+        name: str,
+        *,
+        contexts: type[ContextType],
+        output: ProjectionSchema,
+        build: Callable[[Environment[ContextType]], ObjectExpr[Schema]],
+    ) -> ObjectComputation[ContextType, Schema]: ...
+
+    def computation(
+        self,
+        name: str,
+        value: Expr[T] | Expr[int] | Expr[float] | None = None,
+        *,
+        contexts: type[ContextType] | None = None,
+        output: Property[T] | type[S] | ProjectionSchema | None = None,
+        build: Callable[[Environment[ContextType]], Expr[T] | ObjectExpr[S]] | None = None,
+    ) -> (
+        Calculation[T]
+        | Calculation[int | float]
+        | Computation[ContextType, T]
+        | ObjectComputation[ContextType, S]
+    ):
+        if value is not None:
+            if contexts is not None or output is not None or build is not None:
+                raise AuthoringError("Use a direct calculation or explicit contextual computation")
+            if value._contexts:
+                raise AuthoringError(
+                    "Contextual values require explicit context and builder arguments"
+                )
+            ref = self._register("expressions", name, value.raw)
+            self.raw.record_expression(ref, None, value._sources)
+            self.raw.record(value.raw)
+            return Calculation._of(ref, value._sources)
+        if contexts is None or output is None or build is None:
+            raise AuthoringError("Contextual computations require contexts, output and builder")
+        built = build(Environment(contexts))
+        if any(owner is not contexts for owner in built._contexts):
+            raise AuthoringError("Computation uses values from a different context declaration")
+        if not isinstance(output, Property):
+            if not isinstance(output, ProjectionSchema) and (
+                not isinstance(output, type) or not issubclass(output, Schema)
+            ):
+                raise AuthoringError("Computation output must be a property or schema declaration")
+            if not isinstance(built, ObjectExpr) or built.schema is not output:
+                raise AuthoringError("Object computation result belongs to a different schema")
+            ref = self._register("expressions", name, built.raw)
+            self.raw.record_expression(ref, contexts, built._sources, output)
+            self.raw.record(built.raw)
+            return ObjectComputation._of(ref, contexts, output, built._sources)
+        ref = self._register("expressions", name, built.raw)
+        self.raw.record_expression(ref, contexts, built._sources, output.ref)
+        self.raw.record(built.raw)
+        return Computation._of(ref, contexts, output, built._sources)
+
+    def transaction(
+        self,
+        name: str,
+        *,
+        store: Store | None = None,
+        isolation: Isolation | None = None,
+        read_only: bool = False,
+        input: type[InputSchema] | ProjectionSchema,
+        output: type[OutputSchema] | ProjectionSchema,
+        steps: Callable[[Transaction[InputSchema]], Result[OutputSchema]],
+    ) -> TransactionHandle[InputSchema, OutputSchema]:
+        return build_transaction(
+            self.raw,
+            name,
+            owner=self.owner,
+            store=store,
+            isolation=isolation,
+            read_only=read_only,
+            input=input,
+            output=output,
+            steps=steps,
+        )
+
+
+class Group(_Declarations):
+    def __init__(self, name: str) -> None:
+        super().__init__(SourceGroup(name))
+
+    def authenticated(self, value: bool = True) -> Self:
+        if not isinstance(value, bool):
+            raise AuthoringError("Authentication requires a boolean")
+        self.raw.authentication_default = value
+        return self
+
+    def feature(self, name: str) -> Feature:
+        raw = self.raw.feature(name)
+        self.raw.record(raw)
+        return Feature(self.raw, raw)
+
+    def application(self, name: str) -> App:
+        from dryv.author.modules.composition.app import App, _App
+
+        value = App(name)
+        if not isinstance(value, _App):
+            raise AuthoringError("Applications require typed app declarations")
+        self.raw.register("applications", name, value)
+        return value
+
+    def facets(self, facets: GroupFacets) -> Group:
+        self.raw.facets(http_root=None if facets.http is None else facets.http.root)
+        self.raw.scope_facets = facets
+        return self
+
+    def parent(self, group: Group) -> Group:
+        self.raw.parent(group.raw)
+        return self
+
+    def surface(self, name: str, value: Surface) -> Surface:
+        if value.ref is not None:
+            raise AuthoringError("Surface is already registered")
+        value.ref = self.raw.surfaces({name: value.raw})[name]
+        self.raw.record(value.raw)
+        return value
+
+    def theme(self, name: str, value: Theme) -> Theme:
+        if value.ref is not None:
+            raise AuthoringError("Theme is already registered")
+        value.ref = self.raw.themes({name: value.raw})[name]
+        self.raw.record(value.raw)
+        return value
+
+
+class Feature(_Declarations):
+    def __init__(self, group: SourceGroup, raw: FeatureDeclaration) -> None:
+        super().__init__(group, raw)
+        self.declaration = raw
+
+    def failure_defaults(
+        self, *profiles: FailureProfile, writes: FailureProfile | None = None
+    ) -> Self:
+        self.declaration.failure_defaults(
+            *(value.raw for value in profiles), writes=None if writes is None else writes.raw
+        )
+        return self
+
+    def description(self, value: str) -> Self:
+        self.declaration.description(value)
+        return self
+
+
+group = Group

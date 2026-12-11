@@ -128,6 +128,8 @@ export interface GeometrySpec {
   readonly shape: GeometryShape;
   readonly srid: number;
   readonly dimensions?: GeometryDimensions;
+  /** Store as a geography (distances and areas on the ellipsoid). */
+  readonly geography?: true;
 }
 export interface GeometryTargetState {
   readonly kind: "geometry";

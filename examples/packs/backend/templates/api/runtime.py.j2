@@ -1,0 +1,381 @@
+{#- Shared by the templates in templates/api: use
+    {% from "api/runtime.py.j2" import ... %}, listing every macro, because macros call
+    each other. The macros emit nothing here; the rest of
+    this file is the runtime module generated beside the models. -#}
+
+{#- A Python literal for a value given as JSON text: True, False, None, quoted strings. -#}
+{%- macro literal(value_json) -%}{{ "%r" | format(value_json | fromjson) }}{%- endmacro -%}
+
+{#- Authored text made safe to place inside a docstring. -#}
+{#- Callers add the closing period, so one in the contract is dropped. -#}
+{%- macro doc(text) -%}{{ text | trim(". ") | replace("\\", "\\\\") | replace('"', '\\"') | replace("\n", " ") }}{%- endmacro -%}
+
+{#- The Python type of a field or port value: the symbol of the file generated for it.
+    Unsupported values get a placeholder here and are rejected by name in the Liquid checks. -#}
+{%- macro value_type(value) -%}
+{%- if value.kind == "unknown" -%}object
+{%- elif value.kind == "dynamic" -%}Any
+{%- else -%}
+{%- set found = namespace(symbol="object") -%}
+{%- for item in value.generated.same_pack %}{% if loop.first %}{% set found.symbol = item.symbol %}{% endif %}{% endfor -%}
+{{ found.symbol }}
+{%- endif -%}
+{%- endmacro -%}
+
+{#- A TypeContext leaf. Nesting beyond what these macros spell out stops generation. -#}
+{%- macro type_leaf(type, dependencies, owner) -%}
+{%- if type.kind == "primitive" -%}{% if type.name == "string" %}str{% elif type.name == "boolean" %}bool{% else %}float{% endif %}
+{%- elif type.kind == "parameter" -%}{{ type.name.raw }}
+{%- elif type.kind == "literal" -%}Literal[{{ "%r" | format(type.value) }}]
+{%- elif type.kind == "reference" -%}
+{%- set found = namespace(symbol="") -%}
+{%- for dependency in dependencies %}{% if dependency.target.id == type.target.id %}{% set found.symbol = dependency.symbol %}{% endif %}{% endfor -%}
+{%- if found.symbol %}{{ found.symbol }}{% else %}{{ {}["unsupported type reference in " ~ owner] }}{% endif -%}
+{%- else -%}{{ {}["unsupported or too deeply nested type in " ~ owner] }}
+{%- endif -%}
+{%- endmacro -%}
+
+{#- A TypeContext with one level of nesting. -#}
+{%- macro type_inner(type, dependencies, owner) -%}
+{%- if type.kind == "array" -%}list[{{ type_leaf(type["items"], dependencies, owner) }}]
+{%- elif type.kind == "nullable" -%}{{ type_leaf(type.value, dependencies, owner) }} | None
+{%- elif type.kind == "record" -%}dict[{{ type_leaf(type["keys"], dependencies, owner) }}, {{ type_leaf(type["values"], dependencies, owner) }}]
+{%- else -%}{{ type_leaf(type, dependencies, owner) }}
+{%- endif -%}
+{%- endmacro -%}
+
+{#- A TypeContext with two levels of nesting, such as list[T | None]. -#}
+{%- macro type_expression(type, dependencies, owner) -%}
+{%- if type.kind == "array" -%}list[{{ type_inner(type["items"], dependencies, owner) }}]
+{%- elif type.kind == "nullable" -%}{{ type_inner(type.value, dependencies, owner) }} | None
+{%- elif type.kind == "record" -%}dict[{{ type_inner(type["keys"], dependencies, owner) }}, {{ type_inner(type["values"], dependencies, owner) }}]
+{%- elif type.kind == "tuple" -%}tuple[{% for item in type["items"] %}{{ type_inner(item, dependencies, owner) }}{% if not loop.last %}, {% endif %}{% endfor %}]
+{%- elif type.kind == "union" -%}{% for member in type.members %}{{ type_inner(member, dependencies, owner) }}{% if not loop.last %} | {% endif %}{% endfor %}
+{%- elif type.kind == "generic" -%}
+{%- set found = namespace(symbol="") -%}
+{%- for dependency in dependencies %}{% if dependency.target.id == type.target.id %}{% set found.symbol = dependency.symbol %}{% endif %}{% endfor -%}
+{{ found.symbol }}[{% for argument in type.arguments %}{{ type_inner(argument, dependencies, owner) }}{% if not loop.last %}, {% endif %}{% endfor %}]
+{%- else -%}{{ type_leaf(type, dependencies, owner) }}
+{%- endif -%}
+{%- endmacro -%}
+
+{#- One attribute of a generated model. `wire` is the authored name used in JSON;
+    `default` is Python source, or "" when the field has no authored default. -#}
+{%- macro attribute(name, wire, type, optional, nullable, array, default) -%}
+{%- set text = namespace(type=type, arguments="", value=default) -%}
+{%- if array is not none -%}
+  {%- set text.type = "list[" ~ type ~ "]" -%}
+  {%- if array.has_min or array.has_max -%}
+    {%- set text.type = "Annotated[" ~ text.type ~ ", pydantic.Field(" ~ ("min_length=" ~ array.min if array.has_min else "") ~ (", " if array.has_min and array.has_max else "") ~ ("max_length=" ~ array.max if array.has_max else "") ~ ")]" -%}
+  {%- endif -%}
+{%- endif -%}
+{%- if nullable or (optional and not default) -%}{%- set text.type = text.type ~ " | None" -%}{%- endif -%}
+{%- if optional and not default -%}{%- set text.value = "None" -%}{%- endif %}
+    {{ name }}: {{ text.type }}{% if wire != name %} = pydantic.Field({% if text.value %}{{ "default_factory=lambda: " ~ text.value if text.value[:1] == "[" else "default=" ~ text.value }}, {% endif %}validation_alias={{ "%r" | format(wire) }}, serialization_alias={{ "%r" | format(wire) }}){% elif text.value %} = {{ "pydantic.Field(default_factory=lambda: " ~ text.value ~ ")" if text.value[:1] == "[" else text.value }}{% endif %}
+{%- endmacro -%}
+{% raw %}"""Runtime support shared by the generated models and routers.
+
+Generated by Dryv from the backend pack. Do not edit: change the contract and regenerate.
+"""
+
+from __future__ import annotations
+
+import base64
+import binascii
+import ipaddress
+import json
+import re
+import uuid
+from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import Any, ClassVar, TypeAlias, cast
+from urllib.parse import urlparse
+from xml.etree import ElementTree
+
+from fastapi import HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
+
+# --- Models -----------------------------------------------------------------
+
+
+class DryvModel(BaseModel):
+    """Base of every generated model.
+
+    Unknown fields are rejected. "Optional" (may be omitted) and "nullable" (may be
+    null) are independent: ``not_null`` lists fields that may be omitted but not sent
+    as null, and omitted fields stay omitted when the model is serialized.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        validate_default=True,
+        validate_by_name=True,
+        validate_by_alias=True,
+        serialize_by_alias=True,
+    )
+
+    # Attribute name to JSON name.
+    omittable: ClassVar[Mapping[str, str]] = {}
+    not_null: ClassVar[Mapping[str, str]] = {}
+
+    @model_validator(mode="before")
+    @classmethod
+    def _reject_explicit_null(cls, data: object) -> object:
+        if not isinstance(data, dict):
+            return data
+        values = cast("dict[object, object]", data)
+        for name, wire in cls.not_null.items():
+            for key in (name, wire):
+                if key in values and values[key] is None:
+                    raise ValueError(f"{wire} may be omitted but must not be null")
+        return values
+
+    # The return type is Any so that the OpenAPI schema stays that of the model.
+    @model_serializer(mode="wrap")
+    def _omit_absent(self, handler: SerializerFunctionWrapHandler) -> Any:
+        result: object = handler(self)
+        if isinstance(result, dict):
+            values = cast("dict[str, object]", result)
+            for name, wire in self.omittable.items():
+                absent = name in self.not_null or name not in self.model_fields_set
+                if absent and getattr(self, name) is None:
+                    values.pop(name, None)
+                    values.pop(wire, None)
+        return cast("object", result)
+
+
+def rebuild_models(namespace: Mapping[str, object]) -> None:
+    """Resolve the references between models once all of them are imported."""
+    types = dict(namespace)
+    for value in types.values():
+        if isinstance(value, type) and issubclass(value, DryvModel):
+            value.model_rebuild(_types_namespace=types)
+
+
+# --- String rules -----------------------------------------------------------
+
+_FORMAT_PATTERNS = {
+    "email": r"[^@\s]+@[^@\s]+\.[^@\s]+",
+    "slug": r"[a-z0-9]+(?:-[a-z0-9]+)*",
+    "hostname": r"(?=.{1,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)"
+    r"(?:\.(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?))*",
+    "ulid": r"[0-9A-HJKMNP-TV-Z]{26}",
+    "hex": r"(?:[0-9A-Fa-f]{2})+",
+    "jwt": r"[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+",
+    "e164": r"\+[1-9][0-9]{1,14}",
+    "semver": r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
+    r"(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?"
+    r"(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?",
+    "mime-type": r"[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+",
+    "locale": r"[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*",
+    "language-tag": r"[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*",
+    "country-code": r"[A-Z]{2}",
+    "currency-code": r"[A-Z]{3}",
+    "hex-color": r"#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})",
+}
+
+# Formats that accept any text, as the Dryv validator does.
+_FREE_FORMATS = {"html", "markdown", "yaml", "csv", "phone", "path", "file-path"}
+
+
+def _matches_format(name: str, value: str) -> bool:
+    if name in _FORMAT_PATTERNS:
+        return re.fullmatch(_FORMAT_PATTERNS[name], value) is not None
+    if name in _FREE_FORMATS:
+        return True
+    if name == "file-name":
+        return value not in {"", ".", ".."} and "/" not in value and "\\" not in value
+    if name == "url":
+        parsed = urlparse(value)
+        return bool(parsed.scheme and parsed.netloc)
+    if name == "uri":
+        return bool(urlparse(value).scheme)
+    try:
+        if name == "uuid":
+            return str(uuid.UUID(value)) == value.lower()
+        if name in {"ipv4", "ipv6"}:
+            return ipaddress.ip_address(value).version == (4 if name == "ipv4" else 6)
+        if name == "base64":
+            base64.b64decode(value, validate=True)
+        elif name == "json":
+            json.loads(value)
+        elif name == "xml":
+            ElementTree.fromstring(value)
+        elif name == "regex":
+            re.compile(value)
+        else:
+            return False
+    except (ValueError, binascii.Error, ElementTree.ParseError, re.error):
+        return False
+    return True
+
+
+def text_format(name: str) -> AfterValidator:
+    """Require a named string format."""
+
+    def check(value: str) -> str:
+        if not _matches_format(name, value):
+            raise ValueError(f"not a valid {name}")
+        return value
+
+    return AfterValidator(check)
+
+
+def text_pattern(
+    *,
+    match: tuple[str, ...] = (),
+    starts: tuple[str, ...] = (),
+    ends: tuple[str, ...] = (),
+    allow: tuple[str, ...] = (),
+    deny: tuple[str, ...] = (),
+) -> AfterValidator:
+    """Every ``match``, one of ``starts``, ``ends`` and ``allow``, and no ``deny``."""
+
+    def check(value: str) -> str:
+        if not all(re.search(pattern, value) for pattern in match):
+            raise ValueError(f"must match all of {list(match)}")
+        if starts and not value.startswith(starts):
+            raise ValueError(f"must start with one of {list(starts)}")
+        if ends and not value.endswith(ends):
+            raise ValueError(f"must end with one of {list(ends)}")
+        if allow and not any(re.search(pattern, value) for pattern in allow):
+            raise ValueError(f"must match one of {list(allow)}")
+        if any(re.search(pattern, value) for pattern in deny):
+            raise ValueError(f"must not match any of {list(deny)}")
+        return value
+
+    return AfterValidator(check)
+
+
+# The Unicode White_Space characters.
+_WHITE_SPACE = (
+    "\t\n\v\f\r \x85\xa0        "
+    "        　"
+)
+
+
+def _trim(value: object) -> object:
+    return value.strip(_WHITE_SPACE) if isinstance(value, str) else value
+
+
+# Removes surrounding white space before the other rules run.
+trimmed = BeforeValidator(_trim)
+
+
+# --- Number rules -----------------------------------------------------------
+
+
+def multiple_of(step: float) -> AfterValidator:
+    """Require an exact multiple, compared in decimal."""
+
+    def check(value: float) -> float:
+        if Decimal(str(value)) % Decimal(str(step)) != 0:
+            raise ValueError(f"must be a multiple of {step}")
+        return value
+
+    return AfterValidator(check)
+
+
+def decimal_places(precision: int, scale: int) -> AfterValidator:
+    """Limit the total and fractional digits of a decimal number."""
+
+    def check(value: float) -> float:
+        parts = Decimal(str(value)).normalize().as_tuple()
+        exponent = cast("int", parts.exponent)
+        fraction = max(-exponent, 0)
+        whole = max(len(parts.digits) + exponent, 0)
+        if fraction > scale or whole + fraction > precision:
+            raise ValueError(f"at most {precision} digits, {scale} after the point")
+        return value
+
+    return AfterValidator(check)
+
+
+# --- Failures ---------------------------------------------------------------
+
+
+class DryvFailure(Exception):
+    """A failure declared in the contract. Raise a subclass from a service method.
+
+    The router answers with the HTTP status declared for the operation and the body
+    ``{"detail": {"code": ..., "message": ..., "payload": ...}}``.
+    """
+
+    code: ClassVar[str] = "FAILURE"
+
+    def __init__(self, message: str | None = None, *, payload: object = None) -> None:
+        super().__init__(message or self.code)
+        self.message = message or self.code
+        self.payload = payload
+
+    def http(self, status: int) -> HTTPException:
+        payload = cast("object", jsonable_encoder(self.payload))
+        detail = {"code": self.code, "message": self.message, "payload": payload}
+        return HTTPException(status_code=status, detail=detail)
+
+
+class FailureDetail(BaseModel):
+    code: str
+    message: str
+    payload: object = None
+
+
+class FailureResponse(BaseModel):
+    """Body of a declared failure."""
+
+    detail: FailureDetail
+
+
+class AccessRefusal(BaseModel):
+    """Body of a refused request."""
+
+    detail: str
+
+
+# --- Access -----------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class AccessRequest:
+    """What the contract requires for the operation being called."""
+
+    # The operation's qualified name, such as "library.CreateBook".
+    operation: str
+    # True when the operation requires a signed-in caller.
+    authenticated: bool
+    # Qualified names of the required policies.
+    policies: tuple[str, ...]
+    # The incoming request, for reading credentials and path parameters.
+    request: Request
+
+
+# The application's authorization hook. Return to allow the call; raise
+# fastapi.HTTPException with status 401 or 403 to refuse it.
+Authorize: TypeAlias = Callable[[AccessRequest], Awaitable[None]]
+
+
+def require_access(
+    authorize: Authorize,
+    operation: str,
+    *,
+    authenticated: bool,
+    policies: tuple[str, ...],
+) -> Callable[[Request], Awaitable[None]]:
+    """A route dependency that asks ``authorize`` before the operation runs."""
+
+    async def check(request: Request) -> None:
+        await authorize(AccessRequest(operation, authenticated, policies, request))
+
+    return check
+{% endraw %}
+{{ "\n" }}

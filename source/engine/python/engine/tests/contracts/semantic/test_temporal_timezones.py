@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from dryv.contracts.semantic import DailySchedule
+from dryv.engine.contracts.semantic import DailySchedule
 
 
 def test_daily_schedule_preserves_iana_timezone() -> None:

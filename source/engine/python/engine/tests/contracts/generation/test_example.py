@@ -5,7 +5,7 @@ from typing import Any, cast
 import pytest
 from pydantic import ValidationError
 
-from dryv.contracts.generation.example import DryvExample, ExampleMaterializationError
+from dryv.engine.contracts.generation.example import DryvExample, ExampleMaterializationError
 
 
 def _example() -> dict[str, Any]:

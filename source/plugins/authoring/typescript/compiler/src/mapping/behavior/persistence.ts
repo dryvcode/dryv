@@ -31,6 +31,8 @@ export function compilePersistence(
         };
       case "literal":
         return { kind: item.kind, value: item.value as JsonValue };
+      case "increment":
+        return { kind: item.kind, by: item.by };
       default:
         return { kind: item.kind };
     }

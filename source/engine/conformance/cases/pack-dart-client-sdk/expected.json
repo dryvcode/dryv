@@ -1,0 +1,28 @@
+{
+  "validate": {
+    "valid": true,
+    "diagnostics": []
+  },
+  "plan": {
+    "success": true,
+    "diagnostics": [],
+    "artifactCount": 14,
+    "artifactPaths": [
+      "out/analysis_options.yaml",
+      "out/lib/client.dart",
+      "out/lib/src/geo_json.dart",
+      "out/lib/src/models/labels.dart",
+      "out/lib/src/models/localized_text.dart",
+      "out/lib/src/models/response.dart",
+      "out/lib/src/models/scheme.dart",
+      "out/lib/src/models/scheme_row.dart",
+      "out/lib/src/models/section.dart",
+      "out/lib/src/models/translations.dart",
+      "out/lib/src/reference/catalog/catalog.dart",
+      "out/lib/src/reference/catalog/catalog_api.dart",
+      "out/lib/src/transport.dart",
+      "out/pubspec.yaml"
+    ],
+    "digest": "sha256:bd7b8e45cddbe44885ffb92a8fdd407f002433282623c82294a9a44ea6b1a039"
+  }
+}

@@ -4,11 +4,11 @@ import asyncio
 from pathlib import Path
 
 from aiohttp.test_utils import TestClient, TestServer
-from dryv.runtime import create_engine
+from dryv.engine.runtime import create_engine
 
-import dryv_api
-from dryv_api.registry import PackDescriptor
-from dryv_api.server import create_app
+import dryv.api
+from dryv.api.registry import PackDescriptor
+from dryv.api.server import create_app
 
 
 def pack_descriptor() -> dict[str, object]:
@@ -74,7 +74,7 @@ def test_pack_descriptor_remains_a_public_dryv_contract() -> None:
 
 
 def test_engine_api_has_no_platform_persistence() -> None:
-    package = Path(dryv_api.__file__).parent
+    package = Path(dryv.api.__file__).parent
     assert not list((package / "storage").glob("*.py"))
-    pyproject = (package.parents[1] / "pyproject.toml").read_text(encoding="utf-8")
+    pyproject = (package.parents[2] / "pyproject.toml").read_text(encoding="utf-8")
     assert "psycopg" not in pyproject

@@ -3,14 +3,14 @@ from __future__ import annotations
 from io import BytesIO
 from zipfile import ZipFile
 
-from dryv.contracts.semantic import DryvIR, Info
-from dryv.modules.semantic.serialization import (
+from dryv.engine.contracts.semantic import DryvIR, Info
+from dryv.engine.modules.semantic.serialization import (
     serialize_ir_json,
     serialize_ir_jsonl,
     serialize_ir_yaml,
 )
 
-from dryv_api.server.transport.ir import _zip_bytes
+from dryv.api.server.transport.ir import _zip_bytes
 
 
 def _document() -> DryvIR:

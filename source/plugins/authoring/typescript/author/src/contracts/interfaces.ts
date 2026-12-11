@@ -38,9 +38,16 @@ export interface HttpInputBindingState {
   readonly source: HttpInputState;
 }
 
+export interface HttpResponseHeaderState {
+  readonly name: string;
+  readonly value?: string;
+  readonly field?: string;
+}
+
 export interface HttpOutputState {
   readonly status: number;
   readonly representations: readonly RepresentationState[];
+  readonly headers?: readonly HttpResponseHeaderState[];
 }
 
 export interface HttpOutputBindingState {
@@ -87,6 +94,12 @@ export type ScheduleState =
       readonly timezone: string;
     };
 
+export interface RpcFacetState {
+  readonly kind: "rpc";
+  readonly description?: string;
+  readonly method?: string;
+}
+
 export interface ScheduleFacetState {
   readonly kind: "schedule";
   readonly description?: string;
@@ -96,6 +109,7 @@ export interface ScheduleFacetState {
 export type FacetState =
   | HttpFacetState
   | WebSocketFacetState
+  | RpcFacetState
   | ScheduleFacetState;
 
 export type SurfaceKind = "web" | "mobile" | "desktop" | "cli" | "embedded";

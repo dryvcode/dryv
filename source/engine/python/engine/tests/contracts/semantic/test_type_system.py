@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from dryv.contracts.semantic import (
+from dryv.engine.contracts.semantic import (
     ArrayTypeExpression,
     CanonicalValue,
     GenericApplicationProperty,

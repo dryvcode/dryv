@@ -6,10 +6,10 @@ import logging
 import pytest
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
-from dryv.runtime import create_engine
+from dryv.engine.runtime import create_engine
 
-from dryv_api.server import create_app
-from dryv_api.server.observability import (
+from dryv.api.server import create_app
+from dryv.api.server.observability import (
     configure_logging,
     log,
     log_routes,

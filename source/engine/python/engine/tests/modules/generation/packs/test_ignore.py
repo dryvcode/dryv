@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from dryv.contracts.engine import TextFile, VirtualWorkspace
-from dryv.contracts.generation.packs import DryvPack
-from dryv.modules.generation.packs import discover_pack_files
+from dryv.engine.contracts.engine import TextFile, VirtualWorkspace
+from dryv.engine.contracts.generation.packs import DryvPack
+from dryv.engine.modules.generation.packs import discover_pack_files
 
 
 def _pack() -> DryvPack:

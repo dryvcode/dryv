@@ -1,0 +1,23 @@
+[project]
+name = "backend-pack-fixture"
+version = "0.0.0"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+dependencies = ["fastapi>=0.116,<1", "pydantic>=2.11,<3"]
+
+[dependency-groups]
+dev = ["httpx2>=2,<3", "pytest>=8.4,<9"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.pyright]
+typeCheckingMode = "strict"
+pythonVersion = "3.11"
+# dryv-author, for the contracts, when this folder is opened inside the repository.
+extraPaths = [".", "../../../../../source/plugins/authoring/python/author/src"]
+
+[tool.ruff.lint.isort]
+# _generated does not exist until generation, so Ruff cannot discover it.
+known-first-party = ["_generated", "app"]

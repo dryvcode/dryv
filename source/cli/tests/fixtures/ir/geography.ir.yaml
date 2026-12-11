@@ -1,0 +1,110 @@
+version: dryv.ir/v1alpha1
+key: geography
+info: { title: Geography, version: "1" }
+groups:
+  geo:
+    facets:
+      storage: { namespace: geo, store: { $ref: "#/stores/main" } }
+stores:
+  main: { extensions: [postgis] }
+properties:
+  primitives:
+    geo.Id:
+      {
+        group: { $ref: "#/groups/geo" },
+        type: string,
+        kind: format,
+        format: uuid,
+      }
+    geo.Area: { group: { $ref: "#/groups/geo" }, type: number, kind: double }
+  temporal:
+    geo.ValidUntil:
+      { group: { $ref: "#/groups/geo" }, kind: instant, precision: microsecond }
+expressions:
+  geo.Current:
+    group: { $ref: "#/groups/geo" }
+    value:
+      operator: equal
+      left: { context: value, path: [validUntil] }
+      right: { value: null }
+  geo.Centroid:
+    group: { $ref: "#/groups/geo" }
+    value: { function: centroid, field: geometry }
+  geo.Envelope:
+    group: { $ref: "#/groups/geo" }
+    value: { function: envelope, field: geometry }
+  geo.Area:
+    group: { $ref: "#/groups/geo" }
+    value: { function: area, field: geometry }
+queries:
+  geo.CurrentGeometries:
+    group: { $ref: "#/groups/geo" }
+    root: { $ref: "#/schemas/geo.Geometries" }
+    cardinality: many
+    select:
+      centroid:
+        {
+          kind: field,
+          column:
+            { field: { $ref: "#/schemas/geo.Geometries", field: centroid } },
+        }
+      featureId:
+        {
+          kind: field,
+          column:
+            { field: { $ref: "#/schemas/geo.Geometries", field: featureId } },
+        }
+    where:
+      - {
+          kind: "null",
+          column:
+            { field: { $ref: "#/schemas/geo.Geometries", field: validUntil } },
+        }
+schemas:
+  geo.Geometries:
+    group: { $ref: "#/groups/geo" }
+    role: entity
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/geo.Id" }
+      featureId: { kind: property, $ref: "#/properties/primitives/geo.Id" }
+      validUntil:
+        {
+          kind: property,
+          $ref: "#/properties/temporal/geo.ValidUntil",
+          nullable: true,
+        }
+      geometry:
+        { kind: geometry, geometry: { shape: multipolygon, srid: 4326 } }
+      sourcePosition:
+        kind: geometry
+        nullable: true
+        geometry: { shape: point, srid: 4326, dimensions: xyzm }
+      centroid:
+        kind: geometry
+        geometry: { shape: point, srid: 4326 }
+        generated:
+          { expression: { $ref: "#/expressions/geo.Centroid" }, stored: true }
+      envelope:
+        kind: geometry
+        geometry: { shape: any, srid: 4326 }
+        generated:
+          { expression: { $ref: "#/expressions/geo.Envelope" }, stored: true }
+      area:
+        kind: property
+        $ref: "#/properties/primitives/geo.Area"
+        generated:
+          { expression: { $ref: "#/expressions/geo.Area" }, stored: true }
+    facets:
+      storage:
+        name: geometries
+        primary_key: [id]
+        indexes:
+          - { name: geometries_spatial, fields: [geometry], method: gist }
+          - {
+              name: geometries_current,
+              fields: [featureId],
+              unique: true,
+              where: { $ref: "#/expressions/geo.Current" },
+            }
+    views:
+      current_geometries: { query: { $ref: "#/queries/geo.CurrentGeometries" } }

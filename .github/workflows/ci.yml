@@ -1,8 +1,8 @@
 name: ci
 
 # Runs on pushes to main and on pull requests into main (see AGENTS.md, CI). It runs only what works
-# from this repository alone: no `dryv` CLI, no Platform, no secrets. The pack and example checks that
-# drive a CLI are in packs.yml and skip when no CLI is configured (DRYV_CLI).
+# from this repository alone: the starter CLI only, no Platform, no secrets. The pack and example checks that
+# drive a CLI are in packs.yml and use the included starter CLI by default.
 on:
   push:
     branches: [main]
@@ -25,6 +25,7 @@ jobs:
   format-lint:
     name: format and lint
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -32,12 +33,13 @@ jobs:
           bun-version: 1.4.2
       - uses: astral-sh/setup-uv@v6
       - run: bun install --frozen-lockfile
-      - run: bun scripts/orchestrate.ts setup-python
+      - run: sh scripts/check.sh setup-python
       - run: bun run format:check
       - run: bun run lint
 
   typecheck:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -45,12 +47,13 @@ jobs:
           bun-version: 1.4.2
       - uses: astral-sh/setup-uv@v6
       - run: bun install --frozen-lockfile
-      - run: bun scripts/orchestrate.ts setup-python
+      - run: sh scripts/check.sh setup-python
       - run: bun run typecheck
 
   python-tests:
     name: python ${{ matrix.directory }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -71,10 +74,12 @@ jobs:
   typescript-tests:
     name: typescript ${{ matrix.directory }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         directory:
+          - source/cli
           - source/plugins/authoring/typescript/author
           - source/plugins/authoring/typescript/compiler
           - source/plugins/templating/handlebars
@@ -85,7 +90,11 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.2
+      - uses: astral-sh/setup-uv@v6
+        if: matrix.directory == 'source/cli'
       - run: bun install --frozen-lockfile
+      - run: sh scripts/check.sh setup-python
+        if: matrix.directory == 'source/cli'
       # The compiler and the template servers build against the author's output.
       - run: bun run build
         working-directory: source/plugins/authoring/typescript/author
@@ -95,8 +104,11 @@ jobs:
   scripts-and-docs:
     name: scripts and docs
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -104,13 +116,22 @@ jobs:
         with:
           bun-version: 1.4.2
       - run: bun install --frozen-lockfile
-      - run: python3 scripts/check_docs.py
+      - name: Check docs and approved retirements
+        env:
+          DOCS_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$DOCS_BASE" ] && git cat-file -e "$DOCS_BASE^{commit}" 2>/dev/null; then
+            bun run check:docs --base "$DOCS_BASE"
+          else
+            bun run check:docs
+          fi
       - run: bun run test:orchestration
       - run: bun run check:imports
 
-  engine-smoke:
-    name: engine smoke
+  consumer-tests:
+    name: Python consumer runtime and interaction proofs
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -118,7 +139,23 @@ jobs:
           bun-version: 1.4.2
       - uses: astral-sh/setup-uv@v6
       - run: bun install --frozen-lockfile
-      - run: bun scripts/orchestrate.ts setup-python
+      - run: sh scripts/check.sh setup-python
+      - run: bun run source compiler typescript build
+      - run: uv run --project source/plugins/authoring/python/compiler python source/plugins/authoring/python/compiler/tests/consumers/check.py --runtime-only
+      - run: python3 source/engine/python/engine/tests/fixtures/interaction/tests/check.py
+
+  engine-smoke:
+    name: engine smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - uses: astral-sh/setup-uv@v6
+      - run: bun install --frozen-lockfile
+      - run: sh scripts/check.sh setup-python
       - name: Start the engine with its template servers
         run: |
           bun run dev > dev.log 2>&1 &
@@ -127,8 +164,11 @@ jobs:
             sleep 1
           done
           python3 -c "import json; d = json.load(open('health.json')); assert d['kind'] == 'DRYV_API', d; assert all(s['ready'] for s in d['template_servers']) and len(d['template_servers']) == 4, d"
-      - name: Send the quickstart project through the engine API
-        run: python3 scripts/engine_sample.py sdk/_examples/projects/quickstart
+      - name: Validate and plan the quickstart project
+        run: |
+          bun run dryvx trust --root source/engine/python/engine/tests/fixtures/projects/quickstart --yes --no-input
+          bun run dryvx validate --root source/engine/python/engine/tests/fixtures/projects/quickstart --api http://127.0.0.1:8750 --json --no-input
+          bun run dryvx plan --root source/engine/python/engine/tests/fixtures/projects/quickstart --api http://127.0.0.1:8750 --json --no-input
       - name: Engine log
         if: failure()
         run: cat dev.log
@@ -136,6 +176,7 @@ jobs:
   examples:
     name: example projects
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -143,6 +184,44 @@ jobs:
           bun-version: 1.4.2
       - uses: astral-sh/setup-uv@v6
       - run: bun install --frozen-lockfile
-      - run: bun scripts/orchestrate.ts setup-python
-      # Installs and checks every example project. The steps that run `dryv generate` skip without a CLI.
-      - run: bun run check:examples
+      - run: sh scripts/check.sh setup-python
+      - run: bun run source compiler typescript build
+      # Typecheck and compile the examples here; packs.yml also checks generated output.
+      - run: bun source/sdk/checks/examples.ts
+
+  runtime-compatibility:
+    name: generation / ${{ matrix.runtime }} / Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [node, bun, deno]
+        python: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        if: matrix.runtime == 'node'
+        with:
+          node-version: 22.18.0
+      - uses: oven-sh/setup-bun@v2
+        if: matrix.runtime == 'bun'
+        with:
+          bun-version: 1.4.2
+      - uses: denoland/setup-deno@v2
+        if: matrix.runtime == 'deno'
+        with:
+          deno-version: 2.5.6
+      - name: Setup and prove generation with venv and pip
+        shell: bash
+        run: |
+          case "${{ matrix.runtime }}" in
+            node) runtime=(node) ;;
+            bun) runtime=(bun) ;;
+            deno) runtime=(deno run -A) ;;
+          esac
+          "${runtime[@]}" source/sdk/commands/orchestrate.ts setup --runtime "${{ matrix.runtime }}" --python-manager pip --python python
+          "${runtime[@]}" source/sdk/tests/integration/runtime-compat.ts

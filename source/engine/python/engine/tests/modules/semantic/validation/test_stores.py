@@ -1,17 +1,17 @@
 from pathlib import Path
 
-from dryv.contracts.semantic import DryvIR
-from dryv.contracts.semantic.foundation.refs import StoreRef
-from dryv.modules.semantic.loading import DocumentFormat, loads
-from dryv.modules.semantic.schemas import effective_storage_store
-from dryv.modules.semantic.serialization import serialize_ir_jsonl
-from dryv.modules.semantic.validation import validate_runtime_ir
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.contracts.semantic.foundation.refs import StoreRef
+from dryv.engine.modules.semantic.loading import DocumentFormat, loads
+from dryv.engine.modules.semantic.schemas import effective_storage_store
+from dryv.engine.modules.semantic.serialization import serialize_ir_jsonl
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
 
 def fixture() -> DryvIR:
     root = Path(__file__).resolve().parents[8]
     ir = loads(
-        (root / "sdk/_examples/projects/coordinated/expected.ir.yaml").read_text(),
+        (root / "source/engine/python/engine/tests/fixtures/ir/coordinated.ir.yaml").read_text(),
         format=DocumentFormat.YAML,
     )
     assert isinstance(ir, DryvIR)

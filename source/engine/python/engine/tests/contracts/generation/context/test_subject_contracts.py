@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import get_args, get_origin
 
-from dryv.contracts.generation.context import (
+from dryv.engine.contracts.generation.context import (
     ApplicationContext,
     EventContext,
     FailureContext,
@@ -41,7 +41,7 @@ def test_schema_storage_is_optional_singular_not_collection() -> None:
 
 
 def test_operation_facets_are_optional_singular_objects() -> None:
-    for field_name in ("http", "websocket", "schedule"):
+    for field_name in ("http", "websocket", "rpc", "schedule"):
         annotation = OperationFacetsContext.model_fields[field_name].annotation
         assert get_origin(annotation) is not list
         assert type(None) in get_args(annotation)

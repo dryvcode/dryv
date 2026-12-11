@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 
-from dryv.contracts.semantic import (
+from dryv.engine.contracts.semantic import (
     CanonicalValue,
     DryvIR,
     Group,
@@ -15,8 +15,8 @@ from dryv.contracts.semantic import (
     StringProperty,
     TemporalProperty,
 )
-from dryv.modules.semantic.loading import DocumentFormat, loads
-from dryv.modules.semantic.serialization import (
+from dryv.engine.modules.semantic.loading import DocumentFormat, loads
+from dryv.engine.modules.semantic.serialization import (
     semantic_ir_digest,
     serialize_ir_json,
     serialize_ir_jsonl,

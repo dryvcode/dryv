@@ -3,8 +3,8 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any
 
-from dryv.contracts.semantic import DryvIR
-from dryv.modules.semantic.validation import validate_runtime_ir
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
 
 def _document() -> dict[str, Any]:

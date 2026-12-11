@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from dryv.contracts.generation.context import (
+from dryv.engine.contracts.generation.context import (
     FileContext,
     GeneratedArtifactReferenceContext,
     GeneratedDependencyContext,

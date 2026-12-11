@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 
-from dryv.contracts.engine import (
+from dryv.engine.contracts.engine import (
     EngineProject,
     GenerateRequest,
     PlanRequest,
@@ -10,7 +10,7 @@ from dryv.contracts.engine import (
     VirtualFile,
     VirtualWorkspace,
 )
-from dryv.runtime import create_engine
+from dryv.engine.runtime import create_engine
 from tests.integration.test_runtime_engine import _FakeRenderer, _project
 
 _INVALID_IR = """version: dryv.ir/v1alpha1

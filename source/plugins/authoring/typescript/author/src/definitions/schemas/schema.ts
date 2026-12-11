@@ -367,13 +367,15 @@ function makeSchema<const T extends SchemaFieldMap>(
   return new SchemaDeclaration(fieldsValue);
 }
 
+type EmptySchemaFields = Readonly<Record<never, never>>;
+
 export const schema = Object.assign(makeSchema, {
   fromQuery<F extends RefFieldMap>(query: QueryRef<F>) {
     return new SchemaDeclaration(
       {},
       { query: query.ref(), selectionPath: [] },
     ) as SchemaDeclaration<
-      {},
+      EmptySchemaFields,
       { readonly [K in keyof F]: SchemaFieldLike<InferRefField<F[K]>> }
     >;
   },

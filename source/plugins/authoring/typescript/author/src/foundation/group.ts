@@ -445,3 +445,24 @@ export class GroupDeclaration extends Declaration<"group"> {
 export function group(options: GroupOptions): GroupDeclaration {
   return new GroupDeclaration(options);
 }
+
+/**
+ * Merge registration maps (for example one operation map per module) into one. A name that appears in two maps
+ * is an error, not a silent overwrite as an object spread would be.
+ */
+export function mergeRegistrations<T extends Readonly<Record<string, unknown>>>(
+  ...maps: readonly T[]
+): T {
+  const merged: Record<string, unknown> = {};
+  maps.forEach((map, position) => {
+    for (const [name, value] of Object.entries(map)) {
+      if (Object.hasOwn(merged, name)) {
+        throw new TypeError(
+          `duplicate registration name ${JSON.stringify(name)} (again in map ${position + 1})`,
+        );
+      }
+      merged[name] = value;
+    }
+  });
+  return merged as T;
+}

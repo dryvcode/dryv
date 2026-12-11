@@ -1,0 +1,6 @@
+# Created by generation and by running an example; never committed.
+_generated/
+data/
+.venv/
+node_modules/
+.packs/

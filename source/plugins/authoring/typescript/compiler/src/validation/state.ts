@@ -196,7 +196,7 @@ export function validateAuthorState(
   if (!isRecord(value.stores))
     throw new CompilerError(
       ErrorCode.REPRESENTATION_INVALID,
-      "stores must be an object registry",
+      "stores must be an object registry: the project's @dryvcode/author is older than this compiler (it describes stores as a list); update @dryvcode/author to the version that matches this Dryv checkout",
     );
   for (const [name, store] of Object.entries(value.stores)) {
     scopedName(name, "store name");

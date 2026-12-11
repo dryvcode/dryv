@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Todo · Dryv example</title>
+    <link rel="icon" href="data:," />
+    <style>
+      :root {
+        --bg: #f6f5f2;
+        --card: #ffffff;
+        --text: #1d1d1f;
+        --muted: #6b6b73;
+        --line: #e4e2dd;
+        --accent: #4f46e5;
+        --accent-soft: #eeecfd;
+        --danger: #c02626;
+        color-scheme: light dark;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #131316;
+          --card: #1d1d22;
+          --text: #ececf0;
+          --muted: #9a9aa4;
+          --line: #303038;
+          --accent: #8b84ff;
+          --accent-soft: #2a2850;
+          --danger: #ff7b7b;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      /* `display` on a class would otherwise show a hidden element. */
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        display: grid;
+        grid-template-columns: 240px minmax(0, 1fr);
+        gap: 24px;
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 32px 20px;
+      }
+      header {
+        grid-column: 1 / -1;
+      }
+      h1 {
+        margin: 0;
+        font-size: 28px;
+      }
+      h2 {
+        margin: 0 0 12px;
+        font-size: 18px;
+      }
+      header p {
+        margin: 4px 0 0;
+        color: var(--muted);
+      }
+      a {
+        color: var(--accent);
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 18px;
+      }
+      .column {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      input,
+      select,
+      button {
+        font: inherit;
+        color: inherit;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--card);
+        padding: 7px 10px;
+      }
+      input,
+      select {
+        width: 100%;
+      }
+      button {
+        cursor: pointer;
+      }
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+        font-weight: 600;
+      }
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      label {
+        display: block;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .error {
+        display: block;
+        color: var(--danger);
+        font-size: 13px;
+      }
+      .error:empty {
+        display: none;
+      }
+      #projects button {
+        width: 100%;
+        text-align: left;
+        border-color: transparent;
+        background: transparent;
+        overflow-wrap: anywhere;
+      }
+      #projects button[aria-current="true"] {
+        background: var(--accent-soft);
+        font-weight: 600;
+      }
+      #project-form {
+        display: grid;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      #task-form {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        align-items: start;
+      }
+      #task-form .wide {
+        grid-column: 1 / -1;
+      }
+      #task-form button {
+        grid-column: 1 / -1;
+        justify-self: start;
+      }
+      .filters {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+      .filters button {
+        border-radius: 99px;
+        padding: 3px 14px;
+      }
+      .filters button[aria-pressed="true"] {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+      }
+      .task {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 0;
+        border-top: 1px solid var(--line);
+      }
+      .task input {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--accent);
+        flex: none;
+      }
+      .task .title {
+        /* On a narrow screen the details wrap instead of squeezing this. */
+        flex: 1 1 160px;
+        overflow-wrap: anywhere;
+      }
+      .task.done .title {
+        text-decoration: line-through;
+        color: var(--muted);
+      }
+      .dates {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .badge {
+        font-size: 12px;
+        border-radius: 99px;
+        padding: 1px 9px;
+        border: 1px solid currentColor;
+      }
+      .badge.high {
+        color: var(--danger);
+      }
+      .badge.medium {
+        color: var(--accent);
+      }
+      .badge.low {
+        color: var(--muted);
+      }
+      .task button {
+        border-color: transparent;
+        background: transparent;
+        color: var(--muted);
+      }
+      .task button:hover {
+        color: var(--danger);
+      }
+      .empty {
+        color: var(--muted);
+        padding: 12px 0 0;
+      }
+      #message {
+        grid-column: 1 / -1;
+      }
+      @media (max-width: 640px) {
+        main {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        #task-form {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Todo</h1>
+        <p>
+          Generated by Dryv from one TypeScript contract. See the
+          <a href="/docs">API page</a>.
+        </p>
+      </header>
+
+      <p id="message" class="error" role="alert"></p>
+
+      <aside class="card">
+        <h2>Projects</h2>
+        <ul id="projects"></ul>
+        <form id="project-form" novalidate>
+          <label>
+            New project
+            <input name="name" placeholder="e.g. Garden" autocomplete="off" />
+            <span class="error" data-error="name"></span>
+          </label>
+          <button class="primary">Add project</button>
+        </form>
+      </aside>
+
+      <div class="column" id="board" hidden>
+        <section class="card">
+          <h2>New task</h2>
+          <form id="task-form" novalidate>
+            <label class="wide">
+              Title
+              <input
+                name="title"
+                placeholder="What needs doing?"
+                autocomplete="off"
+              />
+              <span class="error" data-error="title"></span>
+            </label>
+            <label>
+              Priority
+              <select name="priority">
+                <option value="low">Low</option>
+                <option value="medium" selected>Medium</option>
+                <option value="high">High</option>
+              </select>
+              <span class="error" data-error="priority"></span>
+            </label>
+            <label>
+              Start date (optional)
+              <input name="startOn" type="date" />
+              <span class="error" data-error="startOn"></span>
+            </label>
+            <label>
+              Due date (optional)
+              <input name="dueOn" type="date" />
+              <span class="error" data-error="dueOn"></span>
+            </label>
+            <button class="primary">Add task</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2 id="project-name">Tasks</h2>
+          <div class="filters" id="filters">
+            <button type="button" data-status="" aria-pressed="true">
+              All
+            </button>
+            <button type="button" data-status="open" aria-pressed="false">
+              Open
+            </button>
+            <button type="button" data-status="done" aria-pressed="false">
+              Done
+            </button>
+          </div>
+          <ul id="tasks"></ul>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

@@ -1,7 +1,7 @@
 import pytest
 
-from dryv.contracts.generation.actions import ActionOverrides, ActionSet, ChoiceGroup
-from dryv.modules.generation.action_resolution import (
+from dryv.engine.contracts.generation.actions import ActionOverrides, ActionSet, ChoiceGroup
+from dryv.engine.modules.generation.action_resolution import (
     ActionContribution,
     ActionResolutionError,
     resolve_unit_actions,
@@ -314,7 +314,7 @@ def test_plain_version_pattern_rejects_any_dependency() -> None:
 
 
 def test_reusable_install_commands_preserve_choices_dependencies_and_order() -> None:
-    from dryv.contracts.generation.usage import DryvUsage
+    from dryv.engine.contracts.generation.usage import DryvUsage
 
     base = _contribution(
         "entities", runtime={"typeorm": "^0.3"}, dev={"typescript": "^5.8"}, files=("src/item.ts",)
@@ -348,3 +348,21 @@ def test_reusable_install_commands_preserve_choices_dependencies_and_order() -> 
         assert resolve_unit_actions(
             (contribution,), choices={"js.package_manager": runner}
         ) == resolve_unit_actions((base,), choices={"js.package_manager": runner})
+
+
+def test_incompatible_install_definitions_name_the_packs_and_the_way_out() -> None:
+    plain = ActionContribution(
+        pack="client",
+        choose={},
+        dependencies={"runtime": {}, "dev": {}},
+        files=(),
+        actions=ActionSet.model_validate(
+            {"install": {"stage": "final", "commands": [{"run": ["npm", "install"]}]}}
+        ),
+    )
+    with_dependencies = _install_contribution("forms", runtime={"tool": "^4"})
+    with pytest.raises(ActionResolutionError) as raised:
+        resolve_unit_actions((plain, with_dependencies))
+    message = str(raised.value)
+    assert "final.install" in message and "client" in message and "forms" in message
+    assert "dryv.yaml" in message and "actions" in message

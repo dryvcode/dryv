@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import pytest
 
-from dryv_api.cli.serve import (
+from dryv.api.cli.serve import (
     _DEFAULT_ENGINE_FACTORY,
     _DEFAULT_MAX_REQUEST_SIZE_MB,
     _parser,
 )
-from dryv_api.engine import EnginePort, load_engine
+from dryv.api.engine import EnginePort, load_engine
 
 
 def test_serve_defaults_to_builtin_engine_factory(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -26,6 +26,7 @@ def test_serve_defaults_to_builtin_engine_factory(monkeypatch: pytest.MonkeyPatc
     assert args.generation_timeout_seconds == 300
     assert args.debug is False
     assert args.no_color is False
+    assert args.projection_workers is None
     assert isinstance(load_engine(args.engine_factory), EnginePort)
 
 
@@ -73,3 +74,15 @@ def test_serve_accepts_generation_limit_configuration(monkeypatch: pytest.Monkey
 def test_serve_has_no_authentication_options(flag: str) -> None:
     with pytest.raises(SystemExit):
         _parser().parse_args(["serve", flag, "x" * 32])
+
+
+def test_serve_accepts_a_projection_worker_count() -> None:
+    assert _parser().parse_args(["serve", "--projection-workers", "0"]).projection_workers == 0
+    assert _parser().parse_args(["serve", "--projection-workers", "3"]).projection_workers == 3
+
+
+def test_serve_help_formats_literal_percentages(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as result:
+        _parser().parse_args(["serve", "--help"])
+    assert result.value.code == 0
+    assert "about 4% faster" in capsys.readouterr().out

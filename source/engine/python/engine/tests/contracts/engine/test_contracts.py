@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from dryv.contracts.engine import (
+from dryv.engine.contracts.engine import (
     BinaryFile,
     DeletedArtifact,
     EngineCapabilities,

@@ -1,0 +1,84 @@
+"""An Operation's named input fields, whichever way its input is declared."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from pydantic import TypeAdapter, ValidationError
+
+from dryv.engine.contracts.semantic import DryvIR, Operation, SchemaField, ValuePort, ValueRef
+
+from .schemas import effective_fields
+
+_VALUE_REF: TypeAdapter[ValueRef] = TypeAdapter(ValueRef)
+
+
+@dataclass(frozen=True, slots=True)
+class InputField:
+    """One named value an Operation receives.
+
+    `field` is set when the input is a schema: the schema field this input field is.
+    """
+
+    name: str
+    value: ValueRef | None
+    field: SchemaField | None = None
+
+
+def _field_value(field: SchemaField) -> ValueRef | None:
+    if field.ref is None:
+        return None
+    try:
+        return _VALUE_REF.validate_python({"$ref": field.ref})
+    except ValidationError:
+        return None
+
+
+def _schema_name(reference: str) -> str | None:
+    prefix = "#/schemas/"
+    return reference.removeprefix(prefix) if reference.startswith(prefix) else None
+
+
+def operation_input_fields(ir: DryvIR, operation: Operation) -> tuple[InputField, ...]:
+    """Inline fields in declaration order, or a schema input's fields ordered by name."""
+
+    declared = operation.input
+    if declared is None:
+        return ()
+    if declared.fields is not None:
+        return tuple(InputField(name=port.name or "", value=port.value) for port in declared.fields)
+    if declared.schema_ is None:
+        return ()
+    schema_name = _schema_name(declared.schema_.ref)
+    if schema_name is None or schema_name not in ir.schemas:
+        return ()
+    return tuple(
+        InputField(name=name, value=_field_value(field), field=field)
+        for name, field in effective_fields(ir, schema_name)
+    )
+
+
+def operation_input_field(ir: DryvIR, operation: Operation, name: str) -> InputField | None:
+    return next((item for item in operation_input_fields(ir, operation) if item.name == name), None)
+
+
+def workflow_step_inputs(operation: Operation) -> list[ValuePort]:
+    """How workflow steps, which still bind by position, see an Operation's input:
+    a schema input is one position, inline fields are one position each."""
+    declared = operation.input
+    if declared is None:
+        return []
+    if declared.schema_ is not None:
+        return [ValuePort(value=declared.schema_)]
+    return list(declared.fields or [])
+
+
+def rpc_method(operation_name: str, operation: Operation) -> str | None:
+    """The JSON-RPC method of an Operation with an `rpc` facet: the explicit one, else `<group>.<operation>`."""
+
+    facet = operation.facets.rpc
+    if facet is None:
+        return None
+    if facet.method is not None:
+        return facet.method
+    return f"{operation.group.ref.removeprefix('#/groups/')}.{operation_name}"

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dryv.contracts.semantic import (
+from dryv.engine.contracts.semantic import (
     DryvIR,
     Info,
     LiteralProperty,
@@ -10,7 +10,7 @@ from dryv.contracts.semantic import (
     TypeExpression,
     UnionProperty,
 )
-from dryv.modules.semantic.serialization import canonical_ir_json, semantic_ir_digest
+from dryv.engine.modules.semantic.serialization import canonical_ir_json, semantic_ir_digest
 from tests.support.ownership import TEST_GROUP, owner_groups
 
 

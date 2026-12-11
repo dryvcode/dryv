@@ -1,0 +1,26 @@
+{
+  "validate": {
+    "valid": true,
+    "diagnostics": []
+  },
+  "plan": {
+    "success": true,
+    "diagnostics": [],
+    "artifactCount": 12,
+    "artifactPaths": [
+      "out/src/accounts/address.dto.ts",
+      "out/src/accounts/member.dto.ts",
+      "out/src/accounts/register-request.dto.ts",
+      "out/src/enums/role.enum.ts",
+      "out/src/index.ts",
+      "out/src/validators/satisfies.ts",
+      "swagger-out/src/accounts/address.dto.ts",
+      "swagger-out/src/accounts/member.dto.ts",
+      "swagger-out/src/accounts/register-request.dto.ts",
+      "swagger-out/src/enums/role.enum.ts",
+      "swagger-out/src/index.ts",
+      "swagger-out/src/validators/satisfies.ts"
+    ],
+    "digest": "sha256:3f3f6fe22359e088b7452f015e0ade10682fca73b86abbc70894e6740ea8a66e"
+  }
+}

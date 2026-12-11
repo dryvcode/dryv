@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dryv.modules.generation.planning.resolution.naming import NameVariants, name_variants
+from dryv.engine.modules.generation.planning.resolution.naming import NameVariants, name_variants
 
 
 def test_name_variants_are_explicit_typed_planning_data() -> None:

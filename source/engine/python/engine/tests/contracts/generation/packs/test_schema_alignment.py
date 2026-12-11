@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 
+from dryv.engine.contracts.generation.usage import DryvUsage
 from tests.support.paths import SCHEMAS_ROOT
 
 
@@ -9,6 +10,14 @@ def _schema(name: str) -> dict[str, object]:
     value = json.loads((SCHEMAS_ROOT / name).read_text(encoding="utf-8"))
     assert isinstance(value, dict)
     return value
+
+
+def test_usage_schema_matches_the_closed_runtime_contract() -> None:
+    schema = _schema("dryv.schema.json")
+    properties = schema["properties"]
+    assert isinstance(properties, dict)
+    assert set(properties) == set(DryvUsage.model_fields)
+    assert schema["additionalProperties"] is False
 
 
 def test_pack_schema_matches_task_01_top_level_contract() -> None:
@@ -120,7 +129,7 @@ def test_action_schemas_expose_pinned_and_any_dependency_forms() -> None:
 def test_pack_schema_slot_names_match_the_catalogue() -> None:
     from typing import get_args
 
-    from dryv.contracts.generation.packs import SlotName
+    from dryv.engine.contracts.generation.packs import SlotName
 
     definitions = _schema("dryv.pack.schema.json")["$defs"]
     assert isinstance(definitions, dict)

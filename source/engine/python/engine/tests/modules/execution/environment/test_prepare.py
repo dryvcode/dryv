@@ -5,16 +5,18 @@ from pathlib import Path
 
 import pytest
 
-from dryv.contracts.authoring import AUTHORING_PROTOCOL_VERSION, AuthorManifest
-from dryv.contracts.engine import EngineProject, PrepareRequest, TextFile, VirtualWorkspace
-from dryv.contracts.engine.environment import (
+from dryv.engine.contracts.authoring import AUTHORING_PROTOCOL_VERSION, AuthorManifest
+from dryv.engine.contracts.engine import EngineProject, PrepareRequest, TextFile, VirtualWorkspace
+from dryv.engine.contracts.engine.environment import (
     EnvironmentCapabilities,
     EnvironmentReport,
     PackageFact,
+    PackageInspectRequirement,
+    PackageInstallRequirement,
     ProviderFact,
 )
-from dryv.modules.execution.environment import prepare_project
-from dryv.modules.semantic.loading.backends import BUILTIN_BACKENDS, builtin_author_manifest
+from dryv.engine.modules.execution.environment import prepare_project
+from dryv.engine.modules.semantic.loading.backends import BUILTIN_BACKENDS, builtin_author_manifest
 
 
 def _capabilities() -> EnvironmentCapabilities:
@@ -169,7 +171,7 @@ def test_unknown_author_type_is_blocked_by_usage_validation() -> None:
 def test_builtin_manifests_match_their_implementations(backend: str) -> None:
     language = backend.removeprefix("dryv.")
     plugin = Path(__file__).parents[7] / "plugins" / "authoring" / language / "dryv.author.yaml"
-    bundled = files("dryv.modules.semantic.loading.backends").joinpath(f"{backend}.yaml")
+    bundled = files("dryv.engine.modules.semantic.loading.backends").joinpath(f"{backend}.yaml")
 
     assert bundled.read_text(encoding="utf-8") == plugin.read_text(encoding="utf-8")
 
@@ -240,3 +242,31 @@ def test_prepare_plans_every_referenced_authored_source() -> None:
     assert result.authoring_sources["database"].entrypoint == "database.py"
     payload = result.model_dump(mode="json", by_alias=True)
     assert "database" in payload["authoringSources"]
+
+
+def test_package_requirements_name_the_workspace_of_the_authoring_source() -> None:
+    """The client installs the author SDK beside the contracts, not at the repository root."""
+    inspect = prepare_project(
+        PrepareRequest(request_id="p", project=_author_project(), environment=_environment())
+    ).requirements[0]
+    assert inspect.operation == "package.inspect"
+    assert isinstance(inspect, PackageInspectRequirement)
+    assert inspect.workspace == "dryv/contracts"
+
+    stale = PackageFact(
+        ecosystem=_MANIFEST.author.ecosystem,
+        package=_MANIFEST.author.package,
+        scope="project",
+        installed=False,
+        version=None,
+        version_constraint=_MANIFEST.author.versions.supported,
+        satisfies_constraint=False,
+    )
+    install = prepare_project(
+        PrepareRequest(
+            request_id="p", project=_author_project(), environment=_environment(packages=[stale])
+        )
+    ).requirements[0]
+    assert install.operation == "package.install"
+    assert isinstance(install, PackageInstallRequirement)
+    assert install.workspace == "dryv/contracts"

@@ -5,24 +5,24 @@ from pathlib import Path
 from typing import cast
 
 import pytest
-from dryv.contracts.generation.templates import (
+from dryv.engine.contracts.generation.templates import (
     RendererContext,
     RendererProvider,
     TemplateRenderResult,
     TemplateResource,
     TemplateSnapshot,
 )
-from dryv.modules.generation.rendering import RendererRequest
+from dryv.engine.modules.generation.rendering import RendererRequest
 
-from dryv_api.contracts.json import JsonObject
-from dryv_api.contracts.plugins.templates import (
+from dryv.api.contracts.json import JsonObject
+from dryv.api.contracts.plugins.templates import (
     SERVER_API_VERSION,
     ServerDescriptor,
     ServerInfo,
     ServerKind,
 )
-from dryv_api.engine import TemplateRendererAdapter
-from dryv_api.plugins.templates import TemplateServerClient, TemplateSession
+from dryv.api.engine import TemplateRendererAdapter
+from dryv.api.plugins.templates import TemplateServerClient, TemplateSession
 
 
 class _FakeSession:
@@ -221,7 +221,7 @@ def test_owned_template_client_allows_cold_rendering_without_loosening_connect_d
 ) -> None:
     import httpx
 
-    import dryv_api.plugins.templates.client as client_module
+    import dryv.api.plugins.templates.client as client_module
 
     descriptor = ServerDescriptor(
         api_version=SERVER_API_VERSION,
@@ -260,3 +260,15 @@ def test_owned_template_client_allows_cold_rendering_without_loosening_connect_d
     assert timeouts[0].read == 60.0
     assert timeouts[0].connect == 10.0
     assert timeouts[1].read == 2.0
+
+
+def test_template_server_request_timeout_is_configurable(monkeypatch: pytest.MonkeyPatch) -> None:
+    from dryv.api.plugins.templates.client import REQUEST_TIMEOUT_ENV, request_timeout_seconds
+
+    monkeypatch.delenv(REQUEST_TIMEOUT_ENV, raising=False)
+    assert request_timeout_seconds() == 60.0
+    monkeypatch.setenv(REQUEST_TIMEOUT_ENV, "180")
+    assert request_timeout_seconds() == 180.0
+    for bad in ("0", "-3", "soon"):
+        monkeypatch.setenv(REQUEST_TIMEOUT_ENV, bad)
+        assert request_timeout_seconds() == 60.0

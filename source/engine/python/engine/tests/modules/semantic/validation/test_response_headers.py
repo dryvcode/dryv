@@ -1,0 +1,213 @@
+"""HTTP response headers (an ETag from an output field, fixed values) and multipart / raw-body routes."""
+
+from __future__ import annotations
+
+from typing import Any, cast
+
+import pytest
+from pydantic import ValidationError
+
+from dryv.engine.contracts.engine import TextFile
+from dryv.engine.contracts.generation.templates import (
+    ContextRequirementSet,
+    ExactContextRequirement,
+)
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.modules.generation.context.projection import DemandDrivenContextProjector
+from dryv.engine.modules.generation.planning import plan_project
+from dryv.engine.modules.generation.templates.paths import InvocationEnvelope, validate_requirements
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
+from tests.modules.generation.planning.support import project_from_documents
+
+_G = {"$ref": "#/groups/files"}
+_OP = "#/operations/files.Fetch"
+
+
+def _prop(name: str) -> str:
+    return f"#/properties/primitives/files.{name}"
+
+
+def _raw() -> dict[str, Any]:
+    return {
+        "version": "dryv.ir/v1alpha1",
+        "key": "headers",
+        "info": {"title": "Headers", "version": "1"},
+        "groups": {"files": {}},
+        "features": {"files.Store": {"group": _G}},
+        "properties": {
+            "primitives": {
+                "files.Id": {"group": _G, "type": "string", "kind": "text"},
+                "files.Tag": {"group": _G, "type": "string", "kind": "text"},
+                "files.Size": {"group": _G, "type": "number", "kind": "integer"},
+            }
+        },
+        "schemas": {
+            "files.FileView": {
+                "group": _G,
+                "fields": {
+                    "tag": {"kind": "property", "$ref": _prop("Tag")},
+                    "size": {"kind": "property", "$ref": _prop("Size")},
+                    "note": {"kind": "property", "$ref": _prop("Tag"), "optional": True},
+                },
+            }
+        },
+        "operations": {
+            "files.Fetch": {
+                "group": _G,
+                "feature": {"$ref": "#/features/files.Store"},
+                "role": "detail",
+                "input": {"fields": [{"name": "id", "value": {"$ref": _prop("Id")}}]},
+                "output": {"value": {"$ref": "#/schemas/files.FileView"}},
+                "facets": {
+                    "http": {
+                        "method": "GET",
+                        "path": "/files/{id}",
+                        "inputs": [
+                            {
+                                "port": {"$ref": _OP, "direction": "input", "field": "id"},
+                                "source": {"kind": "path", "name": "id"},
+                            }
+                        ],
+                        "outputs": [
+                            {
+                                "port": {"$ref": _OP, "direction": "output"},
+                                "response": {
+                                    "status": 200,
+                                    "headers": [
+                                        {"name": "ETag", "field": "tag"},
+                                        {"name": "Cache-Control", "value": "private, max-age=60"},
+                                    ],
+                                },
+                            }
+                        ],
+                    }
+                },
+            }
+        },
+    }
+
+
+def _codes(raw: dict[str, Any]) -> list[str]:
+    result = validate_runtime_ir(DryvIR.model_validate(raw))
+    return [item.code for item in result.diagnostics if item.severity == "error"]
+
+
+def _header(raw: dict[str, Any], index: int) -> dict[str, Any]:
+    outputs = raw["operations"]["files.Fetch"]["facets"]["http"]["outputs"]
+    return cast(dict[str, Any], outputs[0]["response"]["headers"][index])
+
+
+def test_an_etag_can_come_from_an_output_field_and_a_header_can_be_fixed() -> None:
+    assert _codes(_raw()) == []
+
+
+@pytest.mark.parametrize(
+    ("mutate", "code"),
+    [
+        (lambda h: h.update({"name": "Content-Type"}), "ir.http.response_header_managed"),
+        (lambda h: h.update({"name": "etag"}), "ir.http.response_header_duplicate"),
+        (lambda h: h.update({"field": "missing"}), "ir.http.response_header_field_invalid"),
+        (lambda h: h.update({"field": "size"}), "ir.http.response_header_field_invalid"),
+        (lambda h: h.update({"field": "note"}), "ir.http.response_header_field_invalid"),
+    ],
+)
+def test_a_response_header_is_checked(mutate: Any, code: str) -> None:
+    raw = _raw()
+    mutate(_header(raw, 1) if code.endswith("duplicate") else _header(raw, 0))
+    if code.endswith("duplicate"):
+        _header(raw, 1).pop("value", None)
+        _header(raw, 1)["value"] = "x"
+    assert code in _codes(raw)
+
+
+def test_a_header_names_exactly_one_of_value_and_field() -> None:
+    raw = _raw()
+    _header(raw, 0)["value"] = "x"
+    with pytest.raises(ValidationError):
+        DryvIR.model_validate(raw)
+    raw = _raw()
+    del _header(raw, 0)["field"]
+    with pytest.raises(ValidationError):
+        DryvIR.model_validate(raw)
+    raw = _raw()
+    _header(raw, 0)["name"] = "Bad Name"
+    with pytest.raises(ValidationError):
+        DryvIR.model_validate(raw)
+
+
+_PACK = """\
+version: dryv.pack/v1alpha1
+key: headers.pack
+source: templates
+info: {title: Headers, version: "1"}
+selections:
+  routes:
+    subject: operation
+    filter:
+      all: { facet: http }
+    scope: each
+templates:
+  route: {$ref: '#/selections/routes'}
+"""
+
+
+def test_a_pack_reads_the_response_headers() -> None:
+    project = project_from_documents(
+        ir=DryvIR.model_validate(_raw()).model_dump_json(by_alias=True, exclude_none=True),
+        manifests={"headers": _PACK},
+        resources=(
+            TextFile(path="packs/headers/templates/{route}/$(subject.name.kebab).txt", content="r"),
+        ),
+    )
+    plan = plan_project(project)
+    assert plan.success, plan.diagnostics
+    [artifact] = [item for item in plan.artifacts if item.template_key == "route"]
+    paths = sorted(
+        (
+            "operation.facets.http.outputs[].headers[].name",
+            "operation.facets.http.outputs[].headers[].value",
+            "operation.facets.http.outputs[].headers[].field",
+        )
+    )
+    context = DemandDrivenContextProjector().project(
+        project,
+        plan,
+        artifact,
+        validate_requirements(
+            ContextRequirementSet(exact=tuple(ExactContextRequirement(path=p) for p in paths)),
+            InvocationEnvelope(subject=cast(Any, "operation"), scope="each"),
+        ),
+    )
+    operation = cast(dict[str, Any], context.root)["operation"]
+    headers = operation["facets"]["http"]["outputs"][0]["headers"]
+    assert headers == [
+        {"name": "ETag", "value": None, "field": "tag"},
+        {"name": "Cache-Control", "value": "private, max-age=60", "field": None},
+    ]
+
+
+def test_a_route_can_take_multipart_parts_or_a_raw_bytes_body() -> None:
+    raw = _raw()
+    op = raw["operations"]["files.Fetch"]
+    op["role"] = "action"
+    op["facets"]["http"].update({"method": "POST", "path": "/files"})
+    op["input"] = {
+        "fields": [
+            {"name": "caption", "value": {"$ref": _prop("Tag")}},
+            {"name": "content", "value": {"$ref": _prop("Id")}},
+        ]
+    }
+    op["facets"]["http"]["inputs"] = [
+        {
+            "port": {"$ref": _OP, "direction": "input", "field": "caption"},
+            "source": {"kind": "multipart", "name": "caption"},
+        },
+        {
+            "port": {"$ref": _OP, "direction": "input", "field": "content"},
+            "source": {
+                "kind": "body",
+                "representation": {"kind": "bytes", "media_type": "application/octet-stream"},
+            },
+        },
+    ]
+    assert _codes(raw) == []

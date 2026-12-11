@@ -3,19 +3,19 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from dryv.contracts.generation.migrations import (
+from dryv.engine.contracts.generation.migrations import (
     DatabaseObservation,
     MigrationPlanRequest,
     MigrationVerificationInput,
     ObservedTable,
     StorageSnapshot,
 )
-from dryv.contracts.generation.migrations.checks import CheckLiteral, CheckNode
-from dryv.contracts.semantic import DryvIR
-from dryv.contracts.semantic.definitions.properties import EnumMember
-from dryv.modules.generation.migrations import plan_migration, storage_snapshot
-from dryv.modules.generation.migrations.planning import verify_migration
-from dryv.modules.semantic.loading import load
+from dryv.engine.contracts.generation.migrations.checks import CheckLiteral, CheckNode
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.contracts.semantic.definitions.properties import EnumMember
+from dryv.engine.modules.generation.migrations import plan_migration, storage_snapshot
+from dryv.engine.modules.generation.migrations.planning import verify_migration
+from dryv.engine.modules.semantic.loading import load
 
 
 def fixture() -> DryvIR:
@@ -125,8 +125,8 @@ def test_arbitrary_check_operators_and_nonfinite_literals_are_rejected() -> None
 
 
 def test_null_equal_unique_indexes_survive_snapshot_planning_and_drift() -> None:
-    from dryv.contracts.generation.migrations import IndexSnapshot
-    from dryv.contracts.semantic.definitions.schema_storage import SchemaStorageIndex
+    from dryv.engine.contracts.generation.migrations import IndexSnapshot
+    from dryv.engine.contracts.semantic.definitions.schema_storage import SchemaStorageIndex
 
     ir = fixture()
     name = next(iter(ir.schemas))

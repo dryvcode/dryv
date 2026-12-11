@@ -1,0 +1,34 @@
+{
+  "version": "dryv.conformance/v1alpha1",
+  "id": "pack-nestjs-persistence",
+  "description": "The nestjs-persistence example pack planned against its test fixture, with every example pack available under packs/.",
+  "entrypoint": "dryv.yaml",
+  "mounts": [
+    {
+      "from": "repo:source/engine/python/engine/tests/fixtures/packs/nestjs-persistence/tests/fixture",
+      "to": "",
+      "exclude": []
+    },
+    {
+      "from": "repo:source/engine/python/engine/tests/fixtures/packs/nestjs-persistence",
+      "to": "packs/nestjs-persistence",
+      "exclude": [
+        "tests/*",
+        "node_modules/*"
+      ]
+    },
+    {
+      "from": "repo:source/engine/python/engine/tests/fixtures/ir/flagship.ir.yaml",
+      "to": "dryv.ir.yaml",
+      "exclude": []
+    },
+    {
+      "from": "repo:source/engine/python/engine/tests/fixtures/packs/class-validator",
+      "to": "packs/class-validator",
+      "exclude": [
+        "tests/*",
+        "node_modules/*"
+      ]
+    }
+  ]
+}

@@ -73,7 +73,7 @@ export const multipart = (name?: string): HttpInput => named("multipart", name);
 export const form = (name?: string): HttpInput => named("form", name);
 
 export class HttpOutput {
-  readonly #state: HttpOutputState;
+  #state: HttpOutputState;
 
   constructor(
     status = 200,
@@ -88,10 +88,48 @@ export class HttpOutput {
     };
   }
 
+  /**
+   * Add a response header: a fixed `{ value }`, or `{ field }` naming a required string field of the output
+   * schema (an ETag read from the result, for example).
+   */
+  header(
+    name: string,
+    source: { readonly value: string } | { readonly field: string },
+  ): this {
+    if (!/^[A-Za-z][A-Za-z0-9-]*$/.test(name)) {
+      throw new TypeError(
+        "response header names are letters, digits and hyphens",
+      );
+    }
+    const existing = this.#state.headers ?? [];
+    if (
+      existing.some((item) => item.name.toLowerCase() === name.toLowerCase())
+    ) {
+      throw new TypeError(`duplicate response header ${name}`);
+    }
+    const text = "value" in source ? source.value : source.field;
+    this.#state = {
+      ...this.#state,
+      headers: [
+        ...existing,
+        {
+          name,
+          ...("value" in source
+            ? { value: requireText(text, "response header value") }
+            : { field: requireText(text, "response header field") }),
+        },
+      ],
+    };
+    return this;
+  }
+
   toState(): HttpOutputState {
     return {
       ...this.#state,
       representations: [...this.#state.representations],
+      ...(this.#state.headers === undefined
+        ? {}
+        : { headers: [...this.#state.headers] }),
     };
   }
 }

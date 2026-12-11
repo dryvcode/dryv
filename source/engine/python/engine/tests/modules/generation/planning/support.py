@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from json import dumps
 
-from dryv.contracts.engine import EngineProject, TextFile, VirtualFile, VirtualWorkspace
+from dryv.engine.contracts.engine import EngineProject, TextFile, VirtualFile, VirtualWorkspace
 
 
 def project_from_documents(

@@ -1,13 +1,9 @@
 import type { FastifyInstance } from "fastify";
-import { parseSnapshot, identity } from "#root/src/protocol/analysis.js";
-import { parseJsonObject } from "#root/src/protocol/parsers.js";
-import { analyze, renderSnapshot } from "#root/src/rendering/analysis.js";
-
 import {
-  TEMPLATE_PROTOCOL_VERSION,
-  TEMPLATE_SERVER_KIND,
   type ServerInfo,
   type SessionOpenResponse,
+  TEMPLATE_PROTOCOL_VERSION,
+  TEMPLATE_SERVER_KIND,
 } from "#root/src/protocol/contracts.js";
 import {
   encodeServerInfo,
@@ -18,8 +14,9 @@ import {
   parseSessionOpenRequest,
 } from "#root/src/protocol/parsers.js";
 import type { SessionStore } from "#root/src/server/sessions/store.js";
+import { analysisAnswer, renderAnswer } from "./handlers.ts";
 
-const CAPABILITIES = Object.freeze([
+export const CAPABILITIES = Object.freeze([
   "analysis.v1alpha1",
   "render.snapshot.strict",
   "render.hermetic",
@@ -35,10 +32,7 @@ export function registerHttpRoutes(
 ): void {
   app.post("/analysis", async (request, reply) => {
     try {
-      const body = parseJsonObject(request.body, "analysis request");
-      if (Object.keys(body).join(",") !== "snapshot")
-        throw new TypeError("invalid analysis request");
-      return analyze(parseSnapshot(body.snapshot, "handlebars"));
+      return analysisAnswer(request.body);
     } catch (error) {
       return reply.code(400).send({
         message: error instanceof Error ? error.message : String(error),
@@ -47,24 +41,7 @@ export function registerHttpRoutes(
   });
   app.post("/render", async (request, reply) => {
     try {
-      const body = parseJsonObject(request.body, "render request");
-      if (
-        Object.keys(body).sort().join(",") !==
-        "context,identity,request_id,snapshot"
-      )
-        throw new TypeError("invalid render request");
-      const snapshot = parseSnapshot(body.snapshot, "handlebars");
-      const expected = identity(snapshot);
-      const supplied = parseJsonObject(body.identity, "analysis identity");
-      if (supplied.digest !== expected.digest)
-        throw new TypeError("snapshot identity mismatch; re-analyze");
-      if (typeof body.request_id !== "string")
-        throw new TypeError("request_id must be a string");
-      const content = renderSnapshot(
-        snapshot,
-        parseJsonObject(body.context, "render context"),
-      );
-      return { request_id: body.request_id, identity: expected, content };
+      return renderAnswer(request.body);
     } catch (error) {
       return reply.code(400).send({
         message: error instanceof Error ? error.message : String(error),

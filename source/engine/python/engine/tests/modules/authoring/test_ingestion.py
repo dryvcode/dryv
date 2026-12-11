@@ -5,9 +5,9 @@ import json
 
 import pytest
 
-from dryv.contracts.authoring import AUTHORING_PROTOCOL_VERSION
-from dryv.contracts.semantic import StringProperty
-from dryv.modules.authoring import AuthoringIngestionError, AuthoringIngestionManager
+from dryv.engine.contracts.authoring import AUTHORING_PROTOCOL_VERSION
+from dryv.engine.contracts.semantic import StringProperty
+from dryv.engine.modules.authoring import AuthoringIngestionError, AuthoringIngestionManager
 
 
 def _frames(
@@ -90,7 +90,7 @@ def test_authoring_ingestion_retains_source_provenance_outside_semantic_digest()
         {
             "kind": "info",
             "value": {"title": "Users", "version": "1.0.0"},
-            "source": {"path": "dryv.py", "line": 1, "column": 1},
+            "source": {"path": "author.py", "line": 1, "column": 1},
         },
         {
             "kind": "schema",
@@ -116,7 +116,7 @@ def test_authoring_ingestion_retains_source_provenance_outside_semantic_digest()
 
     assert sourced_completion.digest == plain_completion.digest
     assert sourced_completion.document == plain_completion.document
-    assert sourced_completion.source_provenance["#/info"].path == "dryv.py"
+    assert sourced_completion.source_provenance["#/info"].path == "author.py"
     assert sourced_completion.source_provenance["#/schemas/users.User"].line == 12
 
 

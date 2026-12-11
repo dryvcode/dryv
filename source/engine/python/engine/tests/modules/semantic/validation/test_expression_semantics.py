@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from dryv.contracts.semantic import (
+from dryv.engine.contracts.semantic import (
     DryvIR,
     Expression,
     ExpressionRef,
@@ -13,8 +13,8 @@ from dryv.contracts.semantic import (
     GroupRef,
     Info,
 )
-from dryv.modules.semantic.validation import inspect_runtime_ir, validate_runtime_ir
-from dryv.modules.semantic.validation.common.expressions import (
+from dryv.engine.modules.semantic.validation import inspect_runtime_ir, validate_runtime_ir
+from dryv.engine.modules.semantic.validation.common.expressions import (
     evaluate_expression,
     infer_expression,
 )

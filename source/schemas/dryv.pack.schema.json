@@ -578,6 +578,7 @@
           "enum": [
             "http",
             "websocket",
+            "rpc",
             "schedule"
           ],
           "description": "One allowed classifier value."
@@ -591,6 +592,7 @@
             "enum": [
               "http",
               "websocket",
+              "rpc",
               "schedule"
             ]
           },

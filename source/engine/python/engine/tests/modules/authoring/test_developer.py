@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from dryv.contracts.engine import AuthorDeveloperRequest
-from dryv.modules.authoring import (
+from dryv.engine.contracts.engine import AuthorDeveloperRequest
+from dryv.engine.modules.authoring import (
     evaluate_author_developer_ir,
     validate_author_developer,
 )
-from dryv.resources.canonical_ir import load_canonical_ir_scenario
+from dryv.engine.resources.canonical_ir import load_canonical_ir_scenario
 
 _MANIFEST = """kind: dryv.author
 manifestVersion: 1

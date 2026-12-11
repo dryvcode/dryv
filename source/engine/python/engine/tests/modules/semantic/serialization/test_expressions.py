@@ -2,9 +2,16 @@ from __future__ import annotations
 
 import json
 
-from dryv.contracts.semantic import DryvIR, Expression, ExpressionValue, Group, GroupRef, Info
-from dryv.modules.semantic.loading import DocumentFormat, loads
-from dryv.modules.semantic.serialization import serialize_ir_jsonl
+from dryv.engine.contracts.semantic import (
+    DryvIR,
+    Expression,
+    ExpressionValue,
+    Group,
+    GroupRef,
+    Info,
+)
+from dryv.engine.modules.semantic.loading import DocumentFormat, loads
+from dryv.engine.modules.semantic.serialization import serialize_ir_jsonl
 
 
 def test_expression_registry_round_trips_through_jsonl() -> None:

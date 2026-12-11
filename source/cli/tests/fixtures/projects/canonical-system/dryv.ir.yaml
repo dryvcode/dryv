@@ -1,0 +1,8 @@
+version: dryv.ir/v1alpha1
+key: canonical-system
+info:
+  title: Canonical system acceptance
+  version: "1"
+schemas:
+  User: {}
+  Account: {}

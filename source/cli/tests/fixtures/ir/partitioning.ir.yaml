@@ -1,0 +1,30 @@
+version: dryv.ir/v1alpha1
+key: partitioning
+info: { title: PostgreSQL partition proof, version: "1" }
+stores: { main: {} }
+groups:
+  records:
+    facets:
+      storage: { namespace: records, store: { $ref: "#/stores/main" } }
+properties:
+  primitives:
+    Text: { group: { $ref: "#/groups/records" }, type: string, kind: text }
+    Count: { group: { $ref: "#/groups/records" }, type: number, kind: integer }
+  temporal:
+    Day: { group: { $ref: "#/groups/records" }, kind: date }
+schemas:
+  records.Entry:
+    group: { $ref: "#/groups/records" }
+    role: entity
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/Text" }
+      country: { kind: property, $ref: "#/properties/primitives/Text" }
+      language: { kind: property, $ref: "#/properties/primitives/Text" }
+      owner: { kind: property, $ref: "#/properties/primitives/Text" }
+      day: { kind: property, $ref: "#/properties/temporal/Day" }
+      quantity: { kind: property, $ref: "#/properties/primitives/Count" }
+    facets:
+      storage:
+        name: entries
+        primary_key: [country, language, owner, day, id]
+        indexes: [{ fields: [owner], name: entries_owner }]

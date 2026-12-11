@@ -1,8 +1,0 @@
-// Generated storage identity; application references remain typed metadata, not SQL constraints.
-export const model = {
-  schema: {{ schema.id | tojson }},
-  store: {{ schema.facets.storage.store | tojson }},
-  table: {{ schema.facets.storage.name | tojson }},
-  columns: [{% for field in schema.fields %}{{ field.name.raw | tojson }}{% if not loop.last %}, {% endif %}{% endfor %}],
-  references: [{% for field in schema.fields %}{% if field.relation %}{ field: {{ field.name.raw | tojson }}, enforcement: {{ field.relation.enforcement | tojson }}, target: {{ field.relation.target.schema.id | tojson }} },{% endif %}{% endfor %}],
-} as const;

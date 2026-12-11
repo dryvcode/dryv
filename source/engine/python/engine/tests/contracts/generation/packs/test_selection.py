@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from dryv.contracts.generation.packs import Selection
+from dryv.engine.contracts.generation.packs import Selection
 
 
 @pytest.mark.parametrize(

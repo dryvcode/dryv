@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from dryv.contracts.generation.packs import SelectionSubject
-from dryv.modules.generation.context import (
+from dryv.engine.contracts.generation.packs import SelectionSubject
+from dryv.engine.modules.generation.context import (
     METADATA_ROOTS,
     SUBJECT_CONTEXT_BY_SUBJECT,
     SUBJECT_CONTEXTS,

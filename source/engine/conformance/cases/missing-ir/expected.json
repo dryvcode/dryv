@@ -1,0 +1,25 @@
+{
+  "validate": {
+    "valid": false,
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "runtime.ir.invalid",
+        "source": "runtime"
+      }
+    ]
+  },
+  "plan": {
+    "success": false,
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "runtime.ir.invalid",
+        "source": "runtime"
+      }
+    ],
+    "artifactCount": 0,
+    "artifactPaths": [],
+    "digest": null
+  }
+}

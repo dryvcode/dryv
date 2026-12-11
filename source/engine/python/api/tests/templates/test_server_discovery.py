@@ -4,11 +4,11 @@ import asyncio
 
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
-from dryv.runtime import create_engine
+from dryv.engine.runtime import create_engine
 
-from dryv_api.contracts.api import ApiTemplateServerInfo
-from dryv_api.contracts.plugins.templates import ServerKind
-from dryv_api.server.transport import create_http_routes
+from dryv.api.contracts.api import ApiTemplateServerInfo
+from dryv.api.contracts.plugins.templates import ServerKind
+from dryv.api.server.transport import create_http_routes
 
 
 def test_root_discovery_includes_api_and_connected_template_server_urls() -> None:

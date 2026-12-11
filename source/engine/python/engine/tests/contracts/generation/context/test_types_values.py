@@ -5,7 +5,7 @@ from typing import get_args, get_origin
 import pytest
 from pydantic import ValidationError
 
-from dryv.contracts.generation.context import (
+from dryv.engine.contracts.generation.context import (
     CompositeFieldContext,
     PrimitivePropertyContext,
     PropertySemanticValueContext,
@@ -155,6 +155,8 @@ def test_schema_backed_value_is_distinct_from_property_backed_value() -> None:
             "facets": {"storage": None},
             "invariants": [],
             "examples": [],
+            "example": None,
+            "example_sources": [],
         }
     )
     value = SemanticValueContext.model_validate(

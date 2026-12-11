@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from dryv.contracts.semantic import (
+from dryv.engine.contracts.semantic import (
     ArrayTypeExpression,
     CompositeField,
     CompositeProperty,
@@ -34,7 +34,7 @@ from dryv.contracts.semantic import (
     TypeParameterExpression,
     UnionProperty,
 )
-from dryv.modules.semantic.validation import validate_runtime_ir
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
 from tests.support.ownership import TEST_GROUP, owner_groups
 
 

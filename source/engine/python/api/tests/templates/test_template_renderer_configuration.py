@@ -4,20 +4,20 @@ import asyncio
 from pathlib import Path
 
 import pytest
-from dryv.contracts.generation.templates import (
+from dryv.engine.contracts.generation.templates import (
     RendererContext,
     RendererProvider,
     TemplateResource,
     TemplateSnapshot,
 )
-from dryv.modules.generation.rendering import RendererRequest
+from dryv.engine.modules.generation.rendering import RendererRequest
 
-from dryv_api.engine import (
+from dryv.api.engine import (
     TemplateRendererAdapter,
     TemplateRendererConfigurationError,
     default_template_server_descriptor_paths,
 )
-from dryv_api.plugins.templates import load_server_descriptors
+from dryv.api.plugins.templates import load_server_descriptors
 
 
 def test_default_template_servers_are_source_runnable() -> None:

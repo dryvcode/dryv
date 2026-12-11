@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from dryv.contracts.engine import (
+from dryv.engine.contracts.engine import (
     AuthorDeveloperRequest,
     AuthorDeveloperResult,
     AuthorDeveloperTestResult,
@@ -12,9 +12,9 @@ from dryv.contracts.engine import (
     PackDeveloperResult,
     PackDeveloperTestResult,
 )
-from dryv.contracts.semantic import DryvIR
+from dryv.engine.contracts.semantic import DryvIR
 
-from dryv_api import (
+from dryv.api import (
     CONTRACT_VERSION,
     Diagnostic,
     EngineCapabilities,
@@ -37,7 +37,7 @@ from dryv_api import (
     ValidationResult,
     VirtualWorkspace,
 )
-from dryv_api.contracts import JsonField, JsonObject
+from dryv.api.contracts import JsonField, JsonObject
 
 
 def project() -> EngineProject:

@@ -5,7 +5,7 @@ from typing import get_args
 import pytest
 from pydantic import ValidationError
 
-from dryv.contracts.semantic import (
+from dryv.engine.contracts.semantic import (
     ArrayTypeExpression,
     CanonicalValue,
     DryvIR,
@@ -27,7 +27,7 @@ from dryv.contracts.semantic import (
     TemporalValue,
     TypeExpression,
 )
-from dryv.modules.semantic.validation import validate_runtime_ir
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
 from tests.support.ownership import TEST_GROUP, owner_groups
 
 

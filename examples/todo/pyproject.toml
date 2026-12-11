@@ -1,0 +1,34 @@
+[project]
+name = "dryv-example-todo"
+version = "0.0.0"
+requires-python = ">=3.11"
+# fastapi and pydantic are what the generated code imports; uvicorn serves the app.
+dependencies = [
+    "fastapi>=0.116",
+    "pydantic>=2.11",
+    "uvicorn>=0.35",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2",
+    "pyright",
+    "pytest>=8",
+    "ruff",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
+[tool.ruff.lint.isort]
+# _generated does not exist until generation, so Ruff cannot discover it.
+known-first-party = ["_generated", "app"]
+
+[tool.pyright]
+include = ["app", "tests", "_generated"]
+typeCheckingMode = "strict"
+venvPath = "."
+venv = ".venv"

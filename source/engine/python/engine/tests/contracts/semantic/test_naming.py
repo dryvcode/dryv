@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from dryv.contracts.semantic.foundation.naming import (
+from dryv.engine.contracts.semantic.foundation.naming import (
     qualify,
     split_qualified_name,
     validate_name_part,

@@ -1,0 +1,22 @@
+{
+  "validate": {
+    "valid": true,
+    "diagnostics": []
+  },
+  "plan": {
+    "success": true,
+    "diagnostics": [],
+    "artifactCount": 8,
+    "artifactPaths": [
+      "out/app/custom.css",
+      "out/app/layout.tsx",
+      "out/app/page.tsx",
+      "out/app/users-view/page.tsx",
+      "out/lib/operations.ts",
+      "out/next-env.d.ts",
+      "out/package.json",
+      "out/tsconfig.json"
+    ],
+    "digest": "sha256:0e7e3b1672908fcbab93d60003ce21db9250a78cbd43c2c1e3fb13665ffea5b8"
+  }
+}

@@ -1,35 +1,57 @@
 # dryv-compiler
 
-Compiles your `dryv-author` definitions into Dryv's canonical Runtime IR. You normally never call it yourself: the `dryv` CLI and the VS Code extension run it for you.
+The Python authoring provider compiles `dryv.author` declarations to canonical
+`dryv.ir/v1alpha1` and streams the existing Dryv Authoring Protocol. It executes authoring
+source in the project's Python interpreter and preserves declaration identities and origins.
+It does not generate application source, select packs or choose output paths.
 
-## Install
-
-```bash
-uv add --dev dryv-author dryv-compiler      # or: pip install dryv-author dryv-compiler
-npm install -g @dryvcode/cli
-```
-
-Requires Python 3.11+.
-
-## Use
-
-1. Write definitions with [`dryv-author`](https://pypi.org/project/dryv-author/) and expose a `dryv.app(...)` in `dryv.py`.
-2. Point `dryv.yaml` at it (`type: python`) and run `dryv build`, or `dryv validate` to also check against the engine.
-
-To check the setup by hand:
+## Install and run
 
 ```bash
-dryv-py doctor ./dryv.py
+uv add --dev dryv-author dryv-compiler
+dryv-py doctor ./author.py
+dryv-py compile ./author.py
+dryv-py stdio
 ```
 
-This release works with `dryv-author` `>=0.1.0,<0.2`.
+The distribution is `dryv-compiler`; its Python namespace is `dryv.compiler`.
+The executable stays `dryv-py`. The published compiler depends on the author SDK and
+`packaging`, without requiring the Engine runtime or any Platform login or service.
 
-## Troubleshooting
+Expose one module-level authored application or explicit project in `author.py`. An explicit
+project may compose several applications. Use the dependency-free author SDK from your
+project environment; keep the compiler and author representation compatible.
 
-| Symptom                        | Fix                                                        |
-| ------------------------------ | ---------------------------------------------------------- |
-| Author missing or incompatible | `uv add --dev -U dryv-author dryv-compiler`                |
-| `DRYV_TRUST_REQUIRED`          | Run `dryv trust` once in the project                       |
-| Compile error                  | `dryv-py compile ./dryv.py` shows it with source locations |
+## Compiler structure
 
-Docs: https://docs.dryvcode.com · Built-in guides: `dryv docs authoring`
+`contracts/` contains typed execution reports, diagnostics, protocol messages and JSON
+boundary values. Implementation modules separate project execution, snapshot parsing,
+reference resolution, canonical lowering and protocol sessions. `resources/bootstrap.py`
+runs in the project interpreter and imports only the author SDK and standard library.
+
+Snapshot transport accepts a closed registry of authored contract classes. Each capture owns
+its identity table, and conflicting identity labels fail. It cannot import arbitrary modules
+named by snapshot data. Source registration, ownership and canonical validation remain
+separate checks.
+
+Engine validation is the semantic authority. Integration tests and optional local helpers
+use `dryv.engine` to validate complete compiled IR. The published streaming path leaves that
+validation to the consuming Engine; it does not imply that declarations execute application
+behavior.
+
+## Development
+
+```bash
+uv run ruff check src tests
+uv run mypy
+uv run pytest -q
+uv build
+```
+
+Run `bun run typecheck:python` and `bun run check:python-packages` from the repository root
+for Pyright, installed-wheel consumers, subprocess capture, package isolation and resources.
+See [architecture](../../../../../docs/documentation/concepts/authoring/python-compiler.md) for responsibility boundaries and canonical naming.
+
+## Test organization
+
+Tests group execution, protocol, mapping and integration evidence under `tests/`. Consumer regressions retain their separate environment under `tests/consumers/`. Reusable file inputs stay in fixtures; helpers preserve typed scenario inputs and explicit resource cleanup.

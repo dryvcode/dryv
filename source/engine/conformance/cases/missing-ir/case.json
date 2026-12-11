@@ -1,0 +1,13 @@
+{
+  "version": "dryv.conformance/v1alpha1",
+  "id": "missing-ir",
+  "description": "A project whose usage names an IR file that is not in the workspace.",
+  "entrypoint": "dryv.yaml",
+  "mounts": [
+    {
+      "from": "case:input",
+      "to": "",
+      "exclude": []
+    }
+  ]
+}

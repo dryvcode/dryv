@@ -1,9 +1,0 @@
-version: dryv.pack/v1alpha1
-key: examples.mongodb-execution
-source: templates
-info: { title: MongoDB durable execution participant, version: 0.1.0 }
-plugins: [{ name: jinja, extensions: [.j2] }]
-dependencies:
-  runtime: { mongodb: ^6.20.0 }
-templates:
-  runtime: {}

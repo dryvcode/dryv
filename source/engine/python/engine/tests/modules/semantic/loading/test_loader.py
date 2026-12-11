@@ -4,12 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from dryv.contracts.engine import BinaryFile, EngineProject, TextFile, VirtualWorkspace
-from dryv.contracts.generation import DryvExample
-from dryv.contracts.generation.packs import DryvPack, SelectionTemplateDefinition
-from dryv.contracts.generation.usage import DryvUsage
-from dryv.contracts.semantic import DryvIR
-from dryv.modules.semantic.loading import (
+from dryv.engine.contracts.engine import BinaryFile, EngineProject, TextFile, VirtualWorkspace
+from dryv.engine.contracts.generation import DryvExample
+from dryv.engine.contracts.generation.packs import DryvPack, SelectionTemplateDefinition
+from dryv.engine.contracts.generation.usage import DryvUsage
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.modules.semantic.loading import (
     DocumentFamily,
     DocumentFormat,
     DocumentValidationError,
@@ -272,3 +272,42 @@ def test_rejects_unknown_file_format(tmp_path: Path) -> None:
 
     with pytest.raises(UnsupportedDocumentFormatError):
         load(path)
+
+
+def test_large_documents_are_parsed_once_and_share_one_typed_ir(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from dryv.engine.modules.semantic.loading import loader, parsing
+    from dryv.engine.modules.semantic.loading.types import DocumentFormat
+
+    parsed: list[str] = []
+    real = parsing.parse_text
+
+    def counting(content: str, format: DocumentFormat) -> object:
+        parsed.append(content)
+        return real(content, format)
+
+    monkeypatch.setattr(loader, "parse_text", counting)
+    monkeypatch.setattr(loader, "_payload_cache", [])
+    monkeypatch.setattr(loader, "_ir_cache", [])
+    filler = "".join(f"# {index}\n" for index in range(20000))
+    text = (
+        "version: dryv.ir/v1alpha1\nkey: big\ninfo: {title: Big, version: '1'}\n"
+        "groups:\n  core: {description: first}\n" + filler
+    )
+    assert len(text) > loader._PAYLOAD_CACHE_MIN_CHARS
+
+    first = loader.loads(text, format=DocumentFormat.YAML)
+    second = loader.loads(text, format=DocumentFormat.YAML)
+    assert len(parsed) == 1
+    # The same text object gives the same frozen IR, so validation and the identity-keyed caches run once.
+    assert first is second
+
+    # Another text object is parsed again (and is a different IR), and small documents are never kept.
+    changed = loader.loads(text + "# changed\n", format=DocumentFormat.YAML)
+    assert changed is not first
+    assert len(parsed) == 2
+    small = "version: dryv.ir/v1alpha1\nkey: s\ninfo: {title: S, version: '1'}\n"
+    loader.loads(small, format=DocumentFormat.YAML)
+    loader.loads(small, format=DocumentFormat.YAML)
+    assert len(parsed) == 4

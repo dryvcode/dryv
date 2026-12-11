@@ -1,0 +1,25 @@
+version: dryv/v1alpha1
+source:
+  type: ir
+  path: dryv.ir.yaml
+
+destinations:
+  generated:
+    path: generated
+
+packs:
+  python-types:
+    source:
+      type: local
+      path: packs/python-types
+    destinations:
+      source:
+        $ref: "#/destinations/generated"
+
+  typescript-types:
+    source:
+      type: local
+      path: packs/typescript-types
+    destinations:
+      source:
+        $ref: "#/destinations/generated"

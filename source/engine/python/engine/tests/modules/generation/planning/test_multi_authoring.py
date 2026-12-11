@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from dryv.contracts.engine import EngineProject, TextFile, VirtualFile, VirtualWorkspace
-from dryv.modules.generation.planning import plan_project
+from dryv.engine.contracts.engine import EngineProject, TextFile, VirtualFile, VirtualWorkspace
+from dryv.engine.modules.generation.planning import plan_project
 
 _PACK = """version: dryv.pack/v1alpha1
 key: {key}

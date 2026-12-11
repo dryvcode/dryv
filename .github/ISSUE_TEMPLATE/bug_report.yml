@@ -6,14 +6,15 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for the report. This repository does **not** contain the `dryv` CLI, the VS Code extension, the website or the Platform; problems with those go to the channel in [SUPPORT.md](https://github.com/dryvcode/dryv/blob/main/SUPPORT.md). For a security problem, do not file an issue: see [SECURITY.md](https://github.com/dryvcode/dryv/security/policy).
+        Thanks for the report. This repository includes the starter CLI in `source/cli`. It does **not** contain the published Platform `dryv` CLI, the VS Code extension, the website or the Platform; problems with those go to the channel in [SUPPORT.md](https://github.com/dryvcode/dryv/blob/main/.github/SUPPORT.md). For a security problem, do not file an issue: see [SECURITY.md](https://github.com/dryvcode/dryv/security/policy).
   - type: dropdown
     id: component
     attributes:
       label: Component
       options:
         - Engine (dryv)
-        - API (dryv_api)
+        - API (dryv.api)
+        - Starter CLI (source/cli)
         - Author SDK or compiler (TypeScript)
         - Author SDK or compiler (Python)
         - Template server (Jinja)
@@ -36,11 +37,11 @@ body:
     id: reproduce
     attributes:
       label: Steps to reproduce
-      description: Exact commands, and the smallest project or Runtime IR that shows the problem. `scripts/engine_sample.py` and `sdk/_examples/projects/quickstart` make a good base.
+      description: Exact commands, and the smallest project or Runtime IR that shows the problem. `examples/todo` makes a good base.
       placeholder: |
         1. bun run setup
         2. bun run dev
-        3. python3 scripts/engine_sample.py ./my-repro
+        3. bun run dryvx validate --root ./my-repro
     validations:
       required: true
   - type: input

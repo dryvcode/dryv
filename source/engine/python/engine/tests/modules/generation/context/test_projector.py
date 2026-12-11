@@ -4,20 +4,20 @@ from typing import Any, cast
 
 import pytest
 
-from dryv.contracts.engine import EngineProject, TextFile, VirtualFile, VirtualWorkspace
-from dryv.contracts.generation.packs import PackInputDeclaration
-from dryv.contracts.generation.templates import (
+from dryv.engine.contracts.engine import EngineProject, TextFile, VirtualFile, VirtualWorkspace
+from dryv.engine.contracts.generation.packs import PackInputDeclaration
+from dryv.engine.contracts.generation.templates import (
     ContextRequirementSet,
     ExactContextRequirement,
 )
-from dryv.contracts.semantic import DryvIR, Info, SchemaField
-from dryv.modules.generation.context.projection import (
+from dryv.engine.contracts.semantic import DryvIR, Info, SchemaField
+from dryv.engine.modules.generation.context.projection import (
     ContextProjectionError,
     DemandDrivenContextProjector,
 )
-from dryv.modules.generation.persistence.schemas import field_plan
-from dryv.modules.generation.planning import plan_project
-from dryv.modules.generation.templates.paths import (
+from dryv.engine.modules.generation.persistence.schemas import field_plan
+from dryv.engine.modules.generation.planning import plan_project
+from dryv.engine.modules.generation.templates.paths import (
     DeclaredInput,
     InvocationEnvelope,
     ValidatedRequirements,
@@ -1192,3 +1192,40 @@ def test_persistence_field_retains_authored_name_and_exposes_sql_variant() -> No
 
     assert field.name == field.column == "schemeId"
     assert field.column_snake == "scheme_id"
+
+
+def test_text_normalization_reaches_bounded_pack_context_without_executing_validation() -> None:
+    files: list[VirtualFile] = []
+    for file in _project().workspace.files:
+        if file.path == "dryv.ir.yaml":
+            assert isinstance(file, TextFile)
+            files.append(
+                TextFile(
+                    path=file.path,
+                    content=file.content.replace(
+                        "type: number\n      kind: decimal\n      precision: 12\n      scale: 2",
+                        "type: string\n      kind: text\n      normalization: { trim: true }\n      length: { min: 1, max: 100 }",
+                    ).replace("Money", "Name.allowEmpty"),
+                )
+            )
+        else:
+            files.append(file)
+    project = EngineProject(workspace=VirtualWorkspace(files=files))
+    plan = plan_project(project)
+    assert plan.success
+    requirements = validate_requirements(
+        ContextRequirementSet(
+            exact=(
+                ExactContextRequirement(
+                    path="schema.fields[].value.property.primitive.normalization.trim"
+                ),
+            )
+        ),
+        InvocationEnvelope(subject="schema", scope="each"),
+    )
+    context = DemandDrivenContextProjector().project(project, plan, plan.artifacts[0], requirements)
+    assert context.root == {
+        "schema": {
+            "fields": [{"value": {"property": {"primitive": {"normalization": {"trim": True}}}}}]
+        }
+    }

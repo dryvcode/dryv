@@ -7,7 +7,7 @@ body:
     id: location
     attributes:
       label: Where is it?
-      description: The file path (for example `docs/guide/architecture.md`) or the link.
+      description: The file path (for example `docs/documentation/concepts/architecture/overview.md`) or the link.
     validations:
       required: true
   - type: textarea
@@ -20,11 +20,11 @@ body:
     id: suggestion
     attributes:
       label: Suggested fix
-      description: If you can, say what it should say. A pull request is welcome; run `python3 scripts/check_docs.py` first.
+      description: If you can, say what it should say. A pull request is welcome; run `bun run check:docs` first.
   - type: checkboxes
     id: scope
     attributes:
       label: Scope
       options:
-        - label: This is about a document in this repository, not the CLI, the VS Code extension or the Platform.
+        - label: This is about a document in this repository, not the published Platform CLI, the VS Code extension or hosted Platform services.
           required: true

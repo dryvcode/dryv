@@ -9,7 +9,7 @@ fixtures:
     covers:
       - invalid-reference
   - id: flagship-vocabulary
-    file: ../../../../../../../sdk/_examples/ir/dryv.ir.yaml
+    file: ../../../../../../../source/engine/python/engine/tests/fixtures/ir/flagship.ir.yaml
     classification: existing
     valid: true
     covers:

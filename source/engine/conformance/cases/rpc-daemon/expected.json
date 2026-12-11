@@ -1,0 +1,16 @@
+{
+  "validate": {
+    "valid": true,
+    "diagnostics": []
+  },
+  "plan": {
+    "success": true,
+    "diagnostics": [],
+    "artifactCount": 2,
+    "artifactPaths": [
+      "generated/get-file.txt",
+      "generated/touch-file.txt"
+    ],
+    "digest": "sha256:5dd34217c6521c46b566a4a7c148b60586ca0d0acf15864ea3a653090e3a2471"
+  }
+}

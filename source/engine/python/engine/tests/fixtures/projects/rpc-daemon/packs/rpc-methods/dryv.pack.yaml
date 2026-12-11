@@ -1,0 +1,19 @@
+version: dryv.pack/v1alpha1
+key: rpc-daemon.methods
+info:
+  title: RPC method listing
+  version: 0.1.0
+  description: Renders one text file per Operation with an rpc facet, listing its method, params, result, failures and notifications.
+source: templates
+plugins: [{ name: jinja, extensions: [.j2] }]
+selections:
+  rpc-operations:
+    subject: operation
+    filter:
+      all: { facet: rpc }
+    scope: each
+templates:
+  method:
+    $ref: "#/selections/rpc-operations"
+    output:
+      name: $(subject.name.kebab)

@@ -1,0 +1,202 @@
+version: dryv.ir/v1alpha1
+key: partitioning
+info:
+  title: PostgreSQL partition proof
+  version: "1"
+stores:
+  main: {}
+groups:
+  records:
+    facets:
+      storage:
+        namespace: records
+        store:
+          $ref: "#/stores/main"
+properties:
+  primitives:
+    Text:
+      group:
+        $ref: "#/groups/records"
+      type: string
+      kind: text
+    Count:
+      group:
+        $ref: "#/groups/records"
+      type: number
+      kind: integer
+    records.Enabled:
+      type: boolean
+      group: &id001
+        $ref: "#/groups/records"
+  temporal:
+    Day:
+      group:
+        $ref: "#/groups/records"
+      kind: date
+  enums:
+    records.Kind:
+      group: *id001
+      values:
+        country:
+          value: country
+        feature:
+          value: feature
+        institution:
+          value: institution
+      description: Identity category
+schemas:
+  records.Entry:
+    group:
+      $ref: "#/groups/records"
+    role: entity
+    fields:
+      id:
+        kind: property
+        $ref: "#/properties/primitives/Text"
+      country:
+        kind: property
+        $ref: "#/properties/primitives/Text"
+      language:
+        kind: property
+        $ref: "#/properties/primitives/Text"
+      owner:
+        kind: property
+        $ref: "#/properties/primitives/Text"
+      day:
+        kind: property
+        $ref: "#/properties/temporal/Day"
+      quantity:
+        kind: property
+        $ref: "#/properties/primitives/Count"
+      kind:
+        kind: property
+        $ref: "#/properties/enums/records.Kind"
+      seats:
+        kind: property
+        $ref: "#/properties/primitives/Count"
+        nullable: true
+      enabled:
+        kind: property
+        $ref: "#/properties/primitives/records.Enabled"
+        nullable: true
+      validFrom:
+        kind: property
+        $ref: "#/properties/temporal/Day"
+        nullable: true
+      validUntil:
+        kind: property
+        $ref: "#/properties/temporal/Day"
+        nullable: true
+    facets:
+      storage:
+        name: entries
+        primary_key:
+          - country
+          - language
+          - owner
+          - day
+          - id
+          - kind
+        indexes:
+          - fields:
+              - owner
+            name: entries_owner
+        partitioning:
+          strategy: list
+          keys:
+            - kind
+          partitions:
+            - name: kinds_country
+              bound:
+                kind: list
+                values:
+                  - country
+            - name: kinds_feature
+              bound:
+                kind: list
+                values:
+                  - feature
+            - name: kinds_institution
+              bound:
+                kind: list
+                values:
+                  - institution
+            - name: kinds_other
+              bound:
+                kind: default
+    invariants:
+      - name: Seats
+        rule:
+          $ref: "#/expressions/records.Seats"
+        description: An institution's seats must be positive
+      - name: Window
+        rule:
+          $ref: "#/expressions/records.Window"
+      - name: Disabled
+        rule:
+          $ref: "#/expressions/records.Disabled"
+expressions:
+  records.Seats:
+    group: *id001
+    value:
+      operator: or
+      values:
+        - operator: not-equal
+          left:
+            context: value
+            path:
+              - kind
+          right:
+            value: institution
+        - operator: and
+          values:
+            - operator: not-equal
+              left:
+                context: value
+                path:
+                  - seats
+              right:
+                value: null
+            - operator: greater-than
+              left:
+                context: value
+                path:
+                  - seats
+              right:
+                value: 0
+  records.Window:
+    group: *id001
+    value:
+      operator: or
+      values:
+        - operator: equal
+          left:
+            context: value
+            path:
+              - validFrom
+          right:
+            value: null
+        - operator: equal
+          left:
+            context: value
+            path:
+              - validUntil
+          right:
+            value: null
+        - operator: less-than
+          left:
+            context: value
+            path:
+              - validFrom
+          right:
+            context: value
+            path:
+              - validUntil
+  records.Disabled:
+    group: *id001
+    value:
+      operator: not
+      value:
+        context: value
+        path:
+          - enabled

@@ -4,7 +4,7 @@ import asyncio
 import unittest
 from collections.abc import AsyncIterator
 
-from dryv_api.authoring import AuthoringIngestionCompletion, AuthoringStreamBridge
+from dryv.api.authoring import AuthoringIngestionCompletion, AuthoringStreamBridge
 
 
 class RuntimeIngestion:

@@ -4,16 +4,19 @@ from typing import Any, cast
 
 import pytest
 
-from dryv.contracts.engine import EngineProject
-from dryv.contracts.generation.templates import ContextRequirementSet, ExactContextRequirement
-from dryv.modules.generation.context.projection import (
+from dryv.engine.contracts.engine import EngineProject
+from dryv.engine.contracts.generation.templates import (
+    ContextRequirementSet,
+    ExactContextRequirement,
+)
+from dryv.engine.modules.generation.context.projection import (
     ContextProjectionError,
     DemandDrivenContextProjector,
 )
-from dryv.modules.generation.planning import GenerationPlan, plan_project
-from dryv.modules.generation.planning.models import PlannedFileArtifact
-from dryv.modules.generation.templates.paths import validate_requirements
-from dryv.modules.generation.templates.preparation import build_invocation_envelope
+from dryv.engine.modules.generation.planning import GenerationPlan, plan_project
+from dryv.engine.modules.generation.planning.models import PlannedFileArtifact
+from dryv.engine.modules.generation.templates.paths import validate_requirements
+from dryv.engine.modules.generation.templates.preparation import build_invocation_envelope
 from tests.integration.test_real_pack_proofs import _project
 
 

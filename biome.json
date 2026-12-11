@@ -5,20 +5,22 @@
     "includes": [
       "package.json",
       "biome.json",
+      "source/cli/**/*.{ts,tsx,js,jsx,json}",
       "source/plugins/authoring/typescript/author/**/*.{ts,tsx,js,jsx,json}",
       "source/plugins/authoring/typescript/compiler/**/*.{ts,tsx,js,jsx,json}",
       "source/plugins/templating/handlebars/**/*.{ts,tsx,js,jsx,json}",
       "source/plugins/templating/liquid/**/*.{ts,tsx,js,jsx,json}",
       "source/plugins/templating/mustache/**/*.{ts,tsx,js,jsx,json}",
-      "sdk/scripts/**/*.ts",
-      "scripts/**/*.ts",
+      "source/sdk/**/*.ts",
+      "source/sdk/**/*.mjs",
       "!**/dist",
       "!**/node_modules",
       "!**/.dart_tool",
       "!**/.next",
       "!**/.dryv",
       "!**/_gen",
-      "!**/tests/fixture"
+      "!**/tests/fixture",
+      "!source/cli/tests/fixtures"
     ]
   },
   "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2 },

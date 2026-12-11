@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 
-from dryv.contracts.engine import (
+from dryv.engine.contracts.engine import (
     EngineProject,
     GeneratedTextArtifact,
     GenerateRequest,
@@ -14,7 +14,7 @@ from dryv.contracts.engine import (
     VirtualFile,
     VirtualWorkspace,
 )
-from dryv.contracts.generation.templates import (
+from dryv.engine.contracts.generation.templates import (
     ContextRequirementSet,
     ExactContextRequirement,
     RendererConfiguration,
@@ -24,13 +24,13 @@ from dryv.contracts.generation.templates import (
     TemplateResource,
     TemplateSnapshot,
 )
-from dryv.contracts.semantic import DryvIR
-from dryv.modules.generation.change_analysis import analyze_generation_change
-from dryv.modules.generation.fingerprints import semantic_record_fingerprints
-from dryv.modules.generation.rendering import RendererRequest, RendererResponse
-from dryv.modules.generation.tracing import template_determinants
-from dryv.modules.semantic.loading import DocumentFormat, loads
-from dryv.runtime import create_engine
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.modules.generation.change_analysis import analyze_generation_change
+from dryv.engine.modules.generation.fingerprints import semantic_record_fingerprints
+from dryv.engine.modules.generation.rendering import RendererRequest, RendererResponse
+from dryv.engine.modules.generation.tracing import template_determinants
+from dryv.engine.modules.semantic.loading import DocumentFormat, loads
+from dryv.engine.runtime import create_engine
 
 
 def _project(
@@ -604,6 +604,9 @@ def test_generate_preserves_successful_trace_stages_on_render_failure() -> None:
     )
 
     assert result.success is False
+    [failure] = result.diagnostics
+    assert "$(subject.name.kebab).py.j2 of pack demo" in failure.message
+    assert "deliberate render failure" in failure.message
     assert result.trace is not None
     phases = {node.phase for node in result.trace.nodes}
     assert {"semantic", "selection", "planning", "diagnostic"} <= phases

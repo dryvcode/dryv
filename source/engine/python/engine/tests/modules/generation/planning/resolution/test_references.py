@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dryv.contracts.semantic import (
+from dryv.engine.contracts.semantic import (
     DryvIR,
     EventRef,
     InvokePart,
@@ -20,9 +20,9 @@ from dryv.contracts.semantic import (
     Workflow,
     WorkflowStepRef,
 )
-from dryv.modules.generation.planning.models import SubjectIdentity
-from dryv.modules.generation.planning.resolution.references import semantic_references
-from dryv.modules.generation.planning.selection import IndexedSemanticSubject
+from dryv.engine.modules.generation.planning.models import SubjectIdentity
+from dryv.engine.modules.generation.planning.resolution.references import semantic_references
+from dryv.engine.modules.generation.planning.selection import IndexedSemanticSubject
 from tests.support.ownership import TEST_GROUP
 
 
@@ -205,9 +205,11 @@ def test_inherited_fields_reference_what_they_reference() -> None:
 def test_view_parts_reference_the_values_they_show_and_fill() -> None:
     import yaml
 
-    from tests.support.paths import EXAMPLES_ROOT
+    from tests.support.paths import FIXTURES_ROOT
 
-    ir = DryvIR.model_validate(yaml.safe_load((EXAMPLES_ROOT / "ir" / "dryv.ir.yaml").read_text()))
+    ir = DryvIR.model_validate(
+        yaml.safe_load((FIXTURES_ROOT / "ir" / "flagship.ir.yaml").read_text())
+    )
     name, view = next(iter(ir.views.items()))
     subject = IndexedSemanticSubject(
         identity=SubjectIdentity(subject="view", ref=f"#/views/{name}"), item=view

@@ -1,0 +1,50 @@
+{
+  "version": "dryv.conformance/v1alpha1",
+  "id": "pack-nestjs",
+  "description": "The nestjs example pack planned against its test fixture, with every example pack available under packs/.",
+  "entrypoint": "dryv.yaml",
+  "mounts": [
+    {
+      "from": "repo:source/engine/python/engine/tests/fixtures/packs/nestjs/tests/fixture",
+      "to": "",
+      "exclude": []
+    },
+    {
+      "from": "repo:source/engine/python/engine/tests/fixtures/packs/nestjs",
+      "to": "packs/nestjs",
+      "exclude": [
+        "tests/*",
+        "node_modules/*"
+      ]
+    },
+    {
+      "from": "repo:source/engine/python/engine/tests/fixtures/packs/class-validator",
+      "to": "packs/class-validator",
+      "exclude": [
+        "tests/*",
+        "node_modules/*"
+      ]
+    },
+    {
+      "from": "repo:source/engine/python/engine/tests/fixtures/packs/typeorm",
+      "to": "packs/typeorm",
+      "exclude": [
+        "tests/*",
+        "node_modules/*"
+      ]
+    },
+    {
+      "from": "repo:source/engine/python/engine/tests/fixtures/ir/flagship.ir.yaml",
+      "to": "dryv.ir.yaml",
+      "exclude": []
+    },
+    {
+      "from": "repo:source/engine/python/engine/tests/fixtures/packs/zod",
+      "to": "packs/zod",
+      "exclude": [
+        "tests/*",
+        "node_modules/*"
+      ]
+    }
+  ]
+}

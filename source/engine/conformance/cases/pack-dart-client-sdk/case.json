@@ -1,0 +1,26 @@
+{
+  "version": "dryv.conformance/v1alpha1",
+  "id": "pack-dart-client-sdk",
+  "description": "The dart-client-sdk example pack planned against its test fixture, with every example pack available under packs/.",
+  "entrypoint": "dryv.yaml",
+  "mounts": [
+    {
+      "from": "repo:source/engine/python/engine/tests/fixtures/packs/dart-client-sdk/tests/fixture",
+      "to": "",
+      "exclude": []
+    },
+    {
+      "from": "repo:source/engine/python/engine/tests/fixtures/packs/dart-client-sdk",
+      "to": "packs/dart-client-sdk",
+      "exclude": [
+        "tests/*",
+        "node_modules/*"
+      ]
+    },
+    {
+      "from": "repo:source/engine/python/engine/tests/fixtures/ir/flagship.ir.yaml",
+      "to": "dryv.ir.yaml",
+      "exclude": []
+    }
+  ]
+}

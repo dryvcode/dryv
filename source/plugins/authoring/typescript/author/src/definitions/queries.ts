@@ -54,6 +54,18 @@ export class QueryColumn<T> extends QuerySelection<T> {
     return this.compare("equal", parameter);
   }
 
+  /** Compare with a fixed value instead of a parameter, so no caller can change it. */
+  eqValue(
+    value: NonNullable<T> & (string | number | boolean),
+  ): QueryPredicateState {
+    return {
+      kind: "comparison",
+      column: this.column,
+      operator: "equal",
+      constant: value,
+    };
+  }
+
   isNull(isNull = true): QueryPredicateState {
     return { kind: "null", column: this.column, isNull };
   }
@@ -160,13 +172,26 @@ type Parameter =
   | PropertyRef
   | { readonly value: PropertyRef; readonly optional: true };
 type Parameters = Readonly<Record<string, Parameter>>;
+type EmptyQueryShape = Readonly<Record<never, never>>;
+
+type ExtraArguments<P> = P extends { readonly __extra?: infer X }
+  ? unknown extends X
+    ? EmptyQueryShape
+    : {
+        readonly [K in keyof X]: QueryArgument<
+          X[K] extends { readonly value: infer V }
+            ? InferRefField<V>
+            : InferRefField<X[K]>
+        >;
+      }
+  : EmptyQueryShape;
 type Arguments<P> =
   P extends SchemaRef<infer Fields>
     ? {
         readonly [K in keyof Fields]: QueryArgument<
           NonNullable<InferRefField<Fields[K]>>
         >;
-      }
+      } & ExtraArguments<P>
     : {
         readonly [K in keyof P]: QueryArgument<
           P[K] extends { readonly value: infer V }
@@ -175,10 +200,21 @@ type Arguments<P> =
         >;
       };
 
+function parametersState(values: Parameters): ReadQueryState["parameters"] {
+  return Object.fromEntries(
+    Object.entries(values).map(([name, parameter]) => [
+      name,
+      "optional" in parameter
+        ? { value: parameter.value.ref(), optional: true }
+        : { value: parameter.ref(), optional: false },
+    ]),
+  );
+}
+
 export class QueryDeclaration<
   F extends RefFieldMap,
-  P = {},
-  S extends Selection = {},
+  P = EmptyQueryShape,
+  S extends Selection = EmptyQueryShape,
 > extends Declaration<"query"> {
   declare readonly __fields?: S;
   declare readonly __input: P extends SchemaRef ? P : unknown;
@@ -196,6 +232,7 @@ export class QueryDeclaration<
   #order: ReadQueryState["order"] = [];
   #cardinality: ReadQueryState["cardinality"] = "many";
   #page?: ReadQueryState["page"];
+  #keyset?: ReadQueryState["keyset"];
 
   constructor(root: SchemaRef<F>) {
     super("query");
@@ -205,26 +242,39 @@ export class QueryDeclaration<
   params<const Next extends Parameters>(
     values: Next,
   ): QueryDeclaration<F, Next, S> {
-    this.#inputSchema = undefined;
-    this.#parameters = Object.fromEntries(
-      Object.entries(values).map(([name, parameter]) => [
-        name,
-        "optional" in parameter
-          ? { value: parameter.value.ref(), optional: true }
-          : { value: parameter.ref(), optional: false },
-      ]),
-    );
+    if (this.#inputSchema !== undefined) {
+      throw new TypeError(
+        "params(...) after input(schema) would drop the input schema; pass the extra parameters as input(schema, extra)",
+      );
+    }
+    this.#parameters = parametersState(values);
     this.#arguments = Object.fromEntries(
       Object.keys(values).map((name) => [name, new QueryArgument(name)]),
     );
     return this as unknown as QueryDeclaration<F, Next, S>;
   }
 
-  input<const Input extends SchemaRef>(
+  /**
+   * Take the parameters from the fields of `schema`. `extra` adds parameters that are not fields of it (for
+   * example a cursor); they are bound on the operation like any other parameter.
+   */
+  input<
+    const Input extends SchemaRef,
+    const Extra extends Parameters = EmptyQueryShape,
+  >(
     schema: Input,
-  ): QueryDeclaration<F, Input, S> {
+    extra?: Extra,
+  ): QueryDeclaration<F, Input & { readonly __extra?: Extra }, S> {
+    if (
+      Object.keys(this.#parameters).length > 0 &&
+      this.#inputSchema === undefined
+    ) {
+      throw new TypeError(
+        "input(schema) after params(...) would drop the parameters; pass them as input(schema, extra)",
+      );
+    }
     this.#inputSchema = schema;
-    this.#parameters = {};
+    this.#parameters = parametersState(extra ?? {});
     this.#arguments = new Proxy(
       {},
       {
@@ -232,7 +282,11 @@ export class QueryDeclaration<
           typeof name === "string" ? new QueryArgument(name) : undefined,
       },
     );
-    return this as unknown as QueryDeclaration<F, Input, S>;
+    return this as unknown as QueryDeclaration<
+      F,
+      Input & { readonly __extra?: Extra },
+      S
+    >;
   }
 
   where(
@@ -273,6 +327,28 @@ export class QueryDeclaration<
     return this;
   }
 
+  /**
+   * Page by keyset: rows after a cursor, ordered by the whole primary key. `after` lists one optional parameter
+   * per key column, in key order; none set means the first page.
+   */
+  keyset(
+    configure: (args: Arguments<P>) => {
+      readonly limit: QueryArgument<number>;
+      readonly after: readonly QueryArgument<unknown>[];
+      readonly maxLimit: number;
+    },
+  ): this {
+    const { limit, after, maxLimit } = configure(
+      this.#arguments as Arguments<P>,
+    );
+    this.#keyset = {
+      limit: limit.name,
+      after: after.map((item) => item.name),
+      maxLimit,
+    };
+    return this;
+  }
+
   zeroOrOne(): this {
     this.#cardinality = "zero-or-one";
     return this;
@@ -291,6 +367,7 @@ export class QueryDeclaration<
       cardinality: this.#cardinality,
       order: this.#order,
       ...(this.#page === undefined ? {} : { page: this.#page }),
+      ...(this.#keyset === undefined ? {} : { keyset: this.#keyset }),
       ...optionalOwner(this._group, this._feature),
       ...optionalOrigin(this._origin),
     };

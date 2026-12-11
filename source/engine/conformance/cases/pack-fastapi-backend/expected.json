@@ -1,0 +1,27 @@
+{
+  "validate": {
+    "valid": true,
+    "diagnostics": []
+  },
+  "plan": {
+    "success": true,
+    "diagnostics": [],
+    "artifactCount": 13,
+    "artifactPaths": [
+      "app/gen/__init__.py",
+      "app/gen/models/__init__.py",
+      "app/gen/models/create_user_request.py",
+      "app/gen/models/page.py",
+      "app/gen/models/update_user_request.py",
+      "app/gen/models/user_envelope.py",
+      "app/gen/models/user_page.py",
+      "app/gen/models/user_profile.py",
+      "app/gen/models/user_query.py",
+      "app/gen/models/user_read.py",
+      "app/gen/models/user_status.py",
+      "app/gen/routers/__init__.py",
+      "app/gen/routers/core_user_management.py"
+    ],
+    "digest": "sha256:ee2c4e912b7bb79e18edf4716d31f9f6e545be528001e530ae3fd6472b099aad"
+  }
+}

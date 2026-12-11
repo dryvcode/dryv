@@ -1,7 +1,0 @@
-export const store = {{ pack.store | tojson }};
-export const database = {{ pack.connection.database | tojson }};
-export function connectionString(): string {
-  const value = process.env[{{ pack.connection.runtime_env | tojson }}];
-  if (!value) throw new Error("Configured store connection is unavailable");
-  return value;
-}

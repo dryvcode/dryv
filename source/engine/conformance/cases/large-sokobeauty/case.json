@@ -1,0 +1,7 @@
+{
+  "version": "dryv.conformance/v1alpha1",
+  "id": "large-sokobeauty",
+  "description": "A large real project (318 operations, 5 pack activations, about 5450 planned artifacts), opt-in. Digests only, so the repository stays small. Skipped unless DRYV_CONFORMANCE_LARGE_PROJECT names a folder holding the project.json written by the API.",
+  "entrypoint": "dryv.yaml",
+  "external_project_env": "DRYV_CONFORMANCE_LARGE_PROJECT"
+}

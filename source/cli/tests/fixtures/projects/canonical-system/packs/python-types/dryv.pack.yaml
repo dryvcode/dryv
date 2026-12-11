@@ -1,0 +1,38 @@
+version: dryv.pack/v1alpha1
+key: python-types
+info:
+  title: Python types acceptance pack
+  version: "1"
+plugins:
+  renderers:
+    jinja:
+      name: jinja
+  destinations:
+    source: {}
+selections:
+  schemas:
+    from: schemas
+contexts:
+  schema:
+    fields:
+      name:
+        source: selectedId
+      item:
+        source: selected
+templates:
+  schema:
+    renderer:
+      $ref: "#/requires/renderers/jinja"
+    resource: templates/schema.py.j2
+artifacts:
+  schema:
+    selection:
+      $ref: "#/selections/schemas"
+    context:
+      $ref: "#/contexts/schema"
+    template:
+      $ref: "#/templates/schema"
+    role: python-type
+    destination:
+      $ref: "#/requires/destinations/source"
+    path: python/{selected}.py

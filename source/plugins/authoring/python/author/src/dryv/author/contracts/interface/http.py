@@ -1,0 +1,64 @@
+"""Typed authored interface http contracts."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal
+
+from dryv.author.contracts.foundation.common import DeclRef, OperationPortRefState
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RepresentationState:
+    kind: str
+    media_type: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class HttpInputState:
+    kind: Literal["path", "query", "query-object", "header", "cookie", "body", "multipart", "form"]
+    name: str | None = None
+    representation: RepresentationState | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class HttpInputBindingState:
+    port: OperationPortRefState
+    source: HttpInputState
+
+
+@dataclass(frozen=True, slots=True)
+class HttpResponseHeaderState:
+    name: str
+    value: str | None = None
+    field: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class HttpOutputState:
+    status: int
+    representations: tuple[RepresentationState, ...]
+    headers: tuple[HttpResponseHeaderState, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class HttpOutputBindingState:
+    port: OperationPortRefState
+    response: HttpOutputState
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class HttpFailureState:
+    failure: DeclRef
+    status: int
+    representation: RepresentationState | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class HttpFacetState:
+    method: str
+    path: str
+    description: str | None = None
+    inputs: tuple[HttpInputBindingState, ...] = ()
+    outputs: tuple[HttpOutputBindingState, ...] = ()
+    failures: tuple[HttpFailureState, ...] = ()

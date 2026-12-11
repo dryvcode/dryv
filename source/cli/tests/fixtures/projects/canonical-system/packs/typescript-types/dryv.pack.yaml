@@ -1,0 +1,38 @@
+version: dryv.pack/v1alpha1
+key: typescript-types
+info:
+  title: TypeScript types acceptance pack
+  version: "1"
+plugins:
+  renderers:
+    handlebars:
+      name: handlebars
+  destinations:
+    source: {}
+selections:
+  schemas:
+    from: schemas
+contexts:
+  schema:
+    fields:
+      name:
+        source: selectedId
+      item:
+        source: selected
+templates:
+  schema:
+    renderer:
+      $ref: "#/requires/renderers/handlebars"
+    resource: templates/schema.ts.hbs
+artifacts:
+  schema:
+    selection:
+      $ref: "#/selections/schemas"
+    context:
+      $ref: "#/contexts/schema"
+    template:
+      $ref: "#/templates/schema"
+    role: typescript-type
+    destination:
+      $ref: "#/requires/destinations/source"
+    path: typescript/{selected}.ts

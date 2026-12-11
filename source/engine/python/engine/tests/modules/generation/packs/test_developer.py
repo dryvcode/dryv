@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import asyncio
 
-from dryv.contracts.engine import PackDeveloperRequest, TextFile, VirtualWorkspace
-from dryv.runtime import DryvEngine
+from dryv.engine.contracts.engine import PackDeveloperRequest, TextFile, VirtualWorkspace
+from dryv.engine.runtime import DryvEngine
 
 
 def _request(manifest: str, *resources: TextFile) -> PackDeveloperRequest:

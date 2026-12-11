@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from dryv.contracts.generation.migrations import (
+from dryv.engine.contracts.generation.migrations import (
     DatabaseObservation,
     ForeignKeySnapshot,
     MigrationPlan,
@@ -14,8 +14,8 @@ from dryv.contracts.generation.migrations import (
     ObservedTable,
     StorageSnapshot,
 )
-from dryv.contracts.semantic import DryvIR
-from dryv.contracts.semantic.definitions.partitioning import (
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.contracts.semantic.definitions.partitioning import (
     DefaultPartitionBound,
     HashPartitionBound,
     ListPartitionBound,
@@ -24,13 +24,16 @@ from dryv.contracts.semantic.definitions.partitioning import (
     RangePartitionBound,
     RangePartitionSeries,
 )
-from dryv.modules.generation.migrations import plan_migration, storage_snapshot
-from dryv.modules.generation.migrations.partitioning import (
+from dryv.engine.modules.generation.migrations import plan_migration, storage_snapshot
+from dryv.engine.modules.generation.migrations.partitioning import (
     apply_partitioning,
 )
-from dryv.modules.generation.migrations.planning import verify_migration
-from dryv.modules.semantic.loading import DocumentFormat, loads
-from dryv.modules.semantic.storage_partitioning import PartitionColumn, normalize_partitioning
+from dryv.engine.modules.generation.migrations.planning import verify_migration
+from dryv.engine.modules.semantic.loading import DocumentFormat, loads
+from dryv.engine.modules.semantic.storage_partitioning import (
+    PartitionColumn,
+    normalize_partitioning,
+)
 
 ROOT = Path(__file__).resolve().parents[7]
 
@@ -276,11 +279,17 @@ def test_partition_drift_is_checked_and_numeric_values_are_canonicalized() -> No
 
 
 def test_store_layouts_are_projected_to_packs_and_unsupported_packs_fail() -> None:
-    from dryv.contracts.engine import TextFile
-    from dryv.contracts.generation.templates import ContextRequirementSet, ExactContextRequirement
-    from dryv.modules.generation.context.projection import DemandDrivenContextProjector
-    from dryv.modules.generation.planning import plan_project
-    from dryv.modules.generation.templates.paths import InvocationEnvelope, validate_requirements
+    from dryv.engine.contracts.engine import TextFile
+    from dryv.engine.contracts.generation.templates import (
+        ContextRequirementSet,
+        ExactContextRequirement,
+    )
+    from dryv.engine.modules.generation.context.projection import DemandDrivenContextProjector
+    from dryv.engine.modules.generation.planning import plan_project
+    from dryv.engine.modules.generation.templates.paths import (
+        InvocationEnvelope,
+        validate_requirements,
+    )
     from tests.modules.generation.planning.support import project_from_documents
 
     manifest = """version: dryv.pack/v1alpha1
@@ -582,8 +591,8 @@ def test_invalid_series_names_intervals_and_global_collisions_fail_early() -> No
 def test_composite_reference_preserves_partition_routes_and_lifecycle_without_weaker_scalar_fk() -> (
     None
 ):
-    from dryv.contracts.semantic.definitions.schemas import Relation, SchemaStorageConstraint
-    from dryv.contracts.semantic.foundation.refs import SchemaFieldRef, SchemaRef
+    from dryv.engine.contracts.semantic.definitions.schemas import Relation, SchemaStorageConstraint
+    from dryv.engine.contracts.semantic.foundation.refs import SchemaFieldRef, SchemaRef
 
     ir = with_layout(fixture(), country_layout())
     parent = ir.schemas["records.Entry"]

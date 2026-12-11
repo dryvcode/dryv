@@ -1,0 +1,51 @@
+{
+  "validate": {
+    "valid": true,
+    "diagnostics": []
+  },
+  "plan": {
+    "success": true,
+    "diagnostics": [],
+    "artifactCount": 37,
+    "artifactPaths": [
+      "out/dtos/src/core/create-user-request.dto.ts",
+      "out/dtos/src/core/update-user-request.dto.ts",
+      "out/dtos/src/core/user-envelope.dto.ts",
+      "out/dtos/src/core/user-profile.dto.ts",
+      "out/dtos/src/core/user-query.dto.ts",
+      "out/dtos/src/core/user-read.dto.ts",
+      "out/dtos/src/enums/user-status.enum.ts",
+      "out/dtos/src/index.ts",
+      "out/dtos/src/validators/satisfies.ts",
+      "out/entities/src/base/column-numeric.transformer.ts",
+      "out/entities/src/core/user-profile.entity.ts",
+      "out/entities/src/enums/user-status.enum.ts",
+      "out/entities/src/index.ts",
+      "out/server-zod/src/core/create-user.config.config.ts",
+      "out/server-zod/src/core/get-user.config.config.ts",
+      "out/server-zod/src/core/list-users.config.config.ts",
+      "out/server-zod/src/core/update-user.config.config.ts",
+      "out/server-zod/src/core/user-management/index.ts",
+      "out/server-zod/src/core/user-management/user-management.controller.ts",
+      "out/server-zod/src/index.ts",
+      "out/server-zod/src/validation/schema-validation.pipe.ts",
+      "out/server/src/core/create-user.config.config.ts",
+      "out/server/src/core/get-user.config.config.ts",
+      "out/server/src/core/list-users.config.config.ts",
+      "out/server/src/core/update-user.config.config.ts",
+      "out/server/src/core/user-management/index.ts",
+      "out/server/src/core/user-management/user-management.controller.ts",
+      "out/server/src/index.ts",
+      "out/server/src/validation/schema-validation.pipe.ts",
+      "out/zod/src/core/create-user-request.schema.ts",
+      "out/zod/src/core/update-user-request.schema.ts",
+      "out/zod/src/core/user-envelope.schema.ts",
+      "out/zod/src/core/user-profile.schema.ts",
+      "out/zod/src/core/user-query.schema.ts",
+      "out/zod/src/core/user-read.schema.ts",
+      "out/zod/src/enums/user-status.schema.ts",
+      "out/zod/src/index.ts"
+    ],
+    "digest": "sha256:f8c8b6dc6e8864fc219af9c93dec402359611bd5440ac3d471165fd5c7841f1a"
+  }
+}

@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import pytest
 
-from dryv.contracts.engine import BinaryFile, TextFile, VirtualWorkspace
-from dryv.contracts.generation.packs import DryvPack
-from dryv.modules.generation.packs import (
+from dryv.engine.contracts.engine import BinaryFile, TextFile, VirtualWorkspace
+from dryv.engine.contracts.generation.packs import DryvPack
+from dryv.engine.modules.generation.packs import (
     PackDiscoveryError,
     PackSourceSafetyPolicy,
     ResolvedPackProvider,

@@ -1,0 +1,13 @@
+{
+  "version": "dryv.conformance/v1alpha1",
+  "id": "rpc-daemon",
+  "description": "The rpc-daemon example project: methods selected by one local pack.",
+  "entrypoint": "dryv.yaml",
+  "mounts": [
+    {
+      "from": "repo:source/engine/python/engine/tests/fixtures/projects/rpc-daemon",
+      "to": "",
+      "exclude": []
+    }
+  ]
+}

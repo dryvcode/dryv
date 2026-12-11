@@ -1,9 +1,0 @@
-version: dryv.pack/v1alpha1
-key: operation-side
-info: { title: Operation participation example, version: 0.1.0 }
-source: templates
-plugins: [{ name: jinja, extensions: [.j2] }]
-selections:
-  operations: { subject: operation, scope: each }
-templates:
-  operation: { $ref: "#/selections/operations" }

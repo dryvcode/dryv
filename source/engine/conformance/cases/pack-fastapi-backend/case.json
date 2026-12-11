@@ -1,0 +1,26 @@
+{
+  "version": "dryv.conformance/v1alpha1",
+  "id": "pack-fastapi-backend",
+  "description": "The fastapi-backend pack fixture planned against its test project.",
+  "entrypoint": "dryv.yaml",
+  "mounts": [
+    {
+      "from": "repo:source/engine/python/engine/tests/fixtures/packs/fastapi-backend/tests/fixture",
+      "to": "",
+      "exclude": []
+    },
+    {
+      "from": "repo:source/engine/python/engine/tests/fixtures/packs/fastapi-backend",
+      "to": "packs/fastapi-backend",
+      "exclude": [
+        "tests/*",
+        "node_modules/*"
+      ]
+    },
+    {
+      "from": "repo:source/engine/python/engine/tests/fixtures/ir/flagship.ir.yaml",
+      "to": "dryv.ir.yaml",
+      "exclude": []
+    }
+  ]
+}

@@ -3,9 +3,9 @@ from __future__ import annotations
 import asyncio
 
 from aiohttp.test_utils import TestClient, TestServer
-from dryv.runtime import create_engine
+from dryv.engine.runtime import create_engine
 
-from dryv_api.server import create_app
+from dryv.api.server import create_app
 
 _MIB = 1024 * 1024
 

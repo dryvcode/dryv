@@ -3,14 +3,14 @@ from __future__ import annotations
 import json
 import unittest
 
-from dryv.contracts.engine import PrepareRequest
-from dryv.contracts.engine.environment import (
+from dryv.engine.contracts.engine import PrepareRequest
+from dryv.engine.contracts.engine.environment import (
     EnvironmentRequest,
     ResourceReadRequirement,
     ResourceReadResult,
 )
 
-from dryv_api.server.protocol import (
+from dryv.api.server.protocol import (
     encode_environment_request,
     parse_environment_response_text,
     parse_prepare_request,

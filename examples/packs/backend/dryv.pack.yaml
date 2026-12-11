@@ -1,0 +1,197 @@
+# yaml-language-server: $schema=../../../source/schemas/dryv.pack.schema.json
+
+version: dryv.pack/v1alpha1
+key: examples.backend
+
+source: templates
+
+info:
+  title: FastAPI and SQLite backend
+  version: 0.1.0
+  description: Generates Pydantic models, abstract services, FastAPI routers and a SQLite schema.
+  purpose: backend
+  summary: FastAPI API layer and SQLite schema from one contract.
+  languages: [python, sql]
+  frameworks: [fastapi, pydantic, sqlite]
+
+plugins:
+  # Renders templates/api.
+  - name: jinja
+    extensions: [.j2]
+  # Renders templates/db.
+  - name: liquid
+    extensions: [.liquid]
+
+# What the generated code imports, and the tools its actions run.
+dependencies:
+  runtime:
+    fastapi: ">=0.116"
+    pydantic: ">=2.11"
+  dev:
+    ruff: "*"
+    pyright: "*"
+
+# The ids are prefixed so that this pack can share a destination with a pack for another
+# language: two packs may not define the same action id differently.
+actions:
+  # Before files are written: remove unused imports and sort them, then format.
+  # --isolated keeps the result independent of the project's Ruff settings, and naming
+  # _generated first-party keeps the first generation identical to later ones.
+  python-autofix:
+    stage: files
+    extensions: [.py]
+    commands:
+      - run:
+          - uvx
+          - ruff@0.16.6
+          - check
+          - --isolated
+          - --target-version=py311
+          - --select=F,I
+          - --config=lint.isort.known-first-party=['_generated']
+          - --fix
+          - $(files)
+  python-format:
+    stage: files
+    extensions: [.py]
+    after: [python-autofix]
+    commands:
+      - run:
+          [
+            uvx,
+            ruff@0.16.6,
+            format,
+            --isolated,
+            --target-version=py311,
+            $(files),
+          ]
+  # After files are written, from the destination folder.
+  python-install:
+    stage: final
+    dependencies:
+      args:
+        - dev: { uv: [--dev] }
+        # Names only: `uv add name>=x` would replace the project's own specifier and drop its
+        # upper bound, while `uv add name` keeps it.
+        - { pinned: "$(name)", any: "$(name)" }
+    commands:
+      - run: [uv, add]
+  python-typecheck:
+    stage: final
+    after: [python-install]
+    commands:
+      - run: [uv, run, pyright, .]
+
+selections:
+  enums: { subject: property.enum, scope: each }
+  primitives: { subject: property.primitive, scope: each }
+  temporals: { subject: property.temporal, scope: each }
+  literals: { subject: property.literal, scope: each }
+  records: { subject: property.record, scope: each }
+  tuples: { subject: property.tuple, scope: each }
+  composites: { subject: property.composite, scope: each }
+  generics: { subject: property.generic, scope: each }
+  models: { subject: schema, scope: each }
+  failures: { subject: failure, scope: all }
+  # Only operations reachable over HTTP get a route; one router per feature.
+  routes:
+    subject: operation
+    filter:
+      all: { facet: http }
+    scope: collects.feature
+  # Every HTTP operation, including any without a feature, for the checks.
+  operations:
+    subject: operation
+    filter:
+      all: { facet: http }
+    scope: all
+  # All schemas; those with a storage facet become tables.
+  tables: { subject: schema, scope: all }
+
+templates:
+  enum:
+    $ref: "#/selections/enums"
+    output: { name: $(subject.name.snake), symbol: $(subject.name.pascal) }
+
+  primitive:
+    $ref: "#/selections/primitives"
+    output: { name: $(subject.name.snake), symbol: $(subject.name.pascal) }
+
+  temporal:
+    $ref: "#/selections/temporals"
+    output: { name: $(subject.name.snake), symbol: $(subject.name.pascal) }
+
+  literal:
+    $ref: "#/selections/literals"
+    output: { name: $(subject.name.snake), symbol: $(subject.name.pascal) }
+
+  record:
+    $ref: "#/selections/records"
+    output: { name: $(subject.name.snake), symbol: $(subject.name.pascal) }
+    imports: &types
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/primitive"
+      - $ref: "#/templates/temporal"
+      - $ref: "#/templates/literal"
+      - $ref: "#/templates/record"
+      - $ref: "#/templates/tuple"
+      - $ref: "#/templates/composite"
+      - $ref: "#/templates/generic"
+      - $ref: "#/templates/model"
+
+  tuple:
+    $ref: "#/selections/tuples"
+    output: { name: $(subject.name.snake), symbol: $(subject.name.pascal) }
+    imports: *types
+
+  composite:
+    $ref: "#/selections/composites"
+    output: { name: $(subject.name.snake), symbol: $(subject.name.pascal) }
+    imports: *types
+
+  generic:
+    $ref: "#/selections/generics"
+    output: { name: $(subject.name.snake), symbol: $(subject.name.pascal) }
+    imports: *types
+
+  model:
+    $ref: "#/selections/models"
+    output: { name: $(subject.name.snake), symbol: $(subject.name.pascal) }
+    imports: *types
+
+  failure:
+    $ref: "#/selections/failures"
+    imports: *types
+
+  router:
+    $ref: "#/selections/routes"
+    output:
+      name: $(group.name.snake)_$(feature.name.snake)
+      symbols:
+        service: $(group.name.pascal)$(feature.name.pascal)Service
+        router: build_$(group.name.snake)_$(feature.name.snake)_router
+    imports: *types
+
+  # api/routes.md: the route table, and the checks that name unsupported operations.
+  routes:
+    $ref: "#/selections/operations"
+
+  # db/schema.sql: the tables, and the checks that name unsupported fields.
+  schema:
+    $ref: "#/selections/tables"
+
+  models-index:
+    exports:
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/primitive"
+      - $ref: "#/templates/temporal"
+      - $ref: "#/templates/literal"
+      - $ref: "#/templates/record"
+      - $ref: "#/templates/tuple"
+      - $ref: "#/templates/composite"
+      - $ref: "#/templates/generic"
+      - $ref: "#/templates/model"
+
+  routers-index:
+    exports:
+      - $ref: "#/templates/router"

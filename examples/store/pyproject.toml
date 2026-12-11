@@ -1,0 +1,41 @@
+[project]
+name = "dryv-example-store"
+version = "0.0.0"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+dependencies = [
+    "dryv-author",
+    "fastapi>=0.116",
+    "pydantic>=2.11",
+    "uvicorn>=0.35",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2,<3",
+    "pyright",
+    "pytest>=8.4,<9",
+    "ruff",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+dryv-author = { path = "../../source/plugins/authoring/python/author", editable = true }
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.pyright]
+typeCheckingMode = "strict"
+pythonVersion = "3.11"
+venvPath = "."
+venv = ".venv"
+# contracts/ is its own import root, as it is for the compiler.
+extraPaths = [".", "contracts", "../../source/plugins/authoring/python/author/src"]
+
+[tool.ruff.lint.isort]
+# _generated does not exist until generation, so Ruff cannot discover it.
+known-first-party = ["_generated", "app", "catalog", "customers", "orders", "shared"]

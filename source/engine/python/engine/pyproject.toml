@@ -24,9 +24,11 @@ dev = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/dryv"]
+sources = ["src"]
+only-include = ["src/dryv/engine"]
 
 [tool.ruff]
+extend-exclude = ["tests/fixtures/packs", "tests/fixtures/interaction"]
 target-version = "py311"
 line-length = 100
 src = ["src", "tests"]
@@ -52,10 +54,14 @@ line-ending = "lf"
 docstring-code-format = true
 
 [tool.mypy]
+namespace_packages = true
+explicit_package_bases = true
+mypy_path = "src"
 python_version = "3.11"
 strict = true
 plugins = ["pydantic.mypy"]
 files = ["src", "tests"]
+exclude = ["tests/fixtures/packs/", "tests/fixtures/interaction/"]
 pretty = true
 show_error_codes = true
 warn_unreachable = true
@@ -69,7 +75,7 @@ warn_untyped_fields = true
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
-addopts = ["--strict-config", "--strict-markers", "-ra"]
+addopts = ["--strict-config", "--strict-markers", "-ra", "--ignore=tests/fixtures/packs", "--ignore=tests/fixtures/interaction"]
 
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "parents"
