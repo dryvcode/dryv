@@ -18,116 +18,170 @@ Installation needs internet access; OS package installation may ask for your pas
 
 Choose one JavaScript runtime and one Python installer:
 
-| Tool                  | Requirement                                                          | Installation                                                                     |
-| --------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Node.js + npm         | Node 22.18.0 or newer; npm 10.9.3 or newer. The recipes use Node 24. | [Node downloads](https://nodejs.org/en/download)                                 |
-| Bun, instead of Node  | 1.4.2 or newer                                                       | [Bun installation](https://bun.sh/docs/installation)                             |
-| Deno, instead of Node | 2.5.6 or newer                                                       | [Deno installation](https://docs.deno.com/runtime/getting_started/installation/) |
-| CPython               | 3.11–3.14, with venv/ensurepip support                               | [Python downloads](https://www.python.org/downloads/)                            |
-| pip                   | 24.0 or newer, installed inside the tool venv by setup               | Included with Python's ensurepip/venv support                                    |
-| uv, instead of pip    | 0.9.0 or newer                                                       | [uv installation](https://docs.astral.sh/uv/getting-started/installation/)       |
-| Git                   | Available on PATH                                                    | [Git downloads](https://git-scm.com/downloads/)                                  |
+| Tool                  | Requirement                                            | Installation                                                                     |
+| --------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| Node.js + npm         | Node 22.18.0 or newer; npm 10.9.3 or newer.            | [Node downloads](https://nodejs.org/en/download)                                 |
+| Bun, instead of Node  | 1.4.2 or newer                                         | [Bun installation](https://bun.sh/docs/installation)                             |
+| Deno, instead of Node | 2.5.6 or newer                                         | [Deno installation](https://docs.deno.com/runtime/getting_started/installation/) |
+| CPython               | 3.11–3.14, with venv/ensurepip support                 | [Python downloads](https://www.python.org/downloads/)                            |
+| pip                   | 24.0 or newer, installed inside the tool venv by setup | Included with Python's ensurepip/venv support                                    |
+| uv, instead of pip    | 0.9.0 or newer                                         | [uv installation](https://docs.astral.sh/uv/getting-started/installation/)       |
+| Git                   | Available on PATH                                      | [Git downloads](https://git-scm.com/downloads/)                                  |
 
 Only the selected JavaScript runtime is required. Node + pip generation needs
 neither Bun nor uv. Setup installs Dryv's packages and renderers locally.
 
-| Platform                      | Current verification                                                              |
-| ----------------------------- | --------------------------------------------------------------------------------- |
-| Linux                         | Setup and generation verified; CI covers Node/Bun/Deno with Python 3.11–3.14.     |
-| macOS, Intel or Apple Silicon | Recipe below; native setup/generation has not yet been verified.                  |
-| Windows with WSL              | Use the Linux recipe inside Ubuntu; WSL itself has not been separately validated. |
-| Native Windows                | Not ready to promise a working setup recipe; use WSL for the Linux path.          |
+| Platform                      | Current verification                                                                          |
+| ----------------------------- | --------------------------------------------------------------------------------------------- |
+| Linux                         | Setup and generation verified; CI covers Node/Bun/Deno with Python 3.11–3.14.                 |
+| macOS, Intel or Apple Silicon | Recipe below; native setup/generation has not yet been verified.                              |
+| Native Windows / PowerShell   | Node.js and Python run natively; Dryv Node setup has the npm-shim limitation described below. |
+| Windows with WSL (optional)   | Linux toolchain alternative; WSL itself has not been separately validated.                    |
 
-### Linux: Ubuntu or Debian
+### Linux: check installed tools first
 
-For Ubuntu 24.04 / Debian 12 or another release providing Python 3.11–3.14,
-this installs Git, Python's venv support and Node 24 using
-[nvm's installer](https://github.com/nvm-sh/nvm#installing-and-updating).
-Run in Bash. If the prerequisites are already installed at compatible versions,
-skip to `git clone`.
+From Bash, check the tools you already have:
 
 ```bash
-sudo apt-get update
-sudo apt-get install -y git curl ca-certificates python3 python3-venv
-export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
-curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash
-. "$NVM_DIR/nvm.sh"
-nvm install 24
-nvm use 24
+git --version
+node --version
+npm --version
+python3 --version
+python3 -m venv --help
+```
 
+If their versions meet the requirements above, use them as installed. **nvm is
+optional, and no particular Node major version is required beyond the minimum.**
+Clone and set up from a writable parent directory:
+
+```bash
 git clone --branch main --single-branch https://github.com/dryvcode/dryv.git dryv
 cd dryv
 node source/sdk/commands/orchestrate.ts setup --runtime node --python-manager pip --python python3
 node source/cli/dist/bin/dryv.js --help
 ```
 
-On other Linux distributions, install the required Git, Node/npm and Python
-venv/ensurepip packages using your distribution's instructions, then use the same
-clone/setup commands. A distribution's default Node or Python package may be
-outside the supported versions; setup checks versions before installation.
+Setup checks runtime, npm and Python versions before dependency installation and
+reports unsupported versions. If your preferred Python is not `python3`, pass
+its executable or quoted absolute path with `--python`.
 
-### macOS: Intel or Apple Silicon
+Install or upgrade only missing or unsupported prerequisites. On Ubuntu/Debian,
+the packages for Git and Python's venv support are `git`, `python3` and
+`python3-venv`; use your distribution's package manager as needed. A distribution's
+default Node or Python version may be outside the supported range. Install a
+supported Node version using the [official downloads](https://nodejs.org/en/download)
+or your preferred version manager; Dryv does not require nvm or replace an
+existing supported Node installation. For Bun or Deno, use the runtime choices below.
 
-If [Homebrew](https://brew.sh/) is not installed, install it first and follow its
-printed shell setup instructions so `brew` is on PATH. Then run in Terminal:
+### macOS: check installed tools first
+
+In Terminal, use the same version checks and clone/setup commands as Linux.
+Existing compatible Git, Node/npm and Python installations work regardless of
+whether they came from official installers, Homebrew or a version manager.
+Homebrew is optional; no new installation is needed when the checks pass.
+
+If tools are missing or unsupported and you prefer [Homebrew](https://brew.sh/),
+install only the needed formulas. For example, this installs a supported Node
+and Python pair; these versions are examples, not requirements:
 
 ```bash
-brew install git node@24 python@3.14
+brew install node@24 python@3.14
 export PATH="$(brew --prefix node@24)/bin:$(brew --prefix python@3.14)/bin:$PATH"
+```
 
+When using that Python formula, pass `--python python3.14` in the setup command.
+Install Git separately only if `git --version` fails. The
+[Node 24](https://formulae.brew.sh/formula/node@24) and
+[Python 3.14](https://formulae.brew.sh/formula/python@3.14) formulas have explicit
+versions; `brew --prefix` avoids hard-coding an Intel or Apple Silicon prefix.
+Homebrew may build from source where bottles are unavailable. Follow Homebrew's
+printed shell setup instructions if you install it for the first time.
+Native macOS validation is still pending, so this is an intended setup recipe
+rather than a verified platform guarantee.
+
+### Windows: native PowerShell
+
+Windows can run Node.js, Python, venv and pip directly. **WSL is optional**;
+it is not a requirement of Node.js or Python.
+
+In PowerShell, check existing tools before installing anything:
+
+```powershell
+git --version
+node --version
+npm.cmd --version
+python --version
+python -m venv --help
+```
+
+Keep existing installations when their versions meet the requirements above.
+`npm.cmd` avoids PowerShell selecting `npm.ps1`, which can be blocked by the
+script execution policy. If your Python is available through `py` instead,
+use `py --list` to see installed interpreters and select a supported one, for
+example `py -3.12` for an already installed Python 3.12.
+
+Only install missing or unsupported tools: [Git](https://git-scm.com/downloads/),
+[Node.js with npm](https://nodejs.org/en/download), and a supported CPython version
+following the [Python Windows instructions](https://docs.python.org/3.14/using/windows.html).
+A Node version manager is optional. Reopen PowerShell or VS Code after installing
+tools so the new PATH is available. In a writable parent directory:
+
+```powershell
 git clone --branch main --single-branch https://github.com/dryvcode/dryv.git dryv
-cd dryv
-node source/sdk/commands/orchestrate.ts setup --runtime node --python-manager pip --python python3.14
+Set-Location dryv
+$dryvPython = python -c "import sys; print(sys.executable)"
+if ($LASTEXITCODE -ne 0) { throw "Select an installed, supported Python interpreter before continuing." }
+```
+
+The assignment resolves the actual interpreter path, including paths containing
+spaces. If you selected an interpreter through `py`, replace `python` in that
+assignment with your chosen command, such as `py -3.12`.
+
+**Current Dryv limitation:** the Node setup implementation launches `npm` through
+Node's process API without handling Windows command shims. On a standard Windows
+Node installation this can fail before dependency installation, even when
+`npm.cmd --version` works in PowerShell. Native Node setup therefore still needs
+an implementation fix and Windows validation. The following is the native setup
+entry point, not a verified working Windows installation recipe:
+
+```powershell
+node source/sdk/commands/orchestrate.ts setup --runtime node --python-manager pip --python "$dryvPython"
+if ($LASTEXITCODE -ne 0) { throw "Dryv setup failed; inspect the diagnostic above." }
 node source/cli/dist/bin/dryv.js --help
 ```
 
-The [Node 24](https://formulae.brew.sh/formula/node@24) and
-[Python 3.14](https://formulae.brew.sh/formula/python@3.14) formulas have explicit
-versions. `brew --prefix` locates the installation without hard-coding an Intel
-or Apple Silicon prefix. Homebrew may build from source where bottles are not
-available. Alternatively, install Git, Node 24 and Python 3.14 from their official
-installers, reopen Terminal, and run the clone/setup portion above; Homebrew is
-optional. Native macOS validation is still pending, so this is an intended setup
-recipe rather than a verified platform guarantee.
+After successful setup, use `node source/cli/dist/bin/dryv.js <command>` directly.
+The `.sh` launchers and their `npm run` wrappers require a POSIX shell; they are
+not native PowerShell entry points. The default tool environment is `.dryv/venv`,
+with its Python executable at `.dryv/venv/Scripts/python.exe`. Setup uses it
+directly, so activating `Activate.ps1` or changing PowerShell's execution policy
+is not required. A Windows checkout must have its own dependencies and virtual
+environment; do not copy them from Linux, WSL or macOS.
 
-### Windows: use Ubuntu in WSL
+#### Optional: Ubuntu in WSL
 
-On Windows 11 or a supported Windows 10 installation, open **PowerShell as
+For a Linux toolchain on Windows, WSL is an alternative while native Dryv setup
+is being completed.
+
+If WSL is already installed, open your existing Ubuntu environment. Otherwise,
+on Windows 11 or a supported Windows 10 installation, open **PowerShell as
 Administrator** and follow [Microsoft's WSL installation guide](https://learn.microsoft.com/en-us/windows/wsl/install):
 
 ```powershell
 wsl --install -d Ubuntu
 ```
 
-Restart if requested, open **Ubuntu**, and finish creating your Linux username
-and password. Run the following in Ubuntu's Bash terminal, using Linux-installed
-tools and a checkout in your Linux home directory:
+After installation, restart if requested and finish Ubuntu's first-run
+username/password setup. Then follow the Linux checks and setup above
+inside Ubuntu's Bash terminal, with a checkout in your Linux home directory.
 
-```bash
-cd ~
-sudo apt-get update
-sudo apt-get install -y git curl ca-certificates python3 python3-venv
-export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
-curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash
-. "$NVM_DIR/nvm.sh"
-nvm install 24
-nvm use 24
-
-git clone --branch main --single-branch https://github.com/dryvcode/dryv.git dryv
-cd dryv
-node source/sdk/commands/orchestrate.ts setup --runtime node --python-manager pip --python python3
-node source/cli/dist/bin/dryv.js --help
-```
-
-WSL runs the Linux toolchain; these Bash commands are not PowerShell commands.
-Do not reuse Windows `node_modules` or virtual environments inside WSL.
-Native Windows setup still needs npm command-shim handling and platform validation;
-the `.sh` launchers also require a POSIX shell. WSL installation and native
-Windows/Apple hardware are not covered by the current Linux CI jobs.
+Use Linux-installed tools inside WSL. Do not reuse Windows `node_modules` or
+virtual environments there. WSL installation and native Windows/macOS execution
+are not covered by the current Linux CI jobs.
 
 ## Defaults, runtime choice and virtual environments
 
-The examples above explicitly select **Node + pip**. On Linux/macOS/WSL you can
+The clone/setup commands above explicitly select **Node + pip**. On Linux/macOS/WSL you can
 instead let setup detect installed tools, from inside the checkout:
 
 ```bash
@@ -194,7 +248,7 @@ Use your selected client command for `init`, `trust`, `validate`, `plan` and `ge
 | Bun     | `bun source/cli/dist/bin/dryv.js <command>`         |
 | Deno    | `deno run -A source/cli/dist/bin/dryv.js <command>` |
 
-The final command in each OS recipe displays the client's help. Continue with the
+After successful setup, the final command in each OS recipe displays the client's help. Continue with the
 [starter CLI guide](docs/documentation/guides/operations/starter-cli.md) for trust,
 a scratch generation project, previews and writes. With the default local Engine
 configuration, the CLI starts a temporary Engine when none is running. An explicitly
