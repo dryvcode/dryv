@@ -31,12 +31,12 @@ Choose one JavaScript runtime and one Python installer:
 Only the selected JavaScript runtime is required. Node + pip generation needs
 neither Bun nor uv. Setup installs Dryv's packages and renderers locally.
 
-| Platform                      | Current verification                                                              |
-| ----------------------------- | --------------------------------------------------------------------------------- |
-| Linux                         | Setup and generation verified; CI covers Node/Bun/Deno with Python 3.11–3.14.     |
-| macOS, Intel or Apple Silicon | Recipe below; native setup/generation has not yet been verified.                  |
-| Windows with WSL              | Use the Linux recipe inside Ubuntu; WSL itself has not been separately validated. |
-| Native Windows                | Not ready to promise a working setup recipe; use WSL for the Linux path.          |
+| Platform                      | Current verification                                                                          |
+| ----------------------------- | --------------------------------------------------------------------------------------------- |
+| Linux                         | Setup and generation verified; CI covers Node/Bun/Deno with Python 3.11–3.14.                 |
+| macOS, Intel or Apple Silicon | Recipe below; native setup/generation has not yet been verified.                              |
+| Native Windows / PowerShell   | Node.js and Python run natively; Dryv Node setup has the npm-shim limitation described below. |
+| Windows with WSL (optional)   | Linux toolchain alternative; WSL itself has not been separately validated.                    |
 
 ### Linux: Ubuntu or Debian
 
@@ -90,7 +90,59 @@ installers, reopen Terminal, and run the clone/setup portion above; Homebrew is
 optional. Native macOS validation is still pending, so this is an intended setup
 recipe rather than a verified platform guarantee.
 
-### Windows: use Ubuntu in WSL
+### Windows: native PowerShell
+
+Windows can run Node.js, Python, venv and pip directly. **WSL is optional**;
+it is not a requirement of Node.js or Python.
+
+Install [Git](https://git-scm.com/downloads/), [Node.js 24 with npm](https://nodejs.org/en/download),
+and CPython 3.14 with the `py` command using the
+[Python Windows installation instructions](https://docs.python.org/3.14/using/windows.html).
+Other versions must meet the requirements in the table above. Reopen PowerShell
+or VS Code after installation so the new PATH is available. In a writable parent
+directory, check your tools and clone the repository:
+
+```powershell
+git --version
+node --version
+npm.cmd --version
+py -3.14 --version
+
+git clone --branch main --single-branch https://github.com/dryvcode/dryv.git dryv
+Set-Location dryv
+$dryvPython = py -3.14 -c "import sys; print(sys.executable)"
+if ($LASTEXITCODE -ne 0) { throw "Install CPython 3.14 before continuing." }
+```
+
+`npm.cmd` avoids PowerShell selecting `npm.ps1`, which can be blocked by the
+script execution policy. The Python command above selects the actual interpreter
+path, including paths containing spaces.
+
+**Current Dryv limitation:** the Node setup implementation launches `npm` through
+Node's process API without handling Windows command shims. On a standard Windows
+Node installation this can fail before dependency installation, even when
+`npm.cmd --version` works in PowerShell. Native Node setup therefore still needs
+an implementation fix and Windows validation. The following is the native setup
+entry point, not a verified working Windows installation recipe:
+
+```powershell
+node source/sdk/commands/orchestrate.ts setup --runtime node --python-manager pip --python "$dryvPython"
+if ($LASTEXITCODE -ne 0) { throw "Dryv setup failed; inspect the diagnostic above." }
+node source/cli/dist/bin/dryv.js --help
+```
+
+After successful setup, use `node source/cli/dist/bin/dryv.js <command>` directly.
+The `.sh` launchers and their `npm run` wrappers require a POSIX shell; they are
+not native PowerShell entry points. The default tool environment is `.dryv/venv`,
+with its Python executable at `.dryv/venv/Scripts/python.exe`. Setup uses it
+directly, so activating `Activate.ps1` or changing PowerShell's execution policy
+is not required. A Windows checkout must have its own dependencies and virtual
+environment; do not copy them from Linux, WSL or macOS.
+
+#### Optional: Ubuntu in WSL
+
+For a Linux toolchain on Windows, WSL is an alternative while native Dryv setup
+is being completed.
 
 On Windows 11 or a supported Windows 10 installation, open **PowerShell as
 Administrator** and follow [Microsoft's WSL installation guide](https://learn.microsoft.com/en-us/windows/wsl/install):
@@ -121,9 +173,8 @@ node source/cli/dist/bin/dryv.js --help
 
 WSL runs the Linux toolchain; these Bash commands are not PowerShell commands.
 Do not reuse Windows `node_modules` or virtual environments inside WSL.
-Native Windows setup still needs npm command-shim handling and platform validation;
-the `.sh` launchers also require a POSIX shell. WSL installation and native
-Windows/Apple hardware are not covered by the current Linux CI jobs.
+WSL installation and native Windows/macOS execution are not covered by the
+current Linux CI jobs.
 
 ## Defaults, runtime choice and virtual environments
 
@@ -194,7 +245,7 @@ Use your selected client command for `init`, `trust`, `validate`, `plan` and `ge
 | Bun     | `bun source/cli/dist/bin/dryv.js <command>`         |
 | Deno    | `deno run -A source/cli/dist/bin/dryv.js <command>` |
 
-The final command in each OS recipe displays the client's help. Continue with the
+After successful setup, the final command in each OS recipe displays the client's help. Continue with the
 [starter CLI guide](docs/documentation/guides/operations/starter-cli.md) for trust,
 a scratch generation project, previews and writes. With the default local Engine
 configuration, the CLI starts a temporary Engine when none is running. An explicitly
