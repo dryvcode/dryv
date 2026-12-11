@@ -32,7 +32,7 @@ jobs:
         with:
           bun-version: 1.4.2
       - uses: astral-sh/setup-uv@v6
-      - run: bun install --frozen-lockfile
+      - run: bun install --frozen-lockfile --concurrent-scripts 1
       - run: sh scripts/check.sh setup-python
       - run: bun run format:check
       - run: bun run lint
@@ -46,7 +46,7 @@ jobs:
         with:
           bun-version: 1.4.2
       - uses: astral-sh/setup-uv@v6
-      - run: bun install --frozen-lockfile
+      - run: bun install --frozen-lockfile --concurrent-scripts 1
       - run: sh scripts/check.sh setup-python
       - run: bun run typecheck
 
@@ -92,7 +92,7 @@ jobs:
           bun-version: 1.4.2
       - uses: astral-sh/setup-uv@v6
         if: matrix.directory == 'source/cli'
-      - run: bun install --frozen-lockfile
+      - run: bun install --frozen-lockfile --concurrent-scripts 1
       - run: sh scripts/check.sh setup-python
         if: matrix.directory == 'source/cli'
       # The compiler and the template servers build against the author's output.
@@ -115,7 +115,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.2
-      - run: bun install --frozen-lockfile
+      - run: bun install --frozen-lockfile --concurrent-scripts 1
       - name: Check docs and approved retirements
         env:
           DOCS_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -138,7 +138,7 @@ jobs:
         with:
           bun-version: 1.4.2
       - uses: astral-sh/setup-uv@v6
-      - run: bun install --frozen-lockfile
+      - run: bun install --frozen-lockfile --concurrent-scripts 1
       - run: sh scripts/check.sh setup-python
       - run: bun run source compiler typescript build
       - run: uv run --project source/plugins/authoring/python/compiler python source/plugins/authoring/python/compiler/tests/consumers/check.py --runtime-only
@@ -154,18 +154,18 @@ jobs:
         with:
           bun-version: 1.4.2
       - uses: astral-sh/setup-uv@v6
-      - run: bun install --frozen-lockfile
+      - run: bun install --frozen-lockfile --concurrent-scripts 1
       - run: sh scripts/check.sh setup-python
-      - name: Start the engine with its template servers
+      - name: Start the engine and validate the quickstart project
         run: |
-          bun run dev > dev.log 2>&1 &
+          bun source/sdk/commands/dev.ts > dev.log 2>&1 &
+          engine_pid=$!
+          trap 'kill -TERM "$engine_pid" 2>/dev/null || true; wait "$engine_pid"' EXIT
           for attempt in $(seq 1 60); do
             curl -fsS http://127.0.0.1:8750/ > health.json 2>/dev/null && break
             sleep 1
           done
           python3 -c "import json; d = json.load(open('health.json')); assert d['kind'] == 'DRYV_API', d; assert all(s['ready'] for s in d['template_servers']) and len(d['template_servers']) == 4, d"
-      - name: Validate and plan the quickstart project
-        run: |
           bun run dryvx trust --root source/engine/python/engine/tests/fixtures/projects/quickstart --yes --no-input
           bun run dryvx validate --root source/engine/python/engine/tests/fixtures/projects/quickstart --api http://127.0.0.1:8750 --json --no-input
           bun run dryvx plan --root source/engine/python/engine/tests/fixtures/projects/quickstart --api http://127.0.0.1:8750 --json --no-input
@@ -183,7 +183,7 @@ jobs:
         with:
           bun-version: 1.4.2
       - uses: astral-sh/setup-uv@v6
-      - run: bun install --frozen-lockfile
+      - run: bun install --frozen-lockfile --concurrent-scripts 1
       - run: sh scripts/check.sh setup-python
       - run: bun run source compiler typescript build
       # Typecheck and compile the examples here; packs.yml also checks generated output.
