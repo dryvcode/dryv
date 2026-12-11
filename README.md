@@ -8,11 +8,127 @@ Author → Compiler → Runtime IR → Engine + template servers → Client appl
 
 This Apache-2.0 repository contains the Engine/API, author SDKs and compilers, four template servers, schemas, a starter CLI, and runnable examples. It works without a Platform account or checkout. The separately published Platform CLI, editors and hosted services have their own documentation; see [distribution](docs/documentation/reference/distribution.md).
 
-## Setup: use available tools
+## Clone and set up
 
-Generation needs **Node >=22.18.0 with npm >=10.9.3, Bun >=1.4.2, or Deno
+The public repository is [github.com/dryvcode/dryv](https://github.com/dryvcode/dryv).
+Use the HTTPS clone URL below; no GitHub account, SSH key, Platform login or
+published Engine image is needed. These instructions start without a checkout.
+Run them from a writable parent directory that does not already contain `dryv/`.
+Installation needs internet access; OS package installation may ask for your password.
 
-> =2.5.6**, plus Python 3.11–3.14 and Git. On POSIX, setup detects installed tools:
+Choose one JavaScript runtime and one Python installer:
+
+| Tool                  | Requirement                                                          | Installation                                                                     |
+| --------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Node.js + npm         | Node 22.18.0 or newer; npm 10.9.3 or newer. The recipes use Node 24. | [Node downloads](https://nodejs.org/en/download)                                 |
+| Bun, instead of Node  | 1.4.2 or newer                                                       | [Bun installation](https://bun.sh/docs/installation)                             |
+| Deno, instead of Node | 2.5.6 or newer                                                       | [Deno installation](https://docs.deno.com/runtime/getting_started/installation/) |
+| CPython               | 3.11–3.14, with venv/ensurepip support                               | [Python downloads](https://www.python.org/downloads/)                            |
+| pip                   | 24.0 or newer, installed inside the tool venv by setup               | Included with Python's ensurepip/venv support                                    |
+| uv, instead of pip    | 0.9.0 or newer                                                       | [uv installation](https://docs.astral.sh/uv/getting-started/installation/)       |
+| Git                   | Available on PATH                                                    | [Git downloads](https://git-scm.com/downloads/)                                  |
+
+Only the selected JavaScript runtime is required. Node + pip generation needs
+neither Bun nor uv. Setup installs Dryv's packages and renderers locally.
+
+| Platform                      | Current verification                                                              |
+| ----------------------------- | --------------------------------------------------------------------------------- |
+| Linux                         | Setup and generation verified; CI covers Node/Bun/Deno with Python 3.11–3.14.     |
+| macOS, Intel or Apple Silicon | Recipe below; native setup/generation has not yet been verified.                  |
+| Windows with WSL              | Use the Linux recipe inside Ubuntu; WSL itself has not been separately validated. |
+| Native Windows                | Not ready to promise a working setup recipe; use WSL for the Linux path.          |
+
+### Linux: Ubuntu or Debian
+
+For Ubuntu 24.04 / Debian 12 or another release providing Python 3.11–3.14,
+this installs Git, Python's venv support and Node 24 using
+[nvm's installer](https://github.com/nvm-sh/nvm#installing-and-updating).
+Run in Bash. If the prerequisites are already installed at compatible versions,
+skip to `git clone`.
+
+```bash
+sudo apt-get update
+sudo apt-get install -y git curl ca-certificates python3 python3-venv
+export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash
+. "$NVM_DIR/nvm.sh"
+nvm install 24
+nvm use 24
+
+git clone --branch main --single-branch https://github.com/dryvcode/dryv.git dryv
+cd dryv
+node source/sdk/commands/orchestrate.ts setup --runtime node --python-manager pip --python python3
+node source/cli/dist/bin/dryv.js --help
+```
+
+On other Linux distributions, install the required Git, Node/npm and Python
+venv/ensurepip packages using your distribution's instructions, then use the same
+clone/setup commands. A distribution's default Node or Python package may be
+outside the supported versions; setup checks versions before installation.
+
+### macOS: Intel or Apple Silicon
+
+If [Homebrew](https://brew.sh/) is not installed, install it first and follow its
+printed shell setup instructions so `brew` is on PATH. Then run in Terminal:
+
+```bash
+brew install git node@24 python@3.14
+export PATH="$(brew --prefix node@24)/bin:$(brew --prefix python@3.14)/bin:$PATH"
+
+git clone --branch main --single-branch https://github.com/dryvcode/dryv.git dryv
+cd dryv
+node source/sdk/commands/orchestrate.ts setup --runtime node --python-manager pip --python python3.14
+node source/cli/dist/bin/dryv.js --help
+```
+
+The [Node 24](https://formulae.brew.sh/formula/node@24) and
+[Python 3.14](https://formulae.brew.sh/formula/python@3.14) formulas have explicit
+versions. `brew --prefix` locates the installation without hard-coding an Intel
+or Apple Silicon prefix. Homebrew may build from source where bottles are not
+available. Alternatively, install Git, Node 24 and Python 3.14 from their official
+installers, reopen Terminal, and run the clone/setup portion above; Homebrew is
+optional. Native macOS validation is still pending, so this is an intended setup
+recipe rather than a verified platform guarantee.
+
+### Windows: use Ubuntu in WSL
+
+On Windows 11 or a supported Windows 10 installation, open **PowerShell as
+Administrator** and follow [Microsoft's WSL installation guide](https://learn.microsoft.com/en-us/windows/wsl/install):
+
+```powershell
+wsl --install -d Ubuntu
+```
+
+Restart if requested, open **Ubuntu**, and finish creating your Linux username
+and password. Run the following in Ubuntu's Bash terminal, using Linux-installed
+tools and a checkout in your Linux home directory:
+
+```bash
+cd ~
+sudo apt-get update
+sudo apt-get install -y git curl ca-certificates python3 python3-venv
+export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash
+. "$NVM_DIR/nvm.sh"
+nvm install 24
+nvm use 24
+
+git clone --branch main --single-branch https://github.com/dryvcode/dryv.git dryv
+cd dryv
+node source/sdk/commands/orchestrate.ts setup --runtime node --python-manager pip --python python3
+node source/cli/dist/bin/dryv.js --help
+```
+
+WSL runs the Linux toolchain; these Bash commands are not PowerShell commands.
+Do not reuse Windows `node_modules` or virtual environments inside WSL.
+Native Windows setup still needs npm command-shim handling and platform validation;
+the `.sh` launchers also require a POSIX shell. WSL installation and native
+Windows/Apple hardware are not covered by the current Linux CI jobs.
+
+## Defaults, runtime choice and virtual environments
+
+The examples above explicitly select **Node + pip**. On Linux/macOS/WSL you can
+instead let setup detect installed tools, from inside the checkout:
 
 ```bash
 sh scripts/check.sh setup
@@ -20,58 +136,57 @@ sh scripts/check.sh --entry cli --help
 ```
 
 On a fresh checkout it selects the first supported runtime in this order: Bun,
-Node, Deno. It uses uv >=0.9.0 when available, otherwise venv + pip >=24.0.
-Successful choices are cached in ignored `.dryv/setup.json` and reused after
-checking availability. Unavailable cached tools fall back to available ones;
-explicit choices fail with a diagnostic if unavailable. Setup always reruns builds
-and dependency installation; the cache stores preferences, not a reason to skip work.
+Node, Deno. It uses uv 0.9.0 or newer when available, otherwise venv + pip.
+Successful preferences are cached in Git-ignored `.dryv/setup.json`, then checked
+again on later launches. Explicit choices fail if unavailable; unavailable cached
+tools fall back to available ones. The cache never skips installation or builds.
 
-The contributor workflow still uses Bun + uv. Install both and pass
-`--python-manager uv` when setting up contributor environments. For generation,
-choose your own tools below or let setup detect them.
-
-## Choose another generation toolchain
-
-The starter CLI can run on Node.js, Bun or Deno. Choose the JavaScript runtime and
-Python installer independently: any runtime can use standard venv + pip or uv.
-From the checkout, choose one setup command:
+Choose the runtime and Python installer independently. After installing your
+chosen tools, use one setup command from the checkout:
 
 ```bash
-# Node >=22.18.0 + npm >=10.9.3, with venv + pip
-node source/sdk/commands/orchestrate.ts setup --runtime node --python-manager pip --python python3
-node source/cli/dist/bin/dryv.js --help
+# Node + uv instead of pip
+node source/sdk/commands/orchestrate.ts setup --runtime node --python-manager uv --python python3
 
-# Bun >=1.4.2, with venv + pip instead of uv
+# Bun + pip; uv is not required
 bun source/sdk/commands/orchestrate.ts setup --runtime bun --python-manager pip --python python3
-bun source/cli/dist/bin/dryv.js --help
 
-# Deno >=2.5.6, with venv + pip
+# Deno + pip; Node and Bun are not required
 deno run -A source/sdk/commands/orchestrate.ts setup --runtime deno --python-manager pip --python python3
-deno run -A source/cli/dist/bin/dryv.js --help
 ```
 
-Setup supports Python 3.11–3.14; the pip path uses pip >=24.0 inside a virtual
-environment. On Windows, pass `--python python` or the full interpreter path.
-Node and Deno generation do not require Bun or uv. On POSIX, `npm run setup --
---runtime node --python-manager pip` is also available. The direct commands work
-from any current directory when given the setup file's absolute path.
+On macOS with the Homebrew recipe, use `--python python3.14` in these alternatives.
+For any runtime, `--python-manager pip` selects Python venv + pip and
+`--python-manager uv` selects uv. Install uv separately before selecting it.
 
-Direct setup uses its invoking runtime; the shell launcher uses the cached runtime
-before automatic detection. `--runtime` takes precedence over exported
-`DRYV_RUNTIME`, which takes precedence over the cache. `--python-manager` overrides
-the cached or detected Python installer independently. For example:
+Setup creates `.dryv/venv` using the selected Python installer, restores pip if
+needed on the pip path, and installs Python packages inside that environment.
+**Activation is not required** and system Python packages are not modified.
+An existing venv is reused only when its Python major/minor version matches;
+otherwise select a new directory with `--venv`:
 
 ```bash
-sh scripts/check.sh setup --runtime node --python-manager pip
-DRYV_RUNTIME=node sh scripts/check.sh --entry cli validate --root /path/to/project
+node source/sdk/commands/orchestrate.ts setup --runtime node --python-manager pip --python python3 --venv ".dryv/tool environment"
 ```
 
-`npm run setup -- --runtime node --python-manager pip` also works on POSIX.
-The npm script alone does not select Node if Bun is preferred by detection or cache.
-`npm run dryvx -- <command>` uses the same launcher and cached choice.
+Quote paths containing spaces. The default `.dryv/` directory, including the venv,
+cache and machine-specific launch settings, is Git-ignored. A custom venv inside
+the repository but outside `.dryv/` needs its own ignore rule. Project initialization
+also adds its configured staging directory to `.gitignore`, preserving existing rules.
 
-After setup, replace `bun run dryvx` in generation instructions with your selected
-client command; all arguments stay the same:
+Rerun setup after moving the checkout or changing interpreters. Use
+`--template-port-base <port>` to change the four renderer ports (default 8765–8768).
+Direct commands locate the checkout from their own file; from another working
+directory, give the setup/client file's quoted absolute path.
+
+For shell launchers, `--runtime` on setup overrides exported `DRYV_RUNTIME`, then
+the cached runtime, then detection. Direct setup uses its invoking runtime unless
+`--runtime` overrides it. The Python installer is selected independently.
+On POSIX, `npm run setup -- --runtime node --python-manager pip` is another way to
+run setup; the npm script alone does not force Node when detection/cache selects Bun.
+`npm run dryvx -- <command>` uses the same cached/detected launcher.
+
+Use your selected client command for `init`, `trust`, `validate`, `plan` and `generate`:
 
 | Runtime | Client command                                      |
 | ------- | --------------------------------------------------- |
@@ -79,29 +194,31 @@ client command; all arguments stay the same:
 | Bun     | `bun source/cli/dist/bin/dryv.js <command>`         |
 | Deno    | `deno run -A source/cli/dist/bin/dryv.js <command>` |
 
-Setup builds the client, author/compiler and JavaScript renderers, installs local
-Python packages, and writes machine-specific launch settings under ignored
-`.dryv/`. Use `--venv <directory>` for another tool environment and
-`--template-port-base <port>` for another group of four renderer ports. Rerun setup
-after moving a checkout. Project initialization adds the configured staging path
-to `.gitignore` without replacing existing entries.
-
-See the [starter CLI guide](docs/documentation/guides/operations/starter-cli.md)
-for supported versions, complete generation commands and runtime limitations.
+The final command in each OS recipe displays the client's help. Continue with the
+[starter CLI guide](docs/documentation/guides/operations/starter-cli.md) for trust,
+a scratch generation project, previews and writes. With the default local Engine
+configuration, the CLI starts a temporary Engine when none is running. An explicitly
+configured Engine URL must already be serving an Engine. No hosted server or
+published container is required for local generation.
 The example runners, source development runner and contributor quality suite still
-require Bun and uv. Their tooling has not been ported to Node/Deno or pip; a pack's
-own commands may also require specific tools.
+require Bun + uv. A pack's own commands may also require specific installed tools.
 
 ## Run an application with Bun + uv
 
-Using the default toolchain, run from a Git checkout:
+These application runners require Bun + uv and a POSIX shell (Linux, macOS or
+Ubuntu in WSL), even if you selected Node or Deno for generation setup. Run from
+a Git checkout with Bun and uv installed:
 
 ```bash
 bun run setup --runtime bun --python-manager uv
 bun run example:todo
 ```
 
-Open the printed local address (default `http://127.0.0.1:8001`); `/docs` is the interactive API page. Ctrl+C stops the application. First runs install dependencies and need network access. The runner starts a local Engine when needed.
+Open the printed address (Todo defaults to `http://127.0.0.1:8001`; set `PORT`
+to override it). Visit `/docs` for the interactive API page. Press Ctrl+C to stop
+the application. Initial dependency installation normally requires internet access.
+During generation, the CLI starts a temporary Engine when using the default local
+configuration and no Engine is running.
 
 [Todo](examples/todo/README.md) is authored in TypeScript. [Store](examples/store/README.md), started with `bun run example:store`, demonstrates Python authoring and multiple applications. Their shared [Backend and Web packs](examples/README.md#packs) generate FastAPI/Pydantic, SQLite, Zod and typed clients. Business logic and UI stay handwritten.
 
