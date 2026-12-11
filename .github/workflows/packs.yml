@@ -59,7 +59,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.2
-      - run: bun install --frozen-lockfile
+      - run: bun install --frozen-lockfile --concurrent-scripts 1
       - name: Install maintained Python environments
         run: sh scripts/check.sh setup-python
       # Example projects install the TypeScript author and compiler from their folders,

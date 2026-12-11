@@ -78,7 +78,7 @@ jobs:
       - name: Publishing commit is on main
         if: env.RELEASE == 'true'
         run: bun source/sdk/checks/release-ref.ts
-      - run: bun install --frozen-lockfile
+      - run: bun install --frozen-lockfile --concurrent-scripts 1
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -147,7 +147,7 @@ jobs:
       - name: Publishing commit is on main
         if: env.RELEASE == 'true'
         run: bun source/sdk/checks/release-ref.ts
-      - run: bun install --frozen-lockfile
+      - run: bun install --frozen-lockfile --concurrent-scripts 1
       - run: bun run source compiler typescript build
       - uses: astral-sh/setup-uv@v6
         with:
