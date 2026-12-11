@@ -68,6 +68,11 @@ This declares an operation contract and an HTTP facet. Providing the contract do
 supply an executable echo handler. Facets do not register operations, grant access or change
 input/output schemas. Operations can also omit either or both ports.
 
+`dryv.author.http.status` exports standard `HTTPStatus` members, including
+`CONTENT_TOO_LARGE`, `URI_TOO_LONG`, `RANGE_NOT_SATISFIABLE` and
+`UNPROCESSABLE_CONTENT` on Python 3.11–3.14. The older spellings remain available
+and identify the same enum objects; integer response codes are also supported.
+
 The [collaboration example](../../../../source/plugins/authoring/python/compiler/tests/consumers/README.md)
 shows schemas and inheritance, relationships, storage facets, authored stores and defaults,
 policies, reads and a transaction. The coordinated and focused capability examples use these

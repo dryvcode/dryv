@@ -94,6 +94,9 @@ async function ensureApi(): Promise<(() => Promise<void>) | null> {
 function run(command: string[], cwd: string): number {
   const result = Bun.spawnSync(command, {
     cwd,
+    // Fresh fixture projects must create their own lockfiles during pack dependency actions.
+    // Keep the caller's locked policy for commands that run in the maintained checkout.
+    env: cwd === ROOT ? process.env : { ...process.env, UV_LOCKED: "0" },
     stdout: "inherit",
     stderr: "inherit",
   });

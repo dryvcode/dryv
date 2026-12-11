@@ -1,7 +1,7 @@
 {
   "scope": "Actual project-interpreter capture, snapshot decode, resolution, lowering and JSON serialization. Engine/IR semantic acceptance is separate.",
-  "interpreter": "/home/alidante/Projects/personal/alidantech-org/codepot/dryv/source/plugins/authoring/python/compiler/.venv/bin/python3",
-  "inputs_sha256": "fbf2ff78543857f2ff04465f60b489f0805ab71848c9f09f90379d2a200433e9",
+  "interpreter": "/home/alidante/Projects/personal/alidantech-org/codepot/dryv/source/plugins/authoring/python/author/.venv/bin/python",
+  "inputs_sha256": "519309705141767e781352b0a021203d0642c45458f8c3106693d2fad721d4b8",
   "results": [
     {
       "example": "capability_examples/choice.py",

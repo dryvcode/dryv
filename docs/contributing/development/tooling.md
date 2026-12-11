@@ -51,6 +51,11 @@ Extend existing commands before adding new tools. Keep the launchers small, use 
 
 `checks/cli.ts` resolves the starter CLI or `DRYV_CLI` override. `checks/packs.ts` runs pack fixtures and their checks. `checks/examples.ts [<name>...]` verifies each runnable example: no generated files tracked; two clean copies generate identical output; generating again changes nothing and the checkout's `_generated/` matches; strict Pyright and `tsc`; the example's tests; and a started application serving `/` and `/docs`. It installs and generates through `commands/example.ts`, and removes its temporary copies and processes. `bun run check:examples` runs both.
 
+Pack checks create disposable fixture projects without committed lockfiles. Their
+dependency actions and tests may create lockfiles, so the runner sets `UV_LOCKED=0`
+for commands inside those temporary projects. Commands in the maintained checkout
+retain the caller's lock policy, including CI's `UV_LOCKED=1`.
+
 `bun run format` and `format:check` cover the handwritten code of examples and pack tests (Ruff for Python, Prettier for TypeScript, HTML and CSS). `bun run typecheck` runs `checks/examples.ts --types`: strict Pyright and `tsc --strict` over pack fixture contracts and each runnable example (generated first, because its code imports the output). Other pack fixture code is typechecked by `checks/packs.ts` after it generates. `_generated/` and `data/` are never checked as sources.
 
 Run `bun run dev` in another terminal, then `bun run test:core-journey` for the longer author/build/generate integration test. It uses temporary workspaces and checks runtime behavior, scaffold preservation, explainability and managed-file conflicts. It requires a running API with connected renderers and installs the generated project's dependencies. It is separate from the fast tooling tests.

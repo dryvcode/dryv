@@ -161,6 +161,22 @@ def test_direct_constants_and_namespace_constants_are_identical() -> None:
     assert respond(OK) == dryv.respond(200)
 
 
+@pytest.mark.parametrize(
+    ("name", "original", "code"),
+    [
+        ("CONTENT_TOO_LARGE", "REQUEST_ENTITY_TOO_LARGE", 413),
+        ("URI_TOO_LONG", "REQUEST_URI_TOO_LONG", 414),
+        ("RANGE_NOT_SATISFIABLE", "REQUESTED_RANGE_NOT_SATISFIABLE", 416),
+        ("UNPROCESSABLE_CONTENT", "UNPROCESSABLE_ENTITY", 422),
+    ],
+)
+def test_standard_http_status_names_preserve_identity(name: str, original: str, code: int) -> None:
+    member = getattr(status, name)
+    assert name in status.__all__
+    assert member is getattr(status, original) is HTTPStatus(code)
+    assert respond(member) == dryv.respond(code)
+
+
 def test_field_project_preserves_source_and_nullability_without_mutating_descriptors() -> None:
     from collaboration.models import Task
 
