@@ -190,7 +190,7 @@ jobs:
       - run: bun source/sdk/checks/examples.ts
 
   runtime-compatibility:
-    name: generation / ${{ matrix.runtime }} / Python ${{ matrix.python }}
+    name: generation / ${{ matrix.runtime == 'node' && format('node {0}', matrix.node-version || '22.18.0') || matrix.runtime }} / Python ${{ matrix.python }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -198,6 +198,14 @@ jobs:
       matrix:
         runtime: [node, bun, deno]
         python: ["3.11", "3.12", "3.13", "3.14"]
+        node-version: ["22.18.0"]
+        include:
+          - runtime: node
+            python: "3.14"
+            node-version: "24"
+          - runtime: node
+            python: "3.14"
+            node-version: "26"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -206,7 +214,7 @@ jobs:
       - uses: actions/setup-node@v4
         if: matrix.runtime == 'node'
         with:
-          node-version: 22.18.0
+          node-version: ${{ matrix.node-version || '22.18.0' }}
       - uses: oven-sh/setup-bun@v2
         if: matrix.runtime == 'bun'
         with:

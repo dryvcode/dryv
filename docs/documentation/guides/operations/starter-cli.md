@@ -25,6 +25,9 @@ Local generation proofs used Node 22.18.0, Bun 1.4.2 and Deno 2.5.6 with Python
 pip 24.0 on Python 3.11; Python 3.14 used its bundled pip 26.0.1. Use a pip release
 that supports your chosen Python. The uv setup path was exercised with uv 0.9.0.
 CI defines the same workflow across all three runtimes and Python 3.11–3.14 on Linux.
+Node's requirement is `>=22.18.0`, with no upper cap on patch, minor or major
+versions. Setup reuses a compatible installed Node version. The generation matrix
+retains the minimum-version checks and adds Node 24 and 26 with Python 3.14.
 
 These are setup requirements, not a promise that every third-party pack action
 supports every tool. The package declarations record the SDK's own requirements.
