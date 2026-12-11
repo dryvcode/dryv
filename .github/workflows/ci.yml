@@ -25,6 +25,7 @@ jobs:
   format-lint:
     name: format and lint
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -38,6 +39,7 @@ jobs:
 
   typecheck:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -51,6 +53,7 @@ jobs:
   python-tests:
     name: python ${{ matrix.directory }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -71,6 +74,7 @@ jobs:
   typescript-tests:
     name: typescript ${{ matrix.directory }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -100,6 +104,7 @@ jobs:
   scripts-and-docs:
     name: scripts and docs
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -126,6 +131,7 @@ jobs:
   consumer-tests:
     name: Python consumer runtime and interaction proofs
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -141,6 +147,7 @@ jobs:
   engine-smoke:
     name: engine smoke
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -169,6 +176,7 @@ jobs:
   examples:
     name: example projects
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -184,6 +192,7 @@ jobs:
   runtime-compatibility:
     name: generation / ${{ matrix.runtime }} / Python ${{ matrix.python }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:

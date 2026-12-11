@@ -28,6 +28,14 @@ bun run check:examples
 
 Use `bun run source` for current component actions. For Python/import changes run both imports and Python typechecks. Container checks use `bun run check:infra` and need Docker.
 
+GitHub Actions jobs have a 30-minute limit, except the Engine image build, which
+allows 45 minutes. A timeout fails the job; it does not count as passing evidence.
+New commits cancel obsolete PR runs of the same workflow. Publishing runs are
+serialized per workflow/ref and are not canceled while in progress. Push and PR
+triggers remain restricted to `main`; release tags and manual dispatches have
+their documented publishing rules. A promotion PR must have successful checks
+for its latest commit before merging.
+
 ## Preserve regression evidence
 
 Keep existing context-documentation assertions, semantic fixtures, generated-code tests, and enum/provenance/render-error tests. Moves update paths without discarding assertions. Intentional behavior changes require approved scope and independent replacement evidence. Do not manufacture expected output from a failing implementation.
