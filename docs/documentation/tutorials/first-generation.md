@@ -3,9 +3,12 @@
 Run the Todo example to see one TypeScript contract become a Python API, a SQLite schema and a browser client. You need a Git checkout, Bun, uv and git on your path. Run these commands from the repository root:
 
 ```bash
-bun run setup
+bun run setup --runtime bun --python-manager uv
 bun run example:todo
 ```
+
+This example runner requires Bun + uv. For generation with Node.js or Deno and
+venv + pip, use the [starter CLI setup](../guides/operations/starter-cli.md#runtime-and-python-setup).
 
 Open `http://127.0.0.1:8001/`, create a project and add a task. Open `/docs` on the same server to inspect and call the generated API. Ctrl+C stops the runner and its child processes. Use `PORT=9000 bun run example:todo` if port 8001 is occupied.
 

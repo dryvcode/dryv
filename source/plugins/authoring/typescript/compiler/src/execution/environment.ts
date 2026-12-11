@@ -8,7 +8,7 @@ export interface EnvironmentReport {
     | "ENTRYPOINT_MISSING"
     | "AUTHOR_PACKAGE_MISSING"
     | "AUTHOR_PACKAGE_INVALID";
-  readonly runtime: "bun" | "node";
+  readonly runtime: "bun" | "node" | "deno";
   readonly runtimeExecutable: string;
   readonly runtimeVersion: string;
   readonly projectRoot: string;
@@ -66,9 +66,14 @@ export async function inspectEnvironment(
   const projectRoot = await findProjectRoot(sourcePath);
   const base = {
     runtime:
-      process.versions.bun === undefined ? ("node" as const) : ("bun" as const),
+      process.versions.deno !== undefined
+        ? ("deno" as const)
+        : process.versions.bun === undefined
+          ? ("node" as const)
+          : ("bun" as const),
     runtimeExecutable: process.execPath,
-    runtimeVersion: process.versions.bun ?? process.versions.node,
+    runtimeVersion:
+      process.versions.deno ?? process.versions.bun ?? process.versions.node,
     projectRoot,
     entrypoint: resolved,
   };

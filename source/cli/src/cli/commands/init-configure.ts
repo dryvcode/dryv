@@ -14,6 +14,7 @@ import {
   parsePackSelection,
   planConfigure,
   planInit,
+  planStagingIgnore,
 } from "#root/src/workspace/configure.js";
 import type { ConfigureCommandOptions, InitCommandOptions } from "./shared.ts";
 
@@ -81,21 +82,37 @@ export async function runInit(options: InitCommandOptions): Promise<void> {
     return;
   }
 
+  const stagingIgnore = await planStagingIgnore(options.root, workingPath);
+
   if (options.dryRun) {
     if (options.json) {
       printMachineResult("init", "preview", {
         path: change.path,
         content: change.content,
+        gitignore: stagingIgnore,
       });
     } else {
       printConfigPreview("Dryv init preview", change.path, change.content);
+      if (stagingIgnore)
+        printConfigPreview(
+          "Git ignore preview",
+          stagingIgnore.path,
+          stagingIgnore.content,
+        );
     }
     return;
   }
 
-  if (!options.json)
+  if (!options.json) {
     printConfigPreview("Dryv init will write", change.path, change.content);
-  if (!(await approveConfigChange("Write dryv.yaml?", options))) {
+    if (stagingIgnore)
+      printConfigPreview(
+        "Git ignore update",
+        stagingIgnore.path,
+        stagingIgnore.content,
+      );
+  }
+  if (!(await approveConfigChange("Initialize Dryv project files?", options))) {
     if (options.json) {
       printMachineResult(
         "init",
@@ -118,6 +135,7 @@ export async function runInit(options: InitCommandOptions): Promise<void> {
   }
 
   await applyConfigChange(change);
+  if (stagingIgnore) await applyConfigChange(stagingIgnore, true);
   for (const directory of ["contracts", "packs", "ir"])
     await mkdir(safeToolingPath(options.root, `${workingPath}/${directory}`), {
       recursive: true,
@@ -128,9 +146,12 @@ export async function runInit(options: InitCommandOptions): Promise<void> {
     printMachineResult("init", "applied", {
       path: change.path,
       docs: docs?.written ?? [],
+      gitignore: stagingIgnore?.path,
     });
   } else {
     console.log(chalk.green(`✓ Wrote ${change.path}`));
+    if (stagingIgnore)
+      console.log(chalk.green(`✓ Updated ${stagingIgnore.path}`));
     for (const file of docs?.written ?? [])
       console.log(chalk.green(`✓ Wrote ${file}`));
     console.log(

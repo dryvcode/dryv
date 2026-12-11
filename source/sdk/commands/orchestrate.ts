@@ -1,7 +1,18 @@
 #!/usr/bin/env bun
-import { join, resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { supportedRuntime } from "./launch.mjs";
 
-const root = resolve(import.meta.dir, "../../..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 type Step = { name: string; cwd: string; args: string[] };
 const sourcePython = [
   "source/engine/python/engine",
@@ -605,9 +616,437 @@ async function infra(): Promise<boolean> {
   }
 }
 
+export type SetupRuntime = "node" | "bun" | "deno";
+export interface SetupOptions {
+  readonly runtime: SetupRuntime;
+  readonly pythonManager: "pip" | "uv";
+  readonly python: string;
+  readonly environment?: string;
+  readonly templatePortBase?: number;
+}
+
+export function parseSetupOptions(
+  args: readonly string[],
+  defaults: Partial<SetupOptions> = {},
+): SetupOptions {
+  let runtime: SetupRuntime = process.versions.deno
+    ? "deno"
+    : process.versions.bun
+      ? "bun"
+      : "node";
+  let pythonManager: "pip" | "uv" =
+    defaults.pythonManager ?? (process.versions.bun ? "uv" : "pip");
+  let environment = defaults.environment;
+  let templatePortBase = defaults.templatePortBase;
+  let python =
+    defaults.python ?? (process.platform === "win32" ? "python" : "python3");
+  for (let index = 0; index < args.length; index++) {
+    const option = args[index];
+    const value = args[++index];
+    if (
+      option === "--runtime" &&
+      (value === "node" || value === "bun" || value === "deno")
+    )
+      runtime = value;
+    else if (
+      option === "--python-manager" &&
+      (value === "pip" || value === "uv")
+    )
+      pythonManager = value;
+    else if (option === "--python" && value) python = value;
+    else if (option === "--venv" && value) environment = value;
+    else if (
+      option === "--template-port-base" &&
+      value &&
+      Number.isInteger(Number(value)) &&
+      Number(value) >= 1 &&
+      Number(value) <= 65532
+    )
+      templatePortBase = Number(value);
+    else
+      throw new Error(
+        `Invalid setup option: ${option}. Use --runtime node|bun|deno, --python-manager pip|uv, --python <executable>, --venv <directory>, --template-port-base <1..65532>.`,
+      );
+  }
+  return {
+    runtime,
+    pythonManager,
+    python,
+    ...(environment === undefined ? {} : { environment }),
+    ...(templatePortBase === undefined ? {} : { templatePortBase }),
+  };
+}
+
+function atLeastVersion(
+  version: string,
+  minimum: readonly [number, number, number],
+): boolean {
+  const match = version.match(/(\d+)\.(\d+)\.(\d+)/);
+  if (!match) return false;
+  const [major, minor, patch] = match.slice(1).map(Number);
+  if (major === undefined || minor === undefined || patch === undefined)
+    return false;
+  return (
+    major > minimum[0] ||
+    (major === minimum[0] &&
+      (minor > minimum[1] || (minor === minimum[1] && patch >= minimum[2])))
+  );
+}
+
+/** Cache is data, never executable shell configuration. Explicit flags override it. */
+export function readSetupCache(path: string): Partial<SetupOptions> {
+  try {
+    const value: unknown = JSON.parse(readFileSync(path, "utf8"));
+    if (typeof value !== "object" || value === null)
+      throw new Error("expected an object");
+    const args: string[] = [];
+    for (const [field, option] of [
+      ["runtime", "--runtime"],
+      ["pythonManager", "--python-manager"],
+      ["python", "--python"],
+      ["environment", "--venv"],
+      ["templatePortBase", "--template-port-base"],
+    ] as const) {
+      if (!(field in value)) continue;
+      const item: unknown = Reflect.get(value, field);
+      if (
+        typeof item !== "string" &&
+        !(field === "templatePortBase" && typeof item === "number")
+      )
+        throw new Error(`invalid ${field}`);
+      args.push(option, String(item));
+    }
+    return parseSetupOptions(args);
+  } catch (error) {
+    if (!(error instanceof Error && "code" in error && error.code === "ENOENT"))
+      console.error(
+        `Ignoring invalid setup cache: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    return {};
+  }
+}
+
+interface SetupProbeResult {
+  readonly status: number | null;
+  readonly stdout: string;
+}
+
+export function availableSetupDefaults(
+  cached: Partial<SetupOptions>,
+  probe: (executable: string, args: string[]) => SetupProbeResult = (
+    executable,
+    args,
+  ) => spawnSync(executable, args, { encoding: "utf8" }),
+): Partial<SetupOptions> {
+  const uv = probe("uv", ["--version"]);
+  const hasUv = uv.status === 0 && atLeastVersion(uv.stdout, [0, 9, 0]);
+  const python = [
+    cached.python,
+    process.platform === "win32" ? "python" : "python3",
+    "python",
+  ].find((candidate) => {
+    if (!candidate) return false;
+    const result = probe(candidate, [
+      "-c",
+      "import sys; print(f'{sys.implementation.name} {sys.version_info.major}.{sys.version_info.minor}')",
+    ]);
+    return (
+      result.status === 0 && /^cpython 3\.(11|12|13|14)\s*$/.test(result.stdout)
+    );
+  });
+  return {
+    ...cached,
+    pythonManager:
+      cached.pythonManager === "pip" ? "pip" : hasUv ? "uv" : "pip",
+    ...(python ? { python } : {}),
+  };
+}
+
+export function setupRuntimeSupported(
+  runtime: SetupRuntime,
+  version: string,
+): boolean {
+  return supportedRuntime(runtime, version);
+}
+
+/** Setup for generation; contributor quality commands retain their existing Bun/uv toolchain. */
+export async function setupCheckout(options: SetupOptions): Promise<void> {
+  const runSetup = (command: readonly string[], cwd = root): string => {
+    const [executable, ...args] = command;
+    if (!executable) throw new Error("empty setup command");
+    console.log(`▶ ${command.join(" ")}`);
+    const result = spawnSync(executable, args, {
+      cwd,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    if (result.stdout) process.stdout.write(result.stdout);
+    if (result.stderr) process.stderr.write(result.stderr);
+    if (result.error) throw result.error;
+    if (result.status !== 0)
+      throw new Error(
+        `Setup command failed (${result.status}): ${command.join(" ")}`,
+      );
+    return result.stdout.trim();
+  };
+  const version = runSetup([options.runtime, "--version"]);
+  if (!setupRuntimeSupported(options.runtime, version))
+    throw new Error(
+      "Setup requires Node >=22.18.0, Bun >=1.4.2 or Deno >=2.5.6.",
+    );
+  const pythonVersion = runSetup([
+    options.python,
+    "-c",
+    "import sys; print('.'.join(map(str, sys.version_info[:3])))",
+  ]);
+  const [pythonMajor, pythonMinor] = pythonVersion.split(".").map(Number);
+  if (
+    pythonMajor !== 3 ||
+    pythonMinor === undefined ||
+    pythonMinor < 11 ||
+    pythonMinor > 14
+  )
+    throw new Error("Setup supports Python 3.11 through 3.14.");
+  if (
+    options.runtime === "node" &&
+    !atLeastVersion(runSetup(["npm", "--version"]), [10, 9, 3])
+  )
+    throw new Error("Node setup requires npm >=10.9.3.");
+  if (
+    options.pythonManager === "uv" &&
+    !atLeastVersion(runSetup(["uv", "--version"]), [0, 9, 0])
+  )
+    throw new Error("uv setup requires uv >=0.9.0.");
+  const runtimeExecutable = runSetup(
+    options.runtime === "deno"
+      ? ["deno", "eval", "console.log(Deno.execPath())"]
+      : [options.runtime, "-p", "process.execPath"],
+  );
+  const js = (file: string, ...args: string[]): string[] => [
+    runtimeExecutable,
+    ...(options.runtime === "deno" ? ["run", "-A"] : []),
+    file,
+    ...args,
+  ];
+  // Lifecycle scripts in packages use the contributor toolchain; builds below use the selected runtime.
+  if (options.runtime === "node")
+    runSetup(["npm", "install", "--ignore-scripts", "--package-lock=false"]);
+  else if (options.runtime === "bun")
+    runSetup(["bun", "install", "--ignore-scripts", "--frozen-lockfile"]);
+  else {
+    mkdirSync(join(root, ".dryv"), { recursive: true });
+    runSetup(["deno", "install", "--lock", join(root, ".dryv/deno.lock")]);
+  }
+  const tsc = join(root, "node_modules/typescript/bin/tsc");
+  const alias = join(root, "node_modules/tsc-alias/dist/bin/index.js");
+  for (const component of [
+    "source/plugins/authoring/typescript/author",
+    "source/plugins/authoring/typescript/compiler",
+    "source/plugins/templating/handlebars",
+    "source/plugins/templating/liquid",
+    "source/plugins/templating/mustache",
+    "source/cli",
+  ]) {
+    const cwd = join(root, component);
+    runSetup(js(tsc, "-p", "tsconfig.build.json"), cwd);
+    if (component.includes("authoring/typescript"))
+      runSetup(js(alias, "-p", "tsconfig.build.json"), cwd);
+  }
+  finishCliBuild();
+  // Deno resolves workspaces without creating npm-style links; compiler discovery also needs those links.
+  mkdirSync(join(root, "node_modules/@dryvcode"), { recursive: true });
+  for (const name of ["author", "compiler"]) {
+    const target = join(root, "node_modules/@dryvcode", name);
+    if (!existsSync(target))
+      symlinkSync(
+        join(root, "source/plugins/authoring/typescript", name),
+        target,
+        process.platform === "win32" ? "junction" : "dir",
+      );
+  }
+  if (process.platform !== "win32")
+    chmodSync(
+      join(
+        root,
+        "source/plugins/authoring/typescript/compiler/dist/bin/dryv-ts.js",
+      ),
+      0o755,
+    );
+  const environment =
+    options.environment === undefined
+      ? join(root, ".dryv/venv")
+      : resolve(root, options.environment);
+  const bin = join(
+    environment,
+    process.platform === "win32" ? "Scripts" : "bin",
+  );
+  const python = join(
+    bin,
+    process.platform === "win32" ? "python.exe" : "python",
+  );
+  if (!existsSync(python)) {
+    if (options.pythonManager === "uv")
+      runSetup(["uv", "venv", "--python", options.python, environment]);
+    else runSetup([options.python, "-m", "venv", environment]);
+  }
+  if (!existsSync(join(environment, "pyvenv.cfg")))
+    throw new Error(
+      `Refusing to install outside a virtual environment: ${environment}`,
+    );
+  const environmentVersion = runSetup([
+    python,
+    "-c",
+    "import sys; print('.'.join(map(str, sys.version_info[:2])))",
+  ]);
+  if (environmentVersion !== `${pythonMajor}.${pythonMinor}`)
+    throw new Error(
+      `Existing venv uses Python ${environmentVersion}, but setup selected ${pythonMajor}.${pythonMinor}; select another --venv directory.`,
+    );
+  const localPackages = sourcePython.flatMap((directory) => [
+    "--editable",
+    directory,
+  ]);
+  if (options.pythonManager === "uv")
+    runSetup(["uv", "pip", "install", "--python", python, ...localPackages]);
+  else {
+    const pip = spawnSync(python, ["-m", "pip", "--version"], {
+      encoding: "utf8",
+    });
+    if (pip.status !== 0) runSetup([python, "-m", "ensurepip", "--upgrade"]);
+    runSetup([python, "-m", "pip", "install", "pip>=24.0"]);
+    runSetup([python, "-m", "pip", "install", ...localPackages]);
+  }
+  if (options.pythonManager === "uv") {
+    for (const directory of sourcePython)
+      runSetup(
+        ["uv", "sync", "--locked", "--python", options.python],
+        directory,
+      );
+  }
+  const pythonCommand = (name: string) => [
+    join(bin, process.platform === "win32" ? `${name}.exe` : name),
+    "serve",
+  ];
+  const portBase = options.templatePortBase ?? 8765;
+  const servers = [
+    { name: "jinja", port: portBase, command: pythonCommand("dryv-jinja") },
+    ...["handlebars", "mustache", "liquid"].map((name, index) => ({
+      name,
+      port: portBase + 1 + index,
+      command: js(
+        join(
+          root,
+          `source/plugins/templating/${name}/dist/bin/dryv-${name}.js`,
+        ),
+        "serve",
+      ),
+    })),
+  ];
+  mkdirSync(join(root, ".dryv"), { recursive: true });
+  writeFileSync(
+    join(root, ".dryv/servers.json"),
+    `${JSON.stringify(
+      {
+        apiVersion: "dryv.server/v1alpha1",
+        servers: servers.map(({ name, port, command }) => ({
+          kind: "TEMPLATE_SERVER",
+          name,
+          url: `http://127.0.0.1:${port}`,
+          command: [...command, "--host", "127.0.0.1", "--port", String(port)],
+        })),
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  writeFileSync(
+    join(root, ".dryv/runtime.json"),
+    `${JSON.stringify(
+      { python, templateServer: join(root, ".dryv/servers.json") },
+      null,
+      2,
+    )}\n`,
+  );
+  writeFileSync(
+    join(root, ".dryv/setup.json"),
+    `${JSON.stringify(options, null, 2)}\n`,
+  );
+  console.log(
+    `Ready. Run ${js("source/cli/dist/bin/dryv.js").join(" ")} --help\nPython environment: ${environment}\nSetup paths are local and Git-ignored. Rerun setup after moving the checkout.`,
+  );
+}
+
+interface BuildMetadata {
+  readonly version: string;
+}
+
+/** The emitted version import copies package.json; its aliases must be relative to dist itself. */
+function finishCliBuild(): void {
+  const metadata: BuildMetadata = JSON.parse(
+    readFileSync(join(root, "source/cli/package.json"), "utf8"),
+  );
+  writeFileSync(
+    join(root, "source/cli/dist/package.json"),
+    `${JSON.stringify(
+      {
+        type: "module",
+        private: true,
+        version: metadata.version,
+        imports: { "#root/*": "./*" },
+      },
+      null,
+      2,
+    )}\n`,
+  );
+}
+
 export async function main(
   command = process.argv[2] ?? "check",
 ): Promise<number> {
+  if (command === "build-cli") {
+    const result = spawnSync(
+      process.execPath,
+      [
+        ...(process.versions.deno ? ["run", "-A"] : []),
+        join(root, "node_modules/typescript/bin/tsc"),
+        "-p",
+        join(root, "source/cli/tsconfig.build.json"),
+      ],
+      { cwd: root, stdio: "inherit" },
+    );
+    if (result.error) throw result.error;
+    if (result.status !== 0) return result.status ?? 1;
+    finishCliBuild();
+    return 0;
+  }
+  if (command === "setup") {
+    if (
+      process.argv
+        .slice(3)
+        .some((value) => value === "--help" || value === "-h")
+    ) {
+      console.log(`Setup for checkout-based generation
+Usage: <runtime> source/sdk/commands/orchestrate.ts setup [options]
+  --runtime node|bun|deno       JavaScript runtime (defaults to the invoking runtime)
+  --python-manager pip|uv      Python installer (cached choice, otherwise available uv or pip)
+  --python <executable>        Python interpreter (default python3, or python on Windows)
+  --venv <directory>           Tool venv (default .dryv/venv, relative to this checkout)
+  --template-port-base <port>  First of four loopback renderer ports (default 8765)
+Requires Node >=22.18.0 + npm >=10.9.3, Bun >=1.4.2 or Deno >=2.5.6;
+Python 3.11–3.14; pip >=24.0 in a venv, or uv >=0.9.0. Git must be on PATH.
+Local launch settings and the default tool venv are ignored under .dryv/.
+Successful choices are cached in .dryv/setup.json; explicit flags override them.
+Contributor quality commands continue to require Bun and uv.`);
+      return 0;
+    }
+    await setupCheckout(
+      parseSetupOptions(
+        process.argv.slice(3),
+        availableSetupDefaults(readSetupCache(join(root, ".dryv/setup.json"))),
+      ),
+    );
+    return 0;
+  }
   if (command === "format" || command === "format:check")
     return (await group(command, formatSteps(command === "format"))) ? 0 : 1;
   if (command === "lint" || command === "typecheck" || command === "test")
@@ -644,4 +1083,8 @@ export async function main(
   throw new Error(`Unknown command: ${command}`);
 }
 
-if (import.meta.main) process.exit(await main());
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+)
+  process.exitCode = await main();

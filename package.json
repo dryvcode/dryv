@@ -12,7 +12,7 @@
     "source/plugins/templating/mustache"
   ],
   "scripts": {
-    "setup": "bun install && sh scripts/check.sh setup-python",
+    "setup": "sh scripts/check.sh setup",
     "dev": "sh scripts/dev.sh",
     "dev:engine": "sh scripts/dev.sh --engine-only",
     "format": "sh scripts/check.sh format",
@@ -22,9 +22,9 @@
     "test": "sh scripts/check.sh test",
     "check": "sh scripts/check.sh check",
     "check:examples": "sh scripts/check.sh examples",
-    "example": "bun source/sdk/commands/example.ts",
-    "example:todo": "bun source/sdk/commands/example.ts todo",
-    "example:store": "bun source/sdk/commands/example.ts store",
+    "example": "sh scripts/check.sh --entry example",
+    "example:todo": "sh scripts/check.sh --entry example todo",
+    "example:store": "sh scripts/check.sh --entry example store",
     "check:infra": "sh scripts/check.sh infra",
     "check:all": "sh scripts/check.sh all",
     "test:orchestration": "bun test source/sdk/tests --path-ignore-patterns \"source/sdk/tests/fixtures/**\"",
@@ -34,7 +34,7 @@
     "check:python-packages": "python3 source/sdk/checks/python-packages.py",
     "typecheck:python": "bun source/sdk/checks/python-types.ts",
     "typecheck:python:editor": "bun source/sdk/checks/python-types.ts --editor-only",
-    "dryvx": "bun source/cli/bin/dryv.ts",
+    "dryvx": "sh scripts/check.sh --entry cli",
     "check:docs": "bun source/sdk/checks/docs.ts",
     "typecheck:sdk": "bunx --bun tsc --noEmit -p tsconfig.json",
     "test:core-journey": "bun source/sdk/tests/integration/core-journey.ts"
@@ -52,10 +52,8 @@
     "typescript": "7.0.2",
     "typescript-parser": "npm:typescript@5.9.3",
     "unified": "^11.0.5",
-    "yaml": "^2.8.1"
-  },
-  "overrides": {
-    "@dryvcode/author": "workspace:*"
+    "yaml": "^2.8.1",
+    "tsc-alias": "1.9.4"
   },
   "imports": {
     "#root/*": {
@@ -64,5 +62,6 @@
       "default": "./dist/*"
     },
     "#repo/*": "./*"
-  }
+  },
+  "type": "module"
 }

@@ -1,3 +1,3 @@
-#!/usr/bin/env bun
-// Runs the CLI from source with Bun. The published package runs dist/dryv.js on Node or Bun.
+#!/usr/bin/env node
+// Built JavaScript runs on Node, Bun and Deno; Bun can also run this source entrypoint.
 import "#root/src/main.js";

@@ -68,7 +68,18 @@ describe("command entry points", () => {
     try {
       writeFileSync(
         join(directory, "bun"),
-        '#!/bin/sh\npwd\nprintf "%s\\n" "$@"\nexit 23\n',
+        `#!/bin/sh
+if [ "$1" = source/sdk/commands/launch.mjs ]; then
+  exec "${process.execPath}" "$@"
+fi
+if [ "$1" = --version ]; then
+  echo 1.4.2
+  exit 0
+fi
+pwd
+printf '%s\\n' "$@"
+exit 23
+`,
         { mode: 0o755 },
       );
       for (const [launcher, command] of [
@@ -86,13 +97,17 @@ describe("command entry points", () => {
           ],
           {
             cwd: directory,
-            env: { ...process.env, PATH: `${directory}:${process.env.PATH}` },
+            env: {
+              ...process.env,
+              DRYV_RUNTIME: "bun",
+              PATH: `${directory}:${process.env.PATH}`,
+            },
           },
         );
         expect(result.exitCode).toBe(23);
         expect(result.stdout.toString().trim().split("\n")).toEqual([
           root,
-          `source/sdk/commands/${command}.ts`,
+          join(root, `source/sdk/commands/${command}.ts`),
           "one argument",
           "--flag",
         ]);

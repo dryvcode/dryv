@@ -8,7 +8,21 @@ This is internal tooling for developing and checking this repository. It is not 
 | `checks/`   | Documentation, imports, Python packaging/types, pack fixtures and example verification |
 | `tests/`    | Tooling behavior and failure handling; the Core journey lives in `tests/integration/`  |
 
-The root `scripts/` directory contains exactly four POSIX shell launchers: `dev.sh`, `check.sh`, `source.sh`, and `release.sh`. They locate the checkout, forward arguments and replace themselves with the Bun process. They also work when launched from another directory.
+The root `scripts/` directory contains four POSIX shell launchers: `dev.sh`, `check.sh`, `source.sh`, and `release.sh`. They locate the checkout and forward arguments through the shared plain-JavaScript bootstrap in `commands/launch.mjs`. Version detection, cached selection and command dispatch live there, rather than in shell implementations. They also work when launched from another directory, including checkout paths containing spaces.
+
+`sh scripts/check.sh setup` and `sh scripts/check.sh --entry cli <command>` select
+an explicit, cached or available supported Node/Bun/Deno runtime. Successful setup
+stores preferences under ignored `.dryv/setup.json`; runtime versions and tool
+availability are checked again on later launches. `--runtime` on setup overrides
+exported `DRYV_RUNTIME`, then the cache, then detection (Bun, Node, Deno).
+Python setup uses available uv or venv + pip, with explicit flags taking precedence.
+See [runtime setup](../../documentation/guides/operations/starter-cli.md#runtime-and-python-setup).
+
+The contributor commands below retain Bun APIs, `bun:test` and uv-managed development
+environments. Their launchers select supported Bun and diagnose an incompatible
+explicit runtime; they do not claim Node/Deno compatibility for those commands.
+The plain-JavaScript bootstrap is necessary to detect versions before asking a
+runtime to parse the TypeScript tooling.
 
 Use the package commands from the repository root:
 
@@ -44,3 +58,7 @@ Run `bun run dev` in another terminal, then `bun run test:core-journey` for the 
 Project artwork lives in `assets/branding/`; the published Engine image recipe lives in `deploy/engine/`. The optional Compose stack and standalone renderer image recipes were removed. Local development still runs all four renderers from source with `bun run dev`.
 
 Run source checks, example checks and the core journey sequentially: they share local service ports and source build output. `bun run check:all` serializes source and example checks while running the independently ported container checks in parallel. A failed source stage still allows the example stage to report its own result.
+
+## Generation setup across runtimes
+
+The existing orchestrator also exposes `setup` under Node, Bun and Deno. It builds the starter CLI and local JavaScript packages and installs Python runtime packages into a venv using pip or uv. Runtime and Python-manager selections are independent; contributor checks continue to use Bun and uv. See [runtime setup](../../documentation/guides/operations/starter-cli.md#runtime-and-python-setup) for versions, flags, ignored local settings and generation proofs.

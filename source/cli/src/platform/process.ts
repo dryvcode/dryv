@@ -1,8 +1,16 @@
 /**
- * Process helpers that behave the same on Bun and Node, so the published CLI runs on either.
+ * Process helpers shared by the checkout-based CLI on Node, Bun and Deno.
  */
 import { type StdioOptions, spawn } from "node:child_process";
-import { accessSync, constants, statSync } from "node:fs";
+import {
+  accessSync,
+  closeSync,
+  constants,
+  openSync,
+  readSync,
+  realpathSync,
+  statSync,
+} from "node:fs";
 import { delimiter, isAbsolute, join, resolve } from "node:path";
 import { Readable, type Writable } from "node:stream";
 
@@ -114,4 +122,35 @@ export function which(
     if (found !== undefined) return found;
   }
   return null;
+}
+
+/** Run JS compiler shims using the client's runtime, rather than requiring a node shebang on PATH. */
+export function executableCommand(
+  executable: string,
+  args: readonly string[],
+): [string, ...string[]] {
+  try {
+    const resolved = realpathSync(executable);
+    const descriptor = openSync(resolved, "r");
+    const buffer = Buffer.alloc(256);
+    let length: number;
+    try {
+      length = readSync(descriptor, buffer, 0, buffer.length, 0);
+    } finally {
+      closeSync(descriptor);
+    }
+    const header =
+      buffer.subarray(0, length).toString("utf8").split("\n", 1)[0] ?? "";
+    if (/^#!.*\b(node|bun)(?:\s|$)/.test(header)) {
+      return [
+        process.execPath,
+        ...(process.versions.deno ? ["run", "-A"] : []),
+        resolved,
+        ...args,
+      ];
+    }
+  } catch {
+    // Let ordinary spawn report missing or inaccessible executables.
+  }
+  return [executable, ...args];
 }

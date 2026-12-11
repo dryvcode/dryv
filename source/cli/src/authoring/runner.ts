@@ -5,6 +5,7 @@ import type {
   AuthoringExecutionPlanWire,
 } from "#root/src/contracts/environment.js";
 import {
+  executableCommand,
   type ProcessHandle,
   spawnProcess,
   streamText,
@@ -108,7 +109,7 @@ export async function runAuthoringCompiler(
     options.plan.entrypoint,
   );
   const processHandle = spawnProcess(
-    [options.plan.compilerExecutable, "stdio"],
+    executableCommand(options.plan.compilerExecutable, ["stdio"]),
     {
       cwd: options.root,
       stdin: "pipe",

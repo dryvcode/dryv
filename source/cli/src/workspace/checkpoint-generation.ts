@@ -1,5 +1,6 @@
 import { lstat, readFile } from "node:fs/promises";
 import path from "node:path";
+import YAML from "yaml";
 import { parseProjectClientSettings } from "#root/shared/project-config.js";
 import type {
   GeneratedArtifact,
@@ -60,7 +61,7 @@ function reference(value: unknown, prefix: string): string {
   return ref.slice(prefix.length);
 }
 function usage(content: string): CheckpointUsage {
-  const data = record(Bun.YAML.parse(content));
+  const data = record(YAML.parse(content));
   const sources = record(data.sources);
   const authoring = Object.entries(record(sources.authoring)).map(
     ([name, value]) => {
@@ -132,7 +133,7 @@ export function sourceNamesForPacks(
   packs: readonly string[],
 ): ReadonlySet<string> {
   const config = usage(content);
-  const document = record(Bun.YAML.parse(content));
+  const document = record(YAML.parse(content));
   const activations = record(document.packs ?? {});
   return new Set(
     packs.map((name) => {
@@ -333,7 +334,7 @@ export async function recordSuccessfulGeneration(
       };
     }
     // A store checkpoint requires all configured persistence activations for that store.
-    const raw = record(Bun.YAML.parse(usageText));
+    const raw = record(YAML.parse(usageText));
     const configuredPacks = Object.entries(record(raw.packs ?? {})).map(
       ([name, value]) => ({ name, data: record(value) }),
     );

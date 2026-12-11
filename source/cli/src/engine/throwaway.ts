@@ -1,8 +1,17 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { type ChildProcess, spawn } from "node:child_process";
+import {
+  closeSync,
+  existsSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
-
+import { fileURLToPath } from "node:url";
 import { LOCAL_API_URL } from "#root/src/cli/defaults.js";
+import { sleep } from "#root/src/platform/process.js";
 import { describeProbe, probeEngine } from "./probe.ts";
 
 const START_ATTEMPTS = 120;
@@ -27,7 +36,8 @@ export function throwawayEngineEnvironment(
   };
 }
 
-let running: ReturnType<typeof Bun.spawn> | null = null;
+let running: ChildProcess | null = null;
+let runningExit: Promise<number> | null = null;
 let logDirectory: string | null = null;
 const LOG_TAIL_BYTES = 2000;
 
@@ -44,17 +54,15 @@ function engineLogTail(): string {
 
 /** The Engine package of this repository, found from this file (source/cli/src/engine). */
 export function engineProjectDirectory(): string {
-  return path.resolve(
-    import.meta.dir,
-    "..",
-    "..",
-    "..",
-    "..",
-    "source",
-    "engine",
-    "python",
-    "api",
-  );
+  let directory = path.dirname(fileURLToPath(import.meta.url));
+  while (true) {
+    const candidate = path.join(directory, "source/engine/python/api");
+    if (existsSync(path.join(candidate, "pyproject.toml"))) return candidate;
+    const parent = path.dirname(directory);
+    if (parent === directory)
+      throw new Error("Cannot locate Engine checkout from the starter CLI");
+    directory = parent;
+  }
 }
 
 /**
@@ -114,20 +122,53 @@ async function startThrowawayEngine(url: string): Promise<void> {
   const port = new URL(url).port;
   console.error(`No Dryv Engine at ${url}; starting a temporary local one…`);
   logDirectory = mkdtempSync(path.join(os.tmpdir(), "dryv-engine-"));
-  const log = Bun.file(path.join(logDirectory, "engine.log"));
-  const child = Bun.spawn(["uv", "run", "dryv-api", "serve", "--port", port], {
+  const setupRoot = path.resolve(cwd, "../../../..");
+  const runtimeFile = path.join(setupRoot, ".dryv/runtime.json");
+  let configuredPython: string | undefined;
+  let templateServer: string | undefined;
+  if (existsSync(runtimeFile)) {
+    const settings: unknown = JSON.parse(readFileSync(runtimeFile, "utf8"));
+    if (
+      typeof settings !== "object" ||
+      settings === null ||
+      !("python" in settings) ||
+      typeof settings.python !== "string" ||
+      !("templateServer" in settings) ||
+      typeof settings.templateServer !== "string"
+    )
+      throw new Error(
+        `Invalid local runtime setup: ${runtimeFile}; rerun setup`,
+      );
+    configuredPython = settings.python;
+    templateServer = settings.templateServer;
+  }
+  const python = process.env.DRYV_ENGINE_PYTHON ?? configuredPython;
+  const executable =
+    python === undefined
+      ? "uv"
+      : path.join(
+          path.dirname(python),
+          process.platform === "win32" ? "dryv-api.exe" : "dryv-api",
+        );
+  const args = python === undefined ? ["run", "dryv-api", "serve"] : ["serve"];
+  args.push("--host", "127.0.0.1", "--port", port);
+  if (templateServer) args.push("--template-server", templateServer);
+  const log = openSync(path.join(logDirectory, "engine.log"), "w");
+  const child = spawn(executable, args, {
     cwd,
-    stdout: log,
-    stderr: log,
-    // A local, single-user Engine: allow large messages, since a big project's previous generation
-    // evidence is sent back with the next request and exceeds the 64 MiB default (WebSocket code 1009).
+    stdio: ["ignore", log, log],
     env: throwawayEngineEnvironment(process.env),
   });
+  closeSync(log);
   running = child;
+  runningExit = new Promise<number>((resolveExit) => {
+    child.once("error", () => resolveExit(127));
+    child.once("exit", (code) => resolveExit(code ?? 1));
+  });
   process.once("exit", () => child.kill());
   let portTaken = false;
   for (let attempt = 0; attempt < START_ATTEMPTS; attempt += 1) {
-    if (child.exitCode !== null) {
+    if (child.exitCode !== null || child.pid === undefined) {
       // Our Engine exited: if something else answers on the port, it was taken.
       portTaken = (await probeEngine(url)).state !== "down";
       break;
@@ -138,14 +179,14 @@ async function startThrowawayEngine(url: string): Promise<void> {
       portTaken = true;
       break;
     }
-    await Bun.sleep(START_INTERVAL_MS);
+    await sleep(START_INTERVAL_MS);
   }
   running?.kill();
-  await running?.exited;
+  await runningExit;
   const tail = engineLogTail();
   await stopThrowawayEngine();
   throw new Error(
-    `${portTaken ? `The temporary Engine could not start because port ${port} is already in use by another process. Stop it, or use --api to another Engine. ` : ""}The temporary Engine did not start at ${url}. Run \`bun run setup\`, or start one yourself with \`bun run dev:engine\`.${tail === "" ? "" : `\nEngine output (last ${LOG_TAIL_BYTES} bytes):\n${tail}`}`,
+    `${portTaken ? `The temporary Engine could not start because port ${port} is already in use by another process. Stop it, or use --api to another Engine. ` : ""}The temporary Engine did not start at ${url}. Run setup for your runtime (see the starter CLI README), or start an Engine yourself.${tail === "" ? "" : `\nEngine output (last ${LOG_TAIL_BYTES} bytes):\n${tail}`}`,
   );
 }
 
@@ -160,7 +201,8 @@ export async function stopThrowawayEngine(): Promise<void> {
   running = null;
   if (child !== null) {
     child.kill();
-    await child.exited;
+    await runningExit;
+    runningExit = null;
   }
   cleanLog();
 }

@@ -98,7 +98,7 @@ def _parser() -> argparse.ArgumentParser:
         metavar="N",
         help=(
             "worker processes for template context projection on large generations "
-            "(default: off, 0 or 1 projects in the Engine process; about 4% faster on a 5000-artifact "
+            "(default: off, 0 or 1 projects in the Engine process; about 4%% faster on a 5000-artifact "
             "project for about 700 MB; try min(4, CPUs - 1); "
             "env: DRYV_ENGINE_PROJECTION_WORKERS)"
         ),

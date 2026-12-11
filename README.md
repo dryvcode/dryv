@@ -8,12 +8,96 @@ Author → Compiler → Runtime IR → Engine + template servers → Client appl
 
 This Apache-2.0 repository contains the Engine/API, author SDKs and compilers, four template servers, schemas, a starter CLI, and runnable examples. It works without a Platform account or checkout. The separately published Platform CLI, editors and hosted services have their own documentation; see [distribution](docs/documentation/reference/distribution.md).
 
-## Run an application
+## Setup: use available tools
 
-Install Bun and uv, then run from a Git checkout:
+Generation needs **Node >=22.18.0 with npm >=10.9.3, Bun >=1.4.2, or Deno
+
+> =2.5.6**, plus Python 3.11–3.14 and Git. On POSIX, setup detects installed tools:
 
 ```bash
-bun run setup
+sh scripts/check.sh setup
+sh scripts/check.sh --entry cli --help
+```
+
+On a fresh checkout it selects the first supported runtime in this order: Bun,
+Node, Deno. It uses uv >=0.9.0 when available, otherwise venv + pip >=24.0.
+Successful choices are cached in ignored `.dryv/setup.json` and reused after
+checking availability. Unavailable cached tools fall back to available ones;
+explicit choices fail with a diagnostic if unavailable. Setup always reruns builds
+and dependency installation; the cache stores preferences, not a reason to skip work.
+
+The contributor workflow still uses Bun + uv. Install both and pass
+`--python-manager uv` when setting up contributor environments. For generation,
+choose your own tools below or let setup detect them.
+
+## Choose another generation toolchain
+
+The starter CLI can run on Node.js, Bun or Deno. Choose the JavaScript runtime and
+Python installer independently: any runtime can use standard venv + pip or uv.
+From the checkout, choose one setup command:
+
+```bash
+# Node >=22.18.0 + npm >=10.9.3, with venv + pip
+node source/sdk/commands/orchestrate.ts setup --runtime node --python-manager pip --python python3
+node source/cli/dist/bin/dryv.js --help
+
+# Bun >=1.4.2, with venv + pip instead of uv
+bun source/sdk/commands/orchestrate.ts setup --runtime bun --python-manager pip --python python3
+bun source/cli/dist/bin/dryv.js --help
+
+# Deno >=2.5.6, with venv + pip
+deno run -A source/sdk/commands/orchestrate.ts setup --runtime deno --python-manager pip --python python3
+deno run -A source/cli/dist/bin/dryv.js --help
+```
+
+Setup supports Python 3.11–3.14; the pip path uses pip >=24.0 inside a virtual
+environment. On Windows, pass `--python python` or the full interpreter path.
+Node and Deno generation do not require Bun or uv. On POSIX, `npm run setup --
+--runtime node --python-manager pip` is also available. The direct commands work
+from any current directory when given the setup file's absolute path.
+
+Direct setup uses its invoking runtime; the shell launcher uses the cached runtime
+before automatic detection. `--runtime` takes precedence over exported
+`DRYV_RUNTIME`, which takes precedence over the cache. `--python-manager` overrides
+the cached or detected Python installer independently. For example:
+
+```bash
+sh scripts/check.sh setup --runtime node --python-manager pip
+DRYV_RUNTIME=node sh scripts/check.sh --entry cli validate --root /path/to/project
+```
+
+`npm run setup -- --runtime node --python-manager pip` also works on POSIX.
+The npm script alone does not select Node if Bun is preferred by detection or cache.
+`npm run dryvx -- <command>` uses the same launcher and cached choice.
+
+After setup, replace `bun run dryvx` in generation instructions with your selected
+client command; all arguments stay the same:
+
+| Runtime | Client command                                      |
+| ------- | --------------------------------------------------- |
+| Node.js | `node source/cli/dist/bin/dryv.js <command>`        |
+| Bun     | `bun source/cli/dist/bin/dryv.js <command>`         |
+| Deno    | `deno run -A source/cli/dist/bin/dryv.js <command>` |
+
+Setup builds the client, author/compiler and JavaScript renderers, installs local
+Python packages, and writes machine-specific launch settings under ignored
+`.dryv/`. Use `--venv <directory>` for another tool environment and
+`--template-port-base <port>` for another group of four renderer ports. Rerun setup
+after moving a checkout. Project initialization adds the configured staging path
+to `.gitignore` without replacing existing entries.
+
+See the [starter CLI guide](docs/documentation/guides/operations/starter-cli.md)
+for supported versions, complete generation commands and runtime limitations.
+The example runners, source development runner and contributor quality suite still
+require Bun and uv. Their tooling has not been ported to Node/Deno or pip; a pack's
+own commands may also require specific tools.
+
+## Run an application with Bun + uv
+
+Using the default toolchain, run from a Git checkout:
+
+```bash
+bun run setup --runtime bun --python-manager uv
 bun run example:todo
 ```
 
@@ -23,7 +107,7 @@ Open the printed local address (default `http://127.0.0.1:8001`); `/docs` is the
 
 Follow [first generation](docs/documentation/tutorials/first-generation.md), then [build and test a pack](docs/documentation/tutorials/first-pack.md). Generated output, copied packs and local databases are ignored. Never edit generated output as source; see [running examples](docs/documentation/guides/applications/running-examples.md) before resetting local data.
 
-## Develop
+## Develop with Bun + uv
 
 ```bash
 bun run dev                 # Engine API and four template servers from source

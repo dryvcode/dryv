@@ -21,7 +21,7 @@ CI triggers stay on `main` pushes and pull requests into `main`. `develop` is in
 - [Repository tooling](docs/contributing/development/tooling.md) and [release procedure](docs/contributing/releases.md).
 - [Scoped example rules](examples/AGENTS.md): read before changing Todo, Store or their packs.
 
-Run `bun run setup` for dependencies. Use `bun run source` to list component actions. Bun/uv toolchain requirements are recorded in package configuration; Docker is optional for container checks.
+Run `bun run setup --runtime bun --python-manager uv` for contributor dependencies. Use `bun run source` to list component actions. Contributor tests use `bun:test` and uv-managed development environments. Generation alone also supports Node/Deno and venv + pip; see [runtime setup](docs/documentation/guides/operations/starter-cli.md#runtime-and-python-setup). Docker is optional for container checks.
 
 ## Report an issue
 

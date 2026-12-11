@@ -12,6 +12,7 @@
       "source/plugins/templating/liquid/**/*.{ts,tsx,js,jsx,json}",
       "source/plugins/templating/mustache/**/*.{ts,tsx,js,jsx,json}",
       "source/sdk/**/*.ts",
+      "source/sdk/**/*.mjs",
       "!**/dist",
       "!**/node_modules",
       "!**/.dart_tool",

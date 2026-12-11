@@ -79,3 +79,10 @@ def test_serve_has_no_authentication_options(flag: str) -> None:
 def test_serve_accepts_a_projection_worker_count() -> None:
     assert _parser().parse_args(["serve", "--projection-workers", "0"]).projection_workers == 0
     assert _parser().parse_args(["serve", "--projection-workers", "3"]).projection_workers == 3
+
+
+def test_serve_help_formats_literal_percentages(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as result:
+        _parser().parse_args(["serve", "--help"])
+    assert result.value.code == 0
+    assert "about 4% faster" in capsys.readouterr().out

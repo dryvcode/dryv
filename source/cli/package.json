@@ -8,7 +8,7 @@
     "start": "bun ./bin/dryv.ts",
     "test": "bun test --path-ignore-patterns \"tests/fixtures/**\"",
     "typecheck": "bunx --bun tsc --noEmit",
-    "build": "bun run typecheck",
+    "build": "bun ../sdk/commands/orchestrate.ts build-cli",
     "check": "bun run typecheck && bun run test"
   },
   "devDependencies": {
@@ -30,5 +30,9 @@
       "default": "./dist/*"
     }
   },
-  "private": true
+  "private": true,
+  "engines": {
+    "node": ">=22.18.0",
+    "bun": ">=1.4.2"
+  }
 }

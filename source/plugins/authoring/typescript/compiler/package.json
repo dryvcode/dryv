@@ -24,18 +24,18 @@
     }
   },
   "scripts": {
-    "author:build": "cd ../author && bun run build",
-    "build": "bun run author:build && bunx --bun tsc -p tsconfig.build.json && bunx --bun tsc-alias -p tsconfig.build.json && chmod +x dist/bin/dryv-ts.js",
+    "author:build": "tsc -p ../author/tsconfig.build.json && tsc-alias -p ../author/tsconfig.build.json",
+    "build": "tsc -p ../author/tsconfig.build.json && tsc-alias -p ../author/tsconfig.build.json && tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json && chmod +x dist/bin/dryv-ts.js",
     "typecheck": "bun run author:build && bunx --bun tsc --noEmit -p tsconfig.json",
     "test": "bun test",
     "smoke": "bun tests/smoke-built.ts",
     "format": "bunx --bun @biomejs/biome format --write src tests bin",
     "format:check": "bunx --bun @biomejs/biome format src tests bin",
     "check": "bun run format:check && bun run typecheck && bun test && bun run build && bun run smoke",
-    "prepare": "bun run build"
+    "prepare": "tsc -p ../author/tsconfig.build.json && tsc-alias -p ../author/tsconfig.build.json && tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json"
   },
   "dependencies": {
-    "@dryvcode/author": "workspace:*"
+    "@dryvcode/author": "0.1.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",

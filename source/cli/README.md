@@ -1,19 +1,42 @@
 # Dryv starter CLI
 
-A clone-and-run command-line client for the open-source Dryv Engine. It is **not published**: you run it from a checkout of this repository. It talks only to the Engine API. It needs no account, login, key or token and never calls the Dryv Platform.
+A checkout-based command-line client for the open-source Dryv Engine, runnable on Node.js, Bun and Deno after setup. It is **not published**: you run it from a checkout of this repository. It talks only to the Engine API. It needs no account, login, key or token and never calls the Dryv Platform.
+
+On POSIX, the workflow below detects supported installed tools and reuses successful
+setup choices. To require a particular runtime and Python installer, use the explicit
+setup commands below.
 
 ```bash
-bun run setup                                    # once: install dependencies and Python environments
+sh scripts/check.sh setup                        # once: detect available tools and cache successful choices
 cp -r source/engine/python/engine/tests/fixtures/projects/quickstart /tmp/dryv-quickstart
 git -C /tmp/dryv-quickstart init -q
 git -C /tmp/dryv-quickstart add -A
-bun run dryvx trust --root /tmp/dryv-quickstart --yes
-bun run dryvx validate --root /tmp/dryv-quickstart
-bun run dryvx plan --root /tmp/dryv-quickstart
-bun run dryvx generate --dry-run --root /tmp/dryv-quickstart
+sh scripts/check.sh --entry cli trust --root /tmp/dryv-quickstart --yes
+sh scripts/check.sh --entry cli validate --root /tmp/dryv-quickstart
+sh scripts/check.sh --entry cli plan --root /tmp/dryv-quickstart
+sh scripts/check.sh --entry cli generate --dry-run --root /tmp/dryv-quickstart
 ```
 
-The command calls itself `dryv` in its help and messages; `bun run dryvx <command>` is how you start it from this repository.
+The command calls itself `dryv` in its help and messages. Bun can run the source
+entrypoint with `bun run dryvx <command>`. Portable setup builds the JavaScript
+entrypoint for the runtime of your choice:
+
+```bash
+node source/sdk/commands/orchestrate.ts setup --runtime node --python-manager pip --python python3
+node source/cli/dist/bin/dryv.js --help
+# Or use Bun or Deno:
+bun source/cli/dist/bin/dryv.js --help
+deno run -A source/cli/dist/bin/dryv.js --help
+```
+
+Supported setup minimums: Node 22.18.0 with npm 10.9.3, Bun 1.4.2, Deno 2.5.6,
+Python 3.11–3.14, pip 24.0, or uv 0.9.0. Choose independent `--runtime` and
+`--python-manager` settings. See the [runtime setup guide](../../docs/documentation/guides/operations/starter-cli.md#runtime-and-python-setup)
+for the full matrix, paths, permissions and proof commands.
+
+On POSIX, `sh scripts/check.sh --entry cli <command>` runs with the cached or
+detected runtime. `npm run dryvx -- <command>` and `bun run dryvx <command>` use
+the same launcher. Export `DRYV_RUNTIME` to override its runtime selection.
 
 Step-by-step: [docs/documentation/guides/operations/starter-cli.md](../../docs/documentation/guides/operations/starter-cli.md).
 
@@ -21,11 +44,13 @@ Step-by-step: [docs/documentation/guides/operations/starter-cli.md](../../docs/d
 
 `validate`, `plan`, `generate [--dry-run | --check] [--diff stat|names|full]`, `apply`, `undo`, `status`, `why <path>`, `explain change`, `build`, `init`, `configure`, `trust`, `doctor`, `clean`, `check`, `info`, `context`, `server`, `watch`, `ui`, `docs [topic]`, `ir` and the pack commands (`pack search | list | info | add | remove | update | validate | inspect | doctor | test | init`). Run `bun run dryvx --help`.
 
+`init` creates or updates the root `.gitignore` to exclude `/<workspace.path>/staging/` (default `/dryv/staging/`), preserving existing rules. It also does this with `--no-docs`; `--dry-run` previews the ignore update without writing. This keeps temporary generation copies out of Git while file actions continue to format them.
+
 For scripts and agents add `--json --no-input`. `generate --check` and `generate --dry-run` exit 2 when changes are pending.
 
 ## The Engine
 
-If `--api`, `DRYV_API_URL` and `servers.api` in `dryv.yaml` all say nothing, the CLI uses `http://127.0.0.1:8750`. When nothing answers there it starts a throwaway local Engine (`uv run dryv-api serve`, no database, no key) and stops it when the command ends. A URL you set yourself is never replaced: if it does not answer, the command fails and says what answered (or that nothing did) and whether the server looks like a Dryv Engine. For repeated use start one yourself with `bun run dev:engine`.
+If `--api`, `DRYV_API_URL` and `servers.api` in `dryv.yaml` all say nothing, the CLI uses `http://127.0.0.1:8750`. When nothing answers there it starts a throwaway local Engine (using the setup environment, or `uv run dryv-api serve` for an unconfigured source checkout; no database, no key) and stops it when the command ends. A URL you set yourself is never replaced: if it does not answer, the command fails and says what answered (or that nothing did) and whether the server looks like a Dryv Engine. For repeated use start one yourself with `bun run dev:engine`.
 
 ## The pack catalogue
 

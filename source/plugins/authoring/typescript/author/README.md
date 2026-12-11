@@ -11,3 +11,5 @@ Start with the [TypeScript guide](../../../../../docs/documentation/guides/autho
 ## Test organization
 
 Tests group properties, schemas, behavior, ownership and public API evidence under `tests/`. Reusable file inputs stay in fixtures; helpers preserve typed scenario inputs and explicit resource cleanup.
+
+The workspace build uses standard TypeScript tools and is included in [portable runtime setup](../../../../../docs/documentation/guides/operations/starter-cli.md#runtime-and-python-setup). Contributor tests retain Bun.

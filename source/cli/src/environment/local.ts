@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdir, readFile, stat } from "node:fs/promises";
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -14,7 +14,10 @@ import {
   type PackageFactWire,
   type ProviderFactWire,
 } from "#root/src/contracts/environment.js";
-import { which as findExecutable } from "#root/src/platform/process.js";
+import {
+  executableCommand,
+  which as findExecutable,
+} from "#root/src/platform/process.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -102,13 +105,14 @@ export async function packageDirectory(
   }
 }
 
-export type NodePackageManager = "npm" | "pnpm" | "yarn" | "bun";
+export type NodePackageManager = "npm" | "pnpm" | "yarn" | "bun" | "deno";
 
 const DEV_INSTALL_ARGS: Record<NodePackageManager, readonly string[]> = {
   npm: ["install", "--save-dev"],
   pnpm: ["add", "--save-dev"],
   yarn: ["add", "--dev"],
   bun: ["add", "--dev"],
+  deno: ["add", "--dev"],
 };
 
 /**
@@ -124,6 +128,7 @@ export async function projectPackageManager(
     ["bun.lock", "bun"],
     ["bun.lockb", "bun"],
     ["package-lock.json", "npm"],
+    ["deno.lock", "deno"],
   ];
   for (const [file, manager] of lockfiles) {
     if (await exists(path.join(root, file))) return manager;
@@ -140,13 +145,15 @@ export async function projectPackageManager(
         name === "npm" ||
         name === "pnpm" ||
         name === "yarn" ||
-        name === "bun"
+        name === "bun" ||
+        name === "deno"
       )
         return name;
     }
   } catch {
     // No readable package.json: fall through to what's installed.
   }
+  if (process.versions.deno !== undefined) return "deno";
   return which("bun") !== null ? "bun" : "npm";
 }
 
@@ -196,6 +203,11 @@ export function satisfiesVersion(version: string, constraint: string): boolean {
 }
 
 async function projectPython(root: string): Promise<string | null> {
+  if (process.env.DRYV_PROJECT_PYTHON) return process.env.DRYV_PROJECT_PYTHON;
+  if (process.env.VIRTUAL_ENV) {
+    const active = pythonInVenv(process.env.VIRTUAL_ENV);
+    if (await exists(active)) return active;
+  }
   for (const name of [".venv", "venv"]) {
     const candidate = pythonInVenv(path.join(root, name));
     if (await exists(candidate)) return candidate;
@@ -233,7 +245,8 @@ async function compatibleExecutable(
 ): Promise<string | null> {
   if (!(await exists(executable))) return null;
   try {
-    const { stdout, stderr } = await exec(executable, ["--version"]);
+    const [runtime, ...args] = executableCommand(executable, ["--version"]);
+    const { stdout, stderr } = await exec(runtime, args);
     const version = versionFromOutput(stdout || stderr);
     if (version !== null && compareVersions(version, expectedVersion) === 0)
       return executable;
@@ -253,15 +266,38 @@ async function compatibleExecutableOnPath(
     : await compatibleExecutable(resolved, expectedVersion);
 }
 
+interface NpmExecutableManifest {
+  readonly bin?: string | Readonly<Record<string, string>>;
+}
+
 async function compatibleProjectNpmExecutable(
   root: string,
+  packageName: string,
   executableName: string,
   expectedVersion: string,
 ): Promise<string | null> {
-  return await compatibleExecutable(
+  const shim = await compatibleExecutable(
     projectNpmExecutable(root, executableName),
     expectedVersion,
   );
+  if (shim !== null) return shim;
+  // Deno and manually linked source packages need not create node_modules/.bin shims.
+  const packageRoot = path.join(root, "node_modules", packageName);
+  try {
+    const manifest: NpmExecutableManifest = JSON.parse(
+      await readFile(path.join(packageRoot, "package.json"), "utf8"),
+    );
+    const target =
+      typeof manifest.bin === "string"
+        ? manifest.bin
+        : manifest.bin?.[executableName];
+    if (target === undefined) return null;
+    const resolved = path.resolve(packageRoot, target);
+    if (!resolved.startsWith(packageRoot + path.sep)) return null;
+    return await compatibleExecutable(resolved, expectedVersion);
+  } catch {
+    return null;
+  }
 }
 
 async function inspectPypi(
@@ -398,7 +434,10 @@ async function installProjectPackage(
       throw new Error(`${manager} is not available for the project`);
     await exec(
       executable,
-      [...DEV_INSTALL_ARGS[manager], `${packageName}@${constraint}`],
+      [
+        ...DEV_INSTALL_ARGS[manager],
+        `${manager === "deno" ? "npm:" : ""}${packageName}@${constraint}`,
+      ],
       {
         cwd: root,
         maxBuffer: 64 * 1024 * 1024,
@@ -466,32 +505,56 @@ async function ensureNpmProvider(
   version: string,
   executableName: string,
 ): Promise<string> {
-  const executable =
-    process.platform === "win32"
-      ? path.join(cache, "node_modules", ".bin", `${executableName}.cmd`)
-      : path.join(cache, "node_modules", ".bin", executableName);
-  if (await exists(executable)) return executable;
+  const cached = await compatibleProjectNpmExecutable(
+    cache,
+    packageName,
+    executableName,
+    version,
+  );
+  if (cached !== null) return cached;
   await mkdir(cache, { recursive: true });
-  const bun = which("bun");
-  if (bun !== null) {
-    await exec(bun, ["add", `${packageName}@${version}`], {
-      cwd: cache,
-      maxBuffer: 64 * 1024 * 1024,
-    });
+  if (process.versions.deno !== undefined) {
+    await writeFile(
+      path.join(cache, "package.json"),
+      JSON.stringify({
+        private: true,
+        dependencies: { [packageName]: version },
+      }),
+    );
+    await exec(
+      process.execPath,
+      ["install", "--node-modules-dir=auto", "--no-lock"],
+      { cwd: cache, maxBuffer: 64 * 1024 * 1024 },
+    );
   } else {
-    const npm = which("npm");
-    if (npm === null)
-      throw new Error(
-        "neither Bun nor npm is available to install this provider",
-      );
-    await exec(npm, ["install", `${packageName}@${version}`], {
-      cwd: cache,
-      maxBuffer: 64 * 1024 * 1024,
-    });
+    const bun = which("bun");
+    if (bun !== null) {
+      await exec(bun, ["add", `${packageName}@${version}`], {
+        cwd: cache,
+        maxBuffer: 64 * 1024 * 1024,
+      });
+    } else {
+      const npm = which("npm");
+      if (npm === null)
+        throw new Error(
+          "neither Bun nor npm is available to install this provider",
+        );
+      await exec(npm, ["install", `${packageName}@${version}`], {
+        cwd: cache,
+        maxBuffer: 64 * 1024 * 1024,
+      });
+    }
   }
-  if (!(await exists(executable))) {
-    throw new Error(`provider installation did not expose ${executableName}`);
-  }
+  const executable = await compatibleProjectNpmExecutable(
+    cache,
+    packageName,
+    executableName,
+    version,
+  );
+  if (executable === null)
+    throw new Error(
+      `provider installation did not expose compatible ${executableName}`,
+    );
   return executable;
 }
 
@@ -687,6 +750,7 @@ export class LocalEnvironmentExecutor {
           requirement.ecosystem === "npm"
             ? await compatibleProjectNpmExecutable(
                 this.root,
+                requirement.package,
                 requirement.executable,
                 requirement.version,
               )

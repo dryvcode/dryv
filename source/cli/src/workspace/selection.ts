@@ -1,3 +1,4 @@
+import YAML from "yaml";
 import { VirtualFile } from "#root/src/contracts/foundation.js";
 import { WorkspaceSnapshot } from "./loader.ts";
 
@@ -22,7 +23,7 @@ export function withBuildSelection(
     return snapshot;
   const files = snapshot.files.map((file) => {
     if (file.path !== "dryv.yaml") return file;
-    const parsed: unknown = Bun.YAML.parse(file.content);
+    const parsed: unknown = YAML.parse(file.content);
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
       throw new TypeError("dryv.yaml must contain a mapping");
     // This is an encoding boundary. Engine parses and validates the complete usage contract.

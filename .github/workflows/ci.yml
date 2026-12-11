@@ -180,3 +180,39 @@ jobs:
       - run: bun run source compiler typescript build
       # Typecheck and compile the examples here; packs.yml also checks generated output.
       - run: bun source/sdk/checks/examples.ts
+
+  runtime-compatibility:
+    name: generation / ${{ matrix.runtime }} / Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [node, bun, deno]
+        python: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        if: matrix.runtime == 'node'
+        with:
+          node-version: 22.18.0
+      - uses: oven-sh/setup-bun@v2
+        if: matrix.runtime == 'bun'
+        with:
+          bun-version: 1.4.2
+      - uses: denoland/setup-deno@v2
+        if: matrix.runtime == 'deno'
+        with:
+          deno-version: 2.5.6
+      - name: Setup and prove generation with venv and pip
+        shell: bash
+        run: |
+          case "${{ matrix.runtime }}" in
+            node) runtime=(node) ;;
+            bun) runtime=(bun) ;;
+            deno) runtime=(deno run -A) ;;
+          esac
+          "${runtime[@]}" source/sdk/commands/orchestrate.ts setup --runtime "${{ matrix.runtime }}" --python-manager pip --python python
+          "${runtime[@]}" source/sdk/tests/integration/runtime-compat.ts

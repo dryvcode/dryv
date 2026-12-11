@@ -6,6 +6,8 @@ This repository is the open source part of Dryv (Apache-2.0): the engine, the AP
 
 ## Workflow
 
+- Generation setup and the starter CLI support Node, Bun and Deno; use `sh scripts/check.sh setup` and `sh scripts/check.sh --entry cli <command>` on POSIX for detected/cached choices. Explicit setup flags override detection; see the [runtime setup guide](docs/documentation/guides/operations/starter-cli.md#runtime-and-python-setup). Contributor checks below still use Bun APIs, `bun:test` and uv environments; do not infer generation's tool requirements from those checks.
+
 - Keep `scripts/` limited to `dev.sh`, `check.sh`, `source.sh`, and `release.sh`. They only locate the repository and launch a command. Put tooling implementation in `source/sdk/commands/`, checks in `source/sdk/checks/`, and tests in `source/sdk/tests/`; read `source/sdk/README.md` first.
 - Keep artwork in `assets/branding/` and the published Engine deployment in `deploy/engine/`. Do not recreate the removed top-level `sdk/`, duplicate dev runner, optional Compose stack, or standalone renderer image recipes without an explicit request.
 - Keep tooling focused: extend an existing command before adding a new entry point. Do not add unused helpers, duplicate checks, speculative abstractions, boilerplate documentation, or tests that merely freeze folder counts. Tests should verify useful behavior and failure handling. Update callers and docs when moving or removing a tool.

@@ -184,6 +184,38 @@ export async function planInit(options: InitOptions): Promise<ConfigChange> {
   };
 }
 
+/** Preserve project rules while excluding this workspace's temporary file-action copies. */
+export async function planStagingIgnore(
+  root: string,
+  workspace: string,
+): Promise<ConfigChange | undefined> {
+  const staging = `${workspace}/staging`;
+  safeToolingPath(root, staging);
+  const target = safeToolingPath(root, ".gitignore");
+  let current = "";
+  let present = false;
+  try {
+    current = await readFile(target, "utf8");
+    present = true;
+  } catch (error: unknown) {
+    if (
+      !(error instanceof Error) ||
+      !("code" in error) ||
+      error.code !== "ENOENT"
+    )
+      throw error;
+  }
+  // Escape Git pattern syntax so the rule names the configured directory literally.
+  const rule = `/${staging.replace(/[\\*?[\]!# ]/g, "\\$&")}/`;
+  if (current.split(/\r?\n/).some((line) => line === rule)) return undefined;
+  const newline = current.includes("\r\n") ? "\r\n" : "\n";
+  return {
+    path: target,
+    exists: present,
+    content: `${current}${current === "" || current.endsWith("\n") ? "" : newline}${rule}${newline}`,
+  };
+}
+
 export async function applyConfigChange(
   change: ConfigChange,
   force = false,

@@ -23,14 +23,14 @@
     }
   },
   "scripts": {
-    "build": "bunx --bun tsc -p tsconfig.build.json && bunx --bun tsc-alias -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json",
     "typecheck": "bunx --bun tsc --noEmit -p tsconfig.json",
     "test": "bun test",
     "smoke": "bun -e \"import('./dist/index.js').then((m) => { if (typeof m.dryv !== 'object' || m.dryv === null || typeof m.dryv.group !== 'function' || typeof m.dryv.app !== 'function') throw new Error('invalid dist export'); })\"",
     "format": "bunx --bun @biomejs/biome format --write src tests",
     "format:check": "bunx --bun @biomejs/biome format src tests",
     "check": "bun run format:check && bun run typecheck && bun test && bun run build && bun run smoke",
-    "prepare": "bun run build"
+    "prepare": "tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
