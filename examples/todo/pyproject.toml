@@ -13,7 +13,7 @@ dependencies = [
 dev = [
     "httpx2",
     "pyright",
-    "pytest>=8",
+    "pytest>=9.0.3",
     "ruff",
 ]
 

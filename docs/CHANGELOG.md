@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Raised security minimums to aiohttp 3.14.4, certifi 2026.10.19, multidict 6.9.1 and pytest 9.0.3, and updated the JavaScript template servers to Fastify 5.12.6, Handlebars 4.7.10 and ws 8.23.0. Refreshed locked dependencies; Store and the Backend pack fixture now accept pytest 9.
+
 - Reorganized verified product documentation separately from contributor rules and design history. Added an explicit documentation catalog, source-backed snippets, Markdown AST validation, and scoped approval/evidence rules. Todo/Store and Backend/Web are the public teaching surface.
 - Removed ignored Platform task workspace settings and registry contracts from public Engine Usage and JSON schemas. A `tasks` property is now rejected as an extra Usage field; remove it from `dryv.yaml`. Local task configuration stays ignored and is not a contributor prerequisite.
 
