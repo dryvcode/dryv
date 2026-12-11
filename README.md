@@ -30,6 +30,9 @@ Choose one JavaScript runtime and one Python installer:
 
 Only the selected JavaScript runtime is required. Node + pip generation needs
 neither Bun nor uv. Setup installs Dryv's packages and renderers locally.
+Node 22.18.0 is a minimum, not a pinned version or an upper limit. Higher patch,
+minor and major versions, including Node 24 and 26, are accepted. Keep your
+existing newer Node installation; setup checks its version without downgrading it.
 
 | Platform                      | Current verification                                                                          |
 | ----------------------------- | --------------------------------------------------------------------------------------------- |

@@ -53,6 +53,19 @@ test("setup rejects versions below the documented minimum", () => {
   expect(setupRuntimeSupported("node", "not a version")).toBe(false);
 });
 
+test("setup accepts newer Node patch, minor and major releases without an upper cap", () => {
+  for (const version of [
+    "v22.18.1",
+    "v22.19.0",
+    "v23.0.0",
+    "v24.0.0",
+    "v26.0.0",
+  ])
+    expect(setupRuntimeSupported("node", version)).toBe(true);
+  for (const version of ["v20.99.99", "v21.99.99", "v22.17.99"])
+    expect(setupRuntimeSupported("node", version)).toBe(false);
+});
+
 test("setup reuses validated preferences and explicit flags override them", () => {
   const directory = mkdtempSync(join(tmpdir(), "dryv setup cache "));
   const path = join(directory, "setup.json");
