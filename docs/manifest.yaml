@@ -447,6 +447,78 @@ documents:
       - check
     evidence:
       - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: guide.landscape.index
+    path: docs/documentation/concepts/landscape/README.md
+    title: Dryv and related tools
+    audience: public
+    state: current
+    route: /docs/concepts/landscape
+    tracks:
+      - source/engine/**
+    checks:
+      - check:docs
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: guide.landscape.api-languages
+    path: docs/documentation/concepts/landscape/api-languages.md
+    title: API languages
+    audience: public
+    state: current
+    route: /docs/concepts/landscape/api-languages
+    tracks:
+      - source/engine/**
+    checks:
+      - check:docs
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: guide.landscape.sdk-generators
+    path: docs/documentation/concepts/landscape/sdk-generators.md
+    title: SDK generators
+    audience: public
+    state: current
+    route: /docs/concepts/landscape/sdk-generators
+    tracks:
+      - source/engine/**
+    checks:
+      - check:docs
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: guide.landscape.data-tools
+    path: docs/documentation/concepts/landscape/data-tools.md
+    title: Data tools
+    audience: public
+    state: current
+    route: /docs/concepts/landscape/data-tools
+    tracks:
+      - source/engine/**
+    checks:
+      - check:docs
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: guide.landscape.application-generators
+    path: docs/documentation/concepts/landscape/application-generators.md
+    title: Application generators
+    audience: public
+    state: current
+    route: /docs/concepts/landscape/application-generators
+    tracks:
+      - source/engine/**
+    checks:
+      - check:docs
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: guide.landscape.scaffolding
+    path: docs/documentation/concepts/landscape/scaffolding.md
+    title: Scaffolding and language tools
+    audience: public
+    state: current
+    route: /docs/concepts/landscape/scaffolding
+    tracks:
+      - source/engine/**
+    checks:
+      - check:docs
+    evidence:
+      - source/engine/python/engine/tests/integration/test_runtime_engine.py
   - id: guide.concepts.index
     path: docs/documentation/concepts/README.md
     title: Concepts
