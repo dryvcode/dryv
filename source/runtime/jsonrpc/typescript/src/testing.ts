@@ -26,7 +26,7 @@ export interface HandlerContext {
   /** Aborted when the client sends `cancel` for this request. */
   signal: AbortSignal;
   /** Sends an `event` notification to the client. */
-  emit(event: string, payload: unknown): void;
+  emit(event: string, payload: unknown, scope?: string): void;
   /** Sends a `progress` notification for this request. */
   progress(progress: Omit<ProgressParams, "id">): void;
 }
@@ -47,6 +47,7 @@ export class MockServer {
   private readonly decoder = new LineDecoder();
   private initialized = false;
   private seq = 0;
+  private scopes: unknown[] | undefined;
   /** True once the session must be closed (after an unauthorized handshake). */
   closing = false;
 
@@ -113,6 +114,7 @@ export class MockServer {
     }
     // One session and nothing retained: enough for clients under test.
     if (method === METHOD_SUBSCRIBE) {
+      this.scopes = Array.isArray(params.scopes) ? params.scopes : undefined;
       this.respond(id, { epoch: "mock", seq: this.seq, truncated: params.after !== undefined });
       return;
     }
@@ -127,10 +129,11 @@ export class MockServer {
       const result = await handler(params, {
         requestId: id,
         signal: controller.signal,
-        emit: (event, payload) =>
-          this.write(
-            encodeMessage({ jsonrpc: "2.0", method: METHOD_EVENT, params: { event, seq: ++this.seq, payload } }),
-          ),
+        emit: (event, payload, scope) => {
+          if (scope !== undefined && this.scopes && !this.scopes.includes(scope)) return;
+          const params = { event, seq: ++this.seq, ...(scope === undefined ? {} : { scope }), payload };
+          this.write(encodeMessage({ jsonrpc: "2.0", method: METHOD_EVENT, params }));
+        },
         progress: (progress) =>
           this.write(encodeMessage({ jsonrpc: "2.0", method: METHOD_PROGRESS, params: { id, ...progress } })),
       });

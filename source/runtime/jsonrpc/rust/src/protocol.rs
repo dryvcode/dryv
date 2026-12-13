@@ -42,6 +42,9 @@ pub struct SubscribeParams {
     /// Event names to follow; all when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub events: Option<Vec<String>>,
+    /// Scopes to follow; all when absent. Events without a scope are always included.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scopes: Option<Vec<String>>,
     /// The last sequence number already seen; later retained Events are replayed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub after: Option<u64>,

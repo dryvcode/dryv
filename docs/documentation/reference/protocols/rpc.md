@@ -84,6 +84,7 @@ An Event an Operation emits (`operation.emissions` in the [template context](../
 ```
 
 - All params are optional. `events` limits what is followed; without it every Event is.
+- An Event may carry `params.scope`, a string the daemon chooses for what it concerns (such as a checkout). `scopes` follows only those, plus Events without a scope. It filters and does not grant or restrict access. Live delivery and replay filter the same way.
 - With `after`, the server replays the retained Events after that sequence number, then continues live, without gaps or repeats. The response comes before the replay.
 - `epoch` identifies one daemon run. `truncated: true` means Events after `after` are gone (too old, or the daemon restarted), so the client reloads the state they described.
 - A later `subscribe` replaces the earlier one. A client that reads too slowly is disconnected and can resume.

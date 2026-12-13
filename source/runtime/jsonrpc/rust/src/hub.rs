@@ -37,20 +37,31 @@ impl Session {
 struct Watcher {
     session: Session,
     events: Option<Vec<String>>,
+    scopes: Option<Vec<String>>,
 }
 
 impl Watcher {
-    fn wants(&self, event: &str) -> bool {
-        self.events
-            .as_ref()
-            .is_none_or(|names| names.iter().any(|name| name == event))
+    /// An Event without a scope concerns every subscriber of its name.
+    fn wants(&self, event: &str, scope: Option<&str>) -> bool {
+        let listed = |list: &Option<Vec<String>>, value: &str| {
+            list.as_ref()
+                .is_none_or(|items| items.iter().any(|item| item == value))
+        };
+        listed(&self.events, event) && scope.is_none_or(|scope| listed(&self.scopes, scope))
     }
+}
+
+struct Retained {
+    seq: u64,
+    event: String,
+    scope: Option<String>,
+    line: String,
 }
 
 #[derive(Default)]
 struct Log {
     seq: u64,
-    retained: VecDeque<(u64, String, String)>,
+    retained: VecDeque<Retained>,
     watchers: HashMap<u64, Watcher>,
 }
 
@@ -82,7 +93,13 @@ impl EventHub {
 
     /// Publishes an Event to every watching session. Daemon work that no request started uses this.
     pub fn publish<T: Serialize>(&self, event: &str, payload: &T) {
-        self.publish_from(None, event, payload);
+        self.publish_from(None, event, None, payload);
+    }
+
+    /// Like `publish`, for an Event that concerns one scope, such as a checkout. Subscribers that
+    /// name other scopes do not receive it.
+    pub fn publish_scoped<T: Serialize>(&self, event: &str, scope: &str, payload: &T) {
+        self.publish_from(None, event, Some(scope), payload);
     }
 
     /// `caller` also receives the Event when it has not subscribed.
@@ -90,24 +107,32 @@ impl EventHub {
         &self,
         caller: Option<&Session>,
         event: &str,
+        scope: Option<&str>,
         payload: &T,
     ) {
         let payload = serde_json::to_value(payload).unwrap_or(Value::Null);
         let mut log = self.log();
         log.seq += 1;
         let seq = log.seq;
-        let line = framing::encode(&protocol::notification(
-            METHOD_EVENT,
-            Some(json!({ "event": event, "seq": seq, "payload": payload })),
-        ));
+        let mut params = json!({ "event": event, "seq": seq, "payload": payload });
+        if let Some(scope) = scope {
+            params["scope"] = Value::from(scope);
+        }
+        let line = framing::encode(&protocol::notification(METHOD_EVENT, Some(params)));
         if let Some(caller) = caller {
             if !log.watchers.contains_key(&caller.id) {
                 caller.push(line.clone());
             }
         }
-        log.watchers
-            .retain(|_, watcher| !watcher.wants(event) || watcher.session.push(line.clone()));
-        log.retained.push_back((seq, event.to_owned(), line));
+        log.watchers.retain(|_, watcher| {
+            !watcher.wants(event, scope) || watcher.session.push(line.clone())
+        });
+        log.retained.push_back(Retained {
+            seq,
+            event: event.to_owned(),
+            scope: scope.map(str::to_owned),
+            line,
+        });
         if log.retained.len() > RETAINED {
             log.retained.pop_front();
         }
@@ -121,7 +146,7 @@ impl EventHub {
             .epoch
             .as_deref()
             .is_none_or(|epoch| epoch == self.epoch);
-        let oldest = log.retained.front().map_or(log.seq + 1, |entry| entry.0);
+        let oldest = log.retained.front().map_or(log.seq + 1, |entry| entry.seq);
         let truncated = params
             .after
             .is_some_and(|after| !same_daemon || after + 1 < oldest);
@@ -142,10 +167,11 @@ impl EventHub {
         let watcher = Watcher {
             session,
             events: params.events,
+            scopes: params.scopes,
         };
-        for (seq, event, line) in &log.retained {
-            if *seq > after && watcher.wants(event) {
-                watcher.session.push(line.clone());
+        for entry in &log.retained {
+            if entry.seq > after && watcher.wants(&entry.event, entry.scope.as_deref()) {
+                watcher.session.push(entry.line.clone());
             }
         }
         log.watchers.insert(watcher.session.id, watcher);

@@ -68,6 +68,8 @@ export interface EventParams<T = unknown> {
   event: string;
   /** Position in the daemon's Event log. */
   seq: number;
+  /** What the Event concerns, when it concerns one thing, such as a checkout. */
+  scope?: string;
   payload: T;
 }
 
@@ -96,6 +98,8 @@ export function isResponse(message: Record<string, unknown>): message is Record<
 export interface SubscribeParams {
   /** Event names to follow; all when absent. */
   events?: string[];
+  /** Scopes to follow; all when absent. Events without a scope are always included. */
+  scopes?: string[];
   /** The last sequence number already seen; later retained Events are replayed. */
   after?: number;
   /** The `epoch` that `after` belongs to. */

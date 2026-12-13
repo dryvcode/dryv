@@ -78,7 +78,13 @@ impl CallContext {
     /// registry name.
     pub fn emit<T: Serialize>(&self, event: &str, payload: &T) {
         self.events
-            .publish_from(Some(&self.session), event, payload);
+            .publish_from(Some(&self.session), event, None, payload);
+    }
+
+    /// Like `emit`, for an Event that concerns one scope.
+    pub fn emit_scoped<T: Serialize>(&self, event: &str, scope: &str, payload: &T) {
+        self.events
+            .publish_from(Some(&self.session), event, Some(scope), payload);
     }
 
     /// Sends a `progress` notification for this request.

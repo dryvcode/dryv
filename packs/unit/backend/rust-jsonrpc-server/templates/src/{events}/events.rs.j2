@@ -23,6 +23,8 @@ pub trait EmitEvents {
 {%- for op in operations %}{% for emission in op.emissions %}{% if emission.event.name.qualified not in seen.names %}{% set seen.names = seen.names + [emission.event.name.qualified] %}
     /// Emits `{{ emission.event.name.qualified }}`.
     fn emit_{{ emission.event.name.snake }}(&self, payload: &{{ payload_type(emission.payload) }});
+    /// Emits `{{ emission.event.name.qualified }}` for one scope only.
+    fn emit_{{ emission.event.name.snake }}_in(&self, scope: &str, payload: &{{ payload_type(emission.payload) }});
 {%- endif %}{% endfor %}{% endfor %}
 }
 
@@ -31,6 +33,9 @@ impl EmitEvents for CallContext {
 {%- for op in operations %}{% for emission in op.emissions %}{% if emission.event.name.qualified not in seen.names %}{% set seen.names = seen.names + [emission.event.name.qualified] %}
     fn emit_{{ emission.event.name.snake }}(&self, payload: &{{ payload_type(emission.payload) }}) {
         self.emit({{ emission.event.name.qualified | tojson }}, payload);
+    }
+    fn emit_{{ emission.event.name.snake }}_in(&self, scope: &str, payload: &{{ payload_type(emission.payload) }}) {
+        self.emit_scoped({{ emission.event.name.qualified | tojson }}, scope, payload);
     }
 {%- endif %}{% endfor %}{% endfor %}
 }

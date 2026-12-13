@@ -9,7 +9,9 @@ use dryv_jsonrpc_runtime::error::{
 use dryv_jsonrpc_runtime::protocol::SubscribeParams;
 use dryv_jsonrpc_runtime::server::{serve, serve_socket, ServerConfig};
 use dryv_jsonrpc_runtime::testing::{FixtureHandler, FIXTURE_TOKEN};
-use dryv_jsonrpc_runtime::{CallOptions, CancellationToken, ClientConfig, Progress, RpcClient};
+use dryv_jsonrpc_runtime::{
+    CallOptions, CancellationToken, ClientConfig, EventHub, Progress, RpcClient,
+};
 use serde_json::{json, Value};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
@@ -382,4 +384,67 @@ async fn limits_versions_and_finished_work_are_reported_truthfully() {
     send(initialize("999")).await;
     assert_eq!(next().await["error"]["code"], json!(PROTOCOL_MISMATCH));
     let _ = tokio::time::timeout(Duration::from_secs(5), server).await;
+}
+
+#[tokio::test]
+async fn subscribers_only_receive_their_scopes_live_and_replayed() {
+    let dir = std::env::temp_dir().join(format!("dryv-rs-scope-{}", rand_suffix()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("d.sock");
+    let listen = path.to_str().unwrap().to_owned();
+    let hub = Arc::<EventHub>::default();
+    let served = ServerConfig {
+        events: Arc::clone(&hub),
+        ..config()
+    };
+    tokio::spawn(
+        async move { serve_socket(Arc::new(FixtureHandler), &listen, Arc::new(served)).await },
+    );
+    for _ in 0..100 {
+        if path.exists() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let path = path.to_str().unwrap();
+    let follow = |scope: &str| SubscribeParams {
+        scopes: Some(vec![scope.to_owned()]),
+        ..SubscribeParams::default()
+    };
+    let publish =
+        |scope: &str, id: &str| hub.publish_scoped("UserCreated", scope, &json!({ "id": id }));
+    let settle = || tokio::time::sleep(Duration::from_millis(50));
+
+    let left = connected(path, "left").await;
+    let right = connected(path, "right").await;
+    let (seen_left, seen_right) = (record(&left), record(&right));
+    let started = left.watch(follow("one")).await.unwrap();
+    right.watch(follow("two")).await.unwrap();
+    publish("one", "a");
+    publish("two", "b");
+    hub.publish("UserCreated", &json!({ "id": "all" }));
+    settle().await;
+    assert_eq!(*seen_left.lock().unwrap(), ["a", "all"]);
+    assert_eq!(*seen_right.lock().unwrap(), ["b", "all"]);
+
+    let after = left.last_event_seq();
+    left.close().await;
+    publish("one", "missed");
+    publish("two", "other");
+    let left = connected(path, "left").await;
+    let seen_left = record(&left);
+    left.watch(SubscribeParams {
+        after: Some(after),
+        epoch: Some(started.epoch),
+        ..follow("one")
+    })
+    .await
+    .unwrap();
+    publish("two", "still-other");
+    publish("one", "live");
+    settle().await;
+    assert_eq!(*seen_left.lock().unwrap(), ["missed", "live"]);
+    left.close().await;
+    right.close().await;
+    let _ = std::fs::remove_dir_all(dir);
 }
