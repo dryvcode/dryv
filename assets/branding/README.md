@@ -19,6 +19,15 @@ Shared artwork for the public Dryvcode project: canonical SVG logos, file and fo
 
 The logo uses an espresso tile (`#1B120E`), copper bar (`#D18A52`) and cream pot (`#F7F1E7`). Its light variant reverses the tile and pot colors. The small variants omit the wave and thicken the bar for legibility.
 
+## Editor icons
+
+The plain file and folder icons identify general Dryv entries. Author entries use a centered gold pencil and packs use a centered gold parcel. Both badges use `#FFE581` on transparent artwork sized for a 16 px Explorer icon.
+
+| Entry | File | Closed folder | Open folder |
+| --- | --- | --- | --- |
+| Author | [SVG](svg/dryv-file-author-icon.svg) | [SVG](svg/dryv-folder-author-icon.svg) | [SVG](svg/dryv-folder-author-open-icon.svg) |
+| Pack | [SVG](svg/dryv-file-pack-icon.svg) | [SVG](svg/dryv-folder-pack-icon.svg) | [SVG](svg/dryv-folder-pack-open-icon.svg) |
+
 ## Regeneration
 
 ```sh
