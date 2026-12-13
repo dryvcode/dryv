@@ -5,7 +5,7 @@
 {%- endif -%}
 {%- endmacro -%}
 {%- macro symbol_for(link) -%}
-{%- for dependency in file.dependencies -%}{%- if dependency.target.id == link.id -%}crate::models::{{ dependency.symbol }}{%- endif -%}{%- endfor -%}
+{%- for dependency in file.dependencies -%}{%- if dependency.target.id == link.id -%}{{ pack.inputs.types_crate | replace('-', '_') }}::models::{{ dependency.symbol }}{%- endif -%}{%- endfor -%}
 {%- endmacro -%}
 {%- macro base_type(value) -%}
 {%- if value is none -%}serde_json::Value

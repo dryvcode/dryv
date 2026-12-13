@@ -1,0 +1,63 @@
+version: dryv.pack/v1alpha1
+key: unit.types.rust
+layout: unit
+package:
+  name: { $ref: "#/inputs/crate_name" }
+
+source: templates
+
+info:
+  title: Rust Types
+  version: 0.1.0
+  description: Generates one crate of serde models and enums that other Rust packs and handwritten code share.
+  purpose: types
+  summary: Shared Rust types for every Schema and enum in the contract.
+  languages: [rust]
+  frameworks: [serde]
+  tags: [types, models, serde, rust]
+
+plugins:
+  - name: jinja
+    extensions: [.j2]
+
+inputs:
+  crate_name:
+    type: string
+    default: dryv_types
+    description: Cargo package name for the generated types.
+
+selections:
+  enums:
+    subject: property.enum
+    scope: each
+
+  models:
+    subject: schema
+    scope: each
+
+templates:
+  enum:
+    $ref: "#/selections/enums"
+    output:
+      name: $(group.name.snake)_$(subject.name.snake)
+      symbol: $(group.name.pascal)$(subject.name.pascal)
+
+  model:
+    $ref: "#/selections/models"
+    output:
+      name: $(group.name.snake)_$(subject.name.snake)
+      symbol: $(group.name.pascal)$(subject.name.pascal)
+    imports:
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/model"
+
+  models-index:
+    exports:
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/model"
+
+provides:
+  schema.types:
+    $ref: "#/templates/model"
+  property.enum.types:
+    $ref: "#/templates/enum"

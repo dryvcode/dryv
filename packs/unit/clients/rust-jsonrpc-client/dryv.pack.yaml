@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Rust JSON-RPC Client
-  version: 0.1.0
+  version: 0.2.0
   description: Generates serde models, typed Failures, Event payloads and a typed async client with one method per rpc Operation, on the dryv-jsonrpc-runtime crate.
 
   purpose: clients
@@ -31,18 +31,23 @@ inputs:
     default: '"0.1"'
     description: The Cargo dependency value for dryv-jsonrpc-runtime, written as TOML (a version string or an inline table).
 
+  types_crate:
+    type: string
+    default: dryv_types
+    description: Cargo package name of the crate that provides the types (unit/types/rust).
+  types_dependency:
+    type: string
+    default: '"0.1"'
+    description: The Cargo dependency value for that crate, written as TOML.
+
+needs:
+  schema.types: required
+  property.enum.types: required
+
 selections:
   failures:
     subject: failure
     scope: all
-
-  enums:
-    subject: property.enum
-    scope: each
-
-  models:
-    subject: schema
-    scope: each
 
   all-operations:
     subject: operation
@@ -51,50 +56,24 @@ selections:
     scope: all
 
 templates:
-  enum:
-    $ref: "#/selections/enums"
-    output:
-      name: $(group.name.snake)_$(subject.name.snake)
-      symbol: $(group.name.pascal)$(subject.name.pascal)
-
-  model:
-    $ref: "#/selections/models"
-    output:
-      name: $(group.name.snake)_$(subject.name.snake)
-      symbol: $(group.name.pascal)$(subject.name.pascal)
-    imports:
-      - $ref: "#/templates/enum"
-      - $ref: "#/templates/model"
-
   failures:
     $ref: "#/selections/failures"
     imports:
-      - $ref: "#/templates/model"
-      - $ref: "#/templates/enum"
+      - $ref: "#/needs/schema.types"
+      - $ref: "#/needs/property.enum.types"
 
   events:
     $ref: "#/selections/all-operations"
     output:
       name: events
     imports:
-      - $ref: "#/templates/model"
-      - $ref: "#/templates/enum"
+      - $ref: "#/needs/schema.types"
+      - $ref: "#/needs/property.enum.types"
 
   client:
     $ref: "#/selections/all-operations"
     output:
       name: client
     imports:
-      - $ref: "#/templates/model"
-      - $ref: "#/templates/enum"
-
-  models-index:
-    exports:
-      - $ref: "#/templates/enum"
-      - $ref: "#/templates/model"
-
-provides:
-  schema.types:
-    $ref: "#/templates/model"
-  property.enum.types:
-    $ref: "#/templates/enum"
+      - $ref: "#/needs/schema.types"
+      - $ref: "#/needs/property.enum.types"

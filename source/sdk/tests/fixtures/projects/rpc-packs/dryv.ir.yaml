@@ -1,0 +1,122 @@
+version: dryv.ir/v1alpha1
+key: rpc-packs
+info:
+  title: RPC packs
+  version: "1"
+groups:
+  core: {}
+features:
+  core.Users:
+    group:
+      $ref: "#/groups/core"
+properties:
+  primitives:
+    UserId:
+      group:
+        $ref: "#/groups/core"
+      feature:
+        $ref: "#/features/core.Users"
+      type: string
+      kind: format
+      format: uuid
+    DisplayName:
+      group:
+        $ref: "#/groups/core"
+      feature:
+        $ref: "#/features/core.Users"
+      type: string
+      kind: text
+  enums:
+    UserStatus:
+      group:
+        $ref: "#/groups/core"
+      values:
+        active:
+          value: active
+        AdminUser:
+          value: admin_user
+  temporal:
+    CreatedAt:
+      group:
+        $ref: "#/groups/core"
+      kind: instant
+      precision: millisecond
+schemas:
+  UserProfile:
+    group:
+      $ref: "#/groups/core"
+    feature:
+      $ref: "#/features/core.Users"
+    fields:
+      id:
+        kind: property
+        $ref: "#/properties/primitives/UserId"
+      displayName:
+        kind: property
+        $ref: "#/properties/primitives/DisplayName"
+      nickname:
+        kind: property
+        $ref: "#/properties/primitives/DisplayName"
+        optional: true
+        nullable: true
+      status:
+        kind: property
+        $ref: "#/properties/enums/UserStatus"
+      createdAt:
+        kind: property
+        $ref: "#/properties/temporal/CreatedAt"
+failures:
+  UserNotFound:
+    group:
+      $ref: "#/groups/core"
+    feature:
+      $ref: "#/features/core.Users"
+    code: user_not_found
+    payload:
+      kind: reference
+      $ref: "#/properties/primitives/UserId"
+events:
+  UserCreated:
+    group:
+      $ref: "#/groups/core"
+    feature:
+      $ref: "#/features/core.Users"
+    role: domain
+    payload:
+      $ref: "#/schemas/UserProfile"
+operations:
+  rpc.GetUserProfile:
+    group:
+      $ref: "#/groups/core"
+    feature:
+      $ref: "#/features/core.Users"
+    role: detail
+    failures:
+      - $ref: "#/failures/UserNotFound"
+    input:
+      fields:
+        - name: id
+          value:
+            $ref: "#/properties/primitives/UserId"
+    output:
+      value:
+        $ref: "#/schemas/UserProfile"
+    facets:
+      rpc:
+        method: users.get
+  rpc.TouchUser:
+    group:
+      $ref: "#/groups/core"
+    feature:
+      $ref: "#/features/core.Users"
+    role: action
+    emits:
+      - $ref: "#/events/UserCreated"
+    input:
+      fields:
+        - name: id
+          value:
+            $ref: "#/properties/primitives/UserId"
+    facets:
+      rpc:
+        method: users.touch
