@@ -43,7 +43,7 @@ impl Handler for FixtureHandler {
                 "system.ping" => Ok(Value::Null),
                 "slow" => {
                     context.cancel.cancelled().await;
-                    Ok(Value::Null)
+                    Err(RpcError::cancelled())
                 }
                 "work" => {
                     context.progress(crate::Progress {

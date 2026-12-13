@@ -13,6 +13,7 @@ import {
   METHOD_INITIALIZE,
   METHOD_INITIALIZED,
   METHOD_PROGRESS,
+  METHOD_SUBSCRIBE,
   PROTOCOL_VERSION,
   isRecord,
   type ProgressParams,
@@ -45,6 +46,7 @@ export class MockServer {
   private readonly aborts = new Map<RpcId, AbortController>();
   private readonly decoder = new LineDecoder();
   private initialized = false;
+  private seq = 0;
   /** True once the session must be closed (after an unauthorized handshake). */
   closing = false;
 
@@ -86,11 +88,18 @@ export class MockServer {
         this.close();
         return;
       }
+      const expected = this.options.protocolVersion ?? PROTOCOL_VERSION;
+      if (params.protocol_version !== expected) {
+        this.respondError(id, new RpcError(RpcErrorCode.ProtocolMismatch, `daemon speaks protocol ${expected}`));
+        this.closing = true;
+        this.close();
+        return;
+      }
       this.initialized = true;
       this.respond(id, {
         protocol_version: this.options.protocolVersion ?? PROTOCOL_VERSION,
         daemon_version: this.options.daemonVersion ?? "0.1.0",
-        capabilities: { events: true, progress: true, cancel: true },
+        capabilities: { events: true, progress: true, cancel: true, resume: true },
       });
       return;
     }
@@ -100,6 +109,11 @@ export class MockServer {
     }
     if (method.startsWith(AGENT_NAMESPACE)) {
       this.respondError(id, new RpcError(RpcErrorCode.NotAvailable, "not available"));
+      return;
+    }
+    // One session and nothing retained: enough for clients under test.
+    if (method === METHOD_SUBSCRIBE) {
+      this.respond(id, { epoch: "mock", seq: this.seq, truncated: params.after !== undefined });
       return;
     }
     const handler = this.options.handlers[method];
@@ -114,15 +128,13 @@ export class MockServer {
         requestId: id,
         signal: controller.signal,
         emit: (event, payload) =>
-          this.write(encodeMessage({ jsonrpc: "2.0", method: METHOD_EVENT, params: { event, payload } })),
+          this.write(
+            encodeMessage({ jsonrpc: "2.0", method: METHOD_EVENT, params: { event, seq: ++this.seq, payload } }),
+          ),
         progress: (progress) =>
           this.write(encodeMessage({ jsonrpc: "2.0", method: METHOD_PROGRESS, params: { id, ...progress } })),
       });
-      if (controller.signal.aborted) {
-        this.respondError(id, new RpcError(RpcErrorCode.Cancelled, "cancelled"));
-      } else {
-        this.respond(id, result === undefined ? null : result);
-      }
+      this.respond(id, result === undefined ? null : result);
     } catch (error) {
       this.respondError(
         id,

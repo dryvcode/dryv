@@ -3,8 +3,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use dryv_jsonrpc_runtime::error::{
-    CANCELLED, CONNECTION_CLOSED, FAILURE, NOT_AVAILABLE, NOT_INITIALIZED, TIMEOUT, UNAUTHORIZED,
+    BUSY, CANCELLED, CONNECTION_CLOSED, FAILURE, NOT_AVAILABLE, NOT_INITIALIZED, PROTOCOL_MISMATCH,
+    TIMEOUT, UNAUTHORIZED,
 };
+use dryv_jsonrpc_runtime::protocol::SubscribeParams;
 use dryv_jsonrpc_runtime::server::{serve, serve_socket, ServerConfig};
 use dryv_jsonrpc_runtime::testing::{FixtureHandler, FIXTURE_TOKEN};
 use dryv_jsonrpc_runtime::{CallOptions, CancellationToken, ClientConfig, Progress, RpcClient};
@@ -15,6 +17,7 @@ fn config() -> ServerConfig {
     ServerConfig {
         daemon_version: "0.1.0".into(),
         token: Some(FIXTURE_TOKEN.into()),
+        ..ServerConfig::default()
     }
 }
 
@@ -258,4 +261,125 @@ async fn a_spawned_daemon_serves_over_stdio_and_exits_on_close() {
         .await
         .unwrap_err();
     assert_eq!(error.code, CONNECTION_CLOSED);
+}
+
+async fn connected(path: &str, name: &str) -> RpcClient {
+    let mut config = client_config(FIXTURE_TOKEN);
+    config.client.name = name.into();
+    let client = RpcClient::connect(path, config).await.unwrap();
+    client.initialize().await.unwrap();
+    client
+}
+
+fn record(client: &RpcClient) -> Arc<std::sync::Mutex<Vec<String>>> {
+    let seen = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let sink = Arc::clone(&seen);
+    client
+        .subscribe::<Value, _>("UserCreated", move |payload| {
+            sink.lock()
+                .unwrap()
+                .push(payload["id"].as_str().unwrap().to_owned())
+        })
+        .detach();
+    seen
+}
+
+async fn touch(client: &RpcClient, id: &str) {
+    client
+        .call::<Value, Value>(
+            "users.touch",
+            &json!({ "id": id, "reason": "r" }),
+            CallOptions::default(),
+        )
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn a_second_client_watches_and_resumes_after_disconnecting() {
+    let (worker, dir) = socket_pair().await;
+    worker.initialize().await.unwrap();
+    let path = dir.join("d.sock");
+    let path = path.to_str().unwrap();
+
+    let watcher = connected(path, "watcher").await;
+    let seen = record(&watcher);
+    let started = watcher.watch(SubscribeParams::default()).await.unwrap();
+    touch(&worker, "first").await;
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert_eq!(*seen.lock().unwrap(), vec!["first".to_owned()]);
+    let after = watcher.last_event_seq();
+    watcher.close().await;
+
+    touch(&worker, "missed").await;
+    let watcher = connected(path, "watcher").await;
+    let seen = record(&watcher);
+    let resumed = watcher
+        .watch(SubscribeParams {
+            after: Some(after),
+            epoch: Some(started.epoch.clone()),
+            ..SubscribeParams::default()
+        })
+        .await
+        .unwrap();
+    assert!(!resumed.truncated);
+    touch(&worker, "live").await;
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert_eq!(
+        *seen.lock().unwrap(),
+        vec!["missed".to_owned(), "live".to_owned()]
+    );
+
+    let restarted = watcher
+        .watch(SubscribeParams {
+            after: Some(after),
+            epoch: Some("another-daemon".into()),
+            ..SubscribeParams::default()
+        })
+        .await
+        .unwrap();
+    assert!(restarted.truncated);
+    watcher.close().await;
+    worker.close().await;
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[tokio::test]
+async fn limits_versions_and_finished_work_are_reported_truthfully() {
+    let (client_end, server_end) = tokio::io::duplex(64 * 1024);
+    let (server_read, server_write) = tokio::io::split(server_end);
+    let server = tokio::spawn(async move {
+        let config = ServerConfig {
+            max_in_flight: 1,
+            ..config()
+        };
+        serve(Arc::new(FixtureHandler), server_read, server_write, &config).await
+    });
+    let (read, mut write) = tokio::io::split(client_end);
+    let mut lines = BufReader::new(read).lines();
+    let initialize = |version: &str| {
+        json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+            "protocol_version": version,
+            "client": { "name": "t", "version": "1" },
+            "token": FIXTURE_TOKEN } })
+    };
+    let mut send = async |message: Value| {
+        write
+            .write_all(format!("{message}\n").as_bytes())
+            .await
+            .unwrap();
+    };
+    let mut next = async || -> Value {
+        serde_json::from_str(&lines.next_line().await.unwrap().unwrap()).unwrap()
+    };
+    send(initialize("1")).await;
+    next().await;
+    send(json!({ "jsonrpc": "2.0", "id": 2, "method": "slow" })).await;
+    send(json!({ "jsonrpc": "2.0", "id": 3, "method": "system.ping" })).await;
+    assert_eq!(next().await["error"]["code"], json!(BUSY));
+    send(json!({ "jsonrpc": "2.0", "method": "cancel", "params": { "id": 2 } })).await;
+    assert_eq!(next().await["error"]["code"], json!(CANCELLED));
+    send(initialize("999")).await;
+    assert_eq!(next().await["error"]["code"], json!(PROTOCOL_MISMATCH));
+    let _ = tokio::time::timeout(Duration::from_secs(5), server).await;
 }

@@ -16,11 +16,13 @@ pub const CANCELLED: i64 = 1001;
 pub const NOT_AVAILABLE: i64 = 1002;
 pub const UNAUTHORIZED: i64 = 1003;
 pub const NOT_INITIALIZED: i64 = 1004;
+/// The session has too many requests in flight.
+pub const BUSY: i64 = 1005;
 /// Local only (never on the wire): the connection closed before a response arrived.
 pub const CONNECTION_CLOSED: i64 = -32001;
 /// Local only: the call timed out.
 pub const TIMEOUT: i64 = -32002;
-/// Local only: the daemon speaks another protocol version.
+/// The two sides speak different protocol versions.
 pub const PROTOCOL_MISMATCH: i64 = -32003;
 
 /// `data` of an error: a declared Failure sets `failure` and, when it has one, `payload`.

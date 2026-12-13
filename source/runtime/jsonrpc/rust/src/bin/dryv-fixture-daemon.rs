@@ -11,6 +11,7 @@ async fn main() {
     let config = ServerConfig {
         daemon_version: "0.1.0".into(),
         token: Some(FIXTURE_TOKEN.into()),
+        ..ServerConfig::default()
     };
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(String::as_str) {

@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use futures_util::StreamExt;
@@ -15,9 +16,11 @@ use tokio_util::sync::CancellationToken;
 
 use crate::error::{self, RpcError, RpcResult};
 use crate::framing::{self, Parsed};
+use crate::hub::{EventHub, Session};
 use crate::protocol::{
-    self, InitializeParams, InitializeResult, Progress, AGENT_NAMESPACE, METHOD_CANCEL,
-    METHOD_EVENT, METHOD_INITIALIZE, METHOD_INITIALIZED, METHOD_PROGRESS, PROTOCOL_VERSION,
+    self, InitializeParams, InitializeResult, PeerInfo, Progress, SubscribeParams, AGENT_NAMESPACE,
+    METHOD_CANCEL, METHOD_INITIALIZE, METHOD_INITIALIZED, METHOD_PROGRESS, METHOD_SUBSCRIBE,
+    PROTOCOL_VERSION,
 };
 use crate::transport::{Duplex, Listener};
 
@@ -34,21 +37,27 @@ pub trait Handler: Send + Sync + 'static {
     ) -> BoxFuture<RpcResult<Value>>;
 }
 
+/// Lines a session may have waiting to be written.
+const QUEUE: usize = 1024;
+
 pub struct ServerConfig {
     pub daemon_version: String,
     /// The local access token clients must present. `None` accepts any client.
     pub token: Option<String>,
+    /// Requests one session may have running at once.
+    pub max_in_flight: usize,
+    /// The daemon's Events. Keep a clone to publish from background work.
+    pub events: Arc<EventHub>,
 }
 
-/// Sends notifications on the session that made the call.
-#[derive(Clone)]
-pub struct Emitter {
-    tx: mpsc::UnboundedSender<String>,
-}
-
-impl Emitter {
-    fn send(&self, message: &Value) {
-        let _ = self.tx.send(framing::encode(message));
+impl Default for ServerConfig {
+    fn default() -> Self {
+        Self {
+            daemon_version: String::new(),
+            token: None,
+            max_in_flight: 64,
+            events: Arc::default(),
+        }
     }
 }
 
@@ -58,17 +67,18 @@ pub struct CallContext {
     pub id: Value,
     /// Cancelled when the client sends `cancel` for this request or the session ends.
     pub cancel: CancellationToken,
-    emitter: Emitter,
+    /// Who is calling, as it introduced itself in `initialize`.
+    pub client: PeerInfo,
+    session: Session,
+    events: Arc<EventHub>,
 }
 
 impl CallContext {
-    /// Sends an `event` notification; `event` is the Event's registry name.
+    /// Publishes an Event: watching sessions get it, and so does the caller; `event` is its
+    /// registry name.
     pub fn emit<T: Serialize>(&self, event: &str, payload: &T) {
-        let payload = serde_json::to_value(payload).unwrap_or(Value::Null);
-        self.emitter.send(&protocol::notification(
-            METHOD_EVENT,
-            Some(json!({ "event": event, "payload": payload })),
-        ));
+        self.events
+            .publish_from(Some(&self.session), event, payload);
     }
 
     /// Sends a `progress` notification for this request.
@@ -78,15 +88,31 @@ impl CallContext {
             _ => Map::new(),
         };
         params.insert("id".into(), self.id.clone());
-        self.emitter.send(&protocol::notification(
-            METHOD_PROGRESS,
-            Some(Value::Object(params)),
-        ));
+        // Progress is advisory: a full queue drops it.
+        let _ = self
+            .session
+            .tx
+            .try_send(framing::encode(&protocol::notification(
+                METHOD_PROGRESS,
+                Some(Value::Object(params)),
+            )));
     }
 
     pub fn is_cancelled(&self) -> bool {
         self.cancel.is_cancelled()
     }
+}
+
+async fn reply(tx: &mpsc::Sender<String>, message: &Value) {
+    let _ = tx.send(framing::encode(message)).await;
+}
+
+async fn refuse(tx: &mpsc::Sender<String>, id: &Value, code: i64, message: &str) {
+    reply(
+        tx,
+        &protocol::error_response(id, &RpcError::new(code, message)),
+    )
+    .await;
 }
 
 /// Serves one session until the reader ends.
@@ -96,7 +122,9 @@ where
     R: AsyncRead + Unpin,
     W: AsyncWrite + Unpin + Send + 'static,
 {
-    let (tx, mut rx) = mpsc::unbounded_channel::<String>();
+    static SESSIONS: AtomicU64 = AtomicU64::new(1);
+    let session_id = SESSIONS.fetch_add(1, Ordering::Relaxed);
+    let (tx, mut rx) = mpsc::channel::<String>(QUEUE);
     let writer_task = tokio::spawn(async move {
         while let Some(line) = rx.recv().await {
             if writer.write_all(line.as_bytes()).await.is_err() || writer.flush().await.is_err() {
@@ -105,30 +133,32 @@ where
         }
         let _ = writer.shutdown().await;
     });
-    let emitter = Emitter { tx };
     let session = CancellationToken::new();
     let running: Arc<Mutex<HashMap<String, CancellationToken>>> = Arc::default();
-    let mut initialized = false;
+    let mut client: Option<PeerInfo> = None;
     let mut lines = framing::lines(reader);
+    let watching = || Session {
+        id: session_id,
+        tx: tx.clone(),
+        closing: session.clone(),
+    };
 
-    while let Some(line) = lines.next().await {
-        let Ok(line) = line else { break };
+    loop {
+        let line = tokio::select! {
+            line = lines.next() => line,
+            () = session.cancelled() => None,
+        };
+        let Some(Ok(line)) = line else { break };
         if line.trim().is_empty() {
             continue;
         }
         let message = match framing::parse(&line) {
             Parsed::ParseError => {
-                emitter.send(&protocol::error_response(
-                    &Value::Null,
-                    &RpcError::new(error::PARSE_ERROR, "parse error"),
-                ));
+                refuse(&tx, &Value::Null, error::PARSE_ERROR, "parse error").await;
                 continue;
             }
             Parsed::Invalid => {
-                emitter.send(&protocol::error_response(
-                    &Value::Null,
-                    &RpcError::new(error::INVALID_REQUEST, "invalid request"),
-                ));
+                refuse(&tx, &Value::Null, error::INVALID_REQUEST, "invalid request").await;
                 continue;
             }
             Parsed::Object(message) => message,
@@ -169,64 +199,90 @@ where
                 (Some(_), Err(_)) => false,
             };
             if !authorized {
-                emitter.send(&protocol::error_response(
-                    &id,
-                    &RpcError::new(error::UNAUTHORIZED, "unauthorized"),
-                ));
+                refuse(&tx, &id, error::UNAUTHORIZED, "unauthorized").await;
                 break; // the server closes the session after answering
             }
-            initialized = true;
+            let Ok(init) = parsed else {
+                refuse(&tx, &id, error::INVALID_PARAMS, "invalid params").await;
+                continue;
+            };
+            if init.protocol_version != PROTOCOL_VERSION {
+                let message = format!("daemon speaks protocol {PROTOCOL_VERSION}");
+                refuse(&tx, &id, error::PROTOCOL_MISMATCH, &message).await;
+                break;
+            }
+            client = Some(init.client);
             let result = InitializeResult {
                 protocol_version: PROTOCOL_VERSION.to_owned(),
                 daemon_version: config.daemon_version.clone(),
-                capabilities: json!({ "events": true, "progress": true, "cancel": true }),
+                capabilities: json!({ "events": true, "progress": true, "cancel": true, "resume": true }),
             };
-            emitter.send(&protocol::response(
-                &id,
-                serde_json::to_value(result).unwrap_or(Value::Null),
-            ));
+            let result = serde_json::to_value(result).unwrap_or(Value::Null);
+            reply(&tx, &protocol::response(&id, result)).await;
             continue;
         }
-        if !initialized {
-            emitter.send(&protocol::error_response(
-                &id,
-                &RpcError::new(error::NOT_INITIALIZED, "not initialized"),
-            ));
+        let Some(peer) = client.clone() else {
+            refuse(&tx, &id, error::NOT_INITIALIZED, "not initialized").await;
             continue;
-        }
+        };
         if method.starts_with(AGENT_NAMESPACE) {
-            emitter.send(&protocol::error_response(&id, &RpcError::not_available()));
+            reply(
+                &tx,
+                &protocol::error_response(&id, &RpcError::not_available()),
+            )
+            .await;
+            continue;
+        }
+        if method == METHOD_SUBSCRIBE {
+            match serde_json::from_value::<SubscribeParams>(params) {
+                Ok(params) => config.events.subscribe(watching(), &id, params),
+                Err(_) => refuse(&tx, &id, error::INVALID_PARAMS, "invalid params").await,
+            }
             continue;
         }
 
-        let cancel = session.child_token();
         let key = id.to_string();
-        running.lock().unwrap().insert(key.clone(), cancel.clone());
+        let cancel = session.child_token();
+        let accepted = {
+            let mut running = running.lock().unwrap();
+            let accepted = running.len() < config.max_in_flight;
+            if accepted {
+                running.insert(key.clone(), cancel.clone());
+            }
+            accepted
+        };
+        if !accepted {
+            refuse(&tx, &id, error::BUSY, "too many requests in flight").await;
+            continue;
+        }
         let context = CallContext {
             id: id.clone(),
-            cancel: cancel.clone(),
-            emitter: emitter.clone(),
+            cancel,
+            client: peer,
+            session: watching(),
+            events: Arc::clone(&config.events),
         };
         let call = handler.call(method, params, context);
-        let emitter = emitter.clone();
+        let tx = tx.clone();
         let running = Arc::clone(&running);
         tokio::spawn(async move {
+            // A handler that stops early returns `RpcError::cancelled`; one that finished says so.
             let outcome = call.await;
             running.lock().unwrap().remove(&key);
-            let reply = if cancel.is_cancelled() {
-                protocol::error_response(&id, &RpcError::cancelled())
-            } else {
-                match outcome {
-                    Ok(result) => protocol::response(&id, result),
-                    Err(error) => protocol::error_response(&id, &error),
-                }
-            };
-            emitter.send(&reply);
+            match outcome {
+                Ok(result) => reply(&tx, &protocol::response(&id, result)).await,
+                Err(error) => reply(&tx, &protocol::error_response(&id, &error)).await,
+            }
         });
     }
 
+    let overflowed = session.is_cancelled();
     session.cancel(); // closing the session cancels its requests
-    drop(emitter);
+    config.events.remove(session_id);
+    drop(tx);
+    if overflowed {
+        writer_task.abort();
+    }
     let _ = writer_task.await;
 }
 

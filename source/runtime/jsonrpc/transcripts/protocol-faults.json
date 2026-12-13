@@ -27,7 +27,8 @@
      "capabilities": {
       "events": true,
       "progress": true,
-      "cancel": true
+      "cancel": true,
+      "resume": true
      }
     }
    }

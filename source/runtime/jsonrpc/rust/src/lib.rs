@@ -7,6 +7,7 @@
 pub mod client;
 pub mod error;
 pub mod framing;
+pub mod hub;
 pub mod protocol;
 pub mod server;
 pub mod testing;
@@ -14,6 +15,7 @@ pub mod transport;
 
 pub use client::{CallOptions, ClientConfig, RpcClient, Subscription};
 pub use error::{ErrorData, RpcError, RpcResult};
+pub use hub::EventHub;
 pub use protocol::{InitializeParams, InitializeResult, PeerInfo, Progress, PROTOCOL_VERSION};
-pub use server::{CallContext, Emitter, Handler, ServerConfig};
+pub use server::{CallContext, Handler, ServerConfig};
 pub use tokio_util::sync::CancellationToken;

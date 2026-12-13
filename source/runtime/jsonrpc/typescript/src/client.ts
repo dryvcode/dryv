@@ -6,6 +6,7 @@ import {
   METHOD_INITIALIZE,
   METHOD_INITIALIZED,
   METHOD_PROGRESS,
+  METHOD_SUBSCRIBE,
   PROTOCOL_VERSION,
   isRecord,
   isResponse,
@@ -16,6 +17,8 @@ import {
   type ProgressParams,
   type RpcId,
   type RpcParams,
+  type SubscribeParams,
+  type SubscribeResult,
 } from "./protocol.ts";
 import { SocketTransport } from "./socket.ts";
 import { StdioTransport, type StdioOptions } from "./stdio.ts";
@@ -70,6 +73,7 @@ type Handler = (payload: unknown) => void;
 /** JSON-RPC client over any line transport. Create with `RpcClient.stdio` or `RpcClient.socket`, then `initialize()`. */
 export class RpcClient {
   private nextId = 1;
+  private eventSeq = 0;
   private readonly pending = new Map<RpcId, Pending>();
   private readonly handlers = new Map<string, Set<Handler>>();
   private readonly anyHandlers = new Set<(event: string, payload: unknown) => void>();
@@ -130,6 +134,19 @@ export class RpcClient {
   ): Promise<Result> {
     const name = typeof method === "string" ? method : method.method;
     return this.request(name, params as unknown as RpcParams | undefined, options) as Promise<Result>;
+  }
+
+  /**
+   * Follows the daemon's Events, including those other clients cause. To resume after a
+   * reconnect, pass the previous `lastEventSeq` as `after` with its `epoch`.
+   */
+  async watch(params: SubscribeParams = {}): Promise<SubscribeResult> {
+    return (await this.request(METHOD_SUBSCRIBE, params as unknown as RpcParams)) as SubscribeResult;
+  }
+
+  /** The sequence number of the newest Event received. */
+  get lastEventSeq(): number {
+    return this.eventSeq;
   }
 
   /** Sends a notification (no response). */
@@ -249,6 +266,7 @@ export class RpcClient {
     }
     const params = isRecord(message.params) ? message.params : {};
     if (method === METHOD_EVENT) {
+      if (typeof params.seq === "number") this.eventSeq = Math.max(this.eventSeq, params.seq);
       const name = params.event;
       if (typeof name !== "string") return;
       for (const handler of this.handlers.get(name) ?? []) handler(params.payload);

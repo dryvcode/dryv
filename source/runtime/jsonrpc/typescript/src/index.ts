@@ -16,6 +16,7 @@ export {
   METHOD_INITIALIZE,
   METHOD_INITIALIZED,
   METHOD_PROGRESS,
+  METHOD_SUBSCRIBE,
   PROTOCOL_VERSION,
   type CancelParams,
   type InitializeParams,
@@ -26,6 +27,8 @@ export {
   type RpcId,
   type RpcMessage,
   type RpcParams,
+  type SubscribeParams,
+  type SubscribeResult,
 } from "./protocol.ts";
 export { SocketTransport } from "./socket.ts";
 export { StdioTransport, type StdioOptions } from "./stdio.ts";

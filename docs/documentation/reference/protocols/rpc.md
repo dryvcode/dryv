@@ -38,6 +38,7 @@ Every error uses one shape:
 | `1002` | Not available (for example the reserved agent port, or a method the daemon does not run). |
 | `1003` | Unauthorized: the handshake token is missing or wrong.                                    |
 | `1004` | Not initialized: a request arrived before `initialize` completed.                         |
+| `1005` | Busy: the session has too many requests in flight. Retry when one finishes.               |
 
 - For code `1000`, `data.failure` is the Failure's `code` string from the IR (stable, snake case by convention) and `data.payload` is its typed payload when the Failure declares one. `message` is for people and is not matched by clients.
 - A client treats an unknown positive code as a failed call and surfaces `message` and `data` as they are.
@@ -50,13 +51,43 @@ An Event an Operation emits (`operation.emissions` in the [template context](../
 {
   "jsonrpc": "2.0",
   "method": "event",
-  "params": { "event": "files.FileChanged", "payload": {} }
+  "params": { "event": "files.FileChanged", "seq": 42, "payload": {} }
 }
 ```
 
 - `params.event` is the Event's registry name and `params.payload` its payload serialized as JSON.
 - The method name `event` is the same for every Event; clients dispatch on `params.event`.
-- Notifications are sent in emission order on the session that made the call. Whether other sessions are notified is the daemon's design, not the protocol's.
+- `params.seq` numbers the daemon's Events in emission order, so it increases but may skip numbers a session does not follow.
+- A session receives the Events its own requests cause. To follow other Events too, it subscribes.
+
+## Subscribing and resuming
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 9,
+  "method": "subscribe",
+  "params": {
+    "events": ["files.FileChanged"],
+    "after": 42,
+    "epoch": "7-1700000000"
+  }
+}
+```
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 9,
+  "result": { "epoch": "7-1700000000", "seq": 57, "truncated": false }
+}
+```
+
+- All params are optional. `events` limits what is followed; without it every Event is.
+- With `after`, the server replays the retained Events after that sequence number, then continues live, without gaps or repeats. The response comes before the replay.
+- `epoch` identifies one daemon run. `truncated: true` means Events after `after` are gone (too old, or the daemon restarted), so the client reloads the state they described.
+- A later `subscribe` replaces the earlier one. A client that reads too slowly is disconnected and can resume.
+- `subscribe` is not an Operation; a daemon that supports it reports the `resume` capability.
 
 ## Progress
 
@@ -80,7 +111,7 @@ A client cancels a request with a notification:
 { "jsonrpc": "2.0", "method": "cancel", "params": { "id": 7 } }
 ```
 
-The server stops the work when it can and answers the original request with error `1001`. Cancelling an unknown or finished request is ignored. The response may still be a normal result if the work finished first.
+The server stops the work when it can and answers the original request with error `1001`. Cancelling an unknown or finished request is ignored. Work that finished anyway is answered with its normal result.
 
 ## Handshake
 
@@ -106,12 +137,17 @@ The first request on a session is `initialize`. Before it succeeds, every other 
   "result": {
     "protocol_version": "1",
     "daemon_version": "0.1.0",
-    "capabilities": { "events": true, "progress": true, "cancel": true }
+    "capabilities": {
+      "events": true,
+      "progress": true,
+      "cancel": true,
+      "resume": true
+    }
   }
 }
 ```
 
-- `protocol_version` is this document's version, `"1"`. The server answers with the version it speaks; a client that cannot speak it closes the session.
+- `protocol_version` is this document's version, `"1"`. A server that does not speak the client's version answers `-32003` and closes the session; a client that does not speak the server's closes it.
 - `token` is the local access token the daemon issued to its local clients. A missing or wrong token fails with `1003`, and the server closes the session after answering.
 - `capabilities` lists optional protocol features the daemon supports; unknown keys are ignored by clients. Capabilities describe the protocol, not the Operations (methods are known from the contract).
 - `initialize` is not an Operation: it is defined here, not in the IR. After a successful response the client sends the notification `initialized` (no params); the server may start sending notifications once it has received it.

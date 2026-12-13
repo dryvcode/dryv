@@ -17,8 +17,9 @@ use tokio_util::sync::CancellationToken;
 use crate::error::{self, RpcError, RpcResult};
 use crate::framing::{self, Parsed};
 use crate::protocol::{
-    self, InitializeParams, InitializeResult, PeerInfo, Progress, METHOD_CANCEL, METHOD_EVENT,
-    METHOD_INITIALIZE, METHOD_INITIALIZED, METHOD_PROGRESS, PROTOCOL_VERSION,
+    self, InitializeParams, InitializeResult, PeerInfo, Progress, SubscribeParams, SubscribeResult,
+    METHOD_CANCEL, METHOD_EVENT, METHOD_INITIALIZE, METHOD_INITIALIZED, METHOD_PROGRESS,
+    METHOD_SUBSCRIBE, PROTOCOL_VERSION,
 };
 use crate::transport::{self, Duplex};
 
@@ -65,6 +66,7 @@ struct Inner {
     next_subscription: AtomicU64,
     closed: AtomicBool,
     daemon: Mutex<Option<InitializeResult>>,
+    last_seq: AtomicU64,
 }
 
 impl Inner {
@@ -135,6 +137,7 @@ impl RpcClient {
             next_subscription: AtomicU64::new(1),
             closed: AtomicBool::new(false),
             daemon: Mutex::new(None),
+            last_seq: AtomicU64::new(0),
         });
         tokio::spawn(async move {
             while let Some(line) = rx.recv().await {
@@ -201,6 +204,18 @@ impl RpcClient {
         self.inner
             .send(&protocol::notification(METHOD_INITIALIZED, None))?;
         Ok(result)
+    }
+
+    /// Follows the daemon's Events, including those other clients cause. To resume after a
+    /// reconnect, pass the previous `last_event_seq` as `after` with its `epoch`.
+    pub async fn watch(&self, params: SubscribeParams) -> RpcResult<SubscribeResult> {
+        self.call(METHOD_SUBSCRIBE, &params, CallOptions::default())
+            .await
+    }
+
+    /// The sequence number of the newest Event received.
+    pub fn last_event_seq(&self) -> u64 {
+        self.inner.last_seq.load(Ordering::SeqCst)
     }
 
     /// Calls a method with typed params and a typed result.
@@ -349,6 +364,9 @@ fn receive(inner: &Arc<Inner>, line: &str) {
             return;
         }
         if method == METHOD_EVENT {
+            if let Some(seq) = params.get("seq").and_then(Value::as_u64) {
+                inner.last_seq.fetch_max(seq, Ordering::SeqCst);
+            }
             if let Some(event) = params.get("event").and_then(Value::as_str) {
                 let handlers: Vec<EventHandler> = inner
                     .subscriptions

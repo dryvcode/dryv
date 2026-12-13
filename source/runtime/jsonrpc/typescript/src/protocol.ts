@@ -8,6 +8,7 @@ export const METHOD_INITIALIZE = "initialize";
 export const METHOD_INITIALIZED = "initialized";
 export const METHOD_CANCEL = "cancel";
 export const METHOD_EVENT = "event";
+export const METHOD_SUBSCRIBE = "subscribe";
 export const METHOD_PROGRESS = "progress";
 
 /** The method namespace reserved for the agent port. */
@@ -65,6 +66,8 @@ export interface InitializeResult {
 export interface EventParams<T = unknown> {
   /** The Event's registry name. */
   event: string;
+  /** Position in the daemon's Event log. */
+  seq: number;
   payload: T;
 }
 
@@ -87,4 +90,21 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 
 export function isResponse(message: Record<string, unknown>): message is Record<string, unknown> & (RpcSuccess | RpcFailure) {
   return !("method" in message) && ("result" in message || "error" in message);
+}
+
+/** Follow the daemon's Events, not only those of this connection's own requests. */
+export interface SubscribeParams {
+  /** Event names to follow; all when absent. */
+  events?: string[];
+  /** The last sequence number already seen; later retained Events are replayed. */
+  after?: number;
+  /** The `epoch` that `after` belongs to. */
+  epoch?: string;
+}
+
+export interface SubscribeResult {
+  epoch: string;
+  seq: number;
+  /** Some Events after `after` are gone: reload the state they described. */
+  truncated: boolean;
 }
