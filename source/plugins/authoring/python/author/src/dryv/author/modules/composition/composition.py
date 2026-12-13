@@ -643,7 +643,12 @@ def _assemble_snapshot(
         groups.append(RegisteredGroup(name, group.identity, group.to_state(), group._origin))
         for registry, local, declaration, origin in group.entries():
             remember(declaration.identity, f"{registry}.{name}.{local}")
-            state = declaration.to_state()
+            try:
+                state = declaration.to_state()
+            except Exception as error:
+                # Deferred values fail here, after the authored line has returned.
+                setattr(error, "dryv_origin", origin)  # noqa: B010
+                raise
             if isinstance(state, GroupState):
                 raise AuthoringError("Groups compose separately from registered declarations")
             declarations.append(

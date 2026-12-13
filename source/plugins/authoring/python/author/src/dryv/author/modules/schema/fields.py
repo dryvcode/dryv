@@ -6,6 +6,8 @@ from collections.abc import Callable, Mapping, Sequence
 from copy import copy
 from dataclasses import dataclass, replace
 from enum import Enum
+from functools import partial
+from inspect import isfunction, ismethod
 from typing import (
     TYPE_CHECKING,
     ClassVar,
@@ -165,6 +167,20 @@ def field_shape(
     )
 
 
+def _field_value_message(value: object) -> str:
+    return (
+        f"Field() takes a registered property or a Schema class, not {type(value).__name__}; "
+        "register the property first: Name = feature.property('name', dryv.Property.string()), "
+        "then dryv.Field(Name)"
+    )
+
+
+def _deferred_schema(value: object) -> type[Schema] | ProjectionSchema:
+    if not isinstance(value, (type, ProjectionSchema)):
+        raise AuthoringError(_field_value_message(value))
+    return cast("type[Schema] | ProjectionSchema", value)
+
+
 class Field(Generic[T]):
     @overload
     def __init__(self, value: Property[T] | type[Property[T]]) -> None: ...
@@ -188,7 +204,17 @@ class Field(Generic[T]):
         | type[Schema]
         | ProjectionSchema
         | Callable[[], type[Schema] | ProjectionSchema],
+        **unsupported: object,
     ) -> None:
+        if unsupported:
+            raise AuthoringError(
+                f"Field() has no {', '.join(map(repr, unsupported))} argument; "
+                "use modifiers, for example dryv.Field(Name).optional()"
+            )
+        if not isinstance(value, (type, Property, ProjectionSchema)) and not (
+            isfunction(value) or ismethod(value) or isinstance(value, partial)
+        ):
+            raise AuthoringError(_field_value_message(value))
         if isinstance(value, type) and issubclass(value, Enum):
             from dryv.author.modules.foundation.enum_registration import enum_reference
 
@@ -204,7 +230,7 @@ class Field(Generic[T]):
         elif isinstance(value, (type, ProjectionSchema)):
             self.spec = _field(lambda: schema_ref(cast(type[Schema] | ProjectionSchema, value)))
         else:
-            self.spec = _field(lambda: schema_ref(value()))
+            self.spec = _field(lambda: schema_ref(_deferred_schema(value())))
         self._shape: (
             type[Schema] | ProjectionSchema | Callable[[], type[Schema] | ProjectionSchema] | None
         ) = (

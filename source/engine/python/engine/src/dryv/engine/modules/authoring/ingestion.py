@@ -51,7 +51,7 @@ from dryv.engine.contracts.semantic.definitions.transactions import TransactionQ
 from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
 from .ingestion_error import AuthoringIngestionError
-from .provenance import AuthoringSourceLocation, record_ref, source_location
+from .provenance import AuthoringSourceLocation, located, record_ref, source_location
 
 _RUNTIME_IR_VERSION: Final = "dryv.ir/v1alpha1"
 _QUERY_ADAPTER: Final[TypeAdapter[Query | TransactionQuery]] = TypeAdapter(Query | TransactionQuery)
@@ -419,7 +419,8 @@ class _Session:
         validation = validate_runtime_ir(document)
         if not validation.valid:
             details = "; ".join(
-                f"{diagnostic.path} [{diagnostic.code}] {diagnostic.message}"
+                f"{located(diagnostic.path, self.source_provenance)} "
+                f"[{diagnostic.code}] {diagnostic.message}"
                 for diagnostic in validation.diagnostics
                 if diagnostic.severity == "error"
             )

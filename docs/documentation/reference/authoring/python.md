@@ -79,6 +79,15 @@ policies, reads and a transaction. The coordinated and focused capability exampl
 production imports as well. The [coverage ledger](../../../design/archive/python-consumer-status.md)
 tracks acceptance and precise limitations; a passing example is not full capability parity.
 
+## Authoring errors
+
+A mistake is reported as `file:line: Type: message`, naming your own file and line.
+This includes Python errors such as `NameError` and `TypeError`, and Engine validation
+of a declaration, for example an RPC operation without a feature. When a supported
+call is known, the message names it: `Field(Name).optional()` rather than
+`Field(Name, required=False)`, and `dryv.Operation(input=..., output=...)` rather than
+chaining `.input()` or `.output()` onto an operation.
+
 ## Boundaries and defaults
 
 - Relationships describe field meaning; storage constraints belong to schema storage facets.

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import hashlib
-import traceback
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from threading import Event
@@ -68,15 +67,11 @@ def _select_version(
 
 
 def _source_from_exception(exc: Exception, fallback: str) -> ProtocolSourceLocation:
-    resolved_fallback = str(Path(fallback).expanduser().resolve())
-    frames = traceback.extract_tb(exc.__traceback__)
-    for frame in reversed(frames):
-        if str(Path(frame.filename).resolve()) == resolved_fallback:
-            return ProtocolSourceLocation(path=resolved_fallback, line=frame.lineno)
-    if frames:
-        frame = frames[-1]
-        return ProtocolSourceLocation(path=frame.filename, line=frame.lineno)
-    return ProtocolSourceLocation(path=resolved_fallback)
+    """Point at authored source only; never at a line inside the compiler."""
+
+    if isinstance(exc, ProjectPythonError) and exc.path is not None:
+        return ProtocolSourceLocation(path=exc.path, line=exc.line)
+    return ProtocolSourceLocation(path=str(Path(fallback).expanduser().resolve()))
 
 
 def _cancelled(request: CompileRequest, emit: MessageSink, token: CancellationToken) -> bool:

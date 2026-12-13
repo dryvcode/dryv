@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -63,3 +64,23 @@ def source_location(value: Any) -> AuthoringSourceLocation | None:
     if column is not None and (not isinstance(column, int) or column < 1):
         raise AuthoringIngestionError("authoring record source column must be positive")
     return AuthoringSourceLocation(path=path, line=line, column=column)
+
+
+def located(path: str, locations: Mapping[str, AuthoringSourceLocation]) -> str:
+    """Prefix a diagnostic path with where its record was authored, when that is known.
+
+    Validation reports either ``#/operations/a.b/...`` or ``operations.a.b...``, and record
+    names contain dots, so the longest record reference that leads the path wins.
+    """
+
+    best: tuple[int, AuthoringSourceLocation] | None = None
+    for ref, location in locations.items():
+        for form in (ref, ref.removeprefix("#/").replace("/", ".")):
+            leads = path == form or path.startswith((f"{form}/", f"{form}.", f"{form}["))
+            if leads and (best is None or len(form) > best[0]):
+                best = (len(form), location)
+    if best is None:
+        return path
+    location = best[1]
+    line = "" if location.line is None else f":{location.line}"
+    return f"{location.path}{line}: {path}"

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import pytest
@@ -153,3 +154,49 @@ def test_distinct_environments_sharing_a_python_binary_do_not_inherit_compiler_p
     monkeypatch.setenv("PYTHONPATH", "compiler-only-source")
     environment = _child_environment(str(executable))
     assert environment.get("PYTHONPATH") is None
+
+
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    (
+        (
+            "broken = Property.string()",
+            "NameError: name 'Property' is not defined (use dryv.Property",
+        ),
+        (
+            "broken = dryv.operation().output(dryv.Schema)",
+            "pass them to the operation: dryv.Operation(input=InputSchema, output=OutputSchema)",
+        ),
+        ("broken = (", "SyntaxError: '(' was never closed"),
+    ),
+)
+def test_authoring_mistakes_name_the_authored_line(
+    tmp_path: Path, line: str, expected: str
+) -> None:
+    from dryv.compiler.contracts.diagnostics import ProjectPythonError
+
+    module = _write(tmp_path / "broken.py", f"from dryv.author import dryv\n{line}\n")
+    entrypoint = _write(tmp_path / "author.py", "import broken\n")
+
+    with pytest.raises(ProjectPythonError) as failure:
+        capture_author_entrypoint(str(entrypoint), python_executable=sys.executable)
+
+    assert (failure.value.path, failure.value.line) == (str(module), 2)
+    assert str(failure.value).startswith(f"{module}:2: ")
+    assert expected in str(failure.value)
+
+
+def test_deferred_failures_name_the_declaration(tmp_path: Path) -> None:
+    from dryv.compiler.contracts.diagnostics import ProjectPythonError
+
+    entrypoint = _write(
+        tmp_path / "author.py",
+        _APP.replace("Field(Email)", "Field(lambda: Email)"),
+    )
+
+    with pytest.raises(ProjectPythonError) as failure:
+        capture_author_entrypoint(str(entrypoint), python_executable=sys.executable)
+
+    assert failure.value.path == str(entrypoint)
+    assert failure.value.line is not None
+    assert "takes a registered property or a Schema class" in str(failure.value)

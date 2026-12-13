@@ -8,6 +8,7 @@ import pytest
 from dryv.engine.contracts.authoring import AUTHORING_PROTOCOL_VERSION
 from dryv.engine.contracts.semantic import StringProperty
 from dryv.engine.modules.authoring import AuthoringIngestionError, AuthoringIngestionManager
+from dryv.engine.modules.authoring.provenance import AuthoringSourceLocation, located
 
 
 def _frames(
@@ -305,3 +306,20 @@ def test_completed_builds_count_toward_retained_session_bound() -> None:
 
     manager.cancel("session-1", "build-1")
     manager.ingest_frame("session-2", "build-2", _frames(session_id="session-2")[0])
+
+
+@pytest.mark.parametrize(
+    "path",
+    ("operations.daemon.status.feature", "#/operations/daemon.status/facets/rpc"),
+)
+def test_validation_paths_carry_the_authored_location(path: str) -> None:
+    locations = {
+        "#/operations/daemon.status": AuthoringSourceLocation(path="/p/author.py", line=14),
+        "#/operations/daemon": AuthoringSourceLocation(path="/p/other.py", line=1),
+    }
+
+    assert located(
+        path, {"#/operations/daemon.status": locations["#/operations/daemon.status"]}
+    ) == (f"/p/author.py:14: {path}")
+    assert located(path, locations).startswith("/p/author.py:14: ")
+    assert located("info.title", locations) == "info.title"

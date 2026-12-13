@@ -121,6 +121,16 @@ def inspect_project_python(entrypoint: str) -> EnvironmentProbe:
     )
 
 
+def _capture_failure(detail: str) -> ProjectPythonError:
+    """Read the bootstrap's located report; other stderr output is kept as the message."""
+
+    _, marker, report = detail.splitlines()[-1].partition("DRYV_AUTHORING_ERROR ")
+    if not marker:
+        return ProjectPythonError(detail)
+    value = json.loads(report)
+    return ProjectPythonError(value["message"], path=value["path"], line=value["line"])
+
+
 def capture_author_entrypoint(
     entrypoint: str, *, python_executable: str | None = None
 ) -> CapturedAuthor:
@@ -143,5 +153,5 @@ def capture_author_entrypoint(
         detail = (
             completed.stderr.strip() or completed.stdout.strip() or "authoring execution failed"
         )
-        raise ProjectPythonError(detail)
+        raise _capture_failure(detail)
     return parse_capture_payload(completed.stdout, executable)

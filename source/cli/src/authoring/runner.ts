@@ -72,6 +72,12 @@ async function* compilerFrames(
   const reader = processHandle.stdout.getReader();
   const decoder = new TextDecoder();
   let buffered = "";
+  // An `error` frame already carries the authored failure; the Engine reports it.
+  let reported = false;
+  const observe = (line: string): string => {
+    reported ||= line.includes('"type":"error"');
+    return line;
+  };
   try {
     while (true) {
       const { value, done } = await reader.read();
@@ -82,18 +88,18 @@ async function* compilerFrames(
         if (newline < 0) break;
         const line = buffered.slice(0, newline).trim();
         buffered = buffered.slice(newline + 1);
-        if (line) yield line;
+        if (line) yield observe(line);
       }
     }
     buffered += decoder.decode();
     const tail = buffered.trim();
-    if (tail) yield tail;
+    if (tail) yield observe(tail);
   } finally {
     reader.releaseLock();
   }
 
   const exitCode = await processHandle.exited;
-  if (exitCode !== 0) {
+  if (exitCode !== 0 && !reported) {
     const stderr = (await stderrPromise).trim();
     throw new Error(
       `authoring compiler ${compiler} exited with status ${exitCode}` +
