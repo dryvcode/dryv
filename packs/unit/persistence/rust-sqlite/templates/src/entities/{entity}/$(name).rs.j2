@@ -1,0 +1,92 @@
+{%- macro rust_ident(name) -%}
+{%- if name in ['self', 'super', 'crate'] -%}{{ name }}_
+{%- elif name in ['as', 'break', 'const', 'continue', 'else', 'enum', 'extern', 'false', 'fn', 'for', 'if', 'impl', 'in', 'let', 'loop', 'match', 'mod', 'move', 'mut', 'pub', 'ref', 'return', 'static', 'struct', 'trait', 'true', 'type', 'unsafe', 'use', 'where', 'while', 'async', 'await', 'dyn', 'abstract', 'become', 'box', 'do', 'final', 'macro', 'override', 'priv', 'typeof', 'unsized', 'virtual', 'yield', 'try', 'gen'] -%}r#{{ name }}
+{%- elif name in ['db', 'connection'] -%}{{ name }}_
+{%- else -%}{{ name }}
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro symbol_for(id) -%}
+{%- for dependency in file.dependencies -%}
+{%- if dependency.target.id == id -%}{{ pack.inputs.types_crate | replace('-', '_') }}::models::{{ dependency.symbol }}{%- endif -%}
+{%- endfor -%}
+{%- endmacro -%}
+
+{%- macro key_type(field) -%}
+{%- if field.value.is.enum -%}{{ symbol_for(field.value.property.enum.id) }}
+{%- elif field.value.is.primitive -%}{{ symbol_for(field.value.property.primitive.id) }}
+{%- elif field.value.is.temporal -%}{{ symbol_for(field.value.property.temporal.id) }}
+{%- else -%}{{ {}[schema.id ~ '.' ~ field.name.raw ~ ': this kind of value cannot be a primary key'] }}
+{%- endif -%}
+{%- endmacro -%}
+
+{%- set model = pack.inputs.types_crate | replace('-', '_') ~ '::models::' ~ schema.group.name.pascal ~ schema.name.pascal -%}
+{%- set table = 'crate::schema::' ~ schema.group.name.constant ~ '_' ~ schema.name.constant -%}
+//! Repository of {{ schema.name.title }}.
+
+use crate::rusqlite::Connection;
+use crate::{store, Database, Result};
+
+pub fn insert_in(connection: &Connection, value: &{{ model }}) -> Result<()> {
+    store::insert(connection, &{{ table }}, value)
+}
+
+pub fn get_in(
+    connection: &Connection,
+{%- for key in schema.facets.storage.primary_key %}{% for field in schema.fields %}{% if field.name.raw == key.raw %}
+    {{ rust_ident(field.name.snake) }}: &{{ key_type(field) }},
+{%- endif %}{% endfor %}{% endfor %}
+) -> Result<Option<{{ model }}>> {
+    let key = [{% for item in schema.facets.storage.primary_key %}serde_json::to_value({{ rust_ident(item.snake) }})?{% if not loop.last %}, {% endif %}{% endfor %}];
+    store::get(connection, &{{ table }}, &key)
+}
+
+pub fn list_in(connection: &Connection, limit: u32, offset: u32) -> Result<Vec<{{ model }}>> {
+    store::list(connection, &{{ table }}, limit, offset)
+}
+
+pub fn update_in(connection: &Connection, value: &{{ model }}) -> Result<bool> {
+    store::update(connection, &{{ table }}, value)
+}
+
+pub fn delete_in(
+    connection: &Connection,
+{%- for key in schema.facets.storage.primary_key %}{% for field in schema.fields %}{% if field.name.raw == key.raw %}
+    {{ rust_ident(field.name.snake) }}: &{{ key_type(field) }},
+{%- endif %}{% endfor %}{% endfor %}
+) -> Result<bool> {
+    let key = [{% for item in schema.facets.storage.primary_key %}serde_json::to_value({{ rust_ident(item.snake) }})?{% if not loop.last %}, {% endif %}{% endfor %}];
+    store::delete(connection, &{{ table }}, &key)
+}
+
+pub async fn insert(db: &Database, value: {{ model }}) -> Result<()> {
+    db.call(move |connection| insert_in(connection, &value)).await
+}
+
+pub async fn get(
+    db: &Database,
+{%- for key in schema.facets.storage.primary_key %}{% for field in schema.fields %}{% if field.name.raw == key.raw %}
+    {{ rust_ident(field.name.snake) }}: {{ key_type(field) }},
+{%- endif %}{% endfor %}{% endfor %}
+) -> Result<Option<{{ model }}>> {
+    db.call(move |connection| get_in(connection{% for item in schema.facets.storage.primary_key %}, &{{ rust_ident(item.snake) }}{% endfor %}))
+        .await
+}
+
+pub async fn list(db: &Database, limit: u32, offset: u32) -> Result<Vec<{{ model }}>> {
+    db.call(move |connection| list_in(connection, limit, offset)).await
+}
+
+pub async fn update(db: &Database, value: {{ model }}) -> Result<bool> {
+    db.call(move |connection| update_in(connection, &value)).await
+}
+
+pub async fn delete(
+    db: &Database,
+{%- for key in schema.facets.storage.primary_key %}{% for field in schema.fields %}{% if field.name.raw == key.raw %}
+    {{ rust_ident(field.name.snake) }}: {{ key_type(field) }},
+{%- endif %}{% endfor %}{% endfor %}
+) -> Result<bool> {
+    db.call(move |connection| delete_in(connection{% for item in schema.facets.storage.primary_key %}, &{{ rust_ident(item.snake) }}{% endfor %}))
+        .await
+}

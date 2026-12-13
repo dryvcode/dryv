@@ -1,0 +1,11 @@
+[package]
+name = "{{ pack.inputs.crate_name }}"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+rusqlite = {{ pack.inputs.rusqlite_dependency }}
+serde = "1"
+serde_json = "1"
+tokio = { version = "1", features = ["rt"] }
+{{ pack.inputs.types_crate }} = {{ pack.inputs.types_dependency }}

@@ -1,0 +1,10 @@
+[package]
+name = "fixture-sqlite-app"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dev-dependencies]
+fixture_storage = { path = "../generated/storage" }
+fixture-types = { path = "../generated/types" }
+tokio = { version = "1", features = ["full"] }

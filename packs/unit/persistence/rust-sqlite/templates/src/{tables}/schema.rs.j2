@@ -1,0 +1,219 @@
+{#- The schema of one SQLite database, derived from the contracts only. Unsupported meaning fails
+    generation through the `{}['message']` idiom. -#}
+{%- macro table_name(schema) -%}
+{%- if schema.facets.storage.name is not none -%}{{ schema.facets.storage.name }}{%- else -%}{{ schema.name.snake }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro literal(value) -%}
+{%- if value is none -%}NULL
+{%- elif value is boolean -%}{{ '1' if value else '0' }}
+{%- elif value is number -%}{{ value }}
+{%- elif value is string -%}'{{ value | replace("'", "''") }}'
+{%- else -%}{{ {}['a structured literal has no SQLite form'] }}
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro kind(field) -%}
+{%- if field.array is not none -%}Json
+{%- elif field.value.is.enum -%}
+{%- for item in field.value.property.enum.values %}{% if loop.first %}{% if item.value is string %}Text{% elif item.value is boolean %}Boolean{% elif item.value is integer %}Integer{% else %}Real{% endif %}{% endif %}{% endfor %}
+{%- elif field.value.is.boolean -%}Boolean
+{%- elif field.value.is.integer -%}Integer
+{%- elif field.value.is.number -%}Real
+{%- elif field.value.is.string or field.value.is.temporal -%}Text
+{%- else -%}Json
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro operand(item) -%}
+{%- if item.is.field -%}"{{ item.field.snake }}"
+{%- elif item.is.literal -%}{{ literal(item.value) }}
+{%- else -%}({% for term in item.terms %}{% if term.kind == 'field' %}"{{ term.field.snake }}"{% else %}{{ literal(term.value) }}{% endif %}{% if not loop.last %} {% if item.operator_is.add %}+{% elif item.operator_is.subtract %}-{% elif item.operator_is.multiply %}*{% else %}/{% endif %} {% endif %}{% endfor %})
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro comparison(item) -%}
+{%- if item.right.is.literal and item.right.value is none -%}{{ operand(item.left) }} IS {% if item.is.not_equal %}NOT {% endif %}NULL
+{%- elif item.left.is.literal and item.left.value is none -%}{{ operand(item.right) }} IS {% if item.is.not_equal %}NOT {% endif %}NULL
+{%- else -%}{{ operand(item.left) }} {% if item.is.equal %}={% elif item.is.not_equal %}<>{% elif item.is.less_than %}<{% elif item.is.less_than_or_equal %}<={% elif item.is.greater_than %}>{% else %}>={% endif %} {{ operand(item.right) }}
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro predicate(form, subject) -%}
+{%- if form.is.opaque -%}{{ {}[subject ~ ': this rule is too deeply nested or unsupported for an SQLite CHECK'] }}
+{%- elif form.is.any_of_all or form.is.all_of_any -%}
+{%- for group in form.groups %}({% for item in group.comparisons %}{{ comparison(item) }}{% if not loop.last %}{% if form.is.any_of_all %} AND {% else %} OR {% endif %}{% endif %}{% endfor %}){% if not loop.last %}{% if form.is.any_of_all %} OR {% else %} AND {% endif %}{% endif %}{% endfor %}
+{%- else -%}
+{%- for item in form.comparisons %}{{ comparison(item) }}{% if not loop.last %}{% if form.is.any %} OR {% else %} AND {% endif %}{% endif %}{% endfor %}
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro columns_sql(names) -%}
+{%- for item in names %}"{{ item.snake }}"{% if not loop.last %}, {% endif %}{% endfor %}
+{%- endmacro -%}
+
+{%- macro action(value) -%}
+{%- if value == 'cascade' -%}CASCADE{%- elif value == 'restrict' -%}RESTRICT{%- elif value == 'detach' -%}SET NULL{%- elif value == 'reset' -%}SET DEFAULT{%- else -%}NO ACTION{%- endif -%}
+{%- endmacro -%}
+
+{%- macro target_table(id, subject) -%}
+{%- set found = namespace(yes=false) -%}
+{%- for candidate in schemas %}{% if candidate.id == id %}{% set found.yes = true %}{{ table_name(candidate) }}{% endif %}{% endfor %}
+{%- if not found.yes -%}{{ {}[subject ~ ': the referenced schema is not a stored entity, so it has no table'] }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro body(schema) -%}
+{%- if not schema.facets.storage.primary_key -%}{{ {}[schema.id ~ ': a stored entity needs a primary key'] }}{%- endif -%}
+(
+{%- for field in schema.fields %}{% if field.related is none %}
+{%- if field.generated is not none %}{{ {}[schema.id ~ '.' ~ field.name.raw ~ ': generated columns are not supported for SQLite'] }}{% endif %}
+    "{{ field.name.snake }}" {% if field.array is not none %}TEXT{% elif kind(field) in ['Integer', 'Boolean'] %}INTEGER{% elif kind(field) == 'Real' %}REAL{% else %}TEXT{% endif %}
+{%- if not field.optional and not field.nullable %} NOT NULL{% endif %}
+{%- if field.relation is not none and field.relation.is.one_to_one %} UNIQUE{% endif %}
+{%- if field.default is not none and field.default.kind == 'value' %} DEFAULT {% if kind(field) == 'Json' %}{{ literal(field.default.value_json) }}{% else %}{{ literal(field.default.value) }}{% endif %}{% endif %},
+{%- endif %}{% endfor %}
+    PRIMARY KEY ({{ columns_sql(schema.facets.storage.primary_key) }})
+{%- for field in schema.fields %}{% if field.related is none %}
+{%- if kind(field) == 'Json' %},
+    CHECK (json_valid("{{ field.name.snake }}"))
+{%- elif kind(field) == 'Boolean' %},
+    CHECK ("{{ field.name.snake }}" IN (0, 1))
+{%- endif %}
+{%- if field.array is none and field.value.is.enum %},
+    CHECK ("{{ field.name.snake }}" IN ({% for item in field.value.property.enum.values %}{{ literal(item.value) }}{% if not loop.last %}, {% endif %}{% endfor %}))
+{%- endif %}
+{%- if field.array is none and field.value.is.primitive %}
+{%- if field.value.property.primitive.constraints.range is not none %}
+{%- if field.value.property.primitive.constraints.range.has_min %},
+    CHECK ("{{ field.name.snake }}" >= {{ field.value.property.primitive.constraints.range.min }})
+{%- endif %}
+{%- if field.value.property.primitive.constraints.range.has_max %},
+    CHECK ("{{ field.name.snake }}" <= {{ field.value.property.primitive.constraints.range.max }})
+{%- endif %}
+{%- endif %}
+{%- if field.value.property.primitive.constraints.unsigned %},
+    CHECK ("{{ field.name.snake }}" >= 0)
+{%- endif %}
+{%- if field.value.property.primitive.constraints.length is not none %}
+{%- if field.value.property.primitive.constraints.length.has_exact %},
+    CHECK (length("{{ field.name.snake }}") = {{ field.value.property.primitive.constraints.length.exact }})
+{%- endif %}
+{%- if field.value.property.primitive.constraints.length.has_min %},
+    CHECK (length("{{ field.name.snake }}") >= {{ field.value.property.primitive.constraints.length.min }})
+{%- endif %}
+{%- if field.value.property.primitive.constraints.length.has_max %},
+    CHECK (length("{{ field.name.snake }}") <= {{ field.value.property.primitive.constraints.length.max }})
+{%- endif %}
+{%- endif %}
+{%- endif %}
+{%- if field.relation is not none and field.relation.enforcement == 'foreign-key' %},
+    FOREIGN KEY ("{{ field.name.snake }}") REFERENCES "{{ target_table(field.relation.target.schema.id, schema.id ~ '.' ~ field.name.raw) }}" ("{{ field.relation.target.field.snake }}") ON DELETE {{ action(field.relation.on_delete) }} ON UPDATE {{ action(field.relation.on_update) }}
+{%- endif %}
+{%- endif %}{% endfor %}
+{%- for rule in schema.invariants %},
+    CONSTRAINT "chk_{{ rule.name.snake }}" CHECK ({{ predicate(rule.form, schema.id ~ '.' ~ rule.name.raw) }})
+{%- endfor %}
+{%- for constraint in schema.facets.storage.constraints %}
+{%- if constraint.kind == 'references' %},
+    CONSTRAINT "fk_{{ constraint.name.snake }}" FOREIGN KEY ({{ columns_sql(constraint.fields) }}) REFERENCES "{{ target_table(constraint.target.id, schema.id ~ '.' ~ constraint.name.raw) }}" ({{ columns_sql(constraint.target_fields) }})
+{%- elif constraint.kind == 'same-as' %}
+{%- if schema.facets.storage.primary_key | length != 1 %}{{ {}[schema.id ~ '.' ~ constraint.name.raw ~ ': same-as needs a single-column primary key'] }}{% endif %},
+    CONSTRAINT "fk_{{ constraint.name.snake }}" FOREIGN KEY ("{{ constraint.field.snake }}", {{ columns_sql(constraint.match) }}) REFERENCES "{{ table_name(schema) }}" ({{ columns_sql(schema.facets.storage.primary_key) }}, {{ columns_sql(constraint.match) }})
+{%- else %}{{ {}[schema.id ~ '.' ~ constraint.name.raw ~ ': SQLite storage does not support ' ~ constraint.kind ~ ' constraints'] }}
+{%- endif %}
+{%- endfor %}
+) STRICT
+{%- endmacro -%}
+
+{#- Unique column sets a foreign key points at, which no primary key or unique index covers. -#}
+{%- macro key_indexes(schema) -%}
+{%- set own = namespace(primary=[], sets=[]) -%}
+{%- for item in schema.facets.storage.primary_key %}{% set own.primary = own.primary + [item.snake] %}{% endfor -%}
+{%- set own.sets = [own.primary | join(',')] -%}
+{%- for index in schema.facets.storage.indexes %}{% if index.unique and index.where is none %}
+{%- set columns = namespace(items=[]) -%}{%- for item in index.fields %}{% set columns.items = columns.items + [item.snake] %}{% endfor -%}
+{%- set own.sets = own.sets + [columns.items | join(',')] -%}
+{%- endif %}{% endfor -%}
+{%- for other in schemas %}
+{%- for field in other.fields %}{% if field.relation is not none and field.relation.enforcement == 'foreign-key' and field.relation.target.schema.id == schema.id %}
+{%- if field.relation.target.field.snake not in own.sets %}
+{%- set own.sets = own.sets + [field.relation.target.field.snake] %}
+        Index {
+            name: "ux_{{ table_name(schema) }}__{{ field.relation.target.field.snake }}_key",
+            sql: r###"CREATE UNIQUE INDEX "ux_{{ table_name(schema) }}__{{ field.relation.target.field.snake }}_key" ON "{{ table_name(schema) }}" ("{{ field.relation.target.field.snake }}")"###,
+        },
+{%- endif %}
+{%- endif %}{% endfor %}
+{%- for constraint in other.facets.storage.constraints %}{% if constraint.kind == 'references' and constraint.target.id == schema.id %}
+{%- set columns = namespace(items=[]) -%}{%- for item in constraint.target_fields %}{% set columns.items = columns.items + [item.snake] %}{% endfor -%}
+{%- if (columns.items | join(',')) not in own.sets %}
+{%- set own.sets = own.sets + [columns.items | join(',')] %}
+        Index {
+            name: "ux_{{ table_name(schema) }}__{{ columns.items | join('_') }}_key",
+            sql: r###"CREATE UNIQUE INDEX "ux_{{ table_name(schema) }}__{{ columns.items | join('_') }}_key" ON "{{ table_name(schema) }}" ({{ columns_sql(constraint.target_fields) }})"###,
+        },
+{%- endif %}
+{%- endif %}{% endfor %}
+{%- endfor %}
+{%- for constraint in schema.facets.storage.constraints %}{% if constraint.kind == 'same-as' %}
+        Index {
+            name: "ux_{{ table_name(schema) }}__{{ constraint.name.snake }}_key",
+            sql: r###"CREATE UNIQUE INDEX "ux_{{ table_name(schema) }}__{{ constraint.name.snake }}_key" ON "{{ table_name(schema) }}" ({{ columns_sql(schema.facets.storage.primary_key) }}, {{ columns_sql(constraint.match) }})"###,
+        },
+{%- endif %}{% endfor %}
+{%- endmacro -%}
+
+{%- set names = namespace(items=[]) -%}
+{%- for schema in schemas %}
+{%- if table_name(schema) in names.items %}{{ {}['two entities use the SQLite table name ' ~ table_name(schema) ~ '; SQLite has no namespaces, set facets.storage.name'] }}{% endif %}
+{%- set names.items = names.items + [table_name(schema)] %}
+{%- endfor -%}
+//! The tables of the contract.
+
+#[allow(unused_imports)]
+use crate::store::{Column, Index, Kind, Table};
+{%- for schema in schemas %}
+
+pub const {{ schema.group.name.constant }}_{{ schema.name.constant }}: Table = Table {
+    name: "{{ table_name(schema) }}",
+    body: r###"{{ body(schema) }}"###,
+    columns: &[
+{%- for field in schema.fields %}{% if field.related is none %}
+        Column {
+            name: "{{ field.name.snake }}",
+            field: "{{ field.name.raw }}",
+            kind: Kind::{{ kind(field) }},
+            optional: {{ 'true' if field.optional else 'false' }},
+            not_null: {{ 'false' if field.optional or field.nullable else 'true' }},
+            has_default: {{ 'true' if field.default is not none and field.default.kind == 'value' else 'false' }},
+        },
+{%- endif %}{% endfor %}
+    ],
+    primary_key: &[{% for item in schema.facets.storage.primary_key %}"{{ item.snake }}"{% if not loop.last %}, {% endif %}{% endfor %}],
+    indexes: &[
+{%- for index in schema.facets.storage.indexes %}
+{%- if index.method != 'btree' or index.operator_class is not none or index.text_search is not none or index.nulls_not_distinct %}{{ {}[schema.id ~ ': SQLite storage supports only plain and partial B-tree indexes'] }}{% endif %}
+{%- set columns = namespace(items=[]) -%}{%- for item in index.fields %}{% set columns.items = columns.items + [item.snake] %}{% endfor -%}
+{%- set index_name = ('ux_' if index.unique else 'ix_') ~ table_name(schema) ~ '__' ~ (index.name if index.name is not none else columns.items | join('_')) %}
+        Index {
+            name: "{{ index_name }}",
+            sql: r###"CREATE {% if index.unique %}UNIQUE {% endif %}INDEX "{{ index_name }}" ON "{{ table_name(schema) }}" ({{ columns_sql(index.fields) }}){% if index.where is not none %} WHERE {{ predicate(index.where.form, schema.id ~ ' index ' ~ index_name) }}{% endif %}"###,
+        },
+{%- endfor %}
+{{- key_indexes(schema) }}
+    ],
+    empty_lists: &[
+{%- for field in schema.fields %}{% if field.related is not none and not field.optional and not field.nullable %}
+{%- if field.array is none %}{{ {}[schema.id ~ '.' ~ field.name.raw ~ ': a required single inverse relation cannot be read from one table; make it optional'] }}{% endif %}
+        "{{ field.name.raw }}",
+{%- endif %}{% endfor %}
+    ],
+};
+{%- endfor %}
+
+/// Every table, in no particular order: foreign keys are checked after all of them exist.
+pub const TABLES: &[Table] = &[
+{%- for schema in schemas %}
+    {{ schema.group.name.constant }}_{{ schema.name.constant }},
+{%- endfor %}
+];

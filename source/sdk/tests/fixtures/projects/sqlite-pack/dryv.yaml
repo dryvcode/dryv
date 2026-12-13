@@ -1,0 +1,29 @@
+version: dryv/v1alpha1
+sources:
+  authoring:
+    main: { type: ir, path: dryv.ir.yaml }
+  packs:
+    local: { path: packs }
+destinations:
+  types: { path: generated/types }
+  storage: { path: generated/storage }
+authoring:
+  source: { $ref: "#/sources/authoring/main" }
+packs:
+  types:
+    source: { $ref: "#/sources/packs/local", path: unit/types/rust }
+    destination: { $ref: "#/destinations/types" }
+    inputs:
+      crate_name: fixture-types
+  storage:
+    source:
+      { $ref: "#/sources/packs/local", path: unit/persistence/rust-sqlite }
+    destination: { $ref: "#/destinations/storage" }
+    inputs:
+      crate_name: fixture_storage
+      types_crate: fixture-types
+      types_dependency: '{ path = "../types" }'
+    bind:
+      schema.types: { $ref: "#/packs/types" }
+      property.enum.types: { $ref: "#/packs/types" }
+      property.types: { $ref: "#/packs/types" }

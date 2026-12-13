@@ -1,0 +1,78 @@
+version: dryv.pack/v1alpha1
+key: unit.persistence.rust-sqlite
+layout: unit
+package:
+  name: { $ref: "#/inputs/crate_name" }
+
+source: templates
+
+info:
+  title: Rust SQLite Storage
+  version: 0.1.0
+  description: Generates SQLite tables, indexes, constraints, upgrade-on-open migrations, row mapping and async repository functions with rusqlite, for persistent entity Schemas.
+
+  purpose: persistence
+  summary: SQLite storage for Rust on rusqlite, using the shared Rust types.
+  languages: [rust, sql]
+  frameworks: [rusqlite, sqlite, tokio]
+  tags: [database, persistence, sqlite, migrations, rust]
+
+plugins:
+  - name: jinja
+    extensions: [.j2]
+
+capabilities: { persistence: true, stores: true, references: true }
+
+inputs:
+  crate_name:
+    type: string
+    default: dryv_sqlite
+    description: Cargo package name for the generated storage library.
+  types_crate:
+    type: string
+    default: dryv_types
+    description: Cargo package name of the crate that provides the types (unit/types/rust).
+  types_dependency:
+    type: string
+    default: '"0.1"'
+    description: The Cargo dependency value for that crate, written as TOML.
+  rusqlite_dependency:
+    type: string
+    default: '{ version = "0.39", features = ["bundled"] }'
+    description: The Cargo dependency value for rusqlite, written as TOML. SQLite 3.37 or later is required.
+
+needs:
+  schema.types: required
+  property.enum.types: required
+  property.types: required
+
+selections:
+  all-entities:
+    subject: schema
+    filter:
+      all: { role: entity, facet: storage }
+    scope: all
+
+  entities:
+    subject: schema
+    filter:
+      all: { role: entity, facet: storage }
+    scope: each
+
+templates:
+  tables:
+    $ref: "#/selections/all-entities"
+
+  entity:
+    $ref: "#/selections/entities"
+    output:
+      name: $(group.name.snake)_$(subject.name.snake)
+      symbol: $(group.name.pascal)$(subject.name.pascal)Repository
+    imports:
+      - $ref: "#/needs/schema.types"
+      - $ref: "#/needs/property.enum.types"
+      - $ref: "#/needs/property.types"
+
+  entities-index:
+    exports:
+      - $ref: "#/templates/entity"
