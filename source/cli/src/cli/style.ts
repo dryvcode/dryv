@@ -6,7 +6,9 @@ import chalk from "chalk";
 if (process.env.NO_COLOR !== undefined) chalk.level = 0;
 
 /** A person is watching: a terminal, outside CI, without `--plain`. */
-export function isInteractive(stream: { isTTY?: boolean } = process.stdout): boolean {
+export function isInteractive(
+  stream: { isTTY?: boolean } = process.stdout,
+): boolean {
   return (
     stream.isTTY === true &&
     process.env.CI === undefined &&

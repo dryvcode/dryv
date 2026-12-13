@@ -9,12 +9,25 @@ const KEYWORDS: Record<string, string> = {
 };
 
 const LANGUAGES: Record<string, string> = {
-  ts: "ts", tsx: "ts", js: "ts", jsx: "ts", dart: "ts", java: "ts", go: "ts", rs: "ts",
-  py: "py", sql: "sql", json: "data", jsonl: "data", yaml: "data", yml: "data",
+  ts: "ts",
+  tsx: "ts",
+  js: "ts",
+  jsx: "ts",
+  dart: "ts",
+  java: "ts",
+  go: "ts",
+  rs: "ts",
+  py: "py",
+  sql: "sql",
+  json: "data",
+  jsonl: "data",
+  yaml: "data",
+  yml: "data",
 };
 
 export function highlightLine(line: string, file: string): string {
-  const language = LANGUAGES[file.slice(file.lastIndexOf(".") + 1).toLowerCase()];
+  const language =
+    LANGUAGES[file.slice(file.lastIndexOf(".") + 1).toLowerCase()];
   if (language === undefined) return line;
   const comment =
     language === "py" || /\.ya?ml$/i.test(file)
@@ -53,5 +66,8 @@ export function highlightLine(line: string, file: string): string {
 }
 
 export function highlight(text: string, file: string): string {
-  return text.split("\n").map((line) => highlightLine(line, file)).join("\n");
+  return text
+    .split("\n")
+    .map((line) => highlightLine(line, file))
+    .join("\n");
 }

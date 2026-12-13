@@ -56,9 +56,7 @@ export async function runDefaultCommand(
   }
 
   const summary = await terminalUiSummary(options.root);
-  console.log(
-    logo(`dryv ${CLI_VERSION}`, await projectLabel(options.root)),
-  );
+  console.log(logo(`dryv ${CLI_VERSION}`, await projectLabel(options.root)));
   console.log("");
   const row = (name: string, value: string): void =>
     console.log(` ${chalk.dim(name.padEnd(9))}${value}`);

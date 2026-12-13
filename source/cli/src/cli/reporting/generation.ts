@@ -290,7 +290,11 @@ export class GenerationReporter {
     this.#flushActions("ran");
     this.#flushWarnings();
     clearStatus();
-    const line = verdictLine(status, result, duration(performance.now() - this.#started));
+    const line = verdictLine(
+      status,
+      result,
+      duration(performance.now() - this.#started),
+    );
     console.log(this.options.color ? line : stripAnsi(line));
   }
 

@@ -79,8 +79,12 @@ export function renderTerminalUi(
 
   add(`Dryv · ${summary.workspace}`);
   add();
-  add(`  ${summary.project === "ready" ? "✓" : "!"} project   ${summary.project}`);
-  add(`  ${summary.trusted ? "✓" : "!"} trust     ${summary.trusted ? "trusted" : "untrusted"}`);
+  add(
+    `  ${summary.project === "ready" ? "✓" : "!"} project   ${summary.project}`,
+  );
+  add(
+    `  ${summary.trusted ? "✓" : "!"} trust     ${summary.trusted ? "trusted" : "untrusted"}`,
+  );
   if (summary.packs !== undefined) add(`  packs       ${summary.packs}`);
   if (summary.pending !== undefined) add(`  managed     ${summary.pending}`);
   if (summary.drift !== undefined) add(`  drift       ${summary.drift}`);
@@ -107,7 +111,9 @@ export function renderTerminalUi(
   add("↑/↓ or j/k move · Enter run · / commands · ? help · q quit");
   if (options.help === true) {
     add("Mutating actions still use normal Dryv trust/preview/approval rules.");
-    add("The TUI stores no project semantics; it dispatches ordinary CLI operations.");
+    add(
+      "The TUI stores no project semantics; it dispatches ordinary CLI operations.",
+    );
   }
   return lines.join("\n");
 }

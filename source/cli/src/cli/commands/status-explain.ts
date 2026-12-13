@@ -61,7 +61,10 @@ export async function runStatus(options: StatusCommandOptions): Promise<void> {
     [count("manual-drift-only"), "edited by hand"],
     [count("manual-drift-and-generation-change"), "edited and to regenerate"],
     [count("evidence-unavailable"), "with no record yet"],
-    [facts.filter((fact) => fact.ownership === "scaffold").length, "project-owned"],
+    [
+      facts.filter((fact) => fact.ownership === "scaffold").length,
+      "project-owned",
+    ],
   ]
     .filter(([total]) => total !== 0)
     .map(([total, name]) => `${total} ${name}`)

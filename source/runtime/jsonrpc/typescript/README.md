@@ -5,9 +5,13 @@ The small shared runtime for Dryv-generated TypeScript JSON-RPC clients. Packs s
 ```ts
 import { RpcClient } from "@dryvcode/jsonrpc-runtime";
 
-const client = RpcClient.stdio({ command: "dryvd", args: ["--stdio"], token });   // or: await RpcClient.socket("/run/user/1000/dryvd.sock")
+const client = RpcClient.stdio({ command: "dryvd", args: ["--stdio"], token }); // or: await RpcClient.socket("/run/user/1000/dryvd.sock")
 await client.initialize();
-const result = await client.call("files.get", { id }, { signal, timeoutMs: 5000 });
+const result = await client.call(
+  "files.get",
+  { id },
+  { signal, timeoutMs: 5000 },
+);
 client.subscribe("files.FileChanged", (payload) => {});
 ```
 

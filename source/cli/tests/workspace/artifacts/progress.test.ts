@@ -26,7 +26,10 @@ test("the collector reports each completed artifact and the final count", () => 
     collector.accept(new ArtifactCompleted("r", path));
   }
   collector.accept(
-    new GenerationDiagnostic("r", new Diagnostic("warning", "test.warning", "warning", "pack")),
+    new GenerationDiagnostic(
+      "r",
+      new Diagnostic("warning", "test.warning", "warning", "pack"),
+    ),
   );
   expect(interrupts).toEqual([2]);
   expect(seen).toEqual([1, 2]);

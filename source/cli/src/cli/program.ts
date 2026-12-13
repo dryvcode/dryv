@@ -901,7 +901,10 @@ export function createProgram(): Command {
     .option("--root <path>", "project root", process.cwd())
     .option("--full", "print every line", false)
     .action(async (file: string, options: object, command: Command) =>
-      runPreview(file, command.optsWithGlobals() as { root: string; full: boolean }),
+      runPreview(
+        file,
+        command.optsWithGlobals() as { root: string; full: boolean },
+      ),
     );
 
   commonOptions(

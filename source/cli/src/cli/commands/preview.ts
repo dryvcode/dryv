@@ -17,5 +17,7 @@ export async function runPreview(
   const shown = options.full === true ? lines : lines.slice(0, PREVIEW_LINES);
   console.log(highlight(shown.join("\n"), file));
   if (lines.length > shown.length)
-    console.log(chalk.dim(`… ${lines.length - shown.length} more lines · --full`));
+    console.log(
+      chalk.dim(`… ${lines.length - shown.length} more lines · --full`),
+    );
 }

@@ -376,9 +376,7 @@ export async function runGenerate(
         interaction,
         conflicts.length === 0 &&
           applyPending.every((change) => change.kind !== "delete"),
-        applyPending.length > 0
-          ? () => reporter.showDiff(applyChanges)
-          : null,
+        applyPending.length > 0 ? () => reporter.showDiff(applyChanges) : null,
       );
     } catch (error: unknown) {
       if (!(error instanceof PromptCancelled)) throw error;
