@@ -2,13 +2,13 @@
 
 Generates Next.js **server actions** over [`next-api-bridge`](https://www.npmjs.com/package/next-api-bridge) for every HTTP operation.
 
-| IR | Generated |
-| --- | --- |
-| operation with an HTTP facet | `src/actions/<group>/<operation>.actions.ts` (`'use server'`): `<operation>(input)` and `<Operation>Input` |
-| `create` / `update` operation with a body | also `<operation>Action`, a `useActionState` form action |
-| operations of a group | `src/routes/<group>.ts`: `<group>Routes`, strings for static paths and typed functions for parameterised ones (`src/routes/index.ts` barrel) |
-| schema | `src/types/<schema>.ts` interface |
-| enum | `src/types/enums/<enum>.ts` |
+| IR                                        | Generated                                                                                                                                    |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| operation with an HTTP facet              | `src/actions/<group>/<operation>.actions.ts` (`'use server'`): `<operation>(input)` and `<Operation>Input`                                   |
+| `create` / `update` operation with a body | also `<operation>Action`, a `useActionState` form action                                                                                     |
+| operations of a group                     | `src/routes/<group>.ts`: `<group>Routes`, strings for static paths and typed functions for parameterised ones (`src/routes/index.ts` barrel) |
+| schema                                    | `src/types/<schema>.ts` interface                                                                                                            |
+| enum                                      | `src/types/enums/<enum>.ts`                                                                                                                  |
 
 Support files: `src/helpers/api.ts` (the server-only bridge client), `src/helpers/helpers.ts` (`ActionInput`, `requestOptions`, form-data cleaning) and `src/helpers/enum.ts`.
 
@@ -23,7 +23,7 @@ const [state, action, pending] = useActionState(createUserAction, null);
 <form action={action}>
   <input name="displayName" />
   <input type="hidden" name="__redirect_path" value="/users" />
-</form>
+</form>;
 ```
 
 Reserved fields start with `__` and never reach the API: `__redirect_path`, `__delete[:field]`, `__json_parse[:field]`, `__boolean[:field]`, `__number[:field]`, `__date[:field]` and `__path:<param>`.
@@ -31,8 +31,6 @@ Reserved fields start with `__` and never reach the API: `__redirect_path`, `__d
 ## Configuration
 
 `SERVER_URL` (or `NEXT_PUBLIC_API_URL`), `API_COOKIE_PREFIX`, `SERVER_APP_API_KEY`, `SERVER_APP_API_KEY_HEADER_KEY` and `ENABLE_VERBOSE_LOGGING`. Requires `next-api-bridge` ^0.1.10 and `server-only`.
-
-**Test:** `bun scripts/test-pack.ts unit/clients/next-api-bridge` typechecks against the real `next` and `next-api-bridge`, then runs the actions, routes and a form action with the bridge's network client mocked.
 
 ## Use it
 

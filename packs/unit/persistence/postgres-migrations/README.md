@@ -5,13 +5,20 @@ Activate it with `migrations.pack`:
 ```yaml
 sources:
   packs:
-    official: { repository: https://github.com/dryvcode/dryv, ref: develop, root: packs }
+    official:
+      {
+        repository: https://github.com/dryvcode/dryv,
+        ref: develop,
+        root: packs,
+      }
 migrations:
-  pack: { $ref: "#/sources/packs/official", path: unit/persistence/postgres-migrations }
+  pack:
+    {
+      $ref: "#/sources/packs/official",
+      path: unit/persistence/postgres-migrations,
+    }
   directory: dryv/migrations
 ```
-
-**Test:** `bun scripts/test-pack.ts unit/persistence/postgres-migrations`. It needs a Dryv source checkout beside this repository, or `DRYV_SOURCE` pointing at one.
 
 This SQL pack consumes Engine-owned typed migration operations. It renders ordered SQL and
 rejects unsupported operation kinds. It does not compare schemas, connect to PostgreSQL or write

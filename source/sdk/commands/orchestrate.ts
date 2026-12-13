@@ -372,6 +372,16 @@ function qualitySteps(kind: "lint" | "typecheck" | "test"): Step[] {
       cwd: root,
       args: ["bun", "source/sdk/checks/runtime.ts"],
     },
+    {
+      name: "Rust RPC packs",
+      cwd: root,
+      args: ["bun", "source/sdk/checks/rpc-packs.ts"],
+    },
+    {
+      name: "SQLite pack",
+      cwd: root,
+      args: ["bun", "source/sdk/checks/sqlite-pack.ts"],
+    },
   ];
 }
 

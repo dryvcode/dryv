@@ -15,8 +15,6 @@ app.include_router(build_core_user_management_router(MyUserService()))
 
 Services raise `fastapi.HTTPException` for failures such as "not found".
 
-**Test:** `bun scripts/test-pack.ts unit/backend/fastapi-backend` renders the flagship IR into a small app with in-memory services and runs its tests against the real endpoints.
-
 ## Use it
 
 The [executable Usage fixture](tests/fixture/dryv.yaml) shows the current source collection, destination and pack activation for this pack.

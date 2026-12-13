@@ -17,18 +17,11 @@ from uuid import UUID
 
 from dryv_client import CreateUserRequest, DryvClient, core_create_user
 
-
 async def create_user(base_url: str, customer_id: UUID) -> None:
     request = CreateUserRequest(external_customer_id=customer_id, display_name="New user")
     async with DryvClient(base_url) as client:
         user = await core_create_user(client, request)
         print(user.id)
-```
-
-The shared fixture checks request serialization, response decoding, and HTTP error handling.
-
-```sh
-bun scripts/test-pack.ts --keep unit/clients/python-client-sdk
 ```
 
 Declared failures also generate named exception types in `dryv_client.errors`, selected by the

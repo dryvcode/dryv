@@ -22,8 +22,6 @@ Inline types inside a property definition are rendered to three levels of nestin
 
 `unknown` fields render `unknown`; `dynamic` fields render `Record<string, unknown>`.
 
-**Test:** `bun scripts/test-pack.ts inject/types/typescript` renders the shared fixture IR, typechecks every declaration and checks representative shapes.
-
 **Layout.** Enums, named types and non-entity interfaces are written under `<group>/schema/enum/`, `schema/type/` and `schema/interface/`.
 
 When a response or generic type refers to a stored entity owned by another pack, bind the optional `schema.entity.types` need to that entity-type owner. Internal non-entity schemas remain generated here. Missing external ownership must be resolved explicitly; the pack does not invent another entity interface. The NestJS fixture demonstrates the binding.

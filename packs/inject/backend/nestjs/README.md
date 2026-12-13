@@ -59,8 +59,6 @@ packs:
 
 When persistence is bound, the feature module registers the entities its operations use with `TypeOrmModule.forFeature([...])`. The pipe duck-types zod and Joi, so the output compiles with whichever library the project uses.
 
-**Test:** `bun scripts/test-pack.ts inject/backend/nestjs` renders the shared IR twice (over class-validator + TypeORM, and over zod) with a test implementation pack, typechecks both against the real framework, boots them, sends valid and invalid requests, and boots the full `AppModule` → group → feature assembly.
-
 ## Use it
 
 The [executable Usage fixture](tests/fixture/dryv.yaml) shows every activation and binding.

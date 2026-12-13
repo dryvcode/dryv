@@ -25,7 +25,3 @@ forms:
 ```
 
 Place these entries under `packs` in a project that declares the referenced pack source, destination and authored or Runtime IR input. The fixture in `tests/fixture/dryv.yaml` demonstrates the composition using the repository's shared Runtime IR.
-
-## Verification
-
-From the repository root, run `bun scripts/test-pack.ts --keep inject/frontend/react-crud-forms`. The fixture typechecks the generated TypeScript and checks form selection, exports, controls and operation bindings.

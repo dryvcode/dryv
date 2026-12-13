@@ -17,10 +17,18 @@ destinations:
 
 packs:
   catalog:
-    source: { $ref: "#/sources/packs/official", path: inject/documentation/http-operation-catalog }
+    source:
+      {
+        $ref: "#/sources/packs/official",
+        path: inject/documentation/http-operation-catalog,
+      }
     destination: { $ref: "#/destinations/catalog" }
 ```
 
-Add the activation to the application's pack list if the project selects packs per application. See the [pack manifest reference](../docs/documentation/reference/packs/manifest.md) and [contributor guide](../CONTRIBUTING.md#official-packs). The [example packs](../examples/packs/) support the runnable examples. Pack README commands that reference `scripts/test-pack.ts` describe the former standalone repository.
+Add the activation to the application's pack list if the project selects packs per application. See the [pack manifest reference](../docs/documentation/reference/packs/manifest.md) and [contributor guide](../CONTRIBUTING.md#official-packs). The [example packs](../examples/packs/) support the runnable examples.
+
+## Checking a pack
+
+`bun run dryvx pack validate packs/<layout>/<purpose>/<name>` checks a manifest and its templates. Packs with a build check generate with the CLI, compile the result and run it: `bun source/sdk/checks/rpc-packs.ts` (types, JSON-RPC server and client, CLI commands and MCP server) and `bun source/sdk/checks/sqlite-pack.ts`. Both need Cargo. Other packs do not have a build check yet.
 
 Pack definitions use the repository's [Apache License 2.0](../LICENSE). Code-emitting template material under `packs/*/*/*/templates/` uses [0BSD](LICENSE-0BSD).

@@ -16,11 +16,3 @@ Output:
 This pack intentionally documents HTTP paths as **operation-local paths**. Dryv currently exposes `operation.facets.http.path.local` and separately documents effective-path composition through application/group roots as a pending Engine improvement. The pack labels that fact rather than inventing an effective route.
 
 Generated Markdown is a projection only. It never becomes semantic authority and is never read back into Dryv.
-
-Verified against the shared Runtime IR fixture with the local Dryv CLI and Engine:
-
-```bash
-DRYV_API_KEY=local-development \
-  DRYV_CLI="bun ../dryv/source/apps/cli/bin/dryv.ts" \
-  bun scripts/test-pack.ts --keep inject/documentation/markdown-reference
-```

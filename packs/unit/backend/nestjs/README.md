@@ -13,5 +13,3 @@ server:
 ```
 
 The [example](dryv.example.yaml) shows the full composition: shared types, DTOs, the project's use-cases pack and the NestJS modules.
-
-**Test:** `bun scripts/test-pack.ts unit/backend/nestjs` generates the application with a test implementation pack, installs it, typechecks it and boots `AppModule`.

@@ -2,21 +2,21 @@
 
 Generates TypeORM entities from schemas with the `entity` role.
 
-| IR | Generated |
-| --- | --- |
-| `facets.storage.name` / `namespace` (or group default) | `@Entity({ schema, name })` |
-| `facets.storage.primary_key` | `@PrimaryGeneratedColumn("uuid")` for system uuid keys, else `@PrimaryColumn` |
-| `facets.storage.indexes` | `@Index(name, [...], { unique })` |
-| schema invariants (`form`) | `@Check("chk_<schema>_<invariant>", "<sql>")`; opaque rules get a comment instead |
-| primitive fields | typed columns: `uuid`, `varchar(max length)`, `text`, `integer`, `bigint`, `numeric(p, s)`, `double precision`, `boolean` |
-| money in minor units, 64-bit integers, decimals | `bigint` / `numeric` with `ColumnNumericTransformer` (Postgres returns them as strings) |
-| enums | `type: "enum"` with the generated enum |
-| temporal | `date`, `time`, `interval` or `timestamptz` |
-| geometry | PostGIS `geometry` with the declared shape, dimensions and SRID, typed as TypeORM’s GeoJSON `Geometry` |
-| stored generated field | read-only TypeScript property excluded from inserts and updates |
-| records, composites, unknown, embedded schemas | `jsonb` |
-| `relation` (many-to-one / one-to-one) | the FK column plus `@ManyToOne`/`@OneToOne` + `@JoinColumn`, with `onDelete`, when the target entity is generated; otherwise the scalar column remains and a source comment says the FK/navigation was omitted |
-| `related` | `@OneToMany(() => Other, (item) => item.<thisSchema>)` |
+| IR                                                     | Generated                                                                                                                                                                                                      |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `facets.storage.name` / `namespace` (or group default) | `@Entity({ schema, name })`                                                                                                                                                                                    |
+| `facets.storage.primary_key`                           | `@PrimaryGeneratedColumn("uuid")` for system uuid keys, else `@PrimaryColumn`                                                                                                                                  |
+| `facets.storage.indexes`                               | `@Index(name, [...], { unique })`                                                                                                                                                                              |
+| schema invariants (`form`)                             | `@Check("chk_<schema>_<invariant>", "<sql>")`; opaque rules get a comment instead                                                                                                                              |
+| primitive fields                                       | typed columns: `uuid`, `varchar(max length)`, `text`, `integer`, `bigint`, `numeric(p, s)`, `double precision`, `boolean`                                                                                      |
+| money in minor units, 64-bit integers, decimals        | `bigint` / `numeric` with `ColumnNumericTransformer` (Postgres returns them as strings)                                                                                                                        |
+| enums                                                  | `type: "enum"` with the generated enum                                                                                                                                                                         |
+| temporal                                               | `date`, `time`, `interval` or `timestamptz`                                                                                                                                                                    |
+| geometry                                               | PostGIS `geometry` with the declared shape, dimensions and SRID, typed as TypeORM’s GeoJSON `Geometry`                                                                                                         |
+| stored generated field                                 | read-only TypeScript property excluded from inserts and updates                                                                                                                                                |
+| records, composites, unknown, embedded schemas         | `jsonb`                                                                                                                                                                                                        |
+| `relation` (many-to-one / one-to-one)                  | the FK column plus `@ManyToOne`/`@OneToOne` + `@JoinColumn`, with `onDelete`, when the target entity is generated; otherwise the scalar column remains and a source comment says the FK/navigation was omitted |
+| `related`                                              | `@OneToMany(() => Other, (item) => item.<thisSchema>)`                                                                                                                                                         |
 
 The TypeORM pack maps ordinary btree indexes and partial btree indexes with a direct `IS NULL` or `IS NOT NULL` predicate. PostGIS indexes and more complex partial predicates are managed by PostgreSQL migrations. The generated pg-mem suite uses a test stand-in for PostGIS column types.
 
@@ -29,8 +29,6 @@ relationship visible. Include the target Schema in the persistence selection whe
 required.
 
 **Provides:** `schema.persistence` (entities) and `property.enum.types` (enums).
-
-**Test:** `bun scripts/test-pack.ts inject/persistence/typeorm` renders `tests/fixture` (a commerce model), typechecks it against `typeorm`, and checks the registered metadata: tables, column types, checks, indexes and both relation sides.
 
 ## Use it
 

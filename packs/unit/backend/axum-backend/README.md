@@ -34,10 +34,6 @@ Set the `crate_name` input to customize the generated Cargo package name. Implem
 
 For the shared fixture, the trait is `CoreUserManagementService` and the router builder is `build_core_user_management_router`. Both are exported from the generated crate's `routers` module.
 
-```sh
-bun scripts/test-pack.ts --keep unit/backend/axum-backend
-```
-
 Set `repositories: true` to generate PostgreSQL execution for operations bound to named queries
 or mutations. `persistence::DatabaseService<P>` implements the generated service traits. Supply a
 SeaORM connection and `PolicyEvaluator`, and install an authenticated `Caller` through Axum
