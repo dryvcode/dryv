@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Rust MCP server for JSON-RPC daemons
-  version: 0.1.0
+  version: 0.2.0
   description: Generates an MCP server over newline-delimited streams that offers the listed rpc Operations as tools, with their input JSON Schema, and forwards calls to the daemon.
 
   purpose: clients
@@ -22,6 +22,10 @@ plugins:
     extensions: [.j2]
 
 inputs:
+  workspace_dependencies:
+    type: boolean
+    default: false
+    description: Take local crates from the root Cargo workspace ([workspace.dependencies]) instead of the *_dependency inputs.
   crate_name:
     type: string
     default: dryv_rpc_mcp

@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Rust SQLite Storage
-  version: 0.1.0
+  version: 0.2.0
   description: Generates SQLite tables, indexes, constraints, upgrade-on-open migrations, row mapping and async repository functions with rusqlite, for persistent entity Schemas.
 
   purpose: persistence
@@ -24,6 +24,10 @@ plugins:
 capabilities: { persistence: true, stores: true, references: true }
 
 inputs:
+  workspace_dependencies:
+    type: boolean
+    default: false
+    description: Take local crates from the root Cargo workspace ([workspace.dependencies]) instead of the *_dependency inputs.
   crate_name:
     type: string
     default: dryv_sqlite

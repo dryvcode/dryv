@@ -25,3 +25,13 @@ Inputs: `crate_name` (default `dryv_rpc_client`) and `runtime_dependency`, the T
 **Needs:** `schema.types` and `property.enum.types`, bound to the [Rust types pack](../../types/rust/README.md). Set `types_crate` and `types_dependency`.
 
 When two groups share an Operation name, only those Operations get the group as a prefix (`jobs_status` in Rust, `jobsStatus` in TypeScript); the TypeScript index re-exports their modules as namespaces.
+
+## Cargo workspaces
+
+Set `workspace_dependencies: true` when the generated crate is a workspace member. It then takes `dryv-jsonrpc-runtime` and your types crate from the root `Cargo.toml`, so no dependency strings or relative paths are needed in `dryv.yaml`:
+
+```toml
+[workspace.dependencies]
+dryv-jsonrpc-runtime = { path = "vendor/dryv/source/runtime/jsonrpc/rust" }
+my-types = { path = "crates/types" }
+```

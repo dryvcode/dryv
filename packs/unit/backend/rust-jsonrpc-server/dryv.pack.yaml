@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Rust JSON-RPC Server
-  version: 0.3.0
+  version: 0.4.0
   description: Generates serde models, one service trait per group, a dispatcher and typed Event emission for the rpc Operations, on the dryv-jsonrpc-runtime crate.
 
   purpose: backend
@@ -22,6 +22,10 @@ plugins:
     extensions: [.j2]
 
 inputs:
+  workspace_dependencies:
+    type: boolean
+    default: false
+    description: Take local crates from the root Cargo workspace ([workspace.dependencies]) instead of the *_dependency inputs.
   crate_name:
     type: string
     default: dryv_rpc_server

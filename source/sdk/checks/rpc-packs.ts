@@ -49,10 +49,32 @@ function tsconfig(project: string): string {
   });
 }
 
+/** The second contract takes its local crates from a root Cargo workspace. */
+function useWorkspace(project: string): void {
+  const settings = join(project, "dryv.yaml");
+  const text = readFileSync(settings, "utf8")
+    .replaceAll(/runtime_dependency: .*/g, "workspace_dependencies: true")
+    .replaceAll(/\n\s+types_dependency: .*/g, "");
+  writeFileSync(settings, text);
+  const members = CRATES.map((crate) => `"generated/${crate}"`).join(", ");
+  writeFileSync(
+    join(project, "Cargo.toml"),
+    `[workspace]
+resolver = "2"
+members = [${members}]
+
+[workspace.dependencies]
+dryv-jsonrpc-runtime = { path = "runtime" }
+fixture-types = { path = "generated/types" }
+`,
+  );
+}
+
 function check(work: string, contract: string | null): boolean {
   const project = join(work, "project");
   cpSync(FIXTURE, project, { recursive: true });
   if (contract !== null) {
+    useWorkspace(project);
     cpSync(contract, join(project, "dryv.ir.yaml"));
     // The status-only contract exposes its own Operation to agents.
     const settings = join(project, "dryv.yaml");

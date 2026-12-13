@@ -4,6 +4,6 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-dryv-jsonrpc-runtime = {{ pack.inputs.runtime_dependency }}
+dryv-jsonrpc-runtime = {% if pack.inputs.workspace_dependencies %}{ workspace = true }{% else %}{{ pack.inputs.runtime_dependency }}{% endif %}
 clap = { version = "4", features = ["std", "help", "usage", "error-context"] }
 serde_json = "1"

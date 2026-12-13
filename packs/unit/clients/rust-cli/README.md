@@ -15,3 +15,12 @@ match matches.subcommand() {
     _ => print(run(&connect().await?, &matches).await?),
 }
 ```
+
+## Cargo workspaces
+
+Set `workspace_dependencies: true` when the generated crate is a workspace member. It then takes `dryv-jsonrpc-runtime` from the root `Cargo.toml`, so no dependency strings or relative paths are needed in `dryv.yaml`:
+
+```toml
+[workspace.dependencies]
+dryv-jsonrpc-runtime = { path = "vendor/dryv/source/runtime/jsonrpc/rust" }
+```

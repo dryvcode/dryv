@@ -74,3 +74,12 @@ Tables removed from the contract are kept. There are no downgrades. Indexes star
 ## Check
 
 `bun source/sdk/checks/sqlite-pack.ts` generates a fixture, runs Clippy and round trips a real database across a contract change with renames and a backfill.
+
+## Cargo workspaces
+
+Set `workspace_dependencies: true` when the generated crate is a workspace member. It then takes your types crate from the root `Cargo.toml`, so no dependency strings or relative paths are needed in `dryv.yaml`:
+
+```toml
+[workspace.dependencies]
+my-types = { path = "crates/types" }
+```

@@ -34,3 +34,13 @@ serve_stdio(handler, &ServerConfig { daemon_version: "0.1.0".into(), token: Some
 Inputs: `crate_name` (default `dryv_rpc_server`) and `runtime_dependency`, the TOML value for the runtime dependency (default `"0.1"`; the crate is not published yet, so use `{ path = "..." }`).
 
 **Test:** `bun source/sdk/checks/rpc-packs.ts` generates the types, server and client packs with the CLI, builds them and has the client call the server.
+
+## Cargo workspaces
+
+Set `workspace_dependencies: true` when the generated crate is a workspace member. It then takes `dryv-jsonrpc-runtime` and your types crate from the root `Cargo.toml`, so no dependency strings or relative paths are needed in `dryv.yaml`:
+
+```toml
+[workspace.dependencies]
+dryv-jsonrpc-runtime = { path = "vendor/dryv/source/runtime/jsonrpc/rust" }
+my-types = { path = "crates/types" }
+```

@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Rust JSON-RPC CLI commands
-  version: 0.1.0
+  version: 0.2.0
   description: Generates a clap command tree from rpc Operations, one subcommand per group and Operation with a flag per input field, and turns parsed arguments into a JSON-RPC request.
 
   purpose: clients
@@ -22,6 +22,10 @@ plugins:
     extensions: [.j2]
 
 inputs:
+  workspace_dependencies:
+    type: boolean
+    default: false
+    description: Take local crates from the root Cargo workspace ([workspace.dependencies]) instead of the *_dependency inputs.
   crate_name:
     type: string
     default: dryv_rpc_cli
