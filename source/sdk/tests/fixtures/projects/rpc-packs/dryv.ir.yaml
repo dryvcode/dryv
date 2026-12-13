@@ -212,6 +212,15 @@ failures:
     payload:
       kind: reference
       $ref: "#/properties/primitives/UserId"
+  ProfileConflict:
+    group:
+      $ref: "#/groups/core"
+    feature:
+      $ref: "#/features/core.Users"
+    code: profile_conflict
+    payload:
+      kind: reference
+      $ref: "#/schemas/UserProfile"
 events:
   UserCreated:
     group:
