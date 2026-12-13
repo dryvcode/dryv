@@ -367,6 +367,11 @@ function qualitySteps(kind: "lint" | "typecheck" | "test"): Step[] {
   return [
     ...sourceBun.map((cwd) => bun(cwd, "Tests", "run", "test")),
     ...sourcePython.map((cwd) => py(cwd, "Pytest", "pytest", "-q")),
+    {
+      name: "JSON-RPC runtime",
+      cwd: root,
+      args: ["bun", "source/sdk/checks/runtime.ts"],
+    },
   ];
 }
 
