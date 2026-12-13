@@ -36,3 +36,6 @@ cache/
 # Local task configuration and workspaces
 /task.yaml
 /.tasks/
+
+# Pack templates can emit code under a generated/ package.
+!packs/**/templates/**/generated/

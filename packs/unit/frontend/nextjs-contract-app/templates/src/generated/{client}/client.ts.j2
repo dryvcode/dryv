@@ -1,0 +1,14 @@
+import type { ApiResult } from "{{ pack.inputs.client_package }}/transport";
+{% for dependency in file.dependencies if dependency.slot == 'operation.client' %}
+import { {{ dependency.symbol }} } from "{{ dependency.path.prefixed | replace('.ts','') }}";
+{% endfor %}
+export async function invoke(id: string, ports: Record<string,unknown> = {}): Promise<ApiResult<unknown>> {
+  switch(id) {
+{% for operation in operations %}
+{% for dependency in file.dependencies if dependency.target.id == operation.id and dependency.slot == 'operation.client' %}
+    case {{ operation.id | tojson }}: return {{ dependency.symbol }}({% if operation.input is not none %}ports as Parameters<typeof {{ dependency.symbol }}>[0]{% endif %});
+{% endfor %}
+{% endfor %}
+    default: throw new Error("Unknown generated operation: " + id);
+  }
+}
