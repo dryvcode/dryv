@@ -251,7 +251,7 @@ operations:
       rpc:
         method: users.get
   rpc.TouchUser:
-    description: 'Read a user''s <record> & "say" so.'
+    description: 'Read a user''s <record> & "say" so — café.'
     group:
       $ref: "#/groups/core"
     feature:
