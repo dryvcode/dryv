@@ -2,10 +2,10 @@ import { ScrollView } from "react-native";
 
 {%- macro has_part(kind) -%}{% for part in view.parts %}{% if part.kind == kind %}yes{% endif %}{% endfor %}{%- endmacro %}
 {%- if has_part('collect') %}
-import { DryvForm } from "../../widgets/dryv-form";
+import { DryvForm } from "@/src/presentation/widgets/dryv-form";
 {%- endif %}
 {%- if has_part('present') %}
-import { DryvResult } from "../../widgets/dryv-result";
+import { DryvResult } from "@/src/presentation/widgets/dryv-result";
 {%- endif %}
 import { use{{ view.name.pascal }}{% for part in view.parts %}{% if part.kind == 'collect' %}, {{ view.name.camel }}{{ part.name.pascal }}Fields{% endif %}{% endfor %} } from "./{{ view.name.kebab }}-hooks";
 

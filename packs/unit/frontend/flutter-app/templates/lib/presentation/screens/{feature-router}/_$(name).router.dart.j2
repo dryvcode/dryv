@@ -1,8 +1,8 @@
 import 'package:go_router/go_router.dart';
 
-import '../../../core/network/app_network_gate.dart';
-import '../../routers/_utils.dart';
-import '../../routers/constants/{{ feature.name.snake }}_screens.dart';
+import 'package:{{ application.name.snake }}_app/core/network/app_network_gate.dart';
+import 'package:{{ application.name.snake }}_app/presentation/routers/_utils.dart';
+import 'package:{{ application.name.snake }}_app/presentation/routers/constants/{{ feature.name.snake }}_screens.dart';
 {%- for view in views %}
 import '{{ view.name.snake }}_screen.dart';
 {%- endfor %}

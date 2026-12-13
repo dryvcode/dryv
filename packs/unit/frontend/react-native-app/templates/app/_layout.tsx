@@ -1,4 +1,4 @@
-import "../src/core/config/app-config";
+import "@/src/core/config/app-config";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";

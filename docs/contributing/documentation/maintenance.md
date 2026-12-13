@@ -16,7 +16,7 @@ Use `docs/manifest.yaml` for stable IDs, paths, audience, state, approved public
 
 Keep runnable sources in their owning examples or fixtures, not a duplicate docs implementation. A managed fenced block follows `<!-- docs:snippet ID -->`; the catalog maps it to a whole source file. The checker compares text, while owning tests prove behavior. Never run arbitrary shell fences.
 
-Keep README files beside components as purpose/install/run/check/limits entrypoints. Detailed architecture, API and operational guidance belongs here. Root/GitHub entrypoints and scoped AGENTS files are deliberate exceptions. Task records, prototypes and handoffs in ignored `.docs/` never supply required docs or test inputs.
+Keep README files beside components as purpose/install/run/check/limits entrypoints. Detailed architecture, API and operational guidance belongs here. Root/GitHub entrypoints, scoped AGENTS files and a `CHANGELOG.md` beside a pack manifest are deliberate exceptions. Task records, prototypes and handoffs in ignored `.docs/` never supply required docs or test inputs.
 
 ## Public documentation boundary
 

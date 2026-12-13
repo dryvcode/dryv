@@ -21,7 +21,7 @@ Support files, written once per generation: `src/lib/dryv/transport.ts` (`fetch`
 
 ## Use it
 
-Point the destination at your Next.js source root (the folder that holds `src/`). The [executable Usage fixture](tests/fixture/dryv.yaml) shows the current source collection and activation.
+Point the destination at your Next.js source root (the folder that holds `src/`). Activate `unit/frontend/nextjs-app` under `packs` in your `dryv.yaml`, from a pack source that points at a Dryv checkout; [Using a pack](../../../README.md) shows the source, destination and activation entries.
 
 The app root must configure the `@/*` TypeScript/Next alias to its own src root.
 Configure the code destination with `imports: { root: "src", prefix: "@/" }`.

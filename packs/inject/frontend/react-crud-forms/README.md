@@ -24,4 +24,4 @@ forms:
     operation.client: { $ref: "#/packs/client" }
 ```
 
-Place these entries under `packs` in a project that declares the referenced pack source, destination and authored or Runtime IR input. The fixture in `tests/fixture/dryv.yaml` demonstrates the composition using the repository's shared Runtime IR.
+Place these entries under `packs` in a project that declares the referenced pack source, destination and authored or Runtime IR input.

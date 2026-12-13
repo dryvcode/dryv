@@ -1,8 +1,8 @@
 /** Validate maintained Markdown, its publication manifest and source-backed snippets. */
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, extname, isAbsolute, relative, resolve } from "node:path";
-import type { Root, Nodes } from "mdast";
 import GithubSlugger from "github-slugger";
+import type { Nodes, Root } from "mdast";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
@@ -668,7 +668,12 @@ export function validateRepository(options: RepositoryOptions): CheckResult {
   for (const file of files) {
     if (file.startsWith("docs/") && !entries.has(file))
       problems.push(problem(manifestPath, `unindexed document: ${file}`));
+    // A pack keeps its release notes beside its manifest.
+    const packChangelog =
+      file.endsWith("/CHANGELOG.md") &&
+      existsSync(resolve(root, dirname(file), "dryv.pack.yaml"));
     if (
+      !packChangelog &&
       !file.startsWith("docs/") &&
       !file.startsWith(".github/") &&
       !/^(?:README|AGENTS|CLAUDE|CONTRIBUTING)\.md$/.test(file) &&

@@ -61,7 +61,7 @@ When persistence is bound, the feature module registers the entities its operati
 
 ## Use it
 
-The [executable Usage fixture](tests/fixture/dryv.yaml) shows every activation and binding.
+The [NestJS application example](../../../unit/backend/nestjs/dryv.example.yaml) shows the activations and bindings composed with the application shell.
 
 ## Slots
 

@@ -4,4 +4,4 @@ A typed Dart client SDK for the application's HTTP API.
 
 ## Use it
 
-The [executable Usage fixture](tests/fixture/dryv.yaml) shows the current source collection, destination and pack activation for this pack.
+Activate `unit/clients/dart-client-sdk` under `packs` in your `dryv.yaml`, from a pack source that points at a Dryv checkout; [Using a pack](../../../README.md) shows the source, destination and activation entries.

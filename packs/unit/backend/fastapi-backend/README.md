@@ -17,7 +17,7 @@ Services raise `fastapi.HTTPException` for failures such as "not found".
 
 ## Use it
 
-The [executable Usage fixture](tests/fixture/dryv.yaml) shows the current source collection, destination and pack activation for this pack.
+Activate `unit/backend/fastapi-backend` under `packs` in your `dryv.yaml`, from a pack source that points at a Dryv checkout; [Using a pack](../../../README.md) shows the source, destination and activation entries.
 
 Generated route arguments are keyword-only, so a required body/header parameter can
 follow a query parameter with a FastAPI default without producing invalid Python.

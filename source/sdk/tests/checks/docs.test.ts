@@ -1,16 +1,16 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, dirname } from "node:path";
+import { dirname, join } from "node:path";
 import {
   checkMarkdown,
   checkSnippets,
+  type Manifest,
   maintainedMarkdown,
-  reachableDocuments,
   parseManifest,
+  reachableDocuments,
   validateManifest,
   validateRepository,
-  type Manifest,
 } from "#repo/source/sdk/checks/docs.ts";
 
 const roots: string[] = [];
@@ -327,6 +327,21 @@ test("retired standalone notes cannot be reintroduced outside docs", () => {
       .map((item) => item.file)
       .sort(),
   ).toEqual(retired.sort());
+});
+
+test("allows a changelog beside a pack manifest, and nowhere else", () => {
+  const root = fixture();
+  git(root, "init", "-q");
+  put(root, "package.json", "{}\n");
+  const current = manifest();
+  current.documents = [];
+  put(root, "docs/manifest.yaml", JSON.stringify(current));
+  put(root, "packs/unit/demo/dryv.pack.yaml", "key: demo\n");
+  put(root, "packs/unit/demo/CHANGELOG.md", "# Changelog\n");
+  put(root, "source/tool/CHANGELOG.md", "# Changelog\n");
+  expect(
+    validateRepository({ root }).problems.map((item) => item.file),
+  ).toEqual(["source/tool/CHANGELOG.md"]);
 });
 
 test("base comparison reports affected tracked sources and catches unapproved removal", () => {

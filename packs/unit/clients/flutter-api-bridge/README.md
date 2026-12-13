@@ -25,4 +25,4 @@ After generating, run `dart run build_runner build` for the model code.
 
 ## Use it
 
-The [executable Usage fixture](tests/fixture/dryv.yaml) shows the current source collection, destination and pack activation for this pack.
+Activate `unit/clients/flutter-api-bridge` under `packs` in your `dryv.yaml`, from a pack source that points at a Dryv checkout; [Using a pack](../../../README.md) shows the source, destination and activation entries.

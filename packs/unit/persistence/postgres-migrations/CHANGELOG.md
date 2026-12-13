@@ -2,4 +2,4 @@
 
 ## 0.1.0
 
-- Moved from the Dryv repository examples (`examples/packs/postgresql`).
+- Moved here from the PostgreSQL pack in the Dryv repository examples.

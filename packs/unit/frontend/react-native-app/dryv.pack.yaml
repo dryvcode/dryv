@@ -5,7 +5,7 @@ source: templates
 
 info:
   title: React Native App
-  version: 0.1.1
+  version: 0.1.2
   description: Generates an Expo React Native app from views, organised by feature with expo-router routes, TanStack Query state and calls through the ts-api-client package.
   purpose: frontend
   summary: An Expo app from views — feature screens, expo-router routes, TanStack Query hooks, a connectivity gate, calls through ts-api-client.
@@ -38,33 +38,33 @@ selections:
 
 templates:
   index:
-    $ref: '#/selections/app_views'
+    $ref: "#/selections/app_views"
 
   route:
-    $ref: '#/selections/screens'
+    $ref: "#/selections/screens"
     output:
       name: $(subject.name.kebab)
       path:
         - $(group.name.kebab)
 
   routes:
-    $ref: '#/selections/features'
+    $ref: "#/selections/features"
     output:
       name: $(feature.name.kebab)
       symbol: $(feature.name.pascal)Routes
 
   hooks:
-    $ref: '#/selections/screens'
+    $ref: "#/selections/screens"
     output:
       name: $(subject.name.kebab)
       path:
         - $(feature.name.kebab)
     imports:
-      - $ref: '#/needs/operation.client'
-      - $ref: '#/needs/schema.types'
+      - $ref: "#/needs/operation.client"
+      - $ref: "#/needs/schema.types"
 
   screen:
-    $ref: '#/selections/screens'
+    $ref: "#/selections/screens"
     output:
       name: $(subject.name.kebab)
       path:

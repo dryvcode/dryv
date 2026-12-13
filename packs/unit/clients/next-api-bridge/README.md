@@ -34,7 +34,7 @@ Reserved fields start with `__` and never reach the API: `__redirect_path`, `__d
 
 ## Use it
 
-The [executable Usage fixture](tests/fixture/dryv.yaml) shows the current source collection, destination and pack activation for this pack.
+Activate `unit/clients/next-api-bridge` under `packs` in your `dryv.yaml`, from a pack source that points at a Dryv checkout; [Using a pack](../../../README.md) shows the source, destination and activation entries.
 
 ## Slots
 

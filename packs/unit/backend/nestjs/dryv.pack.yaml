@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: NestJS Application
-  version: 0.3.2
+  version: 0.3.3
   description: Generates a runnable NestJS application shell (bootstrap, package, tooling, e2e) around the AppModule that inject/backend/nestjs generates.
 
   purpose: backend
@@ -55,9 +55,40 @@ actions:
     stage: files
     extensions: [.ts]
     commands:
-      - run: [(pnpm|yarn), dlx, prettier@3.9.9, --ignore-path, .prettier-none, --write, $(files)]
-      - run: [npm, exec, --yes, --package, prettier@3.9.9, --, prettier, --ignore-path, .prettier-none, --write, $(files)]
-      - run: [bun, x, prettier@3.9.9, --ignore-path, .prettier-none, --write, $(files)]
+      - run:
+          [
+            (pnpm|yarn),
+            dlx,
+            prettier@3.9.9,
+            --ignore-path,
+            .prettier-none,
+            --write,
+            $(files),
+          ]
+      - run:
+          [
+            npm,
+            exec,
+            --yes,
+            --package,
+            prettier@3.9.9,
+            --,
+            prettier,
+            --ignore-path,
+            .prettier-none,
+            --write,
+            $(files),
+          ]
+      - run:
+          [
+            bun,
+            x,
+            prettier@3.9.9,
+            --ignore-path,
+            .prettier-none,
+            --write,
+            $(files),
+          ]
   install:
     stage: final
     dependencies:

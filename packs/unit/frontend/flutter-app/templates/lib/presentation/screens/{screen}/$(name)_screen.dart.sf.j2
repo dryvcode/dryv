@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 {%- macro has_part(kind) -%}{% for part in view.parts %}{% if part.kind == kind %}yes{% endif %}{% endfor %}{%- endmacro %}
 {%- if has_part('collect') %}
-import '../../widgets/dryv_form.dart';
+import 'package:{{ application.name.snake }}_app/presentation/widgets/dryv_form.dart';
 {%- endif %}
 {%- if has_part('present') %}
-import '../../widgets/dryv_result.dart';
+import 'package:{{ application.name.snake }}_app/presentation/widgets/dryv_result.dart';
 {%- endif %}
 import '{{ view.name.snake }}_providers.dart';
 

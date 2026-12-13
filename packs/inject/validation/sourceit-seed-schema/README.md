@@ -4,7 +4,7 @@ This pack renders one `<group>.schema.json` per group of stored Dryv entities in
 
 ## Use in a consumer project
 
-Activate `inject/validation/sourceit-seed-schema` on the project's database application and select its store. For a local checkout, copy or vendor the pack under the project's configured local pack source and reference it by its relative pack path. Point the activation at a destination such as `source/schema/sourceit/database`. The pack uses the project's canonical Dryv input and needs no database connection.
+Activate `inject/validation/sourceit-seed-schema` on the project's database application and select its store. For a local checkout, copy or vendor the pack under the project's configured local pack source and reference it by its relative pack path. Point the activation at a destination such as `./source/schema/sourceit/database` in that project. The pack uses the project's canonical Dryv input and needs no database connection.
 
 An activation for a local pack source `project`, a store `main`, and a destination `sourceit-table-schemas` is:
 
