@@ -36,6 +36,8 @@
 {%- if op.output is not none %}{% set uses.output = true %}{% endif %}
 {%- if op.emissions %}{% set uses.events = true %}{% endif %}
 {%- endfor %}
+{%- set clash = namespace(seen=[], names=[]) %}
+{%- for op in operations %}{% if op.name.snake in clash.seen %}{% set clash.names = clash.names + [op.name.snake] %}{% else %}{% set clash.seen = clash.seen + [op.name.snake] %}{% endif %}{% endfor %}
 use dryv_jsonrpc_runtime::{CallOptions, ClientConfig, RpcClient, RpcResult{% if uses.events %}, Subscription{% endif %}};
 {%- if uses.fields %}
 use serde::{Deserialize, Serialize};
@@ -43,11 +45,11 @@ use serde::{Deserialize, Serialize};
 {%- for op in operations %}
 {% if op.input is not none and op.input.kind == 'schema' %}
 /// Params of `{{ op.facets.rpc.method }}`: the schema's fields.
-pub type {{ op.name.pascal }}Params = {{ base_type(op.input.value) }};
+pub type {% if op.name.snake in clash.names %}{{ op.group.name.pascal }}{% endif %}{{ op.name.pascal }}Params = {{ base_type(op.input.value) }};
 {% elif op.input is not none %}
 /// Params of `{{ op.facets.rpc.method }}`, keyed by the input field names.
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct {{ op.name.pascal }}Params {
+pub struct {% if op.name.snake in clash.names %}{{ op.group.name.pascal }}{% endif %}{{ op.name.pascal }}Params {
 {%- for field in op.input.fields %}
     #[serde(rename = {{ field.name.raw | tojson }}{% if field.optional %}, default, skip_serializing_if = "Option::is_none"{% endif %})]
     pub {{ rust_ident(field.name.snake) }}: {{ field_type(field) }},
@@ -95,12 +97,12 @@ impl Client {
     }
 {% for op in operations %}
     /// `{{ op.facets.rpc.method }}`: {{ op.description or op.name.title }}
-    pub async fn {{ op.name.snake }}(&self{% if op.input is not none %}, params: {{ op.name.pascal }}Params{% endif %}) -> RpcResult<{{ output_type(op) }}> {
-        self.{{ op.name.snake }}_with({% if op.input is not none %}params, {% endif %}CallOptions::default()).await
+    pub async fn {% if op.name.snake in clash.names %}{{ op.group.name.snake }}_{% endif %}{{ op.name.snake }}(&self{% if op.input is not none %}, params: {% if op.name.snake in clash.names %}{{ op.group.name.pascal }}{% endif %}{{ op.name.pascal }}Params{% endif %}) -> RpcResult<{{ output_type(op) }}> {
+        self.{% if op.name.snake in clash.names %}{{ op.group.name.snake }}_{% endif %}{{ op.name.snake }}_with({% if op.input is not none %}params, {% endif %}CallOptions::default()).await
     }
 
-    /// Like `{{ op.name.snake }}`, with cancellation, a timeout or a progress callback.
-    pub async fn {{ op.name.snake }}_with(&self{% if op.input is not none %}, params: {{ op.name.pascal }}Params{% endif %}, options: CallOptions) -> RpcResult<{{ output_type(op) }}> {
+    /// Like `{% if op.name.snake in clash.names %}{{ op.group.name.snake }}_{% endif %}{{ op.name.snake }}`, with cancellation, a timeout or a progress callback.
+    pub async fn {% if op.name.snake in clash.names %}{{ op.group.name.snake }}_{% endif %}{{ op.name.snake }}_with(&self{% if op.input is not none %}, params: {% if op.name.snake in clash.names %}{{ op.group.name.pascal }}{% endif %}{{ op.name.pascal }}Params{% endif %}, options: CallOptions) -> RpcResult<{{ output_type(op) }}> {
         self.rpc.call({{ op.facets.rpc.method | tojson }}, {% if op.input is not none %}&params{% else %}&serde_json::Value::Null{% endif %}, options).await
     }
 {% endfor %}

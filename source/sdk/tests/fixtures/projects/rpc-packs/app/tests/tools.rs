@@ -44,6 +44,7 @@ async fn an_agent_lists_and_calls_only_the_exposed_tools() {
     let tools = listed[1]["result"]["tools"].as_array().expect("tools");
     assert_eq!(tools.len(), 1);
     assert_eq!(tools[0]["inputSchema"]["required"], json!(["id"]));
+    assert_eq!(tools[0]["inputSchema"]["properties"]["id"]["type"], "string");
 
     let call = json!({ "jsonrpc": "2.0", "id": 3, "method": "tools/call",
         "params": { "name": tools[0]["name"], "arguments": { "id": USER } } });

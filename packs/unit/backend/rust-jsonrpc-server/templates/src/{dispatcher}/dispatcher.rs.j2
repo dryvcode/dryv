@@ -17,9 +17,6 @@ use serde_json::Value;
 {%- for op in operations %}{% if op.group.name.snake not in seen.names %}{% set seen.names = seen.names + [op.group.name.snake] %}
 use crate::services::{{ op.group.name.snake }}_service::{{ op.group.name.pascal }}Service;
 {%- endif %}{% endfor %}
-{%- for op in operations %}{% if op.input is not none %}
-use crate::services::{{ op.group.name.snake }}_service::{{ op.name.pascal }}Params;
-{%- endif %}{% endfor %}
 
 {% if uses.input %}
 fn parse<T: DeserializeOwned>(params: Value) -> RpcResult<T> {
@@ -57,12 +54,12 @@ where
 {%- for op in operations %}
                 {{ op.facets.rpc.method | tojson }} => {
 {%- if op.input is not none %}
-                    let params: {{ op.name.pascal }}Params = parse(params)?;
+                    let params: crate::services::{{ op.group.name.snake }}_service::{{ op.name.pascal }}Params = parse(params)?;
 {%- endif %}
 {%- if op.output is not none %}
-                    output(service.{{ op.name.snake }}({% if op.input is not none %}params, {% endif %}context).await?)
+                    output({{ op.group.name.pascal }}Service::{{ op.name.snake }}(&*service, {% if op.input is not none %}params, {% endif %}context).await?)
 {%- else %}
-                    service.{{ op.name.snake }}({% if op.input is not none %}params, {% endif %}context).await?;
+                    {{ op.group.name.pascal }}Service::{{ op.name.snake }}(&*service, {% if op.input is not none %}params, {% endif %}context).await?;
                     Ok(Value::Null)
 {%- endif %}
                 }

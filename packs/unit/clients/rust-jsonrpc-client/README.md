@@ -23,3 +23,5 @@ Inputs: `crate_name` (default `dryv_rpc_client`) and `runtime_dependency`, the T
 **Test:** `bun source/sdk/checks/rpc-packs.ts` generates the types, server and client packs with the CLI, builds them and has the client call the server.
 
 **Needs:** `schema.types` and `property.enum.types`, bound to the [Rust types pack](../../types/rust/README.md). Set `types_crate` and `types_dependency`.
+
+When two groups share an Operation name, only those Operations get the group as a prefix (`jobs_status` in Rust, `jobsStatus` in TypeScript); the TypeScript index re-exports their modules as namespaces.

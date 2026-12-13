@@ -33,8 +33,6 @@ pub struct Tool {
     pub name: &'static str,
     pub method: &'static str,
     pub description: &'static str,
-    /// The input is one schema: the daemon validates its fields.
-    pub whole_input: bool,
     pub fields: &'static [Field],
 }
 
@@ -57,9 +55,6 @@ fn field_schema(field: &Field) -> Value {
 }
 
 fn input_schema(tool: &Tool) -> Value {
-    if tool.whole_input {
-        return json!({ "type": "object" });
-    }
     let properties: Map<String, Value> = tool
         .fields
         .iter()

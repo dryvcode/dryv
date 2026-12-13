@@ -18,7 +18,7 @@ compile_error!({{ ('The operations input lists ' ~ method ~ ', which is not an r
 {%- endif %}{% endfor %}
 
 {%- set uses = namespace(fields=false) %}
-{%- for op in operations %}{% if op.input is not none and op.input.kind != 'schema' and op.input.fields %}{% set uses.fields = true %}{% endif %}{% endfor %}
+{%- for op in operations %}{% if op.input is not none and op.input.fields %}{% set uses.fields = true %}{% endif %}{% endfor %}
 {%- if uses.fields %}
 use crate::{Field, Kind, Tool};
 {%- else %}
@@ -31,9 +31,8 @@ pub const TOOLS: &[Tool] = &[
         name: {{ (op.group.name.snake ~ '_' ~ op.name.snake) | tojson }},
         method: {{ op.facets.rpc.method | tojson }},
         description: {{ (op.description or op.name.title) | tojson }},
-        whole_input: {{ 'true' if op.input is not none and op.input.kind == 'schema' else 'false' }},
         fields: &[
-{%- if op.input is not none and op.input.kind != 'schema' %}
+{%- if op.input is not none %}
 {%- for field in op.input.fields %}
             Field {
                 wire: {{ field.name.raw | tojson }},

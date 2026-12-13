@@ -1,6 +1,8 @@
 {%- macro path_for(dependency) -%}
 {{ (dependency.path.prefixed or pack.inputs.package_name ~ "/" ~ (dependency.path.pack | replace("src/", ""))) | replace(".ts", "") }}
 {%- endmacro -%}
+{%- set clash = namespace(seen=[], names=[]) %}
+{%- for op in operations %}{% if op.name.snake in clash.seen %}{% set clash.names = clash.names + [op.name.snake] %}{% else %}{% set clash.seen = clash.seen + [op.name.snake] %}{% endif %}{% endfor %}
 import {
   type CallOptions,
   type ClientOptions,
@@ -8,7 +10,7 @@ import {
   RpcClient,
 } from "@dryvcode/jsonrpc-runtime";
 {%- for op in operations %}{% for dependency in file.dependencies if dependency.target.id == op.id %}
-import { {{ dependency.symbol }}, {% if op.input is not none %}type {{ op.name.pascal }}Params, {% endif %}type {{ op.name.pascal }}Result } from "{{ path_for(dependency) }}";
+import { {{ dependency.symbol }}{% if op.name.snake in clash.names %} as {{ op.group.name.camel }}{{ op.name.pascal }}{% endif %}, {% if op.input is not none %}type {{ op.name.pascal }}Params{% if op.name.snake in clash.names %} as {{ op.group.name.pascal }}{{ op.name.pascal }}Params{% endif %}, {% endif %}type {{ op.name.pascal }}Result{% if op.name.snake in clash.names %} as {{ op.group.name.pascal }}{{ op.name.pascal }}Result{% endif %} } from "{{ path_for(dependency) }}";
 {%- endfor %}{% endfor %}
 {%- set uses = namespace(events=false) %}
 {%- for op in operations %}{% if op.emissions %}{% set uses.events = true %}{% endif %}{% endfor %}
@@ -40,13 +42,13 @@ export class {{ pack.inputs.client_class }} {
   }
 {% for op in operations %}
   /** `{{ op.facets.rpc.method }}`: {{ op.description or op.name.title }} */
-  {{ op.name.camel }}(
+  {% if op.name.snake in clash.names %}{{ op.group.name.camel }}{{ op.name.pascal }}{% else %}{{ op.name.camel }}{% endif %}(
 {%- if op.input is not none %}
-    params: {{ op.name.pascal }}Params,
+    params: {% if op.name.snake in clash.names %}{{ op.group.name.pascal }}{% endif %}{{ op.name.pascal }}Params,
 {%- endif %}
     options?: CallOptions,
-  ): Promise<{{ op.name.pascal }}Result> {
-    return {{ op.name.camel }}(this.rpc, {% if op.input is not none %}params, {% endif %}options);
+  ): Promise<{% if op.name.snake in clash.names %}{{ op.group.name.pascal }}{% endif %}{{ op.name.pascal }}Result> {
+    return {% if op.name.snake in clash.names %}{{ op.group.name.camel }}{{ op.name.pascal }}{% else %}{{ op.name.camel }}{% endif %}(this.rpc, {% if op.input is not none %}params, {% endif %}options);
   }
 {% endfor %}
 {%- set seen = namespace(names=[]) %}

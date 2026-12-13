@@ -58,7 +58,7 @@ function check(work: string, contract: string | null): boolean {
     const settings = join(project, "dryv.yaml");
     writeFileSync(
       settings,
-      readFileSync(settings, "utf8").replace("[users.get]", "[daemon.status]"),
+      readFileSync(settings, "utf8").replace("[users.get]", "[jobs.status]"),
     );
   }
   cpSync(join(ROOT, "packs"), join(project, "packs"), { recursive: true });

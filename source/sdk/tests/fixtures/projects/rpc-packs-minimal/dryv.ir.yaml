@@ -5,10 +5,14 @@ info:
   version: "1"
 groups:
   daemon: {}
+  jobs: {}
 features:
   daemon.Lifecycle:
     group:
       $ref: "#/groups/daemon"
+  jobs.Lifecycle:
+    group:
+      $ref: "#/groups/jobs"
 properties:
   enums:
     State:
@@ -40,3 +44,18 @@ operations:
     facets:
       rpc:
         method: daemon.status
+  jobs.status:
+    group:
+      $ref: "#/groups/jobs"
+    feature:
+      $ref: "#/features/jobs.Lifecycle"
+    role: detail
+    output:
+      value:
+        $ref: "#/schemas/Status"
+    facets:
+      rpc:
+        method: jobs.status
+    input:
+      schema:
+        $ref: "#/schemas/Status"

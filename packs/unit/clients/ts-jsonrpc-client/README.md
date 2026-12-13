@@ -56,3 +56,5 @@ await client.close();
 The pack does not run an install action: the runtime package is not published yet, so install it (or link it) in the generated package yourself.
 
 **Provides:** `operation.client`, `schema.types`, `property.enum.types`.
+
+When two groups share an Operation name, only those Operations get the group as a prefix (`jobs_status` in Rust, `jobsStatus` in TypeScript); the TypeScript index re-exports their modules as namespaces.
