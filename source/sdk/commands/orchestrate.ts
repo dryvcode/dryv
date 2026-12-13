@@ -966,12 +966,42 @@ export async function setupCheckout(options: SetupOptions): Promise<void> {
       2,
     )}\n`,
   );
+  installEngineStdio(python, options.pythonManager, runSetup);
   writeFileSync(
     join(root, ".dryv/setup.json"),
     `${JSON.stringify(options, null, 2)}\n`,
   );
   console.log(
     `Ready. Run ${js("source/cli/dist/bin/dryv.js").join(" ")} --help\nPython environment: ${environment}\nSetup paths are local and Git-ignored. Rerun setup after moving the checkout.`,
+  );
+}
+
+/** Generates the Engine's stdio packages and installs `dryv-engine-stdio` in the tool venv. */
+function installEngineStdio(
+  python: string,
+  manager: SetupOptions["pythonManager"],
+  runSetup: (command: readonly string[]) => string,
+): void {
+  const contract = join(root, "source/engine/contract");
+  runSetup([
+    python,
+    join(contract, "build.py"),
+    "--template-server",
+    join(root, ".dryv/servers.json"),
+  ]);
+  const packages = [
+    join(root, "source/runtime/jsonrpc/python"),
+    join(contract, "generated/python-types"),
+    join(contract, "generated/python-server"),
+    contract,
+    // Named again so one resolve satisfies the packages' dependencies on them.
+    join(root, "source/engine/python/engine"),
+    join(root, "source/engine/python/api"),
+  ].flatMap((directory) => ["--editable", directory]);
+  runSetup(
+    manager === "uv"
+      ? ["uv", "pip", "install", "--python", python, ...packages]
+      : [python, "-m", "pip", "install", ...packages],
   );
 }
 

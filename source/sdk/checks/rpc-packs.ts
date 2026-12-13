@@ -134,7 +134,7 @@ function checkEngine(work: string): boolean {
     ...process.env,
     XDG_STATE_HOME: join(work, "state"),
     ENGINE_PYTHON: join(work, "venv", "bin", "python"),
-    ENGINE_SERVER: join(project, "server.py"),
+    ENGINE_SERVER: join(project, "dryv_engine_stdio.py"),
     SAMPLE_PROJECT: join(
       ROOT,
       "source/engine/python/engine/tests/fixtures/projects/quickstart",

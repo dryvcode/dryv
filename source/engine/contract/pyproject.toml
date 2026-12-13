@@ -1,0 +1,24 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "dryv-engine-stdio"
+version = "0.1.0"
+description = "The Dryv Engine over JSON-RPC on stdin and stdout."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = [
+  "dryv",
+  "dryv-api",
+  "dryv-jsonrpc-runtime",
+  "engine-rpc-server",
+  "engine-types",
+]
+
+[project.scripts]
+dryv-engine-stdio = "dryv_engine_stdio:main"
+
+[tool.hatch.build.targets.wheel]
+only-include = ["dryv_engine_stdio.py"]

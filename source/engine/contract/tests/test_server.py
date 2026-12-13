@@ -5,7 +5,7 @@ from enum import Enum
 from typing import Literal, get_args, get_origin
 
 import pytest
-import server
+import dryv_engine_stdio
 from dryv_types import models
 from pydantic import BaseModel
 
@@ -141,7 +141,7 @@ def test_files_become_the_engine_shape() -> None:
             },
         }
     )
-    request = requests.ValidateRequest.model_validate(server.engine_request(params))
+    request = requests.ValidateRequest.model_validate(dryv_engine_stdio.engine_request(params))
     text, binary = request.project.workspace.files
     assert isinstance(text, files.TextFile)
     assert isinstance(binary, files.BinaryFile)
