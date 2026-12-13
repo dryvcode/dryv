@@ -1,6 +1,6 @@
 {#- The pattern of a string format that has a precise shape; empty for free-form formats. #}
 {%- macro format_pattern(format) -%}
-{%- if format == 'semver' -%}^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$
+{%- if format == 'semver' -%}^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$
 {%- elif format == 'email' -%}^[^@\s]+@[^@\s]+\.[^@\s]+$
 {%- elif format == 'url' -%}^[A-Za-z][A-Za-z0-9+.-]*://[^\s/?#]+[^\s]*$
 {%- elif format == 'uri' -%}^[A-Za-z][A-Za-z0-9+.-]*:[^\s]*$

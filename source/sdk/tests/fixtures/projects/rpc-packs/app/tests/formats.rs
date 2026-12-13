@@ -6,6 +6,10 @@ use fixture_types::models::*;
 fn string_formats_are_validated() {
     assert!(CoreSemverValue::new(r"1.2.3-rc.1".into()).is_ok(), "semver");
     assert!(CoreSemverValue::new(r"1.2".into()).is_err(), "semver");
+    for bad in ["01.2.3", "1.2.3-alpha..beta", "1.2.3-01", "1.2.3+"] {
+        assert!(CoreSemverValue::new(bad.into()).is_err(), "{bad}");
+    }
+    assert!(CoreSemverValue::new("0.1.0+build.01".into()).is_ok(), "semver build");
     assert!(CoreEmailValue::new(r"a@b.co".into()).is_ok(), "email");
     assert!(CoreEmailValue::new(r"a@b".into()).is_err(), "email");
     assert!(CoreUrlValue::new(r"https://x.dev/a".into()).is_ok(), "url");
