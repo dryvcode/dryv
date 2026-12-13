@@ -42,6 +42,9 @@ impl CoreService for Service {
 
 #[tokio::main]
 async fn main() {
-    let config = ServerConfig { daemon_version: "0.1.0".into(), token: None };
+    let config = ServerConfig {
+        daemon_version: "0.1.0".into(),
+        ..ServerConfig::default()
+    };
     serve_stdio(Arc::new(Dispatcher::new(Service)), &config).await;
 }
