@@ -1,3 +1,17 @@
 # Rust JSON-RPC CLI commands
 
 Generates `<binary> <group> <operation> --field value` with clap from every rpc Operation. `command()` builds the tree, `request()` turns matches into a method and params, and `run()` sends them. Output formatting and terminal UI stay in your application. Fields that are not text, numbers or booleans are written as JSON, and a schema input is passed whole as `--input`.
+
+## Local commands
+
+Commands that run without the daemon, such as `daemon start`, belong to your application. Add them to a generated group and handle them before calling `run`:
+
+```rust
+let command = command("app")
+    .mut_subcommand("daemon", |group| group.subcommand(clap::Command::new("start")));
+let matches = command.get_matches();
+match matches.subcommand() {
+    Some(("daemon", daemon)) if daemon.subcommand_name() == Some("start") => start_daemon()?,
+    _ => print(run(&connect().await?, &matches).await?),
+}
+```

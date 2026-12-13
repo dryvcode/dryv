@@ -71,3 +71,34 @@ async fn exchange(rpc: &RpcClient, requests: &[Value]) -> Vec<Value> {
         .map(|line| serde_json::from_str(line).expect("json"))
         .collect()
 }
+
+/// An application adds its own commands to a generated group and handles them before `run`.
+#[test]
+fn local_commands_sit_beside_generated_ones() {
+    let group = fixture_cli::OPERATIONS
+        .iter()
+        .find(|operation| operation.method == "users.get")
+        .expect("generated");
+    let mut command = fixture_cli::command("fixture").mut_subcommand(group.group, |commands| {
+        commands.subcommand(clap::Command::new("start").about("Start the daemon"))
+    });
+    command.clone().debug_assert();
+    let help = command
+        .find_subcommand_mut(group.group)
+        .expect("group")
+        .render_help()
+        .to_string();
+    assert!(help.contains("start") && help.contains(group.name));
+
+    let local = command
+        .clone()
+        .try_get_matches_from(["fixture", group.group, "start"])
+        .expect("parses");
+    let (_, chosen) = local.subcommand().expect("group");
+    assert_eq!(chosen.subcommand_name(), Some("start"));
+
+    let generated = command
+        .try_get_matches_from(["fixture", group.group, group.name, "--id", USER])
+        .expect("parses");
+    assert_eq!(fixture_cli::request(&generated).expect("request").0, "users.get");
+}

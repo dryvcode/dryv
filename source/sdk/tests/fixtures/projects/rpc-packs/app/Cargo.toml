@@ -9,6 +9,7 @@ fixture_client = { path = "../generated/client" }
 fixture_server = { path = "../generated/server" }
 fixture-types = { path = "../generated/types" }
 serde_json = "1"
+clap = "4"
 fixture-cli = { path = "../generated/cli" }
 fixture-mcp = { path = "../generated/mcp" }
 tokio = { version = "1", features = ["full"] }
