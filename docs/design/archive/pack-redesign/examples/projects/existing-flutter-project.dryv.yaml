@@ -29,7 +29,8 @@ authoring:
 
 packs:
   api-client:
-    source: { $ref: "#/sources/packs/dryv", path: package/clients/dart-api-client }
+    source:
+      { $ref: "#/sources/packs/dryv", path: package/clients/dart-api-client }
     destination: { $ref: "#/destinations/api-client" }
     inputs:
       package_name: shop_api
@@ -37,7 +38,11 @@ packs:
   # No project-layout pack owns apps/mobile.
   # An inject pack can still contribute managed generated files into it.
   mobile-api-adapter:
-    source: { $ref: "#/sources/packs/private", path: inject/frontend/flutter-api-adapter }
+    source:
+      {
+        $ref: "#/sources/packs/private",
+        path: inject/frontend/flutter-api-adapter,
+      }
     destination: { $ref: "#/destinations/mobile" }
     bind:
       operation.client: { $ref: "#/packs/api-client" }

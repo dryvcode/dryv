@@ -5,7 +5,6 @@ import logging
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import urlparse
 
 from dryv.engine.contracts.generation.templates import (
     RendererProvider,
@@ -25,7 +24,6 @@ from dryv.api.plugins.templates import (
 )
 from dryv.api.plugins.templates.stdio_client import (
     StdioTemplateServerClient,
-    requested_transport,
 )
 
 _logger = logging.getLogger("dryv.api")
@@ -223,11 +221,7 @@ class TemplateRendererAdapter(RendererPort):
             renderer,
             extra={"scope": "Renderer"},
         )
-        if (
-            requested_transport() == "stdio"
-            and configured.descriptor.stdio_command
-            and _is_local(configured.descriptor.url)
-        ):
+        if configured.descriptor.url is None:
             stdio = await StdioTemplateServerClient.connect(
                 configured.descriptor, cwd=configured.source.parent
             )
@@ -268,11 +262,6 @@ class TemplateRendererAdapter(RendererPort):
             extra={"scope": "Renderer"},
         )
         return connection
-
-
-def _is_local(url: str) -> bool:
-    """A server on this machine may be started over stdio; a remote url is always reached over HTTP."""
-    return urlparse(url).hostname in ("127.0.0.1", "localhost", "::1")
 
 
 def default_template_server_descriptor_paths() -> tuple[Path, ...]:

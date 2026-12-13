@@ -31,9 +31,9 @@ _FILES = {
 def test_stdio_server_analysis_matches_the_shared_expectation(name: str) -> None:
     registry = _API / "dryv.server.yaml"
     descriptor = next(d for d in load_server_descriptors(registry) if d.name == name)
-    assert descriptor.stdio_command is not None
-    if shutil.which(descriptor.stdio_command[0]) is None:
-        pytest.skip(f"{descriptor.stdio_command[0]} is not installed")
+    assert descriptor.command is not None
+    if shutil.which(descriptor.command[0]) is None:
+        pytest.skip(f"{descriptor.command[0]} is not installed")
 
     async def run() -> list[str]:
         client = await StdioTemplateServerClient.connect(descriptor, cwd=registry.parent)

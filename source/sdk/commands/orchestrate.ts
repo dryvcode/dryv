@@ -637,7 +637,6 @@ export interface SetupOptions {
   readonly pythonManager: "pip" | "uv";
   readonly python: string;
   readonly environment?: string;
-  readonly templatePortBase?: number;
 }
 
 export function parseSetupOptions(
@@ -652,7 +651,6 @@ export function parseSetupOptions(
   let pythonManager: "pip" | "uv" =
     defaults.pythonManager ?? (process.versions.bun ? "uv" : "pip");
   let environment = defaults.environment;
-  let templatePortBase = defaults.templatePortBase;
   let python =
     defaults.python ?? (process.platform === "win32" ? "python" : "python3");
   for (let index = 0; index < args.length; index++) {
@@ -670,17 +668,9 @@ export function parseSetupOptions(
       pythonManager = value;
     else if (option === "--python" && value) python = value;
     else if (option === "--venv" && value) environment = value;
-    else if (
-      option === "--template-port-base" &&
-      value &&
-      Number.isInteger(Number(value)) &&
-      Number(value) >= 1 &&
-      Number(value) <= 65532
-    )
-      templatePortBase = Number(value);
     else
       throw new Error(
-        `Invalid setup option: ${option}. Use --runtime node|bun|deno, --python-manager pip|uv, --python <executable>, --venv <directory>, --template-port-base <1..65532>.`,
+        `Invalid setup option: ${option}. Use --runtime node|bun|deno, --python-manager pip|uv, --python <executable>, --venv <directory>.`,
       );
   }
   return {
@@ -688,7 +678,6 @@ export function parseSetupOptions(
     pythonManager,
     python,
     ...(environment === undefined ? {} : { environment }),
-    ...(templatePortBase === undefined ? {} : { templatePortBase }),
   };
 }
 
@@ -720,15 +709,10 @@ export function readSetupCache(path: string): Partial<SetupOptions> {
       ["pythonManager", "--python-manager"],
       ["python", "--python"],
       ["environment", "--venv"],
-      ["templatePortBase", "--template-port-base"],
     ] as const) {
       if (!(field in value)) continue;
       const item: unknown = Reflect.get(value, field);
-      if (
-        typeof item !== "string" &&
-        !(field === "templatePortBase" && typeof item === "number")
-      )
-        throw new Error(`invalid ${field}`);
+      if (typeof item !== "string") throw new Error(`invalid ${field}`);
       args.push(option, String(item));
     }
     return parseSetupOptions(args);
@@ -938,22 +922,23 @@ export async function setupCheckout(options: SetupOptions): Promise<void> {
         directory,
       );
   }
-  const pythonCommand = (name: string) => [
-    join(bin, process.platform === "win32" ? `${name}.exe` : name),
-    "serve",
-  ];
-  const portBase = options.templatePortBase ?? 8765;
   const servers = [
-    { name: "jinja", port: portBase, command: pythonCommand("dryv-jinja") },
-    ...["handlebars", "mustache", "liquid"].map((name, index) => ({
+    {
+      name: "jinja",
+      command: [
+        join(
+          bin,
+          process.platform === "win32" ? "dryv-jinja.exe" : "dryv-jinja",
+        ),
+      ],
+    },
+    ...["handlebars", "mustache", "liquid"].map((name) => ({
       name,
-      port: portBase + 1 + index,
       command: js(
         join(
           root,
           `source/plugins/templating/${name}/dist/bin/dryv-${name}.js`,
         ),
-        "serve",
       ),
     })),
   ];
@@ -963,11 +948,10 @@ export async function setupCheckout(options: SetupOptions): Promise<void> {
     `${JSON.stringify(
       {
         apiVersion: "dryv.server/v1alpha1",
-        servers: servers.map(({ name, port, command }) => ({
+        servers: servers.map(({ name, command }) => ({
           kind: "TEMPLATE_SERVER",
           name,
-          url: `http://127.0.0.1:${port}`,
-          command: [...command, "--host", "127.0.0.1", "--port", String(port)],
+          command,
         })),
       },
       null,
@@ -1046,7 +1030,6 @@ Usage: <runtime> source/sdk/commands/orchestrate.ts setup [options]
   --python-manager pip|uv      Python installer (cached choice, otherwise available uv or pip)
   --python <executable>        Python interpreter (default python3, or python on Windows)
   --venv <directory>           Tool venv (default .dryv/venv, relative to this checkout)
-  --template-port-base <port>  First of four loopback renderer ports (default 8765)
 Requires Node >=22.18.0 + npm >=10.9.3, Bun >=1.4.2 or Deno >=2.5.6;
 Python 3.11–3.14; pip >=24.0 in a venv, or uv >=0.9.0. Git must be on PATH.
 Local launch settings and the default tool venv are ignored under .dryv/.

@@ -4,7 +4,13 @@ import { analyze, renderSnapshot } from "#root/src/rendering/analysis.js";
 
 const RENDERER = "handlebars";
 
-/** The analysis of a snapshot, from an analysis request body. Shared by every transport. */
+export const CAPABILITIES = Object.freeze([
+  "analysis.v1alpha1",
+  "render.snapshot.strict",
+  "render.hermetic",
+]);
+
+/** The analysis of a snapshot, from an analysis request body. */
 export function analysisAnswer(raw: unknown): unknown {
   const body = parseJsonObject(raw, "analysis request");
   if (Object.keys(body).join(",") !== "snapshot")
@@ -12,7 +18,7 @@ export function analysisAnswer(raw: unknown): unknown {
   return analyze(parseSnapshot(body.snapshot, RENDERER));
 }
 
-/** The rendered output of a snapshot, from a render request body. Shared by every transport. */
+/** The rendered output of a snapshot, from a render request body. */
 export function renderAnswer(raw: unknown): unknown {
   const body = parseJsonObject(raw, "render request");
   if (

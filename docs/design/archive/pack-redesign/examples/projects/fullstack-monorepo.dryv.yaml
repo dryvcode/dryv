@@ -31,7 +31,8 @@ packs:
     destination: { $ref: "#/destinations/backend" }
 
   validation:
-    source: { $ref: "#/sources/packs/dryv", path: inject/validation/class-validator }
+    source:
+      { $ref: "#/sources/packs/dryv", path: inject/validation/class-validator }
     destination: { $ref: "#/destinations/backend" }
 
   backend:
@@ -44,7 +45,8 @@ packs:
       schema.persistence: { $ref: "#/packs/entities" }
 
   api-client:
-    source: { $ref: "#/sources/packs/dryv", path: package/clients/dart-api-client }
+    source:
+      { $ref: "#/sources/packs/dryv", path: package/clients/dart-api-client }
     destination: { $ref: "#/destinations/api-client" }
     inputs:
       package_name: shop_api

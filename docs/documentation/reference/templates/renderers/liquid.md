@@ -58,24 +58,16 @@ Liquid date filters are disabled in this first version because Liquid accepts am
 
 Prototype-backed scope property access is disabled with LiquidJS `ownPropertyOnly`.
 
-## Development
+## Running
 
-```bash
-bun install
-bun run check
+The API starts this server itself and speaks to it over standard input and output; there is no HTTP server to run. Its manifest asks for any JavaScript runtime:
+
+```yaml
+runtime: javascript
+entry: dist/bin/dryv-liquid.js
 ```
 
-Run the server:
-
-```bash
-bun run start
-```
-
-Default address:
-
-```text
-http://127.0.0.1:8768
-```
+See [server manifests](../../engine/servers.md) for how a runtime is chosen. `bun run build` emits `dist/`, and `bun run bundle` writes one file with its libraries inside for shipping.
 
 ## Architectural success criterion
 

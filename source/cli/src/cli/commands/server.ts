@@ -55,7 +55,7 @@ export async function runServerInfo(
     const marker = server.ready ? chalk.green("●") : chalk.yellow("○");
     console.log(`  ${marker} ${server.name} ${chalk.dim(server.version)}`);
     console.log(chalk.dim(`      protocol ${server.protocolVersion}`));
-    console.log(chalk.dim(`      HTTP     ${server.url}`));
+    console.log(chalk.dim(`      HTTP     ${server.url ?? "none (stdio)"}`));
   }
 }
 
@@ -82,7 +82,7 @@ export async function runServerPlugins(
     const marker = server.ready ? chalk.green("●") : chalk.yellow("○");
     console.log(`  ${marker} ${server.name} ${chalk.dim(server.version)}`);
     console.log(chalk.dim(`      protocol ${server.protocolVersion}`));
-    console.log(chalk.dim(`      HTTP     ${server.url}`));
+    console.log(chalk.dim(`      HTTP     ${server.url ?? "none (stdio)"}`));
   }
 }
 

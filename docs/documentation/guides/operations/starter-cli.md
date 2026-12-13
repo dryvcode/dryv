@@ -81,9 +81,7 @@ The pip path installs runtime dependencies; the contributor test/lint suite stil
 uses the documented Bun/uv environments.
 
 Local Python interpreter and template-server launch settings live in
-`.dryv/runtime.json` and `.dryv/servers.json`, both Git-ignored. Renderer commands use
-the selected runtime and explicit loopback ports. `--template-port-base 19765`
-selects ports 19765–19768 instead of 8765–8768. Rerun setup after relocating a checkout
+`.dryv/runtime.json` and `.dryv/servers.json`, both Git-ignored. The API starts each renderer itself with the selected runtime; renderers use no ports. Rerun setup after relocating a checkout
 or changing interpreters. Prefer a fresh checkout/dependency tree when changing JS
 package managers: their node_modules layouts are not interchangeable.
 

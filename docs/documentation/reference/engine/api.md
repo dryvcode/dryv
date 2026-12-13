@@ -304,7 +304,7 @@ dryv-api serve --engine-factory python.module:create_engine
 
 The factory must return an object satisfying `EnginePort`.
 
-The server defaults to `127.0.0.1:8750`; `--host` and `--port` can override that process binding. `--template-server` accepts a server manifest; repeat it to combine manifests. Startup output lists the API URL, discovery URL, and connected Template Server HTTP/WebSocket URLs.
+The server defaults to `127.0.0.1:8750`; `--host` and `--port` can override that process binding. `--template-server` accepts a server manifest; repeat it to combine manifests. Startup output lists the API URL, discovery URL, and connected Template Servers.
 
 ## Typed boundary rule
 

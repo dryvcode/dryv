@@ -4,67 +4,25 @@ Standalone TypeScript/Bun implementation of the Dryv Template Server Protocol us
 
 This plugin is intentionally logic-light. Its purpose is both practical rendering and an architectural pressure test: Dryv planning and pack binding should prepare enough explicit context that templates do not become mini compilers.
 
-## Analysis status
+## Analysis and context
 
-Render-only. Mustache sections don't say whether a key is a boolean, an object or a list, so the server can't derive exact requirements without extra cardinality knowledge. It renders supplied context but is not part of analysed generation, and no protocol change is planned for it.
+Mustache looks a name up through every enclosing section and cannot say which level it means, so:
 
-## Boundary
+- outside a section, a name is read from the context root, and must start with one (`schema`, `file`, `pack` and so on);
+- a section asks for everything below its path;
+- inside a section, a name that starts with a context root is read from the root, and any other name from the section's item.
 
-The server knows only:
+Because a section takes its whole subtree, Mustache templates ask for more context than the same template in the other renderers. A name that is not in the context fails the render. Partials are resolved only within the supplied snapshot. Lambdas cannot cross the protocol, and no configuration keys are accepted.
 
-```text
-template + JSON context + configuration -> rendered text
+Values are HTML-escaped by `{{name}}` unless the pack turns escaping off; `{{{name}}}` never escapes.
+
+## Running
+
+The API starts this server itself and speaks to it over standard input and output; there is no HTTP server to run. Its manifest asks for any JavaScript runtime:
+
+```yaml
+runtime: javascript
+entry: dist/bin/dryv-mustache.js
 ```
 
-It does not know Dryv Runtime IR concepts such as Schema, Operation, View, Part, Exposure, or Storage, and it does not select templates or output paths.
-
-## Protocol
-
-The server implements `dryv.templates/v1alpha1` with the same transport contract as the other Dryv template servers:
-
-- `POST /sessions`
-- `GET /ws`
-- `session.attach`
-- `session.close`
-- `template.put`
-- `render.file`
-- streamed file lifecycle messages
-
-Discovery is available at `GET /`.
-
-## Mustache behavior
-
-Supported directly by Mustache.js:
-
-- escaped variables: `{{name}}`
-- unescaped variables: `{{{name}}}`
-- sections: `{{#items}}...{{/items}}`
-- inverted sections: `{{^items}}...{{/items}}`
-- nested JSON context
-
-Dryv render context is JSON-only, so Mustache lambdas/functions cannot cross the protocol boundary.
-
-Renderer-specific configuration is deliberately empty in this first version. Unknown configuration keys are rejected. Partials are not supplied implicitly from the filesystem; if partial support is added later it must remain explicit and session-scoped.
-
-## Development
-
-```bash
-bun install
-bun run check
-```
-
-Run the server:
-
-```bash
-bun run start
-```
-
-Default address:
-
-```text
-http://127.0.0.1:8767
-```
-
-## Architectural success criterion
-
-Adding or using this server should not require Mustache-specific behavior in the Dryv Engine or API. The planner/pack determines what and why to render; this server only renders the explicit template and context it receives.
+See [server manifests](../../engine/servers.md) for how a runtime is chosen. `bun run build` emits `dist/`, and `bun run bundle` writes one file with its libraries inside for shipping.

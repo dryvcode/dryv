@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import asyncio
 import io
 import json
 import subprocess
 import sys
 
 import pytest
-from aiohttp.test_utils import TestClient, TestServer
 from dryv.engine.contracts.generation.templates import (
     RendererProvider,
     TemplateAnalysisRequest,
@@ -20,7 +18,6 @@ from dryv.engine.contracts.generation.templates import (
 
 from dryv.templating.jinja import __version__
 from dryv.templating.jinja.rendering.analysis import analyze_snapshot
-from dryv.templating.jinja.server import create_app
 from dryv.templating.jinja.server.stdio import handle, serve_stdio
 
 
@@ -54,7 +51,7 @@ def test_info_reports_the_protocol_and_capabilities() -> None:
     assert "render.snapshot.strict" in info["capabilities"]
 
 
-def test_analysis_and_render_match_the_http_capability() -> None:
+def test_analysis_and_render_answer_the_contract_types() -> None:
     s = snapshot("class {{ schema.name.pascal }}: {{ file.symbol }}")
     analysis = analyze_snapshot(s)
     request = TemplateAnalysisRequest(snapshot=s)
@@ -128,23 +125,3 @@ def test_a_failing_template_reports_why_and_the_server_keeps_serving(
     failed, after = _responses(sink.getvalue())
     assert failed[1] == "err" and expected in failed[2]
     assert after[1] == "ok"
-
-    async def over_http() -> tuple[int, str]:
-        async with TestClient(TestServer(create_app())) as client:
-            response = await client.post("/render", data=request.model_dump_json())
-            return response.status, await response.text()
-
-    status, body = asyncio.run(over_http())
-    assert status == 400 and expected in body
-
-
-@pytest.mark.parametrize("count", ["-1", "0.5", "NaN", "Infinity"])
-def test_rejects_invalid_byte_counts(count: str) -> None:
-    with pytest.raises(ValueError):
-        serve_stdio(io.BytesIO(f"REQ 1 info {count}\n\n".encode()), io.BytesIO())
-
-
-@pytest.mark.parametrize("ending", [b"X", b""])
-def test_rejects_wrong_or_missing_body_terminator(ending: bytes) -> None:
-    with pytest.raises(ValueError, match="request body must end with a newline"):
-        serve_stdio(io.BytesIO(b"REQ 1 info 0\n" + ending), io.BytesIO())

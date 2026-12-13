@@ -13,7 +13,6 @@ servers:
   templates:
     jinja:
       url: http://127.0.0.1:8765
-      command: [dryv-jinja, serve]
 ignore:
   - "private-data/"
 ```
@@ -28,37 +27,46 @@ The source-checkout API default registry is `source/engine/python/api/dryv.serve
 
 ## Shape
 
-A server manifest describes one or more runtime endpoints:
+A server manifest describes how to reach each server. A `TEMPLATE_SERVER` entry declares exactly one of `runtime`, `command` or `url`:
 
 ```yaml
 apiVersion: dryv.server/v1alpha1
 servers:
   - kind: TEMPLATE_SERVER
     name: jinja
-    url: http://127.0.0.1:8765
-    command:
-      - dryv-jinja
-      - serve
-  - kind: DRYV_API_SERVER
-    name: local
-    url: http://127.0.0.1:8750
+    runtime: python
+    module: dryv.templating.jinja.cli.serve
+  - kind: TEMPLATE_SERVER
+    name: handlebars
+    runtime: javascript
+    entry: dist/bin/dryv-handlebars.js
+  - kind: TEMPLATE_SERVER
+    name: my-renderer
+    command: [my-renderer, --stdio]
+  - kind: TEMPLATE_SERVER
+    name: shared-renderer
+    url: https://templates.example.com
 ```
 
-`TEMPLATE_SERVER.name` is the renderer name packs require. The API connects to `url` and reads the server's live discovery response before rendering when that manifest is supplied to the API process as runtime configuration. If the URL is unavailable and `command` is present, the local API may launch the command from the manifest directory and retry discovery.
+`TEMPLATE_SERVER.name` is the renderer name packs require. `DRYV_API_SERVER` entries only tell clients and tools where an API is, and take a `url`.
 
-The API template renderer uses only `TEMPLATE_SERVER` entries. `command` is valid only for `TEMPLATE_SERVER`; API endpoints remain observational connection targets. `DRYV_API_SERVER` entries are for clients and tools that need to discover an API endpoint.
+## Started by the API
 
-## Transports
+With `runtime` or `command`, the API starts the server from the manifest directory and speaks to it over standard input and output. There is no port, and the process stops with the API.
 
-A Template Server is reached over HTTP by default: the API connects to `url`, reads the discovery response and posts analysis and render requests.
+- `runtime: javascript` runs `entry` with Node, Bun or Deno, whichever is on `PATH`. Set `DRYV_JAVASCRIPT_RUNTIME` to the path of one runtime to use it instead, for example when the API runs as a service that does not see a version manager.
+- `runtime: python` runs `module` with the API's own interpreter first, then `python3` or `python`. `DRYV_PYTHON_RUNTIME` overrides it.
+- `command` is for any other language and is run as written.
 
-A `TEMPLATE_SERVER` entry may also declare `stdio_command`, a command that serves the same analysis and render requests over its standard input and output. With `DRYV_TEMPLATE_TRANSPORT=stdio` the API starts that command itself and keeps it for the run, so there is no port and no discovery race. A server without `stdio_command` (for example Mustache) stays on HTTP. Any other value of `DRYV_TEMPLATE_TRANSPORT`, or none, means HTTP. A `url` that is not on this machine (not `127.0.0.1`, `localhost` or `::1`) is always HTTP, because a remote API cannot start a local command. Renderer names come only from the registry, so a pack cannot make the API connect anywhere else.
+No runtime version is required up front: a runtime is used when the server it starts answers `info` with the supported protocol, and otherwise the next one is tried. Only absolute `PATH` entries are searched, so a project folder cannot supply the runtime. If none works, the error names the renderer and what was tried.
 
-The messages are `REQ <id> <op> <bytes>` and `RES <id> <ok|err> <bytes>`, each followed by a body and a newline. `op` is `info`, `analysis` or `render`, and a body is the JSON the HTTP endpoints take and return. Answers are matched by id. If the server process exits, every pending request fails with an error naming the server, and the next request starts the server again. The request timeout (`DRYV_TEMPLATE_SERVER_TIMEOUT_SECONDS`) applies to both transports.
+The messages are `REQ <id> <op> <bytes>` and `RES <id> <ok|err> <bytes>`, each followed by a body and a newline. `op` is `info`, `analysis` or `render`, and a body is JSON. Answers are matched by id. Byte counts are nonnegative decimals; invalid counts, incorrect terminators and incomplete frames fail the transport, while analysis and render failures are request errors so later requests continue. If the process exits, every pending request fails with an error naming the server, and the next request starts it again. `DRYV_TEMPLATE_SERVER_TIMEOUT_SECONDS` sets the request timeout.
 
-Stdio frames use nonnegative decimal byte counts and a newline after each body. Invalid counts, incorrect terminators and incomplete frames fail the transport; analysis and render failures remain request errors so subsequent valid requests can continue. A failed request write releases its pending state.
+## A server you run yourself
 
-Each run's trace carries `work.renderer.<name>.<transport>.analysis` and `.render` counts, so the transport used per renderer is visible in the evidence. Both transports share one set of handlers in each server, so the answers are identical. On a large project the stdio run took the same time as HTTP, so HTTP stays the default.
+With `url`, the API connects over HTTP to a server that somebody else runs, so one renderer can be shared. It reads the discovery response at `url`, opens a session at the advertised `sessionUrl` and `websocketUrl`, and posts to `/analysis` and `/render`. The API never starts a command for a `url` entry. The renderers in this repository do not serve HTTP.
+
+Renderer names come only from the registry, so a pack cannot make the API connect anywhere else. Each run's trace counts `work.renderer.<name>.<stdio|http>.analysis` and `.render`.
 
 ## Packs and Custom Renderers
 
@@ -75,11 +83,7 @@ This keeps rare custom plugin wiring possible without letting a pack silently ma
 
 ## Local and Remote Rules
 
-Local template plugins work when the Dryv API process can reach their `url` or launch their `command`.
-
-Remote APIs can only use URLs reachable from the remote API environment. A local `command` in a manifest sent to a remote API is not useful unless that remote API process has the same command and working directory available.
-
-The client-facing API discovery endpoint exposes live server identity, URLs and capabilities. It does not expose manifest paths or launch commands.
+A manifest is read by the API process: its `runtime`, `entry` and `command` refer to that machine, and a `url` must be reachable from it. The API discovery endpoint reports server identity and capabilities; `url`, `websocket_url` and `session_url` are null for a server the API started. Manifest paths and commands are not exposed.
 
 ## CLI resolution and doctor
 

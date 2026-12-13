@@ -6,7 +6,7 @@ import {
   parseSnapshot,
   type Snapshot,
 } from "#root/src/protocol/analysis.js";
-import { createApp } from "#root/src/server/app.js";
+import { renderAnswer } from "#root/src/server/transport/handlers.js";
 
 function snapshot(
   content: string,
@@ -104,42 +104,18 @@ test("immutable snapshot identity includes dependencies", () => {
     parseSnapshot({ ...a, version: "dryv.templates/v1alpha2" }, "liquid"),
   ).toThrow();
 });
-test("real HTTP analysis and rendering reject snapshot mismatch", async () => {
-  const app = await createApp();
-  try {
-    const s = snapshot("{{ file.symbol }}");
-    const result = await app.inject({
-      method: "POST",
-      url: "/analysis",
-      payload: { snapshot: s },
-    });
-    expect(result.statusCode).toBe(200);
-    const rendered = await app.inject({
-      method: "POST",
-      url: "/render",
-      payload: {
-        request_id: "one",
-        snapshot: s,
-        identity: identity(s),
-        context: { file: { symbol: "UserDto" } },
-      },
-    });
-    expect(rendered.statusCode).toBe(200);
-    expect(rendered.json().content).toBe("UserDto");
-    const stale = await app.inject({
-      method: "POST",
-      url: "/render",
-      payload: {
-        request_id: "two",
-        snapshot: s,
-        identity: { digest: "stale" },
-        context: {},
-      },
-    });
-    expect(stale.statusCode).toBe(400);
-  } finally {
-    await app.close();
-  }
+test("rendering over the protocol rejects a snapshot mismatch", () => {
+  const s = snapshot("{{file.symbol}}");
+  const request = {
+    request_id: "one",
+    snapshot: s,
+    identity: identity(s),
+    context: { file: { symbol: "UserDto" } },
+  };
+  expect(renderAnswer(request)).toMatchObject({ content: "UserDto" });
+  expect(() =>
+    renderAnswer({ ...request, identity: { digest: "stale" } }),
+  ).toThrow("snapshot identity mismatch");
 });
 
 test("rich-context conformance: same leaf requirements as every analysed renderer", async () => {

@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 from asyncio.subprocess import PIPE, Process
 from pathlib import Path
 
@@ -20,10 +19,16 @@ from dryv.engine.contracts.generation.templates import (
     TemplateRenderResult,
 )
 
-from dryv.api.contracts.plugins.templates import ServerDescriptor, ServerInfo, ServerKind
+from dryv.api.contracts.plugins.templates import (
+    TEMPLATE_PROTOCOL_VERSION,
+    ServerDescriptor,
+    ServerInfo,
+    ServerKind,
+)
 
 from .client import TemplateServerRequestError, request_timeout_seconds
 from .process import TemplateServerLaunchError, _template_server_environment
+from .runtimes import server_commands
 
 _STREAM_LIMIT = 1 << 30
 
@@ -39,9 +44,29 @@ class StdioTemplateServerClient:
 
     @classmethod
     async def connect(cls, descriptor: ServerDescriptor, *, cwd: Path) -> StdioTemplateServerClient:
-        command = descriptor.stdio_command
-        if not command:
-            raise TemplateServerLaunchError(f"{descriptor.name!r} has no stdio_command")
+        """Start the server with the first runtime that can run it."""
+        commands = server_commands(descriptor)
+        failures: list[str] = []
+        for command in commands:
+            try:
+                return await cls._start(descriptor, command, cwd=cwd)
+            except (
+                TemplateServerLaunchError,
+                TemplateServerRequestError,
+                ValueError,
+                KeyError,
+            ) as exc:
+                if len(commands) == 1:
+                    raise
+                failures.append(f"{command[0]}: {exc}")
+        raise TemplateServerLaunchError(
+            f"could not start template server {descriptor.name!r}; tried " + "; ".join(failures)
+        )
+
+    @classmethod
+    async def _start(
+        cls, descriptor: ServerDescriptor, command: tuple[str, ...], *, cwd: Path
+    ) -> StdioTemplateServerClient:
         try:
             process = await asyncio.create_subprocess_exec(
                 *command,
@@ -52,17 +77,15 @@ class StdioTemplateServerClient:
                 limit=_STREAM_LIMIT,
             )
         except OSError as exc:
-            raise TemplateServerLaunchError(
-                f"could not start template server command {command[0]!r}: {exc}"
-            ) from exc
+            raise TemplateServerLaunchError(f"could not start {command[0]!r}: {exc}") from exc
         placeholder = ServerInfo(
             kind=ServerKind.TEMPLATE_SERVER,
             name=descriptor.name,
             version="0",
             protocol_version="pending",
             ready=True,
-            websocket_url=descriptor.url.replace("http", "ws", 1),
-            session_url=descriptor.url,
+            websocket_url=None,
+            session_url=None,
             capabilities=(),
         )
         client = cls(descriptor, placeholder, process)
@@ -70,14 +93,18 @@ class StdioTemplateServerClient:
             body = json.loads(await client._request("info", ""))
             if body.get("ready") is not True:
                 raise TemplateServerLaunchError(f"template server {descriptor.name!r} is not ready")
+            if body["protocolVersion"] != TEMPLATE_PROTOCOL_VERSION:
+                raise TemplateServerLaunchError(
+                    f"unsupported template protocol {body['protocolVersion']!r}"
+                )
             client.info = ServerInfo(
                 kind=ServerKind.TEMPLATE_SERVER,
                 name=str(body["name"]),
                 version=str(body["version"]),
                 protocol_version=str(body["protocolVersion"]),
                 ready=True,
-                websocket_url=placeholder.websocket_url,
-                session_url=placeholder.session_url,
+                websocket_url=None,
+                session_url=None,
                 capabilities=tuple(str(item) for item in body["capabilities"]),
             )
         except BaseException:
@@ -179,12 +206,3 @@ class StdioTemplateServerClient:
         self._reader.cancel()
         await asyncio.gather(self._reader, return_exceptions=True)
         self._fail_pending(TemplateServerRequestError("template server closed"))
-
-
-TRANSPORT_ENV = "DRYV_TEMPLATE_TRANSPORT"
-
-
-def requested_transport() -> str:
-    """`stdio` or `http` (default). Stdio is used only for a server that declares a stdio_command."""
-    value = os.environ.get(TRANSPORT_ENV, "").strip().lower()
-    return value if value in ("stdio", "http") else "http"

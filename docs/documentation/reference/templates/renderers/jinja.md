@@ -10,90 +10,23 @@ Analysed: the server derives exact context requirements from a template snapshot
 
 ## Structure
 
-```text
-src/dryv/templating/jinja/
-├── rendering/
-│   ├── context.py
-│   ├── configuration.py
-│   └── renderer.py
-├── server/
-│   ├── app.py
-│   ├── sessions/
-│   ├── protocol/
-│   └── transport/
-└── cli/
-    └── serve.py
-```
+`rendering/` owns Jinja analysis and execution, `server/stdio.py` the protocol over standard input and output, and `cli/serve.py` is the process entry point.
 
-`rendering/` owns Jinja execution only. `server/sessions/` owns explicit retained session/template state. `server/protocol/` is the only place raw network JSON is parsed or encoded. `server/transport/` exposes the HTTP and WebSocket endpoints. The CLI is only a small process entry point.
+## Running
 
-## Bootstrap descriptor
+The API starts this server itself; there is no HTTP server to run.
 
 ```yaml
 apiVersion: dryv.server/v1alpha1
 servers:
   - kind: TEMPLATE_SERVER
     name: jinja
-    url: http://127.0.0.1:8765
-    command:
-      - dryv-jinja
-      - serve
+    runtime: python
+    module: dryv.templating.jinja.cli.serve
 ```
 
-The running server reports its runtime identity, version, protocol version, readiness, capabilities, session URL, and WebSocket URL from `GET /`.
-
-## Run
-
-From this package after installing/syncing its dependencies:
-
-```bash
-dryv-jinja serve
-```
-
-The lightweight command also accepts `--host` and `--port`. The Dryv API can execute the descriptor's `command` when the configured local server is not already reachable.
+`dryv-jinja` answers the same frames from a terminal. See [server manifests](../../engine/servers.md).
 
 ## Engine snapshot generation
 
-The Engine generation adapter uses `POST /analysis` and `POST /render` with explicit supplied-resource snapshots. Analysis reports requested context paths; rendering uses the supplied closure and strict context rather than workspace files. Static includes/partials are resolved only within that supplied closure; unresolved or unsupported dynamic dependencies fail explicitly.
-
-The owning renderer analysis tests cover this path. Direct session-based rendering remains available separately; its lifecycle below is not the Engine generation port.
-
-## Protocol flow
-
-```text
-GET /
-  ↓
-POST /sessions with client_id
-  ↓
-server creates session_id
-  ↓
-WebSocket /ws
-  ↓
-session.attach
-  ↓
-template.put
-  ↓
-render.file
-  ↓
-file.started
-file.chunk ...
-file.completed | file.failed
-  ↓
-session.close
-  ↓
-retained templates/session state removed
-```
-
-Templates are retained only inside their explicit session. A `file_id` is correlation identity, never an output path. The server does not choose templates, construct Dryv semantic context, decide output paths, inspect projects, or write user files.
-
-## Jinja configuration
-
-Per-file `configuration` currently supports only explicit Jinja runtime options:
-
-- `undefined`: `default` or `strict`
-- `autoescape`: boolean
-- `trimBlocks`: boolean
-- `lstripBlocks`: boolean
-- `keepTrailingNewline`: boolean
-
-Unknown configuration fields fail the render instead of being silently guessed or ignored. When an option is omitted, the corresponding native Jinja default is preserved.
+The Engine asks for `analysis` and `render` with explicit supplied-resource snapshots. Analysis reports requested context paths; rendering uses the supplied closure and strict context rather than workspace files. Static includes are resolved only within that closure; unresolved or unsupported dynamic dependencies fail explicitly.

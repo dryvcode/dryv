@@ -11,7 +11,7 @@ import pytest
 
 from dryv.api.contracts.plugins.templates import SERVER_API_VERSION, ServerDescriptor, ServerKind
 from dryv.api.plugins.templates.client import TemplateServerRequestError
-from dryv.api.plugins.templates.stdio_client import StdioTemplateServerClient, requested_transport
+from dryv.api.plugins.templates.stdio_client import StdioTemplateServerClient
 
 _SERVER = textwrap.dedent(
     """
@@ -27,7 +27,7 @@ _SERVER = textwrap.dedent(
         _, i, op, size = header.decode().split()
         body = inp.read(int(size) + 1)[:-1].decode()
         if op == "info":
-            reply(i, True, json.dumps({"name": "fake", "version": "1", "protocolVersion": "p",
+            reply(i, True, json.dumps({"name": "fake", "version": "1", "protocolVersion": "dryv.templates/v1alpha1",
                                        "ready": True, "capabilities": ["analysis.v1alpha1"]}))
         elif op == "analysis":
             reply(i, False, "boom")
@@ -44,8 +44,7 @@ def _descriptor(tmp_path: Path, source: str = _SERVER) -> ServerDescriptor:
         api_version=SERVER_API_VERSION,
         kind=ServerKind.TEMPLATE_SERVER,
         name="fake",
-        url="http://127.0.0.1:1",
-        stdio_command=(sys.executable, str(script)),
+        command=(sys.executable, str(script)),
     )
 
 
@@ -67,20 +66,11 @@ def test_connects_reports_errors_and_fails_pending_when_the_server_dies(tmp_path
     asyncio.run(run())
 
 
-def test_transport_defaults_to_http(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("DRYV_TEMPLATE_TRANSPORT", raising=False)
-    assert requested_transport() == "http"
-    monkeypatch.setenv("DRYV_TEMPLATE_TRANSPORT", "STDIO")
-    assert requested_transport() == "stdio"
-    monkeypatch.setenv("DRYV_TEMPLATE_TRANSPORT", "carrier-pigeon")
-    assert requested_transport() == "http"
-
-
 @pytest.mark.parametrize(
     "header, ending", [("RES 1 ok", "X"), ("RES 1 huh", "\n"), ("RES 1 ok -1", "\n")]
 )
 def test_rejects_malformed_response_frames(tmp_path: Path, header: str, ending: str) -> None:
-    body = '{"name":"fake","version":"1","protocolVersion":"p","ready":true,"capabilities":[]}'
+    body = '{"name":"fake","version":"1","protocolVersion":"dryv.templates/v1alpha1","ready":true,"capabilities":[]}'
     frame = (
         f"{header} {len(body)}\n{body}{ending}" if not header.endswith("-1") else "RES 1 ok -1\n\n"
     )

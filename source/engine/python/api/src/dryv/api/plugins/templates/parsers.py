@@ -18,6 +18,7 @@ from dryv.api.contracts.plugins.templates import (
     FileDiagnostic,
     FileFailed,
     FileStarted,
+    RuntimeKind,
     ServerDescriptor,
     ServerInfo,
     ServerKind,
@@ -82,6 +83,16 @@ def _optional_command(value: object, field: str = "command") -> tuple[str, ...] 
     return command
 
 
+def _optional_runtime(value: object) -> RuntimeKind | None:
+    if value is None:
+        return None
+    try:
+        return RuntimeKind(_string(value, "runtime"))
+    except ValueError as exc:
+        expected = ", ".join(kind.value for kind in RuntimeKind)
+        raise ValueError(f"runtime must be one of: {expected}") from exc
+
+
 def parse_json_value(value: object, field: str = "value") -> JsonValue:
     if value is None or isinstance(value, (str, bool, int)):
         return value
@@ -125,9 +136,11 @@ def parse_server_descriptor(value: object, *, api_version: str | None = None) ->
         api_version=api_version or _string(data.get("apiVersion"), "apiVersion"),
         kind=kind,
         name=_string(data.get("name"), "name"),
-        url=_string(data.get("url"), "url"),
+        url=_optional_string(data.get("url"), "url"),
+        runtime=_optional_runtime(data.get("runtime")),
+        entry=_optional_string(data.get("entry"), "entry"),
+        module=_optional_string(data.get("module"), "module"),
         command=_optional_command(data.get("command")),
-        stdio_command=_optional_command(data.get("stdio_command"), "stdio_command"),
     )
 
 

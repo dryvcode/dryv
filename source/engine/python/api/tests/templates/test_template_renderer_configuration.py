@@ -30,32 +30,17 @@ def test_default_template_servers_are_source_runnable() -> None:
     }
     assert set(descriptors) == {"jinja", "handlebars", "liquid", "mustache"}
 
-    jinja_path, jinja = descriptors["jinja"]
+    path, jinja = descriptors["jinja"]
     assert jinja.command is not None
     assert jinja.command[:3] == ("uv", "run", "--project")
-    jinja_project = (jinja_path.parent / jinja.command[3]).resolve()
-    assert (jinja_project / "pyproject.toml").is_file()
+    assert (path.parent / jinja.command[3] / "pyproject.toml").is_file()
 
-    handlebars_path, handlebars = descriptors["handlebars"]
-    assert handlebars.command is not None
-    assert handlebars.command[0] == "bun"
-    handlebars_entrypoint = (handlebars_path.parent / handlebars.command[1]).resolve()
-    assert handlebars_entrypoint.is_file()
-    assert handlebars_entrypoint.name == "dryv-handlebars.ts"
-
-    liquid_path, liquid = descriptors["liquid"]
-    assert liquid.command is not None
-    assert liquid.command[0] == "bun"
-    liquid_entrypoint = (liquid_path.parent / liquid.command[1]).resolve()
-    assert liquid_entrypoint.is_file()
-    assert liquid_entrypoint.name == "dryv-liquid.ts"
-
-    mustache_path, mustache = descriptors["mustache"]
-    assert mustache.command is not None
-    assert mustache.command[0] == "bun"
-    mustache_entrypoint = (mustache_path.parent / mustache.command[1]).resolve()
-    assert mustache_entrypoint.is_file()
-    assert mustache_entrypoint.name == "dryv-mustache.ts"
+    for name in ("handlebars", "liquid", "mustache"):
+        _, server = descriptors[name]
+        assert server.url is None and server.command is not None
+        assert server.command[0] == "bun"
+        assert (path.parent / server.command[-1]).resolve().name == f"dryv-{name}.ts"
+        assert (path.parent / server.command[-1]).is_file()
 
 
 def test_renderer_adapter_rejects_duplicate_renderer_descriptors(tmp_path: Path) -> None:

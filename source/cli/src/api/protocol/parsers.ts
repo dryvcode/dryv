@@ -586,9 +586,13 @@ function parseTemplateServerInfo(
     text(data.version, `${field}.version`),
     text(data.protocol_version, `${field}.protocol_version`),
     data.ready,
-    text(data.url, `${field}.url`),
-    text(data.websocket_url, `${field}.websocket_url`),
-    text(data.session_url, `${field}.session_url`),
+    data.url === null ? null : text(data.url, `${field}.url`),
+    data.websocket_url === null
+      ? null
+      : text(data.websocket_url, `${field}.websocket_url`),
+    data.session_url === null
+      ? null
+      : text(data.session_url, `${field}.session_url`),
     textArray(data.capabilities ?? [], `${field}.capabilities`),
     kind,
   );

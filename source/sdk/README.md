@@ -15,4 +15,4 @@ cached and available runtime choices; contributor commands check for Bun. Succes
 setup preferences live under ignored `.dryv/setup.json` and never skip builds or
 installation. Python setup uses available uv or venv + pip, with explicit overrides.
 
-`commands/orchestrate.ts setup` also runs directly under Node >=22.18.0, Bun >=1.4.2 or Deno >=2.5.6. It accepts `--runtime`, `--python-manager`, `--python`, `--venv` and `--template-port-base` for generation setup. Contributor checks retain their Bun/uv toolchain. See [runtime setup](../../docs/documentation/guides/operations/starter-cli.md#runtime-and-python-setup) and the full workflow proof in `tests/integration/runtime-compat.ts`.
+`commands/orchestrate.ts setup` also runs directly under Node >=22.18.0, Bun >=1.4.2 or Deno >=2.5.6. It accepts `--runtime`, `--python-manager`, `--python` and `--venv` for generation setup. Contributor checks retain their Bun/uv toolchain. See [runtime setup](../../docs/documentation/guides/operations/starter-cli.md#runtime-and-python-setup) and the full workflow proof in `tests/integration/runtime-compat.ts`.

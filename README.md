@@ -233,8 +233,7 @@ cache and machine-specific launch settings, is Git-ignored. A custom venv inside
 the repository but outside `.dryv/` needs its own ignore rule. Project initialization
 also adds its configured staging directory to `.gitignore`, preserving existing rules.
 
-Rerun setup after moving the checkout or changing interpreters. Use
-`--template-port-base <port>` to change the four renderer ports (default 8765–8768).
+Rerun setup after moving the checkout or changing interpreters.
 Direct commands locate the checkout from their own file; from another working
 directory, give the setup/client file's quoted absolute path.
 

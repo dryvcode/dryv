@@ -398,6 +398,13 @@ documents:
     state: accepted
     checks:
       - check:docs
+  - id: reference.decisions.0024-template-servers-over-stdio
+    path: docs/design/decisions/0024-template-servers-over-stdio.md
+    title: "0024: Template Servers run over standard input and output"
+    audience: design
+    state: accepted
+    checks:
+      - check:docs
   - id: reference.decisions.index
     path: docs/design/decisions/README.md
     title: Decisions

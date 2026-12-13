@@ -41,9 +41,10 @@ class ApiTemplateServerInfo:
     version: str
     protocol_version: str
     ready: bool
-    url: str
-    websocket_url: str
-    session_url: str
+    # All three are null for a server the Engine started itself and speaks to over stdio.
+    url: str | None
+    websocket_url: str | None
+    session_url: str | None
     capabilities: tuple[str, ...]
 
     def __post_init__(self) -> None:
@@ -56,9 +57,12 @@ class ApiTemplateServerInfo:
         ):
             if not value.strip():
                 raise ValueError(f"{field} must not be empty")
-        _require_url(self.url, "url", {"http", "https"})
-        _require_url(self.websocket_url, "websocket_url", {"ws", "wss"})
-        _require_url(self.session_url, "session_url", {"http", "https"})
+        if self.url is not None:
+            _require_url(self.url, "url", {"http", "https"})
+        if self.websocket_url is not None:
+            _require_url(self.websocket_url, "websocket_url", {"ws", "wss"})
+        if self.session_url is not None:
+            _require_url(self.session_url, "session_url", {"http", "https"})
         for capability in self.capabilities:
             if not capability.strip():
                 raise ValueError("template server capabilities must not contain empty values")

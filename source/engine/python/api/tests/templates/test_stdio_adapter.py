@@ -36,7 +36,7 @@ _SERVER = textwrap.dedent(
         _, i, op, size = header.decode().split()
         body = inp.read(int(size) + 1)[:-1].decode()
         if op == "info":
-            reply(i, True, json.dumps({"name": "fake", "version": "1", "protocolVersion": "p",
+            reply(i, True, json.dumps({"name": "fake", "version": "1", "protocolVersion": "dryv.templates/v1alpha1",
                                        "ready": True,
                                        "capabilities": ["analysis.v1alpha1", "render.snapshot.strict"]}))
         elif op == "analysis" and "die" in body:
@@ -54,7 +54,7 @@ _SERVER = textwrap.dedent(
 )
 
 
-def _descriptor(tmp_path: Path, url: str = "http://127.0.0.1:1") -> ServerDescriptor:
+def _descriptor(tmp_path: Path, url: str | None = None) -> ServerDescriptor:
     script = tmp_path / "server.py"
     script.write_text(_SERVER)
     return ServerDescriptor(
@@ -62,11 +62,11 @@ def _descriptor(tmp_path: Path, url: str = "http://127.0.0.1:1") -> ServerDescri
         kind=ServerKind.TEMPLATE_SERVER,
         name="fake",
         url=url,
-        stdio_command=(sys.executable, str(script)),
+        command=None if url else (sys.executable, str(script)),
     )
 
 
-def _adapter(tmp_path: Path, url: str = "http://127.0.0.1:1") -> TemplateRendererAdapter:
+def _adapter(tmp_path: Path, url: str | None = None) -> TemplateRendererAdapter:
     return TemplateRendererAdapter(
         {
             "fake": _RendererDescriptor(
@@ -97,10 +97,9 @@ def test_an_unconfigured_renderer_is_rejected_and_never_reaches_a_url(tmp_path: 
     asyncio.run(run())
 
 
-def test_a_remote_server_is_never_started_over_stdio(
+def test_a_server_given_by_url_is_reached_over_http_and_never_started(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("DRYV_TEMPLATE_TRANSPORT", "stdio")
     started: list[object] = []
 
     async def fake_connect(*args: object, **kwargs: object) -> object:
@@ -123,7 +122,6 @@ def test_a_remote_server_is_never_started_over_stdio(
 def test_a_server_that_exits_is_started_again_and_counted(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("DRYV_TEMPLATE_TRANSPORT", "stdio")
 
     async def run() -> dict[str, int]:
         adapter = _adapter(tmp_path)
@@ -143,7 +141,6 @@ def test_a_server_that_exits_is_started_again_and_counted(
 def test_a_request_that_never_answers_times_out(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("DRYV_TEMPLATE_TRANSPORT", "stdio")
     monkeypatch.setenv("DRYV_TEMPLATE_SERVER_TIMEOUT_SECONDS", "0.5")
 
     async def run() -> None:

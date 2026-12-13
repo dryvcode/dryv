@@ -40,6 +40,8 @@ async def discover_server(
     *,
     http: httpx.AsyncClient,
 ) -> ServerInfo:
+    if descriptor.url is None:
+        raise TemplateServerDiscoveryError(f"template server {descriptor.name!r} has no url")
     try:
         response = await http.get(descriptor.url)
     except httpx.RequestError as exc:

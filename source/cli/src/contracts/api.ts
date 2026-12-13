@@ -40,9 +40,10 @@ export class ApiTemplateServerInfo {
   readonly version: string;
   readonly protocolVersion: string;
   readonly ready: boolean;
-  readonly url: string;
-  readonly websocketUrl: string;
-  readonly sessionUrl: string;
+  /** The three addresses are null for a server the Engine started itself. */
+  readonly url: string | null;
+  readonly websocketUrl: string | null;
+  readonly sessionUrl: string | null;
   readonly capabilities: readonly string[];
 
   constructor(
@@ -50,9 +51,9 @@ export class ApiTemplateServerInfo {
     version: string,
     protocolVersion: string,
     ready: boolean,
-    url: string,
-    websocketUrl: string,
-    sessionUrl: string,
+    url: string | null,
+    websocketUrl: string | null,
+    sessionUrl: string | null,
     capabilities: readonly string[],
     kind: typeof TEMPLATE_SERVER_KIND = TEMPLATE_SERVER_KIND,
   ) {
@@ -65,9 +66,12 @@ export class ApiTemplateServerInfo {
     if (typeof ready !== "boolean") {
       throw new TypeError("template server ready must be boolean");
     }
-    requireUrl(url, "template server url", ["http:", "https:"]);
-    requireUrl(websocketUrl, "template server websocketUrl", ["ws:", "wss:"]);
-    requireUrl(sessionUrl, "template server sessionUrl", ["http:", "https:"]);
+    if (url !== null)
+      requireUrl(url, "template server url", ["http:", "https:"]);
+    if (websocketUrl !== null)
+      requireUrl(websocketUrl, "template server websocketUrl", ["ws:", "wss:"]);
+    if (sessionUrl !== null)
+      requireUrl(sessionUrl, "template server sessionUrl", ["http:", "https:"]);
     if (
       !Array.isArray(capabilities) ||
       capabilities.some(

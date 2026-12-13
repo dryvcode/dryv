@@ -18,7 +18,7 @@ Startup logs include:
 - each connected Template Server's name, version, HTTP URL, and WebSocket URL;
 - the successful aiohttp server banner.
 
-The default source-checkout configuration eagerly connects the Jinja and Handlebars Template Servers during API startup. A configured Template Server that cannot be reached or launched therefore fails early instead of first failing during generation.
+The default source-checkout configuration starts its Template Servers during API startup. A configured Template Server that cannot be started or reached therefore fails early instead of first failing during generation.
 
 Example startup shape:
 
@@ -28,8 +28,8 @@ Example startup shape:
                                                   │  └─ discovery http://127.0.0.1:8750/
 
 [Dryv] 73093 · 09/09 13:52:57  INFO    Renderer   Connected 2 template servers
-                                                  │  ├─ handlebars 0.1.0 · http://127.0.0.1:8766 · ws=ws://127.0.0.1:8766/...
-                                                  │  └─ jinja      0.1.0 · http://127.0.0.1:8765 · ws=ws://127.0.0.1:8765/...
+                                                  │  ├─ handlebars 0.1.0 · stdio
+                                                  │  └─ jinja      0.1.0 · stdio
 ```
 
 Runtime logs deliberately separate the primary event from secondary correlation metadata. The first line carries what happened; dim tree children carry request, session, build, record-count, digest, or error details.

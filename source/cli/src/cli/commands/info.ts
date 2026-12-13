@@ -51,8 +51,10 @@ export async function runInfo(options: InfoCommandOptions): Promise<void> {
       console.log(
         `  ${state} ${chalk.bold(server.name)} ${chalk.dim(server.version)}`,
       );
-      console.log(chalk.dim(`      HTTP ${server.url}`));
-      console.log(chalk.dim(`      WS   ${server.websocketUrl}`));
+      console.log(chalk.dim(`      HTTP     ${server.url ?? "none (stdio)"}`));
+      console.log(
+        chalk.dim(`      WS   ${server.websocketUrl ?? "none (stdio)"}`),
+      );
     }
   }
 }

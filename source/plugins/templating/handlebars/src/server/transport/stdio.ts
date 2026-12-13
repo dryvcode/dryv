@@ -3,8 +3,7 @@ import {
   TEMPLATE_SERVER_KIND,
 } from "#root/src/protocol/contracts.js";
 
-import { analysisAnswer, renderAnswer } from "./handlers.ts";
-import { CAPABILITIES } from "./http.ts";
+import { analysisAnswer, CAPABILITIES, renderAnswer } from "./handlers.ts";
 
 /**
  * The template protocol over standard input and output, for a client that started this process itself.
@@ -12,7 +11,7 @@ import { CAPABILITIES } from "./http.ts";
  *     REQ <id> <op> <byte count>\n<body>\n      (op is info, analysis or render)
  *     RES <id> <ok|err> <byte count>\n<body>\n  (an err body is the message)
  *
- * Bodies are the JSON the HTTP endpoints take and return. Requests are answered in arrival order.
+ * Bodies are JSON. Requests are answered in arrival order.
  */
 export function answer(op: string, body: string): string {
   if (op === "info")

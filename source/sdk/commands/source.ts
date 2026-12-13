@@ -143,7 +143,7 @@ const components: Record<string, Component> = {
     "Jinja template server",
     "source/plugins/templating/jinja",
     {
-      dev: "dryv-jinja serve --host 127.0.0.1 --port 8765",
+      dev: "dryv-jinja",
       build: true,
     },
   ),

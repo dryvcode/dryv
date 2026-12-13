@@ -12,6 +12,7 @@ from .render import (
 from .server import (
     SERVER_API_VERSION,
     TEMPLATE_PROTOCOL_VERSION,
+    RuntimeKind,
     ServerDescriptor,
     ServerInfo,
     ServerKind,
@@ -36,6 +37,7 @@ __all__ = [
     "FileFailed",
     "FileStarted",
     "RenderFileRequest",
+    "RuntimeKind",
     "ServerDescriptor",
     "ServerInfo",
     "ServerKind",

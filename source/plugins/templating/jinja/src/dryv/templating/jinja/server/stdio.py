@@ -1,13 +1,11 @@
 """Serve the template protocol over standard input and output.
 
-The same analysis and render capability as the HTTP server, for a client that started this process itself. There
-is no port, no discovery race and no HTTP framing. Messages are length-prefixed so a body can be any size:
+For the client that started this process: there is no port and no HTTP. Messages are length-prefixed so a body can be any size:
 
     REQ <id> <op> <byte count>\\n<body>\\n      (client to server; op is info, analysis or render)
     RES <id> <ok|err> <byte count>\\n<body>\\n  (server to client; an err body is the message)
 
-The body of an analysis or render request is the same JSON the HTTP endpoints take, and the body of the answer is
-the JSON they return. Requests are answered in the order they arrive. Only protocol messages go to standard output.
+Request and answer bodies are JSON. Requests are answered in the order they arrive. Only protocol messages go to standard output.
 """
 
 from __future__ import annotations
@@ -27,7 +25,8 @@ from dryv.templating.jinja import __version__
 from dryv.templating.jinja.rendering.analysis import analyze_snapshot, compiled_template
 from dryv.templating.jinja.rendering.context import JsonObjectView
 from dryv.templating.jinja.rendering.errors import RENDER_ERRORS, describe_render_error
-from dryv.templating.jinja.server.transport.http import CAPABILITIES
+
+CAPABILITIES = ("analysis.v1alpha1", "render.snapshot.strict", "render.hermetic")
 
 
 def handle(op: str, body: str) -> str:
@@ -48,7 +47,7 @@ def handle(op: str, body: str) -> str:
         return analyze_snapshot(analysis.snapshot).model_dump_json()
     if op == "render":
         parsed = TemplateRenderRequest.model_validate_json(body)
-        # The supplied immutable snapshot is analyzed before it runs, as the HTTP endpoint does.
+        # The supplied immutable snapshot is analyzed before it runs.
         analyze_snapshot(parsed.snapshot)
         template = compiled_template(parsed.snapshot)
         context = JsonObjectView(parse_json_object(parsed.context.root, "render context"))

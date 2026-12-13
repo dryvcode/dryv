@@ -246,7 +246,7 @@ async function waitApiReady(): Promise<void> {
     await Bun.sleep(500);
   }
   throw new Error(
-    `[api] did not discover all four renderers; check ports ${enginePort} and 8765–8768`,
+    `[api] did not discover all four renderers; check port ${enginePort} and the renderer errors above`,
   );
 }
 

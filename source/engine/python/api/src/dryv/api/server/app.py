@@ -131,7 +131,7 @@ def create_app(
                 details=tuple(
                     (
                         server.name,
-                        f"{server.version} · {server.url} · ws={server.websocket_url}",
+                        f"{server.version} · {server.url or 'stdio'}",
                     )
                     for server in servers
                 ),

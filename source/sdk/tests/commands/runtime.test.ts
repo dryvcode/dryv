@@ -76,7 +76,6 @@ test("setup reuses validated preferences and explicit flags override them", () =
       pythonManager: "pip",
       python: "/tools/python",
       environment: "tool env",
-      templatePortBase: 19800,
     } as const;
     writeFileSync(path, JSON.stringify(cached));
     expect(readSetupCache(path)).toEqual(cached);
@@ -88,7 +87,6 @@ test("setup reuses validated preferences and explicit flags override them", () =
     ).toMatchObject({
       pythonManager: "uv",
       environment: "new env",
-      templatePortBase: 19800,
     });
     writeFileSync(path, '{"runtime":"shell code", "pythonManager":"pip"}');
     expect(readSetupCache(path)).toEqual({});

@@ -26,3 +26,4 @@ Short, numbered records of _why_ Dryv is shaped the way it is. Name files `NNNN-
 - [0021: Python authoring design](0021-python-authoring-design.md): accepted typed authoring design; historical review retained separately.
 - [0022: JSON-RPC runtime libraries](0022-jsonrpc-runtime-libraries.md): hand-written runtimes that the JSON-RPC packs depend on.
 - [0023: `renamed_from`](0023-renamed-from.md): a previous name for a field or storage, so data is kept.
+- [0024: Template Servers over stdio](0024-template-servers-over-stdio.md): renderers have no HTTP server; the API finds a runtime and starts them.

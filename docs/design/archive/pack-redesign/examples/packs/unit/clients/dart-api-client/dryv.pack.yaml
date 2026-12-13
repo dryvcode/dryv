@@ -24,7 +24,8 @@ plugins:
   - { name: handlebars, extensions: [.hbs] }
 
 inputs:
-  package_name: { type: string, required: true, description: Public Dart package name. }
+  package_name:
+    { type: string, required: true, description: Public Dart package name. }
 
 dependencies:
   runtime:

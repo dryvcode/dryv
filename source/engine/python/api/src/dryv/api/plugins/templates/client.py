@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import os
 from pathlib import Path
 from types import TracebackType
@@ -24,13 +23,11 @@ from dryv.api.contracts.plugins.templates import (
 )
 
 from .discovery import (
-    TemplateServerUnavailableError,
     discover_server,
     load_server_descriptors,
 )
 from .encoding import encode_session_open_request
 from .parsers import parse_session_open_response
-from .process import TemplateServerLaunchError, TemplateServerProcess
 from .session import TemplateSession
 
 _JSON_HEADERS = httpx.Headers([("content-type", "application/json")])
@@ -76,10 +73,6 @@ def request_timeout_seconds() -> float:
     return value if value > 0 else _DEFAULT_REQUEST_TIMEOUT_SECONDS
 
 
-_STARTUP_TIMEOUT_SECONDS = 10.0
-_STARTUP_POLL_SECONDS = 0.1
-
-
 class TemplateServerClient:
     def __init__(
         self,
@@ -87,13 +80,11 @@ class TemplateServerClient:
         info: ServerInfo,
         http: httpx.AsyncClient,
         owns_http: bool,
-        process: TemplateServerProcess | None,
     ) -> None:
         self.descriptor = descriptor
         self.info = info
         self._http = http
         self._owns_http = owns_http
-        self._process = process
         # Analysis and render run once per template and artifact. httpx opens a connection and runs a failing
         # `import sniffio` per request, which cost about a quarter of generation time on a large project, so these
         # two calls use one keep-alive aiohttp session instead.
@@ -107,7 +98,7 @@ class TemplateServerClient:
                 headers={"content-type": "application/json"},
             )
         async with self._fast.post(
-            self.descriptor.url.rstrip("/") + path, data=content.encode("utf-8")
+            str(self.descriptor.url).rstrip("/") + path, data=content.encode("utf-8")
         ) as response:
             text = await response.text()
             _raise_for_aiohttp_status(response.status, text, operation)
@@ -127,31 +118,20 @@ class TemplateServerClient:
         client = http or httpx.AsyncClient(
             timeout=httpx.Timeout(request_timeout_seconds(), connect=10.0)
         )
-        process: TemplateServerProcess | None = None
-
         try:
-            try:
-                info = await discover_server(resolved_descriptor, http=client)
-            except TemplateServerUnavailableError:
-                if resolved_descriptor.command is None:
-                    raise
-                process = await TemplateServerProcess.start(
-                    resolved_descriptor.command,
-                    cwd=source.parent,
-                )
-                info = await _wait_for_started_server(resolved_descriptor, client, process)
+            info = await discover_server(resolved_descriptor, http=client)
         except Exception:
-            if process is not None:
-                await process.stop()
             if owns_http:
                 await client.aclose()
             raise
 
-        return cls(resolved_descriptor, info, client, owns_http, process)
+        return cls(resolved_descriptor, info, client, owns_http)
 
     async def open_session(self, client_id: str | None = None) -> TemplateSession:
         resolved_client_id = client_id or f"dryv-api-{uuid4().hex}"
         request = SessionOpenRequest(client_id=resolved_client_id)
+        if self.info.session_url is None or self.info.websocket_url is None:
+            raise TemplateServerRequestError("template server has no session address")
         response = await self._http.post(
             self.info.session_url,
             content=encode_session_open_request(request),
@@ -169,9 +149,6 @@ class TemplateServerClient:
         return session
 
     async def close(self) -> None:
-        if self._process is not None:
-            await self._process.stop()
-            self._process = None
         if self._fast is not None:
             await self._fast.close()
             self._fast = None
@@ -196,32 +173,6 @@ class TemplateServerClient:
         tb: TracebackType | None,
     ) -> None:
         await self.close()
-
-
-async def _wait_for_started_server(
-    descriptor: ServerDescriptor,
-    http: httpx.AsyncClient,
-    process: TemplateServerProcess,
-) -> ServerInfo:
-    loop = asyncio.get_running_loop()
-    deadline = loop.time() + _STARTUP_TIMEOUT_SECONDS
-    last_error: TemplateServerUnavailableError | None = None
-
-    while loop.time() < deadline:
-        if process.returncode is not None:
-            raise TemplateServerLaunchError(
-                f"template server process exited with code {process.returncode} before becoming ready"
-            )
-        try:
-            return await discover_server(descriptor, http=http)
-        except TemplateServerUnavailableError as exc:
-            last_error = exc
-            await asyncio.sleep(_STARTUP_POLL_SECONDS)
-
-    message = f"template server {descriptor.name!r} did not become reachable after launch"
-    if last_error is not None:
-        raise TemplateServerLaunchError(message) from last_error
-    raise TemplateServerLaunchError(message)
 
 
 def _single_template_descriptor(source: Path) -> ServerDescriptor:
