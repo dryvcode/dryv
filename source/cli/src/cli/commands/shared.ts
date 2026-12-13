@@ -241,6 +241,14 @@ export const SILENT_AUTHORING_REPORTER: AuthoringReporter = Object.freeze({
   note: () => {},
 });
 
+/** Compiler and IR details are noise here; environment changes still print. */
+const BRIEF_AUTHORING_REPORTER: AuthoringReporter = Object.freeze({
+  authoring: () => {},
+  authoringAccepted: () => {},
+  success: (message: string) => console.log(`✓ ${message}`),
+  note: (message: string) => console.log(message),
+});
+
 export function machineMode(options: { readonly json?: boolean }): boolean {
   return options.json === true;
 }
@@ -258,9 +266,12 @@ export function preparationOptions(options: {
     yes: options.yes,
     input: options.input,
   };
-  return machineMode(options)
-    ? { ...base, reporter: SILENT_AUTHORING_REPORTER }
-    : base;
+  return {
+    ...base,
+    reporter: machineMode(options)
+      ? SILENT_AUTHORING_REPORTER
+      : BRIEF_AUTHORING_REPORTER,
+  };
 }
 
 export function commonOptions(command: Command): Command {
@@ -497,12 +508,6 @@ export async function createWorkspaceRequest(
           pack.sourceType,
           pack.path,
           pack.contentDigest,
-        );
-      } else if (!machineMode(options)) {
-        console.log(
-          chalk.dim(
-            `pack ${pack.pack}  ${pack.sourceType} → ${pack.path}  ${pack.contentDigest.slice(0, 20)}…`,
-          ),
         );
       }
     }

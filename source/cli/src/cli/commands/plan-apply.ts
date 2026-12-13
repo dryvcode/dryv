@@ -1,3 +1,5 @@
+import { clearStatus, showStatus } from "#root/src/cli/style.js";
+import type { ActionReporter } from "#root/src/workspace/actions.js";
 import chalk from "chalk";
 import type { AuthoringBuildReference } from "#root/src/api/client.js";
 import {
@@ -589,6 +591,16 @@ export async function runUndo(
   }
 }
 
+/** Comparisons format a staged copy, so only failures are worth a line. */
+const COMPARISON_REPORTER: ActionReporter = {
+  actionStarted: (id) => showStatus(`formatting · ${id}`),
+  actionSucceeded: () => {},
+  actionFailed: (id, exitCode, output) => {
+    clearStatus();
+    console.error(`✖ ${id} exited with ${exitCode}\n${output}`);
+  },
+};
+
 export async function desiredGenerationFacts(
   options: CommonCommandOptions,
   formatted = false,
@@ -655,10 +667,16 @@ export async function desiredGenerationFacts(
   }
   const generated = collector.finish();
   const output = formatted
-    ? await applyFileActions(snapshot.root, generated, actions)
+    ? await applyFileActions(
+        snapshot.root,
+        generated,
+        actions,
+        COMPARISON_REPORTER,
+      )
     : null;
+  clearStatus();
   if (output?.failures.some((failure) => !failure.invocation.optional))
-    throw new Error("file actions failed during approved comparison");
+    throw new Error("file actions failed while comparing generated output");
   return {
     snapshot,
     artifacts: output?.artifacts ?? generated,

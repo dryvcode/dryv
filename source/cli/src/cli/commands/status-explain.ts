@@ -22,12 +22,16 @@ import { ensureTrustedForCommand } from "./trust.ts";
 export async function driftFacts(
   options: CommonCommandOptions,
 ): Promise<readonly DriftFact[]> {
-  const desired = await desiredGenerationFacts(options);
+  const desired = await desiredGenerationFacts(options, true);
   return buildDriftFacts(
     desired.snapshot.root,
     desired.artifacts,
     desired.receiptArtifacts,
   );
+}
+
+function matches(fact: DriftFact): boolean {
+  return fact.currentDigest === fact.desiredDigest;
 }
 
 export async function runStatus(options: StatusCommandOptions): Promise<void> {
@@ -40,8 +44,12 @@ export async function runStatus(options: StatusCommandOptions): Promise<void> {
     return;
   const facts = await driftFacts(options);
   const counts = new Map<DriftKind, number>();
-  for (const fact of facts)
-    counts.set(fact.classification, (counts.get(fact.classification) ?? 0) + 1);
+  for (const fact of facts) {
+    // A file that already holds the generated content is current, with or without an apply record.
+    const kind = matches(fact) ? "unchanged" : fact.classification;
+    if (fact.ownership === "managed")
+      counts.set(kind, (counts.get(kind) ?? 0) + 1);
+  }
   if (options.json) {
     printMachineResult("status", "ok", { facts });
     return;
@@ -59,8 +67,7 @@ export async function runStatus(options: StatusCommandOptions): Promise<void> {
     .map(([total, name]) => `${total} ${name}`)
     .join(chalk.dim(" · "));
   const stale = facts.some(
-    (fact) =>
-      fact.ownership === "managed" && fact.classification !== "unchanged",
+    (fact) => fact.ownership === "managed" && !matches(fact),
   );
   console.log(
     `${stale ? `${chalk.yellow("!")} stale` : `${chalk.green("✓")} current`}${parts ? ` ${chalk.dim("·")} ${parts}` : ""}`,
@@ -87,7 +94,7 @@ export async function runWhy(
     }))
   )
     return;
-  const desired = await desiredGenerationFacts(options);
+  const desired = await desiredGenerationFacts(options, true);
   const facts = await buildDriftFacts(
     desired.snapshot.root,
     desired.artifacts,
@@ -120,7 +127,7 @@ export async function runWhy(
   }
   if (options.verbose !== true) {
     console.log(
-      `${chalk.bold(targetPath)} ${chalk.dim("·")} ${explanation.ownership} ${chalk.dim("·")} ${DRIFT_LABELS[fact.classification] ?? fact.classification}`,
+      `${chalk.bold(targetPath)} ${chalk.dim("·")} ${explanation.ownership} ${chalk.dim("·")} ${matches(fact) ? "up to date" : (DRIFT_LABELS[fact.classification] ?? fact.classification)}`,
     );
     for (const subject of explanation.subjects.slice(0, 5))
       console.log(`  ${"from".padEnd(6)}${subject}`);

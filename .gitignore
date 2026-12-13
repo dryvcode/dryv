@@ -39,3 +39,10 @@ cache/
 
 # Pack templates can emit code under a generated/ package.
 !packs/**/templates/**/generated/
+
+# Caches that IDEs and build tools create when they open pack templates as projects
+.gradle/
+.kotlin/
+.cxx/
+.dart_tool/
+local.properties
