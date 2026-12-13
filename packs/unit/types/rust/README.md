@@ -17,3 +17,5 @@ Temporal values and UUIDs are `String`, and constraints such as length are not e
 ## Named property types
 
 Each reusable primitive and temporal property becomes its own type, so a user ID cannot be passed where another ID belongs. UUIDs use `uuid::Uuid`, instants use `time::OffsetDateTime`, dates use `time::Date`, and integers follow the declared width and signedness. Length, range and pattern constraints are checked when a value is read or constructed. Other temporal kinds are carried as strings.
+
+String formats with a precise shape are checked the same way: SemVer, email, URL, URI, hostname, IPv4, IPv6, E.164, slug, hex colour, base64, hex, ULID, JWT, MIME type, locale, language tag, and country and currency codes (shape only, not the official lists). Loose phone numbers, paths, file names and document formats (regex, HTML, Markdown, JSON, YAML, XML, CSV) stay plain text.

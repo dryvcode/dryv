@@ -37,6 +37,120 @@ properties:
       range:
         min: 0
         max: 100
+    SemverValue:
+      group:
+        $ref: "#/groups/core"
+      type: string
+      kind: format
+      format: semver
+    EmailValue:
+      group:
+        $ref: "#/groups/core"
+      type: string
+      kind: format
+      format: email
+    UrlValue:
+      group:
+        $ref: "#/groups/core"
+      type: string
+      kind: format
+      format: url
+    UriValue:
+      group:
+        $ref: "#/groups/core"
+      type: string
+      kind: format
+      format: uri
+    HostnameValue:
+      group:
+        $ref: "#/groups/core"
+      type: string
+      kind: format
+      format: hostname
+    Ipv4Value:
+      group:
+        $ref: "#/groups/core"
+      type: string
+      kind: format
+      format: ipv4
+    Ipv6Value:
+      group:
+        $ref: "#/groups/core"
+      type: string
+      kind: format
+      format: ipv6
+    E164Value:
+      group:
+        $ref: "#/groups/core"
+      type: string
+      kind: format
+      format: e164
+    SlugValue:
+      group:
+        $ref: "#/groups/core"
+      type: string
+      kind: format
+      format: slug
+    HexColorValue:
+      group:
+        $ref: "#/groups/core"
+      type: string
+      kind: format
+      format: hex-color
+    Base64Value:
+      group:
+        $ref: "#/groups/core"
+      type: string
+      kind: format
+      format: base64
+    HexValue:
+      group:
+        $ref: "#/groups/core"
+      type: string
+      kind: format
+      format: hex
+    UlidValue:
+      group:
+        $ref: "#/groups/core"
+      type: string
+      kind: format
+      format: ulid
+    JwtValue:
+      group:
+        $ref: "#/groups/core"
+      type: string
+      kind: format
+      format: jwt
+    MimeTypeValue:
+      group:
+        $ref: "#/groups/core"
+      type: string
+      kind: format
+      format: mime-type
+    LocaleValue:
+      group:
+        $ref: "#/groups/core"
+      type: string
+      kind: format
+      format: locale
+    LanguageTagValue:
+      group:
+        $ref: "#/groups/core"
+      type: string
+      kind: format
+      format: language-tag
+    CountryCodeValue:
+      group:
+        $ref: "#/groups/core"
+      type: string
+      kind: format
+      format: country-code
+    CurrencyCodeValue:
+      group:
+        $ref: "#/groups/core"
+      type: string
+      kind: format
+      format: currency-code
   enums:
     UserStatus:
       group:
