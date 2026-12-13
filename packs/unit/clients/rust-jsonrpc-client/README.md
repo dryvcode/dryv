@@ -1,6 +1,6 @@
 # Rust JSON-RPC client pack
 
-Generates a typed async Rust client for a daemon that speaks the Dryv JSON-RPC protocol (dryv `docs/reference/rpc-protocol.md`). It selects Operations with `facet: rpc` and depends on the shared runtime crate `dryv-jsonrpc-runtime` (`runtime/rust` in this repository).
+Generates a typed async Rust client for a daemon that speaks the Dryv JSON-RPC protocol (dryv `docs/documentation/reference/protocols/rpc.md`). It selects Operations with `facet: rpc` and depends on the shared runtime crate `dryv-jsonrpc-runtime` (`source/runtime/jsonrpc/rust` in this repository).
 
 | IR                                     | Generated                                                                                   |
 | -------------------------------------- | ------------------------------------------------------------------------------------------- |

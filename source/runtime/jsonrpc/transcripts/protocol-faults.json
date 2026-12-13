@@ -1,0 +1,68 @@
+{
+ "description": "parse errors and non-object lines",
+ "contract": "shared fixture: users.get, users.touch, system.ping; event UserCreated; token fixture-token",
+ "steps": [
+  {
+   "send": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+     "protocol_version": "1",
+     "client": {
+      "name": "transcript",
+      "version": "0.1.0"
+     },
+     "token": "fixture-token"
+    }
+   }
+  },
+  {
+   "recv": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+     "protocol_version": "1",
+     "daemon_version": "0.1.0",
+     "capabilities": {
+      "events": true,
+      "progress": true,
+      "cancel": true
+     }
+    }
+   }
+  },
+  {
+   "send": {
+    "jsonrpc": "2.0",
+    "method": "initialized"
+   }
+  },
+  {
+   "send": "not json"
+  },
+  {
+   "recv": {
+    "jsonrpc": "2.0",
+    "id": null,
+    "error": {
+     "code": -32700,
+     "message": "parse error"
+    }
+   }
+  },
+  {
+   "send": "[1,2]"
+  },
+  {
+   "recv": {
+    "jsonrpc": "2.0",
+    "id": null,
+    "error": {
+     "code": -32600,
+     "message": "invalid request"
+    }
+   }
+  }
+ ]
+}

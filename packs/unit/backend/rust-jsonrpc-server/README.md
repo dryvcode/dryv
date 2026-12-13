@@ -1,6 +1,6 @@
 # Rust JSON-RPC server pack
 
-Generates the daemon side of a JSON-RPC contract for Rust. It selects Operations with `facet: rpc` and depends on the shared runtime crate `dryv-jsonrpc-runtime` (`runtime/rust` in this repository), which owns framing, the handshake, cancellation, events, progress and the stdio and local-socket transports. The wire protocol is dryv `docs/reference/rpc-protocol.md`.
+Generates the daemon side of a JSON-RPC contract for Rust. It selects Operations with `facet: rpc` and depends on the shared runtime crate `dryv-jsonrpc-runtime` (`source/runtime/jsonrpc/rust` in this repository), which owns framing, the handshake, cancellation, events, progress and the stdio and local-socket transports. The wire protocol is dryv `docs/documentation/reference/protocols/rpc.md`.
 
 | IR                              | Generated                                                                                           |
 | ------------------------------- | --------------------------------------------------------------------------------------------------- |
@@ -31,4 +31,4 @@ serve_stdio(handler, &ServerConfig { daemon_version: "0.1.0".into(), token: Some
 
 Inputs: `crate_name` (default `dryv_rpc_server`) and `runtime_dependency`, the TOML value for the runtime dependency (default `"0.1"`; the crate is not published yet, so use `{ path = "..." }`).
 
-**Test:** `bun scripts/test-pack.ts unit/backend/rust-jsonrpc-server` generates this pack together with `ts-jsonrpc-client`, runs `cargo clippy --all-targets -D warnings` and `cargo test` (the shared transcripts in `runtime/transcripts` against the generated dispatcher), then a cross end-to-end test: the generated TypeScript client against the generated Rust server process over stdio and a local socket, and the transcripts against the server process.
+**Test:** `bun scripts/test-pack.ts unit/backend/rust-jsonrpc-server` generates this pack together with `ts-jsonrpc-client`, runs `cargo clippy --all-targets -D warnings` and `cargo test` (the shared transcripts in `source/runtime/jsonrpc/transcripts` against the generated dispatcher), then a cross end-to-end test: the generated TypeScript client against the generated Rust server process over stdio and a local socket, and the transcripts against the server process.

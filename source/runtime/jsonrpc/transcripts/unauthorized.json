@@ -1,0 +1,31 @@
+{
+ "description": "a wrong token fails with 1003",
+ "contract": "shared fixture: users.get, users.touch, system.ping; event UserCreated; token fixture-token",
+ "steps": [
+  {
+   "send": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+     "protocol_version": "1",
+     "client": {
+      "name": "transcript",
+      "version": "0.1.0"
+     },
+     "token": "wrong"
+    }
+   }
+  },
+  {
+   "recv": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+     "code": 1003,
+     "message": "unauthorized"
+    }
+   }
+  }
+ ]
+}

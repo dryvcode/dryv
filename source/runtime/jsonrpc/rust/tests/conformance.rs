@@ -1,0 +1,261 @@
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Duration;
+
+use dryv_jsonrpc_runtime::error::{
+    CANCELLED, CONNECTION_CLOSED, FAILURE, NOT_AVAILABLE, NOT_INITIALIZED, TIMEOUT, UNAUTHORIZED,
+};
+use dryv_jsonrpc_runtime::server::{serve, serve_socket, ServerConfig};
+use dryv_jsonrpc_runtime::testing::{FixtureHandler, FIXTURE_TOKEN};
+use dryv_jsonrpc_runtime::{CallOptions, CancellationToken, ClientConfig, Progress, RpcClient};
+use serde_json::{json, Value};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+
+fn config() -> ServerConfig {
+    ServerConfig {
+        daemon_version: "0.1.0".into(),
+        token: Some(FIXTURE_TOKEN.into()),
+    }
+}
+
+fn client_config(token: &str) -> ClientConfig {
+    ClientConfig {
+        token: Some(token.into()),
+        ..ClientConfig::default()
+    }
+}
+
+/// Runs one shared transcript against a fresh session of the Rust server.
+async fn run_transcript(path: PathBuf) {
+    let transcript: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    let (client_end, server_end) = tokio::io::duplex(64 * 1024);
+    let (server_read, server_write) = tokio::io::split(server_end);
+    let server = tokio::spawn(async move {
+        serve(
+            Arc::new(FixtureHandler),
+            server_read,
+            server_write,
+            &config(),
+        )
+        .await
+    });
+    let (read, mut write) = tokio::io::split(client_end);
+    let mut lines = BufReader::new(read).lines();
+    for (index, step) in transcript["steps"].as_array().unwrap().iter().enumerate() {
+        if let Some(send) = step.get("send") {
+            let line = send
+                .as_str()
+                .map_or_else(|| send.to_string(), str::to_owned);
+            write
+                .write_all(format!("{line}\n").as_bytes())
+                .await
+                .unwrap();
+        } else {
+            let got = tokio::time::timeout(Duration::from_secs(5), lines.next_line())
+                .await
+                .unwrap()
+                .unwrap();
+            let got: Value = serde_json::from_str(&got.expect("daemon closed early")).unwrap();
+            let mut got = got;
+            if step["recv"]["error"]["message"] == "*" && got["error"].is_object() {
+                got["error"]["message"] = json!("*");
+            }
+            assert_eq!(got, step["recv"], "{}: step {index}", path.display());
+        }
+    }
+    drop(write);
+    drop(lines);
+    let _ = tokio::time::timeout(Duration::from_secs(5), server).await;
+}
+
+#[tokio::test]
+async fn shared_transcripts_pass_against_the_rust_server() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../transcripts");
+    let mut count = 0;
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|ext| ext == "json") {
+            run_transcript(path).await;
+            count += 1;
+        }
+    }
+    assert!(count >= 6);
+}
+
+async fn socket_pair() -> (RpcClient, PathBuf) {
+    let dir =
+        std::env::temp_dir().join(format!("dryv-rs-{}-{}", std::process::id(), rand_suffix()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("d.sock");
+    let listen_path = path.to_str().unwrap().to_owned();
+    tokio::spawn(async move {
+        serve_socket(Arc::new(FixtureHandler), &listen_path, Arc::new(config())).await
+    });
+    for _ in 0..100 {
+        if path.exists() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let client = RpcClient::connect(path.to_str().unwrap(), client_config(FIXTURE_TOKEN))
+        .await
+        .unwrap();
+    (client, dir)
+}
+
+fn rand_suffix() -> u128 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos()
+}
+
+#[tokio::test]
+async fn client_and_server_agree_over_a_local_socket() {
+    let (client, dir) = socket_pair().await;
+    let result = client
+        .call::<Value, Value>("users.get", &json!({ "id": "u1" }), CallOptions::default())
+        .await;
+    assert_eq!(result.unwrap_err().code, NOT_INITIALIZED);
+    let info = client.initialize().await.unwrap();
+    assert_eq!(info.daemon_version, "0.1.0");
+
+    let user: Value = client
+        .call("users.get", &json!({ "id": "u1" }), CallOptions::default())
+        .await
+        .unwrap();
+    assert_eq!(user["displayName"], "Ada");
+
+    let failure = client
+        .call::<Value, Value>("users.get", &json!({ "id": "x" }), CallOptions::default())
+        .await
+        .unwrap_err();
+    assert_eq!(failure.code, FAILURE);
+    assert!(failure.is("user_not_found"));
+    assert_eq!(failure.payload(), Some(&json!("x")));
+
+    let agent = client
+        .call::<Value, Value>("agent.run", &json!({}), CallOptions::default())
+        .await
+        .unwrap_err();
+    assert_eq!(agent.code, NOT_AVAILABLE);
+
+    let seen = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let sink = Arc::clone(&seen);
+    let subscription = client.subscribe::<Value, _>("UserCreated", move |payload| {
+        sink.lock()
+            .unwrap()
+            .push(payload["id"].as_str().unwrap().to_owned())
+    });
+    client
+        .call::<Value, Value>(
+            "users.touch",
+            &json!({ "id": "u9", "reason": "r" }),
+            CallOptions::default(),
+        )
+        .await
+        .unwrap();
+    drop(subscription);
+    client
+        .call::<Value, Value>(
+            "users.touch",
+            &json!({ "id": "u10", "reason": "r" }),
+            CallOptions::default(),
+        )
+        .await
+        .unwrap();
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert_eq!(*seen.lock().unwrap(), vec!["u9".to_owned()]);
+
+    let progress = Arc::new(std::sync::Mutex::new(Vec::<Progress>::new()));
+    let sink = Arc::clone(&progress);
+    let options = CallOptions {
+        on_progress: Some(Arc::new(move |p| sink.lock().unwrap().push(p))),
+        ..CallOptions::default()
+    };
+    client
+        .call::<Value, Value>("work", &json!({}), options)
+        .await
+        .unwrap();
+    assert_eq!(progress.lock().unwrap().len(), 1);
+
+    client.close().await;
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[tokio::test]
+async fn cancellation_and_timeouts_resolve_calls() {
+    let (client, dir) = socket_pair().await;
+    client.initialize().await.unwrap();
+    let token = CancellationToken::new();
+    let canceller = token.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(30)).await;
+        canceller.cancel();
+    });
+    let error = client
+        .call::<Value, Value>(
+            "slow",
+            &json!({}),
+            CallOptions {
+                cancel: Some(token),
+                ..CallOptions::default()
+            },
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(error.code, CANCELLED);
+    let error = client
+        .call::<Value, Value>(
+            "slow",
+            &json!({}),
+            CallOptions {
+                timeout: Some(Duration::from_millis(30)),
+                ..CallOptions::default()
+            },
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(error.code, TIMEOUT);
+    // The session is still healthy after both.
+    client
+        .call::<Value, Value>("system.ping", &json!({}), CallOptions::default())
+        .await
+        .unwrap();
+    client.close().await;
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[tokio::test]
+async fn a_wrong_token_is_unauthorized() {
+    let (client, dir) = socket_pair().await;
+    drop(client);
+    let path = dir.join("d.sock");
+    let client = RpcClient::connect(path.to_str().unwrap(), client_config("wrong"))
+        .await
+        .unwrap();
+    assert_eq!(client.initialize().await.unwrap_err().code, UNAUTHORIZED);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[tokio::test]
+async fn a_spawned_daemon_serves_over_stdio_and_exits_on_close() {
+    let client = RpcClient::spawn(
+        env!("CARGO_BIN_EXE_dryv-fixture-daemon"),
+        &[],
+        client_config(FIXTURE_TOKEN),
+    )
+    .unwrap();
+    client.initialize().await.unwrap();
+    let ping: Value = client
+        .call("system.ping", &json!({}), CallOptions::default())
+        .await
+        .unwrap();
+    assert_eq!(ping, Value::Null);
+    client.close().await;
+    let error = client
+        .call::<Value, Value>("system.ping", &json!({}), CallOptions::default())
+        .await
+        .unwrap_err();
+    assert_eq!(error.code, CONNECTION_CLOSED);
+}

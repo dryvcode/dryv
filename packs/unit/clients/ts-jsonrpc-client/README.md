@@ -1,6 +1,6 @@
 # TypeScript JSON-RPC client pack
 
-Generates a typed TypeScript client for a daemon that speaks JSON-RPC (newline-delimited JSON over a stdio child process or a local socket). It selects Operations with `facet: rpc` and depends on the shared runtime package `@dryvcode/jsonrpc-runtime` (`runtime/typescript` in this repository), which owns framing, correlation, notifications, cancellation, the `rpc.initialize` handshake and the transports. The generated code contains no protocol logic.
+Generates a typed TypeScript client for a daemon that speaks JSON-RPC (newline-delimited JSON over a stdio child process or a local socket). It selects Operations with `facet: rpc` and depends on the shared runtime package `@dryvcode/jsonrpc-runtime` (`source/runtime/jsonrpc/typescript` in this repository), which owns framing, correlation, notifications, cancellation, the `rpc.initialize` handshake and the transports. The generated code contains no protocol logic.
 
 | IR                          | Generated                                                                                                    |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -33,7 +33,7 @@ await client.close();
 - Result: the Operation `output` (`void` when none; arrays keep their element type).
 - Errors: declared Failures arrive as `RpcError` with code `1000`, `error.failure` (the Failure `code`) and `error.payload`. `is<Failure>(error)` guards and `<failure>Payload(error)` accessors narrow them. The payload is typed from the Failure: a primitive or a referenced Enum, Record, Composite or Schema; a reference to a plain primitive property is `unknown` (the context does not resolve it).
 - Events: one typed subscription for every Event an `rpc` Operation emits (`operation.emissions`), dispatching on `params.event`, which is the Event's registry name. Events no `rpc` Operation emits get nothing.
-- Wire protocol: dryv `docs/reference/rpc-protocol.md`, implemented by the runtime.
+- Wire protocol: dryv `docs/documentation/reference/protocols/rpc.md`, implemented by the runtime.
 
 ## Inputs
 
@@ -48,4 +48,4 @@ The pack does not run an install action: the runtime package is not published ye
 
 **Provides:** `operation.client`, `schema.types`, `property.enum.types`.
 
-**Test:** `bun scripts/test-pack.ts unit/clients/ts-jsonrpc-client` generates the fixture (the shared fixture has three `rpc` Operations and an emitted Event), typechecks it with strict `tsc`, runs transcript tests (exact request lines on the wire) and end-to-end tests against a mock daemon over a local socket and over a stdio child process, and finally runs `generate --check` to prove regeneration changes nothing. The runtime has its own tests: `cd runtime/typescript && bun install && bun test`.
+**Test:** `bun scripts/test-pack.ts unit/clients/ts-jsonrpc-client` generates the fixture (the shared fixture has three `rpc` Operations and an emitted Event), typechecks it with strict `tsc`, runs transcript tests (exact request lines on the wire) and end-to-end tests against a mock daemon over a local socket and over a stdio child process, and finally runs `generate --check` to prove regeneration changes nothing. The runtime has its own tests: `cd source/runtime/jsonrpc/typescript && bun install && bun test`.

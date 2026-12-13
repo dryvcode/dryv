@@ -1,0 +1,19 @@
+{
+  "name": "@dryvcode/jsonrpc-runtime",
+  "version": "0.2.0",
+  "description": "Runtime for Dryv-generated JSON-RPC clients: newline-delimited framing, correlation, notifications, cancellation, initialize handshake, stdio and local-socket transports.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "bun test tests"
+  },
+  "devDependencies": { "typescript": "^5.9.0", "@types/bun": "^1" }
+}

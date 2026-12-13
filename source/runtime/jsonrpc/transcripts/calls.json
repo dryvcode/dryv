@@ -1,0 +1,157 @@
+{
+ "description": "results, declared failures, unknown methods, invalid params and the reserved agent namespace",
+ "contract": "shared fixture: users.get, users.touch, system.ping; event UserCreated; token fixture-token",
+ "steps": [
+  {
+   "send": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+     "protocol_version": "1",
+     "client": {
+      "name": "transcript",
+      "version": "0.1.0"
+     },
+     "token": "fixture-token"
+    }
+   }
+  },
+  {
+   "recv": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+     "protocol_version": "1",
+     "daemon_version": "0.1.0",
+     "capabilities": {
+      "events": true,
+      "progress": true,
+      "cancel": true
+     }
+    }
+   }
+  },
+  {
+   "send": {
+    "jsonrpc": "2.0",
+    "method": "initialized"
+   }
+  },
+  {
+   "send": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "users.get",
+    "params": {
+     "id": "u1"
+    }
+   }
+  },
+  {
+   "recv": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+     "id": "u1",
+     "externalCustomerId": "c1",
+     "displayName": "Ada",
+     "status": "active",
+     "createdAt": "2026-01-01T00:00:00Z"
+    }
+   }
+  },
+  {
+   "send": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "users.get",
+    "params": {
+     "id": "nope"
+    }
+   }
+  },
+  {
+   "recv": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "error": {
+     "code": 1000,
+     "message": "*",
+     "data": {
+      "failure": "user_not_found",
+      "payload": "nope"
+     }
+    }
+   }
+  },
+  {
+   "send": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "system.ping"
+   }
+  },
+  {
+   "recv": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "result": null
+   }
+  },
+  {
+   "send": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "method": "nope.nope",
+    "params": {}
+   }
+  },
+  {
+   "recv": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "error": {
+     "code": -32601,
+     "message": "method not found: nope.nope"
+    }
+   }
+  },
+  {
+   "send": {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "method": "users.get",
+    "params": {}
+   }
+  },
+  {
+   "recv": {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "error": {
+     "code": -32602,
+     "message": "*"
+    }
+   }
+  },
+  {
+   "send": {
+    "jsonrpc": "2.0",
+    "id": "seven",
+    "method": "agent.run",
+    "params": {}
+   }
+  },
+  {
+   "recv": {
+    "jsonrpc": "2.0",
+    "id": "seven",
+    "error": {
+     "code": 1002,
+     "message": "not available"
+    }
+   }
+  }
+ ]
+}

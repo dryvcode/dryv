@@ -1,0 +1,23 @@
+{
+ "description": "a request before initialize fails with 1004",
+ "contract": "shared fixture: users.get, users.touch, system.ping; event UserCreated; token fixture-token",
+ "steps": [
+  {
+   "send": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "system.ping"
+   }
+  },
+  {
+   "recv": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+     "code": 1004,
+     "message": "not initialized"
+    }
+   }
+  }
+ ]
+}

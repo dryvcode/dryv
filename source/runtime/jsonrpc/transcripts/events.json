@@ -1,0 +1,76 @@
+{
+ "description": "an emitted Event arrives as an event notification before the response",
+ "contract": "shared fixture: users.get, users.touch, system.ping; event UserCreated; token fixture-token",
+ "steps": [
+  {
+   "send": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+     "protocol_version": "1",
+     "client": {
+      "name": "transcript",
+      "version": "0.1.0"
+     },
+     "token": "fixture-token"
+    }
+   }
+  },
+  {
+   "recv": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+     "protocol_version": "1",
+     "daemon_version": "0.1.0",
+     "capabilities": {
+      "events": true,
+      "progress": true,
+      "cancel": true
+     }
+    }
+   }
+  },
+  {
+   "send": {
+    "jsonrpc": "2.0",
+    "method": "initialized"
+   }
+  },
+  {
+   "send": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "users.touch",
+    "params": {
+     "id": "u9",
+     "reason": "r"
+    }
+   }
+  },
+  {
+   "recv": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+     "event": "UserCreated",
+     "payload": {
+      "id": "u9",
+      "externalCustomerId": "c1",
+      "displayName": "Ada",
+      "status": "active",
+      "createdAt": "2026-01-01T00:00:00Z"
+     }
+    }
+   }
+  },
+  {
+   "recv": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": null
+   }
+  }
+ ]
+}
