@@ -22,7 +22,7 @@ const FIXTURE = join(ROOT, "source/sdk/tests/fixtures/projects/rpc-packs");
 const FIXTURES = join(ROOT, "source/sdk/tests/fixtures/projects");
 const MINIMAL = join(FIXTURES, "rpc-packs-minimal", "dryv.ir.yaml");
 const cli = cliCommand();
-const CRATES = ["types", "server", "client", "cli", "mcp"];
+const CRATES = ["shared", "types", "server", "client", "cli", "mcp"];
 
 /** Strict settings for the generated TypeScript client against the runtime in this checkout. */
 function tsconfig(project: string): string {
@@ -54,7 +54,11 @@ function useWorkspace(project: string): void {
   const settings = join(project, "dryv.yaml");
   const text = readFileSync(settings, "utf8")
     .replaceAll(/runtime_dependency: .*/g, "workspace_dependencies: true")
-    .replaceAll(/\n\s+types_dependency: .*/g, "");
+    .replaceAll(/\n\s+(shared_)?types_dependency: .*/g, "")
+    .replace(
+      "shared_types_crate: fixture-shared",
+      "shared_types_crate: fixture-shared\n      workspace_dependencies: true",
+    );
   writeFileSync(settings, text);
   const members = CRATES.map((crate) => `"generated/${crate}"`).join(", ");
   writeFileSync(
@@ -65,6 +69,7 @@ members = [${members}]
 
 [workspace.dependencies]
 dryv-jsonrpc-runtime = { path = "runtime" }
+fixture-shared = { path = "generated/shared" }
 fixture-types = { path = "generated/types" }
 `,
   );

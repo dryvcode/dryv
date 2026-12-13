@@ -400,6 +400,7 @@ def plan_project(project: EngineProject) -> GenerationPlan:
                     slot: provided[reference.name][slot]
                     for slot, reference in activation.bind.items()
                 },
+                provided=frozenset(document.provides),
             )
             pack_artifacts_by_identity = {item.identity: item for item in pack_artifacts}
             provided[pack_activation] = {

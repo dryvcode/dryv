@@ -209,6 +209,12 @@ class DryvPack(ContractModel):
                         f"template {provision.template.key!r} provides slot {slot!r}, "
                         "so it must declare output.symbol"
                     )
-        overlap = set(self.provides) & set(self.needs)
+        # An optional need for a slot the pack also provides means: take what the bound pack
+        # has and generate the rest (decision 0014).
+        overlap = sorted(
+            slot
+            for slot in set(self.provides) & set(self.needs)
+            if self.needs[slot].strength != "optional"
+        )
         if overlap:
-            raise ValueError(f"a pack cannot both provide and need slot {sorted(overlap)[0]!r}")
+            raise ValueError(f"a pack can provide and need slot {overlap[0]!r} only as optional")

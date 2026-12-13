@@ -1,6 +1,10 @@
 {%- macro rust_variant(name) -%}
 {%- if name == 'Self' -%}SelfValue{%- else -%}{{ name }}{%- endif -%}
 {%- endmacro -%}
+{%- set shared = file.dependency_groups.property_enum_types %}
+{%- if shared %}
+pub use {{ pack.inputs.shared_types_crate | replace('-', '_') }}::models::{{ shared[0].symbol }}{% if shared[0].symbol != file.symbol %} as {{ file.symbol }}{% endif %};
+{%- else %}
 use std::{fmt, str::FromStr};
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
@@ -71,3 +75,4 @@ impl fmt::Display for {{ file.symbol }} {
         }
     }
 }
+{%- endif %}

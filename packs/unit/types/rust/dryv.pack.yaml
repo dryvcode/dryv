@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Rust Types
-  version: 0.3.0
+  version: 0.4.0
   description: Generates one crate of serde models and enums that other Rust packs and handwritten code share.
   purpose: types
   summary: Shared Rust types for every Schema and enum in the contract.
@@ -29,6 +29,21 @@ inputs:
     type: boolean
     default: false
     description: Reject a field the contract does not declare, instead of ignoring it, on every generated model.
+  workspace_dependencies:
+    type: boolean
+    default: false
+    description: Take the shared types crate from the root Cargo workspace ([workspace.dependencies]) instead of shared_types_dependency.
+  shared_types_crate:
+    type: string
+    default: ""
+    description: Cargo package name of another types crate to reuse enums from. Bind property.enum.types to its pack.
+  shared_types_dependency:
+    type: string
+    default: '"0.1"'
+    description: The Cargo dependency value for that crate, written as TOML.
+
+needs:
+  property.enum.types: optional
 
 selections:
   enums:
@@ -53,6 +68,8 @@ templates:
     output:
       name: $(group.name.snake)_$(subject.name.snake)
       symbol: $(group.name.pascal)$(subject.name.pascal)
+    imports:
+      - $ref: "#/needs/property.enum.types"
 
   model:
     $ref: "#/selections/models"

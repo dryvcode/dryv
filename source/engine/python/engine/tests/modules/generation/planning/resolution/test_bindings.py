@@ -358,3 +358,46 @@ def test_public_plan_names_the_provider_and_slot() -> None:
         "schema.validation",
         "src/dto/contracts/user.dto.ts",
     )
+
+
+_SHARING = """needs:
+  schema.validation: optional
+"""
+
+
+def test_a_pack_that_also_provides_a_needed_slot_keeps_what_the_bound_pack_lacks() -> None:
+    consumer = (
+        _PROVIDER.replace("key: demo.validation", "key: demo.server").replace(
+            "      symbol: $(subject.name.pascal)Dto\n",
+            "      symbol: $(subject.name.pascal)Dto\n"
+            "    imports:\n      - $ref: '#/needs/schema.validation'\n",
+        )
+        + _SHARING
+    )
+    narrow = _PROVIDER.replace(
+        "schemas: { subject: schema, scope: each }",
+        "schemas: { subject: schema, scope: each, filter: { all: { role: entity } } }",
+    )
+    resources = (
+        TextFile(path="packs/validation/templates/{dto}/$(name).dto.ts", content="v"),
+        TextFile(path="packs/server/templates/{dto}/$(name).own.ts", content="o"),
+    )
+    for provider, shared in ((_PROVIDER, 1), (narrow, 0)):
+        plan = plan_project(
+            project_from_documents(
+                ir=_IR,
+                manifests={"validation": provider, "server": consumer},
+                resources=resources,
+                bindings={"server": {"schema.validation": "validation"}},
+            )
+        )
+        assert plan.success, [item.message for item in plan.diagnostics]
+        own = next(item for item in plan.artifacts if item.pack == "server")
+        assert len(own.generated_dependencies) == shared
+
+
+def test_a_pack_cannot_require_a_slot_it_provides() -> None:
+    with pytest.raises(ValidationError, match="only as optional"):
+        DryvPack.model_validate(
+            yaml.safe_load(_PROVIDER + "needs:\n  schema.validation: required\n")
+        )

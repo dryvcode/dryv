@@ -12,8 +12,6 @@ bind:
 
 Input `crate_name` (default `dryv_types`) is the Cargo package name. Give the consuming packs the same name as `types_crate`, and the dependency as `types_dependency`.
 
-Temporal values and UUIDs are `String`, and constraints such as length are not enforced.
-
 ## Named property types
 
 Each reusable primitive and temporal property becomes its own type, so a user ID cannot be passed where another ID belongs. UUIDs use `uuid::Uuid`, instants use `time::OffsetDateTime`, dates use `time::Date`, and integers follow the declared width and signedness. Length, range and pattern constraints are checked when a value is read or constructed. Other temporal kinds are carried as strings.
@@ -21,3 +19,19 @@ Each reusable primitive and temporal property becomes its own type, so a user ID
 String formats with a precise shape are checked the same way: SemVer, email, URL, URI, hostname, IPv4, IPv6, E.164, slug, hex colour, base64, hex, ULID, JWT, MIME type, locale, language tag, and country and currency codes (shape only, not the official lists). Loose phone numbers, paths, file names and document formats (regex, HTML, Markdown, JSON, YAML, XML, CSV) stay plain text.
 
 A list field with a minimum or maximum item count is checked when it is decoded. Set `deny_unknown_fields: true` to reject fields the contract does not declare, for example in a settings crate where a misspelled key must not be ignored.
+
+## Enums shared with another application
+
+Two applications often use one enum, for example a settings file and a public API. Bind the types pack of one to the types pack of the other, and it re-exports the enums that crate already has instead of declaring its own. Its models stay separate.
+
+```yaml
+public-types:
+  inputs:
+    crate_name: public-types
+    shared_types_crate: settings-types
+    shared_types_dependency: '{ path = "../settings" }'
+  bind:
+    property.enum.types: { $ref: "#/packs/settings-types" }
+```
+
+Enums the bound pack does not generate are declared as usual. With `workspace_dependencies: true` the shared crate comes from `[workspace.dependencies]`.

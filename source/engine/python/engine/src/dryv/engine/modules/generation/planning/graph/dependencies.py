@@ -91,11 +91,13 @@ def resolve_generated_dependencies(
     representations: RepresentationIndex,
     indexes: SemanticIndexes,
     bound: Mapping[str, BoundProvider] | None = None,
+    provided: frozenset[str] = frozenset(),
 ) -> tuple[tuple[PlannedFileArtifact, ...], tuple[GeneratedDependency, ...]]:
     """Resolve each consumer's references to producer files.
 
     Producers come from the consumer's own pack (``imports``) or, through a bound slot, from a
-    provider pack planned earlier (``need_imports``, decision 0014).
+    provider pack planned earlier (``need_imports``, decision 0014). For a slot the consumer's
+    pack also ``provided``, subjects the bound pack lacks stay the consumer's own.
     """
 
     bound = bound or {}
@@ -226,7 +228,8 @@ def resolve_generated_dependencies(
                         != "entity"
                     ):
                         continue
-                    if not transitive:  # transitive reach links what the provider has
+                    # Transitive reach, and slots this pack also provides, link what exists.
+                    if not transitive and slot not in provided:
                         expected.setdefault(target_subject, slot)
                     producer = next(
                         (
