@@ -44,11 +44,6 @@ function truncate(value: string, width: number): string {
   return `${value.slice(0, Math.max(0, width - 1))}…`;
 }
 
-function pad(value: string, width: number): string {
-  const clipped = truncate(value, width);
-  return clipped + " ".repeat(Math.max(0, width - visibleWidth(clipped)));
-}
-
 export function filterTerminalActions(
   actions: readonly TerminalUiAction[],
   query: string,
@@ -77,67 +72,43 @@ export function renderTerminalUi(
   } = {},
 ): string {
   const width = Math.max(48, Math.min(options.width ?? 88, 120));
-  const inner = width - 4;
   const lines: string[] = [];
-  const border = "─".repeat(width - 2);
+  const add = (text = ""): void => {
+    lines.push(truncate(text, width));
+  };
 
-  lines.push(`┌${border}┐`);
-  lines.push(`│ ${pad(`Dryv · ${summary.workspace}`, inner)} │`);
-  lines.push(`├${border}┤`);
-  lines.push(`│ ${pad("Project", inner)} │`);
-  lines.push(
-    `│ ${pad(`  ${summary.project === "ready" ? "✓" : "!"} project   ${summary.project}`, inner)} │`,
+  add(`Dryv · ${summary.workspace}`);
+  add();
+  add(`  ${summary.project === "ready" ? "✓" : "!"} project   ${summary.project}`);
+  add(`  ${summary.trusted ? "✓" : "!"} trust     ${summary.trusted ? "trusted" : "untrusted"}`);
+  if (summary.packs !== undefined) add(`  packs       ${summary.packs}`);
+  if (summary.pending !== undefined) add(`  managed     ${summary.pending}`);
+  if (summary.drift !== undefined) add(`  drift       ${summary.drift}`);
+
+  add();
+  add(
+    options.paletteQuery !== null && options.paletteQuery !== undefined
+      ? `Command palette / ${options.paletteQuery}`
+      : "Actions",
   );
-  lines.push(
-    `│ ${pad(`  ${summary.trusted ? "✓" : "!"} trust     ${summary.trusted ? "trusted" : "untrusted"}`, inner)} │`,
-  );
-  if (summary.packs !== undefined)
-    lines.push(`│ ${pad(`  packs       ${summary.packs}`, inner)} │`);
-  if (summary.pending !== undefined)
-    lines.push(`│ ${pad(`  managed     ${summary.pending}`, inner)} │`);
-  if (summary.drift !== undefined)
-    lines.push(`│ ${pad(`  drift       ${summary.drift}`, inner)} │`);
 
-  lines.push(`├${border}┤`);
-  if (options.paletteQuery !== null && options.paletteQuery !== undefined) {
-    lines.push(
-      `│ ${pad(`Command palette / ${options.paletteQuery}`, inner)} │`,
-    );
-  } else {
-    lines.push(`│ ${pad("Actions", inner)} │`);
-  }
-
-  const maxActions = Math.max(3, (options.height ?? 28) - 14);
+  const maxActions = Math.max(3, (options.height ?? 28) - 12);
   const visible = actions.slice(0, maxActions);
-  if (visible.length === 0) {
-    lines.push(`│ ${pad("  No commands match.", inner)} │`);
-  } else {
-    visible.forEach((action, index) => {
-      const marker = index === selected ? ">" : " ";
-      const key = action.shortcut === undefined ? " " : `[${action.shortcut}]`;
-      const suffix =
-        action.mutating === true ? " · mutates after approval" : "";
-      lines.push(
-        `│ ${pad(`${marker} ${key.padEnd(4)} ${action.label}${suffix}`, inner)} │`,
-      );
-      if (index === selected)
-        lines.push(`│ ${pad(`       ${action.description}`, inner)} │`);
-    });
-  }
+  if (visible.length === 0) add("  No commands match.");
+  visible.forEach((action, index) => {
+    const marker = index === selected ? ">" : " ";
+    const key = action.shortcut === undefined ? " " : `[${action.shortcut}]`;
+    const suffix = action.mutating === true ? " · mutates after approval" : "";
+    add(`${marker} ${key.padEnd(4)} ${action.label}${suffix}`);
+    if (index === selected) add(`       ${action.description}`);
+  });
 
-  lines.push(`├${border}┤`);
-  lines.push(
-    `│ ${pad("↑/↓ or j/k move · Enter run · / commands · ? help · q quit", inner)} │`,
-  );
+  add();
+  add("↑/↓ or j/k move · Enter run · / commands · ? help · q quit");
   if (options.help === true) {
-    lines.push(
-      `│ ${pad("Mutating actions still use normal Dryv trust/preview/approval rules.", inner)} │`,
-    );
-    lines.push(
-      `│ ${pad("The TUI stores no project semantics; it dispatches ordinary CLI operations.", inner)} │`,
-    );
+    add("Mutating actions still use normal Dryv trust/preview/approval rules.");
+    add("The TUI stores no project semantics; it dispatches ordinary CLI operations.");
   }
-  lines.push(`└${border}┘`);
   return lines.join("\n");
 }
 

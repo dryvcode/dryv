@@ -48,7 +48,8 @@ export class InteractionPolicy {
       !this.options.quiet &&
       !this.options.ci &&
       this.options.stdinTTY === true &&
-      this.options.stdoutTTY === true
+      this.options.stdoutTTY === true &&
+      !process.argv.includes("--plain")
     );
   }
 
@@ -247,6 +248,54 @@ export function validatePathInput(
     }
   }
   return trimmed;
+}
+
+/** Read one keypress. Ctrl+C and Escape reject as cancelled. */
+export function readKey(
+  stdin: NodeJS.ReadStream = process.stdin,
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const wasRaw = stdin.isRaw === true;
+    stdin.setRawMode?.(true);
+    stdin.resume();
+    stdin.once("data", (chunk: Buffer | string) => {
+      stdin.setRawMode?.(wasRaw);
+      stdin.pause();
+      const key = String(chunk);
+      if (key === "\u0003" || key === "\u001B") reject(new PromptCancelled());
+      else resolve(key === "\r" || key === "\n" ? "enter" : key.toLowerCase());
+    });
+  });
+}
+
+/**
+ * `[y]es [n]o [d]iff` on one keypress. Enter takes `fallback`; `d` calls `showDiff` and asks again.
+ */
+export async function applyPrompt(
+  question: string,
+  policy: InteractionPolicy,
+  fallback: boolean,
+  showDiff: (() => void) | null,
+  key: () => Promise<string> = readKey,
+  write: (text: string) => void = (text) => void process.stdout.write(text),
+): Promise<boolean> {
+  policy.requirePrompt("confirmation requires an interactive terminal");
+  const options = `${fallback ? "[Y]es [n]o" : "[y]es [N]o"}${showDiff ? " [d]iff" : ""}`;
+  while (true) {
+    write(`${question} ${options} › `);
+    let answer: string;
+    try {
+      answer = await key();
+    } catch (error: unknown) {
+      write("\n");
+      throw error;
+    }
+    write(`${answer === "enter" ? (fallback ? "y" : "n") : answer}\n`);
+    if (answer === "y") return true;
+    if (answer === "n") return false;
+    if (answer === "enter") return fallback;
+    if (answer === "d" && showDiff) showDiff();
+  }
 }
 
 export async function confirmPrompt(

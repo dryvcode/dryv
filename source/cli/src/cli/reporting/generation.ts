@@ -2,7 +2,16 @@ import { appendFileSync } from "node:fs";
 
 import chalk from "chalk";
 import { createTwoFilesPatch } from "diff";
+import { highlight, highlightLine } from "#root/src/cli/highlight.js";
 import { machineResult } from "#root/src/cli/machine.js";
+import {
+  clearStatus,
+  duration,
+  fileLink,
+  isInteractive,
+  plural,
+  showStatus,
+} from "#root/src/cli/style.js";
 import type {
   Diagnostic,
   GeneratedArtifact,
@@ -32,6 +41,7 @@ export interface ReporterOptions {
   readonly verbose: boolean;
   readonly color: boolean;
   readonly diffMode: DiffMode;
+  readonly root?: string;
 }
 
 interface JsonEvent {
@@ -42,6 +52,12 @@ interface JsonEvent {
 export class GenerationReporter {
   readonly #events: JsonEvent[] = [];
   #logPath: string | null = null;
+  readonly #started = performance.now();
+  readonly #warnings: Diagnostic[] = [];
+  readonly #ran = new Map<string, Set<string>>();
+  #files = 0;
+  #destination = "";
+  #command = "";
 
   constructor(readonly options: ReporterOptions) {}
 
@@ -55,12 +71,37 @@ export class GenerationReporter {
 
   #out(message: string): void {
     if (this.json || this.quiet) return;
+    clearStatus();
     console.log(this.options.color ? message : stripAnsi(message));
   }
 
   #err(message: string): void {
     if (this.json) return;
+    clearStatus();
     console.error(this.options.color ? message : stripAnsi(message));
+  }
+
+  #status(message: string): void {
+    if (!this.json && !this.quiet) showStatus(message);
+  }
+
+  /** One line for the actions that succeeded since the last flush. */
+  #flushActions(label: string): void {
+    if (this.#ran.size === 0) return;
+    const names = [...this.#ran].map(([id, destinations]) =>
+      destinations.size === 1 ? `${id} (${[...destinations][0]})` : id,
+    );
+    this.#ran.clear();
+    this.#out(`${chalk.green("✓")} ${label.padEnd(10)} ${names.join(", ")}`);
+  }
+
+  #flushWarnings(): void {
+    if (this.#warnings.length === 0) return;
+    const count = this.#warnings.length;
+    this.#warnings.length = 0;
+    this.#out(
+      `${chalk.yellow("!")} ${plural(count, "warning")} ${chalk.dim("· -v to show")}`,
+    );
   }
 
   event(type: string, payload: Record<string, unknown> = {}): void {
@@ -80,15 +121,13 @@ export class GenerationReporter {
       source: snapshot.source,
       skipped: snapshot.skipped.length,
     });
-    this.#out(
-      chalk.dim(
-        `Loaded ${snapshot.files.length} text files (${mb.toFixed(2)} MiB) from ${snapshot.source}.`,
-      ),
-    );
-    if (snapshot.skipped.length > 0) {
+    this.#files = snapshot.files.length;
+    this.#status(`reading ${plural(snapshot.files.length, "file")}`);
+    if (this.options.verbose) {
+      const mb = snapshot.byteLength / (1024 * 1024);
       this.#out(
         chalk.dim(
-          `Skipped ${snapshot.skipped.length} non-text/unsupported files. Use ignore in dryv.yaml to control workspace upload.`,
+          `loaded ${snapshot.files.length} files (${mb.toFixed(2)} MiB) from ${snapshot.source}, skipped ${snapshot.skipped.length}`,
         ),
       );
     }
@@ -96,27 +135,30 @@ export class GenerationReporter {
 
   pack(pack: string, sourceType: string, path: string, digest: string): void {
     this.event("pack.materialized", { pack, sourceType, path, digest });
-    this.#out(
-      chalk.dim(
-        `pack ${pack}  ${sourceType} -> ${path}  ${digest.slice(0, 20)}...`,
-      ),
-    );
+    this.#status(`preparing pack ${pack}`);
+    if (this.options.verbose)
+      this.#out(
+        chalk.dim(
+          `pack ${pack}  ${sourceType} -> ${path}  ${digest.slice(0, 20)}...`,
+        ),
+      );
   }
 
   authoring(implementation: string, compilerVersion: string): void {
     this.event("authoring.compiler", { implementation, compilerVersion });
-    this.#out(
-      `${chalk.dim("author")} ${implementation}  ${chalk.dim("compiler")} ${compilerVersion}`,
-    );
+    this.#status(`compiling with ${implementation}`);
+    if (this.options.verbose)
+      this.#out(
+        chalk.dim(`author ${implementation}  compiler ${compilerVersion}`),
+      );
   }
 
   authoringAccepted(itemCount: number, digest: string): void {
     this.event("authoring.accepted", { itemCount, digest });
     this.#out(
-      chalk.green(
-        `✓ Canonical Runtime IR accepted (${itemCount} records, ${digest.slice(0, 20)}...)`,
-      ),
+      `${chalk.green("✓")} ${"inputs".padEnd(10)} ${plural(this.#files, "file")} ${chalk.dim("·")} ${plural(itemCount, "record")}${this.options.verbose ? chalk.dim(` · ${digest.slice(0, 20)}...`) : ""}`,
     );
+    this.#status("rendering");
   }
 
   generationStarted(requestId: string): void {
@@ -139,6 +181,10 @@ export class GenerationReporter {
       source: diagnostic.source,
       location: diagnostic.location,
     });
+    if (diagnostic.severity !== "error" && !this.options.verbose) {
+      if (!this.json && !this.quiet) this.#warnings.push(diagnostic);
+      return;
+    }
     const color =
       diagnostic.severity === "error"
         ? chalk.red
@@ -160,24 +206,32 @@ export class GenerationReporter {
     argv: readonly string[],
   ): void {
     this.event("action.started", { id, destination, argv });
-    this.#out(
-      `${chalk.cyan(">")} ${id} (${destination}) ${chalk.dim(renderArgvPreview(argv, this.options.verbose))}`,
-    );
+    this.#status(`running ${id} (${destination})`);
+    this.#destination = destination;
+    if (this.options.verbose)
+      this.#out(
+        `${chalk.cyan(">")} ${id} (${destination}) ${chalk.dim(renderArgvPreview(argv, true))}`,
+      );
+    this.#command = `${argv.slice(0, 2).join(" ")}${argv.length > 2 ? ` … ${plural(argv.length - 2, "more argument")}` : ""}`;
   }
 
   actionSucceeded(id: string, output: string): void {
     this.event("action.succeeded", { id, output });
     this.#writeActionLog(id, 0, output);
-    const excerpt = renderOutputExcerpt(output, this.options.verbose ? 20 : 3);
-    if (excerpt.length > 0) {
-      for (const line of excerpt) this.#out(chalk.dim(`  ${line}`));
-    }
+    const destinations = this.#ran.get(id) ?? new Set<string>();
+    destinations.add(this.#destination);
+    this.#ran.set(id, destinations);
+    if (this.options.verbose)
+      for (const line of renderOutputExcerpt(output, 20))
+        this.#out(chalk.dim(`  ${line}`));
   }
 
   actionFailed(id: string, exitCode: number, output: string): void {
     this.event("action.failed", { id, exitCode, output });
     this.#writeActionLog(id, exitCode, output);
-    this.#err(chalk.red(`  ${id} exited with ${exitCode}`));
+    this.#err(
+      `${chalk.red("✖")} ${id} exited with ${exitCode}${this.#command ? chalk.dim(` · ${this.#command}`) : ""}`,
+    );
     const excerpt = renderOutputExcerpt(output, this.options.verbose ? 40 : 8);
     for (const line of excerpt) this.#err(chalk.dim(`  ${line}`));
     if (this.#logPath !== null && output.trim() !== "") {
@@ -189,11 +243,19 @@ export class GenerationReporter {
     const counts = countChanges(changes);
     this.event("changes", counts);
     if (this.quiet || this.json) return;
+    this.#flushActions("formatted");
+    this.#flushWarnings();
     for (const line of renderDiffs(
       changes,
       this.options.verbose,
       this.options.diffMode,
+      this.options.root,
     ))
+      this.#out(line);
+  }
+
+  showDiff(changes: readonly ArtifactChange[]): void {
+    for (const line of renderDiffs(changes, false, "full", this.options.root))
       this.#out(line);
   }
 
@@ -225,7 +287,11 @@ export class GenerationReporter {
       );
       return;
     }
-    console.log(`dryv result: ${status}`);
+    this.#flushActions("ran");
+    this.#flushWarnings();
+    clearStatus();
+    const line = verdictLine(status, result, duration(performance.now() - this.#started));
+    console.log(this.options.color ? line : stripAnsi(line));
   }
 
   #writeActionLog(id: string, exitCode: number, output: string): void {
@@ -256,26 +322,55 @@ function byteLength(value: CurrentArtifactContent): number {
   return value.byteLength;
 }
 
+function verdictLine(
+  status: string,
+  result: Record<string, unknown>,
+  elapsed: string,
+): string {
+  const pending = typeof result.pending === "number" ? result.pending : 0;
+  const time = chalk.dim(` · ${elapsed}`);
+  const next = chalk.cyan("dryv generate --yes");
+  switch (status) {
+    case "ok":
+      return `${chalk.green("✓")} up to date${time}`;
+    case "applied":
+      return `${chalk.green("✓")} ${pending > 0 ? `applied ${plural(pending, "change")}` : "up to date"}${time}`;
+    case "dry-run":
+      return `${chalk.yellow("!")} ${plural(pending, "change")} pending, nothing written${time}`;
+    case "changes-pending":
+    case "not-applied":
+      return `${chalk.yellow("!")} ${pending > 0 ? `${plural(pending, "change")} pending` : "final actions not run"}${time}\n${chalk.cyan("→")} ${next}`;
+    case "conflict":
+      return `${chalk.red("✖")} conflict with manual edits, nothing written${time}`;
+    case "failed":
+      return `${chalk.red("✖")} failed${time}`;
+    default:
+      return `${chalk.yellow("!")} ${status.replaceAll("-", " ")}${time}`;
+  }
+}
+
 function colorDiffLine(line: string, artifactPath: string): string {
   if (line.startsWith("@@")) return chalk.cyan(line);
   if (line.startsWith("+++ ") || line.startsWith("--- "))
     return chalk.bold(line);
   if (line.startsWith("+"))
-    return chalk.green(formatDiffPayload(line, artifactPath));
-  if (line.startsWith("-"))
-    return chalk.red(formatDiffPayload(line, artifactPath));
-  return line;
+    return `${chalk.green("+")}${highlightLine(line.slice(1), artifactPath)}`;
+  if (line.startsWith("-")) return chalk.red(line);
+  return ` ${highlight(line.slice(1), artifactPath)}`;
 }
 
-function formatDiffPayload(line: string, artifactPath: string): string {
-  if (!isKnownSourceFile(artifactPath) || line.length <= 1) return line;
-  return `${line[0]}${highlightSource(line.slice(1))}`;
-}
+const STAT_LIMIT = 8;
+const MARKS = {
+  create: chalk.green("+"),
+  modify: chalk.yellow("~"),
+  delete: chalk.red("-"),
+} as const;
 
 function renderDiffs(
   changes: readonly ArtifactChange[],
   verbose: boolean,
   diffMode: DiffMode,
+  root?: string,
 ): readonly string[] {
   const lines: string[] = [];
   const skipped = changes.filter((change) => change.kind === "skip");
@@ -296,47 +391,35 @@ function renderDiffs(
   const relevant = changes.filter(
     (change) => change.kind !== "unchanged" && change.kind !== "skip",
   );
-  if (relevant.length === 0) {
-    lines.push(
-      chalk.green("✓ Generated output already matches the workspace."),
-    );
-    return lines;
-  }
+  if (relevant.length === 0) return lines;
 
   const counts = countChanges(changes);
-  lines.push(
-    `${chalk.bold("Changes:")} ${chalk.green(`${counts.create} create`)}  ${chalk.yellow(`${counts.modify} modify`)}  ${chalk.red(`${counts.delete} delete`)}  ${chalk.dim(`${counts.unchanged} unchanged`)}${counts.skip > 0 ? chalk.dim(`  ${counts.skip} project-owned`) : ""}`,
-  );
+  const summary = [
+    counts.create > 0 ? chalk.green(`${counts.create} create`) : "",
+    counts.modify > 0 ? chalk.yellow(`${counts.modify} modify`) : "",
+    counts.delete > 0 ? chalk.red(`${counts.delete} delete`) : "",
+    counts.unchanged > 0 ? chalk.dim(`${counts.unchanged} unchanged`) : "",
+  ]
+    .filter((part) => part !== "")
+    .join(chalk.dim(" · "));
 
-  if (diffMode === "stat") {
-    for (const kind of ["create", "modify", "delete"] as const) {
-      const items = relevant.filter((change) => change.kind === kind);
-      if (items.length === 0) continue;
-      const preview = items
-        .slice(0, 5)
-        .map((change) => change.artifact.path)
-        .join(", ");
-      const remaining = items.length > 5 ? `, +${items.length - 5} more` : "";
-      lines.push(`  ${kind}: ${preview}${remaining}`);
-    }
-    return lines;
-  }
-
-  if (diffMode === "names") {
-    for (const change of relevant)
-      lines.push(`${change.kind.toUpperCase()} ${change.artifact.path}`);
+  if (diffMode !== "full") {
+    const limit = diffMode === "stat" ? STAT_LIMIT : relevant.length;
+    for (const change of relevant.slice(0, limit))
+      lines.push(
+        `${MARKS[change.kind as keyof typeof MARKS]} ${fileLink(change.artifact.path, root)}`,
+      );
+    if (relevant.length > limit)
+      lines.push(chalk.dim(`  +${relevant.length - limit} more`));
+    lines.push(summary);
     return lines;
   }
 
   for (const change of relevant) {
     const artifactPath = change.artifact.path;
-    const label =
-      change.kind === "create"
-        ? chalk.green("CREATE")
-        : change.kind === "delete"
-          ? chalk.red("DELETE")
-          : chalk.yellow("MODIFY");
-    lines.push(`\n${label} ${chalk.bold(artifactPath)}`);
+    lines.push(
+      `\n${MARKS[change.kind as keyof typeof MARKS]} ${chalk.bold(fileLink(artifactPath, root))}`,
+    );
 
     if (change.artifact.kind === "binary") {
       lines.push(
@@ -377,13 +460,12 @@ function renderDiffs(
       ...patch
         .trimEnd()
         .split("\n")
+        .filter((line) => !/^=+$/.test(line))
         .map((line) => colorDiffLine(line, artifactPath)),
     );
   }
 
-  lines.push(
-    chalk.dim("\nUse --diff=stat or --diff=names for bounded output."),
-  );
+  lines.push(`\n${summary}`);
   return lines;
 }
 
@@ -423,46 +505,23 @@ function quoteArg(value: string): string {
   return JSON.stringify(value);
 }
 
-function isKnownSourceFile(path: string): boolean {
-  return /\.(ts|tsx|js|jsx|py|json|ya?ml|dart|java|go|rs)$/.test(path);
-}
-
-function highlightSource(line: string): string {
-  return line.replace(
-    /\b(export|class|interface|type|enum|def|class|const|let|final|public|func|fn)\b/g,
-    (value) => chalk.cyan(value),
-  );
-}
-
 /**
- * Feedback while artifacts stream in: a throttled single-line counter on stderr (only on a terminal), and an
- * optional callback for each completed artifact.
+ * Feedback while artifacts stream in, on the shared status line (only on a terminal), and an optional callback
+ * for each completed artifact.
  */
 export function liveArtifactProgress(
   enabled: boolean,
   onArtifact?: (artifact: GeneratedArtifact) => void,
 ): ArtifactProgress | undefined {
-  const show = enabled && process.stderr.isTTY;
+  const show = enabled && isInteractive(process.stderr);
   if (!show && onArtifact === undefined) return undefined;
-  let last = 0;
-  let lineOpen = false;
   return {
     received(count, artifact) {
       if (artifact !== undefined) onArtifact?.(artifact);
-      if (!show) return;
-      const now = performance.now();
-      if (now - last < 100) return;
-      last = now;
-      lineOpen = true;
-      process.stderr.write(`\r  received ${count} artifacts`);
+      if (show) showStatus(`rendering · ${plural(count, "file")}`);
     },
-    interrupt() {
-      if (lineOpen) process.stderr.write("\n");
-      lineOpen = false;
-    },
-    finished(count) {
-      if (show && last > 0)
-        process.stderr.write(`\r\x1b[K  received ${count} artifacts\n`);
+    finished() {
+      if (show) clearStatus();
     },
   };
 }

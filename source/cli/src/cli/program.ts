@@ -88,6 +88,8 @@ import {
 } from "./commands/trust.ts";
 import { runWatch } from "./commands/watch.ts";
 import { getDefaultApiUrl } from "./defaults.ts";
+import { runPreview } from "./commands/preview.ts";
+import { isInteractive, logo } from "./style.ts";
 import { registerDeveloperArtifactCommands } from "./developer-artifacts.ts";
 import { printMachineResult } from "./machine.ts";
 
@@ -126,7 +128,12 @@ export function createProgram(): Command {
     .description(
       "Dryv client — author, inspect, generate, diff, and apply project output",
     )
-    .version(CLI_VERSION)
+    .version(
+      isInteractive()
+        ? logo(`dryv ${CLI_VERSION}`, "declare once, generate everything")
+        : CLI_VERSION,
+    )
+    .option("--plain", "no animation, links, logo or prompts", false)
     .showHelpAfterError()
     .option("--api <url>", "Dryv API base URL", getDefaultApiUrl())
     .option("--root <path>", "project root", process.cwd())
@@ -838,7 +845,8 @@ export function createProgram(): Command {
   commonOptions(
     program
       .command("why <path>")
-      .description("explain one generated path from persisted evidence"),
+      .description("explain one generated path from persisted evidence")
+      .option("-v, --verbose", "show every detail", false),
   ).action(async (path: string, options: WhyCommandOptions, command: Command) =>
     runWhy(path, resolvedCommandOptions(options, command)),
   );
@@ -869,6 +877,32 @@ export function createProgram(): Command {
       command: Command,
     ) => runExplainChange(runId, resolvedCommandOptions(options, command)),
   );
+
+  commonOptions(
+    program
+      .command("diff")
+      .description("show what generate would change, as full diffs"),
+  ).action(async (options: GenerateCommandOptions, command: Command) =>
+    runGenerate({
+      ...resolvedCommandOptions(options, command),
+      dryRun: true,
+      check: false,
+      actions: true,
+      quiet: false,
+      verbose: false,
+      color: true,
+      diff: "full",
+    }),
+  );
+
+  program
+    .command("preview <file>")
+    .description("print a project file with syntax highlighting")
+    .option("--root <path>", "project root", process.cwd())
+    .option("--full", "print every line", false)
+    .action(async (file: string, options: object, command: Command) =>
+      runPreview(file, command.optsWithGlobals() as { root: string; full: boolean }),
+    );
 
   commonOptions(
     program

@@ -48,6 +48,12 @@ Step-by-step: [docs/documentation/guides/operations/starter-cli.md](../../docs/d
 
 For scripts and agents add `--json --no-input`. `generate --check` and `generate --dry-run` exit 2 when changes are pending.
 
+## Output
+
+`dryv` with no command shows a home screen with single-key actions. `diff` shows full highlighted diffs and `preview <file>` prints a highlighted file (`--full` for every line). `generate` prints a few summary lines; `-v` adds warnings, action commands and their output. `status` and `why` are short, with `why --verbose` for every detail.
+
+The logo, animation, file links and prompts appear only on a terminal outside CI. `--plain` turns them off, `NO_COLOR` turns off color, and `--json` output is colored only on a terminal.
+
 ## The Engine
 
 If `--api`, `DRYV_API_URL` and `servers.api` in `dryv.yaml` all say nothing, the CLI uses `http://127.0.0.1:8750`. When nothing answers there it starts a throwaway local Engine (using the setup environment, or `uv run dryv-api serve` for an unconfigured source checkout; no database, no key) and stops it when the command ends. A URL you set yourself is never replaced: if it does not answer, the command fails and says what answered (or that nothing did) and whether the server looks like a Dryv Engine. For repeated use start one yourself with `bun run dev:engine`.

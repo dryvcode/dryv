@@ -1,18 +1,22 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import chalk from "chalk";
 import type { Command } from "commander";
 import {
   defaultInteractionPolicy,
   PromptCancelled,
-  selectPrompt,
+  readKey,
 } from "#root/src/cli/interaction.js";
 import { CLI_DIAGNOSTIC, printMachineResult } from "#root/src/cli/machine.js";
 import { parityOperation } from "#root/src/cli/parity.js";
+import { logo, plural } from "#root/src/cli/style.js";
 import {
   runTerminalUi,
   type TerminalUiAction,
   type TerminalUiSummary,
 } from "#root/src/cli/ui.js";
 import { currentDigest } from "#root/src/workspace/drift.js";
+import { CLI_VERSION } from "#root/src/version.js";
 import { loadDryvWorkspace } from "#root/src/workspace/loader.js";
 import { readLastAppliedReceipt } from "#root/src/workspace/state.js";
 import { workspaceTrustStatus } from "#root/src/workspace/trust.js";
@@ -51,70 +55,26 @@ export async function runDefaultCommand(
     return;
   }
 
-  console.log(chalk.bold("Dryv"));
-  console.log(chalk.dim(`  workspace ${options.root}`));
-  try {
-    const snapshot = await loadDryvWorkspace(options.root);
-    console.log(
-      `  project   ${chalk.green("detected")} (${snapshot.files.length} bootstrap file${snapshot.files.length === 1 ? "" : "s"})`,
+  const summary = await terminalUiSummary(options.root);
+  console.log(
+    logo(`dryv ${CLI_VERSION}`, await projectLabel(options.root)),
+  );
+  console.log("");
+  const row = (name: string, value: string): void =>
+    console.log(` ${chalk.dim(name.padEnd(9))}${value}`);
+  row(
+    "project",
+    summary.project === "ready"
+      ? chalk.green("ready")
+      : `${chalk.yellow("not ready")} ${chalk.dim("· dryv init")}`,
+  );
+  row("trust", summary.trusted ? "trusted" : chalk.yellow("not trusted"));
+  if (summary.pending !== undefined)
+    row(
+      "output",
+      `${plural(summary.pending, "file")}, ${summary.drift ? chalk.yellow(`${summary.drift} edited since apply`) : chalk.green("unchanged since apply")}`,
     );
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.log(
-      `  project   ${chalk.yellow("not ready")} ${chalk.dim(message)}`,
-    );
-  }
-  type DefaultAction =
-    | "info"
-    | "validate"
-    | "plan"
-    | "status"
-    | "dry-run"
-    | "help"
-    | "cancel";
-  let action: DefaultAction;
-  try {
-    action = await selectPrompt<DefaultAction>(
-      "\nChoose an action",
-      [
-        {
-          value: "status",
-          label: "Status",
-          description: "show generated output drift",
-        },
-        {
-          value: "dry-run",
-          label: "Generate dry run",
-          description: "preview generated changes without writing files",
-        },
-        {
-          value: "plan",
-          label: "Plan",
-          description: "save a rendered plan for later apply",
-        },
-        {
-          value: "validate",
-          label: "Validate",
-          description: "check Dryv inputs",
-        },
-        {
-          value: "info",
-          label: "Info",
-          description: "show the connected API and renderers",
-        },
-        { value: "help", label: "Help", description: "print all CLI commands" },
-        { value: "cancel", label: "Cancel" },
-      ],
-      policy,
-    );
-  } catch (error: unknown) {
-    if (error instanceof PromptCancelled) {
-      console.log(chalk.dim("No files were changed."));
-      process.exitCode = 130;
-      return;
-    }
-    throw error;
-  }
+
   const common = {
     api: options.api,
     root: options.root,
@@ -124,27 +84,47 @@ export async function runDefaultCommand(
     input: options.input,
     json: false,
   };
-  if (action === "status") await runStatus({ ...common, json: false });
-  else if (action === "dry-run")
-    await runGenerate({
+  const generate = (dryRun: boolean, diff: "stat" | "full"): Promise<void> =>
+    runGenerate({
       ...common,
-      dryRun: true,
+      dryRun,
       check: false,
       actions: true,
-      json: false,
       quiet: false,
       verbose: false,
       color: true,
-      diff: "stat",
+      diff,
     });
-  else if (action === "plan") await runPlan(common);
-  else if (action === "validate") await runValidate(common);
-  else if (action === "info")
-    await runInfo({ api: options.api, root: options.root });
-  else if (action === "help") console.log(program.helpInformation());
-  else {
-    console.log(chalk.dim("No files were changed."));
+  const key = (letter: string, name: string): string =>
+    `${chalk.cyan(letter)} ${name}`;
+  console.log(
+    `\n ${[key("g", "generate"), key("d", "diff"), key("s", "status"), key("?", "help"), key("q", "quit")].join("  ")}`,
+  );
+  try {
+    while (true) {
+      const answer = await readKey();
+      if (answer === "g") await generate(false, "stat");
+      else if (answer === "d") await generate(true, "full");
+      else if (answer === "s") await runStatus(common);
+      else if (answer === "?") console.log(program.helpInformation());
+      else if (answer !== "q") continue;
+      return;
+    }
+  } catch (error: unknown) {
+    if (!(error instanceof PromptCancelled)) throw error;
     process.exitCode = 130;
+  }
+}
+
+/** Folder name and git branch, read from disk so the home screen never waits on anything. */
+async function projectLabel(root: string): Promise<string> {
+  const name = path.basename(path.resolve(root));
+  try {
+    const head = await readFile(path.join(root, ".git", "HEAD"), "utf8");
+    const branch = head.trim().replace(/^ref: refs\/heads\//, "");
+    return `${name} · ${branch.slice(0, 40)}`;
+  } catch {
+    return name;
   }
 }
 

@@ -6,6 +6,7 @@ import type {
 } from "#root/src/contracts/foundation.js";
 import type { DeveloperDiagnostic } from "#root/src/diagnostics/developer.js";
 import type { WorkspaceSnapshot } from "#root/src/workspace/loader.js";
+import { clearStatus } from "./style.ts";
 
 function diagnosticColor(
   severity: DiagnosticSeverity,
@@ -67,6 +68,7 @@ export function printDeveloperDiagnostics(
 }
 
 export function printWorkspaceSummary(snapshot: WorkspaceSnapshot): void {
+  if (!process.argv.includes("--verbose")) return;
   const mb = snapshot.byteLength / (1024 * 1024);
   console.log(
     chalk.dim(
@@ -84,7 +86,11 @@ export function printWorkspaceSummary(snapshot: WorkspaceSnapshot): void {
 
 export function printFatalError(error: unknown): void {
   const message = error instanceof Error ? error.message : String(error);
-  console.error(`${chalk.red("✖")} ${message}`);
+  clearStatus();
+  const invalid = error instanceof Error && error.name === "YAMLParseError";
+  console.error(
+    `${chalk.red("✖")} ${invalid ? "invalid YAML: " : ""}${message.trimEnd()}`,
+  );
 }
 
 export function printSuccess(message: string): void {

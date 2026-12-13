@@ -1,3 +1,6 @@
+import { highlight } from "./highlight.ts";
+import { isInteractive } from "./style.ts";
+
 export const CLI_RESULT_VERSION = "dryv.cli.result/v1alpha1" as const;
 
 export const CLI_DIAGNOSTIC = Object.freeze({
@@ -47,7 +50,13 @@ export function printMachineResult<T>(
 ): void {
   // process.stdout.write, not console.log: a large document must be written through the stream so
   // `flushStdio` can wait for it before the process ends.
+  const text = JSON.stringify(
+    machineResult(operation, status, result, code),
+    null,
+    2,
+  );
+  // Color only for a person at a terminal; pipes get the exact JSON.
   process.stdout.write(
-    `${JSON.stringify(machineResult(operation, status, result, code), null, 2)}\n`,
+    `${isInteractive() ? highlight(text, "result.json") : text}\n`,
   );
 }

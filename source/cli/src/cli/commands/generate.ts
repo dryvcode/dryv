@@ -6,7 +6,7 @@ import {
 } from "#root/src/authoring/build.js";
 import { downloadRuntimeIr } from "#root/src/authoring/ir-output.js";
 import {
-  confirmPrompt,
+  applyPrompt,
   defaultInteractionPolicy,
   PromptCancelled,
 } from "#root/src/cli/interaction.js";
@@ -97,6 +97,7 @@ export async function runGenerate(
     verbose: options.verbose,
     color: options.color && process.env.NO_COLOR === undefined,
     diffMode: options.diff,
+    root: options.root,
   });
   if (!options.check && !options.dryRun)
     await invalidateSuccessfulGeneration(options.root);
@@ -253,11 +254,6 @@ export async function runGenerate(
     generationEvidence,
   );
 
-  if (diagnosticCount > 0) {
-    reporter.note(
-      chalk.dim(`${diagnosticCount} generation diagnostic(s) reported.`),
-    );
-  }
   const finalActions = actions.filter(
     (action) => action.stage === "final" && action.invocations.length > 0,
   );
@@ -302,8 +298,6 @@ export async function runGenerate(
     const unresolvedConflicts = reportedConflicts(conflicts, options.conflicts);
     if (unresolvedConflicts.length > 0)
       reporter.note(chalk.yellow(conflictSummary(unresolvedConflicts)));
-    if (!options.check)
-      reporter.success("Dry run complete; no files were changed.");
     if (options.check) process.exitCode = 0;
     if (pending.length > 0) process.exitCode = 2;
     reporter.verdict({
@@ -374,11 +368,17 @@ export async function runGenerate(
   const interaction = defaultInteractionPolicy(options);
   if (!shouldApply && interaction.canPrompt) {
     try {
-      shouldApply = await confirmPrompt(
+      // Enter applies only when nothing is deleted and no hand edit is involved.
+      shouldApply = await applyPrompt(
         applyPending.length > 0
           ? `Apply ${applyPending.length} generated change${applyPending.length === 1 ? "" : "s"}?`
           : `Run ${finalActions.length} final action${finalActions.length === 1 ? "" : "s"}?`,
         interaction,
+        conflicts.length === 0 &&
+          applyPending.every((change) => change.kind !== "delete"),
+        applyPending.length > 0
+          ? () => reporter.showDiff(applyChanges)
+          : null,
       );
     } catch (error: unknown) {
       if (!(error instanceof PromptCancelled)) throw error;
@@ -453,9 +453,6 @@ export async function runGenerate(
         previousReceipt,
       ),
     );
-    reporter.success(
-      `Applied ${applied.length} generated change${applied.length === 1 ? "" : "s"}.`,
-    );
     if (conflictResolution === "keep" && conflicts.length > 0)
       reporter.note(
         chalk.yellow(
@@ -470,7 +467,12 @@ export async function runGenerate(
   if (!(conflictResolution === "keep" && conflicts.length > 0))
     await saveSuccessfulCheckpoint();
   reporter.verdict({
-    status: process.exitCode === 1 ? "failed" : "applied",
+    status:
+      process.exitCode === 1
+        ? "failed"
+        : applyPending.length > 0
+          ? "applied"
+          : "ok",
     pending: applyPending.length,
     conflicts: reportedConflicts(conflicts, conflictResolution),
     diagnostics: diagnosticCount,

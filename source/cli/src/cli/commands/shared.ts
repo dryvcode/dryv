@@ -182,6 +182,7 @@ export interface StatusCommandOptions extends CommonCommandOptions {
 }
 
 export interface WhyCommandOptions extends CommonCommandOptions {
+  readonly verbose?: boolean;
   readonly json: boolean;
 }
 
@@ -283,6 +284,7 @@ export function commonOptions(command: Command): Command {
       [] as string[],
     )
     .option("--with-dependencies", "include provider app outputs", false)
+    .option("--plain", "no animation, links or prompts", false)
     .option("--api <url>", "Dryv API base URL", getDefaultApiUrl())
     .option("--root <path>", "project root", process.cwd())
     .option("--json", "print one JSON result document to stdout", false)

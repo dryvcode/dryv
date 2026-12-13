@@ -1,3 +1,5 @@
+import { isInteractive, logo } from "#root/src/cli/style.js";
+import { CLI_VERSION } from "#root/src/version.js";
 import { mkdir } from "node:fs/promises";
 import chalk from "chalk";
 import { safeToolingPath, workspacePath } from "#root/shared/project-config.js";
@@ -57,6 +59,8 @@ export async function approveConfigChange(
 }
 
 export async function runInit(options: InitCommandOptions): Promise<void> {
+  if (!options.json && isInteractive())
+    console.log(`${logo(`dryv ${CLI_VERSION}`, "setting up this project")}\n`);
   const packs: PackSelection[] = options.pack.map(parsePackSelection);
   const workingPath = workspacePath(options.workspacePath);
   safeToolingPath(options.root, workingPath);

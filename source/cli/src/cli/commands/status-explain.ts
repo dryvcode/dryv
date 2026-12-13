@@ -46,43 +46,35 @@ export async function runStatus(options: StatusCommandOptions): Promise<void> {
     printMachineResult("status", "ok", { facts });
     return;
   }
-  console.log(chalk.bold("Generated output"));
-  console.log(
-    `  ${chalk.green("✓")} ${(counts.get("unchanged") ?? 0).toString().padStart(4)} current`,
-  );
-  console.log(
-    `  ${chalk.yellow("!")} ${(counts.get("generation-change-only") ?? 0).toString().padStart(4)} generation changes`,
-  );
-  console.log(
-    `  ${chalk.yellow("!")} ${(counts.get("manual-drift-only") ?? 0).toString().padStart(4)} manually modified`,
-  );
-  console.log(
-    `  ${chalk.yellow("!")} ${(counts.get("manual-drift-and-generation-change") ?? 0).toString().padStart(4)} drift and generation changes`,
-  );
-  console.log(
-    `    ${facts
-      .filter((fact) => fact.ownership === "scaffold")
-      .length.toString()
-      .padStart(4)} project-owned`,
-  );
-  if ((counts.get("evidence-unavailable") ?? 0) > 0) {
-    console.log(
-      chalk.dim(
-        `    ${(counts.get("evidence-unavailable") ?? 0).toString().padStart(4)} evidence unavailable`,
-      ),
-    );
-  }
+  const count = (kind: DriftKind): number => counts.get(kind) ?? 0;
+  const parts = [
+    [count("unchanged"), "current"],
+    [count("generation-change-only"), "to regenerate"],
+    [count("manual-drift-only"), "edited by hand"],
+    [count("manual-drift-and-generation-change"), "edited and to regenerate"],
+    [count("evidence-unavailable"), "with no record yet"],
+    [facts.filter((fact) => fact.ownership === "scaffold").length, "project-owned"],
+  ]
+    .filter(([total]) => total !== 0)
+    .map(([total, name]) => `${total} ${name}`)
+    .join(chalk.dim(" · "));
   const stale = facts.some(
     (fact) =>
       fact.ownership === "managed" && fact.classification !== "unchanged",
   );
-  console.log(chalk.bold("\nResult"));
   console.log(
-    stale
-      ? chalk.yellow("  generated output is stale")
-      : chalk.green("  generated output is current"),
+    `${stale ? `${chalk.yellow("!")} stale` : `${chalk.green("✓")} current`}${parts ? ` ${chalk.dim("·")} ${parts}` : ""}`,
   );
+  if (stale) console.log(`${chalk.cyan("→")} ${chalk.cyan("dryv generate")}`);
 }
+
+const DRIFT_LABELS: Partial<Record<DriftKind, string>> = {
+  unchanged: "unchanged",
+  "generation-change-only": "to regenerate",
+  "manual-drift-only": "edited by hand",
+  "manual-drift-and-generation-change": "edited and to regenerate",
+  "evidence-unavailable": "no record yet",
+};
 
 export async function runWhy(
   targetPath: string,
@@ -124,6 +116,18 @@ export async function runWhy(
   );
   if (options.json) {
     printMachineResult("why", "ok", { path: targetPath, explanation });
+    return;
+  }
+  if (options.verbose !== true) {
+    console.log(
+      `${chalk.bold(targetPath)} ${chalk.dim("·")} ${explanation.ownership} ${chalk.dim("·")} ${DRIFT_LABELS[fact.classification] ?? fact.classification}`,
+    );
+    for (const subject of explanation.subjects.slice(0, 5))
+      console.log(`  ${"from".padEnd(6)}${subject}`);
+    console.log(
+      `  ${"by".padEnd(6)}${explanation.pack ?? "unavailable"} › ${explanation.template ?? "unavailable"}`,
+    );
+    console.log(chalk.dim("  --verbose for the artifact id and dependencies"));
     return;
   }
   console.log(chalk.bold(targetPath));

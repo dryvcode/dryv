@@ -94,7 +94,8 @@ test("quiet reporter suppresses normal progress but keeps final verdict", () => 
   reporter.note("hidden human note");
   reporter.verdict({ status: "ok" });
 
-  expect(logs).toEqual(["dryv result: ok"]);
+  expect(logs).toHaveLength(1);
+  expect(logs[0]).toMatch(/^✓ up to date · [\d.]+s$/);
 });
 
 test("plain reporter emits no ANSI escapes", () => {
@@ -148,9 +149,9 @@ test("default change summary stays bounded for many changed files", () => {
 
   reporter.changes(changes);
 
-  expect(logs.length).toBeLessThan(10);
-  expect(logs[0]).toContain("39000 create");
-  expect(logs.join("\n")).toContain("+38995 more");
+  expect(logs.length).toBeLessThan(12);
+  expect(logs.join("\n")).toContain("39000 create");
+  expect(logs.join("\n")).toContain("+38992 more");
 });
 
 test("names diff mode prints changed paths without full patch content", () => {
@@ -166,8 +167,8 @@ test("names diff mode prints changed paths without full patch content", () => {
     new ArtifactChange("modify", artifact(2, "src/b.ts", "new\n"), "old\n"),
   ]);
 
-  expect(logs).toContain("CREATE src/a.ts");
-  expect(logs).toContain("MODIFY src/b.ts");
+  expect(logs).toContain("+ src/a.ts");
+  expect(logs).toContain("~ src/b.ts");
   expect(logs.join("\n")).not.toContain("@@");
 });
 
@@ -282,30 +283,56 @@ test("action reporting previews commands and keeps full argv in json", () => {
   expect(document.result.events[0]?.argv).toEqual(argv);
 });
 
-test("plain action reporting bounds success and failure output", () => {
-  const reporter = new GenerationReporter({
+function reporterFor(verbose = false): GenerationReporter {
+  return new GenerationReporter({
     mode: "plain",
-    verbose: false,
+    verbose,
     color: false,
     diffMode: "stat",
   });
+}
+
+test("successful actions collapse to one line and failures keep their output", () => {
+  const reporter = reporterFor();
   const output = Array.from({ length: 12 }, (_, index) => `line ${index}`).join(
     "\n",
   );
+  const argv = ["ruff", "format", "a.py", "b.py"];
 
-  reporter.actionStarted("lint", "app", [
-    "bun",
-    "run",
-    "lint",
-    ...Array.from({ length: 10 }, (_, index) => `file-${index}.ts`),
-  ]);
+  reporter.actionStarted("format", "routes", argv);
+  reporter.actionSucceeded("format", output);
+  reporter.actionStarted("lint", "routes", argv);
   reporter.actionSucceeded("lint", output);
-  reporter.actionFailed("test", 2, output);
+  reporter.changes([]);
+  expect(logs).toEqual(["✓ formatted  format (routes), lint (routes)"]);
 
-  expect(logs[0]).toContain("... +6 args");
-  expect(logs.join("\n")).toContain("... 9 more lines");
+  reporter.actionStarted("test", "app", argv);
+  reporter.actionFailed("test", 2, output);
   expect(errors.join("\n")).toContain("test exited with 2");
+  expect(errors.join("\n")).toContain("ruff format … 2 more arguments");
   expect(errors.join("\n")).toContain("... 4 more lines");
+});
+
+test("warnings are counted once unless verbose", () => {
+  const warning = new Diagnostic("warning", "planner.x", "static", "pack");
+  const reporter = reporterFor();
+  reporter.diagnostic(warning);
+  reporter.diagnostic(warning);
+  reporter.changes([]);
+  expect(logs).toEqual(["! 2 warnings · -v to show"]);
+  expect(errors).toEqual([]);
+
+  reporterFor(true).diagnostic(warning);
+  expect(errors.join("\n")).toContain("planner.x");
+});
+
+test("the verdict says applied only when files changed", () => {
+  reporterFor().verdict({ status: "applied", pending: 3 });
+  reporterFor().verdict({ status: "not-applied", pending: 1 });
+
+  expect(logs[0]).toStartWith("✓ applied 3 changes");
+  expect(logs[1]).toContain("1 change pending");
+  expect(logs[1]).toContain("dryv generate --yes");
 });
 
 test("action reporting writes complete output to the run log", async () => {
