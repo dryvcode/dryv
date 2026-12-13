@@ -14,6 +14,7 @@ from dryv_rpc_server.events import emit_artifact_generated
 from dryv_rpc_server.services.engine_service import (
     GenerateParams,
     PlanParams,
+    PrepareParams,
     ValidateParams,
 )
 from dryv_types import models
@@ -26,16 +27,17 @@ from dryv.api.engine import (
 from dryv.engine.contracts.engine.requests import (
     GenerateRequest,
     PlanRequest,
+    PrepareRequest,
     ValidateRequest,
 )
-from dryv.engine.contracts.engine.results import GeneratedArtifact
+from dryv.engine.contracts.engine.results import GeneratedArtifact, PrepareResult
 from dryv.engine.runtime import DryvEngine
 
 _ARTIFACT: TypeAdapter[models.EngineArtifact] = TypeAdapter(models.EngineArtifact)
 
 
 def engine_request(
-    params: ValidateParams | PlanParams | GenerateParams,
+    params: PrepareParams | ValidateParams | PlanParams | GenerateParams,
 ) -> dict[str, object]:
     """The request as the Engine reads it: files are flat and binary content is bytes."""
     data = params.model_dump(mode="json", by_alias=True)
@@ -49,6 +51,30 @@ def engine_request(
     if data["project"].get("authoring_locations") is None:
         data["project"].pop("authoring_locations", None)
     return data
+
+
+def wire_prepare(result: PrepareResult) -> models.EnginePrepareResult:
+    """Requirements are a tagged union on the wire, and so are the files one of them writes."""
+    data = result.model_dump(
+        mode="json", by_alias=False, exclude={"contract_version", "requirements"}
+    )
+    requirements: list[dict[str, object]] = []
+    for requirement in result.requirements:
+        value = requirement.model_dump(
+            mode="json", by_alias=False, exclude={"operation", "writes"}
+        )
+        if requirement.operation == "workspace.apply":
+            writes: list[dict[str, object]] = []
+            for write in requirement.writes:
+                content = write.content
+                if isinstance(content, bytes):
+                    content = base64.b64encode(content).decode("ascii")
+                file = {"path": write.path, "content": content}
+                writes.append({"kind": write.kind, "value": file})
+            value["writes"] = writes
+        requirements.append({"operation": requirement.operation, "value": value})
+    data["requirements"] = requirements
+    return models.EnginePrepareResult.model_validate(data)
 
 
 def wire_artifact(artifact: GeneratedArtifact) -> models.EngineArtifact:
@@ -65,6 +91,12 @@ def wire_artifact(artifact: GeneratedArtifact) -> models.EngineArtifact:
 class EngineService:
     def __init__(self, engine: DryvEngine) -> None:
         self._engine = engine
+
+    async def prepare(
+        self, params: PrepareParams, context: CallContext
+    ) -> models.EnginePrepareResult:
+        request = PrepareRequest.model_validate(engine_request(params))
+        return wire_prepare(await self._engine.prepare(request))
 
     async def validate(
         self, params: ValidateParams, context: CallContext

@@ -8,7 +8,8 @@ use engine_client::client::Client;
 use engine_types::models::{
     EngineBase64, EngineBinaryFile, EngineContent, EngineFile, EngineGenerateRequest,
     EnginePlanRequest, EngineProject, EngineText, EngineTextFile, EngineValidateRequest,
-    EngineWorkspace,
+    EngineEnvironmentCapabilities, EngineEnvironmentReport, EnginePrepareRequest,
+    EnginePrepareState, EngineWorkspace,
 };
 
 /// Every file of the sample project, plus a binary one.
@@ -48,8 +49,18 @@ fn project(files: Vec<EngineFile>) -> EngineProject {
     }
 }
 
+const AUTHORED: &str = "version: dryv/v1alpha1
+sources:
+  authoring:
+    model: { type: python, path: dryv/contracts, entrypoint: main.py }
+destinations:
+  app: { path: generated }
+authoring:
+  source: { $ref: '#/sources/authoring/model' }
+";
+
 #[tokio::test]
-async fn validates_plans_and_generates_over_stdio() {
+async fn drives_the_engine_over_stdio() {
     let python = std::env::var("ENGINE_PYTHON").expect("ENGINE_PYTHON");
     let server = std::env::var("ENGINE_SERVER").expect("ENGINE_SERVER");
     let client = Client::spawn(&python, &[server], ClientConfig::default())
@@ -77,6 +88,35 @@ async fn validates_plans_and_generates_over_stdio() {
         .expect("validate");
     assert!(!*invalid.valid.get());
     assert!(!invalid.diagnostics.is_empty());
+
+    // An authored source: the Engine says what the machine has to provide first.
+    let prepared = client
+        .prepare(EnginePrepareRequest {
+            request_id: text("prepare"),
+            project: project(vec![EngineFile::Text(EngineTextFile {
+                path: text("dryv.yaml"),
+                content: EngineContent::new(AUTHORED.to_owned()),
+            })]),
+            environment: EngineEnvironmentReport {
+                session_id: text("session"),
+                build_id: text("build"),
+                capabilities: EngineEnvironmentCapabilities {
+                    protocol_version: text("dryv.environment/v1alpha1"),
+                    operations: vec![],
+                },
+                packages: vec![],
+                executables: vec![],
+                providers: vec![],
+            },
+        })
+        .await
+        .expect("prepare");
+    assert_ne!(prepared.state, EnginePrepareState::Ready);
+    assert!(
+        !prepared.requirements.is_empty() || !prepared.diagnostics.is_empty(),
+        "it says why"
+    );
+    println!("{}", serde_json::to_string(&prepared).expect("json"));
 
     let plan = client
         .plan(EnginePlanRequest {

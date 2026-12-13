@@ -218,7 +218,116 @@ properties:
         group: { $ref: "#/groups/engine" },
         values: { runtime: { value: runtime }, dev: { value: dev } },
       }
+    PrepareState:
+      {
+        group: { $ref: "#/groups/engine" },
+        values:
+          {
+            ready: { value: "ready" },
+            needs_environment: { value: "needs_environment" },
+            blocked: { value: "blocked" },
+          },
+      }
+    EnvironmentOperation:
+      {
+        group: { $ref: "#/groups/engine" },
+        values:
+          {
+            resource_read: { value: "resource.read" },
+            resource_stat: { value: "resource.stat" },
+            resource_list: { value: "resource.list" },
+            package_inspect: { value: "package.inspect" },
+            package_install: { value: "package.install" },
+            executable_resolve: { value: "executable.resolve" },
+            executable_version: { value: "executable.version" },
+            provider_ensure: { value: "provider.ensure" },
+            process_spawn: { value: "process.spawn" },
+            process_cancel: { value: "process.cancel" },
+            archive_pack: { value: "archive.pack" },
+            archive_unpack: { value: "archive.unpack" },
+            workspace_apply: { value: "workspace.apply" },
+            user_approval: { value: "user.approval" },
+          },
+      }
+    PackageScope:
+      {
+        group: { $ref: "#/groups/engine" },
+        values: { project: { value: "project" }, dryv: { value: "dryv" } },
+      }
+    ProviderKind:
+      {
+        group: { $ref: "#/groups/engine" },
+        values:
+          {
+            authoring_compiler: { value: "authoring-compiler" },
+            template_renderer: { value: "template-renderer" },
+          },
+      }
+    ExpectedKind:
+      {
+        group: { $ref: "#/groups/engine" },
+        values:
+          {
+            text: { value: "text" },
+            binary: { value: "binary" },
+            any: { value: "any" },
+          },
+      }
+    StreamInput:
+      {
+        group: { $ref: "#/groups/engine" },
+        values:
+          {
+            inherit: { value: "inherit" },
+            pipe: { value: "pipe" },
+            empty: { value: "null" },
+          },
+      }
+    StreamOutput:
+      {
+        group: { $ref: "#/groups/engine" },
+        values:
+          {
+            capture: { value: "capture" },
+            stream: { value: "stream" },
+            inherit: { value: "inherit" },
+          },
+      }
+    ArchiveFormat:
+      { group: { $ref: "#/groups/engine" }, values: { zip: { value: "zip" } } }
   unions:
+    EnvironmentRequirement:
+      group: { $ref: "#/groups/engine" }
+      discriminant: operation
+      members:
+        "resource.read":
+          { kind: reference, $ref: "#/schemas/ResourceReadRequirement" }
+        "resource.stat":
+          { kind: reference, $ref: "#/schemas/ResourceStatRequirement" }
+        "resource.list":
+          { kind: reference, $ref: "#/schemas/ResourceListRequirement" }
+        "package.inspect":
+          { kind: reference, $ref: "#/schemas/PackageInspectRequirement" }
+        "package.install":
+          { kind: reference, $ref: "#/schemas/PackageInstallRequirement" }
+        "executable.resolve":
+          { kind: reference, $ref: "#/schemas/ExecutableResolveRequirement" }
+        "executable.version":
+          { kind: reference, $ref: "#/schemas/ExecutableVersionRequirement" }
+        "provider.ensure":
+          { kind: reference, $ref: "#/schemas/ProviderEnsureRequirement" }
+        "process.spawn":
+          { kind: reference, $ref: "#/schemas/ProcessSpawnRequirement" }
+        "process.cancel":
+          { kind: reference, $ref: "#/schemas/ProcessCancelRequirement" }
+        "archive.pack":
+          { kind: reference, $ref: "#/schemas/ArchivePackRequirement" }
+        "archive.unpack":
+          { kind: reference, $ref: "#/schemas/ArchiveUnpackRequirement" }
+        "workspace.apply":
+          { kind: reference, $ref: "#/schemas/WorkspaceApplyRequirement" }
+        "user.approval":
+          { kind: reference, $ref: "#/schemas/UserApprovalRequirement" }
     File:
       group: { $ref: "#/groups/engine" }
       discriminant: kind
@@ -233,6 +342,12 @@ properties:
         binary: { kind: reference, $ref: "#/schemas/BinaryArtifact" }
         delete: { kind: reference, $ref: "#/schemas/DeletedArtifact" }
   records:
+    AuthoringPlans:
+      {
+        group: { $ref: "#/groups/engine" },
+        keys: { kind: primitive, name: string },
+        values: { kind: reference, $ref: "#/schemas/AuthoringPlan" },
+      }
     RecordLocations:
       {
         group: { $ref: "#/groups/engine" },
@@ -674,11 +789,298 @@ schemas:
           nullable: true,
           optional: true,
         }
+  ResourceReadRequirement:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      requirement_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      reason: { kind: property, $ref: "#/properties/primitives/Text" }
+      approval_required:
+        { kind: property, $ref: "#/properties/primitives/Flag" }
+      path: { kind: property, $ref: "#/properties/primitives/Text" }
+      expected_kind: { kind: property, $ref: "#/properties/enums/ExpectedKind" }
+  ResourceStatRequirement:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      requirement_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      reason: { kind: property, $ref: "#/properties/primitives/Text" }
+      approval_required:
+        { kind: property, $ref: "#/properties/primitives/Flag" }
+      path: { kind: property, $ref: "#/properties/primitives/Text" }
+  ResourceListRequirement:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      requirement_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      reason: { kind: property, $ref: "#/properties/primitives/Text" }
+      approval_required:
+        { kind: property, $ref: "#/properties/primitives/Flag" }
+      path: { kind: property, $ref: "#/properties/primitives/Text" }
+      recursive: { kind: property, $ref: "#/properties/primitives/Flag" }
+  PackageInspectRequirement:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      requirement_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      reason: { kind: property, $ref: "#/properties/primitives/Text" }
+      approval_required:
+        { kind: property, $ref: "#/properties/primitives/Flag" }
+      ecosystem: { kind: property, $ref: "#/properties/primitives/Text" }
+      package: { kind: property, $ref: "#/properties/primitives/Text" }
+      version_constraint:
+        { kind: property, $ref: "#/properties/primitives/Text" }
+      scope: { kind: property, $ref: "#/properties/enums/PackageScope" }
+      workspace:
+        { kind: property, $ref: "#/properties/primitives/Text", nullable: true }
+  PackageInstallRequirement:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      requirement_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      reason: { kind: property, $ref: "#/properties/primitives/Text" }
+      approval_required:
+        { kind: property, $ref: "#/properties/primitives/Flag" }
+      ecosystem: { kind: property, $ref: "#/properties/primitives/Text" }
+      package: { kind: property, $ref: "#/properties/primitives/Text" }
+      version_constraint:
+        { kind: property, $ref: "#/properties/primitives/Text" }
+      scope: { kind: property, $ref: "#/properties/enums/PackageScope" }
+      workspace:
+        { kind: property, $ref: "#/properties/primitives/Text", nullable: true }
+  ExecutableResolveRequirement:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      requirement_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      reason: { kind: property, $ref: "#/properties/primitives/Text" }
+      approval_required:
+        { kind: property, $ref: "#/properties/primitives/Flag" }
+      executable: { kind: property, $ref: "#/properties/primitives/Text" }
+  ExecutableVersionRequirement:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      requirement_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      reason: { kind: property, $ref: "#/properties/primitives/Text" }
+      approval_required:
+        { kind: property, $ref: "#/properties/primitives/Flag" }
+      executable: { kind: property, $ref: "#/properties/primitives/Text" }
+  ProviderEnsureRequirement:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      requirement_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      reason: { kind: property, $ref: "#/properties/primitives/Text" }
+      approval_required:
+        { kind: property, $ref: "#/properties/primitives/Flag" }
+      kind: { kind: property, $ref: "#/properties/enums/ProviderKind" }
+      implementation: { kind: property, $ref: "#/properties/primitives/Text" }
+      ecosystem: { kind: property, $ref: "#/properties/primitives/Text" }
+      package: { kind: property, $ref: "#/properties/primitives/Text" }
+      version: { kind: property, $ref: "#/properties/primitives/Text" }
+      executable: { kind: property, $ref: "#/properties/primitives/Text" }
+      author_version:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Content",
+          nullable: true,
+        }
+      author_compatibility:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Content",
+          nullable: true,
+        }
+  ProcessSpawnRequirement:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      requirement_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      reason: { kind: property, $ref: "#/properties/primitives/Text" }
+      approval_required:
+        { kind: property, $ref: "#/properties/primitives/Flag" }
+      executable: { kind: property, $ref: "#/properties/primitives/Text" }
+      arguments:
+        { kind: property, $ref: "#/properties/primitives/Content", array: {} }
+      working_directory:
+        { kind: property, $ref: "#/properties/primitives/Text", nullable: true }
+      stdin: { kind: property, $ref: "#/properties/enums/StreamInput" }
+      stdout: { kind: property, $ref: "#/properties/enums/StreamOutput" }
+      stderr: { kind: property, $ref: "#/properties/enums/StreamOutput" }
+  ProcessCancelRequirement:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      requirement_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      reason: { kind: property, $ref: "#/properties/primitives/Text" }
+      approval_required:
+        { kind: property, $ref: "#/properties/primitives/Flag" }
+      process_id: { kind: property, $ref: "#/properties/primitives/Text" }
+  ArchivePackRequirement:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      requirement_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      reason: { kind: property, $ref: "#/properties/primitives/Text" }
+      approval_required:
+        { kind: property, $ref: "#/properties/primitives/Flag" }
+      paths: { kind: property, $ref: "#/properties/primitives/Text", array: {} }
+      output: { kind: property, $ref: "#/properties/primitives/Text" }
+      format: { kind: property, $ref: "#/properties/enums/ArchiveFormat" }
+  ArchiveUnpackRequirement:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      requirement_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      reason: { kind: property, $ref: "#/properties/primitives/Text" }
+      approval_required:
+        { kind: property, $ref: "#/properties/primitives/Flag" }
+      archive: { kind: property, $ref: "#/properties/primitives/Text" }
+      destination: { kind: property, $ref: "#/properties/primitives/Text" }
+      format: { kind: property, $ref: "#/properties/enums/ArchiveFormat" }
+  WorkspaceApplyRequirement:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      requirement_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      reason: { kind: property, $ref: "#/properties/primitives/Text" }
+      approval_required:
+        { kind: property, $ref: "#/properties/primitives/Flag" }
+      writes: { kind: property, $ref: "#/properties/unions/File", array: {} }
+      deletes:
+        { kind: property, $ref: "#/properties/primitives/Text", array: {} }
+  UserApprovalRequirement:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      requirement_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      reason: { kind: property, $ref: "#/properties/primitives/Text" }
+      approval_required:
+        { kind: property, $ref: "#/properties/primitives/Flag" }
+      prompt: { kind: property, $ref: "#/properties/primitives/Text" }
+      choices:
+        { kind: property, $ref: "#/properties/primitives/Content", array: {} }
+  EnvironmentCapabilities:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      protocol_version: { kind: property, $ref: "#/properties/primitives/Text" }
+      operations:
+        {
+          kind: property,
+          $ref: "#/properties/enums/EnvironmentOperation",
+          array: {},
+        }
+  PackageFact:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      ecosystem: { kind: property, $ref: "#/properties/primitives/Text" }
+      package: { kind: property, $ref: "#/properties/primitives/Text" }
+      scope: { kind: property, $ref: "#/properties/enums/PackageScope" }
+      installed: { kind: property, $ref: "#/properties/primitives/Flag" }
+      version:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Content",
+          nullable: true,
+        }
+      version_constraint:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Content",
+          nullable: true,
+        }
+      satisfies_constraint:
+        { kind: property, $ref: "#/properties/primitives/Flag", nullable: true }
+  ExecutableFact:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      executable: { kind: property, $ref: "#/properties/primitives/Text" }
+      resolved_path:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Content",
+          nullable: true,
+        }
+      version:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Content",
+          nullable: true,
+        }
+  ProviderFact:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      kind: { kind: property, $ref: "#/properties/enums/ProviderKind" }
+      implementation: { kind: property, $ref: "#/properties/primitives/Text" }
+      version: { kind: property, $ref: "#/properties/primitives/Text" }
+      executable: { kind: property, $ref: "#/properties/primitives/Text" }
+      ready: { kind: property, $ref: "#/properties/primitives/Flag" }
+      author_version:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Content",
+          nullable: true,
+        }
+      author_compatibility:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Content",
+          nullable: true,
+        }
+      author_compatible:
+        { kind: property, $ref: "#/properties/primitives/Flag", nullable: true }
+  EnvironmentReport:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      session_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      build_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      capabilities: { kind: schema, $ref: "#/schemas/EnvironmentCapabilities" }
+      packages: { kind: schema, $ref: "#/schemas/PackageFact", array: {} }
+      executables: { kind: schema, $ref: "#/schemas/ExecutableFact", array: {} }
+      providers: { kind: schema, $ref: "#/schemas/ProviderFact", array: {} }
+  AuthoringPlan:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      implementation: { kind: property, $ref: "#/properties/primitives/Text" }
+      source_boundary: { kind: property, $ref: "#/properties/primitives/Text" }
+      entrypoint: { kind: property, $ref: "#/properties/primitives/Text" }
+      author_ecosystem: { kind: property, $ref: "#/properties/primitives/Text" }
+      author_package: { kind: property, $ref: "#/properties/primitives/Text" }
+      author_version: { kind: property, $ref: "#/properties/primitives/Text" }
+      compiler_ecosystem:
+        { kind: property, $ref: "#/properties/primitives/Text" }
+      compiler_package: { kind: property, $ref: "#/properties/primitives/Text" }
+      compiler_version: { kind: property, $ref: "#/properties/primitives/Text" }
+      compiler_executable:
+        { kind: property, $ref: "#/properties/primitives/Text" }
+      authoring_protocol_version:
+        { kind: property, $ref: "#/properties/primitives/Text" }
+      runtime_ir_version:
+        { kind: property, $ref: "#/properties/primitives/Text" }
+  PrepareRequest:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      request_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      project: { kind: schema, $ref: "#/schemas/Project" }
+      environment: { kind: schema, $ref: "#/schemas/EnvironmentReport" }
+  PrepareResult:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      request_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      state: { kind: property, $ref: "#/properties/enums/PrepareState" }
+      requirements:
+        {
+          kind: property,
+          $ref: "#/properties/unions/EnvironmentRequirement",
+          array: {},
+        }
+      authoring:
+        { kind: schema, $ref: "#/schemas/AuthoringPlan", nullable: true }
+      authoring_sources:
+        { kind: property, $ref: "#/properties/records/AuthoringPlans" }
+      diagnostics: { kind: schema, $ref: "#/schemas/Diagnostic", array: {} }
 events:
   engine.ArtifactGenerated:
     group: { $ref: "#/groups/engine" }
     payload: { $ref: "#/schemas/GeneratedArtifact" }
 operations:
+  engine.Prepare:
+    group: { $ref: "#/groups/engine" }
+    feature: { $ref: "#/features/engine.Generation" }
+    role: action
+    input:
+      schema: { $ref: "#/schemas/PrepareRequest" }
+    output:
+      value: { $ref: "#/schemas/PrepareResult" }
+    facets:
+      rpc: { method: engine.prepare }
   engine.Validate:
     group: { $ref: "#/groups/engine" }
     feature: { $ref: "#/features/engine.Generation" }

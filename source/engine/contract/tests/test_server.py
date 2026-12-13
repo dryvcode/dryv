@@ -9,6 +9,9 @@ import server
 from dryv_types import models
 from pydantic import BaseModel
 
+from dryv.engine.contracts.authoring import plan as authoring
+from dryv.engine.contracts.engine.environment import capabilities
+from dryv.engine.contracts.engine.environment import requirements as env
 from dryv.engine.contracts.engine import (
     change_analysis,
     files,
@@ -62,6 +65,28 @@ PAIRS: list[tuple[type[BaseModel], type[BaseModel]]] = [
     (models.EngineChangeCause, change_analysis.ChangeCause),
     (models.EngineGeneratedEffect, change_analysis.GeneratedEffect),
     (models.EngineChangeAnalysis, change_analysis.ChangeAnalysis),
+    (models.EnginePrepareRequest, requests.PrepareRequest),
+    (models.EnginePrepareResult, results.PrepareResult),
+    (models.EngineEnvironmentReport, capabilities.EnvironmentReport),
+    (models.EngineEnvironmentCapabilities, capabilities.EnvironmentCapabilities),
+    (models.EnginePackageFact, capabilities.PackageFact),
+    (models.EngineExecutableFact, capabilities.ExecutableFact),
+    (models.EngineProviderFact, capabilities.ProviderFact),
+    (models.EngineAuthoringPlan, authoring.AuthoringExecutionPlan),
+    (models.EngineResourceReadRequirement, env.ResourceReadRequirement),
+    (models.EngineResourceStatRequirement, env.ResourceStatRequirement),
+    (models.EngineResourceListRequirement, env.ResourceListRequirement),
+    (models.EnginePackageInspectRequirement, env.PackageInspectRequirement),
+    (models.EnginePackageInstallRequirement, env.PackageInstallRequirement),
+    (models.EngineExecutableResolveRequirement, env.ExecutableResolveRequirement),
+    (models.EngineExecutableVersionRequirement, env.ExecutableVersionRequirement),
+    (models.EngineProviderEnsureRequirement, env.ProviderEnsureRequirement),
+    (models.EngineProcessSpawnRequirement, env.ProcessSpawnRequirement),
+    (models.EngineProcessCancelRequirement, env.ProcessCancelRequirement),
+    (models.EngineArchivePackRequirement, env.ArchivePackRequirement),
+    (models.EngineArchiveUnpackRequirement, env.ArchiveUnpackRequirement),
+    (models.EngineWorkspaceApplyRequirement, env.WorkspaceApplyRequirement),
+    (models.EngineUserApprovalRequirement, env.UserApprovalRequirement),
 ]
 
 
@@ -86,6 +111,8 @@ def test_same_fields_and_values(wire: type[BaseModel], engine: type[BaseModel]) 
         omitted |= UNION_FIELDS
     if engine in (files.TextFile, files.BinaryFile):
         omitted |= UNION_FIELDS
+    if engine.__module__ == env.__name__:
+        omitted.add("operation")
     assert set(wire.model_fields) == set(engine.model_fields) - omitted
     for name, field in wire.model_fields.items():
         if values := enum_values(field.annotation):
