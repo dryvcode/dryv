@@ -7,7 +7,7 @@
 {%- endif -%}
 {%- endmacro -%}
 {%- macro choices(value) -%}
-{%- if value.is.enum -%}{% for item in value.property.enum.values %}{{ item.value | tojson }}, {% endfor %}{%- endif -%}
+{%- if value.is.enum -%}{% for item in value.property.enum.values %}{{ item.value | tojson | replace('\\u0027', "'") | replace('\\u003c', '<') | replace('\\u003e', '>') | replace('\\u0026', '&') }}, {% endfor %}{%- endif -%}
 {%- endmacro -%}
 //! The exposed rpc Operations. `lib.rs` answers MCP requests from this table.
 
@@ -30,7 +30,7 @@ pub const TOOLS: &[Tool] = &[
     Tool {
         name: {{ (op.group.name.snake ~ '_' ~ op.name.snake) | tojson }},
         method: {{ op.facets.rpc.method | tojson }},
-        description: {{ (op.description or op.name.title) | tojson }},
+        description: {{ (op.description or op.name.title) | tojson | replace('\\u0027', "'") | replace('\\u003c', '<') | replace('\\u003e', '>') | replace('\\u0026', '&') }},
         fields: &[
 {%- if op.input is not none %}
 {%- for field in op.input.fields %}

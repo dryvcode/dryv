@@ -25,7 +25,7 @@ pub const OPERATIONS: &[Operation] = &[
         group: {{ op.group.name.kebab | tojson }},
         name: {{ op.name.kebab | tojson }},
         method: {{ op.facets.rpc.method | tojson }},
-        about: {{ (op.description or op.name.title) | tojson }},
+        about: {{ (op.description or op.name.title) | tojson | replace('\\u0027', "'") | replace('\\u003c', '<') | replace('\\u003e', '>') | replace('\\u0026', '&') }},
         whole_input: {{ 'true' if op.input is not none and op.input.kind == 'schema' else 'false' }},
         fields: &[
 {%- if op.input is not none and op.input.kind != 'schema' %}
