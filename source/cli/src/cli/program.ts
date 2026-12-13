@@ -598,7 +598,7 @@ export function createProgram(): Command {
       .addOption(
         new Option(
           "--artifact <kind>",
-          "artifact kind: project, pack, author, or server",
+          "artifact kind: project, pack, or server",
         ).choices(["project", "pack", "server"]),
       ),
   ).action(

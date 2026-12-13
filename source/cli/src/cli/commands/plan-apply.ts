@@ -35,6 +35,14 @@ import {
   GenerationCollector,
   inspectArtifactChanges,
 } from "#root/src/workspace/artifacts.js";
+import {
+  encodeCheckpointEvidence,
+  evidencePackNames,
+} from "#root/src/workspace/checkpoint-evidence.js";
+import {
+  invalidateSuccessfulGeneration,
+  recordSuccessfulGeneration,
+} from "#root/src/workspace/checkpoint-generation.js";
 import { buildDriftFacts, currentDigest } from "#root/src/workspace/drift.js";
 import type { WorkspaceSnapshot } from "#root/src/workspace/loader.js";
 import { staleDeleteArtifacts } from "#root/src/workspace/stale.js";
@@ -53,6 +61,11 @@ import {
   writeLastAppliedReceipt,
   writeSavedPlanBundle,
 } from "#root/src/workspace/state.js";
+import {
+  type CheckpointIR,
+  compiledCheckpointIR,
+  usedCheckpointIR,
+} from "./checkpoint-ir.ts";
 import {
   type CommonCommandOptions,
   closeProjectConnection,
@@ -331,9 +344,9 @@ export function artifactDeterminants(
 export async function assertGenerationInputPreconditions(
   options: CommonCommandOptions,
   bundlePlanId: string,
-): Promise<void> {
+): Promise<Awaited<ReturnType<typeof desiredGenerationFacts>>> {
   const bundle = await readSavedPlanBundle(options.root, bundlePlanId);
-  const current = await desiredGenerationFacts(options);
+  const current = await desiredGenerationFacts(options, false, true);
   const currentByPath = new Map(
     (current.evidence?.artifacts ?? []).map((artifact) => [
       artifact.path,
@@ -375,6 +388,50 @@ export async function assertGenerationInputPreconditions(
     throw new Error(
       `saved plan generation inputs are stale:\n${stale.join("\n")}`,
     );
+  return current;
+}
+
+/**
+ * Keeps the approval evidence `generate` keeps, when the applied workspace holds
+ * the whole current generation. Apply runs no actions, so a project that has any
+ * still needs `generate` before approval.
+ */
+async function recordAppliedCheckpoint(
+  current: Awaited<ReturnType<typeof desiredGenerationFacts>>,
+): Promise<void> {
+  const { snapshot, evidence } = current;
+  if (
+    evidence === null ||
+    current.actions.some((action) => action.invocations.length > 0)
+  )
+    return;
+  const artifacts = [
+    ...current.artifacts,
+    ...(await staleDeleteArtifacts(snapshot.root, current.artifacts)),
+  ];
+  const changes = await inspectArtifactChanges(snapshot.root, artifacts);
+  if (
+    changes.some(
+      (change) => change.kind !== "unchanged" && change.kind !== "skip",
+    )
+  )
+    return;
+  const ir = usedCheckpointIR(snapshot, current.checkpointIR, evidence);
+  if (Object.keys(ir).length === 0) return;
+  await recordSuccessfulGeneration({
+    root: snapshot.root,
+    files: snapshot.files,
+    artifacts,
+    packs: evidencePackNames(evidence),
+    ir,
+    selection: {
+      apps: [],
+      packs: [],
+      stores: [],
+      with_dependencies: false,
+    },
+    evidence: encodeCheckpointEvidence(snapshot.root, evidence),
+  });
 }
 
 export async function runApply(
@@ -389,8 +446,9 @@ export async function runApply(
   )
     return;
   let changes: readonly ArtifactChange[];
+  let current: Awaited<ReturnType<typeof desiredGenerationFacts>>;
   try {
-    await assertGenerationInputPreconditions(options, planId);
+    current = await assertGenerationInputPreconditions(options, planId);
     changes = await assertSavedPlanPreconditions(options.root, planId);
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
@@ -466,6 +524,7 @@ export async function runApply(
     return;
   }
   if (applyPending.length === 0) {
+    await recordAppliedCheckpoint(current);
     if (options.json) {
       printMachineResult("apply", "unchanged", {
         planId,
@@ -477,6 +536,7 @@ export async function runApply(
     }
     return;
   }
+  await invalidateSuccessfulGeneration(options.root);
   await prepareRunLog(options.root, planId);
   await writeApplyJournal(
     options.root,
@@ -492,6 +552,7 @@ export async function runApply(
     options.root,
     buildLastAppliedReceipt(planId, applied, bundle.evidence),
   );
+  await recordAppliedCheckpoint(current);
   if (options.json) {
     printMachineResult("apply", "applied", {
       planId,
@@ -604,6 +665,7 @@ const COMPARISON_REPORTER: ActionReporter = {
 export async function desiredGenerationFacts(
   options: CommonCommandOptions,
   formatted = false,
+  captureCheckpoint = false,
 ): Promise<{
   readonly snapshot: WorkspaceSnapshot;
   readonly artifacts: readonly GeneratedArtifact[];
@@ -611,6 +673,8 @@ export async function desiredGenerationFacts(
   readonly changeAnalysis: ChangeAnalysis | null;
   readonly evidenceUnavailable: boolean;
   readonly receiptArtifacts: Map<string, string>;
+  readonly actions: readonly ResolvedAction[];
+  readonly checkpointIR: CheckpointIR;
 }> {
   // `status`, `why` and `explain` reach the Engine only through here, so start the temporary
   // local Engine when nothing is listening, as `plan` and `generate` do.
@@ -627,6 +691,7 @@ export async function desiredGenerationFacts(
   let evidence: GenerationEvidence | null = null;
   let changeAnalysis: ChangeAnalysis | null = null;
   let actions: readonly ResolvedAction[] = [];
+  let checkpointIR: CheckpointIR = {};
   try {
     const prepared = await prepareRuntimeForOperation(
       client,
@@ -635,6 +700,13 @@ export async function desiredGenerationFacts(
     );
     build = prepared.build;
     sourceBuilds = prepared.sourceBuilds;
+    if (captureCheckpoint)
+      checkpointIR = await compiledCheckpointIR(
+        options.api,
+        snapshot,
+        build,
+        sourceBuilds,
+      );
     await client.generate(
       request,
       (event) => {
@@ -684,5 +756,7 @@ export async function desiredGenerationFacts(
     changeAnalysis,
     evidenceUnavailable,
     receiptArtifacts,
+    actions,
+    checkpointIR,
   };
 }

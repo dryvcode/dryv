@@ -398,6 +398,12 @@ function nameInSources(
 }
 
 async function readSuccess(directory: string): Promise<CheckpointIndex> {
+  // Nothing was ever recorded: report that, not the missing state directory.
+  if (!(await lstat(directory).catch(() => null)))
+    return parseCheckpointIndex({
+      version: "dryv.checkpoint/v1alpha1",
+      scopes: {},
+    });
   return parseCheckpointIndex(
     JSON.parse(
       await readFile(

@@ -4,7 +4,6 @@ import {
   prepareRuntimeForOperation,
   type SourceAuthoringBuild,
 } from "#root/src/authoring/build.js";
-import { downloadRuntimeIr } from "#root/src/authoring/ir-output.js";
 import {
   applyPrompt,
   defaultInteractionPolicy,
@@ -42,10 +41,7 @@ import {
 } from "#root/src/workspace/checkpoint-evidence.js";
 import {
   invalidateSuccessfulGeneration,
-  irSourcePaths,
-  primaryAuthoringSource,
   recordSuccessfulGeneration,
-  sourceNamesForPacks,
 } from "#root/src/workspace/checkpoint-generation.js";
 import { buildDriftFacts } from "#root/src/workspace/drift.js";
 import { staleDeleteArtifacts } from "#root/src/workspace/stale.js";
@@ -60,6 +56,11 @@ import {
   writeLastAppliedReceipt,
   writeSavedPlanBundle,
 } from "#root/src/workspace/state.js";
+import {
+  type CheckpointIR,
+  compiledCheckpointIR,
+  usedCheckpointIR,
+} from "./checkpoint-ir.ts";
 import {
   closeProjectConnection,
   conflictSummary,
@@ -115,10 +116,7 @@ export async function runGenerate(
   let sourceBuilds: readonly SourceAuthoringBuild[] = [];
   let actions: readonly ResolvedAction[] = [];
   let generationEvidence: GenerationEvidence | null = null;
-  const checkpointIR: Record<
-    string,
-    { content: string; format: "json" | "yaml" | "jsonl" }
-  > = {};
+  let checkpointIR: CheckpointIR = {};
   const started = performance.now();
   reporter.setLogPath(await prepareRunLog(snapshot.root, request.requestId));
 
@@ -131,36 +129,13 @@ export async function runGenerate(
     build = prepared.build;
     sourceBuilds = prepared.sourceBuilds;
     // Generation consumes completed authored builds; export their canonical IR first.
-    if (!options.check && !options.dryRun && options.actions) {
-      const usageText = snapshot.files.find(
-        (file) => file.path === "dryv.yaml",
-      )?.content;
-      if (usageText === undefined)
-        throw new Error("Dryv project entrypoint missing: dryv.yaml");
-      const compiled = [
-        ...(build === null
-          ? []
-          : [
-              {
-                source: build.source ?? primaryAuthoringSource(usageText),
-                build,
-              },
-            ]),
-        ...sourceBuilds,
-      ];
-      for (const entry of compiled)
-        checkpointIR[entry.source] = {
-          content: new TextDecoder().decode(
-            await downloadRuntimeIr(
-              options.api,
-              entry.build.sessionId,
-              entry.build.buildId,
-              "json",
-            ),
-          ),
-          format: "json",
-        };
-    }
+    if (!options.check && !options.dryRun && options.actions)
+      checkpointIR = await compiledCheckpointIR(
+        options.api,
+        snapshot,
+        build,
+        sourceBuilds,
+      );
     await client.generate(
       request,
       (event) => {
@@ -185,34 +160,12 @@ export async function runGenerate(
       !options.dryRun &&
       options.actions &&
       generationEvidence !== null
-    ) {
-      const usageText = snapshot.files.find(
-        (file) => file.path === "dryv.yaml",
-      )?.content;
-      if (usageText === undefined)
-        throw new Error("Dryv project entrypoint missing: dryv.yaml");
-      const usedSources = sourceNamesForPacks(
-        usageText,
-        evidencePackNames(generationEvidence),
+    )
+      checkpointIR = usedCheckpointIR(
+        snapshot,
+        checkpointIR,
+        generationEvidence,
       );
-      for (const source of irSourcePaths(usageText).filter((source) =>
-        usedSources.has(source.name),
-      )) {
-        const file = snapshot.files.find((file) => file.path === source.path);
-        if (file)
-          checkpointIR[source.name] = {
-            content: file.content,
-            format: source.path.endsWith(".jsonl")
-              ? "jsonl"
-              : source.path.endsWith(".json")
-                ? "json"
-                : "yaml",
-          };
-      }
-      for (const source of Object.keys(checkpointIR)) {
-        if (!usedSources.has(source)) delete checkpointIR[source];
-      }
-    }
   } finally {
     await closeProjectConnection(client, session, build, sourceBuilds);
   }
