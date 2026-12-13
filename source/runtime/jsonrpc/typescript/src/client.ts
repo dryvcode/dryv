@@ -12,7 +12,6 @@ import {
   type CancelParams,
   type InitializeParams,
   type InitializeResult,
-  type EventParams,
   type PeerInfo,
   type ProgressParams,
   type RpcId,

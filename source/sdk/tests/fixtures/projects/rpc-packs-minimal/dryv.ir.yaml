@@ -1,0 +1,42 @@
+version: dryv.ir/v1alpha1
+key: rpc-packs-minimal
+info:
+  title: Status only
+  version: "1"
+groups:
+  daemon: {}
+features:
+  daemon.Lifecycle:
+    group:
+      $ref: "#/groups/daemon"
+properties:
+  enums:
+    State:
+      group:
+        $ref: "#/groups/daemon"
+      values:
+        ready:
+          value: ready
+schemas:
+  Status:
+    group:
+      $ref: "#/groups/daemon"
+    feature:
+      $ref: "#/features/daemon.Lifecycle"
+    fields:
+      state:
+        kind: property
+        $ref: "#/properties/enums/State"
+operations:
+  daemon.status:
+    group:
+      $ref: "#/groups/daemon"
+    feature:
+      $ref: "#/features/daemon.Lifecycle"
+    role: detail
+    output:
+      value:
+        $ref: "#/schemas/Status"
+    facets:
+      rpc:
+        method: daemon.status

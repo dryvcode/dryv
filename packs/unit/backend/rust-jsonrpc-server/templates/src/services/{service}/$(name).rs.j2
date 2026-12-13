@@ -28,10 +28,18 @@
 {%- macro output_type(op) -%}
 {%- if op.output is none -%}(){%- elif op.output.array is not none -%}Vec<{{ base_type(op.output.value) }}>{%- else -%}{{ base_type(op.output.value) }}{%- endif -%}
 {%- endmacro -%}
+{%- set uses = namespace(fields=false, input=false, output=false, events=false) %}
+{%- for op in operations %}
+{%- if op.input is not none %}{% set uses.input = true %}{% if op.input.kind != 'schema' %}{% set uses.fields = true %}{% endif %}{% endif %}
+{%- if op.output is not none %}{% set uses.output = true %}{% endif %}
+{%- if op.emissions %}{% set uses.events = true %}{% endif %}
+{%- endfor %}
 use std::future::Future;
 
 use dryv_jsonrpc_runtime::{CallContext, RpcResult};
+{%- if uses.fields %}
 use serde::{Deserialize, Serialize};
+{%- endif %}
 {%- for op in operations %}
 {% if op.input is not none and op.input.kind == 'schema' %}
 /// Params of `{{ op.facets.rpc.method }}`: the schema's fields.

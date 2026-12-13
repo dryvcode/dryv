@@ -1,11 +1,11 @@
 #!/usr/bin/env bun
 /**
- * Generate the Rust types, JSON-RPC server and client packs with the real CLI, then build the
- * result and have the client call the server.
+ * Generate the Rust types and JSON-RPC packs with the real CLI for two contracts. Both must
+ * compile without warnings; in the full one the client also calls the server.
  *
  *   bun source/sdk/checks/rpc-packs.ts          # --keep leaves the project for inspection
  */
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { cliCommand } from "#repo/source/sdk/checks/cli.ts";
@@ -13,39 +13,75 @@ import { cliCommand } from "#repo/source/sdk/checks/cli.ts";
 const ROOT = resolve(import.meta.dir, "../../..");
 const FIXTURE = join(ROOT, "source/sdk/tests/fixtures/projects/rpc-packs");
 
-const work = mkdtempSync(join(tmpdir(), "dryv-rpc-packs-"));
-const project = join(work, "project");
-cpSync(FIXTURE, project, { recursive: true });
-cpSync(join(ROOT, "packs"), join(project, "packs"), { recursive: true });
-cpSync(join(ROOT, "source/runtime/jsonrpc/rust"), join(project, "runtime"), {
-  recursive: true,
-  filter: (path) => !path.endsWith("/target"),
-});
-// Trust and CLI bookkeeping for the temporary project stay out of the user's own state.
-const env = { ...process.env, XDG_STATE_HOME: join(work, "state") };
+const FIXTURES = join(ROOT, "source/sdk/tests/fixtures/projects");
+const MINIMAL = join(FIXTURES, "rpc-packs-minimal", "dryv.ir.yaml");
 const cli = cliCommand();
+const CRATES = ["types", "server", "client"];
 
-const steps: [cwd: string, args: string[]][] = [
-  [ROOT, [...cli, "trust", "--root", project, "--yes"]],
-  [project, [...cli, "generate", "--yes"]],
-  [project, [...cli, "generate", "--check"]],
-  [join(project, "app"), ["cargo", "test"]],
-];
+/** Strict settings for the generated TypeScript client against the runtime in this checkout. */
+function tsconfig(project: string): string {
+  return JSON.stringify({
+    compilerOptions: {
+      target: "ESNext",
+      module: "Preserve",
+      moduleResolution: "Bundler",
+      strict: true,
+      noUnusedLocals: true,
+      noEmit: true,
+      skipLibCheck: true,
+      allowImportingTsExtensions: true,
+      typeRoots: [join(ROOT, "node_modules/@types")],
+      types: ["bun"],
+      paths: {
+        "@fixture/daemon/*": [join(project, "generated/ts/src/*")],
+        "@dryvcode/jsonrpc-runtime": [
+          join(ROOT, "source/runtime/jsonrpc/typescript/src/index.ts"),
+        ],
+      },
+    },
+    include: ["generated/ts/src"],
+  });
+}
+
+function check(work: string, contract: string | null): boolean {
+  const project = join(work, "project");
+  cpSync(FIXTURE, project, { recursive: true });
+  if (contract !== null) cpSync(contract, join(project, "dryv.ir.yaml"));
+  cpSync(join(ROOT, "packs"), join(project, "packs"), { recursive: true });
+  cpSync(join(ROOT, "source/runtime/jsonrpc/rust"), join(project, "runtime"), {
+    recursive: true,
+    filter: (path) => !path.endsWith("/target"),
+  });
+  writeFileSync(join(project, "tsconfig.json"), tsconfig(project));
+  // Trust and CLI bookkeeping for the temporary project stay out of the user's own state.
+  const env = { ...process.env, XDG_STATE_HOME: join(work, "state") };
+  const lint: [string, string[]][] = CRATES.map((crate) => [
+    join(project, "generated", crate),
+    ["cargo", "clippy", "--", "-D", "warnings"],
+  ]);
+  const steps: [cwd: string, args: string[]][] = [
+    [ROOT, [...cli, "trust", "--root", project, "--yes"]],
+    [project, [...cli, "generate", "--yes"]],
+    [project, [...cli, "generate", "--check"]],
+    ...lint,
+    [project, [join(ROOT, "node_modules/.bin/tsc"), "-p", "tsconfig.json"]],
+  ];
+  // The handwritten daemon implements the full contract only.
+  if (contract === null) steps.push([join(project, "app"), ["cargo", "test"]]);
+  return steps.every(
+    ([cwd, args]) =>
+      Bun.spawnSync(args, { cwd, env, stdout: "inherit", stderr: "inherit" })
+        .exitCode === 0,
+  );
+}
 
 let failed = false;
-for (const [cwd, args] of steps) {
-  const { exitCode } = Bun.spawnSync(args, {
-    cwd,
-    env,
-    stdout: "inherit",
-    stderr: "inherit",
-  });
-  if (exitCode !== 0) {
-    failed = true;
-    break;
-  }
+for (const contract of [null, MINIMAL]) {
+  const work = mkdtempSync(join(tmpdir(), "dryv-rpc-packs-"));
+  const passed = check(work, contract);
+  failed ||= !passed;
+  if (!passed || process.argv.includes("--keep"))
+    console.log(`Project kept at ${work}`);
+  else rmSync(work, { recursive: true, force: true });
 }
-if (failed || process.argv.includes("--keep"))
-  console.log(`Project kept at ${project}`);
-else rmSync(work, { recursive: true, force: true });
 process.exit(failed ? 1 : 0);

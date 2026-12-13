@@ -8,6 +8,7 @@ destinations:
   types: { path: generated/types }
   server: { path: generated/server }
   client: { path: generated/client }
+  ts: { path: generated/ts }
 authoring:
   source: { $ref: "#/sources/authoring/main" }
 packs:
@@ -40,3 +41,9 @@ packs:
     bind:
       schema.types: { $ref: "#/packs/types" }
       property.enum.types: { $ref: "#/packs/types" }
+  ts:
+    source:
+      { $ref: "#/sources/packs/local", path: unit/clients/ts-jsonrpc-client }
+    destination: { $ref: "#/destinations/ts" }
+    inputs:
+      package_name: "@fixture/daemon"

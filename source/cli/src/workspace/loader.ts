@@ -3,7 +3,11 @@ import { lstat, readdir, readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import ignore, { type Ignore } from "ignore";
-import { readProjectClientSettings } from "#root/shared/project-config.js";
+import YAML from "yaml";
+import {
+  readProjectClientSettings,
+  workspacePath,
+} from "#root/shared/project-config.js";
 import { VirtualFile } from "#root/src/contracts/foundation.js";
 import { loadBootstrapWorkspace } from "./bootstrap.ts";
 
@@ -55,6 +59,52 @@ async function gitFileList(root: string): Promise<string[] | null> {
   } catch {
     return null;
   }
+}
+
+/** The part of dryv.yaml naming local pack directories; the Engine validates the rest. */
+interface DeclaredPackSources {
+  readonly sources?: {
+    readonly packs?: Readonly<Record<string, { readonly path?: unknown }>>;
+  };
+}
+
+async function declaredPackPaths(root: string): Promise<string[]> {
+  const document = YAML.parse(
+    await readIgnoreFile(root, "dryv.yaml"),
+  ) as DeclaredPackSources | null;
+  return Object.values(document?.sources?.packs ?? {}).flatMap((source) => {
+    try {
+      return [workspacePath(source.path ?? "")];
+    } catch {
+      return [];
+    }
+  });
+}
+
+/**
+ * A repository lists a submodule only as its gitlink. Declared local packs inside
+ * one are listed by Git from their own directory.
+ */
+async function submodulePackFiles(
+  root: string,
+  listed: readonly string[],
+): Promise<string[]> {
+  const found: string[] = [];
+  for (const declared of await declaredPackPaths(root)) {
+    if (listed.some((file) => file.startsWith(`${declared}/`))) continue;
+    const directory = path.join(root, ...declared.split("/"));
+    let resolved: string;
+    try {
+      resolved = await realpath(directory);
+    } catch (error: unknown) {
+      if (isNodeError(error) && error.code === "ENOENT") continue;
+      throw error;
+    }
+    if (resolved !== directory) continue;
+    for (const file of (await gitFileList(directory)) ?? [])
+      found.push(`${declared}/${file}`);
+  }
+  return found;
 }
 
 async function walkFiles(
@@ -146,7 +196,10 @@ export async function loadWorkspace(
     gitFiles === null,
   );
   const source: WorkspaceSource = gitFiles === null ? "filesystem" : "git";
-  const candidates = gitFiles ?? (await walkFiles(root, matcher));
+  const candidates =
+    gitFiles === null
+      ? await walkFiles(root, matcher)
+      : [...gitFiles, ...(await submodulePackFiles(root, gitFiles))];
   const uniqueCandidates = [...new Set(candidates)].sort();
   const files: VirtualFile[] = [];
   const skipped: string[] = [];

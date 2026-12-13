@@ -10,8 +10,12 @@ import {
 {%- for op in operations %}{% for dependency in file.dependencies if dependency.target.id == op.id %}
 import { {{ dependency.symbol }}, {% if op.input is not none %}type {{ op.name.pascal }}Params, {% endif %}type {{ op.name.pascal }}Result } from "{{ path_for(dependency) }}";
 {%- endfor %}{% endfor %}
+{%- set uses = namespace(events=false) %}
+{%- for op in operations %}{% if op.emissions %}{% set uses.events = true %}{% endif %}{% endfor %}
+{%- if uses.events %}
 
 import * as events from "{{ pack.inputs.package_name }}/events";
+{%- endif %}
 
 /** Typed client for the daemon: one method per rpc Operation and one subscription per notification. */
 export class {{ pack.inputs.client_class }} {

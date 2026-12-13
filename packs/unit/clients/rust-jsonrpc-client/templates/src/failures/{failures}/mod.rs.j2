@@ -18,9 +18,13 @@ pub enum DeclaredFailure {
 impl DeclaredFailure {
     /// Reads a declared Failure out of an error, or `None` for any other error.
     pub fn from_rpc_error(error: &RpcError) -> Option<Self> {
+{% if failures %}
         match error.failure_code()? {
 {% for failure in failures %}            {{ rust_string(failure.code) }} => Some(Self::{{ failure.group.name.pascal }}{{ failure.name.pascal }}{% if failure.payload is not none %}(error.payload().and_then(|payload| serde_json::from_value(payload.clone()).ok())){% endif %}),
 {% endfor %}            _ => None,
         }
-    }
+{% else %}
+        let _ = error;
+        None
+{% endif %}    }
 }
