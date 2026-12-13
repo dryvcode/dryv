@@ -256,6 +256,22 @@ async function compatibleExecutable(
   return null;
 }
 
+/** The provider installed in the project's own Python environment, when it has the wanted version. */
+async function compatibleProjectPypiExecutable(
+  root: string,
+  executableName: string,
+  expectedVersion: string,
+): Promise<string | null> {
+  const python = await projectPython(root);
+  if (python === null || !path.isAbsolute(python)) return null;
+  const name =
+    process.platform === "win32" ? `${executableName}.exe` : executableName;
+  return await compatibleExecutable(
+    path.join(path.dirname(python), name),
+    expectedVersion,
+  );
+}
+
 async function compatibleExecutableOnPath(
   executableName: string,
   expectedVersion: string,
@@ -754,7 +770,13 @@ export class LocalEnvironmentExecutor {
                 requirement.executable,
                 requirement.version,
               )
-            : null;
+            : requirement.ecosystem === "pypi"
+              ? await compatibleProjectPypiExecutable(
+                  this.root,
+                  requirement.executable,
+                  requirement.version,
+                )
+              : null;
         if (executable === null) {
           executable = await compatibleExecutableOnPath(
             requirement.executable,

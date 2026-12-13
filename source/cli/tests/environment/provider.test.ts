@@ -92,3 +92,45 @@ test("provider.ensure rejects a PATH executable with the wrong version", async (
     expect(result.failure?.message).toContain("unsupported provider ecosystem");
   });
 });
+
+test("provider.ensure prefers the compiler installed in the project's Python environment", async () => {
+  if (process.platform === "win32") return;
+
+  await withProviderExecutable("1.2.3", async (root, dryvHome) => {
+    const venvBin = path.join(root, ".venv", "bin");
+    await mkdir(venvBin, { recursive: true });
+    await writeFile(path.join(venvBin, "python"), "#!/bin/sh\n", "utf8");
+    const local = path.join(venvBin, "dryv-test-provider");
+    await writeFile(
+      local,
+      "#!/bin/sh\nprintf 'dryv-test-provider 1.2.3\\n'\n",
+      "utf8",
+    );
+    await chmod(local, 0o755);
+    const previous = {
+      python: process.env.DRYV_PROJECT_PYTHON,
+      venv: process.env.VIRTUAL_ENV,
+    };
+    delete process.env.DRYV_PROJECT_PYTHON;
+    delete process.env.VIRTUAL_ENV;
+    try {
+      const executor = new LocalEnvironmentExecutor({ root, dryvHome });
+      const result = await executor.execute({
+        operation: "provider.ensure",
+        requirementId: "provider.ensure.test",
+        reason: "test",
+        kind: "authoring-compiler",
+        implementation: "dryv.python",
+        ecosystem: "pypi",
+        package: "dryv-test-provider",
+        version: "1.2.3",
+        executable: "dryv-test-provider",
+      });
+      expect(JSON.stringify(result.result)).toContain(local);
+    } finally {
+      if (previous.python !== undefined)
+        process.env.DRYV_PROJECT_PYTHON = previous.python;
+      if (previous.venv !== undefined) process.env.VIRTUAL_ENV = previous.venv;
+    }
+  });
+});

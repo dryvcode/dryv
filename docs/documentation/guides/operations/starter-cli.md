@@ -125,6 +125,10 @@ an application's Python interpreter; `DRYV_ENGINE_PYTHON` overrides the tool ven
 Python selection for automatic Engine startup. The latter must name a venv Python
 whose directory also contains the installed `dryv-api` executable.
 
+A Python compiler installed beside the project interpreter (for example with
+`uv add --dev dryv-compiler`) is used when its version matches, before any copy
+on `PATH` or a download from the package index.
+
 To run the generation compatibility journey after setup:
 
 ```bash

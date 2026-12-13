@@ -65,6 +65,7 @@ function resolveProjectEntrypoint(
 async function* compilerFrames(
   processHandle: ProcessHandle,
   stderrPromise: Promise<string>,
+  compiler: string,
 ): AsyncGenerator<string> {
   if (processHandle.stdout === null)
     throw new Error("authoring compiler stdout is not piped");
@@ -95,7 +96,8 @@ async function* compilerFrames(
   if (exitCode !== 0) {
     const stderr = (await stderrPromise).trim();
     throw new Error(
-      stderr || `authoring compiler exited with status ${exitCode}`,
+      `authoring compiler ${compiler} exited with status ${exitCode}` +
+        (stderr ? `\n${stderr}` : ""),
     );
   }
 }
@@ -138,7 +140,11 @@ export async function runAuthoringCompiler(
     return await options.client.ingestAuthoring(
       options.sessionId,
       options.buildId,
-      compilerFrames(processHandle, stderrPromise),
+      compilerFrames(
+        processHandle,
+        stderrPromise,
+        options.plan.compilerExecutable,
+      ),
     );
   } catch (error: unknown) {
     try {
