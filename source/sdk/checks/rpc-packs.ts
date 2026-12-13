@@ -9,9 +9,11 @@
  */
 import {
   cpSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -118,6 +120,8 @@ function pythonSteps(
   ];
 }
 
+const TS_COMPILER = join(ROOT, "source/plugins/authoring/typescript/compiler");
+
 /** The Engine's own contract and server, driven by the generated Rust client. */
 function checkEngine(work: string): boolean {
   const project = join(work, "source/engine/contract");
@@ -139,7 +143,20 @@ function checkEngine(work: string): boolean {
       ROOT,
       "source/engine/python/engine/tests/fixtures/projects/quickstart",
     ),
+    PYTHON_COMPILER: join(work, "venv", "bin", "dryv-py"),
+    PYTHON_SOURCE: join(work, "sources/python/author.py"),
+    TYPESCRIPT_COMPILER: `node ${join(TS_COMPILER, "dist/bin/dryv-ts.js")}`,
+    TYPESCRIPT_SOURCE: join(work, "sources/typescript/author.ts"),
   };
+  // The authored sources resolve their SDK as a user's project would.
+  cpSync(join(FIXTURES, "engine-rpc/sources"), join(work, "sources"), {
+    recursive: true,
+  });
+  mkdirSync(join(work, "node_modules/@dryvcode"), { recursive: true });
+  symlinkSync(
+    join(ROOT, "source/plugins/authoring/typescript/author"),
+    join(work, "node_modules/@dryvcode/author"),
+  );
   return run(env, [
     [ROOT, [...cli, "trust", "--root", project, "--yes"]],
     [project, [...cli, "generate", "--yes"]],
@@ -151,6 +168,8 @@ function checkEngine(work: string): boolean {
       join(ROOT, "source/engine/python/engine"),
       join(ROOT, "source/engine/python/api"),
       join(ROOT, "source/plugins/templating/jinja"),
+      join(ROOT, "source/plugins/authoring/python/author"),
+      join(ROOT, "source/plugins/authoring/python/compiler"),
       "pytest",
     ]),
     [
@@ -160,6 +179,7 @@ function checkEngine(work: string): boolean {
         ...["--rootdir", ".", "tests"],
       ],
     ],
+    [TS_COMPILER, ["bun", "run", "build"]],
     [join(project, "app/rust"), ["cargo", "test"]],
   ]);
 }

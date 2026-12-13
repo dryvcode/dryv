@@ -7,12 +7,23 @@ own models. `tests/test_server.py` fails when the two sets drift apart.
 import argparse
 import asyncio
 import base64
+from collections.abc import Iterator
+from contextlib import contextmanager
 
-from dryv_jsonrpc_runtime import CallContext, ServerConfig, serve_stdio
+from dryv_jsonrpc_runtime import (
+    CallContext,
+    RpcError,
+    ServerConfig,
+    errors,
+    serve_stdio,
+)
 from dryv_rpc_server import Dispatcher
 from dryv_rpc_server.events import emit_artifact_generated
 from dryv_rpc_server.services.engine_service import (
+    DiscardParams,
+    FinalizeParams,
     GenerateParams,
+    IngestParams,
     PlanParams,
     PrepareParams,
     ValidateParams,
@@ -24,6 +35,7 @@ from dryv.api.engine import (
     TemplateRendererAdapter,
     default_template_server_descriptor_paths,
 )
+from dryv.api.authoring.runtime import RuntimeAuthoringIngestionAdapter
 from dryv.engine.contracts.engine.requests import (
     GenerateRequest,
     PlanRequest,
@@ -31,6 +43,10 @@ from dryv.engine.contracts.engine.requests import (
     ValidateRequest,
 )
 from dryv.engine.contracts.engine.results import GeneratedArtifact, PrepareResult
+from dryv.engine.modules.authoring import (
+    AuthoringIngestionError,
+    AuthoringMaterializationError,
+)
 from dryv.engine.runtime import DryvEngine
 
 _ARTIFACT: TypeAdapter[models.EngineArtifact] = TypeAdapter(models.EngineArtifact)
@@ -48,6 +64,9 @@ def engine_request(
             flat["content"] = base64.b64decode(flat["content"], validate=True)
         files.append(flat)
     data["project"]["workspace"]["files"] = files
+    # Build references select what was ingested; the Engine request never carries them.
+    data.pop("build_id", None)
+    data.pop("source_builds", None)
     if data["project"].get("authoring_locations") is None:
         data["project"].pop("authoring_locations", None)
     return data
@@ -88,9 +107,83 @@ def wire_artifact(artifact: GeneratedArtifact) -> models.EngineArtifact:
     return _ARTIFACT.validate_python({"kind": artifact.kind, "value": value})
 
 
+@contextmanager
+def rejected_builds() -> Iterator[None]:
+    """Tell the client why its build was refused instead of "internal error"."""
+    try:
+        yield
+    except (
+        AuthoringIngestionError,
+        AuthoringMaterializationError,
+        RuntimeError,
+        ValueError,
+    ) as error:
+        raise RpcError(errors.INVALID_PARAMS, str(error)) from error
+
+
 class EngineService:
+    """One process serves one client, so a build id is also the compiler's session id."""
+
     def __init__(self, engine: DryvEngine) -> None:
         self._engine = engine
+        self._builds = RuntimeAuthoringIngestionAdapter()
+
+    def _request[Request: (ValidateRequest, PlanRequest, GenerateRequest)](
+        self,
+        model: type[Request],
+        params: ValidateParams | PlanParams | GenerateParams,
+    ) -> Request:
+        request = model.model_validate(engine_request(params))
+        sources = dict(params.source_builds or {})
+        build_id = params.build_id
+        if build_id is None and not sources:
+            return request
+        with rejected_builds():
+            project = self._builds.view_project(
+                request.project,
+                None,
+                build_id,
+                sources,
+            )
+        return request.model_copy(update={"project": project})
+
+    async def ingest(
+        self, params: IngestParams, context: CallContext
+    ) -> models.EngineIngestResult:
+        build_id = params.build_id
+        with rejected_builds():
+            try:
+                for frame in params.frames:
+                    await self._builds.ingest_frame(build_id, build_id, frame)
+            except Exception:
+                # A build with a refused frame must not be finalized later.
+                self._builds.discard(build_id, build_id)
+                raise
+        return models.EngineIngestResult.model_validate(
+            {"accepted": len(params.frames)}
+        )
+
+    async def finalize(
+        self, params: FinalizeParams, context: CallContext
+    ) -> models.EngineFinalizeResult:
+        build_id = params.build_id
+        with rejected_builds():
+            completion = await self._builds.finalize(build_id, build_id)
+        return models.EngineFinalizeResult.model_validate(
+            {
+                "build_id": build_id,
+                "item_count": completion.item_count,
+                "digest": completion.digest,
+            }
+        )
+
+    async def discard(
+        self, params: DiscardParams, context: CallContext
+    ) -> models.EngineDiscardResult:
+        self._builds.discard(params.build_id, params.build_id)
+        return models.EngineDiscardResult.model_validate(
+            {"build_id": params.build_id}
+        )
 
     async def prepare(
         self, params: PrepareParams, context: CallContext
@@ -101,9 +194,7 @@ class EngineService:
     async def validate(
         self, params: ValidateParams, context: CallContext
     ) -> models.EngineValidationResult:
-        result = await self._engine.validate(
-            ValidateRequest.model_validate(engine_request(params))
-        )
+        result = await self._engine.validate(self._request(ValidateRequest, params))
         return models.EngineValidationResult.model_validate(
             result.model_dump(mode="json", by_alias=False, exclude={"contract_version"})
         )
@@ -111,9 +202,7 @@ class EngineService:
     async def plan(
         self, params: PlanParams, context: CallContext
     ) -> models.EnginePlanResult:
-        result = await self._engine.plan(
-            PlanRequest.model_validate(engine_request(params))
-        )
+        result = await self._engine.plan(self._request(PlanRequest, params))
         return models.EnginePlanResult.model_validate(
             result.model_dump(mode="json", by_alias=False, exclude={"contract_version"})
         )
@@ -135,7 +224,7 @@ class EngineService:
             context.progress(message=artifact.path, done=done)
 
         result = await self._engine.generate(
-            GenerateRequest.model_validate(engine_request(params)), on_artifact=report
+            self._request(GenerateRequest, params), on_artifact=report
         )
         data = result.model_dump(
             mode="json", by_alias=False, exclude={"contract_version", "artifacts"}

@@ -38,6 +38,13 @@ properties:
         kind: integer,
         range: { min: 1 },
       }
+    Count:
+      {
+        group: { $ref: "#/groups/engine" },
+        type: number,
+        kind: integer,
+        range: { min: 0 },
+      }
     Amount:
       {
         group: { $ref: "#/groups/engine" },
@@ -342,6 +349,12 @@ properties:
         binary: { kind: reference, $ref: "#/schemas/BinaryArtifact" }
         delete: { kind: reference, $ref: "#/schemas/DeletedArtifact" }
   records:
+    SourceBuilds:
+      {
+        group: { $ref: "#/groups/engine" },
+        keys: { kind: primitive, name: string },
+        values: { kind: reference, $ref: "#/properties/primitives/Text" },
+      }
     AuthoringPlans:
       {
         group: { $ref: "#/groups/engine" },
@@ -772,16 +785,52 @@ schemas:
     fields:
       request_id: { kind: property, $ref: "#/properties/primitives/Text" }
       project: { kind: schema, $ref: "#/schemas/Project" }
+      build_id:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Text",
+          optional: true,
+        }
+      source_builds:
+        {
+          kind: property,
+          $ref: "#/properties/records/SourceBuilds",
+          optional: true,
+        }
   PlanRequest:
     group: { $ref: "#/groups/engine" }
     fields:
       request_id: { kind: property, $ref: "#/properties/primitives/Text" }
       project: { kind: schema, $ref: "#/schemas/Project" }
+      build_id:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Text",
+          optional: true,
+        }
+      source_builds:
+        {
+          kind: property,
+          $ref: "#/properties/records/SourceBuilds",
+          optional: true,
+        }
   GenerateRequest:
     group: { $ref: "#/groups/engine" }
     fields:
       request_id: { kind: property, $ref: "#/properties/primitives/Text" }
       project: { kind: schema, $ref: "#/schemas/Project" }
+      build_id:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Text",
+          optional: true,
+        }
+      source_builds:
+        {
+          kind: property,
+          $ref: "#/properties/records/SourceBuilds",
+          optional: true,
+        }
       previous_trace:
         {
           kind: schema,
@@ -1066,6 +1115,29 @@ schemas:
       authoring_sources:
         { kind: property, $ref: "#/properties/records/AuthoringPlans" }
       diagnostics: { kind: schema, $ref: "#/schemas/Diagnostic", array: {} }
+  IngestRequest:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      build_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      frames: { kind: property, $ref: "#/properties/primitives/Text", array: {} }
+  IngestResult:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      accepted: { kind: property, $ref: "#/properties/primitives/Count" }
+  BuildRequest:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      build_id: { kind: property, $ref: "#/properties/primitives/Text" }
+  FinalizeResult:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      build_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      item_count: { kind: property, $ref: "#/properties/primitives/Count" }
+      digest: { kind: property, $ref: "#/properties/primitives/Text" }
+  DiscardResult:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      build_id: { kind: property, $ref: "#/properties/primitives/Text" }
 events:
   engine.ArtifactGenerated:
     group: { $ref: "#/groups/engine" }
@@ -1113,3 +1185,33 @@ operations:
       value: { $ref: "#/schemas/GenerationResult" }
     facets:
       rpc: { method: engine.generate }
+  engine.Ingest:
+    group: { $ref: "#/groups/engine" }
+    feature: { $ref: "#/features/engine.Generation" }
+    role: action
+    input:
+      schema: { $ref: "#/schemas/IngestRequest" }
+    output:
+      value: { $ref: "#/schemas/IngestResult" }
+    facets:
+      rpc: { method: engine.ingest }
+  engine.Finalize:
+    group: { $ref: "#/groups/engine" }
+    feature: { $ref: "#/features/engine.Generation" }
+    role: action
+    input:
+      schema: { $ref: "#/schemas/BuildRequest" }
+    output:
+      value: { $ref: "#/schemas/FinalizeResult" }
+    facets:
+      rpc: { method: engine.finalize }
+  engine.Discard:
+    group: { $ref: "#/groups/engine" }
+    feature: { $ref: "#/features/engine.Generation" }
+    role: action
+    input:
+      schema: { $ref: "#/schemas/BuildRequest" }
+    output:
+      value: { $ref: "#/schemas/DiscardResult" }
+    facets:
+      rpc: { method: engine.discard }

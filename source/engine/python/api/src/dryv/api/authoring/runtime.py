@@ -92,29 +92,62 @@ class RuntimeAuthoringIngestionAdapter:
         source_builds: Mapping[str, str] | None = None,
     ) -> EngineProject:
         """Validate the complete continuation before consuming any completed build."""
-        usage = load_project_entrypoint(project)
-        if not isinstance(usage, DryvUsage):
-            raise ValueError("authored builds require a usage document")
-        primary = source_name if source_name is not None else usage.authoring_source_name
-        builds = dict(source_builds or {})
-        if primary in builds:
-            raise ValueError(f"duplicate authored source build for {primary!r}")
-        builds[primary] = build_id
-        if len(set(builds.values())) != len(builds):
-            raise ValueError("each authoring source requires a distinct build")
-        # Engine materialization validates source names, source kinds and path collisions.
-        # Nothing is consumed if any member is missing or invalid.
-        for name in sorted(builds):
-            project = materialize_authored_project(
-                project,
-                self.document(session_id, builds[name]),
-                runtime_path=_runtime_resource_name(session_id, builds[name]),
-                source_name=name,
-                source_locations=self.source_locations(session_id, builds[name]),
-            )
+        builds = self._source_builds(project, build_id, source_name, source_builds)
+        project = self.view_builds(project, session_id, builds)
         for name in sorted(builds):
             self.take_document(session_id, builds[name])
         return project
+
+    def _source_builds(
+        self,
+        project: EngineProject,
+        build_id: str | None,
+        source_name: str | None,
+        source_builds: Mapping[str, str] | None,
+    ) -> dict[str, str]:
+        usage = load_project_entrypoint(project)
+        if not isinstance(usage, DryvUsage):
+            raise ValueError("authored builds require a usage document")
+        builds = dict(source_builds or {})
+        if build_id is not None:
+            primary = source_name if source_name is not None else usage.authoring_source_name
+            if primary in builds:
+                raise ValueError(f"duplicate authored source build for {primary!r}")
+            builds[primary] = build_id
+        if len(set(builds.values())) != len(builds):
+            raise ValueError("each authoring source requires a distinct build")
+        return builds
+
+    def view_builds(
+        self, project: EngineProject, session_id: str | None, builds: Mapping[str, str]
+    ) -> EngineProject:
+        """The project as generation reads it, leaving every build available for reuse.
+
+        A `session_id` of None means each build is its own session.
+        """
+        # Engine materialization validates source names, source kinds and path collisions.
+        for name in sorted(builds):
+            build = builds[name]
+            session = build if session_id is None else session_id
+            project = materialize_authored_project(
+                project,
+                self.document(session, build),
+                runtime_path=_runtime_resource_name(session, build),
+                source_name=name,
+                source_locations=self.source_locations(session, build),
+            )
+        return project
+
+    def view_project(
+        self,
+        project: EngineProject,
+        session_id: str | None,
+        build_id: str | None,
+        source_builds: Mapping[str, str] | None = None,
+    ) -> EngineProject:
+        """`view_builds` for a primary build and named source builds."""
+        builds = self._source_builds(project, build_id, None, source_builds)
+        return self.view_builds(project, session_id, builds)
 
     def discard(self, session_id: str, build_id: str) -> None:
         """Release an active or completed authoring result."""

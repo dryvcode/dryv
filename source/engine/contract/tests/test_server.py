@@ -105,6 +105,7 @@ def enum_values(annotation: object) -> set[object]:
 @pytest.mark.parametrize(("wire", "engine"), PAIRS, ids=lambda model: model.__name__)
 def test_same_fields_and_values(wire: type[BaseModel], engine: type[BaseModel]) -> None:
     omitted = set(PROTOCOL_FIELDS)
+    wire_only = {"build_id", "source_builds"} if "Request" in engine.__name__ else set()
     if "Artifact" in engine.__name__ and engine.__name__.startswith(
         ("Generated", "Deleted")
     ):
@@ -113,7 +114,13 @@ def test_same_fields_and_values(wire: type[BaseModel], engine: type[BaseModel]) 
         omitted |= UNION_FIELDS
     if engine.__module__ == env.__name__:
         omitted.add("operation")
-    assert set(wire.model_fields) == set(engine.model_fields) - omitted
+    if engine not in (
+        requests.ValidateRequest,
+        requests.PlanRequest,
+        requests.GenerateRequest,
+    ):
+        wire_only = set()
+    assert set(wire.model_fields) - wire_only == set(engine.model_fields) - omitted
     for name, field in wire.model_fields.items():
         if values := enum_values(field.annotation):
             assert values == literals(engine.model_fields[name].annotation), name
