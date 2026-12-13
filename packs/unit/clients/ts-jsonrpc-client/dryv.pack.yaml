@@ -1,0 +1,157 @@
+version: dryv.pack/v1alpha1
+key: unit.clients.ts-jsonrpc-client
+layout: unit
+package:
+  name: { $ref: "#/inputs/package_name" }
+  import_root: src
+source: templates
+
+info:
+  title: TypeScript JSON-RPC Client
+  version: 0.2.0
+  description: Generates a typed TypeScript JSON-RPC client package — models, enums, one typed method per rpc Operation, typed failures and typed Event subscriptions — on the @dryvcode/jsonrpc-runtime package.
+  purpose: clients
+  summary: A typed JSON-RPC client over stdio or a local socket, with one method per rpc Operation and typed notifications.
+  languages: [typescript]
+  frameworks: [jsonrpc]
+  tags: [client, sdk, typescript, jsonrpc, rpc, daemon, stdio]
+
+plugins:
+  - name: jinja
+    extensions: [.j2]
+
+inputs:
+  camel_case_fields: { type: boolean, default: false }
+  package_name: { type: string, default: daemon-rpc-client }
+  package_private: { type: boolean, default: false }
+  client_class: { type: string, default: RpcApiClient }
+  runtime_dependency: { type: string, default: "^0.1.0" }
+
+selections:
+  enums:
+    subject: property.enum
+    scope: each
+
+  records:
+    subject: property.record
+    scope: each
+
+  composites:
+    subject: property.composite
+    scope: each
+
+  models:
+    subject: schema
+    scope: each
+
+  failures:
+    subject: failure
+    scope: each
+
+  operations:
+    subject: operation
+    filter:
+      all: { facet: rpc }
+    scope: each
+
+  all-operations:
+    subject: operation
+    filter:
+      all: { facet: rpc }
+    scope: all
+
+templates:
+  enum:
+    $ref: "#/selections/enums"
+    output:
+      name: $(subject.name.kebab)
+      symbol: $(subject.name.pascal)
+
+  record:
+    $ref: "#/selections/records"
+    output: { name: $(subject.name.kebab), symbol: $(subject.name.pascal) }
+    imports:
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/record"
+      - $ref: "#/templates/composite"
+
+  composite:
+    $ref: "#/selections/composites"
+    output: { name: $(subject.name.kebab), symbol: $(subject.name.pascal) }
+    imports:
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/record"
+      - $ref: "#/templates/composite"
+
+  model:
+    $ref: "#/selections/models"
+    output:
+      name: $(subject.name.kebab)
+      symbol: $(subject.name.pascal)
+    imports:
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/record"
+      - $ref: "#/templates/composite"
+      - $ref: "#/templates/model"
+
+  failure:
+    $ref: "#/selections/failures"
+    output:
+      name: $(subject.name.kebab)
+      symbol: $(subject.name.pascal)
+    imports:
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/record"
+      - $ref: "#/templates/composite"
+
+  events:
+    $ref: "#/selections/all-operations"
+    output:
+      name: events
+    imports:
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/record"
+      - $ref: "#/templates/composite"
+
+  operation:
+    $ref: "#/selections/operations"
+    output:
+      name: $(subject.name.kebab)
+      path:
+        - $(group.name.kebab)
+      symbol: $(subject.name.camel)
+    imports:
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/record"
+      - $ref: "#/templates/composite"
+
+  client:
+    $ref: "#/selections/all-operations"
+    output:
+      name: client
+    imports:
+      - $ref: "#/templates/operation"
+        members: true
+
+  index:
+    exports:
+      - $ref: "#/templates/operation"
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/record"
+      - $ref: "#/templates/composite"
+      - $ref: "#/templates/failure"
+      - $ref: "#/templates/events"
+
+provides:
+  operation.client:
+    $ref: "#/templates/operation"
+  schema.types:
+    $ref: "#/templates/model"
+  property.enum.types:
+    $ref: "#/templates/enum"

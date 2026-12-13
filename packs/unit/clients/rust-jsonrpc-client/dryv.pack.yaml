@@ -1,0 +1,100 @@
+version: dryv.pack/v1alpha1
+key: unit.clients.rust-jsonrpc-client
+layout: unit
+package:
+  name: { $ref: "#/inputs/crate_name" }
+
+source: templates
+
+info:
+  title: Rust JSON-RPC Client
+  version: 0.1.0
+  description: Generates serde models, typed Failures, Event payloads and a typed async client with one method per rpc Operation, on the dryv-jsonrpc-runtime crate.
+
+  purpose: clients
+  summary: A typed async JSON-RPC client for Rust, over stdio or a local socket.
+  languages: [rust]
+  frameworks: [jsonrpc, tokio, serde]
+  tags: [client, sdk, jsonrpc, rpc, daemon, rust, stdio]
+
+plugins:
+  - name: jinja
+    extensions: [.j2]
+
+inputs:
+  crate_name:
+    type: string
+    default: dryv_rpc_client
+    description: Cargo package name for the generated Rust library.
+  runtime_dependency:
+    type: string
+    default: '"0.1"'
+    description: The Cargo dependency value for dryv-jsonrpc-runtime, written as TOML (a version string or an inline table).
+
+selections:
+  failures:
+    subject: failure
+    scope: all
+
+  enums:
+    subject: property.enum
+    scope: each
+
+  models:
+    subject: schema
+    scope: each
+
+  all-operations:
+    subject: operation
+    filter:
+      all: { facet: rpc }
+    scope: all
+
+templates:
+  enum:
+    $ref: "#/selections/enums"
+    output:
+      name: $(group.name.snake)_$(subject.name.snake)
+      symbol: $(group.name.pascal)$(subject.name.pascal)
+
+  model:
+    $ref: "#/selections/models"
+    output:
+      name: $(group.name.snake)_$(subject.name.snake)
+      symbol: $(group.name.pascal)$(subject.name.pascal)
+    imports:
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/model"
+
+  failures:
+    $ref: "#/selections/failures"
+    imports:
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/enum"
+
+  events:
+    $ref: "#/selections/all-operations"
+    output:
+      name: events
+    imports:
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/enum"
+
+  client:
+    $ref: "#/selections/all-operations"
+    output:
+      name: client
+    imports:
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/enum"
+
+  models-index:
+    exports:
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/model"
+
+provides:
+  schema.types:
+    $ref: "#/templates/model"
+  property.enum.types:
+    $ref: "#/templates/enum"

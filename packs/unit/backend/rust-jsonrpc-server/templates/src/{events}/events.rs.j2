@@ -1,0 +1,34 @@
+{%- macro symbol_for(link) -%}
+{%- for dependency in file.dependencies -%}{%- if dependency.target.id == link.id -%}crate::models::{{ dependency.symbol }}{%- endif -%}{%- endfor -%}
+{%- endmacro -%}
+{%- macro payload_type(value) -%}
+{%- if value is none -%}()
+{%- elif value.is.schema -%}{{ symbol_for(value.schema) or 'serde_json::Value' }}
+{%- elif value.is.enum -%}{{ symbol_for(value.property.enum) or 'serde_json::Value' }}
+{%- elif value.is.boolean -%}bool
+{%- elif value.is.integer -%}i64
+{%- elif value.is.number -%}f64
+{%- elif value.is.string or value.is.temporal -%}String
+{%- else -%}serde_json::Value
+{%- endif -%}
+{%- endmacro -%}
+use dryv_jsonrpc_runtime::CallContext;
+
+/// Typed emission of the Events the contract's rpc Operations emit. Each sends the `event` notification
+/// with `params.event` set to the Event's registry name.
+pub trait EmitEvents {
+{%- set seen = namespace(names=[]) %}
+{%- for op in operations %}{% for emission in op.emissions %}{% if emission.event.name.qualified not in seen.names %}{% set seen.names = seen.names + [emission.event.name.qualified] %}
+    /// Emits `{{ emission.event.name.qualified }}`.
+    fn emit_{{ emission.event.name.snake }}(&self, payload: &{{ payload_type(emission.payload) }});
+{%- endif %}{% endfor %}{% endfor %}
+}
+
+impl EmitEvents for CallContext {
+{%- set seen = namespace(names=[]) %}
+{%- for op in operations %}{% for emission in op.emissions %}{% if emission.event.name.qualified not in seen.names %}{% set seen.names = seen.names + [emission.event.name.qualified] %}
+    fn emit_{{ emission.event.name.snake }}(&self, payload: &{{ payload_type(emission.payload) }}) {
+        self.emit({{ emission.event.name.qualified | tojson }}, payload);
+    }
+{%- endif %}{% endfor %}{% endfor %}
+}

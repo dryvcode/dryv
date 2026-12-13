@@ -1,0 +1,17 @@
+version: dryv.pack/v1alpha1
+key: unit.frontend.android-compose-app
+layout: unit
+source: templates
+info:
+  title: Android Compose contract app
+  version: 0.1.0
+  description: Native generated project and presentation runtime for canonical contract experience projections.
+  summary: Generates contract-driven foundation artifacts with explicit preview behavior.
+  purpose: frontend
+  languages: [kotlin]
+  frameworks: [compose]
+plugins: [{ name: jinja, extensions: [.j2] }]
+inputs:
+  brand: { type: string, default: Application }
+  sdk_module: { type: string, default: GeneratedAPI }
+  namespace: { type: string, default: org.example.app }

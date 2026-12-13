@@ -1,0 +1,460 @@
+{#- PostgreSQL snapshot for one database. Everything is derived from the contracts: nothing here
+    is hand-written schema. Rejections use the `{}['message']` idiom (StrictUndefined carries the
+    message into the generation error). -#}
+{%- set placement = namespace(names=[]) -%}
+{%- for schema in schemas -%}
+{%- if schema.facets.storage.store != pack.store -%}{{ {}['schema store differs from selected pack store: ' ~ schema.id] }}{%- endif -%}
+{%- if schema.facets.storage.namespace not in placement.names -%}{%- set placement.names = placement.names + [schema.facets.storage.namespace] -%}{%- endif -%}
+{%- endfor -%}
+{%- set database = pack.connection.database -%}
+
+{%- macro table_of(schema) -%}
+{%- set storage = schema.facets.storage -%}
+{%- if storage is not none and storage.name is not none -%}{{ storage.name }}{%- else -%}{{ schema.name.snake }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro namespace_of(schema) -%}
+{%- set storage = schema.facets.storage -%}
+{%- if storage is none or storage.namespace is none -%}{{ {}['entity ' ~ schema.id ~ ' has no storage namespace; set facets.storage.namespace'] }}{%- endif -%}
+{{ storage.namespace }}
+{%- endmacro -%}
+
+{%- macro lookup_namespace(id) -%}
+{%- for candidate in schemas -%}{%- if candidate.id == id -%}{{ namespace_of(candidate) }}{%- endif -%}{%- endfor -%}
+{%- endmacro -%}
+
+{%- macro lookup_table(id) -%}
+{%- for candidate in schemas -%}{%- if candidate.id == id -%}"{{ namespace_of(candidate) }}"."{{ table_of(candidate) }}"{%- endif -%}{%- endfor -%}
+{%- endmacro -%}
+
+{%- macro is_primary(storage, field) -%}
+{%- if storage is not none -%}{%- for key in storage.primary_key -%}{%- if key.raw == field.name.raw -%}yes{%- endif -%}{%- endfor -%}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro lifecycle(value) -%}
+{%- if value == 'cascade' -%}CASCADE{%- elif value == 'restrict' -%}RESTRICT{%- elif value == 'detach' -%}SET NULL{%- elif value is none -%}NO ACTION{%- else -%}{{ {}['unsupported relation lifecycle ' ~ value] }}{%- endif -%}
+{%- endmacro -%}
+
+{#- PostgreSQL type of a stored field. -#}
+{%- macro sql_type(schema, field) -%}{{ element_type(schema, field) | trim }}{% if field.array is not none %}[]{% endif %}{%- endmacro -%}
+
+{%- macro element_type(schema, field) -%}
+{%- set value = field.value -%}
+{%- if value.is.geometry -%}
+  {%- set spatial = value.geometry -%}
+  geometry({{ 'geometry' if spatial.shape == 'any' else spatial.shape }}{{ (spatial.dimensions | string)[2:] }}, {{ spatial.srid }})
+{%- elif not value.is.property -%}{{ {}[schema.id ~ '.' ~ field.name.raw ~ ': nested schema values have no relational mapping; model a relation instead'] }}
+{%- elif value.is.primitive -%}
+  {%- set primitive = value.property.primitive -%}
+  {%- if primitive.is.string and primitive.is.uuid -%}uuid
+  {%- elif primitive.is.string and primitive.constraints.length is not none and primitive.constraints.length.has_max -%}varchar({{ primitive.constraints.length.max }})
+  {%- elif primitive.is.string and primitive.constraints.length is not none and primitive.constraints.length.has_exact -%}char({{ primitive.constraints.length.exact }})
+  {%- elif primitive.is.string and primitive.format == 'json' -%}jsonb
+  {%- elif primitive.is.string -%}text
+  {%- elif primitive.is.boolean -%}boolean
+  {%- elif primitive.money is not none and primitive.money.minor_units -%}bigint
+  {%- elif primitive.is.integer and primitive.constraints.bits == 64 -%}bigint
+  {%- elif primitive.is.integer -%}integer
+  {%- elif primitive.is.decimal -%}numeric({{ primitive.constraints.precision }}, {{ primitive.constraints.scale }})
+  {%- else -%}double precision
+  {%- endif -%}
+{%- elif value.is.enum -%}text
+{%- elif value.is.temporal -%}
+  {%- set temporal = value.property.temporal -%}
+  {%- if temporal.is.date -%}date
+  {%- elif temporal.is.time -%}time
+  {%- elif temporal.is.duration or temporal.is.interval -%}interval
+  {%- else -%}timestamptz
+  {%- endif -%}
+{%- else -%}{{ {}[schema.id ~ '.' ~ field.name.raw ~ ': property kind has no PostgreSQL mapping (record, composite, union, tuple, generic and literal are unsupported)'] }}
+{%- endif -%}
+{%- endmacro -%}
+
+{#- Scope columns in an overlap constraint: nullable columns compare null as equal by coalescing to a
+    neutral sentinel of the column type. -#}
+{%- macro null_sentinel(schema, field, type) -%}
+{%- if type == 'uuid' -%}'00000000-0000-0000-0000-000000000000'::uuid
+{%- elif type == 'text' or type[:7] == 'varchar' or type[:4] == 'char' -%}''
+{%- elif type == 'integer' or type == 'bigint' -%}-1
+{%- else -%}{{ {}[schema.id ~ '.' ~ field.name.raw ~ ': nullable scope column of type ' ~ type ~ ' has no neutral value for an overlap constraint'] }}
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro range_function(schema, field, type) -%}
+{%- if type == 'date' -%}daterange
+{%- elif type == 'timestamptz' -%}tstzrange
+{%- elif type == 'integer' -%}int4range
+{%- elif type == 'bigint' -%}int8range
+{%- else -%}{{ {}[schema.id ~ '.' ~ field.name.raw ~ ': overlap windows must be date, timestamp or integer fields, not ' ~ type] }}
+{%- endif -%}
+{%- endmacro -%}
+
+{#- PostgreSQL literals retain text exactly; JSON quote substitution is not SQL escaping. -#}
+{%- macro sql_literal(value) -%}
+{%- if value is none -%}NULL
+{%- elif value is string -%}'{{ value | replace("'", "''") }}'
+{%- elif value is boolean -%}{{ 'TRUE' if value else 'FALSE' }}
+{%- elif value is number -%}{{ value }}
+{%- else -%}{{ {}['structured literal requires an explicit PostgreSQL mapping'] }}
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro partition_literal(value) -%}
+{%- if value.kind == 'string' -%}'{{ value.text | replace("'", "''") }}'
+{%- elif value.kind == 'null' -%}NULL
+{%- elif value.kind == 'minvalue' -%}MINVALUE
+{%- elif value.kind == 'maxvalue' -%}MAXVALUE
+{%- elif value.kind == 'boolean' -%}{{ 'TRUE' if value.text == 'True' or value.text == 'true' else 'FALSE' }}
+{%- else -%}{{ value.text }}
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro comment_text(text) -%}E'{{ text | replace('\\', '\\\\') | replace("'", "''") }}'{%- endmacro -%}
+
+{#- A relation that is also part of a composite reference to the same target is enforced by that composite key
+    (required where the target is partitioned and its key includes the partition key). -#}
+{%- macro covered_by_composite(schema, field) -%}
+{%- set hit = namespace(found=false) -%}
+{%- for constraint in schema.facets.storage.constraints -%}
+{%- if constraint.kind == 'references' and constraint.target.id == field.relation.target.schema.id -%}
+{%- for item in constraint.fields -%}{%- if item.raw == field.name.raw -%}{%- set hit.found = true -%}{%- endif -%}{%- endfor -%}
+{%- endif -%}
+{%- endfor -%}
+{{- 'yes' if hit.found else '' -}}
+{%- endmacro -%}
+
+{%- macro spatial_function(name) -%}
+{%- if name == 'envelope' -%}ST_Envelope{%- elif name == 'centroid' -%}ST_Centroid{%- elif name == 'area' -%}ST_Area{%- endif -%}
+{%- endmacro -%}
+
+{%- macro scheme_code(field, schema) -%}
+{%- set visible = namespace(codes=[]) -%}
+{%- for tag in field.tags -%}{%- if (tag | string)[:7] == 'scheme:' -%}{%- set visible.codes = visible.codes + [(tag | string)[7:]] -%}{%- endif -%}{%- endfor -%}
+{%- if visible.codes | length > 1 or (visible.codes | length == 1 and not visible.codes[0]) -%}
+{{ {}[schema.id ~ '.' ~ field.name.raw ~ ': a link requires exactly one nonempty scheme code'] }}
+{%- elif visible.codes -%}
+{{ visible.codes[0] }}
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro sql_operand(operand) -%}
+{%- if operand.is.field -%}"{{ operand.field.snake }}"
+{%- elif operand.is.literal -%}{{ sql_literal(operand.value) }}
+{%- else -%}({% for term in operand.terms %}{% if term.kind == 'field' %}"{{ term.field.snake }}"{% else %}{{ sql_literal(term.value) }}{% endif %}{% if not loop.last %} {% if operand.operator == 'add' %}+{% elif operand.operator == 'subtract' %}-{% elif operand.operator == 'multiply' %}*{% else %}/{% endif %} {% endif %}{% endfor %}){%- endif -%}
+{%- endmacro -%}
+
+{%- macro sql_operator(operator) -%}
+{%- if operator == 'equal' -%}={%- elif operator == 'not-equal' -%}<>{%- elif operator == 'less-than' -%}<{%- elif operator == 'less-than-or-equal' -%}<={%- elif operator == 'greater-than' -%}>{%- elif operator == 'greater-than-or-equal' -%}>={%- else -%}{{ {}['unsupported SQL comparison operator: ' ~ operator] }}{%- endif -%}
+{%- endmacro -%}
+
+{#- Fixed-depth CHECK rendering from the expression tree (Dryv forbids recursive macros): level N renders
+    a node and delegates children to level N-1; deeper trees are rejected. A comparison against the null literal
+    is a null test (IS [NOT] NULL); SQL three-valued logic otherwise matches the contract. -#}
+{%- macro is_null_literal(node) -%}{%- if node.kind == 'literal' and node.value is none -%}1{%- endif -%}{%- endmacro -%}
+{%- macro x0(node, where) -%}
+{%- if node.kind == 'literal' -%}{%- if node.value is none -%}NULL{%- else -%}{{ sql_literal(node.value) }}{%- endif -%}
+{%- elif node.kind == 'context' -%}"{{ node.path.snake }}"
+{%- else -%}{{ {}[where ~ ': invariant expression is nested deeper than the supported depth or uses kind ' ~ node.kind] }}
+{%- endif -%}
+{%- endmacro -%}
+{%- macro x1(node, where) -%}
+{%- if node.kind == 'literal' or node.kind == 'context' -%}{{ x0(node, where) }}
+{%- elif node.kind == 'comparison' -%}
+  {%- if is_null_literal(node.right) -%}({{ x0(node.left, where) }} IS {% if node.operator == 'not-equal' %}NOT {% endif %}NULL)
+  {%- elif is_null_literal(node.left) -%}({{ x0(node.right, where) }} IS {% if node.operator == 'not-equal' %}NOT {% endif %}NULL)
+  {%- else -%}({{ x0(node.left, where) }} {{ sql_operator(node.operator) }} {{ x0(node.right, where) }})
+  {%- endif -%}
+{%- elif node.kind == 'logical' -%}({% for item in node['values'] %}{{ x0(item, where) }}{% if not loop.last %} {% if node.operator == 'and' %}AND{% else %}OR{% endif %} {% endif %}{% endfor %})
+{%- elif node.kind == 'unary' and node.operator == 'not' -%}(NOT {{ x0(node.value, where) }})
+{%- elif node.kind == 'arithmetic' -%}({% for item in node['values'] %}{{ x0(item, where) }}{% if not loop.last %} {% if node.operator == 'add' %}+{% elif node.operator == 'subtract' %}-{% elif node.operator == 'multiply' %}*{% else %}/{% endif %} {% endif %}{% endfor %})
+{%- else -%}{{ {}[where ~ ': invariant expression kind ' ~ node.kind ~ ' has no SQL CHECK mapping'] }}
+{%- endif -%}
+{%- endmacro -%}
+{%- macro x2(node, where) -%}
+{%- if node.kind == 'literal' or node.kind == 'context' -%}{{ x0(node, where) }}
+{%- elif node.kind == 'comparison' -%}
+  {%- if is_null_literal(node.right) -%}({{ x1(node.left, where) }} IS {% if node.operator == 'not-equal' %}NOT {% endif %}NULL)
+  {%- elif is_null_literal(node.left) -%}({{ x1(node.right, where) }} IS {% if node.operator == 'not-equal' %}NOT {% endif %}NULL)
+  {%- else -%}({{ x1(node.left, where) }} {{ sql_operator(node.operator) }} {{ x1(node.right, where) }})
+  {%- endif -%}
+{%- elif node.kind == 'logical' -%}({% for item in node['values'] %}{{ x1(item, where) }}{% if not loop.last %} {% if node.operator == 'and' %}AND{% else %}OR{% endif %} {% endif %}{% endfor %})
+{%- elif node.kind == 'unary' and node.operator == 'not' -%}(NOT {{ x1(node.value, where) }})
+{%- elif node.kind == 'arithmetic' -%}({% for item in node['values'] %}{{ x1(item, where) }}{% if not loop.last %} {% if node.operator == 'add' %}+{% elif node.operator == 'subtract' %}-{% elif node.operator == 'multiply' %}*{% else %}/{% endif %} {% endif %}{% endfor %})
+{%- else -%}{{ {}[where ~ ': invariant expression kind ' ~ node.kind ~ ' has no SQL CHECK mapping'] }}
+{%- endif -%}
+{%- endmacro -%}
+{%- macro x3(node, where) -%}
+{%- if node.kind == 'literal' or node.kind == 'context' -%}{{ x0(node, where) }}
+{%- elif node.kind == 'comparison' -%}
+  {%- if is_null_literal(node.right) -%}({{ x2(node.left, where) }} IS {% if node.operator == 'not-equal' %}NOT {% endif %}NULL)
+  {%- elif is_null_literal(node.left) -%}({{ x2(node.right, where) }} IS {% if node.operator == 'not-equal' %}NOT {% endif %}NULL)
+  {%- else -%}({{ x2(node.left, where) }} {{ sql_operator(node.operator) }} {{ x2(node.right, where) }})
+  {%- endif -%}
+{%- elif node.kind == 'logical' -%}({% for item in node['values'] %}{{ x2(item, where) }}{% if not loop.last %} {% if node.operator == 'and' %}AND{% else %}OR{% endif %} {% endif %}{% endfor %})
+{%- elif node.kind == 'unary' and node.operator == 'not' -%}(NOT {{ x2(node.value, where) }})
+{%- elif node.kind == 'arithmetic' -%}({% for item in node['values'] %}{{ x2(item, where) }}{% if not loop.last %} {% if node.operator == 'add' %}+{% elif node.operator == 'subtract' %}-{% elif node.operator == 'multiply' %}*{% else %}/{% endif %} {% endif %}{% endfor %})
+{%- else -%}{{ {}[where ~ ': invariant expression kind ' ~ node.kind ~ ' has no SQL CHECK mapping'] }}
+{%- endif -%}
+{%- endmacro -%}
+{%- macro x4(node, where) -%}
+{%- if node.kind == 'literal' or node.kind == 'context' -%}{{ x0(node, where) }}
+{%- elif node.kind == 'comparison' -%}
+  {%- if is_null_literal(node.right) -%}({{ x3(node.left, where) }} IS {% if node.operator == 'not-equal' %}NOT {% endif %}NULL)
+  {%- elif is_null_literal(node.left) -%}({{ x3(node.right, where) }} IS {% if node.operator == 'not-equal' %}NOT {% endif %}NULL)
+  {%- else -%}({{ x3(node.left, where) }} {{ sql_operator(node.operator) }} {{ x3(node.right, where) }})
+  {%- endif -%}
+{%- elif node.kind == 'logical' -%}({% for item in node['values'] %}{{ x3(item, where) }}{% if not loop.last %} {% if node.operator == 'and' %}AND{% else %}OR{% endif %} {% endif %}{% endfor %})
+{%- elif node.kind == 'unary' and node.operator == 'not' -%}(NOT {{ x3(node.value, where) }})
+{%- elif node.kind == 'arithmetic' -%}({% for item in node['values'] %}{{ x3(item, where) }}{% if not loop.last %} {% if node.operator == 'add' %}+{% elif node.operator == 'subtract' %}-{% elif node.operator == 'multiply' %}*{% else %}/{% endif %} {% endif %}{% endfor %})
+{%- else -%}{{ {}[where ~ ': invariant expression kind ' ~ node.kind ~ ' has no SQL CHECK mapping'] }}
+{%- endif -%}
+{%- endmacro -%}
+{%- macro x5(node, where) -%}
+{%- if node.kind == 'literal' or node.kind == 'context' -%}{{ x0(node, where) }}
+{%- elif node.kind == 'comparison' -%}
+  {%- if is_null_literal(node.right) -%}({{ x4(node.left, where) }} IS {% if node.operator == 'not-equal' %}NOT {% endif %}NULL)
+  {%- elif is_null_literal(node.left) -%}({{ x4(node.right, where) }} IS {% if node.operator == 'not-equal' %}NOT {% endif %}NULL)
+  {%- else -%}({{ x4(node.left, where) }} {{ sql_operator(node.operator) }} {{ x4(node.right, where) }})
+  {%- endif -%}
+{%- elif node.kind == 'logical' -%}({% for item in node['values'] %}{{ x4(item, where) }}{% if not loop.last %} {% if node.operator == 'and' %}AND{% else %}OR{% endif %} {% endif %}{% endfor %})
+{%- elif node.kind == 'unary' and node.operator == 'not' -%}(NOT {{ x4(node.value, where) }})
+{%- elif node.kind == 'arithmetic' -%}({% for item in node['values'] %}{{ x4(item, where) }}{% if not loop.last %} {% if node.operator == 'add' %}+{% elif node.operator == 'subtract' %}-{% elif node.operator == 'multiply' %}*{% else %}/{% endif %} {% endif %}{% endfor %})
+{%- else -%}{{ {}[where ~ ': invariant expression kind ' ~ node.kind ~ ' has no SQL CHECK mapping'] }}
+{%- endif -%}
+{%- endmacro -%}
+
+{#- Engine rejects cross-store foreign keys before rendering. Explicit references emit no FK. -#}
+{%- for schema in schemas -%}
+{%- for field in schema.fields -%}
+{%- if field.relation is not none and field.relation.enforcement == 'foreign-key' and field.related is none and field.value is not none and not field.value.is.unknown -%}
+{%- if lookup_namespace(field.relation.target.schema.id) == '' -%}{{ {}[schema.id ~ '.' ~ field.name.raw ~ ': foreign key target is unavailable in the selected store'] }}{%- endif -%}
+{%- endif -%}
+{%- endfor -%}
+{%- endfor -%}
+-- Generated by dryv pack unit.persistence.postgres-snapshot from the canonical store contracts. Do not edit.
+-- database: {{ database }}
+{%- set needs = namespace(extensions=[]) -%}
+{%- for extension in pack.connection.extensions -%}
+{%- set needs.extensions = needs.extensions + [extension] -%}
+{%- endfor -%}
+{#- Search tools the platform relies on: trigram similarity and accent folding. -#}
+{%- macro table_definitions(schema) -%}
+{%- for field in schema.fields %}{% if field.related is none and field.value is not none and not field.value.is.unknown %}
+    "{{ field.name.snake }}" {{ sql_type(schema, field) }}{% if not field.optional and not field.nullable %} NOT NULL{% endif %}{% if field.generated is not none %} GENERATED ALWAYS AS ({{ spatial_function(field.generated.function) }}("{{ field.generated.field.snake }}")) STORED{% elif field.default is not none and field.default.kind == 'value' %} DEFAULT {{ sql_literal(field.default.value) }}{% endif %},
+{%- endif %}{% endfor %}
+{%- for invariant in schema.invariants %}
+    CONSTRAINT "chk_{{ table_of(schema) }}_{{ invariant.name.snake }}" CHECK ({{ x5(invariant.rule.node, schema.id ~ '.' ~ invariant.name.raw) }}),
+{%- endfor %}
+{%- for field in schema.fields %}{% if field.related is none and field.value is not none and field.value.is.enum %}
+    CONSTRAINT "chk_{{ table_of(schema) }}_{{ field.name.snake }}_enum" CHECK ({% if field.array is not none %}"{{ field.name.snake }}" <@ ARRAY[{% for item in field.value.property.enum.values %}{{ sql_literal(item.value) }}{% if not loop.last %}, {% endif %}{% endfor %}]::text[]{% else %}"{{ field.name.snake }}" IN ({% for item in field.value.property.enum.values %}{{ sql_literal(item.value) }}{% if not loop.last %}, {% endif %}{% endfor %}){% endif %}),
+{%- endif %}{% endfor %}
+{#- Value profiles become CHECKs: numeric ranges, minimum text length and text patterns (null passes, as in SQL). -#}
+{%- for field in schema.fields %}{% if field.related is none and field.value is not none and field.value.is.property and field.value.is.primitive and field.array is none %}
+{%- set pc = field.value.property.primitive.constraints %}
+{%- if pc.range is defined and pc.range is not none %}
+{%- if pc.range.has_min %}
+    CONSTRAINT "chk_{{ table_of(schema) }}_{{ field.name.snake }}_min" CHECK ("{{ field.name.snake }}" >= {{ pc.range.min }}),
+{%- endif %}
+{%- if pc.range.has_max %}
+    CONSTRAINT "chk_{{ table_of(schema) }}_{{ field.name.snake }}_max" CHECK ("{{ field.name.snake }}" <= {{ pc.range.max }}),
+{%- endif %}
+{%- endif %}
+{%- if pc.length is defined and pc.length is not none and pc.length.has_min and pc.length.min > 0 and field.value.property.primitive.is.string and not field.value.property.primitive.is.uuid %}
+    CONSTRAINT "chk_{{ table_of(schema) }}_{{ field.name.snake }}_len" CHECK (char_length("{{ field.name.snake }}") >= {{ pc.length.min }}),
+{%- endif %}
+{%- if pc.pattern is defined and pc.pattern is not none %}{% for expression in pc.pattern.match %}
+    CONSTRAINT "chk_{{ table_of(schema) }}_{{ field.name.snake }}_fmt{{ loop.index }}" CHECK ("{{ field.name.snake }}" ~ '{{ expression | replace("'", "''") }}'),
+{%- endfor %}{% endif %}
+{%- endif %}{% endfor %}
+{%- endmacro -%}
+{%- for extension in ['pg_trgm', 'unaccent'] -%}
+{%- if extension not in needs.extensions -%}{%- set needs.extensions = needs.extensions + [extension] -%}{%- endif -%}
+{%- endfor -%}
+{%- for schema in schemas -%}
+{%- for field in schema.fields -%}
+{%- if field.value.is.geometry and 'postgis' not in needs.extensions -%}{%- set needs.extensions = needs.extensions + ['postgis'] -%}{%- endif -%}
+{%- endfor -%}
+{%- for view in schema.views -%}
+{%- if view.namespace not in placement.names -%}{%- set placement.names = placement.names + [view.namespace] -%}{%- endif -%}
+{%- endfor -%}
+{%- endfor -%}
+{%- set own = placement.names -%}
+{%- for schema in schemas %}{% if schema.facets.storage is not none %}{% for constraint in schema.facets.storage.constraints %}{% if constraint.kind == 'no-overlap' and 'btree_gist' not in needs.extensions %}{% set needs.extensions = needs.extensions + ['btree_gist'] %}{% endif %}{% endfor %}{% endif %}{% endfor %}
+{% for extension in needs.extensions %}
+CREATE EXTENSION IF NOT EXISTS "{{ extension }}";
+{% endfor %}
+{% for ns in own %}
+CREATE SCHEMA "{{ ns }}";
+{% endfor %}
+{%- for ns in own %}
+{%- for schema in schemas %}{% if namespace_of(schema) == ns %}
+{%- set storage = schema.facets.storage %}
+
+CREATE TABLE "{{ ns }}"."{{ table_of(schema) }}" (
+
+{%- if storage.primary_key -%}
+{{ table_definitions(schema) }}
+    PRIMARY KEY ({% for key in storage.primary_key %}"{{ key.snake }}"{% if not loop.last %}, {% endif %}{% endfor %})
+{%- else -%}
+{{ table_definitions(schema) | trim(',') }}
+{%- endif %}
+){% if storage.partitioning is not none %} PARTITION BY {{ storage.partitioning.strategy | upper }} ({% for key in storage.partitioning.keys %}"{{ key.snake }}"{% if not loop.last %}, {% endif %}{% endfor %}){% endif %};
+{%- if storage.partitioning is not none %}
+{%- for part in storage.partitioning.partitions %}
+CREATE TABLE "{{ ns }}"."{{ part.name }}" PARTITION OF "{{ ns }}"."{{ part.parent }}" {% if part.bound.kind == 'default' %}DEFAULT{% elif part.bound.kind == 'list' %}FOR VALUES IN ({% for value in part.bound['values'] %}{{ partition_literal(value) }}{% if not loop.last %}, {% endif %}{% endfor %}){% elif part.bound.kind == 'range' %}FOR VALUES FROM ({% for value in part.bound.lower %}{{ partition_literal(value) }}{% if not loop.last %}, {% endif %}{% endfor %}) TO ({% for value in part.bound.upper %}{{ partition_literal(value) }}{% if not loop.last %}, {% endif %}{% endfor %}){% elif part.bound.kind == 'hash' %}FOR VALUES WITH (MODULUS {{ part.bound.modulus }}, REMAINDER {{ part.bound.remainder }}){% endif %}{% if part.strategy %} PARTITION BY {{ part.strategy | upper }} ({% for key in part['keys'] %}"{{ key.snake }}"{% if not loop.last %}, {% endif %}{% endfor %}){% endif %};
+{%- endfor %}
+{%- endif %}
+{%- endif %}{% endfor %}
+{%- endfor %}
+
+{#- Indexes first, for every table, so a composite key can reference a unique index declared anywhere. -#}
+{%- for ns in own %}
+{%- for schema in schemas %}{% if namespace_of(schema) == ns %}
+{%- for index in schema.facets.storage.indexes %}
+{%- set cols = namespace(items=[]) -%}
+{%- for item in index.fields %}{% set cols.items = cols.items + [item.snake] %}{% endfor -%}
+{%- set suffix = ('' if index.method == 'btree' else '_' ~ index.method) ~ ('' if index.where is none else '_partial_' ~ loop.index) -%}
+{%- set prefix = ("uq_" if index.unique else "ix_") ~ table_of(schema) ~ "__" ~ (cols.items | join("_")) -%}
+{%- set generated_name = prefix[:63 - suffix|length] ~ suffix -%}
+{{ "\n" }}CREATE {% if index.unique %}UNIQUE {% endif %}INDEX "{{ index.name if index.name is not none else generated_name }}" ON "{{ ns }}"."{{ table_of(schema) }}" USING {{ index.method }} ({% for item in index.fields %}"{{ item.snake }}"{% if index.method == 'gin' %}{% for f in schema.fields %}{% if f.name.raw == item.raw %}{% set tl = (sql_type(schema, f) | trim | lower) %}{% if tl[:7] == 'varchar' or tl == 'text' %} gin_trgm_ops{% endif %}{% endif %}{% endfor %}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}){% if index.nulls_not_distinct %} NULLS NOT DISTINCT{% endif %}{% if index.where is not none %} WHERE {{ x5(index.where.rule.node, schema.id ~ '.index') }}{% endif %};
+{%- endfor %}
+{%- endif %}{% endfor %}
+{%- endfor %}
+{#- Foreign keys and indexes come after every table so declaration order never matters. -#}
+{%- set emitted = namespace(keys=[]) -%}
+{%- for ns in own %}
+{%- for schema in schemas %}{% if namespace_of(schema) == ns %}
+{%- for field in schema.fields %}{% if field.relation is not none and field.relation.enforcement == 'foreign-key' and field.related is none and field.value is not none and not field.value.is.unknown and not covered_by_composite(schema, field) %}
+ALTER TABLE "{{ ns }}"."{{ table_of(schema) }}" ADD CONSTRAINT "fk_{{ table_of(schema) }}_{{ field.name.snake }}" FOREIGN KEY ("{{ field.name.snake }}") REFERENCES {{ lookup_table(field.relation.target.schema.id) }} ("{{ field.relation.target.field.snake }}") ON DELETE {{ lifecycle(field.relation.on_delete) }} ON UPDATE {{ lifecycle(field.relation.on_update) }};
+{%- endif %}{% endfor %}
+{%- for constraint in schema.facets.storage.constraints %}
+{%- set pk = schema.facets.storage.primary_key %}
+{%- if constraint.kind == 'acyclic' %}
+{%- if pk | length != 1 %}{{ {}[schema.id ~ ': acyclic constraint ' ~ constraint.name.raw ~ ' needs a single-column primary key'] }}{% endif %}
+CREATE FUNCTION "{{ ns }}"."{{ table_of(schema) }}__{{ constraint.name.snake }}"() RETURNS trigger LANGUAGE plpgsql AS $fn$
+BEGIN
+  IF NEW."{{ constraint.field.snake }}" IS NOT NULL AND EXISTS (
+    WITH RECURSIVE chain(id) AS (
+      SELECT NEW."{{ constraint.field.snake }}"
+      UNION
+      SELECT t."{{ constraint.field.snake }}" FROM "{{ ns }}"."{{ table_of(schema) }}" t JOIN chain ON t."{{ pk[0].snake }}" = chain.id WHERE t."{{ constraint.field.snake }}" IS NOT NULL
+    ) SELECT 1 FROM chain WHERE id = NEW."{{ pk[0].snake }}"
+  ) THEN
+    RAISE EXCEPTION '{{ table_of(schema) }}.{{ constraint.field.snake }} would create a cycle' USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END
+$fn$;
+CREATE TRIGGER "tr_{{ table_of(schema) }}__{{ constraint.name.snake }}" BEFORE INSERT OR UPDATE OF "{{ constraint.field.snake }}" ON "{{ ns }}"."{{ table_of(schema) }}" FOR EACH ROW EXECUTE FUNCTION "{{ ns }}"."{{ table_of(schema) }}__{{ constraint.name.snake }}"();
+{%- elif constraint.kind == 'references' %}
+{%- for candidate in schemas %}{% if candidate.id == constraint.target.id %}
+{%- set tcols = namespace(items=[]) -%}{%- for item in constraint.target_fields %}{% set tcols.items = tcols.items + [item.snake] %}{% endfor -%}
+{%- set target_key = ("uq_" ~ table_of(candidate) ~ "__" ~ (tcols.items | join("_")) ~ "_key")[:63] -%}
+{%- set covered = namespace(yes=false) -%}
+{%- set pkcols = namespace(items=[]) -%}{%- for item in candidate.facets.storage.primary_key %}{% set pkcols.items = pkcols.items + [item.snake] %}{% endfor -%}
+{%- if pkcols.items == tcols.items %}{% set covered.yes = true %}{% endif -%}
+{%- for other in candidate.facets.storage.indexes %}{% if other.unique and other.where is none %}{%- set ocols = namespace(items=[]) -%}{%- for item in other.fields %}{% set ocols.items = ocols.items + [item.snake] %}{% endfor -%}{%- if ocols.items == tcols.items %}{% set covered.yes = true %}{% endif -%}{% endif %}{% endfor -%}
+{%- if not covered.yes and (namespace_of(candidate) ~ '.' ~ target_key) not in emitted.keys %}
+{%- set emitted.keys = emitted.keys + [namespace_of(candidate) ~ '.' ~ target_key] %}
+ALTER TABLE {{ lookup_table(candidate.id) }} ADD CONSTRAINT "{{ target_key }}" UNIQUE ({% for item in constraint.target_fields %}"{{ item.snake }}"{% if not loop.last %}, {% endif %}{% endfor %});
+{%- endif %}
+ALTER TABLE "{{ ns }}"."{{ table_of(schema) }}" ADD CONSTRAINT "fk_{{ table_of(schema) }}__{{ constraint.name.snake }}" FOREIGN KEY ({% for item in constraint.fields %}"{{ item.snake }}"{% if not loop.last %}, {% endif %}{% endfor %}) REFERENCES {{ lookup_table(candidate.id) }} ({% for item in constraint.target_fields %}"{{ item.snake }}"{% if not loop.last %}, {% endif %}{% endfor %});
+{%- endif %}{% endfor %}
+{%- elif constraint.kind == 'same-as' %}
+{%- if pk | length != 1 %}{{ {}[schema.id ~ ': same-as constraint ' ~ constraint.name.raw ~ ' needs a single-column primary key'] }}{% endif %}
+ALTER TABLE "{{ ns }}"."{{ table_of(schema) }}" ADD CONSTRAINT "uq_{{ table_of(schema) }}__{{ constraint.name.snake }}" UNIQUE ("{{ pk[0].snake }}"{% for item in constraint.match %}, "{{ item.snake }}"{% endfor %});
+ALTER TABLE "{{ ns }}"."{{ table_of(schema) }}" ADD CONSTRAINT "fk_{{ table_of(schema) }}__{{ constraint.name.snake }}" FOREIGN KEY ("{{ constraint.field.snake }}"{% for item in constraint.match %}, "{{ item.snake }}"{% endfor %}) REFERENCES "{{ ns }}"."{{ table_of(schema) }}" ("{{ pk[0].snake }}"{% for item in constraint.match %}, "{{ item.snake }}"{% endfor %});
+{%- elif constraint.kind == 'no-overlap' %}
+{%- set elements = namespace(items=[]) %}
+{%- for scope_name in constraint.scope %}{% for field in schema.fields %}{% if field.name.raw == scope_name.raw %}
+{%- set type = sql_type(schema, field) | trim %}
+{%- if field.optional or field.nullable %}{% set elements.items = elements.items + ['(coalesce("' ~ field.name.snake ~ '", ' ~ null_sentinel(schema, field, type) ~ ')) WITH ='] %}
+{%- else %}{% set elements.items = elements.items + ['"' ~ field.name.snake ~ '" WITH ='] %}{% endif %}
+{%- endif %}{% endfor %}{% endfor %}
+{%- for field in schema.fields %}{% if field.name.raw == constraint.start.raw %}
+{%- set elements.items = elements.items + [(range_function(schema, field, sql_type(schema, field) | trim) | trim) ~ '("' ~ constraint.start.snake ~ '", "' ~ constraint.end.snake ~ '", \'[)\') WITH &&'] %}
+{%- endif %}{% endfor %}
+ALTER TABLE "{{ ns }}"."{{ table_of(schema) }}" ADD CONSTRAINT "ex_{{ table_of(schema) }}__{{ constraint.name.snake }}" EXCLUDE USING gist ({{ elements.items | join(', ') }});
+{%- else %}{{ {}['unsupported SQL storage constraint: ' ~ constraint.kind] }}
+{%- endif %}
+{%- endfor %}
+{%- endif %}{% endfor %}
+{%- endfor %}
+
+{#- Scheme-constrained links retain their ordinary foreign key. The additional checks cover both
+    writes through the link and changes to the referenced classification identity. -#}
+{%- for schema in schemas %}
+{%- set ns = namespace_of(schema) %}
+{%- for field in schema.fields %}
+{%- set code = scheme_code(field, schema) | trim %}
+{%- if code %}
+{%- if field.relation is none or field.relation.enforcement != 'foreign-key' %}
+{{ {}[schema.id ~ '.' ~ field.name.raw ~ ': scheme tags require a foreign key'] }}
+{%- elif field.relation.target.schema.name.raw != 'Terms' or lookup_namespace(field.relation.target.schema.id) != 'vocabulary' %}
+{{ {}[schema.id ~ '.' ~ field.name.raw ~ ': scheme tags require a link to vocabulary.Terms'] }}
+{%- endif %}
+{%- set source_table = '"' ~ ns ~ '"."' ~ table_of(schema) ~ '"' %}
+{%- set value_table = lookup_table(field.relation.target.schema.id) %}
+{%- set key = field.relation.target.field.snake %}
+{%- set trigger = ('scheme_' ~ table_of(schema) ~ '_' ~ field.name.snake) %}
+CREATE FUNCTION "{{ ns }}"."{{ trigger }}"() RETURNS trigger LANGUAGE plpgsql AS $scheme$
+BEGIN
+  IF NEW."{{ field.name.snake }}" IS NOT NULL AND NOT EXISTS (
+    SELECT 1
+    FROM {{ value_table }} v
+    JOIN "vocabulary"."schemes" s ON s."id" = v."scheme_id"
+    WHERE v."{{ key }}" = NEW."{{ field.name.snake }}" AND s."code" = {{ sql_literal(code) }}
+    FOR SHARE OF v, s
+  ) THEN
+    RAISE EXCEPTION 'referenced value belongs to a different scheme' USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$scheme$;
+CREATE TRIGGER "{{ trigger }}" BEFORE INSERT OR UPDATE OF "{{ field.name.snake }}"
+ON {{ source_table }} FOR EACH ROW EXECUTE FUNCTION "{{ ns }}"."{{ trigger }}"();
+CREATE FUNCTION "{{ ns }}"."{{ trigger }}_membership"() RETURNS trigger LANGUAGE plpgsql AS $scheme$
+BEGIN
+  IF NEW."scheme_id" IS DISTINCT FROM OLD."scheme_id" AND EXISTS (
+    SELECT 1 FROM {{ source_table }} t WHERE t."{{ field.name.snake }}" = OLD."{{ key }}"
+  ) THEN
+    RAISE EXCEPTION 'cannot move a value used by a scheme-constrained link' USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$scheme$;
+CREATE TRIGGER "{{ ns }}_{{ trigger }}_membership" BEFORE UPDATE OF "scheme_id"
+ON {{ value_table }} FOR EACH ROW EXECUTE FUNCTION "{{ ns }}"."{{ trigger }}_membership"();
+CREATE FUNCTION "{{ ns }}"."{{ trigger }}_code"() RETURNS trigger LANGUAGE plpgsql AS $scheme$
+BEGIN
+  IF OLD."code" = {{ sql_literal(code) }} AND NEW."code" IS DISTINCT FROM OLD."code" AND EXISTS (
+    SELECT 1 FROM {{ source_table }} t
+    JOIN {{ value_table }} v ON v."{{ key }}" = t."{{ field.name.snake }}"
+    WHERE v."scheme_id" = OLD."id"
+  ) THEN
+    RAISE EXCEPTION 'cannot rename a scheme used by a scheme-constrained link' USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$scheme$;
+CREATE TRIGGER "{{ ns }}_{{ trigger }}_code" BEFORE UPDATE OF "code"
+ON "vocabulary"."schemes" FOR EACH ROW EXECUTE FUNCTION "{{ ns }}"."{{ trigger }}_code"();
+{%- endif %}
+{%- endfor %}
+{%- for view in schema.views %}
+CREATE{% if view.materialized %} MATERIALIZED{% endif %} VIEW "{{ view.namespace }}"."{{ view.name.raw }}" AS
+SELECT {% for column in view.columns %}"{{ column.field.snake }}" AS "{{ column.name.snake }}"{% if not loop.last %}, {% endif %}{% endfor %}
+FROM "{{ ns }}"."{{ table_of(schema) }}"{% if view.where %} WHERE "{{ view.where.field.snake }}" IS {% if not view.where.is_null %}NOT {% endif %}NULL{% endif %};
+{%- endfor %}
+{%- endfor %}
+
+{#- Descriptions become SQL comments: tables and columns of every selected entity. -#}
+{%- for schema in schemas %}
+{%- set ns = namespace_of(schema) %}
+{%- if schema.description %}
+COMMENT ON TABLE "{{ ns }}"."{{ table_of(schema) }}" IS {{ comment_text(schema.description) }};
+{%- endif %}
+{%- for field in schema.fields %}{% if field.related is none and field.value is not none and not field.value.is.unknown and field.description %}
+COMMENT ON COLUMN "{{ ns }}"."{{ table_of(schema) }}"."{{ field.name.snake }}" IS {{ comment_text(field.description) }};
+{%- endif %}{% endfor %}
+{%- endfor %}

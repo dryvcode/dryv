@@ -1,0 +1,9 @@
+[
+{% for view in views %}
+{"id": {{ view.id | tojson }}, "name": {{ view.name.title | tojson }}, "key": {{ view.name.kebab | tojson }}, "role": {{ view.role | tojson }}, "parts": [
+{% for part in view.parts %}
+{"kind": {{ part.kind | tojson }}{% if part.kind == 'present' and part.present.source.port is not none %}, "operation": {{ part.present.source.port.operation.id | tojson }}{% elif part.kind == 'collect' and part.collect.target.port is not none %}, "operation": {{ part.collect.target.port.operation.id | tojson }}, "port": {{ part.collect.target.port.name.raw | tojson }}{% else %}{{ {}['contract-experience supports bound present and collect parts only'] }}{% endif %}}{% if not loop.last %},{% endif %}
+{% endfor %}
+]}{% if not loop.last %},{% endif %}
+{% endfor %}
+]

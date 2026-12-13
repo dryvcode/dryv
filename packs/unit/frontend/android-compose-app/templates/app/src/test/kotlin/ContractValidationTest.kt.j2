@@ -1,0 +1,11 @@
+package {{ pack.inputs.namespace }}
+import org.junit.Assert.*
+import org.junit.Test
+class ContractValidationTest {
+    @Test fun requiredAndLengthAndEnumAreChecked() {
+        val schema = """{"fields":[{"name":"name","required":true,"minLength":2,"maxLength":8},{"name":"kind","required":true,"options":["one","two"]}]}"""
+        assertEquals("required",validateFields(schema,emptyMap())["name"])
+        assertEquals("invalid",validateFields(schema,mapOf("name" to "a","kind" to "three"))["kind"])
+        assertTrue(validateFields(schema,mapOf("name" to "Shop","kind" to "one")).isEmpty())
+    }
+}

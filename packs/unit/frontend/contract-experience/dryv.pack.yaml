@@ -1,0 +1,24 @@
+version: dryv.pack/v1alpha1
+key: unit.frontend.contract-experience
+layout: unit
+source: templates
+info:
+  title: Contract experience projection
+  version: 0.1.0
+  description: Generates deterministic presentation metadata and examples from canonical schemas, operations and views.
+  summary: Generates contract-driven foundation artifacts with explicit preview behavior.
+  purpose: frontend
+  languages: [json]
+plugins: [{ name: jinja, extensions: [.j2] }]
+inputs:
+  brand: { type: string, default: Application }
+  primary: { type: string, default: '#059669' }
+  copy_json: { type: string, default: '{}' }
+selections:
+  schemas: { subject: schema, scope: all }
+  operations: { subject: operation, scope: all, filter: { all: { facet: http } } }
+  views: { subject: view, scope: all }
+templates:
+  schemas: { $ref: '#/selections/schemas' }
+  operations: { $ref: '#/selections/operations' }
+  views: { $ref: '#/selections/views' }

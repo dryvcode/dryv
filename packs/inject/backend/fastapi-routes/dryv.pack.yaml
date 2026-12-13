@@ -1,0 +1,71 @@
+version: dryv.pack/v1alpha1
+key: inject.backend.fastapi-routes
+layout: inject
+source: templates
+info:
+  title: FastAPI routes and models
+  version: 0.1.0
+  purpose: backend
+  description: Add Pydantic models and injectable FastAPI routers to an existing Python package.
+  summary: Add Pydantic models and injectable FastAPI routers to an existing Python package.
+  languages: [python]
+  frameworks: [fastapi, pydantic]
+inputs:
+  json_value_module: { type: string, default: pydantic }
+  service_owner: { type: string, default: API }
+plugins:
+  - name: jinja
+    extensions: [.j2]
+
+selections:
+  enums:
+    subject: property.enum
+    scope: each
+  models:
+    subject: schema
+    scope: each
+  routes:
+    subject: operation
+    filter:
+      all: { facet: http }
+    scope: collects.feature
+# schemas/<group>/enums/<enum>.py, schemas/<group>/models/<schema>.py, routes/<group>/<feature>.py.
+templates:
+  enum:
+    $ref: '#/selections/enums'
+    output:
+      name: $(subject.name.snake)
+      path:
+        - $(group.name.snake)
+        - enums
+      symbol: $(subject.name.pascal)
+
+  model:
+    $ref: '#/selections/models'
+    output:
+      name: $(subject.name.snake)
+      path:
+        - $(group.name.snake)
+        - models
+      symbol: $(subject.name.pascal)
+    imports:
+      - $ref: '#/templates/enum'
+      - $ref: '#/templates/model'
+
+  route:
+    $ref: '#/selections/routes'
+    output:
+      destination: routes
+      name: $(feature.name.snake)
+      path:
+        - $(group.name.snake)
+      symbols:
+        service: $(group.name.pascal)$(feature.name.pascal)Service
+        router: build_$(group.name.snake)_$(feature.name.snake)_router
+    imports:
+      - $ref: '#/templates/enum'
+      - $ref: '#/templates/model'
+
+
+provides:
+  schema.types: { $ref: '#/templates/model' }

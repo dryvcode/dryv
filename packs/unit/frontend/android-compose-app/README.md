@@ -1,0 +1,5 @@
+# Android Compose contract app
+
+Generates a native app shell and representative screens from contract-experience JSON resources. Generate that pack into the app resources as part of the same build; it owns schema, operation and view projection, examples, localization and theme values. This pack owns platform rendering and navigation, not domain schemas. Forms use generated required, enum and length metadata. Present parts select their operation output examples; collect parts select their input schema. Unknown features must be added to canonical authoring and projection rather than inferred from names. This foundation preview never performs real merchant writes. All emitted text files are managed. Platform signing, developer secrets and Gradle wrapper binaries stay outside generation.
+
+Android compilation and contract tests are exercised in an Android reference project. iOS generation and structural checks are exercised on Linux; Xcode compilation and simulator/device checks require macOS and remain explicitly deferred.

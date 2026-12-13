@@ -90,4 +90,4 @@ The engine image also publishes `:main` on every merge to `main`. It is the only
 
 ## Packs
 
-Published packs live in the separate `dryvcode/packs` repository, which publishes them to https://packs.dryvcode.com. Nothing in this repository publishes packs, so it needs no storage secrets. Pack sources and fixtures under `examples/packs` are checked by [`packs.yml`](../../.github/workflows/packs.yml).
+Official packs are distributed as Git sources from [`packs/`](../../packs/README.md). Consumers can track `develop` or use a commit SHA for reproducible generation. The SDK release command covers SDK packages; registry publication for the imported packs is outside the current release workflow.

@@ -1,0 +1,70 @@
+"use client";
+import { useEffect, useState } from "react";
+import { configureApi } from "{{ pack.inputs.client_package }}/transport";
+import { schemas, operations, views, theme, errorsFor, previewResult, type Scenario, type ViewSpec, type SchemaSpec } from "{{ pack.inputs.ui_package }}";
+import { invoke } from "@/generated/client";
+
+export default function Product() {
+  const [lang,setLang] = useState("sw");
+  const [dark,setDark] = useState(false);
+  const [view,setView] = useState<ViewSpec>(views.find(v=>v.role==="search") ?? views[0]!);
+  const [scenario,setScenario] = useState<Scenario>("populated");
+  const [selected,setSelected] = useState<string>();
+  const [data,setData] = useState<Record<string,unknown> | null>(null);
+  const [loading,setLoading] = useState(false);
+  const [failed,setFailed] = useState(false);
+  const [form,setForm] = useState<Record<string,string>>({});
+  const [errors,setErrors] = useState<Record<string,string>>({});
+  const [preview,setPreview] = useState(false);
+  const [reload,setReload]=useState(0);
+  const t=(key:string)=>theme.copy[lang]?.[key] ?? theme.copy.en?.[key] ?? key;
+  const present = view.parts.find(p=>p.kind==="present");
+  const collect = view.parts.find(p=>p.kind==="collect");
+  const operation = operations.find(o=>o.id===(collect ?? present)?.operation);
+  const input = operation?.inputs.find(i=>i.schema);
+  const formSchema = input?.schema ? schemas[input.schema] : undefined;
+  const output = operation?.output ? schemas[operation.output] : undefined;
+
+  useEffect(()=>{ document.documentElement.lang=lang; document.documentElement.dataset.theme=dark?"dark":"light"; },[lang,dark]);
+  useEffect(()=>{
+    let active=true;
+    configureApi({baseUrl:"http://preview.local",fetch:async(url,init)=>{
+      const path=new URL(String(url)).pathname;
+      const op=operations.find(o=>o.method===(init?.method ?? "GET") && new RegExp("^"+o.path.replace(/\{[^}]+\}/g,"[^/]+")+"$").test(path));
+      if(!op) return Response.json({message:"Unknown operation"},{status:404});
+      if(scenario==="slow") await new Promise(r=>setTimeout(r,1500));
+      const result=previewResult(op,schemas,path,init?.body?JSON.parse(String(init.body)):undefined,scenario);
+      return Response.json(result.data,{status:result.status});
+    }});
+    setData(null);setFailed(false);setPreview(false);setErrors({});
+    if(collect || !operation){setLoading(false);return ()=>{active=false;};}
+    setLoading(true);
+    invoke(operation.id,selected?{id:selected}:{}).then(result=>{if(active){setLoading(false);setFailed(!result.ok);if(result.ok)setData(result.data as Record<string,unknown>);}});
+    return ()=>{active=false;};
+  },[view.id,scenario,selected,reload]);
+
+  function changeView(next:ViewSpec){setView(next);setForm({});setErrors({});}
+  function Fields({schema,value}:{schema:SchemaSpec;value:Record<string,unknown>}){
+    return <dl>{schema.fields.filter(f=>f.name!=="id").map(f=><div key={f.name}><dt>{t(f.name)}</dt><dd>{t(String(value[f.name] ?? "—"))}</dd></div>)}</dl>;
+  }
+  function Records(){
+    if(!data||!output)return null;
+    const listField=output.fields.find(f=>f.array && f.schema);
+    if(listField){const items=data[listField.name] as Record<string,unknown>[];const itemSchema=schemas[listField.schema!]!;
+      if(!items.length)return <p className="state" role="status">{t("empty")}</p>;
+      return <div className="business-grid">{items.map(item=><button className="business" key={String(item.id)} onClick={()=>{setSelected(String(item.id));changeView(views.find(v=>v.role==="detail")!);}}><span className="business-icon" aria-hidden="true">{String(item.name).slice(0,2).toUpperCase()}</span><span className={"status "+item.status}>{t(String(item.status))}</span><h2>{String(item.name)}</h2><p>{t(String(item.kind))}</p><span className="place">↗ {String(item.location)}</span><span className="view-link">{t("business-detail")} →</span></button>)}</div>;
+    }
+    return <article className="detail"><h2>{String(data.name ?? "")}</h2><Fields schema={output} value={data}/></article>;
+  }
+  return <div className="shell">
+    <aside><a className="brand" href="/">{theme.brand.slice(0,1).toLowerCase()}<span>{theme.brand}</span><small>●</small></a><p className="eyebrow">{t("sample")}</p><nav aria-label="Main">{views.filter(v=>v.role!=="detail").map(v=><button aria-current={v.id===view.id?"page":undefined} key={v.id} onClick={()=>changeView(v)}>{v.role==="search"?"⌂":"＋"}<span>{t(v.key)}</span></button>)}</nav><div className="aside-note">{t("tagline")}</div></aside>
+    <main><header><span className="location">◎ {String(Object.values(schemas).flatMap(s=>s.examples).find(e=>typeof e.location==="string")?.location ?? t("location"))}</span><div className="preferences"><button aria-label={t("language")} onClick={()=>setLang(lang==="sw"?"en":"sw")}>{lang==="sw"?"English":"Kiswahili"}</button><button aria-label={t("theme")} onClick={()=>setDark(!dark)}>{dark?"☀":"☾"}</button></div></header>
+      <section className="intro"><p className="eyebrow">{theme.brand.toUpperCase()} / {t("preview")}</p><h1>{view.role==="search"?t("tagline"):t(view.key)}</h1><p>{t("intro")}</p><div className="filters"><label>{t("scenario")} <select value={scenario} onChange={e=>setScenario(e.target.value as Scenario)}>{["populated","empty","slow","error"].map(s=><option key={s} value={s}>{t(s==="error"?"error-state":s==="empty"?"empty-state":s)}</option>)}</select></label>{view.role==="detail"&&<button onClick={()=>changeView(views.find(v=>v.role==="search")!)}>← {t("back")}</button>}</div></section>
+      {loading?<div className="state skeleton" role="status">{t("loading")}</div>:failed?<div className="state" role="alert">{t("error")} <button onClick={()=>setReload(n=>n+1)}>{t("retry")}</button></div>:collect&&formSchema?<form noValidate className="profile" onSubmit={async e=>{e.preventDefault();const invalid=errorsFor(formSchema,form);setErrors(invalid);if(Object.keys(invalid).length)return;setLoading(true);const result=await invoke(operation!.id,{[input!.name]:form});setLoading(false);setPreview(result.ok);setFailed(!result.ok);}}>
+        {formSchema.fields.map(f=><label key={f.name}>{t(f.name)}{f.required?" *":""}{f.options?<select aria-invalid={!!errors[f.name]} aria-describedby={errors[f.name]?f.name+"-error":undefined} value={form[f.name]??""} onChange={e=>setForm({...form,[f.name]:e.target.value})}><option value="">—</option>{f.options.map(o=><option key={o} value={o}>{t(o)}</option>)}</select>:<input aria-invalid={!!errors[f.name]} aria-describedby={errors[f.name]?f.name+"-error":undefined} value={form[f.name]??""} minLength={f.minLength} maxLength={f.maxLength} onChange={e=>setForm({...form,[f.name]:e.target.value})}/ >}{errors[f.name]&&<span className="field-error" id={f.name+"-error"}>{t(errors[f.name]!)}</span>}</label>)}
+        <button className="primary" type="submit">{t("submit")} →</button>{preview&&<p role="status">{t("success")}</p>}
+      </form>:<Records/>}
+      <footer>{t("sample")} · {theme.brand}</footer>
+    </main>
+  </div>;
+}

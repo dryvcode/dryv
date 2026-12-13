@@ -1,0 +1,63 @@
+{%- macro symbol_for(link) -%}
+{%- for dependency in file.dependencies %}{% if dependency.target.id == link.id %}{{ dependency.symbol }}{% endif %}{% endfor -%}
+{%- endmacro -%}
+{%- macro ts_type(value) -%}
+{%- if value is none -%}unknown
+{%- elif value.is.schema -%}{{ symbol_for(value.schema) or 'unknown' }}
+{%- elif value.is.enum -%}{{ symbol_for(value.property.enum) or 'string' }}
+{%- elif value.is.boolean -%}boolean
+{%- elif value.is.number -%}number
+{%- elif value.is.string or value.is.temporal -%}string
+{%- elif value.is.record -%}{{ symbol_for(value.property.record) }}
+{%- elif value.is.composite -%}{{ symbol_for(value.property.composite) }}
+{%- else -%}unknown
+{%- endif -%}
+{%- endmacro -%}
+{#- One params object, like props: a schema input is its model, named fields an object type. Wire keys are the field names as written. -#}
+{%- macro result_of(operation) -%}
+{%- if operation.output -%}{{ ts_type(operation.output.value) }}{% if operation.output.array is not none %}[]{% endif %}{%- else -%}void{%- endif -%}
+{%- endmacro -%}
+{%- macro params_of(operation) -%}
+{%- if operation.input -%}{{ params_type(operation) }}{%- else -%}void{%- endif -%}
+{%- endmacro -%}
+{%- macro params_type(operation) -%}
+{%- if operation.input.kind == 'schema' -%}{{ ts_type(operation.input.value) }}
+{%- else -%}{ {% for field in operation.input.fields %}{{ field.name.raw | tojson }}{% if field.optional %}?{% endif %}: {{ ts_type(field.value) }}{% if field.array is not none %}[]{% endif %}{% if field.nullable %} | null{% endif %}{% if not loop.last %}; {% endif %}{% endfor %} }
+{%- endif -%}
+{%- endmacro -%}
+import { type CallOptions, type RpcClient, type RpcMethod, defineMethod } from "@dryvcode/jsonrpc-runtime";
+{%- for dependency in file.dependencies %}{% if dependency.symbol and not dependency.is_self %}
+import type { {{ dependency.symbol }} } from "{{ (dependency.path.prefixed or pack.inputs.package_name ~ "/" ~ (dependency.path.pack | replace("src/", ""))) | replace(".ts", "") }}";
+{%- endif %}{% endfor %}
+
+{%- set name = operation.name.pascal %}
+
+/** Params of `{{ operation.facets.rpc.method }}`. */
+export type {{ name }}Params = {{ params_of(operation) }};
+
+/** Result of `{{ operation.facets.rpc.method }}`. */
+export type {{ name }}Result = {{ result_of(operation) }};
+
+/** The method token for `{{ operation.facets.rpc.method }}`. */
+export const {{ file.symbol }}Method: RpcMethod<{{ name }}Params, {{ name }}Result> = defineMethod<{{ name }}Params, {{ name }}Result>({{ operation.facets.rpc.method | tojson }});
+
+/**
+ * {{ operation.description or operation.name.title }}
+ *
+ * Method: `{{ operation.facets.rpc.method }}`
+{%- if operation.failures %}
+ * Declared failures:{% for failure in operation.failures %} {{ failure.name.raw }}{% if not loop.last %},{% endif %}{% endfor %}
+{%- endif %}
+{%- if operation.emits %}
+ * Notifications:{% for event in operation.emits %} {{ event.name.raw }}{% if not loop.last %},{% endif %}{% endfor %}
+{%- endif %}
+ */
+export function {{ file.symbol }}(
+  client: RpcClient,
+{%- if operation.input %}
+  params: {{ name }}Params,
+{%- endif %}
+  options?: CallOptions,
+): Promise<{{ name }}Result> {
+  return client.call({{ file.symbol }}Method, {% if operation.input %}params{% else %}undefined{% endif %}, options);
+}

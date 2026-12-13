@@ -8,6 +8,8 @@ Author → Compiler → Runtime IR → Engine + template servers → Client appl
 
 This Apache-2.0 repository contains the Engine/API, author SDKs and compilers, four template servers, schemas, a starter CLI, and runnable examples. It works without a Platform account or checkout. The separately published Platform CLI, editors and hosted services have their own documentation; see [distribution](docs/documentation/reference/distribution.md).
 
+Official generation packs live under [`packs/`](packs/README.md). The pack guide shows how to select one directly from this repository in `dryv.yaml`.
+
 ## Clone and set up
 
 The public repository is [github.com/dryvcode/dryv](https://github.com/dryvcode/dryv).

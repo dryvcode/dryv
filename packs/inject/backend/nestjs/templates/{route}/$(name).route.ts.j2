@@ -1,0 +1,6 @@
+/** Canonical route metadata; parameter encoding belongs to the caller. */
+export const {{ file.symbol }} = {
+  operation: {{ operation.id | tojson }},
+  method: {{ operation.facets.http.method | tojson }},
+  path: {{ operation.facets.http.path.local | tojson }},
+} as const;

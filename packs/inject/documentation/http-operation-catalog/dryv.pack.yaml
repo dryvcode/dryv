@@ -1,0 +1,28 @@
+version: dryv.pack/v1alpha1
+key: inject.documentation.http-operation-catalog
+layout: inject
+source: templates
+info:
+  title: HTTP Operation Catalog
+  version: 0.1.0
+  purpose: documentation
+  summary: A JSON index of the application's HTTP operations.
+  description: Lists operation names, groups, features, methods, paths, roles, inputs, outputs and summaries.
+  languages: [json]
+  tags: [http, catalog]
+inputs:
+  generator_id: { type: string, default: "dryv:inject.documentation.http-operation-catalog" }
+plugins:
+  - name: jinja
+    extensions: [.j2]
+selections:
+  operations:
+    subject: operation
+    filter:
+      all: { facet: http }
+    scope: all
+templates:
+  catalog:
+    $ref: '#/selections/operations'
+    output:
+      name: catalog

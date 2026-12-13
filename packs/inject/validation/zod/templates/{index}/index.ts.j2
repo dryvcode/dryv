@@ -1,0 +1,3 @@
+{%- for item in file.exports %}
+export * from "{{ (item.path.prefixed | replace('.ts', '')) if item.path.prefixed else ('./' ~ item.path.relative) }}";
+{%- endfor %}

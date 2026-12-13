@@ -1,0 +1,29 @@
+{%- macro symbol_for(link) -%}
+{%- for dependency in file.dependencies %}{% if dependency.target.id == link.id %}{{ dependency.symbol }}{% endif %}{% endfor -%}
+{%- endmacro -%}
+{%- macro payload_type(payload) -%}
+{%- if payload is none -%}undefined
+{%- elif payload.kind == 'reference' -%}{{ symbol_for(payload.target) or 'unknown' }}
+{%- elif payload.kind == 'primitive' -%}{% if payload.name == 'boolean' %}boolean{% elif payload.name == 'number' %}number{% else %}string{% endif %}
+{%- else -%}unknown{%- endif -%}
+{%- endmacro -%}
+import { RpcError } from "@dryvcode/jsonrpc-runtime";
+{%- for dependency in file.dependencies %}{% if dependency.symbol and not dependency.is_self %}
+import type { {{ dependency.symbol }} } from "{{ (dependency.path.prefixed or pack.inputs.package_name ~ "/" ~ (dependency.path.pack | replace("src/", ""))) | replace(".ts", "") }}";
+{%- endif %}{% endfor %}
+
+/** The wire code of the `{{ failure.name.raw }}` failure (`error.data.failure`). */
+export const {{ failure.name.camel }}Code = {{ failure.code | tojson }};
+
+/** The payload of the `{{ failure.name.raw }}` failure. */
+export type {{ file.symbol }}Payload = {{ payload_type(failure.payload) }};
+
+/** True when the error is the declared `{{ failure.name.raw }}` failure. */
+export function is{{ file.symbol }}(error: unknown): error is RpcError {
+  return error instanceof RpcError && error.is({{ failure.name.camel }}Code);
+}
+
+/** The typed payload of a `{{ failure.name.raw }}` failure, or undefined for any other error. */
+export function {{ failure.name.camel }}Payload(error: unknown): {{ file.symbol }}Payload | undefined {
+  return is{{ file.symbol }}(error) ? (error.payload as {{ file.symbol }}Payload | undefined) : undefined;
+}

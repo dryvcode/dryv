@@ -1,0 +1,47 @@
+{% macro quote(name) -%}"{{ name | replace('"', '""') }}"{%- endmacro %}
+{% macro names(values) -%}{% for name in values %}{{ quote(name) }}{% if not loop.last %}, {% endif %}{% endfor %}{%- endmacro %}
+{% macro column(item) -%}
+{{ quote(item.name) }} {{ item.type }}{% if item.generated_function %} GENERATED ALWAYS AS ({{ item.generated_function }}({{ quote(item.generated_field) }})) STORED{% elif item.has_default %} DEFAULT {% if item.value_kind == 'string' %}'{{ item.value_text | replace("'", "''") }}'{% elif item.value_kind == 'null' %}NULL{% else %}{{ item.value_text | lower }}{% endif %}{% endif %}{% if not item.nullable %} NOT NULL{% endif %}
+{%- endmacro %}
+{% macro lifecycle(value) -%}{% if value == 'cascade' %}CASCADE{% elif value == 'detach' %}SET NULL{% elif value == 'reset' %}SET DEFAULT{% elif value == 'restrict' %}RESTRICT{% else %}NO ACTION{% endif %}{%- endmacro %}
+{% macro literal(value) -%}{% if value.kind == 'minvalue' %}MINVALUE{% elif value.kind == 'maxvalue' %}MAXVALUE{% elif value.kind == 'null' %}NULL{% elif value.kind == 'string' %}E'{{ value.text | replace('\\', '\\\\') | replace("'", "''") }}'{% else %}{{ value.text | lower }}{% endif %}{%- endmacro %}
+{% macro check_expression(tokens) -%}
+{% for token in tokens %}{% if token.kind == 'group-open' %}({% elif token.kind == 'group-close' %}){% elif token.kind == 'predicate-open' %}COALESCE(({% elif token.kind == 'predicate-close' %}), FALSE){% elif token.kind == 'field' %}{{ quote(token.field) }}{% elif token.kind == 'literal' %}{{ literal(token.literal) }}{% elif token.kind == 'operator' %} {% if token.operator == 'equal' %}IS NOT DISTINCT FROM{% elif token.operator == 'not-equal' %}IS DISTINCT FROM{% elif token.operator == 'less-than' %}<{% elif token.operator == 'less-than-or-equal' %}<={% elif token.operator == 'greater-than' %}>{% elif token.operator == 'greater-than-or-equal' %}>={% elif token.operator == 'add' %}+{% elif token.operator == 'subtract' %}-{% elif token.operator == 'multiply' %}*{% elif token.operator == 'divide' %}/{% elif token.operator == 'and' %}AND{% elif token.operator == 'or' %}OR{% elif token.operator == 'not' %}NOT{% endif %} {% endif %}{% endfor %}
+{%- endmacro %}
+{% for change in migration.changes %}
+{% if change.manual_sql %}
+{{ change.manual_sql }}
+{% elif change.kind == 'add-check' %}
+ALTER TABLE {{ quote(change.namespace) }}.{{ quote(change.table) }} ADD CONSTRAINT {{ quote(change.check.name) }} CHECK ({{ check_expression(change.check.tokens) }});
+{% elif change.kind == 'drop-check' %}
+ALTER TABLE {{ quote(change.namespace) }}.{{ quote(change.table) }} DROP CONSTRAINT {{ quote(change.check.name) }};
+{% elif change.kind == 'set-comment' %}
+{% if change.comment.kind == 'namespace' %}CREATE SCHEMA IF NOT EXISTS {{ quote(change.comment.namespace) }};
+COMMENT ON SCHEMA {{ quote(change.comment.namespace) }}{% elif change.comment.kind == 'index' %}COMMENT ON INDEX {{ quote(change.comment.namespace) }}.{{ quote(change.comment.name) }}{% elif change.comment.kind == 'table' %}COMMENT ON TABLE {{ quote(change.comment.namespace) }}.{{ quote(change.comment.table) }}{% elif change.comment.kind == 'column' %}COMMENT ON COLUMN {{ quote(change.comment.namespace) }}.{{ quote(change.comment.table) }}.{{ quote(change.comment.name) }}{% elif change.comment.kind == 'constraint' %}COMMENT ON CONSTRAINT {{ quote(change.comment.name) }} ON {{ quote(change.comment.namespace) }}.{{ quote(change.comment.table) }}{% endif %} IS {% if change.comment.description is none %}NULL{% else %}E'{{ change.comment.description | replace('\\', '\\\\') | replace("'", "''") }}'{% endif %};
+{% elif change.kind == 'create-extension' %}
+CREATE EXTENSION IF NOT EXISTS {{ quote(change.extension) }};
+{% elif change.kind == 'drop-view' %}
+DROP{% if change.view.materialized %} MATERIALIZED{% endif %} VIEW {{ quote(change.namespace) }}.{{ quote(change.table) }};
+{% elif change.kind == 'create-view' %}
+CREATE SCHEMA IF NOT EXISTS {{ quote(change.namespace) }};
+CREATE{% if change.view.materialized %} MATERIALIZED{% endif %} VIEW {{ quote(change.namespace) }}.{{ quote(change.table) }} AS
+SELECT {% for column in change.view.columns %}{{ quote(column.field) }} AS {{ quote(column.name) }}{% if not loop.last %}, {% endif %}{% endfor %}
+FROM {{ quote(change.view.source_namespace) }}.{{ quote(change.view.source_table) }}{% if change.view.where %} WHERE {{ quote(change.view.where.field) }} IS {% if not change.view.where.is_null %}NOT {% endif %}NULL{% endif %};
+{% elif change.kind == 'create-table' %}
+CREATE SCHEMA IF NOT EXISTS {{ quote(change.namespace) }};
+CREATE TABLE {{ quote(change.namespace) }}.{{ quote(change.table) }} (
+{% for item in change.columns %}  {{ column(item) }}{% if not loop.last or change.primary_key %},{% endif %}
+{% endfor %}{% if change.primary_key %}  PRIMARY KEY ({{ names(change.primary_key) }})
+{% endif %}){% if change.partition_strategy %} PARTITION BY {{ change.partition_strategy | upper }} ({{ names(change.partition_keys) }}){% endif %};
+{% elif change.kind == 'create-partition' %}
+CREATE TABLE {{ quote(change.namespace) }}.{{ quote(change.partition.name) }} PARTITION OF {{ quote(change.namespace) }}.{{ quote(change.partition.parent) }}
+{% if change.partition.bound.kind == 'default' %}DEFAULT{% elif change.partition.bound.kind == 'list' %}FOR VALUES IN ({% for value in change.partition.bound.values %}{{ literal(value) }}{% if not loop.last %}, {% endif %}{% endfor %}){% elif change.partition.bound.kind == 'range' %}FOR VALUES FROM ({% for value in change.partition.bound.lower %}{{ literal(value) }}{% if not loop.last %}, {% endif %}{% endfor %}) TO ({% for value in change.partition.bound.upper %}{{ literal(value) }}{% if not loop.last %}, {% endif %}{% endfor %}){% elif change.partition.bound.kind == 'hash' %}FOR VALUES WITH (MODULUS {{ change.partition.bound.modulus }}, REMAINDER {{ change.partition.bound.remainder }}){% endif %}{% if change.partition.strategy %} PARTITION BY {{ change.partition.strategy | upper }} ({% for key in change.partition.keys %}{{ quote(key.raw) }}{% if not loop.last %}, {% endif %}{% endfor %}){% endif %};
+{% elif change.kind == 'add-column' %}
+{% for item in change.columns %}ALTER TABLE {{ quote(change.namespace) }}.{{ quote(change.table) }} ADD COLUMN {{ column(item) }};
+{% endfor %}
+{% elif change.kind == 'create-index' %}
+CREATE {% if change.index_unique %}UNIQUE {% endif %}INDEX {{ quote(change.index_name) }} ON {{ quote(change.namespace) }}.{{ quote(change.table) }} USING {{ change.index_method }} ({{ names(change.index_columns) }}){% if change.index_nulls_not_distinct %} NULLS NOT DISTINCT{% endif %}{% if change.index_where %} WHERE {{ quote(change.index_where.field) }} IS {% if not change.index_where.is_null %}NOT {% endif %}NULL{% endif %};
+{% elif change.kind == 'add-foreign-key' %}
+ALTER TABLE {{ quote(change.namespace) }}.{{ quote(change.table) }} ADD CONSTRAINT {{ quote(change.foreign_key_name) }} FOREIGN KEY ({{ names(change.foreign_key_columns) }}) REFERENCES {{ quote(change.target_namespace) }}.{{ quote(change.target_table) }} ({{ names(change.target_columns) }}) ON DELETE {{ lifecycle(change.on_delete) }} ON UPDATE {{ lifecycle(change.on_update) }};
+{% endif %}
+{% endfor %}

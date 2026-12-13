@@ -1,0 +1,115 @@
+version: dryv.pack/v1alpha1
+key: inject.testing.fastapi-contracts
+layout: inject
+source: templates
+info:
+  title: FastAPI contract tests
+  version: 0.1.0
+  purpose: testing
+  description: Check model aliases and HTTP routes against the authored contracts.
+  summary: Check model aliases and HTTP routes against the authored contracts.
+  languages: [python]
+  frameworks: [fastapi, pydantic]
+inputs:
+  api_title: { type: string, default: application }
+  routes_module: { type: string }
+plugins:
+  - name: jinja
+    extensions: [.j2]
+
+selections:
+  enums:
+    subject: property.enum
+    scope: each
+  models:
+    subject: schema
+    scope: each
+  routes:
+    subject: operation
+    filter:
+      all: { facet: http }
+    scope: collects.feature
+  all-routes:
+    subject: operation
+    filter:
+      all: { facet: http }
+    scope: all
+  route-groups:
+    subject: operation
+    filter:
+      all: { facet: http }
+    scope: collects.group
+  model-groups:
+    subject: schema
+    scope: collects.group
+
+# schemas/<group>/enums/<enum>.py, schemas/<group>/models/<schema>.py, routes/<group>/<feature>.py.
+needs:
+  schema.types: { required: true }
+
+templates:
+  model-spec:
+    $ref: '#/selections/models'
+    output:
+      destination: tests-schemas
+      name: test_$(subject.name.snake)
+      path:
+        - $(group.name.snake)
+        - models
+
+    imports:
+      - $ref: '#/needs/schema.types'
+
+  # tests/api/routes/<group>/test_<feature>.py: the router serves exactly the contract's methods, paths and statuses.
+  route-spec:
+    $ref: '#/selections/routes'
+    output:
+      destination: tests-routes
+      name: test_$(feature.name.snake)
+      path:
+        - $(group.name.snake)
+
+  # Test folders are packages, so mirrored folders may repeat file names (tests/api/routes/system/test_health.py
+  # and tests/api/schemas/system/models/test_health.py) without pytest import clashes.
+  spec-routes-package:
+    $ref: '#/selections/route-groups'
+    output:
+      destination: tests-routes
+      name: __init__
+      path:
+        - $(group.name.snake)
+  spec-group-package:
+    $ref: '#/selections/model-groups'
+    output:
+      destination: tests-schemas
+      name: __init__
+      path:
+        - $(group.name.snake)
+  spec-models-package:
+    $ref: '#/selections/model-groups'
+    output:
+      destination: tests-schemas
+      name: __init__
+      path:
+        - $(group.name.snake)
+        - models
+  spec-schemas-root:
+    $ref: '#/selections/all-routes'
+    output:
+      destination: tests-schemas-root
+      name: __init__
+  spec-schemas-api-root:
+    $ref: '#/selections/all-routes'
+    output:
+      destination: tests-schemas
+      name: __init__
+  spec-routes-root:
+    $ref: '#/selections/all-routes'
+    output:
+      destination: tests-routes
+      name: __init__
+  spec-api-root:
+    $ref: '#/selections/all-routes'
+    output:
+      destination: tests-api
+      name: __init__

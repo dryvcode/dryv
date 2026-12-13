@@ -1,0 +1,23 @@
+version: dryv.pack/v1alpha1
+key: unit.persistence.postgres-snapshot
+layout: unit
+source: templates
+info:
+  title: Store-scoped PostgreSQL snapshots
+  version: 0.3.0
+  description: Complete PostgreSQL schema snapshot for the selected canonical store. The Bun database CLI assembles immutable releases from the snapshot.
+  summary: Generates contract-driven foundation artifacts with explicit preview behavior.
+  purpose: persistence
+  languages: [sql]
+  tags: [sql, postgresql, database]
+plugins: [{ name: jinja, extensions: [.j2] }]
+capabilities: { persistence: true, stores: true, references: true, partitioning: true, backend: { backend: postgresql, index_nulls_not_distinct: true } }
+selections:
+  entities:
+    {
+      subject: schema,
+      scope: all,
+      filter: { all: { role: entity, facet: storage } },
+    }
+templates:
+  snapshot: { $ref: "#/selections/entities" }

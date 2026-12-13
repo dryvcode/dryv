@@ -1,0 +1,3 @@
+{%- for item in file.exports %}
+export * from '{{ (item.path.prefixed or pack.inputs.package_name ~ "/" ~ (item.path.pack | replace("src/", ""))) | replace(".ts", "") }}';
+{%- endfor %}

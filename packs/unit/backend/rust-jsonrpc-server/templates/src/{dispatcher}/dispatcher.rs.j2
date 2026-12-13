@@ -1,0 +1,64 @@
+use std::sync::Arc;
+
+use dryv_jsonrpc_runtime::error::METHOD_NOT_FOUND;
+use dryv_jsonrpc_runtime::server::{BoxFuture, Handler};
+use dryv_jsonrpc_runtime::{CallContext, RpcError, RpcResult};
+use serde::de::DeserializeOwned;
+use serde_json::Value;
+{%- set seen = namespace(names=[]) %}
+{%- for op in operations %}{% if op.group.name.snake not in seen.names %}{% set seen.names = seen.names + [op.group.name.snake] %}
+use crate::services::{{ op.group.name.snake }}_service::{{ op.group.name.pascal }}Service;
+{%- endif %}{% endfor %}
+{%- for op in operations %}{% if op.input is not none %}
+use crate::services::{{ op.group.name.snake }}_service::{{ op.name.pascal }}Params;
+{%- endif %}{% endfor %}
+
+fn parse<T: DeserializeOwned>(params: Value) -> RpcResult<T> {
+    serde_json::from_value(params).map_err(|error| RpcError::invalid_params(format!("invalid params: {error}")))
+}
+
+fn output<T: serde::Serialize>(value: T) -> RpcResult<Value> {
+    serde_json::to_value(value).map_err(|error| RpcError::internal(error.to_string()))
+}
+
+/// Routes each method to its service trait. Serve it with the runtime:
+/// `dryv_jsonrpc_runtime::server::serve_stdio(Arc::new(Dispatcher::new(service)), &config)`.
+pub struct Dispatcher<S>(Arc<S>);
+
+impl<S> Dispatcher<S> {
+    pub fn new(service: S) -> Self {
+        Self(Arc::new(service))
+    }
+}
+
+impl<S> Handler for Dispatcher<S>
+where
+    S: Send + Sync + 'static
+{%- set seen = namespace(names=[]) %}
+{%- for op in operations %}{% if op.group.name.snake not in seen.names %}{% set seen.names = seen.names + [op.group.name.snake] %}
+        + {{ op.group.name.pascal }}Service
+{%- endif %}{% endfor %},
+{
+    fn call(&self, method: String, params: Value, context: CallContext) -> BoxFuture<RpcResult<Value>> {
+        let service = Arc::clone(&self.0);
+        Box::pin(async move {
+            let _ = (&params, &context);
+            match method.as_str() {
+{%- for op in operations %}
+                {{ op.facets.rpc.method | tojson }} => {
+{%- if op.input is not none %}
+                    let params: {{ op.name.pascal }}Params = parse(params)?;
+{%- endif %}
+{%- if op.output is not none %}
+                    output(service.{{ op.name.snake }}({% if op.input is not none %}params, {% endif %}context).await?)
+{%- else %}
+                    service.{{ op.name.snake }}({% if op.input is not none %}params, {% endif %}context).await?;
+                    Ok(Value::Null)
+{%- endif %}
+                }
+{%- endfor %}
+                other => Err(RpcError::new(METHOD_NOT_FOUND, format!("method not found: {other}"))),
+            }
+        })
+    }
+}

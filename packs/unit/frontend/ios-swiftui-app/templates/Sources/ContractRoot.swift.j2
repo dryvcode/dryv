@@ -1,0 +1,147 @@
+import SwiftUI
+import Foundation
+
+struct ContractField: Decodable { let name: String; let label: String; let kind: String; let required: Bool; let nullable: Bool; let array: Bool; let schema: String?; let options: [String]?; let minLength: Int?; let maxLength: Int? }
+struct ContractSchema: Decodable { let id: String; let name: String; let fields: [ContractField]; let examples: [[String: JSONValue]] }
+struct ContractInput: Decodable { let name: String; let location: String; let schema: String? }
+struct ContractOperation: Decodable { let id: String; let name: String; let role: String; let output: String?; let inputs: [ContractInput] }
+struct ContractPart: Decodable { let kind: String; let operation: String; let port: String? }
+struct ContractView: Decodable, Identifiable { let id: String; let name: String; let key: String; let role: String; let parts: [ContractPart] }
+struct ContractTheme: Decodable { let brand: String; let primary: String; let copy: [String:[String:String]] }
+indirect enum JSONValue: Decodable {
+    case string(String), object([String:JSONValue]), array([JSONValue]), number(Double), bool(Bool), null
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if c.decodeNil() { self = .null }
+        else if let v = try? c.decode(String.self) { self = .string(v) }
+        else if let v = try? c.decode([String:JSONValue].self) { self = .object(v) }
+        else if let v = try? c.decode([JSONValue].self) { self = .array(v) }
+        else if let v = try? c.decode(Bool.self) { self = .bool(v) }
+        else { self = .number(try c.decode(Double.self)) }
+    }
+    var text: String { if case .string(let s) = self { return s }; return "—" }
+}
+struct ContractData {
+    let schemas: [String:ContractSchema]
+    let views: [ContractView]
+    let operations: [ContractOperation]
+    let theme: ContractTheme
+    static func load() throws -> ContractData {
+        func read<T: Decodable>(_ name:String) throws -> T {
+            guard let url = Bundle.main.url(forResource:name,withExtension:"json",subdirectory:"Resources") else { throw CocoaError(.fileNoSuchFile) }
+            return try JSONDecoder().decode(T.self,from:Data(contentsOf:url))
+        }
+        return try ContractData(schemas:read("schemas"),views:read("views"),operations:read("operations"),theme:read("theme"))
+    }
+}
+struct ContractRoot: View {
+    @State private var result = Result { try ContractData.load() }
+    var body: some View {
+        switch result {
+        case .success(let data): ContractExperience(data:data)
+        case .failure: ContentUnavailableView { Label({{ pack.inputs.brand | tojson }},systemImage:"exclamationmark.triangle") } description: { Text("Preview resources unavailable / Rasilimali hazipatikani") } actions: { Button("Retry / Jaribu tena") { result = Result { try ContractData.load() } } }
+        }
+    }
+}
+struct ContractExperience: View {
+    let data: ContractData
+    @State private var language = "sw"
+    @State private var route: String?
+    @State private var selected = 0
+    @State private var dark = false
+    @State private var scenario = "populated"
+    @State private var loading = false
+    func t(_ key:String)->String { data.theme.copy[language]?[key] ?? key }
+    var current: ContractView { data.views.first { $0.id == route } ?? data.views.first { $0.role == "search" }! }
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment:.leading,spacing:22) {
+                    Text(t("sample")).font(.caption).foregroundStyle(.secondary)
+                    Text(current.role == "search" ? t("tagline") : t(current.key)).font(.largeTitle.bold())
+                    Text(t("intro")).foregroundStyle(.secondary)
+                    Picker(t("scenario"),selection:$scenario) {
+                        Text(t("populated")).tag("populated"); Text(t("empty-state")).tag("empty"); Text(t("slow")).tag("slow"); Text(t("error-state")).tag("error")
+                    }.pickerStyle(.menu)
+                    if loading { ProgressView(t("loading")) }
+                    else if scenario == "error" { Text(t("error")); Button(t("retry")){scenario="populated"} }
+                    else { screen }
+                }.padding(24)
+            }
+            .navigationTitle(data.theme.brand)
+            .toolbar {
+                ToolbarItemGroup(placement:.topBarTrailing) {
+                    Button(language == "sw" ? "English" : "Kiswahili") { language = language == "sw" ? "en" : "sw" }
+                    Button { dark.toggle() } label: { Image(systemName:dark ? "sun.max" : "moon") }.accessibilityLabel(t("theme"))
+                }
+                ToolbarItemGroup(placement:.bottomBar) {
+                    ForEach(data.views.filter { $0.role != "detail" }) { v in Button(t(v.key)) { route=v.id } }
+                }
+            }
+        }
+        .preferredColorScheme(dark ? .dark : .light)
+        .tint(Color(contractHex:data.theme.primary))
+        .task(id:current.id+scenario) { loading=true;try? await Task.sleep(for:.milliseconds(scenario == "slow" ? 1500 : 120));if !Task.isCancelled { loading=false } }
+    }
+    @ViewBuilder var screen: some View {
+        if let part = current.parts.first(where:{$0.kind == "collect"}), let op = data.operations.first(where:{$0.id == part.operation}), let input = op.inputs.first(where:{$0.schema != nil}), let key=input.schema, let schema=data.schemas[key] {
+            ContractForm(schema:schema,copy:data.theme.copy[language] ?? [:]).id(current.id)
+        } else if let part=current.parts.first, let op=data.operations.first(where:{$0.id == part.operation}), let key=op.output, let schema=data.schemas[key] {
+            if current.role == "detail" {
+                Button("← "+t("back")){route=data.views.first{$0.role == "search"}?.id}
+                if !schema.examples.isEmpty { fields(schema,schema.examples[min(selected,schema.examples.count-1)]) }
+            } else if scenario == "empty" { Text(t("empty")) }
+            else if let field=schema.fields.first(where:{$0.array}), let itemKey=field.schema, let itemSchema=data.schemas[itemKey] {
+                ForEach(Array(itemSchema.examples.enumerated()),id:\.offset) { index,row in
+                    Button {selected=index;route=data.views.first{$0.role == "detail"}?.id} label: {
+                        VStack(alignment:.leading,spacing:12){fields(itemSchema,row)}.frame(maxWidth:.infinity,alignment:.leading).padding(22).background(.regularMaterial,in:RoundedRectangle(cornerRadius:22))
+                    }.buttonStyle(.plain)
+                }
+            }
+        }
+    }
+    func fields(_ schema:ContractSchema,_ row:[String:JSONValue])->some View {
+        VStack(alignment:.leading,spacing:10){ForEach(schema.fields.filter{$0.name != "id"},id:\.name){field in
+            Text(t(field.name)).font(.caption).foregroundStyle(.secondary)
+            Text(t(row[field.name]?.text ?? "—")).font(field.name == "name" ? .title2.bold() : .body)
+        }}
+    }
+}
+struct ContractForm: View {
+    let schema: ContractSchema
+    let copy:[String:String]
+    @State private var values:[String:String]=[:]
+    @State private var errors:[String:String]=[:]
+    @State private var success=false
+    func t(_ key:String)->String{copy[key] ?? key}
+    var body: some View {
+        VStack(alignment:.leading,spacing:18){
+            ForEach(schema.fields,id:\.name){field in
+                Text(t(field.name)).font(.headline)
+                if let options=field.options {
+                    Picker(t(field.name),selection:Binding(get:{values[field.name] ?? ""},set:{values[field.name]=$0;success=false})) {
+                        Text("—").tag(""); ForEach(options,id:\.self){Text(t($0)).tag($0)}
+                    }.pickerStyle(.menu)
+                } else { TextField(t(field.name),text:Binding(get:{values[field.name] ?? ""},set:{values[field.name]=$0;success=false})).textFieldStyle(.roundedBorder) }
+                if let error=errors[field.name] { Text(t(error)).foregroundStyle(.red).font(.caption) }
+            }
+            Button(t("submit")) {
+                errors=[:]
+                for f in schema.fields {
+                    let v=values[f.name] ?? ""
+                    if v.isEmpty && f.required {errors[f.name]="required"}
+                    else if !v.isEmpty && (v.count < (f.minLength ?? 0) || v.count > (f.maxLength ?? Int.max) || (f.options != nil && !f.options!.contains(v))) {errors[f.name]="invalid"}
+                }
+                success=errors.isEmpty
+            }.buttonStyle(.borderedProminent)
+            if success { Text(t("success")) }
+        }
+    }
+}
+
+extension Color {
+    init(contractHex: String) {
+        let value = UInt64(contractHex.trimmingCharacters(in:CharacterSet(charactersIn:"#")),radix:16) ?? 0x059669
+        self.init(red:Double((value>>16)&255)/255,green:Double((value>>8)&255)/255,blue:Double(value&255)/255)
+    }
+}

@@ -11,11 +11,11 @@ Dryv is open source under Apache-2.0 (see [LICENSE](../../../LICENSE) and [NOTIC
 | `dryv-author` (Python authoring SDK)                               | PyPI, trusted publishing                                                              | `author-py-vX.Y.Z`   | `release.yml`                                                                                            |
 | `dryv-compiler` (Python compiler)                                  | PyPI, trusted publishing                                                              | `compiler-py-vX.Y.Z` | `release.yml`                                                                                            |
 | `ghcr.io/dryvcode/dryv-engine` (engine, API, Jinja and Handlebars) | GHCR (`:X.Y.Z`, `:latest` on tags, `:main` on merges)                                 | `engine-vX.Y.Z`      | [`engine-image.yml`](../../../.github/workflows/engine-image.yml)                                        |
-| Packs                                                              | published from the separate `dryvcode/packs` repository to https://packs.dryvcode.com | n/a                  | sources and fixtures in `examples/packs`, checked by [`packs.yml`](../../../.github/workflows/packs.yml) |
+| [Official packs](../../../packs/README.md) | Git source in `dryvcode/dryv` under `packs/` | Branch or commit SHA | Available directly from Git |
 
 Setup (secrets, environment, PyPI publishers) and the release procedure are in [`docs/contributing/releases.md`](../../contributing/releases.md). `bun run release X.Y.Z` checks versions and creates the tags in batches of three (`--push` publishes).
 
-CI workflows that publish nothing: [`ci.yml`](../../../.github/workflows/ci.yml) (format, lint, typecheck, tests, docs, engine smoke and example checks, all without a CLI) and [`packs.yml`](../../../.github/workflows/packs.yml) (renders every pack fixture and checks the example projects; needs a CLI for the generating steps).
+CI workflows that publish nothing: [`ci.yml`](../../../.github/workflows/ci.yml) (format, lint, typecheck, tests, docs, engine smoke and example checks, all without a CLI) and [`packs.yml`](../../../.github/workflows/packs.yml) (renders the example pack fixtures and checks the example projects; needs a CLI for the generating steps).
 
 ## Running the engine locally
 

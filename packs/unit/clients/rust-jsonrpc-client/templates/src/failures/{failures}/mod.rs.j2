@@ -1,0 +1,26 @@
+{%- macro rust_string(value) -%}"{{ value | replace('\\', '\\\\') | replace('"', '\\"') | replace('\n', '\\n') | replace('\r', '\\r') | replace('\t', '\\t') }}"{%- endmacro -%}
+{%- macro symbol_for(link) -%}
+{%- for dependency in file.dependencies -%}{%- if dependency.target.id == link.id -%}crate::models::{{ dependency.symbol }}{%- endif -%}{%- endfor -%}
+{%- endmacro -%}
+{%- macro payload_type(payload) -%}
+{%- if payload.kind == 'reference' -%}{{ symbol_for(payload.target) or 'serde_json::Value' }}
+{%- elif payload.kind == 'primitive' -%}{% if payload.name == 'boolean' %}bool{% elif payload.name == 'number' %}f64{% else %}String{% endif %}
+{%- else -%}serde_json::Value{%- endif -%}
+{%- endmacro -%}
+use dryv_jsonrpc_runtime::RpcError;
+
+/// The Failures the contract declares, as a client sees them (error code 1000).
+#[derive(Clone, Debug, PartialEq)]
+pub enum DeclaredFailure {
+{% for failure in failures %}    {{ failure.group.name.pascal }}{{ failure.name.pascal }}{% if failure.payload is not none %}(Option<{{ payload_type(failure.payload) }}>){% endif %},
+{% endfor %}}
+
+impl DeclaredFailure {
+    /// Reads a declared Failure out of an error, or `None` for any other error.
+    pub fn from_rpc_error(error: &RpcError) -> Option<Self> {
+        match error.failure_code()? {
+{% for failure in failures %}            {{ rust_string(failure.code) }} => Some(Self::{{ failure.group.name.pascal }}{{ failure.name.pascal }}{% if failure.payload is not none %}(error.payload().and_then(|payload| serde_json::from_value(payload.clone()).ok())){% endif %}),
+{% endfor %}            _ => None,
+        }
+    }
+}

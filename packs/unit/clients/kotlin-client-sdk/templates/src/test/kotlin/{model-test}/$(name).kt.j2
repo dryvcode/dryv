@@ -1,0 +1,16 @@
+{%- set model_name = schema.group.name.pascal ~ schema.name.pascal %}
+package {{ pack.inputs.package_name }}
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.serialization.json.Json
+import {{ pack.inputs.package_name }}.models.{{ model_name }}
+class {{ file.symbol }} {
+{% for example in schema.examples %}
+    @Test fun example{{ loop.index }}RoundTrips() {
+        val source = {{ example | tojson | tojson | replace('$', '\\$') }}
+        val value = Json.decodeFromString<{{ model_name }}>(source)
+        val result = Json.encodeToString({{ model_name }}.serializer(),value)
+        assertEquals(Json.parseToJsonElement(source), Json.parseToJsonElement(result))
+    }
+{% endfor %}
+}

@@ -1,0 +1,24 @@
+version: dryv.pack/v1alpha1
+key: unit.frontend.nextjs-contract-app
+layout: unit
+source: templates
+info:
+  title: Contract-driven Next.js experience
+  version: 0.1.0
+  description: Generates a localized responsive shell, bound operation dispatch and representative list/detail/forms from view metadata.
+  summary: Generates contract-driven foundation artifacts with explicit preview behavior.
+  purpose: frontend
+  languages: [typescript, css]
+  frameworks: [nextjs, react]
+plugins: [{ name: jinja, extensions: [.j2] }]
+inputs:
+  client_package: { type: string, default: "@app/api-client" }
+  ui_package: { type: string, default: "@app/ui" }
+needs:
+  operation.client: { required: true }
+selections:
+  operations: { subject: operation, scope: all, filter: { all: { facet: http } } }
+templates:
+  client:
+    $ref: '#/selections/operations'
+    imports: [{ $ref: '#/needs/operation.client' }]

@@ -1,0 +1,23 @@
+{
+{% for schema in schemas %}
+{{ schema.id | tojson }}: {"id": {{ schema.id | tojson }}, "name": {{ schema.name.pascal | tojson }}, "examples": {{ schema.examples | tojson }}, "fields": [
+{% for field in schema.fields %}
+{"name": {{ field.name.raw | tojson }}, "label": {{ field.name.title | tojson }}, "required": {{ (not field.optional) | tojson }}, "nullable": {{ field.nullable | tojson }}, "array": {{ (field.array is not none) | tojson }},
+{% if field.value.is.schema %}
+"kind": "schema", "schema": {{ field.value.schema.id | tojson }}
+{% elif field.value.is.enum %}
+"kind": "enum", "options": [{% for option in field.value.property.enum.values %}{{ option.value | tojson }}{% if not loop.last %}, {% endif %}{% endfor %}]
+{% elif field.value.is.primitive %}
+{% set primitive = field.value.property.primitive %}
+"kind": {{ primitive.type | tojson }}
+{% if primitive.is.string %}{% set length = primitive.constraints.length %}
+{% if length is not none and length.has_min %}, "minLength": {{ length.min }}{% endif %}
+{% if length is not none and length.has_max %}, "maxLength": {{ length.max }}{% endif %}
+{% if primitive.format %}, "format": {{ primitive.format | tojson }}{% endif %}
+{% else %}{{ {}['contract-experience requires explicit string/enum fields or named schema references'] }}{% endif %}
+{% else %}{{ {}['unsupported field kind in contract-experience'] }}{% endif %}
+}{% if not loop.last %},{% endif %}
+{% endfor %}
+]}{% if not loop.last %},{% endif %}
+{% endfor %}
+}

@@ -1,0 +1,32 @@
+version: dryv.pack/v1alpha1
+key: inject.validation.sourceit-seed-schema
+layout: inject
+source: templates
+
+info:
+  title: SourceIt seed schemas
+  version: 0.1.0
+  description: Generates per-group table documents for SourceIt CSV validation from authored storage contracts.
+  summary: Generate SourceIt validation schemas from canonical stored entities.
+  purpose: validation
+  languages: [json]
+  tags: [sourceit, seed, csv, validation]
+
+plugins:
+  - name: jinja
+    extensions: [.j2]
+
+capabilities: { persistence: true, stores: true, references: true, partitioning: true }
+
+selections:
+  tables:
+    subject: schema
+    filter:
+      all: { role: entity, facet: storage }
+    scope: collects.group
+
+templates:
+  table-schema:
+    $ref: '#/selections/tables'
+    output:
+      name: $(group.name.kebab)

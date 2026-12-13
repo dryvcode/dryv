@@ -1,0 +1,133 @@
+package {{ pack.inputs.namespace }}
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import org.json.JSONArray
+import org.json.JSONObject
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val schemas = JSONObject(assets.open("schemas.json").bufferedReader().use { it.readText() })
+        val views = JSONArray(assets.open("views.json").bufferedReader().use { it.readText() })
+        val operations = JSONArray(assets.open("operations.json").bufferedReader().use { it.readText() })
+        val theme = JSONObject(assets.open("theme.json").bufferedReader().use { it.readText() })
+        setContent { ContractApp(schemas, views, operations, theme) }
+    }
+}
+fun JSONArray.objects(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }
+
+@Composable
+fun ContractApp(schemas: JSONObject, views: JSONArray, operations: JSONArray, theme: JSONObject) {
+    var language by rememberSaveable { mutableStateOf("sw") }
+    var route by rememberSaveable { mutableStateOf(views.objects().first { it.optString("role") == "search" }.getString("id")) }
+    var selected by rememberSaveable { mutableStateOf(0) }
+    var scenario by rememberSaveable { mutableStateOf("populated") }
+    val systemDark = isSystemInDarkTheme()
+    var dark by rememberSaveable { mutableStateOf(systemDark) }
+    val copy = theme.getJSONObject("copy").getJSONObject(language)
+    fun t(key: String) = copy.optString(key, key)
+    val view = views.objects().first { it.getString("id") == route }
+    val collect = view.getJSONArray("parts").objects().firstOrNull { it.getString("kind") == "collect" }
+    val present = view.getJSONArray("parts").objects().firstOrNull { it.getString("kind") == "present" }
+    val op = operations.objects().first { it.getString("id") == (collect ?: present)!!.getString("operation") }
+    var loading by remember { mutableStateOf(false) }
+    var attempt by remember { mutableStateOf(0) }
+    LaunchedEffect(route, scenario, attempt) { loading=true; delay(if(scenario=="slow") 1500 else 120); loading=false }
+    val primary = Color(android.graphics.Color.parseColor(theme.getString("primary")))
+    MaterialTheme(colorScheme = if(dark) darkColorScheme(primary=primary) else lightColorScheme(primary=primary)) {
+        Scaffold(bottomBar = {
+            NavigationBar {
+                views.objects().filter { it.getString("role") != "detail" }.forEach { target ->
+                    NavigationBarItem(selected=route==target.getString("id"), onClick={route=target.getString("id")}, icon={Text(if(target.getString("role")=="search") "⌂" else "+")}, label={Text(t(target.getString("key")))})
+                }
+            }
+        }) { padding ->
+            Column(Modifier.padding(padding).padding(horizontal=24.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(18.dp)) {
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+                    Text(theme.getString("brand"),style=MaterialTheme.typography.headlineSmall,color=primary)
+                    TextButton(onClick={language=if(language=="sw") "en" else "sw"}) { Text(if(language=="sw") "English" else "Kiswahili") }
+                    TextButton(onClick={dark=!dark}) { Text(if(dark) "☀" else "☾") }
+                }
+                Text(t("sample"),style=MaterialTheme.typography.labelSmall)
+                Text(if(view.getString("role")=="search")t("tagline") else t(view.getString("key")),style=MaterialTheme.typography.headlineLarge)
+                Text(t("intro"),style=MaterialTheme.typography.bodyMedium)
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                    listOf("populated","empty","slow","error").forEach { state -> TextButton(onClick={scenario=state}) { Text(t(when(state){"error"->"error-state";"empty"->"empty-state";else->state}),style=MaterialTheme.typography.labelSmall) } }
+                }
+                when {
+                    loading -> { CircularProgressIndicator(); Text(t("loading")) }
+                    scenario=="error" -> { Text(t("error")); Button(onClick={scenario="populated";attempt++}){Text(t("retry"))} }
+                    collect!=null -> {
+                        val input = op.getJSONArray("inputs").objects().first { it.has("schema") }
+                        val schema = schemas.getJSONObject(input.getString("schema"))
+                        ContractForm(schema, language, theme, route)
+                    }
+                    view.getString("role")=="detail" -> {
+                        TextButton(onClick={route=views.objects().first{it.getString("role")=="search"}.getString("id")}){Text("← "+t("back"))}
+                        val schema = schemas.getJSONObject(op.getString("output"))
+                        val row = schema.getJSONArray("examples").getJSONObject(selected.coerceAtMost(schema.getJSONArray("examples").length()-1))
+                        ContractFields(schema,row,copy)
+                    }
+                    else -> {
+                        val output = schemas.getJSONObject(op.getString("output"))
+                        val array = output.getJSONArray("fields").objects().first { it.optBoolean("array") }
+                        val itemSchema = schemas.getJSONObject(array.getString("schema"))
+                        if(scenario=="empty") Text(t("empty")) else itemSchema.getJSONArray("examples").objects().forEachIndexed { index, row ->
+                            ElevatedCard(onClick={selected=index;route=views.objects().first{it.getString("role")=="detail"}.getString("id")},modifier=Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(22.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) { ContractFields(itemSchema,row,copy) }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(20.dp))
+            }
+        }
+    }
+}
+@Composable
+fun ContractFields(schema:JSONObject,row:JSONObject,copy:JSONObject) {
+    schema.getJSONArray("fields").objects().filter { it.getString("name")!="id" }.forEach { field ->
+        val name=field.getString("name"); val value=row.optString(name,"—")
+        Text(copy.optString(name,name),style=MaterialTheme.typography.labelSmall)
+        Text(copy.optString(value,value),style=if(name=="name") MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyMedium)
+    }
+}
+@Composable
+fun ContractForm(schema:JSONObject,language:String,theme:JSONObject,route:String) {
+    var values by rememberSaveable(route) { mutableStateOf(hashMapOf<String,String>()) }
+    var errors by remember { mutableStateOf(emptyMap<String,String>()) }
+    var success by remember { mutableStateOf(false) }
+    val copy=theme.getJSONObject("copy").getJSONObject(language)
+    schema.getJSONArray("fields").objects().forEach { field ->
+        val name=field.getString("name");val value=values[name] ?: ""
+        OutlinedTextField(value=value,onValueChange={values=HashMap(values).apply{put(name,it)};success=false},label={Text(copy.optString(name,name))},isError=errors.containsKey(name),modifier=Modifier.fillMaxWidth(),supportingText={errors[name]?.let{Text(copy.optString(it,it))}})
+        if(field.has("options")) Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) { val options=field.getJSONArray("options");(0 until options.length()).forEach { i -> val option=options.getString(i);TextButton(onClick={values=HashMap(values).apply{put(name,option)}}){Text(copy.optString(option,option),style=MaterialTheme.typography.labelSmall)} } }
+    }
+    Button(onClick={
+        errors=validateFields(schema.toString(),values)
+        success=errors.isEmpty()
+    }) { Text(copy.optString("submit")) }
+    if(success) Text(copy.optString("success"))
+}
+fun validateFields(schemaText:String,values:Map<String,String>):Map<String,String> {
+    val errors=mutableMapOf<String,String>()
+    JSONObject(schemaText).getJSONArray("fields").objects().forEach { f ->
+        val name=f.getString("name");val v=values[name] ?: ""
+        if(v.isEmpty() && f.getBoolean("required")) errors[name]="required"
+        else if(v.isNotEmpty() && (v.length<f.optInt("minLength",0) || v.length>f.optInt("maxLength",Int.MAX_VALUE) || (f.has("options") && (0 until f.getJSONArray("options").length()).none{f.getJSONArray("options").getString(it)==v}))) errors[name]="invalid"
+    }
+    return errors
+}

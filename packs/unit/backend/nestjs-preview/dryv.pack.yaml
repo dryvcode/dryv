@@ -1,0 +1,21 @@
+version: dryv.pack/v1alpha1
+key: unit.backend.nestjs-preview
+layout: unit
+source: templates
+info:
+  title: NestJS contract preview API
+  version: 0.1.0
+  description: Generates a local sample API from HTTP operations, output examples and bound schema validation. Not a production persistence implementation.
+  summary: Generates contract-driven foundation artifacts with explicit preview behavior.
+  purpose: backend
+  languages: [typescript]
+  frameworks: [nestjs]
+plugins: [{ name: jinja, extensions: [.j2] }]
+needs:
+  schema.validation: { required: true }
+selections:
+  operations: { subject: operation, scope: all, filter: { all: { facet: http } } }
+templates:
+  controller:
+    $ref: '#/selections/operations'
+    imports: [{ $ref: '#/needs/schema.validation' }]

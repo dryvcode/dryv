@@ -1,0 +1,9 @@
+[
+{% for operation in operations %}
+{"id": {{ operation.id | tojson }}, "name": {{ operation.name.camel | tojson }}, "method": {{ operation.facets.http.method | tojson }}, "path": {{ operation.facets.http.path.local | tojson }}, "role": {{ operation.role | tojson }}, "inputs": [
+{% for binding in operation.facets.http.inputs %}
+{"name": {{ binding.port.name.raw | tojson }}, "location": "{% if binding.is.body %}body{% elif binding.is.path %}path{% else %}query{% endif %}"{% if binding.port.value.is.schema %}, "schema": {{ binding.port.value.schema.id | tojson }}{% endif %}}{% if not loop.last %},{% endif %}
+{% endfor %}
+], "output": {% if operation.output and operation.output.value.is.schema %}{{ operation.output.value.schema.id | tojson }}{% else %}null{% endif %}}{% if not loop.last %},{% endif %}
+{% endfor %}
+]

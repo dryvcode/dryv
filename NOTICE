@@ -4,3 +4,4 @@ Copyright 2026 Alidantech Org
 This product includes software developed by Alidantech Org (https://alidantech.org).
 You may use, modify and redistribute it under the Apache License, Version 2.0,
 as long as you keep this notice and the LICENSE file and mark files you changed.
+Code-emitting template material under packs/*/*/*/templates/ is under 0BSD (packs/LICENSE-0BSD).

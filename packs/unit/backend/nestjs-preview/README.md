@@ -1,0 +1,3 @@
+# NestJS contract preview
+
+Generates HTTP handlers for foundation-only preview workflows. Read operations return schema examples. Detail operations select an example by the bound id. Body operations use a bound schema.validation provider and echo validated data. This is explicitly a sample API, not a production persistence adapter; merchant writes, authorization and business side effects must be implemented in a later reviewed wave. Path and payload shapes come from canonical HTTP facets. Only the representative GET and POST operations are proved; expanding supported behaviors requires tests. The app owns its NestJS bootstrap and package configuration.

@@ -33,8 +33,7 @@ selections: {} # what drives generation
 templates: {} # what gets generated
 ```
 
-`info` also feeds pack discovery, such as the catalogue the `dryvcode/packs`
-repository publishes. It may hold `purpose`, `summary`, `languages`,
+`info` describes packs for discovery in the [official pack directory](../../../../packs/README.md). It may hold `purpose`, `summary`, `languages`,
 `frameworks` and `tags`, all lowercase words except `summary`. The Engine
 validates the manifest itself; no selection, binding, context or rendering
 depends on a separate catalogue block.
