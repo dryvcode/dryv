@@ -140,3 +140,12 @@ class SchemaStorageConstraint(ContractModel):
             if self.kind == "same-as" and not self.match:
                 raise ValueError("same-as constraints require at least one match field")
         return self
+
+
+def check_renames(renamed_from: dict[str, str | None]) -> None:
+    """A field's previous name is gone from its Schema and belongs to one field only."""
+    previous = [name for name in renamed_from.values() if name]
+    if len(set(previous)) != len(previous):
+        raise ValueError("two fields cannot be renamed from the same field")
+    if existing := sorted(set(previous) & set(renamed_from)):
+        raise ValueError(f"renamed_from must not name a current field: {', '.join(existing)}")

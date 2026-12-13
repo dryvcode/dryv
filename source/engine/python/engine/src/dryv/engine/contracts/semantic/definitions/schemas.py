@@ -40,6 +40,7 @@ from .schema_storage import (
 from .schema_storage import (
     SchemaStorageIndex as SchemaStorageIndex,
 )
+from .schema_storage import check_renames
 
 FieldKind: TypeAlias = Literal["property", "schema", "unknown", "dynamic", "geometry"]
 GeometryShape: TypeAlias = Literal[
@@ -285,6 +286,8 @@ class SchemaStorage(ContractModel):
     """Storage facet. Abstract Schemas may contribute rules without identity."""
 
     name: str | None = Field(default=None, min_length=1)
+    renamed_from: str | None = Field(default=None, min_length=1)
+    """The table name this storage had before, so that its rows move to the current name."""
     store: StoreRef | None = None
     namespace: str | None = Field(default=None, pattern=r"^[A-Za-z][A-Za-z0-9_]*$")
     """Logical storage namespace, such as a database schema. Defaults from the owning group."""
@@ -293,6 +296,12 @@ class SchemaStorage(ContractModel):
     primary_key: list[str] | None = Field(default=None, min_length=1)
     indexes: list[SchemaStorageIndex] | None = None
     constraints: list[SchemaStorageConstraint] | None = None
+
+    @model_validator(mode="after")
+    def validate_rename(self) -> SchemaStorage:
+        if self.renamed_from is not None and self.renamed_from == self.name:
+            raise ValueError("storage renamed_from must differ from name")
+        return self
 
     @field_validator("constraints")
     @classmethod
@@ -365,6 +374,8 @@ class GeneratedColumn(ContractModel):
 
 class SchemaField(FieldShape):
     description: str | None = None
+    renamed_from: str | None = Field(default=None, min_length=1)
+    """The name this field had before, so that storage keeps its data under the new name."""
     generated: GeneratedColumn | None = None
     default: ExpressionRef | CanonicalValue | None = None
     mutation: FieldMutation | None = None
@@ -451,6 +462,11 @@ class Schema(SemanticMetadata):
     facets: SchemaFacets | None = None
     invariants: list[SchemaInvariant] | None = None
     examples: list[CanonicalValue] | None = None
+
+    @model_validator(mode="after")
+    def validate_renames(self) -> Schema:
+        check_renames({name: field.renamed_from for name, field in self.fields.items()})
+        return self
 
     @model_validator(mode="after")
     def validate_query_shape(self) -> Schema:

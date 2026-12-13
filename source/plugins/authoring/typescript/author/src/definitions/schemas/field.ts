@@ -305,6 +305,7 @@ export class SchemaFieldSpec<
   private _sensitive = false;
   private _policy?: FieldPolicyState;
   private _description?: string;
+  private _renamedFrom?: string;
   private _relation?: (owner?: DeclarationRef<"schema">) => FieldRelationState;
   private _deferredRelation?: DeferredRelationState;
   private _related?: (owner?: DeclarationRef<"schema">) => RelatedFieldState;
@@ -560,6 +561,13 @@ export class SchemaFieldSpec<
     >;
   }
 
+  /** The name this field had before, so that storage keeps its data. */
+  renamedFrom(value: string): this {
+    if (!value.trim()) throw new TypeError("previous field name is required");
+    this._renamedFrom = value;
+    return this;
+  }
+
   sensitive(): SchemaFieldSpec<T, D, O, N, A, M, Q, true, R> {
     this._sensitive = true;
     return this as unknown as SchemaFieldSpec<T, D, O, N, A, M, Q, true, R>;
@@ -717,6 +725,9 @@ export class SchemaFieldSpec<
       ...(this._description === undefined
         ? {}
         : { description: this._description }),
+      ...(this._renamedFrom === undefined
+        ? {}
+        : { renamedFrom: this._renamedFrom }),
       ...(this._default === undefined ? {} : { default: this._default }),
       ...(this._generated === undefined ? {} : { generated: this._generated }),
       ...(this._mutation === undefined ? {} : { mutation: this._mutation }),
@@ -753,6 +764,7 @@ export class SchemaFieldSpec<
     }
     if (
       this._generated !== undefined ||
+      this._renamedFrom !== undefined ||
       this._default !== undefined ||
       this._mutation !== undefined ||
       this._query !== undefined ||

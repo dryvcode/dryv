@@ -2,14 +2,14 @@ import type {
   DeclarationRef,
   IndexMethod,
   SchemaStorageConstraintState,
-  StorageHookState,
   SchemaStorageFacetState,
   SchemaStorageIndexState,
+  StorageHookState,
   StorageKindState,
   StoragePartitioningState,
 } from "#/contracts/index";
 import { requireText } from "#/foundation/metadata";
-import type { OperationRef, ExpressionRef } from "#/foundation/ref";
+import type { ExpressionRef, OperationRef } from "#/foundation/ref";
 
 export interface StorageIndexInput<K extends string = string> {
   readonly nullsNotDistinct?: true;
@@ -71,6 +71,7 @@ export class StorageFacet<K extends string = never> {
   private _partitioning?: StoragePartitioningState;
   private _kind: StorageKindState = "persistent";
   private _namespace?: string;
+  private _renamedFrom?: string;
   private _store?: string;
   private _primaryKey?: string[];
   private _indexes: SchemaStorageIndexState[] = [];
@@ -116,6 +117,12 @@ export class StorageFacet<K extends string = never> {
       );
     }
     this._namespace = value;
+    return this;
+  }
+
+  /** The table name this storage had before, so that its rows move with it. */
+  renamedFrom(value: string): this {
+    this._renamedFrom = requireText(value, "previous storage name");
     return this;
   }
 
@@ -464,6 +471,9 @@ export class StorageFacet<K extends string = never> {
       ...(this.#name === undefined ? {} : { name: this.#name }),
       ...(this._store === undefined ? {} : { store: this._store }),
       ...(this._namespace === undefined ? {} : { namespace: this._namespace }),
+      ...(this._renamedFrom === undefined
+        ? {}
+        : { renamedFrom: this._renamedFrom }),
       ...(this._partitioning === undefined
         ? {}
         : { partitioning: structuredClone(this._partitioning) }),

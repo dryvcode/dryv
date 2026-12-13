@@ -74,32 +74,34 @@ Most selectable subjects expose these paths:
 
 ## Schema Paths
 
-| Path                              | Type                                               |
-| --------------------------------- | -------------------------------------------------- |
-| `schema.name`                     | [`NameContext`](shared/name.md)                    |
-| `schema.extends`                  | `SchemaContext\|null`                              |
-| `schema.source`                   | `SchemaSourceContext\|null`                        |
-| `schema.fields[]`                 | `SchemaFieldContext[]`                             |
-| `schema.fields[].name`            | [`NameContext`](shared/name.md)                    |
-| `schema.fields[].value`           | [`SemanticValueContext`](shared/semantic-value.md) |
-| `schema.fields[].tags`            | `string[]`                                         |
-| `schema.fields[].explanations`    | [`ExplanationContext[]`](shared/explanation.md)    |
-| `schema.fields[].optional`        | `boolean`                                          |
-| `schema.fields[].nullable`        | `boolean`                                          |
-| `schema.fields[].array`           | `ArrayBoundsContext\|null`                         |
-| `schema.fields[].default`         | `DefaultValueContext\|null`                        |
-| `schema.fields[].mutation`        | `create-only\|system\|null`                        |
-| `schema.fields[].query`           | `FieldQueryContext\|null`                          |
-| `schema.fields[].sensitive`       | `boolean`                                          |
-| `schema.fields[].policy.read`     | `PolicyContext\|null`                              |
-| `schema.fields[].policy.write`    | `PolicyContext\|null`                              |
-| `schema.fields[].relation`        | `RelationContext\|null`                            |
-| `schema.fields[].related`         | `RelatedContext\|null`                             |
-| `schema.fields[].sources[]`       | `FieldSourceContext[]`                             |
-| `schema.facets.storage`           | `SchemaStorageContext\|null`                       |
-| `schema.facets.storage.namespace` | `string\|null`                                     |
-| `schema.invariants[]`             | `SchemaInvariantContext[]`                         |
-| `schema.invariants[].name`        | [`NameContext`](shared/name.md)                    |
+| Path                                 | Type                                               |
+| ------------------------------------ | -------------------------------------------------- |
+| `schema.name`                        | [`NameContext`](shared/name.md)                    |
+| `schema.extends`                     | `SchemaContext\|null`                              |
+| `schema.source`                      | `SchemaSourceContext\|null`                        |
+| `schema.fields[]`                    | `SchemaFieldContext[]`                             |
+| `schema.fields[].name`               | [`NameContext`](shared/name.md)                    |
+| `schema.fields[].renamed_from`       | `NameContext\|null`                                |
+| `schema.fields[].value`              | [`SemanticValueContext`](shared/semantic-value.md) |
+| `schema.fields[].tags`               | `string[]`                                         |
+| `schema.fields[].explanations`       | [`ExplanationContext[]`](shared/explanation.md)    |
+| `schema.fields[].optional`           | `boolean`                                          |
+| `schema.fields[].nullable`           | `boolean`                                          |
+| `schema.fields[].array`              | `ArrayBoundsContext\|null`                         |
+| `schema.fields[].default`            | `DefaultValueContext\|null`                        |
+| `schema.fields[].mutation`           | `create-only\|system\|null`                        |
+| `schema.fields[].query`              | `FieldQueryContext\|null`                          |
+| `schema.fields[].sensitive`          | `boolean`                                          |
+| `schema.fields[].policy.read`        | `PolicyContext\|null`                              |
+| `schema.fields[].policy.write`       | `PolicyContext\|null`                              |
+| `schema.fields[].relation`           | `RelationContext\|null`                            |
+| `schema.fields[].related`            | `RelatedContext\|null`                             |
+| `schema.fields[].sources[]`          | `FieldSourceContext[]`                             |
+| `schema.facets.storage`              | `SchemaStorageContext\|null`                       |
+| `schema.facets.storage.namespace`    | `string\|null`                                     |
+| `schema.facets.storage.renamed_from` | `string\|null`                                     |
+| `schema.invariants[]`                | `SchemaInvariantContext[]`                         |
+| `schema.invariants[].name`           | [`NameContext`](shared/name.md)                    |
 
 ## Property Paths
 

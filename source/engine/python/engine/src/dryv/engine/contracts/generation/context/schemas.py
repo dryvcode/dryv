@@ -182,6 +182,7 @@ class GeneratedColumnContext(ContextModel):
 class SchemaFieldContext(ContextModel):
     description: str | None = None
     name: NameContext
+    renamed_from: NameContext | None = None
     value: SemanticValueContext
     tags: list[str]
     explanations: list[ExplanationContext]
@@ -312,6 +313,7 @@ class SchemaStorageContext(ContextModel):
     partitioning: TablePartitionContext | None = None
     store: str | None
     name: str | None
+    renamed_from: str | None = None
     namespace: str | None
     kind: StorageKind
     primary_key: list[NameContext]

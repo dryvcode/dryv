@@ -86,6 +86,15 @@ class SemanticSchemaFieldProjector(SemanticValueProjector):
                         else self._project_query(source.query, child),
                     )
                 )
+            elif child.name == "renamed_from":
+                fields.append(
+                    ProjectedField(
+                        "renamed_from",
+                        ProjectedNull()
+                        if source.renamed_from is None
+                        else self.names.project(source.renamed_from, child),
+                    )
+                )
             elif child.name == "sensitive":
                 fields.append(
                     ProjectedField("sensitive", ProjectedScalar(source.sensitive is True))

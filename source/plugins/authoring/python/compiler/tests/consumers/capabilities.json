@@ -9750,6 +9750,14 @@
     "source": "definitions/schemas/field.ts",
     "status": "missing"
   },
+  "typescript:SchemaFieldSpec.renamedFrom": {
+    "capability": "schemas.field",
+    "domain": "schemas",
+    "evidence": [],
+    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "source": "definitions/schemas/field.ts",
+    "status": "missing"
+  },
   "typescript:SchemaFieldSpec.parameter": {
     "capability": "schemas.field",
     "domain": "schemas",
@@ -10123,6 +10131,14 @@
     "status": "missing"
   },
   "typescript:StorageFacet.namespace": {
+    "capability": "storage.storage",
+    "domain": "storage",
+    "evidence": [],
+    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "source": "data/storage.ts",
+    "status": "missing"
+  },
+  "typescript:StorageFacet.renamedFrom": {
     "capability": "storage.storage",
     "domain": "storage",
     "evidence": [],

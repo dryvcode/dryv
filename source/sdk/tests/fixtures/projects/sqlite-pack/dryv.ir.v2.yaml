@@ -57,6 +57,7 @@ schemas:
     fields:
       id: { kind: property, $ref: "#/properties/primitives/Id" }
       name: { kind: property, $ref: "#/properties/primitives/Name" }
+      handle: { kind: property, $ref: "#/properties/primitives/Name" }
       posts:
         kind: schema
         $ref: "#/schemas/Post"
@@ -66,7 +67,8 @@ schemas:
           cardinality: one-to-many
     facets:
       storage:
-        name: authors
+        name: writers
+        renamed_from: authors
         primary_key: [id]
   Post:
     group: { $ref: "#/groups/blog" }
@@ -80,17 +82,23 @@ schemas:
           target: { $ref: "#/schemas/Author", field: id }
           cardinality: many-to-one
           on_delete: cascade
-      title: { kind: property, $ref: "#/properties/primitives/Name" }
+      headline:
+        kind: property
+        $ref: "#/properties/primitives/Name"
+        renamed_from: title
       subtitle:
         kind: property
         $ref: "#/properties/primitives/Name"
         optional: true
-      rating: { kind: property, $ref: "#/properties/primitives/Count", default: 3 }
+      rating:
+        { kind: property, $ref: "#/properties/primitives/Count", default: 3 }
       status: { kind: property, $ref: "#/properties/enums/Status" }
       views: { kind: property, $ref: "#/properties/primitives/Count" }
       likes: { kind: property, $ref: "#/properties/primitives/Count" }
-      pinned: { kind: property, $ref: "#/properties/primitives/Flag", default: false }
-      labels: { kind: property, $ref: "#/properties/primitives/Name", array: {} }
+      pinned:
+        { kind: property, $ref: "#/properties/primitives/Flag", default: false }
+      labels:
+        { kind: property, $ref: "#/properties/primitives/Name", array: {} }
       publishedAt:
         kind: property
         $ref: "#/properties/temporal/At"
@@ -104,7 +112,7 @@ schemas:
         name: posts
         primary_key: [id]
         indexes:
-          - fields: [title]
+          - fields: [headline]
             unique: true
             where: { $ref: "#/expressions/blog.Live" }
           - fields: [authorId, status]
@@ -131,3 +139,45 @@ schemas:
             fields: [postId, authorId]
             target: { $ref: "#/schemas/Post" }
             target_fields: [id, authorId]
+  Booking:
+    group: { $ref: "#/groups/blog" }
+    role: entity
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/Id" }
+      room: { kind: property, $ref: "#/properties/primitives/Name" }
+      status: { kind: property, $ref: "#/properties/enums/Status" }
+      startsAt: { kind: property, $ref: "#/properties/temporal/At" }
+      endsAt:
+        kind: property
+        $ref: "#/properties/temporal/At"
+        optional: true
+        nullable: true
+    facets:
+      storage:
+        name: bookings
+        primary_key: [id]
+        constraints:
+          - name: OneLiveBooking
+            kind: no-overlap
+            scope: [room]
+            start: startsAt
+            end: endsAt
+            where: { $ref: "#/expressions/blog.Live" }
+  Category:
+    group: { $ref: "#/groups/blog" }
+    role: entity
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/Id" }
+      parentId:
+        kind: property
+        $ref: "#/properties/primitives/Id"
+        optional: true
+        relation:
+          target: { $ref: "#/schemas/Category", field: id }
+          cardinality: many-to-one
+    facets:
+      storage:
+        name: categories
+        primary_key: [id]
+        constraints:
+          - { name: Tree, kind: acyclic, field: parentId }

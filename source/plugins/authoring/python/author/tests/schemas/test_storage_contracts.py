@@ -194,3 +194,26 @@ def test_storage_hook_rejects_cross_operation_and_duplicate_bindings() -> None:
             timing="after",
             coverage="all-writes",
         )
+
+
+def test_rename_hints_reach_the_state() -> None:
+    group = dryv.Group("renames")
+    text = group.property("Text", dryv.Property.string())
+
+    @group.schema("Document")
+    class Document(dryv.Schema):
+        headline = dryv.Field(text).renamed_from("title")
+
+        @classmethod
+        def facets(cls) -> dryv.SchemaFacets:
+            return dryv.SchemaFacets(storage=dryv.Storage("articles").renamed_from("documents"))
+
+    state = next(
+        item.state
+        for item in dryv.App("renames").groups(group).snapshot().declarations
+        if item.name == "Document"
+    )
+    assert isinstance(state, SchemaState) and state.facets is not None
+    assert state.facets.storage is not None
+    assert state.facets.storage.renamed_from == "documents"
+    assert state.fields["headline"].renamed_from == "title"

@@ -1,9 +1,13 @@
 //! First contract: create the database, round trip every operation and leave rows behind.
 
-use fixture_storage::entities::{blog_author as authors, blog_comment as comments, blog_post as posts};
+use fixture_storage::entities::{
+    blog_author as authors, blog_booking as bookings, blog_category as categories,
+    blog_comment as comments, blog_post as posts,
+};
 use fixture_storage::Database;
 use fixture_types::models::{
-    BlogAt, BlogAuthor, BlogComment, BlogCount, BlogFlag, BlogId, BlogName, BlogPost, BlogStatus,
+    BlogAt, BlogAuthor, BlogBooking, BlogCategory, BlogComment, BlogCount, BlogFlag, BlogId,
+    BlogName, BlogPost, BlogStatus,
 };
 use fixture_types::time::OffsetDateTime;
 use fixture_types::uuid::Uuid;
@@ -40,6 +44,28 @@ fn comment(author: u128) -> BlogComment {
         number: count(1),
         post_id: id(10),
         reply_to: None,
+    }
+}
+
+fn at(text: &str) -> BlogAt {
+    let format = &fixture_types::time::format_description::well_known::Rfc3339;
+    BlogAt::new(OffsetDateTime::parse(text, format).expect("an instant"))
+}
+
+fn booking(number: u128, room: &str, starts: &str, ends: Option<&str>) -> BlogBooking {
+    BlogBooking {
+        ends_at: ends.map(|text| Some(at(text))),
+        id: id(number),
+        room: name(room),
+        starts_at: at(starts),
+        status: BlogStatus::Live,
+    }
+}
+
+fn category(number: u128, parent: Option<u128>) -> BlogCategory {
+    BlogCategory {
+        id: id(number),
+        parent_id: parent.map(id),
     }
 }
 
@@ -104,4 +130,50 @@ async fn round_trips_and_constraints() {
         .await;
     assert!(failed.is_err());
     assert!(posts::get(&db, id(20)).await.expect("read").is_none());
+}
+
+async fn open() -> Database {
+    Database::open_in_memory().await.expect("a database")
+}
+
+#[tokio::test]
+async fn windows_of_one_scope_do_not_overlap() {
+    let db = open().await;
+    let insert = |row| bookings::insert(&db, row);
+    let ten = "2026-01-01T10:00:00Z";
+    let eleven = "2026-01-01T11:00:00Z";
+    insert(booking(1, "a", ten, Some(eleven))).await.expect("first");
+    // Half open: the next one may start where the last one ends.
+    insert(booking(2, "a", eleven, Some("2026-01-01T12:00:00Z"))).await.expect("adjacent");
+    insert(booking(3, "b", ten, Some(eleven))).await.expect("another scope");
+    // Half a second inside the first window: compared as instants, not as text.
+    let late = booking(4, "a", "2026-01-01T10:59:59.5Z", Some(eleven));
+    assert!(insert(late.clone()).await.is_err());
+    // The same window written with another offset.
+    let offset = booking(4, "a", "2026-01-01T13:30:00+03:00", Some("2026-01-01T13:45:00+03:00"));
+    assert!(insert(offset).await.is_err());
+    // Rows outside `where` are free to overlap, until an update moves them into it.
+    let mut draft = late;
+    draft.status = BlogStatus::Draft;
+    insert(draft.clone()).await.expect("a draft");
+    draft.status = BlogStatus::Live;
+    assert!(bookings::update(&db, draft).await.is_err());
+    // A missing end stays open.
+    insert(booking(5, "b", eleven, None)).await.expect("open ended");
+    assert!(insert(booking(6, "b", "2027-01-01T00:00:00Z", None)).await.is_err());
+    // A row does not overlap itself.
+    let own = booking(1, "a", ten, Some("2026-01-01T10:30:00Z"));
+    assert!(bookings::update(&db, own).await.expect("shrink"));
+}
+
+#[tokio::test]
+async fn parents_never_form_a_cycle() {
+    let db = open().await;
+    categories::insert(&db, category(1, None)).await.expect("root");
+    categories::insert(&db, category(2, Some(1))).await.expect("child");
+    categories::insert(&db, category(3, Some(2))).await.expect("grandchild");
+    assert!(categories::update(&db, category(1, Some(3))).await.is_err());
+    assert!(categories::update(&db, category(1, Some(1))).await.is_err());
+    assert!(categories::insert(&db, category(4, Some(4))).await.is_err());
+    assert!(categories::update(&db, category(3, Some(1))).await.expect("move"));
 }

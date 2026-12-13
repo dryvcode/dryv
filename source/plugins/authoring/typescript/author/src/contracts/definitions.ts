@@ -495,6 +495,7 @@ export interface SchemaStorageFacetState {
   readonly partitioning?: StoragePartitioningState;
   readonly store?: string;
   readonly name?: string;
+  readonly renamedFrom?: string;
   readonly namespace?: string;
   readonly kind: StorageKindState;
   readonly primaryKey?: readonly string[];
@@ -515,6 +516,8 @@ export interface DeferredRelationState {
 
 export interface SchemaFieldState extends SemanticMetadataState {
   readonly description?: string;
+  /** The name this field had before, so that storage keeps its data. */
+  readonly renamedFrom?: string;
   readonly generated?: DeclarationRef<"expression">;
   readonly target: ValueTargetState;
   readonly optional?: true;

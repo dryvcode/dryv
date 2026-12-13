@@ -338,6 +338,8 @@ const stored = users.schemas({
 
 Concrete stored Schemas require a storage name. Abstract Schemas may contribute inherited storage rules without a concrete name.
 
+To rename a stored table or field without losing data, record the previous name: `storage("writers").renamedFrom("authors")` and `field(values.Name).renamedFrom("title")`. In Python: `dryv.Storage("writers").renamed_from("authors")` and `dryv.Field(text).renamed_from("title")`. See [renames](../ir/schemas.md#renames).
+
 An index may reference a registered boolean expression as its partial-index predicate:
 
 ```ts

@@ -8504,6 +8504,7 @@
     "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
+      "typescript:SchemaFieldSpec.renamedFrom",
       "python:FieldSpec",
       "python:FieldSpec.array",
       "python:FieldSpec.composite_state",
@@ -9382,6 +9383,7 @@
     "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
+      "typescript:StorageFacet.renamedFrom",
       "typescript:StorageFacet",
       "typescript:StorageFacet.acyclic",
       "typescript:StorageFacet.describeConstraint",

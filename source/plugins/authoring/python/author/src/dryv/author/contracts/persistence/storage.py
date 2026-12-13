@@ -124,6 +124,7 @@ class StorageState:
     partitioning: StoragePartitioningState | None = None
     store: StoreReferenceState | None = None
     name: str | None = None
+    renamed_from: str | None = None
     namespace: str | None = None
     kind: Literal["persistent", "volatile"] = "persistent"
     primary_key: tuple[str, ...] | None = None

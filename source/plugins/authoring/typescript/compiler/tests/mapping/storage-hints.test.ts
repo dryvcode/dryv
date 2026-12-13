@@ -4,11 +4,11 @@ import {
   dryv,
   field,
   geometry,
-  type StorageFacet,
+  operation,
   property,
+  type StorageFacet,
   schema,
   storage,
-  operation,
 } from "@dryvcode/author";
 
 import { recordsFromState } from "#/index";
@@ -43,6 +43,24 @@ describe("storage hints", () => {
           indexes: [{ fields: ["name"], method: "gist" }, { fields: ["name"] }],
         },
       },
+    });
+  });
+
+  test("rename hints lower to the IR names", () => {
+    const blog = dryv.group({ name: "blog" });
+    const props = blog.properties({ Name: property.string() });
+    blog.schemas({
+      Post: schema({
+        headline: field(props.Name).renamedFrom("title"),
+      }).facets({ storage: storage("articles").renamedFrom("posts") }),
+    });
+    const record = recordsFromState(
+      dryv.app({ name: "blog" }).groups(blog).snapshot(),
+      "/authoring/blog.ts",
+    ).find((item) => item.kind === "schema" && item.name === "blog.Post");
+    expect(record?.value).toMatchObject({
+      fields: { headline: { renamed_from: "title" } },
+      facets: { storage: { name: "articles", renamed_from: "posts" } },
     });
   });
 

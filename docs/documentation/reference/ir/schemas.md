@@ -256,6 +256,26 @@ Portable storage requirements belong to Schema under `facets.storage`. There is 
 
 `namespace` is the logical storage namespace, such as a database schema. When a schema doesn't set one, it comes from the nearest group up the owning group chain that sets `facets.storage.namespace`. Physical details (column names, database types, transformers) are pack decisions, never IR.
 
+### Renames
+
+A stored name can change without losing data. `facets.storage.renamed_from` is the table name the storage had before, and `renamed_from` on a field is the name the field had before:
+
+```yaml
+fields:
+  headline:
+    {
+      kind: property,
+      $ref: "#/properties/primitives/Name",
+      renamed_from: title,
+    }
+facets:
+  storage:
+    name: writers
+    renamed_from: authors
+```
+
+A field cannot be renamed from a field the schema still declares, or from the same field as another one, and `renamed_from` must differ from the storage `name`. Whether and how data moves is up to the pack; packs that do not upgrade databases ignore these hints.
+
 Concrete stored Schema:
 
 ```yaml

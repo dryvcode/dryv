@@ -36,17 +36,35 @@ Each entity has `insert`, `get`, `list`, `update` and `delete`. They run on Toki
 
 - Tables are `STRICT` and named by `facets.storage.name`, else the schema name.
 - Text, instants and UUIDs are `TEXT`, integers and booleans `INTEGER`, numbers `REAL`. Lists, nested schemas and other structured values are JSON text.
-- The database enforces primary keys, unique and partial indexes, foreign keys with their delete and update actions, `references` and `same-as` constraints, invariants, enum values, numeric ranges, lengths and literal defaults.
+- The database enforces primary keys, unique and partial indexes, foreign keys with their delete and update actions, `references`, `same-as`, `no-overlap` and `acyclic` constraints, invariants, enum values, numeric ranges, lengths and literal defaults.
 
 ## Upgrades
 
-`Database::open` compares the file with the generated schema in one transaction. It creates new tables and indexes and rebuilds changed tables, copying their rows. It returns `Error::Migration` and changes nothing when a column would be dropped, its storage type would change, or a new required column has no default and the table has rows. A new or tighter constraint that existing rows break also fails and leaves the data as it was.
+`Database::open` compares the file with the generated schema in one transaction. It renames tables and columns, creates new tables and indexes, and rebuilds changed tables, copying their rows. It returns `Error::Migration` and changes nothing when a column would be dropped, its storage type would change, or a required column would be left without a value. A new or tighter constraint that existing rows break also fails and leaves the data as it was.
 
-Tables removed from the contract are kept. The contract does not record renames, so a renamed field looks like a drop and an add (refused), and a renamed table starts empty. There are no handwritten migration or backfill steps and no downgrade. Indexes starting `ix_` or `ux_` belong to the pack.
+A rename is recorded in the contract: `renamed_from` on a field, or `facets.storage.renamed_from` for the table name. The hints can stay; once applied they match nothing. Without a hint a renamed field looks like a drop and an add (refused), and a renamed table starts empty. Generation fails when a table is renamed from a name an entity still uses, and an upgrade is refused when both the old and the new table exist.
+
+Data the contract cannot derive is written by hand, for example for a new required column without a default:
+
+```rust
+let db = Database::open_with("app.db", |connection| {
+    connection.execute("UPDATE writers SET handle = lower(name) WHERE handle IS NULL", [])?;
+    Ok(())
+})
+.await?;
+```
+
+The function runs inside the upgrade transaction, only when tables of an existing database are added or changed. Renames are done and new columns exist by then, without their constraints (a new column with a default already holds it). It may run again at a later upgrade, so make it safe to repeat, and it must not end the transaction. An error undoes the whole upgrade.
+
+Tables removed from the contract are kept. There are no downgrades. Indexes starting `ix_` or `ux_` and triggers starting `tg_` belong to the pack.
+
+## Constraints
+
+`no-overlap` and `acyclic` are enforced by `AFTER INSERT` and `AFTER UPDATE` triggers; rows that already exist are checked when a trigger is added or changed. `no-overlap` compares instants as points in time (millisecond precision) and other bounds by value. `acyclic` needs a single-column primary key.
 
 ## Limits
 
-- Generation fails for `no-overlap` and `acyclic` constraints, non B-tree, operator class, full-text or null-equality indexes, generated columns, rules too nested for a `CHECK`, required single inverse relations, and two entities with one table name.
+- Generation fails for non B-tree, operator class, full-text or null-equality indexes, generated columns, rules too nested for a `CHECK`, required single inverse relations, and two entities with one table name.
 - Storage namespaces are ignored. `reference` relations get no foreign key.
 - Expression defaults are not applied by the database; supply the value.
 - Patterns are checked by the Rust types when a row is read or a value is built, not by SQLite.
@@ -55,4 +73,4 @@ Tables removed from the contract are kept. The contract does not record renames,
 
 ## Check
 
-`bun source/sdk/checks/sqlite-pack.ts` generates a fixture, runs Clippy and round trips a real database across a contract change.
+`bun source/sdk/checks/sqlite-pack.ts` generates a fixture, runs Clippy and round trips a real database across a contract change with renames and a backfill.

@@ -38,6 +38,8 @@ def project_schema_storage(
     for child in requested_children(request, ContextTypeRef("schema-storage")):
         if child.name == "name":
             fields.append(ProjectedField("name", _optional_scalar(source.name)))
+        elif child.name == "renamed_from":
+            fields.append(ProjectedField("renamed_from", _optional_scalar(source.renamed_from)))
         elif child.name == "store":
             fields.append(ProjectedField("store", _optional_scalar(store)))
         elif child.name == "namespace":

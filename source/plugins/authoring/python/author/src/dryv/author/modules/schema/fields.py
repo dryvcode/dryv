@@ -755,6 +755,12 @@ class Field(Generic[T]):
         self.require_modifiable()
         return Field[T]._from_spec(FieldInspection.fresh(self.spec).transition(), shape=self._shape)
 
+    def renamed_from(self, value: str) -> Field[T]:
+        self.require_modifiable()
+        return Field[T]._from_spec(
+            FieldInspection.fresh(self.spec).renamed_from(value), shape=self._shape
+        )
+
     def sensitive(self) -> Field[T]:
         self.require_modifiable()
         return Field[T]._from_spec(FieldInspection.fresh(self.spec).sensitive(), shape=self._shape)

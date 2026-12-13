@@ -30,7 +30,10 @@ pub struct Column {
     /// The field may be left out of the value.
     pub optional: bool,
     pub not_null: bool,
-    pub has_default: bool,
+    /// The default as an SQL literal.
+    pub default: Option<&'static str>,
+    /// The column name this one replaces.
+    pub renamed_from: Option<&'static str>,
 }
 
 #[derive(Debug)]
@@ -39,14 +42,26 @@ pub struct Index {
     pub sql: &'static str,
 }
 
+/// A rule enforced by a trigger.
+#[derive(Debug)]
+pub struct Trigger {
+    pub name: &'static str,
+    pub sql: &'static str,
+    /// Selects whether rows that already exist break the rule.
+    pub violation: &'static str,
+}
+
 #[derive(Debug)]
 pub struct Table {
     pub name: &'static str,
+    /// The table name this one replaces.
+    pub renamed_from: Option<&'static str>,
     /// Everything after the table name in `CREATE TABLE`.
     pub body: &'static str,
     pub columns: &'static [Column],
     pub primary_key: &'static [&'static str],
     pub indexes: &'static [Index],
+    pub triggers: &'static [Trigger],
     /// Required list fields that are inverse relations and therefore have no column.
     pub empty_lists: &'static [&'static str],
 }

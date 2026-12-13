@@ -171,3 +171,53 @@ def test_a_pack_reads_the_options() -> None:
     assert schema["facets"]["storage"]["constraints"][0]["where"]["form"]["kind"] is not None
     geometry = [f for f in schema["fields"] if f["value"]["geometry"] is not None]
     assert geometry[0]["value"]["geometry"]["geography"] is True
+
+
+def test_a_pack_reads_the_rename_hints() -> None:
+    raw = _raw()
+    place = raw["schemas"]["places.Place"]
+    place["facets"]["storage"]["renamed_from"] = "old_places"
+    place["fields"]["name"]["renamed_from"] = "oldTitle"
+    project = project_from_documents(
+        ir=DryvIR.model_validate(raw).model_dump_json(by_alias=True, exclude_none=True),
+        manifests={"options": _PACK},
+        resources=(
+            TextFile(
+                path="packs/options/templates/{schema}/$(subject.name.kebab).txt", content="s"
+            ),
+        ),
+    )
+    plan = plan_project(project)
+    assert plan.success, plan.diagnostics
+    [artifact] = [item for item in plan.artifacts if item.template_key == "schema"]
+    paths = ("schema.facets.storage.renamed_from", "schema.fields[].renamed_from.snake")
+    context = DemandDrivenContextProjector().project(
+        project,
+        plan,
+        artifact,
+        validate_requirements(
+            ContextRequirementSet(exact=tuple(ExactContextRequirement(path=p) for p in paths)),
+            InvocationEnvelope(subject=cast(Any, "schema"), scope="each"),
+        ),
+    )
+    schema = cast(dict[str, Any], context.root)["schema"]
+    assert schema["facets"]["storage"]["renamed_from"] == "old_places"
+    renamed = [f["renamed_from"] for f in schema["fields"] if f["renamed_from"] is not None]
+    assert renamed == [{"snake": "old_title"}]
+
+
+@pytest.mark.parametrize(
+    "field,table",
+    [("name", None), (None, "same")],
+)
+def test_a_rename_cannot_name_something_that_still_exists(
+    field: str | None, table: str | None
+) -> None:
+    raw = _raw()
+    place = raw["schemas"]["places.Place"]
+    if field is not None:
+        place["fields"][field]["renamed_from"] = field
+    if table is not None:
+        place["facets"]["storage"].update({"name": table, "renamed_from": table})
+    with pytest.raises(ValidationError):
+        DryvIR.model_validate(raw)

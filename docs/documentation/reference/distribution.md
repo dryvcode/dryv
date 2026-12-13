@@ -4,14 +4,14 @@ Dryv is open source under Apache-2.0 (see [LICENSE](../../../LICENSE) and [NOTIC
 
 ## What is published from here
 
-| Artifact                                                           | Registry                                                                              | Tag                  | Workflow                                                                                                 |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------- |
-| `@dryvcode/author` (TypeScript authoring SDK)                      | npm                                                                                   | `author-ts-vX.Y.Z`   | [`release.yml`](../../../.github/workflows/release.yml)                                                  |
-| `@dryvcode/compiler` (TypeScript compiler)                         | npm                                                                                   | `compiler-ts-vX.Y.Z` | `release.yml`                                                                                            |
-| `dryv-author` (Python authoring SDK)                               | PyPI, trusted publishing                                                              | `author-py-vX.Y.Z`   | `release.yml`                                                                                            |
-| `dryv-compiler` (Python compiler)                                  | PyPI, trusted publishing                                                              | `compiler-py-vX.Y.Z` | `release.yml`                                                                                            |
-| `ghcr.io/dryvcode/dryv-engine` (engine, API, Jinja and Handlebars) | GHCR (`:X.Y.Z`, `:latest` on tags, `:main` on merges)                                 | `engine-vX.Y.Z`      | [`engine-image.yml`](../../../.github/workflows/engine-image.yml)                                        |
-| [Official packs](../../../packs/README.md) | Git source in `dryvcode/dryv` under `packs/` | Branch or commit SHA | Available directly from Git |
+| Artifact                                                           | Registry                                              | Tag                  | Workflow                                                          |
+| ------------------------------------------------------------------ | ----------------------------------------------------- | -------------------- | ----------------------------------------------------------------- |
+| `@dryvcode/author` (TypeScript authoring SDK)                      | npm                                                   | `author-ts-vX.Y.Z`   | [`release.yml`](../../../.github/workflows/release.yml)           |
+| `@dryvcode/compiler` (TypeScript compiler)                         | npm                                                   | `compiler-ts-vX.Y.Z` | `release.yml`                                                     |
+| `dryv-author` (Python authoring SDK)                               | PyPI, trusted publishing                              | `author-py-vX.Y.Z`   | `release.yml`                                                     |
+| `dryv-compiler` (Python compiler)                                  | PyPI, trusted publishing                              | `compiler-py-vX.Y.Z` | `release.yml`                                                     |
+| `ghcr.io/dryvcode/dryv-engine` (engine, API, Jinja and Handlebars) | GHCR (`:X.Y.Z`, `:latest` on tags, `:main` on merges) | `engine-vX.Y.Z`      | [`engine-image.yml`](../../../.github/workflows/engine-image.yml) |
+| [Official packs](../../../packs/README.md)                         | Git source in `dryvcode/dryv` under `packs/`          | Branch or commit SHA | Available directly from Git                                       |
 
 Setup (secrets, environment, PyPI publishers) and the release procedure are in [`docs/contributing/releases.md`](../../contributing/releases.md). `bun run release X.Y.Z` checks versions and creates the tags in batches of three (`--push` publishes).
 

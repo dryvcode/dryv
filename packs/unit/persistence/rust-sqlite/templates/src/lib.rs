@@ -24,19 +24,38 @@ impl Database {
     /// Opens or creates the database file and upgrades it to the current contract.
     pub async fn open(path: impl AsRef<Path>) -> Result<Self> {
         let path: PathBuf = path.as_ref().to_owned();
-        tokio::task::spawn_blocking(move || Self::prepare(Connection::open(path)?)).await?
+        Self::open_with(path, |_| Ok(())).await
+    }
+
+    /// Like [`Database::open`], with a handwritten step for data the contract cannot derive, such
+    /// as a new required column without a default.
+    ///
+    /// `backfill` runs inside the upgrade transaction, only when tables of an existing database are
+    /// added or changed. Renames are applied and new columns exist by then, still without their
+    /// constraints. It must not end the transaction, and it must be safe to run on a later upgrade,
+    /// for example by writing only rows whose column is `NULL`. An error undoes the whole upgrade.
+    pub async fn open_with<F>(path: impl AsRef<Path>, backfill: F) -> Result<Self>
+    where
+        F: FnOnce(&Connection) -> Result<()> + Send + 'static,
+    {
+        let path: PathBuf = path.as_ref().to_owned();
+        tokio::task::spawn_blocking(move || Self::prepare(Connection::open(path)?, backfill)).await?
     }
 
     /// A private in-memory database with the current schema.
     pub async fn open_in_memory() -> Result<Self> {
-        tokio::task::spawn_blocking(|| Self::prepare(Connection::open_in_memory()?)).await?
+        tokio::task::spawn_blocking(|| Self::prepare(Connection::open_in_memory()?, |_| Ok(())))
+            .await?
     }
 
-    fn prepare(mut connection: Connection) -> Result<Self> {
+    fn prepare<F>(mut connection: Connection, backfill: F) -> Result<Self>
+    where
+        F: FnOnce(&Connection) -> Result<()>,
+    {
         connection.busy_timeout(Duration::from_secs(5))?;
         connection.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(()))?;
         connection.pragma_update(None, "foreign_keys", true)?;
-        migrate::migrate(&mut connection, schema::TABLES)?;
+        migrate::migrate(&mut connection, schema::TABLES, backfill)?;
         Ok(Self {
             connection: Arc::new(Mutex::new(connection)),
         })

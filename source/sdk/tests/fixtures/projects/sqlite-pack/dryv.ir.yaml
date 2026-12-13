@@ -83,8 +83,10 @@ schemas:
       status: { kind: property, $ref: "#/properties/enums/Status" }
       views: { kind: property, $ref: "#/properties/primitives/Count" }
       likes: { kind: property, $ref: "#/properties/primitives/Count" }
-      pinned: { kind: property, $ref: "#/properties/primitives/Flag", default: false }
-      labels: { kind: property, $ref: "#/properties/primitives/Name", array: {} }
+      pinned:
+        { kind: property, $ref: "#/properties/primitives/Flag", default: false }
+      labels:
+        { kind: property, $ref: "#/properties/primitives/Name", array: {} }
       publishedAt:
         kind: property
         $ref: "#/properties/temporal/At"
@@ -123,3 +125,45 @@ schemas:
             fields: [postId, authorId]
             target: { $ref: "#/schemas/Post" }
             target_fields: [id, authorId]
+  Booking:
+    group: { $ref: "#/groups/blog" }
+    role: entity
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/Id" }
+      room: { kind: property, $ref: "#/properties/primitives/Name" }
+      status: { kind: property, $ref: "#/properties/enums/Status" }
+      startsAt: { kind: property, $ref: "#/properties/temporal/At" }
+      endsAt:
+        kind: property
+        $ref: "#/properties/temporal/At"
+        optional: true
+        nullable: true
+    facets:
+      storage:
+        name: bookings
+        primary_key: [id]
+        constraints:
+          - name: OneLiveBooking
+            kind: no-overlap
+            scope: [room]
+            start: startsAt
+            end: endsAt
+            where: { $ref: "#/expressions/blog.Live" }
+  Category:
+    group: { $ref: "#/groups/blog" }
+    role: entity
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/Id" }
+      parentId:
+        kind: property
+        $ref: "#/properties/primitives/Id"
+        optional: true
+        relation:
+          target: { $ref: "#/schemas/Category", field: id }
+          cardinality: many-to-one
+    facets:
+      storage:
+        name: categories
+        primary_key: [id]
+        constraints:
+          - { name: Tree, kind: acyclic, field: parentId }

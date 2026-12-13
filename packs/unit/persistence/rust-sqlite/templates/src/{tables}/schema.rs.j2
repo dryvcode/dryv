@@ -13,6 +13,10 @@
 {%- endif -%}
 {%- endmacro -%}
 
+{%- macro default_sql(field) -%}
+{%- if kind(field) == 'Json' %}{{ literal(field.default.value_json) }}{% else %}{{ literal(field.default.value) }}{% endif %}
+{%- endmacro -%}
+
 {%- macro kind(field) -%}
 {%- if field.array is not none -%}Json
 {%- elif field.value.is.enum -%}
@@ -70,7 +74,7 @@
     "{{ field.name.snake }}" {% if field.array is not none %}TEXT{% elif kind(field) in ['Integer', 'Boolean'] %}INTEGER{% elif kind(field) == 'Real' %}REAL{% else %}TEXT{% endif %}
 {%- if not field.optional and not field.nullable %} NOT NULL{% endif %}
 {%- if field.relation is not none and field.relation.is.one_to_one %} UNIQUE{% endif %}
-{%- if field.default is not none and field.default.kind == 'value' %} DEFAULT {% if kind(field) == 'Json' %}{{ literal(field.default.value_json) }}{% else %}{{ literal(field.default.value) }}{% endif %}{% endif %},
+{%- if field.default is not none and field.default.kind == 'value' %} DEFAULT {{ default_sql(field) }}{% endif %},
 {%- endif %}{% endfor %}
     PRIMARY KEY ({{ columns_sql(schema.facets.storage.primary_key) }})
 {%- for field in schema.fields %}{% if field.related is none %}
@@ -119,7 +123,7 @@
 {%- elif constraint.kind == 'same-as' %}
 {%- if schema.facets.storage.primary_key | length != 1 %}{{ {}[schema.id ~ '.' ~ constraint.name.raw ~ ': same-as needs a single-column primary key'] }}{% endif %},
     CONSTRAINT "fk_{{ constraint.name.snake }}" FOREIGN KEY ("{{ constraint.field.snake }}", {{ columns_sql(constraint.match) }}) REFERENCES "{{ table_name(schema) }}" ({{ columns_sql(schema.facets.storage.primary_key) }}, {{ columns_sql(constraint.match) }})
-{%- else %}{{ {}[schema.id ~ '.' ~ constraint.name.raw ~ ': SQLite storage does not support ' ~ constraint.kind ~ ' constraints'] }}
+{%- elif constraint.kind != 'no-overlap' and constraint.kind != 'acyclic' %}{{ {}[schema.id ~ '.' ~ constraint.name.raw ~ ': SQLite storage does not support ' ~ constraint.kind ~ ' constraints'] }}
 {%- endif %}
 {%- endfor %}
 ) STRICT
@@ -163,19 +167,101 @@
 {%- endif %}{% endfor %}
 {%- endmacro -%}
 
+{#- Matches the row `left` to the row `right` by primary key. -#}
+{%- macro same_row(schema, left, right) -%}
+{%- for key in schema.facets.storage.primary_key %}{{ left }}."{{ key.snake }}" IS {{ right }}."{{ key.snake }}"{% if not loop.last %} AND {% endif %}{% endfor %}
+{%- endmacro -%}
+
+{#- A window bound of the row `alias`. Instants are compared as points in time, not as text. -#}
+{%- macro bound(schema, alias, name) -%}
+{%- for field in schema.fields %}{% if field.name.raw == name.raw %}
+{%- if field.value.is.temporal %}julianday({{ alias }}."{{ name.snake }}"){% else %}{{ alias }}."{{ name.snake }}"{% endif %}
+{%- endif %}{% endfor %}
+{%- endmacro -%}
+
+{#- The rows a no-overlap rule applies to, under the name `alias`. -#}
+{%- macro windows(schema, constraint, alias) -%}
+(SELECT * FROM "{{ table_name(schema) }}"{% if constraint.where is not none %} WHERE {{ predicate(constraint.where.form, schema.id ~ '.' ~ constraint.name.raw) }}{% endif %}) AS {{ alias }}
+{%- endmacro -%}
+
+{#- Two different rows of the same scope whose half-open windows share a point. -#}
+{%- macro overlap(schema, constraint) -%}
+NOT ({{ same_row(schema, 'mine', 'other') }})
+{%- for item in constraint.scope %} AND mine."{{ item.snake }}" IS other."{{ item.snake }}"{% endfor %}
+ AND (mine."{{ constraint.end.snake }}" IS NULL OR ({{ bound(schema, 'mine', constraint.start) }} < {{ bound(schema, 'mine', constraint.end) }} AND {{ bound(schema, 'other', constraint.start) }} < {{ bound(schema, 'mine', constraint.end) }}))
+ AND (other."{{ constraint.end.snake }}" IS NULL OR ({{ bound(schema, 'other', constraint.start) }} < {{ bound(schema, 'other', constraint.end) }} AND {{ bound(schema, 'mine', constraint.start) }} < {{ bound(schema, 'other', constraint.end) }}))
+{%- endmacro -%}
+
+{#- The column an acyclic field points at: its relation target, else the primary key. -#}
+{%- macro parent_key(schema, constraint) -%}
+{%- if schema.facets.storage.primary_key | length != 1 %}{{ {}[schema.id ~ '.' ~ constraint.name.raw ~ ': acyclic needs a single-column primary key'] }}{% endif %}
+{%- set found = namespace(column='') -%}
+{%- for field in schema.fields %}{% if field.name.raw == constraint.field.raw and field.relation is not none %}{% set found.column = field.relation.target.field.snake %}{% endif %}{% endfor %}
+{%- if found.column %}{{ found.column }}{% else %}{% for key in schema.facets.storage.primary_key %}{{ key.snake }}{% endfor %}{% endif %}
+{%- endmacro -%}
+
+{#- Constraints a CHECK or an index cannot express are triggers, with a query for existing rows. -#}
+{%- macro triggers(schema) -%}
+{%- for constraint in schema.facets.storage.constraints %}{% if constraint.kind == 'no-overlap' or constraint.kind == 'acyclic' %}
+{%- set table = table_name(schema) %}
+{%- for event in ['insert', 'update'] %}
+{%- set trigger = 'tg_' ~ table ~ '__' ~ constraint.name.snake ~ '_' ~ event %}
+        Trigger {
+            name: "{{ trigger }}",
+            sql: r###"CREATE TRIGGER "{{ trigger }}" AFTER {{ event | upper }} ON "{{ table }}"
+BEGIN
+    SELECT RAISE(ABORT, 'constraint {{ constraint.name.snake }} of {{ table }} is violated')
+    WHERE EXISTS (
+{%- if constraint.kind == 'acyclic' %}
+        WITH RECURSIVE chain(id) AS (
+            SELECT NEW."{{ constraint.field.snake }}"
+            UNION
+            SELECT node."{{ constraint.field.snake }}" FROM "{{ table }}" AS node JOIN chain ON node."{{ parent_key(schema, constraint) }}" = chain.id
+        )
+        SELECT 1 FROM chain WHERE id = NEW."{{ parent_key(schema, constraint) }}"
+{%- else %}
+        SELECT 1 FROM {{ windows(schema, constraint, 'mine') }}, {{ windows(schema, constraint, 'other') }}
+        WHERE {{ same_row(schema, 'mine', 'NEW') }} AND {{ overlap(schema, constraint) }}
+{%- endif %}
+    );
+END"###,
+            violation: r###"
+{%- if constraint.kind == 'acyclic' -%}
+WITH RECURSIVE walk(origin, id) AS (
+    SELECT "{{ parent_key(schema, constraint) }}", "{{ constraint.field.snake }}" FROM "{{ table }}"
+    UNION
+    SELECT walk.origin, node."{{ constraint.field.snake }}" FROM walk JOIN "{{ table }}" AS node ON node."{{ parent_key(schema, constraint) }}" = walk.id
+)
+SELECT EXISTS (SELECT 1 FROM walk WHERE origin = id)
+{%- else -%}
+SELECT EXISTS (SELECT 1 FROM {{ windows(schema, constraint, 'mine') }}, {{ windows(schema, constraint, 'other') }} WHERE {{ overlap(schema, constraint) }})
+{%- endif -%}
+"###,
+        },
+{%- endfor %}
+{%- endif %}{% endfor %}
+{%- endmacro -%}
+
 {%- set names = namespace(items=[]) -%}
 {%- for schema in schemas %}
 {%- if table_name(schema) in names.items %}{{ {}['two entities use the SQLite table name ' ~ table_name(schema) ~ '; SQLite has no namespaces, set facets.storage.name'] }}{% endif %}
 {%- set names.items = names.items + [table_name(schema)] %}
 {%- endfor -%}
+{%- set previous = namespace(items=[]) -%}
+{%- for schema in schemas %}{% if schema.facets.storage.renamed_from is not none %}
+{%- if schema.facets.storage.renamed_from in names.items %}{{ {}[schema.id ~ ': renamed_from names the table ' ~ schema.facets.storage.renamed_from ~ ', which an entity still uses'] }}{% endif %}
+{%- if schema.facets.storage.renamed_from in previous.items %}{{ {}['two entities are renamed from the table ' ~ schema.facets.storage.renamed_from] }}{% endif %}
+{%- set previous.items = previous.items + [schema.facets.storage.renamed_from] %}
+{%- endif %}{% endfor -%}
 //! The tables of the contract.
 
 #[allow(unused_imports)]
-use crate::store::{Column, Index, Kind, Table};
+use crate::store::{Column, Index, Kind, Table, Trigger};
 {%- for schema in schemas %}
 
 pub const {{ schema.group.name.constant }}_{{ schema.name.constant }}: Table = Table {
     name: "{{ table_name(schema) }}",
+    renamed_from: {% if schema.facets.storage.renamed_from is not none %}Some(r###"{{ schema.facets.storage.renamed_from }}"###){% else %}None{% endif %},
     body: r###"{{ body(schema) }}"###,
     columns: &[
 {%- for field in schema.fields %}{% if field.related is none %}
@@ -185,7 +271,8 @@ pub const {{ schema.group.name.constant }}_{{ schema.name.constant }}: Table = T
             kind: Kind::{{ kind(field) }},
             optional: {{ 'true' if field.optional else 'false' }},
             not_null: {{ 'false' if field.optional or field.nullable else 'true' }},
-            has_default: {{ 'true' if field.default is not none and field.default.kind == 'value' else 'false' }},
+            default: {% if field.default is not none and field.default.kind == 'value' %}Some(r###"{{ default_sql(field) }}"###){% else %}None{% endif %},
+            renamed_from: {% if field.renamed_from is not none %}Some("{{ field.renamed_from.snake }}"){% else %}None{% endif %},
         },
 {%- endif %}{% endfor %}
     ],
@@ -201,6 +288,9 @@ pub const {{ schema.group.name.constant }}_{{ schema.name.constant }}: Table = T
         },
 {%- endfor %}
 {{- key_indexes(schema) }}
+    ],
+    triggers: &[
+{{- triggers(schema) }}
     ],
     empty_lists: &[
 {%- for field in schema.fields %}{% if field.related is not none and not field.optional and not field.nullable %}

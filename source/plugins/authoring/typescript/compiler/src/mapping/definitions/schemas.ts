@@ -250,6 +250,7 @@ function compileField(
   const query = compileQuery(value, resolver);
   if (query !== undefined) result.query = query;
 
+  if (value.renamedFrom !== undefined) result.renamed_from = value.renamedFrom;
   if (value.sensitive === true) result.sensitive = true;
   if (value.policy !== undefined) {
     const policy: Record<string, JsonValue> = {};
@@ -459,6 +460,9 @@ export function compileSchema(
     result.facets = {
       storage: {
         ...(storage.name === undefined ? {} : { name: storage.name }),
+        ...(storage.renamedFrom === undefined
+          ? {}
+          : { renamed_from: storage.renamedFrom }),
         ...(storage.store === undefined
           ? {}
           : { store: { $ref: `#/stores/${storage.store}` } }),

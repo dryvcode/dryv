@@ -293,6 +293,10 @@ class Storage:
         self.raw.namespace(value)
         return self
 
+    def renamed_from(self, value: str) -> Storage:
+        self.raw.renamed_from(value)
+        return self
+
     def kind(self, value: Literal["persistent", "volatile"]) -> Storage:
         self.raw.kind(value)
         return self

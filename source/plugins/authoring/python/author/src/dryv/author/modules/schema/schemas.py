@@ -206,6 +206,7 @@ class FieldSpec(MetadataMixin):
         self._target = target
         self._expression_sources: tuple[SchemaFieldRefState, ...] = ()
         self._description: str | None = None
+        self._renamed_from: str | None = None
         self._optional = False
         self._nullable = False
         self._array: FieldArrayState | None = None
@@ -225,6 +226,12 @@ class FieldSpec(MetadataMixin):
 
     def description(self, value: str) -> FieldSpec:
         self._description = require_text(value, "field description")
+        return self
+
+    def renamed_from(self, value: str) -> FieldSpec:
+        """The name this field had before, so that storage keeps its data."""
+
+        self._renamed_from = require_text(value, "previous field name")
         return self
 
     def required(self) -> FieldSpec:
@@ -410,6 +417,7 @@ class FieldSpec(MetadataMixin):
         kind, ref = self._target_state()
         return SchemaFieldState(
             description=self._description,
+            renamed_from=self._renamed_from,
             kind=kind,
             ref=ref,
             geometry=self._target if isinstance(self._target, GeometryState) else None,
@@ -438,6 +446,7 @@ class FieldSpec(MetadataMixin):
             raise AuthoringError("field descriptions require a schema field")
         if (
             self._generated is not None
+            or self._renamed_from is not None
             or self._has_default
             or self._mutation is not None
             or self._query is not None
@@ -514,6 +523,7 @@ class StorageFacet:
         self._constraints: list[StorageConstraintState] = []
         self._partitioning: StoragePartitioningState | None = None
         self._namespace: str | None = None
+        self._renamed_from: str | None = None
         self._store: StoreReferenceState | None = None
         self._primary_key: tuple[str, ...] | None = None
         self._indexes: list[StorageIndexState] = []
@@ -555,6 +565,12 @@ class StorageFacet:
                 "storage namespace must start with a letter and use letters, digits or _"
             )
         self._namespace = value
+        return self
+
+    def renamed_from(self, value: str) -> StorageFacet:
+        """The table name this storage had before, so that its rows move with it."""
+
+        self._renamed_from = require_text(value, "previous storage name")
         return self
 
     def store(self, name: str) -> StorageFacet:
@@ -728,6 +744,7 @@ class StorageFacet:
             constraints=tuple(self._constraints) or None,
             partitioning=self._partitioning,
             name=self._name,
+            renamed_from=self._renamed_from,
             namespace=self._namespace,
             store=self._store,
             kind=self._kind,
