@@ -1,0 +1,25 @@
+{%- macro symbol_for(link) -%}
+{%- for dependency in file.dependencies -%}{%- if dependency.target.id == link.id -%}models.{{ dependency.symbol }}{%- endif -%}{%- endfor -%}
+{%- endmacro -%}
+{%- macro payload_type(payload) -%}
+{%- if payload.kind == 'reference' -%}{{ symbol_for(payload.target) or 'JsonValue' }}
+{%- elif payload.kind == 'primitive' -%}{% if payload.name == 'boolean' %}bool{% elif payload.name == 'number' %}float{% else %}str{% endif %}
+{%- else -%}JsonValue{%- endif -%}
+{%- endmacro -%}
+"""The Failures the contract declares. Raise what these return."""
+
+from dryv_jsonrpc_runtime import RpcError, declared_failure
+from dryv_types import models
+from pydantic import JsonValue, TypeAdapter
+{%- for failure in failures %}
+
+
+def {{ failure.group.name.snake }}_{{ failure.name.snake }}({% if failure.payload is not none %}payload: {{ payload_type(failure.payload) }}{% endif %}) -> RpcError:
+    return declared_failure(
+        {{ failure.code | tojson }},
+        {{ (failure.description or failure.code) | tojson }},
+{%- if failure.payload is not none %}
+        TypeAdapter({{ payload_type(failure.payload) }}).dump_python(payload, mode="json", by_alias=True),
+{%- endif %}
+    )
+{%- endfor %}

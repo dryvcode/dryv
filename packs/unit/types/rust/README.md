@@ -1,6 +1,8 @@
 # Rust types pack
 
-Generates one crate holding a serde model for every Schema and a Rust enum for every enum in the contract. Other packs and handwritten code depend on it, so each type exists once.
+Generates one crate holding a serde model for every Schema, a Rust enum for every enum and a tagged enum for every union property in the contract. Other packs and handwritten code depend on it, so each type exists once.
+
+A union is carried as `{"<discriminant>": "<member>", "value": ...}`, the [canonical union value](../../../../docs/documentation/reference/ir/properties.md).
 
 It **provides** `schema.types` and `property.enum.types`. The Rust JSON-RPC server and client packs need both:
 

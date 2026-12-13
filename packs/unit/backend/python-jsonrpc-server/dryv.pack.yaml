@@ -1,0 +1,88 @@
+version: dryv.pack/v1alpha1
+key: unit.backend.python-jsonrpc-server
+layout: unit
+package:
+  name: { $ref: "#/inputs/package_name" }
+  import_root: src/dryv_rpc_server
+
+source: templates
+
+info:
+  title: Python JSON-RPC Server
+  version: 0.1.0
+  description: Generates one service protocol per group, a dispatcher, declared Failures and typed Event emission for the rpc Operations, on the dryv-jsonrpc-runtime package.
+  purpose: backend
+  summary: A JSON-RPC server skeleton for Python, over stdio.
+  languages: [python]
+  frameworks: [jsonrpc, asyncio, pydantic]
+  tags: [backend, jsonrpc, rpc, daemon, python, stdio]
+
+plugins:
+  - name: jinja
+    extensions: [.j2]
+
+inputs:
+  package_name:
+    type: string
+    default: dryv-rpc-server
+    description: Distribution name; the import name is always dryv_rpc_server.
+  types_package:
+    type: string
+    default: dryv-types
+    description: Distribution name of the types package (unit/types/python).
+
+needs:
+  schema.types: required
+  property.enum.types: required
+  property.types: required
+
+selections:
+  failures:
+    subject: failure
+    scope: all
+  group-operations:
+    subject: operation
+    filter:
+      all: { facet: rpc }
+    scope: collects.group
+  all-operations:
+    subject: operation
+    filter:
+      all: { facet: rpc }
+    scope: all
+
+templates:
+  failures:
+    $ref: "#/selections/failures"
+    imports:
+      - $ref: "#/needs/schema.types"
+      - $ref: "#/needs/property.enum.types"
+      - $ref: "#/needs/property.types"
+
+  events:
+    $ref: "#/selections/all-operations"
+    output:
+      name: events
+    imports:
+      - $ref: "#/needs/schema.types"
+      - $ref: "#/needs/property.enum.types"
+      - $ref: "#/needs/property.types"
+
+  service:
+    $ref: "#/selections/group-operations"
+    output:
+      name: $(group.name.snake)_service
+      symbol: $(group.name.pascal)Service
+    imports:
+      - $ref: "#/needs/schema.types"
+      - $ref: "#/needs/property.enum.types"
+      - $ref: "#/needs/property.types"
+
+  dispatcher:
+    $ref: "#/selections/all-operations"
+    output:
+      name: dispatcher
+    imports:
+      - $ref: "#/needs/schema.types"
+      - $ref: "#/needs/property.enum.types"
+      - $ref: "#/needs/property.types"

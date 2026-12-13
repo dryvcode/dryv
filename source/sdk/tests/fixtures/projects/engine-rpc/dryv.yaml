@@ -1,0 +1,53 @@
+version: dryv/v1alpha1
+sources:
+  authoring:
+    main: { type: ir, path: dryv.ir.yaml }
+  packs:
+    local: { path: packs }
+destinations:
+  types: { path: generated/types }
+  client: { path: generated/client }
+  python-types: { path: generated/python-types }
+  python-server: { path: generated/python-server }
+authoring:
+  source: { $ref: "#/sources/authoring/main" }
+packs:
+  types:
+    source: { $ref: "#/sources/packs/local", path: unit/types/rust }
+    destination: { $ref: "#/destinations/types" }
+    inputs:
+      crate_name: engine-types
+      deny_unknown_fields: true
+  client:
+    source:
+      { $ref: "#/sources/packs/local", path: unit/clients/rust-jsonrpc-client }
+    destination: { $ref: "#/destinations/client" }
+    inputs:
+      crate_name: engine_client
+      runtime_dependency: '{ path = "../../runtime" }'
+      types_crate: engine-types
+      types_dependency: '{ path = "../types" }'
+    bind:
+      schema.types: { $ref: "#/packs/types" }
+      property.enum.types: { $ref: "#/packs/types" }
+      property.types: { $ref: "#/packs/types" }
+  python-types:
+    source: { $ref: "#/sources/packs/local", path: unit/types/python }
+    destination: { $ref: "#/destinations/python-types" }
+    inputs:
+      package_name: engine-types
+      deny_unknown_fields: true
+  python-server:
+    source:
+      {
+        $ref: "#/sources/packs/local",
+        path: unit/backend/python-jsonrpc-server,
+      }
+    destination: { $ref: "#/destinations/python-server" }
+    inputs:
+      package_name: engine-rpc-server
+      types_package: engine-types
+    bind:
+      schema.types: { $ref: "#/packs/python-types" }
+      property.enum.types: { $ref: "#/packs/python-types" }
+      property.types: { $ref: "#/packs/python-types" }

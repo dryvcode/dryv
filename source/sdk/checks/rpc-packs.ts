@@ -1,7 +1,9 @@
 #!/usr/bin/env bun
 /**
  * Generate the Rust types and JSON-RPC packs with the real CLI for two contracts. Both must
- * compile without warnings; in the full one the client also calls the server.
+ * compile without warnings; in the full one the client also calls the server. The Python packs
+ * must type-check, and a third contract has the generated Rust client call the Engine through the
+ * generated Python server over stdio.
  *
  *   bun source/sdk/checks/rpc-packs.ts          # --keep leaves the project for inspection
  */
@@ -75,6 +77,78 @@ fixture-types = { path = "generated/types" }
   );
 }
 
+/** Every step in order; the first failure stops. */
+function run(
+  env: Record<string, string | undefined>,
+  steps: [cwd: string, args: string[]][],
+): boolean {
+  return steps.every(
+    ([cwd, args]) =>
+      Bun.spawnSync(args, { cwd, env, stdout: "inherit", stderr: "inherit" })
+        .exitCode === 0,
+  );
+}
+
+/** A virtual environment with the runtime and the generated packages, then strict mypy. */
+function pythonSteps(
+  work: string,
+  project: string,
+  extra: string[],
+): [cwd: string, args: string[]][] {
+  const python = join(work, "venv", "bin", "python");
+  return [
+    [work, ["uv", "venv", "-q", join(work, "venv")]],
+    [
+      project,
+      [
+        ...["uv", "pip", "install", "-q", "--python", python, "mypy"],
+        join(ROOT, "source/runtime/jsonrpc/python"),
+        "./generated/python-types",
+        "./generated/python-server",
+        ...extra,
+      ],
+    ],
+    [
+      work,
+      [
+        ...[python, "-m", "mypy", "--strict", "--no-incremental"],
+        ...["-p", "dryv_types", "-p", "dryv_rpc_server"],
+      ],
+    ],
+  ];
+}
+
+/** The validate proof: Rust client, Python server, the real Engine behind it. */
+function checkEngine(work: string): boolean {
+  const project = join(work, "project");
+  cpSync(join(FIXTURES, "engine-rpc"), project, { recursive: true });
+  cpSync(join(ROOT, "packs"), join(project, "packs"), { recursive: true });
+  copyRuntime(project);
+  const env = {
+    ...process.env,
+    XDG_STATE_HOME: join(work, "state"),
+    ENGINE_PYTHON: join(work, "venv", "bin", "python"),
+    ENGINE_SERVER: join(project, "app", "engine_server.py"),
+  };
+  return run(env, [
+    [ROOT, [...cli, "trust", "--root", project, "--yes"]],
+    [project, [...cli, "generate", "--yes"]],
+    ...["types", "client"].map((crate): [string, string[]] => [
+      join(project, "generated", crate),
+      ["cargo", "clippy", "--", "-D", "warnings"],
+    ]),
+    ...pythonSteps(work, project, [join(ROOT, "source/engine/python/engine")]),
+    [join(project, "app/rust"), ["cargo", "test"]],
+  ]);
+}
+
+function copyRuntime(project: string): void {
+  cpSync(join(ROOT, "source/runtime/jsonrpc/rust"), join(project, "runtime"), {
+    recursive: true,
+    filter: (path) => !path.endsWith("/target"),
+  });
+}
+
 function check(work: string, contract: string | null): boolean {
   const project = join(work, "project");
   cpSync(FIXTURE, project, { recursive: true });
@@ -89,10 +163,7 @@ function check(work: string, contract: string | null): boolean {
     );
   }
   cpSync(join(ROOT, "packs"), join(project, "packs"), { recursive: true });
-  cpSync(join(ROOT, "source/runtime/jsonrpc/rust"), join(project, "runtime"), {
-    recursive: true,
-    filter: (path) => !path.endsWith("/target"),
-  });
+  copyRuntime(project);
   writeFileSync(join(project, "tsconfig.json"), tsconfig(project));
   // Trust and CLI bookkeeping for the temporary project stay out of the user's own state.
   const env = { ...process.env, XDG_STATE_HOME: join(work, "state") };
@@ -106,20 +177,22 @@ function check(work: string, contract: string | null): boolean {
     [project, [...cli, "generate", "--check"]],
     ...lint,
     [project, [join(ROOT, "node_modules/.bin/tsc"), "-p", "tsconfig.json"]],
+    ...pythonSteps(work, project, []),
   ];
   // The handwritten daemon implements the full contract only.
   if (contract === null) steps.push([join(project, "app"), ["cargo", "test"]]);
-  return steps.every(
-    ([cwd, args]) =>
-      Bun.spawnSync(args, { cwd, env, stdout: "inherit", stderr: "inherit" })
-        .exitCode === 0,
-  );
+  return run(env, steps);
 }
 
 let failed = false;
-for (const contract of [null, MINIMAL]) {
+const checks = [
+  (work: string) => check(work, null),
+  (work: string) => check(work, MINIMAL),
+  checkEngine,
+];
+for (const passes of checks) {
   const work = mkdtempSync(join(tmpdir(), "dryv-rpc-packs-"));
-  const passed = check(work, contract);
+  const passed = passes(work);
   failed ||= !passed;
   if (!passed || process.argv.includes("--keep"))
     console.log(`Project kept at ${work}`);

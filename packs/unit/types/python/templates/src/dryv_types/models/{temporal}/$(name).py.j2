@@ -1,0 +1,12 @@
+{%- set kind = property.temporal.kind %}
+{%- if kind in ['instant', 'zoned-date-time'] %}
+from datetime import datetime
+
+{{ file.symbol }} = datetime
+{%- elif kind == 'date' %}
+from datetime import date
+
+{{ file.symbol }} = date
+{%- else %}
+{{ file.symbol }} = str
+{%- endif %}

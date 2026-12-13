@@ -1,0 +1,7 @@
+from enum import Enum
+
+
+class {{ file.symbol }}(Enum):
+{%- for item in property.enum.values %}
+    {{ item.name.snake | upper }} = {{ item.value_json }}
+{%- endfor %}

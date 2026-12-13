@@ -12,6 +12,8 @@ destinations:
   ts: { path: generated/ts }
   cli: { path: generated/cli }
   mcp: { path: generated/mcp }
+  python-types: { path: generated/python-types }
+  python-server: { path: generated/python-server }
 authoring:
   source: { $ref: "#/sources/authoring/main" }
 packs:
@@ -77,3 +79,23 @@ packs:
       crate_name: fixture-mcp
       runtime_dependency: '{ package = "dryv-jsonrpc-runtime", path = "../../runtime" }'
       operations: [users.get]
+  python-types:
+    source: { $ref: "#/sources/packs/local", path: unit/types/python }
+    destination: { $ref: "#/destinations/python-types" }
+    inputs:
+      package_name: fixture-types
+      deny_unknown_fields: true
+  python-server:
+    source:
+      {
+        $ref: "#/sources/packs/local",
+        path: unit/backend/python-jsonrpc-server,
+      }
+    destination: { $ref: "#/destinations/python-server" }
+    inputs:
+      package_name: fixture-server
+      types_package: fixture-types
+    bind:
+      schema.types: { $ref: "#/packs/python-types" }
+      property.enum.types: { $ref: "#/packs/python-types" }
+      property.types: { $ref: "#/packs/python-types" }

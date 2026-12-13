@@ -1,0 +1,58 @@
+{%- macro symbol_for(link) -%}
+{%- for dependency in file.dependencies -%}{%- if dependency.target.id == link.id -%}models.{{ dependency.symbol }}{%- endif -%}{%- endfor -%}
+{%- endmacro -%}
+{%- macro base_type(value) -%}
+{%- if value is none -%}None
+{%- elif value.is.schema -%}{{ symbol_for(value.schema) or 'JsonValue' }}
+{%- elif value.kind == 'property' and value.property.kind == 'primitive' and symbol_for(value.property.primitive) -%}{{ symbol_for(value.property.primitive) }}
+{%- elif value.kind == 'property' and value.property.kind == 'temporal' and symbol_for(value.property.temporal) -%}{{ symbol_for(value.property.temporal) }}
+{%- elif value.kind == 'property' and value.property.kind == 'union' and symbol_for(value.property.union) -%}{{ symbol_for(value.property.union) }}
+{%- elif value.is.enum -%}{{ symbol_for(value.property.enum) or 'JsonValue' }}
+{%- elif value.is.boolean -%}bool
+{%- elif value.is.integer -%}int
+{%- elif value.is.number -%}float
+{%- elif value.is.record -%}dict[str, JsonValue]
+{%- elif value.is.string or value.is.temporal -%}str
+{%- else -%}JsonValue
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro output_type(op) -%}
+{%- if op.output is none -%}None{%- elif op.output.array is not none -%}list[{{ base_type(op.output.value) }}]{%- else -%}{{ base_type(op.output.value) }}{%- endif -%}
+{%- endmacro -%}
+from typing import Annotated, Protocol
+
+from dryv_jsonrpc_runtime import CallContext
+from dryv_types import models
+from pydantic import BaseModel, ConfigDict, Field, JsonValue
+{%- for op in operations %}{% if op.input is not none %}
+{%- if op.input.kind == 'schema' %}
+
+
+{{ op.name.pascal }}Params = {{ base_type(op.input.value) }}
+{%- else %}
+
+
+class {{ op.name.pascal }}Params(BaseModel):
+    """Params of `{{ op.facets.rpc.method }}`, keyed by the input field names."""
+
+    model_config = ConfigDict(extra="forbid", validate_by_name=True, validate_by_alias=True)
+{% for field in op.input.fields %}
+{%- set inner = base_type(field.value) %}
+{%- if field.array is not none %}{% set inner = 'Annotated[list[' ~ inner ~ '], Field(min_length=' ~ (field.array.min or 0) ~ ', max_length=' ~ (field.array.max if field.array.max is not none else 'None') ~ ')]' %}{% endif %}
+    {{ field.name.snake }}: {{ inner }}{% if field.nullable or field.optional %} | None{% endif %} = Field(
+        validation_alias={{ field.name.raw | tojson }}, serialization_alias={{ field.name.raw | tojson }}{% if field.optional %}, default=None{% endif %}
+    )
+{%- endfor %}
+{%- endif %}
+{%- endif %}{% endfor %}
+
+
+class {{ file.symbol }}(Protocol):
+    """The `{{ group.name.raw }}` group's rpc Operations. Raise a declared Failure from `failures`."""
+{%- for op in operations %}
+
+    async def {{ op.name.snake }}(
+        self, {% if op.input is not none %}params: {{ op.name.pascal }}Params, {% endif %}context: CallContext
+    ) -> {{ output_type(op) }}: ...
+{%- endfor %}

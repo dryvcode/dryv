@@ -1,0 +1,72 @@
+{%- macro symbol_for(link) -%}
+{%- for dependency in file.dependencies -%}{%- if dependency.target.id == link.id -%}models.{{ dependency.symbol }}{%- endif -%}{%- endfor -%}
+{%- endmacro -%}
+{%- macro base_type(value) -%}
+{%- if value is none -%}None
+{%- elif value.is.schema -%}{{ symbol_for(value.schema) or 'JsonValue' }}
+{%- elif value.kind == 'property' and value.property.kind == 'primitive' and symbol_for(value.property.primitive) -%}{{ symbol_for(value.property.primitive) }}
+{%- elif value.kind == 'property' and value.property.kind == 'temporal' and symbol_for(value.property.temporal) -%}{{ symbol_for(value.property.temporal) }}
+{%- elif value.kind == 'property' and value.property.kind == 'union' and symbol_for(value.property.union) -%}{{ symbol_for(value.property.union) }}
+{%- elif value.is.enum -%}{{ symbol_for(value.property.enum) or 'JsonValue' }}
+{%- elif value.is.boolean -%}bool
+{%- elif value.is.integer -%}int
+{%- elif value.is.number -%}float
+{%- elif value.is.record -%}dict[str, JsonValue]
+{%- elif value.is.string or value.is.temporal -%}str
+{%- else -%}JsonValue
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro output_type(op) -%}
+{%- if op.output.array is not none -%}list[{{ base_type(op.output.value) }}]{%- else -%}{{ base_type(op.output.value) }}{%- endif -%}
+{%- endmacro -%}
+{%- set seen = namespace(names=[]) %}
+{%- for op in operations %}{% if op.group.name.snake not in seen.names %}{% set seen.names = seen.names + [op.group.name.snake] %}{% endif %}{% endfor %}
+from dryv_jsonrpc_runtime import CallContext, Json, RpcError
+from dryv_types import models
+from pydantic import JsonValue, TypeAdapter, ValidationError
+{% for name in seen.names %}
+from .services import {{ name }}_service
+{%- endfor %}
+
+
+class Dispatcher:
+    """Routes each method to its group's service. Pass it to `dryv_jsonrpc_runtime.serve_stdio`."""
+
+    def __init__(
+        self,
+        *,
+{%- for name in seen.names %}{% for op in operations %}{% if op.group.name.snake == name and (loop.first or operations[loop.index0 - 1].group.name.snake != name) %}
+        {{ name }}: {{ name }}_service.{{ op.group.name.pascal }}Service,
+{%- endif %}{% endfor %}{% endfor %}
+    ) -> None:
+{%- for name in seen.names %}
+        self._{{ name }} = {{ name }}
+{%- endfor %}
+
+    async def __call__(self, method: str, params: dict[str, Json], context: CallContext) -> Json:
+        match method:
+{%- for op in operations %}
+            case {{ op.facets.rpc.method | tojson }}:
+{%- if op.input is not none %}
+                try:
+                    {{ op.group.name.snake }}_{{ op.name.snake }}_params = TypeAdapter(
+                        {{ op.group.name.snake }}_service.{{ op.name.pascal }}Params
+                    ).validate_python(params)
+                except ValidationError as error:
+                    raise RpcError(-32602, f"invalid params: {error}") from error
+{%- endif %}
+{%- if op.output is not none %}
+                {{ op.group.name.snake }}_{{ op.name.snake }}_result: Json = TypeAdapter({{ output_type(op) }}).dump_python(
+                    await self._{{ op.group.name.snake }}.{{ op.name.snake }}({% if op.input is not none %}{{ op.group.name.snake }}_{{ op.name.snake }}_params, {% endif %}context),
+                    mode="json",
+                    by_alias=True,
+                )
+                return {{ op.group.name.snake }}_{{ op.name.snake }}_result
+{%- else %}
+                await self._{{ op.group.name.snake }}.{{ op.name.snake }}({% if op.input is not none %}{{ op.group.name.snake }}_{{ op.name.snake }}_params, {% endif %}context)
+                return None
+{%- endif %}
+{%- endfor %}
+            case _:
+                raise RpcError(-32601, f"method not found: {method}")

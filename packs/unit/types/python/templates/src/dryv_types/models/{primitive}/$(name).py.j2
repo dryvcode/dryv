@@ -1,0 +1,65 @@
+{#- The pattern of a string format that has a precise shape; empty for free-form formats. #}
+{%- macro format_pattern(format) -%}
+{%- if format == 'semver' -%}^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$
+{%- elif format == 'email' -%}^[^@\s]+@[^@\s]+\.[^@\s]+$
+{%- elif format == 'url' -%}^[A-Za-z][A-Za-z0-9+.-]*://[^\s/?#]+[^\s]*$
+{%- elif format == 'uri' -%}^[A-Za-z][A-Za-z0-9+.-]*:[^\s]*$
+{%- elif format == 'hostname' -%}^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$
+{%- elif format == 'e164' -%}^\+[1-9][0-9]{1,14}$
+{%- elif format == 'slug' -%}^[a-z0-9]+(?:-[a-z0-9]+)*$
+{%- elif format == 'hex-color' -%}^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$
+{%- elif format == 'base64' -%}^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$
+{%- elif format == 'hex' -%}^[0-9A-Fa-f]+$
+{%- elif format == 'ulid' -%}^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$
+{%- elif format == 'jwt' -%}^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$
+{%- elif format == 'mime-type' -%}^[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+(?:\s*;.*)?$
+{%- elif format == 'locale' or format == 'language-tag' -%}^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*$
+{%- elif format == 'country-code' -%}^[A-Z]{2}$
+{%- elif format == 'currency-code' -%}^[A-Z]{3}$
+{%- endif -%}
+{%- endmacro -%}
+
+{%- set primitive = property.primitive %}
+{%- set c = primitive.constraints %}
+{%- if primitive.type == 'boolean' %}{% set inner = 'bool' %}
+{%- elif primitive.type == 'number' and primitive.kind == 'integer' %}{% set inner = 'int' %}
+{%- elif primitive.type == 'number' %}{% set inner = 'float' %}
+{%- elif primitive.format == 'uuid' %}{% set inner = 'UUID' %}
+{%- else %}{% set inner = 'str' %}
+{%- endif %}
+{%- set pattern = format_pattern(primitive.format) if inner == 'str' else '' %}
+from typing import Annotated
+{%- if inner == 'UUID' %}
+from uuid import UUID
+{%- endif %}
+
+from pydantic import Field
+
+{{ file.symbol }} = Annotated[
+    {{ inner }},
+    Field(
+{%- if inner == 'str' and c.length is not none %}
+{%- if c.length.has_exact %}
+        min_length={{ c.length.exact }},
+        max_length={{ c.length.exact }},
+{%- endif %}
+{%- if c.length.has_min %}
+        min_length={{ c.length.min }},
+{%- endif %}
+{%- if c.length.has_max %}
+        max_length={{ c.length.max }},
+{%- endif %}
+{%- endif %}
+{%- if primitive.type == 'number' and c.range is not none %}
+{%- if c.range.has_min %}
+        ge={{ c.range.min }},
+{%- endif %}
+{%- if c.range.has_max %}
+        le={{ c.range.max }},
+{%- endif %}
+{%- endif %}
+{%- if pattern %}
+        pattern={{ pattern | tojson }},
+{%- endif %}
+    ),
+]

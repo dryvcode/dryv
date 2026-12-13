@@ -15,6 +15,7 @@
 {%- elif value.is.schema -%}{{ symbol_for(value.schema) or 'serde_json::Value' }}
 {%- elif value.kind == 'property' and value.property.kind == 'primitive' and symbol_for(value.property.primitive) -%}{{ symbol_for(value.property.primitive) }}
 {%- elif value.kind == 'property' and value.property.kind == 'temporal' and symbol_for(value.property.temporal) -%}{{ symbol_for(value.property.temporal) }}
+{%- elif value.kind == 'property' and value.property.kind == 'union' and symbol_for(value.property.union) -%}{{ symbol_for(value.property.union) }}
 {%- elif value.is.enum -%}{{ symbol_for(value.property.enum) or 'serde_json::Value' }}
 {%- elif value.is.boolean -%}bool
 {%- elif value.is.integer -%}i64

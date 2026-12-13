@@ -1,0 +1,110 @@
+version: dryv.pack/v1alpha1
+key: unit.types.python
+layout: unit
+package:
+  name: { $ref: "#/inputs/package_name" }
+  import_root: src/dryv_types
+
+source: templates
+
+info:
+  title: Python Types
+  version: 0.1.0
+  description: Generates one package of Pydantic models, enums and tagged unions that Python packs and handwritten code share.
+  purpose: types
+  summary: Shared Python types for every Schema, enum and union in the contract.
+  languages: [python]
+  frameworks: [pydantic]
+  tags: [types, models, pydantic, python]
+
+plugins:
+  - name: jinja
+    extensions: [.j2]
+
+inputs:
+  package_name:
+    type: string
+    default: dryv-types
+    description: Distribution name; the import name is always dryv_types.
+  deny_unknown_fields:
+    type: boolean
+    default: false
+    description: Reject a field the contract does not declare, instead of ignoring it, on every generated model.
+
+selections:
+  enums:
+    subject: property.enum
+    scope: each
+  primitives:
+    subject: property.primitive
+    scope: each
+  temporals:
+    subject: property.temporal
+    scope: each
+  unions:
+    subject: property.union
+    scope: each
+  models:
+    subject: schema
+    scope: each
+
+templates:
+  enum:
+    $ref: "#/selections/enums"
+    output:
+      name: $(group.name.snake)_$(subject.name.snake)
+      symbol: $(group.name.pascal)$(subject.name.pascal)
+
+  primitive:
+    $ref: "#/selections/primitives"
+    output:
+      name: $(group.name.snake)_$(subject.name.snake)_value
+      symbol: $(group.name.pascal)$(subject.name.pascal)
+
+  temporal:
+    $ref: "#/selections/temporals"
+    output:
+      name: $(group.name.snake)_$(subject.name.snake)_value
+      symbol: $(group.name.pascal)$(subject.name.pascal)
+
+  union:
+    $ref: "#/selections/unions"
+    output:
+      name: $(group.name.snake)_$(subject.name.snake)_union
+      symbol: $(group.name.pascal)$(subject.name.pascal)
+    imports:
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/primitive"
+      - $ref: "#/templates/temporal"
+      - $ref: "#/templates/union"
+
+  model:
+    $ref: "#/selections/models"
+    output:
+      name: $(group.name.snake)_$(subject.name.snake)
+      symbol: $(group.name.pascal)$(subject.name.pascal)
+    imports:
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/primitive"
+      - $ref: "#/templates/temporal"
+      - $ref: "#/templates/union"
+
+  models-index:
+    exports:
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/primitive"
+      - $ref: "#/templates/temporal"
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/union"
+
+provides:
+  property.types:
+    - $ref: "#/templates/primitive"
+    - $ref: "#/templates/temporal"
+    - $ref: "#/templates/union"
+  schema.types:
+    $ref: "#/templates/model"
+  property.enum.types:
+    $ref: "#/templates/enum"
