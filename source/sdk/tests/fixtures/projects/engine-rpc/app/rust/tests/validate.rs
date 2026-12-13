@@ -3,21 +3,23 @@
 use dryv_jsonrpc_runtime::ClientConfig;
 use engine_client::client::{Client, ValidateParams};
 use engine_types::models::{
-    EngineContent, EngineProject, EngineTextFile, EngineText, EngineVirtualFile,
-    EngineVirtualWorkspace,
+    EngineContent, EngineFile, EngineProject, EngineText, EngineTextFile, EngineValidateRequest,
+    EngineWorkspace,
 };
 
 fn project(document: &str) -> ValidateParams {
     let file = |path: &str, content: &str| {
-        EngineVirtualFile::Text(EngineTextFile {
+        EngineFile::Text(EngineTextFile {
             path: EngineText::new(path.to_owned()).expect("path"),
             content: EngineContent::new(content.to_owned()),
         })
     };
-    ValidateParams {
+    EngineValidateRequest {
+        request_id: EngineText::new("proof".to_owned()).expect("id"),
         project: EngineProject {
+            authoring_locations: None,
             entrypoint: EngineText::new("dryv.yaml".to_owned()).expect("entrypoint"),
-            workspace: EngineVirtualWorkspace {
+            workspace: EngineWorkspace {
                 files: vec![
                     file(
                         "dryv.yaml",

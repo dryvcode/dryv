@@ -8,8 +8,8 @@ source: templates
 
 info:
   title: Rust Types
-  version: 0.5.0
-  description: Generates one crate of serde models, enums and tagged unions that other Rust packs and handwritten code share.
+  version: 0.6.0
+  description: Generates one crate of serde models, enums, typed maps and tagged unions that other Rust packs and handwritten code share.
   purpose: types
   summary: Shared Rust types for every Schema and enum in the contract.
   languages: [rust]
@@ -58,6 +58,9 @@ selections:
     subject: property.union
     scope: each
 
+  records:
+    subject: property.record
+    scope: each
   primitives:
     subject: property.primitive
     scope: each
@@ -86,6 +89,20 @@ templates:
       - $ref: "#/templates/primitive"
       - $ref: "#/templates/temporal"
       - $ref: "#/templates/union"
+      - $ref: "#/templates/record"
+
+  record:
+    $ref: "#/selections/records"
+    output:
+      name: $(group.name.snake)_$(subject.name.snake)_record
+      symbol: $(group.name.pascal)$(subject.name.pascal)
+    imports:
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/primitive"
+      - $ref: "#/templates/temporal"
+      - $ref: "#/templates/union"
+      - $ref: "#/templates/record"
 
   union:
     $ref: "#/selections/unions"
@@ -98,6 +115,7 @@ templates:
       - $ref: "#/templates/primitive"
       - $ref: "#/templates/temporal"
       - $ref: "#/templates/union"
+      - $ref: "#/templates/record"
 
   primitive:
     $ref: "#/selections/primitives"
@@ -118,12 +136,14 @@ templates:
       - $ref: "#/templates/enum"
       - $ref: "#/templates/model"
       - $ref: "#/templates/union"
+      - $ref: "#/templates/record"
 
 provides:
   property.types:
     - $ref: "#/templates/primitive"
     - $ref: "#/templates/temporal"
     - $ref: "#/templates/union"
+    - $ref: "#/templates/record"
   schema.types:
     $ref: "#/templates/model"
   property.enum.types:

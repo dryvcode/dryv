@@ -1,13 +1,16 @@
 """The handwritten part: the generated server calling the Engine that already exists."""
 
 import asyncio
-from uuid import uuid4
 
-from dryv_jsonrpc_runtime import CallContext, ServerConfig, serve_stdio
+from dryv_jsonrpc_runtime import CallContext, RpcError, ServerConfig, serve_stdio
 from dryv_rpc_server import Dispatcher
-from dryv_rpc_server.services.engine_service import ValidateParams
+from dryv_rpc_server.services.engine_service import (
+    GenerateParams,
+    PlanParams,
+    ValidateParams,
+)
 from dryv_types import models
-from dryv_types.models.engine_virtual_file_union import EngineVirtualFileText
+from dryv_types.models.engine_file_union import EngineFileText
 
 from dryv.engine.contracts.engine.files import TextFile, VirtualWorkspace
 from dryv.engine.contracts.engine.requests import EngineProject, ValidateRequest
@@ -23,22 +26,35 @@ class Engine:
     ) -> models.EngineValidationResult:
         project = params.project
         request = ValidateRequest(
-            request_id=uuid4().hex,
+            request_id=params.request_id,
             project=EngineProject(
                 entrypoint=project.entrypoint,
                 workspace=VirtualWorkspace(
                     files=[
                         TextFile(path=file.value.path, content=file.value.content)
                         for file in project.workspace.files
-                        if isinstance(file, EngineVirtualFileText)
+                        if isinstance(file, EngineFileText)
                     ]
                 ),
             ),
         )
         result = await self._engine.validate(request)
         return models.EngineValidationResult.model_validate(
-            result.model_dump(mode="json", include={"valid", "diagnostics"})
+            result.model_dump(
+                mode="json", include={"request_id", "valid", "diagnostics"}
+            )
         )
+
+    # The proof covers validate; the Engine's models move to the contract before these two.
+    async def plan(
+        self, params: PlanParams, context: CallContext
+    ) -> models.EnginePlanResult:
+        raise RpcError(1002, "not available")
+
+    async def generate(
+        self, params: GenerateParams, context: CallContext
+    ) -> models.EngineGenerationResult:
+        raise RpcError(1002, "not available")
 
 
 if __name__ == "__main__":

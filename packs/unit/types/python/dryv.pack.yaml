@@ -9,8 +9,8 @@ source: templates
 
 info:
   title: Python Types
-  version: 0.1.0
-  description: Generates one package of Pydantic models, enums and tagged unions that Python packs and handwritten code share.
+  version: 0.2.0
+  description: Generates one package of Pydantic models, enums, typed maps and tagged unions that Python packs and handwritten code share.
   purpose: types
   summary: Shared Python types for every Schema, enum and union in the contract.
   languages: [python]
@@ -34,6 +34,9 @@ inputs:
 selections:
   enums:
     subject: property.enum
+    scope: each
+  records:
+    subject: property.record
     scope: each
   primitives:
     subject: property.primitive
@@ -67,6 +70,19 @@ templates:
       name: $(group.name.snake)_$(subject.name.snake)_value
       symbol: $(group.name.pascal)$(subject.name.pascal)
 
+  record:
+    $ref: "#/selections/records"
+    output:
+      name: $(group.name.snake)_$(subject.name.snake)_record
+      symbol: $(group.name.pascal)$(subject.name.pascal)
+    imports:
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/primitive"
+      - $ref: "#/templates/temporal"
+      - $ref: "#/templates/union"
+      - $ref: "#/templates/record"
+
   union:
     $ref: "#/selections/unions"
     output:
@@ -78,6 +94,7 @@ templates:
       - $ref: "#/templates/primitive"
       - $ref: "#/templates/temporal"
       - $ref: "#/templates/union"
+      - $ref: "#/templates/record"
 
   model:
     $ref: "#/selections/models"
@@ -90,6 +107,7 @@ templates:
       - $ref: "#/templates/primitive"
       - $ref: "#/templates/temporal"
       - $ref: "#/templates/union"
+      - $ref: "#/templates/record"
 
   models-index:
     exports:
@@ -98,12 +116,14 @@ templates:
       - $ref: "#/templates/temporal"
       - $ref: "#/templates/model"
       - $ref: "#/templates/union"
+      - $ref: "#/templates/record"
 
 provides:
   property.types:
     - $ref: "#/templates/primitive"
     - $ref: "#/templates/temporal"
     - $ref: "#/templates/union"
+    - $ref: "#/templates/record"
   schema.types:
     $ref: "#/templates/model"
   property.enum.types:

@@ -1,0 +1,19 @@
+{%- macro symbol_for(link) -%}
+{%- for dependency in file.dependencies -%}
+{%- if dependency.target.id == link.id and dependency.symbol -%}{{ dependency.symbol }}{%- endif -%}
+{%- endfor -%}
+{%- endmacro -%}
+{%- macro item_type(type) -%}
+{%- if type.kind == 'reference' -%}{{ symbol_for(type.target) or 'JsonValue' }}
+{%- elif type.kind == 'primitive' and type.name == 'boolean' -%}bool
+{%- elif type.kind == 'primitive' and type.name == 'number' -%}float
+{%- elif type.kind == 'primitive' -%}str
+{%- else -%}JsonValue
+{%- endif -%}
+{%- endmacro -%}
+from pydantic import JsonValue
+{% for dependency in file.dependencies %}{% if dependency.symbol and dependency.symbol != file.symbol %}
+from .{{ dependency.path.relative | replace('/', '.') | replace('.py', '') }} import {{ dependency.symbol }}
+{%- endif %}{% endfor %}
+
+{{ file.symbol }} = dict[str, {% if property.record['values'].kind == 'array' %}list[{{ item_type(property.record['values']['items']) }}]{% else %}{{ item_type(property.record['values']) }}{% endif %}]

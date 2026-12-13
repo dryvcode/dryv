@@ -5,9 +5,9 @@ edition = "2021"
 publish = false
 
 [dev-dependencies]
-dryv-jsonrpc-runtime = { path = "../../runtime" }
-engine-types = { path = "../../generated/types" }
-engine_client = { path = "../../generated/client" }
+dryv-jsonrpc-runtime = { path = "../../../../runtime/jsonrpc/rust" }
+engine-types = { path = "../../generated/rust-types" }
+engine_client = { path = "../../generated/rust-client" }
 serde_json = "1"
 tokio = { version = "1", features = ["full"] }
 

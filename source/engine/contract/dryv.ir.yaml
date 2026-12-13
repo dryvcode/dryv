@@ -1,0 +1,713 @@
+version: dryv.ir/v1alpha1
+key: engine
+info:
+  title: Dryv Engine
+  version: "1"
+groups:
+  engine: {}
+features:
+  engine.Generation: { group: { $ref: "#/groups/engine" } }
+properties:
+  primitives:
+    Text:
+      {
+        group: { $ref: "#/groups/engine" },
+        type: string,
+        kind: text,
+        length: { min: 1 },
+      }
+    Content: { group: { $ref: "#/groups/engine" }, type: string, kind: text }
+    Base64:
+      {
+        group: { $ref: "#/groups/engine" },
+        type: string,
+        kind: format,
+        format: base64,
+      }
+    Digest:
+      {
+        group: { $ref: "#/groups/engine" },
+        type: string,
+        kind: text,
+        pattern: { match: ["^sha256:[a-f0-9]{64}$"] },
+      }
+    Position:
+      {
+        group: { $ref: "#/groups/engine" },
+        type: number,
+        kind: integer,
+        range: { min: 1 },
+      }
+    Amount:
+      {
+        group: { $ref: "#/groups/engine" },
+        type: number,
+        kind: float,
+        range: { min: 0 },
+      }
+    Flag: { group: { $ref: "#/groups/engine" }, type: boolean }
+  enums:
+    Severity:
+      {
+        group: { $ref: "#/groups/engine" },
+        values:
+          {
+            info: { value: info },
+            warning: { value: warning },
+            error: { value: error },
+          },
+      }
+    Ownership:
+      {
+        group: { $ref: "#/groups/engine" },
+        values: { managed: { value: managed }, scaffold: { value: scaffold } },
+      }
+    ArtifactMode:
+      {
+        group: { $ref: "#/groups/engine" },
+        values: { raw: { value: raw }, rendered: { value: rendered } },
+      }
+    PartitionAxis:
+      {
+        group: { $ref: "#/groups/engine" },
+        values:
+          {
+            subject: { value: subject },
+            all: { value: all },
+            feature: { value: feature },
+            group: { value: group },
+            global: { value: global },
+          },
+      }
+    Subject:
+      {
+        group: { $ref: "#/groups/engine" },
+        values:
+          {
+            property_primitive: { value: property.primitive },
+            property_enum: { value: property.enum },
+            property_composite: { value: property.composite },
+            property_literal: { value: property.literal },
+            property_union: { value: property.union },
+            property_record: { value: property.record },
+            property_tuple: { value: property.tuple },
+            property_generic: { value: property.generic },
+            property_temporal: { value: property.temporal },
+            schema: { value: schema },
+            expression: { value: expression },
+            policy: { value: policy },
+            failure: { value: failure },
+            event: { value: event },
+            operation: { value: operation },
+            view: { value: view },
+            view_part: { value: view.part },
+            workflow: { value: workflow },
+            surface: { value: surface },
+          },
+      }
+    TracePhase:
+      {
+        group: { $ref: "#/groups/engine" },
+        values:
+          {
+            semantic: { value: semantic },
+            selection: { value: selection },
+            planning: { value: planning },
+            analysis: { value: analysis },
+            context: { value: context },
+            render: { value: render },
+            write: { value: write },
+            diagnostic: { value: diagnostic },
+          },
+      }
+    Provenance:
+      {
+        group: { $ref: "#/groups/engine" },
+        values:
+          {
+            semantic: { value: semantic },
+            semantic_derived: { value: semantic-derived },
+            planning: { value: planning },
+            scope_metadata: { value: scope-metadata },
+            presentation: { value: presentation },
+          },
+      }
+    DeterminantKind:
+      {
+        group: { $ref: "#/groups/engine" },
+        values:
+          {
+            pack: { value: pack },
+            usage: { value: usage },
+            capability_binding: { value: capability-binding },
+            planning: { value: planning },
+            template_resource: { value: template-resource },
+            renderer_provider: { value: renderer-provider },
+            renderer_configuration: { value: renderer-configuration },
+            requirements: { value: requirements },
+            context: { value: context },
+            rendered: { value: rendered },
+          },
+      }
+    ReplayKind:
+      {
+        group: { $ref: "#/groups/engine" },
+        values:
+          {
+            semantic: { value: semantic },
+            pack: { value: pack },
+            template_closure: { value: template-closure },
+            requirements: { value: requirements },
+            plan: { value: plan },
+            context: { value: context },
+            rendered: { value: rendered },
+          },
+      }
+    MetricUnit:
+      {
+        group: { $ref: "#/groups/engine" },
+        values:
+          {
+            count: { value: count },
+            bytes: { value: bytes },
+            milliseconds: { value: milliseconds },
+          },
+      }
+    CauseKind:
+      {
+        group: { $ref: "#/groups/engine" },
+        values:
+          {
+            semantic_record: { value: semantic-record },
+            pack: { value: pack },
+            usage: { value: usage },
+            capability_binding: { value: capability-binding },
+            planning: { value: planning },
+            template_resource: { value: template-resource },
+            renderer_provider: { value: renderer-provider },
+            renderer_configuration: { value: renderer-configuration },
+            requirements: { value: requirements },
+            context: { value: context },
+            rendered: { value: rendered },
+          },
+      }
+    EffectKind:
+      {
+        group: { $ref: "#/groups/engine" },
+        values:
+          {
+            artifact_introduced: { value: artifact-introduced },
+            artifact_removed: { value: artifact-removed },
+            artifact_changed: { value: artifact-changed },
+            path_changed: { value: path-changed },
+            symbol_changed: { value: symbol-changed },
+            generated_dependency_changed:
+              { value: generated-dependency-changed },
+            export_changed: { value: export-changed },
+            generated_dependent_affected:
+              { value: generated-dependent-affected },
+          },
+      }
+    ActionStage:
+      {
+        group: { $ref: "#/groups/engine" },
+        values: { files: { value: files }, final: { value: final } },
+      }
+    ActionScope:
+      {
+        group: { $ref: "#/groups/engine" },
+        values: { runtime: { value: runtime }, dev: { value: dev } },
+      }
+  unions:
+    File:
+      group: { $ref: "#/groups/engine" }
+      discriminant: kind
+      members:
+        text: { kind: reference, $ref: "#/schemas/TextFile" }
+        binary: { kind: reference, $ref: "#/schemas/BinaryFile" }
+    Artifact:
+      group: { $ref: "#/groups/engine" }
+      discriminant: kind
+      members:
+        text: { kind: reference, $ref: "#/schemas/TextArtifact" }
+        binary: { kind: reference, $ref: "#/schemas/BinaryArtifact" }
+        delete: { kind: reference, $ref: "#/schemas/DeletedArtifact" }
+  records:
+    RecordLocations:
+      {
+        group: { $ref: "#/groups/engine" },
+        keys: { kind: primitive, name: string },
+        values: { kind: reference, $ref: "#/schemas/RecordLocation" },
+      }
+    AuthoringLocations:
+      {
+        group: { $ref: "#/groups/engine" },
+        keys: { kind: primitive, name: string },
+        values:
+          { kind: reference, $ref: "#/properties/records/RecordLocations" },
+      }
+schemas:
+  TextFile:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      path: { kind: property, $ref: "#/properties/primitives/Text" }
+      content: { kind: property, $ref: "#/properties/primitives/Content" }
+  BinaryFile:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      path: { kind: property, $ref: "#/properties/primitives/Text" }
+      content: { kind: property, $ref: "#/properties/primitives/Base64" }
+  Workspace:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      files: { kind: property, $ref: "#/properties/unions/File", array: {} }
+  RecordLocation:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      path: { kind: property, $ref: "#/properties/primitives/Text" }
+      line:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Position",
+          nullable: true,
+        }
+      column:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Position",
+          nullable: true,
+        }
+  Project:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      entrypoint: { kind: property, $ref: "#/properties/primitives/Text" }
+      workspace: { kind: schema, $ref: "#/schemas/Workspace" }
+      authoring_locations:
+        {
+          kind: property,
+          $ref: "#/properties/records/AuthoringLocations",
+          optional: true,
+        }
+  SourceLocation:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      path: { kind: property, $ref: "#/properties/primitives/Text" }
+      line:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Position",
+          nullable: true,
+        }
+      column:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Position",
+          nullable: true,
+        }
+  Diagnostic:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      severity: { kind: property, $ref: "#/properties/enums/Severity" }
+      code: { kind: property, $ref: "#/properties/primitives/Text" }
+      message: { kind: property, $ref: "#/properties/primitives/Text" }
+      source: { kind: property, $ref: "#/properties/primitives/Text" }
+      location:
+        { kind: schema, $ref: "#/schemas/SourceLocation", nullable: true }
+  ValidationResult:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      request_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      valid: { kind: property, $ref: "#/properties/primitives/Flag" }
+      diagnostics: { kind: schema, $ref: "#/schemas/Diagnostic", array: {} }
+  PlannedSubject:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      subject: { kind: property, $ref: "#/properties/enums/Subject" }
+      ref: { kind: property, $ref: "#/properties/primitives/Text" }
+      part:
+        { kind: property, $ref: "#/properties/primitives/Text", nullable: true }
+  PlannedPartition:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      axis: { kind: property, $ref: "#/properties/enums/PartitionAxis" }
+      key: { kind: property, $ref: "#/properties/primitives/Text" }
+      subject:
+        { kind: property, $ref: "#/properties/enums/Subject", nullable: true }
+  PlannedSymbol:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      key:
+        { kind: property, $ref: "#/properties/primitives/Text", nullable: true }
+      value: { kind: property, $ref: "#/properties/primitives/Text" }
+  PlannedDependency:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      template: { kind: property, $ref: "#/properties/primitives/Text" }
+      consumer: { kind: schema, $ref: "#/schemas/PlannedSubject" }
+      subject: { kind: schema, $ref: "#/schemas/PlannedSubject" }
+      path: { kind: property, $ref: "#/properties/primitives/Text" }
+      symbols: { kind: schema, $ref: "#/schemas/PlannedSymbol", array: {} }
+      pack:
+        { kind: property, $ref: "#/properties/primitives/Text", nullable: true }
+      slot:
+        { kind: property, $ref: "#/properties/primitives/Text", nullable: true }
+  PlannedExport:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      template:
+        { kind: property, $ref: "#/properties/primitives/Text", nullable: true }
+      path: { kind: property, $ref: "#/properties/primitives/Text" }
+      symbols: { kind: schema, $ref: "#/schemas/PlannedSymbol", array: {} }
+  PlannedArtifactTrace:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      pack_activation: { kind: property, $ref: "#/properties/primitives/Text" }
+      pack_key: { kind: property, $ref: "#/properties/primitives/Text" }
+      template:
+        { kind: property, $ref: "#/properties/primitives/Text", nullable: true }
+      selection:
+        { kind: property, $ref: "#/properties/primitives/Text", nullable: true }
+      source: { kind: property, $ref: "#/properties/primitives/Text" }
+      output_name:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Content",
+          nullable: true,
+        }
+      output_path:
+        { kind: property, $ref: "#/properties/primitives/Content", array: {} }
+      renderer_extension:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Content",
+          nullable: true,
+        }
+  PlannedArtifact:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/Text" }
+      pack: { kind: property, $ref: "#/properties/primitives/Text" }
+      pack_key: { kind: property, $ref: "#/properties/primitives/Text" }
+      template:
+        { kind: property, $ref: "#/properties/primitives/Text", nullable: true }
+      source: { kind: property, $ref: "#/properties/primitives/Text" }
+      path: { kind: property, $ref: "#/properties/primitives/Text" }
+      mode: { kind: property, $ref: "#/properties/enums/ArtifactMode" }
+      ownership: { kind: property, $ref: "#/properties/enums/Ownership" }
+      renderer:
+        { kind: property, $ref: "#/properties/primitives/Text", nullable: true }
+      partition:
+        { kind: schema, $ref: "#/schemas/PlannedPartition", nullable: true }
+      subjects: { kind: schema, $ref: "#/schemas/PlannedSubject", array: {} }
+      symbols: { kind: schema, $ref: "#/schemas/PlannedSymbol", array: {} }
+      dependencies:
+        { kind: schema, $ref: "#/schemas/PlannedDependency", array: {} }
+      exports: { kind: schema, $ref: "#/schemas/PlannedExport", array: {} }
+      trace: { kind: schema, $ref: "#/schemas/PlannedArtifactTrace" }
+  PlanResult:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      request_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      success: { kind: property, $ref: "#/properties/primitives/Flag" }
+      artifacts: { kind: schema, $ref: "#/schemas/PlannedArtifact", array: {} }
+      diagnostics: { kind: schema, $ref: "#/schemas/Diagnostic", array: {} }
+  TraceReference:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      kind: { kind: property, $ref: "#/properties/primitives/Text" }
+      id: { kind: property, $ref: "#/properties/primitives/Text" }
+      reason:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Content",
+          nullable: true,
+        }
+  TextArtifact:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/Text" }
+      ownership: { kind: property, $ref: "#/properties/enums/Ownership" }
+      pack: { kind: property, $ref: "#/properties/primitives/Text" }
+      artifact: { kind: property, $ref: "#/properties/primitives/Text" }
+      path: { kind: property, $ref: "#/properties/primitives/Text" }
+      role: { kind: property, $ref: "#/properties/primitives/Text" }
+      content: { kind: property, $ref: "#/properties/primitives/Content" }
+      trace: { kind: schema, $ref: "#/schemas/TraceReference", array: {} }
+  BinaryArtifact:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/Text" }
+      ownership: { kind: property, $ref: "#/properties/enums/Ownership" }
+      pack: { kind: property, $ref: "#/properties/primitives/Text" }
+      artifact: { kind: property, $ref: "#/properties/primitives/Text" }
+      path: { kind: property, $ref: "#/properties/primitives/Text" }
+      role: { kind: property, $ref: "#/properties/primitives/Text" }
+      content: { kind: property, $ref: "#/properties/primitives/Base64" }
+      trace: { kind: schema, $ref: "#/schemas/TraceReference", array: {} }
+  DeletedArtifact:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/Text" }
+      pack: { kind: property, $ref: "#/properties/primitives/Text" }
+      artifact: { kind: property, $ref: "#/properties/primitives/Text" }
+      path: { kind: property, $ref: "#/properties/primitives/Text" }
+      role: { kind: property, $ref: "#/properties/primitives/Text" }
+      trace: { kind: schema, $ref: "#/schemas/TraceReference", array: {} }
+  TraceNode:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/Text" }
+      phase: { kind: property, $ref: "#/properties/enums/TracePhase" }
+      subject: { kind: property, $ref: "#/properties/primitives/Text" }
+      references:
+        { kind: property, $ref: "#/properties/primitives/Content", array: {} }
+      reason:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Content",
+          nullable: true,
+        }
+  ContextValue:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      path: { kind: property, $ref: "#/properties/primitives/Text" }
+      provider: { kind: property, $ref: "#/properties/primitives/Text" }
+      provenance: { kind: property, $ref: "#/properties/enums/Provenance" }
+      semantic_refs:
+        { kind: property, $ref: "#/properties/primitives/Content", array: {} }
+  SemanticRecord:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      source:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Content",
+          nullable: true,
+        }
+      kind: { kind: property, $ref: "#/properties/primitives/Text" }
+      ref: { kind: property, $ref: "#/properties/primitives/Text" }
+      digest: { kind: property, $ref: "#/properties/primitives/Digest" }
+  SourceProvenance:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      ref: { kind: property, $ref: "#/properties/primitives/Text" }
+      location:
+        { kind: schema, $ref: "#/schemas/RecordLocation", nullable: true }
+      available: { kind: property, $ref: "#/properties/primitives/Flag" }
+  Determinant:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      kind: { kind: property, $ref: "#/properties/enums/DeterminantKind" }
+      subject: { kind: property, $ref: "#/properties/primitives/Text" }
+      digest: { kind: property, $ref: "#/properties/primitives/Digest" }
+  ArtifactTrace:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      source:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Content",
+          nullable: true,
+        }
+      artifact: { kind: property, $ref: "#/properties/primitives/Text" }
+      path: { kind: property, $ref: "#/properties/primitives/Text" }
+      node_ids:
+        { kind: property, $ref: "#/properties/primitives/Content", array: {} }
+      requested_paths:
+        { kind: property, $ref: "#/properties/primitives/Content", array: {} }
+      materialized_paths:
+        { kind: property, $ref: "#/properties/primitives/Content", array: {} }
+      unmaterialized_paths:
+        { kind: property, $ref: "#/properties/primitives/Content", array: {} }
+      context: { kind: schema, $ref: "#/schemas/ContextValue", array: {} }
+      determinants: { kind: schema, $ref: "#/schemas/Determinant", array: {} }
+  ReplayDigest:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      kind: { kind: property, $ref: "#/properties/enums/ReplayKind" }
+      subject: { kind: property, $ref: "#/properties/primitives/Text" }
+      digest: { kind: property, $ref: "#/properties/primitives/Digest" }
+  Metric:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      name: { kind: property, $ref: "#/properties/primitives/Text" }
+      value: { kind: property, $ref: "#/properties/primitives/Amount" }
+      unit: { kind: property, $ref: "#/properties/enums/MetricUnit" }
+      artifact:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Content",
+          nullable: true,
+        }
+  Trace:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      version: { kind: property, $ref: "#/properties/primitives/Text" }
+      nodes: { kind: schema, $ref: "#/schemas/TraceNode", array: {} }
+      artifacts: { kind: schema, $ref: "#/schemas/ArtifactTrace", array: {} }
+      semantic_records:
+        { kind: schema, $ref: "#/schemas/SemanticRecord", array: {} }
+      authoring_provenance:
+        { kind: schema, $ref: "#/schemas/SourceProvenance", array: {} }
+      replay: { kind: schema, $ref: "#/schemas/ReplayDigest", array: {} }
+      metrics: { kind: schema, $ref: "#/schemas/Metric", array: {} }
+      values_redacted: { kind: property, $ref: "#/properties/primitives/Flag" }
+  Evidence:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      version: { kind: property, $ref: "#/properties/primitives/Text" }
+      trace: { kind: schema, $ref: "#/schemas/Trace" }
+      artifacts: { kind: schema, $ref: "#/schemas/PlannedArtifact", array: {} }
+  ChangeCause:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/Text" }
+      kind: { kind: property, $ref: "#/properties/enums/CauseKind" }
+      subject: { kind: property, $ref: "#/properties/primitives/Text" }
+      previous_digest:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Content",
+          nullable: true,
+        }
+      current_digest:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Content",
+          nullable: true,
+        }
+      affected_artifacts:
+        { kind: property, $ref: "#/properties/primitives/Content", array: {} }
+  GeneratedEffect:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/Text" }
+      kind: { kind: property, $ref: "#/properties/enums/EffectKind" }
+      artifact: { kind: property, $ref: "#/properties/primitives/Text" }
+      previous_path:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Content",
+          nullable: true,
+        }
+      current_path:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Content",
+          nullable: true,
+        }
+      causes:
+        { kind: property, $ref: "#/properties/primitives/Content", array: {} }
+  ChangeAnalysis:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      version: { kind: property, $ref: "#/properties/primitives/Text" }
+      causes: { kind: schema, $ref: "#/schemas/ChangeCause", array: {} }
+      effects: { kind: schema, $ref: "#/schemas/GeneratedEffect", array: {} }
+  Invocation:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      argv:
+        { kind: property, $ref: "#/properties/primitives/Content", array: {} }
+      scope:
+        {
+          kind: property,
+          $ref: "#/properties/enums/ActionScope",
+          nullable: true,
+        }
+      optional: { kind: property, $ref: "#/properties/primitives/Flag" }
+  Action:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      stage: { kind: property, $ref: "#/properties/enums/ActionStage" }
+      id: { kind: property, $ref: "#/properties/primitives/Text" }
+      destination: { kind: property, $ref: "#/properties/primitives/Text" }
+      directory: { kind: property, $ref: "#/properties/primitives/Text" }
+      origins:
+        { kind: property, $ref: "#/properties/primitives/Content", array: {} }
+      candidate:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Content",
+          nullable: true,
+        }
+      files:
+        { kind: property, $ref: "#/properties/primitives/Content", array: {} }
+      invocations: { kind: schema, $ref: "#/schemas/Invocation", array: {} }
+  GenerationResult:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      request_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      success: { kind: property, $ref: "#/properties/primitives/Flag" }
+      artifacts:
+        { kind: property, $ref: "#/properties/unions/Artifact", array: {} }
+      diagnostics: { kind: schema, $ref: "#/schemas/Diagnostic", array: {} }
+      trace: { kind: schema, $ref: "#/schemas/Trace", nullable: true }
+      evidence: { kind: schema, $ref: "#/schemas/Evidence", nullable: true }
+      change_analysis:
+        { kind: schema, $ref: "#/schemas/ChangeAnalysis", nullable: true }
+      actions: { kind: schema, $ref: "#/schemas/Action", array: {} }
+  GeneratedArtifact:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      request_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      artifact: { kind: property, $ref: "#/properties/unions/Artifact" }
+  ValidateRequest:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      request_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      project: { kind: schema, $ref: "#/schemas/Project" }
+  PlanRequest:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      request_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      project: { kind: schema, $ref: "#/schemas/Project" }
+  GenerateRequest:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      request_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      project: { kind: schema, $ref: "#/schemas/Project" }
+      previous_trace:
+        {
+          kind: schema,
+          $ref: "#/schemas/Trace",
+          nullable: true,
+          optional: true,
+        }
+events:
+  engine.ArtifactGenerated:
+    group: { $ref: "#/groups/engine" }
+    payload: { $ref: "#/schemas/GeneratedArtifact" }
+operations:
+  engine.Validate:
+    group: { $ref: "#/groups/engine" }
+    feature: { $ref: "#/features/engine.Generation" }
+    role: action
+    input:
+      schema: { $ref: "#/schemas/ValidateRequest" }
+    output:
+      value: { $ref: "#/schemas/ValidationResult" }
+    facets:
+      rpc: { method: engine.validate }
+  engine.Plan:
+    group: { $ref: "#/groups/engine" }
+    feature: { $ref: "#/features/engine.Generation" }
+    role: action
+    input:
+      schema: { $ref: "#/schemas/PlanRequest" }
+    output:
+      value: { $ref: "#/schemas/PlanResult" }
+    facets:
+      rpc: { method: engine.plan }
+  engine.Generate:
+    group: { $ref: "#/groups/engine" }
+    feature: { $ref: "#/features/engine.Generation" }
+    role: action
+    emits:
+      - $ref: "#/events/engine.ArtifactGenerated"
+    input:
+      schema: { $ref: "#/schemas/GenerateRequest" }
+    output:
+      value: { $ref: "#/schemas/GenerationResult" }
+    facets:
+      rpc: { method: engine.generate }

@@ -2,8 +2,8 @@
 /**
  * Generate the Rust types and JSON-RPC packs with the real CLI for two contracts. Both must
  * compile without warnings; in the full one the client also calls the server. The Python packs
- * must type-check, and a third contract has the generated Rust client call the Engine through the
- * generated Python server over stdio.
+ * must type-check, and the Engine's contract (source/engine/contract) is generated and its Rust client calls the
+ * Engine through the Python server over stdio.
  *
  *   bun source/sdk/checks/rpc-packs.ts          # --keep leaves the project for inspection
  */
@@ -118,12 +118,18 @@ function pythonSteps(
   ];
 }
 
-/** The validate proof: Rust client, Python server, the real Engine behind it. */
+/** The Engine's own contract, with a Rust client calling validate through the Python server. */
 function checkEngine(work: string): boolean {
-  const project = join(work, "project");
-  cpSync(join(FIXTURES, "engine-rpc"), project, { recursive: true });
+  const project = join(work, "source/engine/contract");
+  cpSync(join(ROOT, "source/engine/contract"), project, {
+    recursive: true,
+    filter: (path) => !path.endsWith("/generated"),
+  });
+  cpSync(join(FIXTURES, "engine-rpc/app"), join(project, "app"), {
+    recursive: true,
+  });
   cpSync(join(ROOT, "packs"), join(project, "packs"), { recursive: true });
-  copyRuntime(project);
+  copyRuntime(join(work, "source/runtime/jsonrpc/rust"));
   const env = {
     ...process.env,
     XDG_STATE_HOME: join(work, "state"),
@@ -133,7 +139,7 @@ function checkEngine(work: string): boolean {
   return run(env, [
     [ROOT, [...cli, "trust", "--root", project, "--yes"]],
     [project, [...cli, "generate", "--yes"]],
-    ...["types", "client"].map((crate): [string, string[]] => [
+    ...["rust-types", "rust-client"].map((crate): [string, string[]] => [
       join(project, "generated", crate),
       ["cargo", "clippy", "--", "-D", "warnings"],
     ]),
@@ -142,8 +148,8 @@ function checkEngine(work: string): boolean {
   ]);
 }
 
-function copyRuntime(project: string): void {
-  cpSync(join(ROOT, "source/runtime/jsonrpc/rust"), join(project, "runtime"), {
+function copyRuntime(to: string): void {
+  cpSync(join(ROOT, "source/runtime/jsonrpc/rust"), to, {
     recursive: true,
     filter: (path) => !path.endsWith("/target"),
   });
@@ -163,7 +169,7 @@ function check(work: string, contract: string | null): boolean {
     );
   }
   cpSync(join(ROOT, "packs"), join(project, "packs"), { recursive: true });
-  copyRuntime(project);
+  copyRuntime(join(project, "runtime"));
   writeFileSync(join(project, "tsconfig.json"), tsconfig(project));
   // Trust and CLI bookkeeping for the temporary project stay out of the user's own state.
   const env = { ...process.env, XDG_STATE_HOME: join(work, "state") };

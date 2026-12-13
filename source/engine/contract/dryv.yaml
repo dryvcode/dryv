@@ -5,8 +5,8 @@ sources:
   packs:
     local: { path: packs }
 destinations:
-  types: { path: generated/types }
-  client: { path: generated/client }
+  types: { path: generated/rust-types }
+  client: { path: generated/rust-client }
   python-types: { path: generated/python-types }
   python-server: { path: generated/python-server }
 authoring:
@@ -24,9 +24,9 @@ packs:
     destination: { $ref: "#/destinations/client" }
     inputs:
       crate_name: engine_client
-      runtime_dependency: '{ path = "../../runtime" }'
+      runtime_dependency: '{ path = "../../../../runtime/jsonrpc/rust" }'
       types_crate: engine-types
-      types_dependency: '{ path = "../types" }'
+      types_dependency: '{ path = "../rust-types" }'
     bind:
       schema.types: { $ref: "#/packs/types" }
       property.enum.types: { $ref: "#/packs/types" }
