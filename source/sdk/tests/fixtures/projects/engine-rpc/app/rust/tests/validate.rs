@@ -11,7 +11,7 @@ use engine_types::models::{
     EngineBase64, EngineBinaryFile, EngineContent, EngineFile, EngineGenerateRequest,
     EnginePlanRequest, EngineProject, EngineText, EngineTextFile, EngineValidateRequest,
     EngineEnvironmentCapabilities, EngineEnvironmentReport, EnginePrepareRequest,
-    EnginePrepareState, EngineWorkspace, EngineBuildRequest, EngineIngestRequest,
+    EnginePrepareState, EngineWorkspace, EngineEnvironmentOperation, EngineEnvironmentRequirement, EngineBuildRequest, EngineIngestRequest,
 };
 
 /// Every file of the sample project, plus a binary one.
@@ -108,7 +108,7 @@ async fn drives_the_engine_over_stdio() {
                 build_id: text("build"),
                 capabilities: EngineEnvironmentCapabilities {
                     protocol_version: text("dryv.environment/v1alpha1"),
-                    operations: vec![],
+                    operations: vec![EngineEnvironmentOperation::PackageInspect],
                 },
                 packages: vec![],
                 executables: vec![],
@@ -118,6 +118,14 @@ async fn drives_the_engine_over_stdio() {
         .await
         .expect("prepare");
     assert_ne!(prepared.state, EnginePrepareState::Ready);
+    assert!(
+        matches!(
+            prepared.requirements.first(),
+            Some(EngineEnvironmentRequirement::Inspect(_))
+        ),
+        "{:?}",
+        prepared.diagnostics
+    );
     assert!(
         !prepared.requirements.is_empty() || !prepared.diagnostics.is_empty(),
         "it says why"

@@ -129,7 +129,7 @@ class SemanticStructuralPropertyProjector(SemanticScalarPropertyProjector):
                     for requested in requested_children(child, ContextTypeRef("union-member")):
                         if requested.name == "name":
                             item_fields.append(
-                                ProjectedField("name", self.names.project(name, requested))
+                                ProjectedField("name", self._member_name(name, requested))
                             )
                         elif requested.name == "type":
                             item_fields.append(
@@ -140,6 +140,16 @@ class SemanticStructuralPropertyProjector(SemanticScalarPropertyProjector):
             else:
                 self._unsupported("UnionPropertyContext", child.name)
         return _object(fields)
+
+    def _member_name(self, key: str, request: RequestedField) -> ProjectedObject:
+        """A member key is the tag on the wire, so `raw` keeps it whole, dots included."""
+        name = self.names.project(key, request)
+        return ProjectedObject(
+            tuple(
+                ProjectedField("raw", ProjectedScalar(key)) if item.name == "raw" else item
+                for item in name.fields
+            )
+        )
 
     def project_record(
         self,
