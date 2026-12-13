@@ -9,6 +9,8 @@ destinations:
   server: { path: generated/server }
   client: { path: generated/client }
   ts: { path: generated/ts }
+  cli: { path: generated/cli }
+  mcp: { path: generated/mcp }
 authoring:
   source: { $ref: "#/sources/authoring/main" }
 packs:
@@ -49,3 +51,17 @@ packs:
     destination: { $ref: "#/destinations/ts" }
     inputs:
       package_name: "@fixture/daemon"
+  cli:
+    source: { $ref: "#/sources/packs/local", path: unit/clients/rust-cli }
+    destination: { $ref: "#/destinations/cli" }
+    inputs:
+      crate_name: fixture-cli
+      runtime_dependency: '{ package = "dryv-jsonrpc-runtime", path = "../../runtime" }'
+  mcp:
+    source:
+      { $ref: "#/sources/packs/local", path: unit/clients/rust-mcp-server }
+    destination: { $ref: "#/destinations/mcp" }
+    inputs:
+      crate_name: fixture-mcp
+      runtime_dependency: '{ package = "dryv-jsonrpc-runtime", path = "../../runtime" }'
+      operations: [users.get]

@@ -1,0 +1,45 @@
+version: dryv.pack/v1alpha1
+key: unit.clients.rust-cli
+layout: unit
+package:
+  name: { $ref: "#/inputs/crate_name" }
+
+source: templates
+
+info:
+  title: Rust JSON-RPC CLI commands
+  version: 0.1.0
+  description: Generates a clap command tree from rpc Operations, one subcommand per group and Operation with a flag per input field, and turns parsed arguments into a JSON-RPC request.
+
+  purpose: clients
+  summary: Command-line subcommands for every rpc Operation.
+  languages: [rust]
+  frameworks: [clap, jsonrpc]
+  tags: [cli, client, rpc, rust]
+
+plugins:
+  - name: jinja
+    extensions: [.j2]
+
+inputs:
+  crate_name:
+    type: string
+    default: dryv_rpc_cli
+    description: Cargo package name for the generated Rust library.
+  runtime_dependency:
+    type: string
+    default: '"0.1"'
+    description: The Cargo dependency value for dryv-jsonrpc-runtime, written as TOML.
+
+selections:
+  all-operations:
+    subject: operation
+    filter:
+      all: { facet: rpc }
+    scope: all
+
+templates:
+  commands:
+    $ref: "#/selections/all-operations"
+    output:
+      name: commands

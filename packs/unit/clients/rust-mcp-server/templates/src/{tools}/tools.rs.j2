@@ -1,0 +1,50 @@
+{%- macro kind_of(value) -%}
+{%- if value.is.boolean -%}Kind::Boolean
+{%- elif value.is.integer -%}Kind::Integer
+{%- elif value.is.number -%}Kind::Number
+{%- elif value.is.string or value.is.temporal or value.is.enum -%}Kind::Text
+{%- else -%}Kind::Json
+{%- endif -%}
+{%- endmacro -%}
+{%- macro choices(value) -%}
+{%- if value.is.enum -%}{% for item in value.property.enum.values %}{{ item.value | tojson }}, {% endfor %}{%- endif -%}
+{%- endmacro -%}
+//! The exposed rpc Operations. `lib.rs` answers MCP requests from this table.
+
+{%- set names = namespace(found=[]) %}
+{%- for op in operations %}{% if op.facets.rpc.method in pack.inputs.operations %}{% set names.found = names.found + [op.facets.rpc.method] %}{% endif %}{% endfor %}
+{%- for method in pack.inputs.operations %}{% if method not in names.found %}
+compile_error!({{ ('The operations input lists ' ~ method ~ ', which is not an rpc Operation') | tojson }});
+{%- endif %}{% endfor %}
+
+{%- set uses = namespace(fields=false) %}
+{%- for op in operations %}{% if op.input is not none and op.input.kind != 'schema' and op.input.fields %}{% set uses.fields = true %}{% endif %}{% endfor %}
+{%- if uses.fields %}
+use crate::{Field, Kind, Tool};
+{%- else %}
+use crate::Tool;
+{%- endif %}
+
+pub const TOOLS: &[Tool] = &[
+{%- for op in operations %}{% if op.facets.rpc.method in pack.inputs.operations %}
+    Tool {
+        name: {{ (op.group.name.snake ~ '_' ~ op.name.snake) | tojson }},
+        method: {{ op.facets.rpc.method | tojson }},
+        description: {{ (op.description or op.name.title) | tojson }},
+        whole_input: {{ 'true' if op.input is not none and op.input.kind == 'schema' else 'false' }},
+        fields: &[
+{%- if op.input is not none and op.input.kind != 'schema' %}
+{%- for field in op.input.fields %}
+            Field {
+                wire: {{ field.name.raw | tojson }},
+                kind: {{ kind_of(field.value) }},
+                required: {{ 'false' if field.optional else 'true' }},
+                repeated: {{ 'true' if field.array is not none else 'false' }},
+                choices: &[{{ choices(field.value) }}],
+            },
+{%- endfor %}
+{%- endif %}
+        ],
+    },
+{%- endif %}{% endfor %}
+];

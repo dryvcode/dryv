@@ -1,0 +1,143 @@
+//! Command-line subcommands for the daemon's rpc Operations.
+
+use clap::{Arg, ArgAction, ArgMatches, Command};
+use dryv_jsonrpc_runtime::{CallOptions, RpcClient, RpcError, RpcResult};
+use serde_json::{Map, Value};
+
+mod commands;
+
+pub use commands::OPERATIONS;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Text,
+    Boolean,
+    Integer,
+    Number,
+    /// Written as JSON on the command line.
+    Json,
+}
+
+#[derive(Debug)]
+pub struct Field {
+    pub flag: &'static str,
+    pub wire: &'static str,
+    pub kind: Kind,
+    pub required: bool,
+    pub repeated: bool,
+    pub choices: &'static [&'static str],
+}
+
+#[derive(Debug)]
+pub struct Operation {
+    pub group: &'static str,
+    pub name: &'static str,
+    pub method: &'static str,
+    pub about: &'static str,
+    /// The input is one schema, given whole as `--input <JSON>`.
+    pub whole_input: bool,
+    pub fields: &'static [Field],
+}
+
+const WHOLE_INPUT: &str = "input";
+
+fn argument(field: &'static Field) -> Arg {
+    let arg = Arg::new(field.flag)
+        .long(field.flag)
+        .required(field.required)
+        .action(if field.repeated {
+            ArgAction::Append
+        } else {
+            ArgAction::Set
+        });
+    if field.choices.is_empty() {
+        arg
+    } else {
+        arg.value_parser(clap::builder::PossibleValuesParser::new(field.choices))
+    }
+}
+
+fn operation_command(operation: &'static Operation) -> Command {
+    let command = Command::new(operation.name).about(operation.about);
+    if operation.whole_input {
+        return command.arg(Arg::new(WHOLE_INPUT).long(WHOLE_INPUT).required(true));
+    }
+    command.args(operation.fields.iter().map(argument))
+}
+
+/// `<binary> <group> <operation> --field value`.
+pub fn command(binary: &'static str) -> Command {
+    let mut groups: Vec<&'static str> = OPERATIONS.iter().map(|operation| operation.group).collect();
+    groups.sort_unstable();
+    groups.dedup();
+    let mut command = Command::new(binary)
+        .subcommand_required(true)
+        .arg_required_else_help(true);
+    for group in groups {
+        command = command.subcommand(
+            Command::new(group)
+                .subcommand_required(true)
+                .arg_required_else_help(true)
+                .subcommands(
+                    OPERATIONS
+                        .iter()
+                        .filter(|operation| operation.group == group)
+                        .map(operation_command),
+                ),
+        );
+    }
+    command
+}
+
+fn parse(kind: Kind, flag: &str, text: &str) -> RpcResult<Value> {
+    let invalid = || RpcError::invalid_params(format!("--{flag}: invalid value {text:?}"));
+    Ok(match kind {
+        Kind::Text => Value::from(text),
+        Kind::Boolean => Value::from(text.parse::<bool>().map_err(|_| invalid())?),
+        Kind::Integer => match text.parse::<i64>() {
+            Ok(number) => Value::from(number),
+            Err(_) => Value::from(text.parse::<u64>().map_err(|_| invalid())?),
+        },
+        Kind::Number => Value::from(text.parse::<f64>().map_err(|_| invalid())?),
+        Kind::Json => serde_json::from_str(text).map_err(|_| invalid())?,
+    })
+}
+
+/// The method and params the parsed arguments ask for.
+pub fn request(matches: &ArgMatches) -> RpcResult<(&'static str, Value)> {
+    let unknown = || RpcError::invalid_params("no such command");
+    let (group, matches) = matches.subcommand().ok_or_else(unknown)?;
+    let (name, matches) = matches.subcommand().ok_or_else(unknown)?;
+    let operation = OPERATIONS
+        .iter()
+        .find(|operation| operation.group == group && operation.name == name)
+        .ok_or_else(unknown)?;
+    if operation.whole_input {
+        let text = matches
+            .get_one::<String>(WHOLE_INPUT)
+            .ok_or_else(unknown)?;
+        return Ok((operation.method, parse(Kind::Json, WHOLE_INPUT, text)?));
+    }
+    let mut params = Map::new();
+    for field in operation.fields {
+        let Some(values) = matches.get_many::<String>(field.flag) else {
+            continue;
+        };
+        let mut values = values
+            .map(|text| parse(field.kind, field.flag, text))
+            .collect::<RpcResult<Vec<_>>>()?;
+        let value = if field.repeated {
+            Value::Array(values)
+        } else {
+            values.pop().unwrap_or(Value::Null)
+        };
+        params.insert(field.wire.to_owned(), value);
+    }
+    Ok((operation.method, Value::Object(params)))
+}
+
+/// Sends what the arguments ask for and returns the daemon's result.
+pub async fn run(rpc: &RpcClient, matches: &ArgMatches) -> RpcResult<Value> {
+    let (method, params) = request(matches)?;
+    rpc.call_value(method, params, CallOptions::default()).await
+}

@@ -1,0 +1,9 @@
+[package]
+name = "{{ pack.inputs.crate_name }}"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+dryv-jsonrpc-runtime = {{ pack.inputs.runtime_dependency }}
+clap = { version = "4", features = ["std", "help", "usage", "error-context"] }
+serde_json = "1"

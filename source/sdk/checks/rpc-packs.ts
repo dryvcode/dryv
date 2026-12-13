@@ -5,7 +5,13 @@
  *
  *   bun source/sdk/checks/rpc-packs.ts          # --keep leaves the project for inspection
  */
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { cliCommand } from "#repo/source/sdk/checks/cli.ts";
@@ -16,7 +22,7 @@ const FIXTURE = join(ROOT, "source/sdk/tests/fixtures/projects/rpc-packs");
 const FIXTURES = join(ROOT, "source/sdk/tests/fixtures/projects");
 const MINIMAL = join(FIXTURES, "rpc-packs-minimal", "dryv.ir.yaml");
 const cli = cliCommand();
-const CRATES = ["types", "server", "client"];
+const CRATES = ["types", "server", "client", "cli", "mcp"];
 
 /** Strict settings for the generated TypeScript client against the runtime in this checkout. */
 function tsconfig(project: string): string {
@@ -46,7 +52,15 @@ function tsconfig(project: string): string {
 function check(work: string, contract: string | null): boolean {
   const project = join(work, "project");
   cpSync(FIXTURE, project, { recursive: true });
-  if (contract !== null) cpSync(contract, join(project, "dryv.ir.yaml"));
+  if (contract !== null) {
+    cpSync(contract, join(project, "dryv.ir.yaml"));
+    // The status-only contract exposes its own Operation to agents.
+    const settings = join(project, "dryv.yaml");
+    writeFileSync(
+      settings,
+      readFileSync(settings, "utf8").replace("[users.get]", "[daemon.status]"),
+    );
+  }
   cpSync(join(ROOT, "packs"), join(project, "packs"), { recursive: true });
   cpSync(join(ROOT, "source/runtime/jsonrpc/rust"), join(project, "runtime"), {
     recursive: true,

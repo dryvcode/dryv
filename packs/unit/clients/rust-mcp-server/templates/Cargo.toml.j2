@@ -1,0 +1,9 @@
+[package]
+name = "{{ pack.inputs.crate_name }}"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+dryv-jsonrpc-runtime = {{ pack.inputs.runtime_dependency }}
+serde_json = "1"
+tokio = { version = "1", features = ["io-util"] }

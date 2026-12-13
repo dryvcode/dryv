@@ -1,0 +1,49 @@
+version: dryv.pack/v1alpha1
+key: unit.clients.rust-mcp-server
+layout: unit
+package:
+  name: { $ref: "#/inputs/crate_name" }
+
+source: templates
+
+info:
+  title: Rust MCP server for JSON-RPC daemons
+  version: 0.1.0
+  description: Generates an MCP server over newline-delimited streams that offers the listed rpc Operations as tools, with their input JSON Schema, and forwards calls to the daemon.
+
+  purpose: clients
+  summary: MCP tools for the rpc Operations a project chooses to expose.
+  languages: [rust]
+  frameworks: [mcp, jsonrpc, tokio]
+  tags: [mcp, agent, tools, rpc, rust]
+
+plugins:
+  - name: jinja
+    extensions: [.j2]
+
+inputs:
+  crate_name:
+    type: string
+    default: dryv_rpc_mcp
+    description: Cargo package name for the generated Rust library.
+  runtime_dependency:
+    type: string
+    default: '"0.1"'
+    description: The Cargo dependency value for dryv-jsonrpc-runtime, written as TOML.
+  operations:
+    type: "string[]"
+    required: true
+    description: The rpc methods agents may call, such as daemon.status. Only these are exposed.
+
+selections:
+  all-operations:
+    subject: operation
+    filter:
+      all: { facet: rpc }
+    scope: all
+
+templates:
+  tools:
+    $ref: "#/selections/all-operations"
+    output:
+      name: tools

@@ -1,0 +1,145 @@
+//! An MCP server that offers the daemon's chosen rpc Operations as tools.
+
+use dryv_jsonrpc_runtime::{CallOptions, RpcClient};
+use serde_json::{json, Map, Value};
+use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWrite, AsyncWriteExt, BufReader};
+
+mod tools;
+
+pub use tools::TOOLS;
+
+const PROTOCOL_VERSION: &str = "2025-06-18";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Text,
+    Boolean,
+    Integer,
+    Number,
+    Json,
+}
+
+#[derive(Debug)]
+pub struct Field {
+    pub wire: &'static str,
+    pub kind: Kind,
+    pub required: bool,
+    pub repeated: bool,
+    pub choices: &'static [&'static str],
+}
+
+#[derive(Debug)]
+pub struct Tool {
+    pub name: &'static str,
+    pub method: &'static str,
+    pub description: &'static str,
+    /// The input is one schema: the daemon validates its fields.
+    pub whole_input: bool,
+    pub fields: &'static [Field],
+}
+
+fn field_schema(field: &Field) -> Value {
+    let mut schema = match field.kind {
+        Kind::Text => json!({ "type": "string" }),
+        Kind::Boolean => json!({ "type": "boolean" }),
+        Kind::Integer => json!({ "type": "integer" }),
+        Kind::Number => json!({ "type": "number" }),
+        Kind::Json => json!({}),
+    };
+    if !field.choices.is_empty() {
+        schema["enum"] = json!(field.choices);
+    }
+    if field.repeated {
+        json!({ "type": "array", "items": schema })
+    } else {
+        schema
+    }
+}
+
+fn input_schema(tool: &Tool) -> Value {
+    if tool.whole_input {
+        return json!({ "type": "object" });
+    }
+    let properties: Map<String, Value> = tool
+        .fields
+        .iter()
+        .map(|field| (field.wire.to_owned(), field_schema(field)))
+        .collect();
+    let required: Vec<&str> = tool
+        .fields
+        .iter()
+        .filter(|field| field.required)
+        .map(|field| field.wire)
+        .collect();
+    json!({ "type": "object", "properties": properties, "required": required, "additionalProperties": false })
+}
+
+async fn call_tool(rpc: &RpcClient, params: &Value) -> Result<Value, (i64, String)> {
+    let name = params["name"].as_str().unwrap_or_default();
+    let Some(tool) = TOOLS.iter().find(|tool| tool.name == name) else {
+        return Err((-32602, format!("unknown tool {name}")));
+    };
+    let arguments = match &params["arguments"] {
+        Value::Null => json!({}),
+        arguments => arguments.clone(),
+    };
+    let (text, failed) = match rpc
+        .call_value(tool.method, arguments, CallOptions::default())
+        .await
+    {
+        Ok(result) => (result.to_string(), false),
+        Err(error) => (json!(error).to_string(), true),
+    };
+    Ok(json!({ "content": [{ "type": "text", "text": text }], "isError": failed }))
+}
+
+async fn answer(rpc: &RpcClient, method: &str, params: &Value) -> Result<Value, (i64, String)> {
+    match method {
+        "initialize" => Ok(json!({
+            "protocolVersion": PROTOCOL_VERSION,
+            "capabilities": { "tools": {} },
+            "serverInfo": { "name": env!("CARGO_PKG_NAME"), "version": env!("CARGO_PKG_VERSION") },
+        })),
+        "ping" => Ok(json!({})),
+        "tools/list" => Ok(json!({ "tools": TOOLS.iter().map(|tool| json!({
+            "name": tool.name,
+            "description": tool.description,
+            "inputSchema": input_schema(tool),
+        })).collect::<Vec<_>>() })),
+        "tools/call" => call_tool(rpc, params).await,
+        other => Err((-32601, format!("method not found: {other}"))),
+    }
+}
+
+/// Serves one MCP session (normally stdin and stdout) until the reader ends. `rpc` is an
+/// initialized connection to the daemon.
+pub async fn serve<R, W>(rpc: &RpcClient, reader: R, mut writer: W) -> std::io::Result<()>
+where
+    R: AsyncRead + Unpin,
+    W: AsyncWrite + Unpin,
+{
+    let mut lines = BufReader::new(reader).lines();
+    while let Some(line) = lines.next_line().await? {
+        if line.trim().is_empty() {
+            continue;
+        }
+        let reply = match serde_json::from_str::<Value>(&line) {
+            Err(_) => json!({ "jsonrpc": "2.0", "id": null,
+                "error": { "code": -32700, "message": "parse error" } }),
+            Ok(message) => {
+                // Notifications have no id and get no answer.
+                let (Some(id), Some(method)) = (message.get("id"), message["method"].as_str()) else {
+                    continue;
+                };
+                match answer(rpc, method, &message["params"]).await {
+                    Ok(result) => json!({ "jsonrpc": "2.0", "id": id, "result": result }),
+                    Err((code, message)) => json!({ "jsonrpc": "2.0", "id": id,
+                        "error": { "code": code, "message": message } }),
+                }
+            }
+        };
+        writer.write_all(format!("{reply}\n").as_bytes()).await?;
+        writer.flush().await?;
+    }
+    Ok(())
+}
