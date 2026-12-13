@@ -37,7 +37,6 @@ templates:
       name: $(subject.name.snake)
       path:
         - $(group.name.snake)
-        - enums
       symbol: $(subject.name.pascal)
 
   model:
@@ -46,7 +45,6 @@ templates:
       name: $(subject.name.snake)
       path:
         - $(group.name.snake)
-        - models
       symbol: $(subject.name.pascal)
     imports:
       - $ref: '#/templates/enum'

@@ -445,6 +445,7 @@ export function liveArtifactProgress(
   const show = enabled && process.stderr.isTTY;
   if (!show && onArtifact === undefined) return undefined;
   let last = 0;
+  let lineOpen = false;
   return {
     received(count, artifact) {
       if (artifact !== undefined) onArtifact?.(artifact);
@@ -452,7 +453,12 @@ export function liveArtifactProgress(
       const now = performance.now();
       if (now - last < 100) return;
       last = now;
+      lineOpen = true;
       process.stderr.write(`\r  received ${count} artifacts`);
+    },
+    interrupt() {
+      if (lineOpen) process.stderr.write("\n");
+      lineOpen = false;
     },
     finished(count) {
       if (show && last > 0)

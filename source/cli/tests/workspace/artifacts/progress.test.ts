@@ -4,14 +4,18 @@ import {
   ArtifactChunk,
   ArtifactCompleted,
   ArtifactStarted,
+  GenerationDiagnostic,
 } from "#root/src/contracts/api.js";
+import { Diagnostic } from "#root/src/contracts/foundation.js";
 import { GenerationCollector } from "#root/src/workspace/artifacts.js";
 
 test("the collector reports each completed artifact and the final count", () => {
   const seen: number[] = [];
   let finished = -1;
+  const interrupts: number[] = [];
   const collector = new GenerationCollector({
     received: (count) => seen.push(count),
+    interrupt: () => interrupts.push(seen.length),
     finished: (count) => {
       finished = count;
     },
@@ -21,6 +25,10 @@ test("the collector reports each completed artifact and the final count", () => 
     collector.accept(new ArtifactChunk("r", path, "x", "text"));
     collector.accept(new ArtifactCompleted("r", path));
   }
+  collector.accept(
+    new GenerationDiagnostic("r", new Diagnostic("warning", "test.warning", "warning", "pack")),
+  );
+  expect(interrupts).toEqual([2]);
   expect(seen).toEqual([1, 2]);
   expect(finished).toBe(-1);
   expect(collector.finish()).toHaveLength(2);

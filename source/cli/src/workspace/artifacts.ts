@@ -17,6 +17,7 @@ import {
   ArtifactChunk,
   ArtifactCompleted,
   ArtifactStarted,
+  GenerationDiagnostic,
   type ArtifactStreamKind,
 } from "#root/src/contracts/api.js";
 import {
@@ -56,6 +57,7 @@ function concatenate(chunks: readonly Uint8Array[]): Uint8Array {
 /** Live feedback while artifacts stream in: called after each completed artifact, and once at the end. */
 export interface ArtifactProgress {
   received(count: number, artifact?: GeneratedArtifact): void;
+  interrupt?(): void;
   finished(count: number): void;
 }
 
@@ -69,6 +71,7 @@ export class GenerationCollector {
   readonly #artifacts: GeneratedArtifact[] = [];
 
   accept(event: ApiGenerationEvent): void {
+    if (event instanceof GenerationDiagnostic) this.#progress?.interrupt?.();
     if (event instanceof ArtifactStarted) {
       if (
         this.#active.has(event.path) ||
