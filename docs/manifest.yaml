@@ -384,6 +384,20 @@ documents:
     state: accepted
     checks:
       - check:docs
+  - id: reference.decisions.0022-jsonrpc-runtime-libraries
+    path: docs/design/decisions/0022-jsonrpc-runtime-libraries.md
+    title: "0022: Hand-written JSON-RPC runtimes beside the packs"
+    audience: design
+    state: accepted
+    checks:
+      - check:docs
+  - id: reference.decisions.0023-renamed-from
+    path: docs/design/decisions/0023-renamed-from.md
+    title: "0023: Declaring a previous name with `renamed_from`"
+    audience: design
+    state: accepted
+    checks:
+      - check:docs
   - id: reference.decisions.index
     path: docs/design/decisions/README.md
     title: Decisions
