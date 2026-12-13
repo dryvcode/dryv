@@ -38,3 +38,48 @@ where
 {
     serde::Deserialize::deserialize(deserializer).map(Some)
 }
+
+/// The number of items in a list field; `None` when the field holds no list.
+pub trait ItemCount {
+    fn item_count(&self) -> Option<usize>;
+}
+
+impl<T> ItemCount for Vec<T> {
+    fn item_count(&self) -> Option<usize> {
+        Some(self.len())
+    }
+}
+
+impl<T: ItemCount> ItemCount for Option<T> {
+    fn item_count(&self) -> Option<usize> {
+        self.as_ref().and_then(ItemCount::item_count)
+    }
+}
+
+/// Decodes a list and rejects one outside the contract's item bounds.
+pub fn bounded_items<'de, D, T, const MIN: usize, const MAX: usize>(
+    deserializer: D,
+) -> Result<T, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: serde::Deserialize<'de> + ItemCount,
+{
+    let value = T::deserialize(deserializer)?;
+    match value.item_count() {
+        Some(count) if count < MIN || count > MAX => Err(serde::de::Error::custom(format_args!(
+            "the list has {count} items, outside the allowed number"
+        ))),
+        _ => Ok(value),
+    }
+}
+
+/// `bounded_items` for a field that keeps omission apart from explicit null.
+pub fn present_bounded_items<'de, D, T, const MIN: usize, const MAX: usize>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: serde::Deserialize<'de> + ItemCount,
+{
+    bounded_items::<D, T, MIN, MAX>(deserializer).map(Some)
+}

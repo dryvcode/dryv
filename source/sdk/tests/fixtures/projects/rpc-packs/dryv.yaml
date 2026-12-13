@@ -19,6 +19,7 @@ packs:
     destination: { $ref: "#/destinations/types" }
     inputs:
       crate_name: fixture-types
+      deny_unknown_fields: true
   server:
     source:
       { $ref: "#/sources/packs/local", path: unit/backend/rust-jsonrpc-server }

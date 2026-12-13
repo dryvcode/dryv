@@ -32,12 +32,17 @@
 {%- if field.optional and field.nullable -%}Option<Option<{{ inner }}>>
 {%- elif field.optional or field.nullable -%}Option<{{ inner }}>{%- else -%}{{ inner }}{%- endif -%}
 {%- endmacro -%}
+{%- macro bounds(field) -%}
+{%- if field.array is not none and (field.array.min or field.array.max is not none) -%}{{ field.array.min or 0 }}, {% if field.array.max is not none %}{{ field.array.max }}{% else %}{ usize::MAX }{% endif %}{%- endif -%}
+{%- endmacro -%}
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct {{ file.symbol }} {
+{% if pack.inputs.deny_unknown_fields %}#[serde(deny_unknown_fields)]
+{% endif %}pub struct {{ file.symbol }} {
 {%- for field in schema.fields %}
-    #[serde(rename = "{{ field.name.raw }}"{% if field.optional %}, default, skip_serializing_if = "Option::is_none"{% if field.nullable %}, deserialize_with = "crate::present_nullable"{% endif %}{% endif %})]
+{%- set limits = bounds(field) %}
+    #[serde(rename = "{{ field.name.raw }}"{% if field.optional %}, default, skip_serializing_if = "Option::is_none"{% elif limits and field.nullable %}, default{% endif %}{% if limits %}, deserialize_with = "crate::{% if field.optional and field.nullable %}present_{% endif %}bounded_items::<_, _, {{ limits }}>"{% elif field.optional and field.nullable %}, deserialize_with = "crate::present_nullable"{% endif %})]
     pub {{ rust_ident(field.name.snake) }}: {{ field_type(field) }},
 {%- endfor %}
 }

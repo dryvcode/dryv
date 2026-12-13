@@ -296,6 +296,14 @@ def _operation_refs(
             _add_reference(target, http_failure.failure)
 
 
+def _emitted_payload_refs(operation: Operation, target: set[SubjectIdentity], ir: DryvIR) -> None:
+    """An emitter or subscriber names the payload type, so it is a dependency too."""
+    for event in operation.emits:
+        emitted = ir.events.get(event.ref.removeprefix("#/events/"))
+        if emitted is not None and emitted.payload is not None:
+            _add_reference(target, emitted.payload)
+
+
 def _workflow_source_refs(
     source: WorkflowInputSource | StepOutputSource | EventPayloadSource,
     target: set[SubjectIdentity],
@@ -425,6 +433,8 @@ def semantic_references(
         _operation_refs(
             item, target, operation_ref=subject.identity.ref, ir=ir if queries else None
         )
+        if ir is not None:
+            _emitted_payload_refs(item, target, ir)
     elif kind == "view" and isinstance(item, View):
         _view_refs(item, target, ir)
     elif kind == "view.part" and isinstance(item, (PresentPart, CollectPart, InvokePart)):

@@ -171,6 +171,25 @@ properties:
         $ref: "#/groups/core"
       kind: date
 schemas:
+  Audit:
+    group:
+      $ref: "#/groups/core"
+    feature:
+      $ref: "#/features/core.Users"
+    fields:
+      entries:
+        kind: property
+        $ref: "#/properties/primitives/DisplayName"
+        array:
+          min: 1
+          max: 2
+      notes:
+        kind: property
+        $ref: "#/properties/primitives/DisplayName"
+        array:
+          min: 1
+        optional: true
+        nullable: true
   UserProfile:
     group:
       $ref: "#/groups/core"
@@ -222,6 +241,14 @@ failures:
       kind: reference
       $ref: "#/schemas/UserProfile"
 events:
+  UserAudited:
+    group:
+      $ref: "#/groups/core"
+    feature:
+      $ref: "#/features/core.Users"
+    role: domain
+    payload:
+      $ref: "#/schemas/Audit"
   UserCreated:
     group:
       $ref: "#/groups/core"
@@ -259,6 +286,7 @@ operations:
     role: action
     emits:
       - $ref: "#/events/UserCreated"
+      - $ref: "#/events/UserAudited"
     input:
       fields:
         - name: id

@@ -26,7 +26,10 @@
 {%- endif -%}
 {%- endmacro -%}
 import { type CallOptions, type RpcClient, type RpcMethod, defineMethod } from "@dryvcode/jsonrpc-runtime";
-{%- for dependency in file.dependencies %}{% if dependency.symbol and not dependency.is_self %}
+{#- The file also depends on what its Events carry, so import only what the signatures name. #}
+{%- set used = namespace(text=' ' ~ params_of(operation) ~ ' ' ~ result_of(operation) ~ ' ') %}
+{%- set used.text = used.text | replace('[]', ' ') | replace(';', ' ') | replace('}', ' ') %}
+{%- for dependency in file.dependencies %}{% if dependency.symbol and not dependency.is_self and ' ' ~ dependency.symbol ~ ' ' in used.text %}
 import type { {{ dependency.symbol }} } from "{{ (dependency.path.prefixed or pack.inputs.package_name ~ "/" ~ (dependency.path.pack | replace("src/", ""))) | replace(".ts", "") }}";
 {%- endif %}{% endfor %}
 

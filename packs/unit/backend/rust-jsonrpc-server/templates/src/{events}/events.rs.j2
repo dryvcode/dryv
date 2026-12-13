@@ -14,7 +14,13 @@
 {%- else -%}serde_json::Value
 {%- endif -%}
 {%- endmacro -%}
-use dryv_jsonrpc_runtime::CallContext;
+use dryv_jsonrpc_runtime::{CallContext, EventHub};
+{%- set seen = namespace(names=[]) %}
+{%- for op in operations %}{% for emission in op.emissions %}{% if emission.event.name.qualified not in seen.names %}{% set seen.names = seen.names + [emission.event.name.qualified] %}
+/// The registry name of `{{ emission.event.name.qualified }}`.
+pub const {{ emission.event.name.snake | upper }}: &str = {{ emission.event.name.qualified | tojson }};
+{%- endif %}{% endfor %}{% endfor %}
+
 
 /// Typed emission of the Events the contract's rpc Operations emit. Each sends the `event` notification
 /// with `params.event` set to the Event's registry name.
@@ -36,6 +42,19 @@ impl EmitEvents for CallContext {
     }
     fn emit_{{ emission.event.name.snake }}_in(&self, scope: &str, payload: &{{ payload_type(emission.payload) }}) {
         self.emit_scoped({{ emission.event.name.qualified | tojson }}, scope, payload);
+    }
+{%- endif %}{% endfor %}{% endfor %}
+}
+
+/// The same emissions for background work, which has no request to answer.
+impl EmitEvents for EventHub {
+{%- set seen = namespace(names=[]) %}
+{%- for op in operations %}{% for emission in op.emissions %}{% if emission.event.name.qualified not in seen.names %}{% set seen.names = seen.names + [emission.event.name.qualified] %}
+    fn emit_{{ emission.event.name.snake }}(&self, payload: &{{ payload_type(emission.payload) }}) {
+        self.publish({{ emission.event.name.qualified | tojson }}, payload);
+    }
+    fn emit_{{ emission.event.name.snake }}_in(&self, scope: &str, payload: &{{ payload_type(emission.payload) }}) {
+        self.publish_scoped({{ emission.event.name.qualified | tojson }}, scope, payload);
     }
 {%- endif %}{% endfor %}{% endfor %}
 }

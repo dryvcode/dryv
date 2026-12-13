@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Rust Types
-  version: 0.2.0
+  version: 0.3.0
   description: Generates one crate of serde models and enums that other Rust packs and handwritten code share.
   purpose: types
   summary: Shared Rust types for every Schema and enum in the contract.
@@ -25,6 +25,10 @@ inputs:
     type: string
     default: dryv_types
     description: Cargo package name for the generated types.
+  deny_unknown_fields:
+    type: boolean
+    default: false
+    description: Reject a field the contract does not declare, instead of ignoring it, on every generated model.
 
 selections:
   enums:
