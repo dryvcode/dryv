@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from dataclasses import field as dataclass_field
 from functools import lru_cache
 
 from dryv.engine.contracts.generation.packs import (
@@ -54,7 +55,8 @@ def parse_path(path: str) -> ContextPath:
 @dataclass(frozen=True, slots=True)
 class DeclaredInput:
     name: str
-    declaration: PackInputDeclaration
+    # Envelopes key path validation caches; list defaults and allowed values are unhashable.
+    declaration: PackInputDeclaration = dataclass_field(hash=False)
 
 
 @dataclass(frozen=True, slots=True)

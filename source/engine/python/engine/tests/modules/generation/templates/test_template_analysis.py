@@ -112,6 +112,15 @@ def test_declared_maps_and_subtree_boundaries() -> None:
     assert validate_path(parse_path("file.symbol"), envelope, subtree=True).subtree is False
 
 
+def test_list_inputs_with_defaults_and_allowed_values_are_usable() -> None:
+    declaration = PackInputDeclaration(type="string[]", default=[], allowed=[[], ["a"]])
+    envelope = InvocationEnvelope(inputs=(DeclaredInput("operations", declaration),))
+
+    result = validate_path(parse_path("pack.inputs.operations"), envelope)
+
+    assert result.path.canonical == "pack.inputs.operations"
+
+
 def test_snapshot_rejects_mutation_and_changed_digest() -> None:
     original = snapshot()
     assert original.identity != snapshot("changed").identity
