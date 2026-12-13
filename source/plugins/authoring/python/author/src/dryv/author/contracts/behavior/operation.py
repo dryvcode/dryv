@@ -22,6 +22,7 @@ from dryv.author.contracts.persistence.stores import StoreReferenceState
 class ValuePortState:
     value: DeclRef
     name: str | None = None
+    optional: Literal[True] | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

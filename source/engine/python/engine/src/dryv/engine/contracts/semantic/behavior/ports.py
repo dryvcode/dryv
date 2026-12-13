@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import Field
 
 from dryv.engine.contracts.semantic.foundation.common import ContractModel
@@ -11,3 +13,5 @@ class ValuePort(ContractModel):
 
     name: str | None = Field(default=None, min_length=1)
     value: ValueRef
+    # A caller may omit this value. Only Operation inputs read it.
+    optional: Literal[True] | None = None

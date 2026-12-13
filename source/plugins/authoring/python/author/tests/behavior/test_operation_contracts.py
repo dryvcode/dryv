@@ -41,3 +41,46 @@ def test_default_assignments_cannot_silently_change_the_selected_field() -> None
 
     with pytest.raises(dryv.AuthoringError, match="target field"):
         dryv.assign(Record.second, dryv.default_assignment(Record.first))
+
+
+def test_inline_inputs_inherit_fields_and_keep_optionality() -> None:
+    group = dryv.Group("inline_inheritance")
+    text = group.property("Text", dryv.Property.string())
+
+    class Root(dryv.Input):
+        root = dryv.Field(text)
+
+    class Query(Root):
+        cursor = dryv.Field(text).optional()
+
+    operation = dryv.Operation(input=Query)
+    group.operation("Read", operation)
+    assert operation.input.field(Query.root).port.index == 0
+    assert operation.input.field(Query.cursor).port.index == 1
+    state = next(
+        item.state
+        for item in dryv.App("inline").groups(group).snapshot().declarations
+        if item.name == "Read"
+    )
+    assert isinstance(state, OperationState)
+    assert [(port.name, port.optional) for port in state.inputs] == [
+        ("root", None),
+        ("cursor", True),
+    ]
+
+    class Listed(dryv.Input):
+        values = dryv.Field(text).array()
+
+    with pytest.raises(dryv.AuthoringError, match="'values'"):
+        dryv.Operation(input=Listed)
+
+
+def test_a_decorated_property_is_a_record_key() -> None:
+    group = dryv.Group("decorated_record_key")
+
+    @group.property("Identifier")
+    class Identifier(dryv.Property[str]):
+        base = dryv.Property.string()
+
+    text = group.property("Text", dryv.Property.string())
+    assert dryv.Property.record(Identifier, text) is not None

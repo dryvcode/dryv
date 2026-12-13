@@ -23,6 +23,7 @@ class InputField:
     name: str
     value: ValueRef | None
     field: SchemaField | None = None
+    optional: bool = False
 
 
 def _field_value(field: SchemaField) -> ValueRef | None:
@@ -46,14 +47,19 @@ def operation_input_fields(ir: DryvIR, operation: Operation) -> tuple[InputField
     if declared is None:
         return ()
     if declared.fields is not None:
-        return tuple(InputField(name=port.name or "", value=port.value) for port in declared.fields)
+        return tuple(
+            InputField(name=port.name or "", value=port.value, optional=port.optional is True)
+            for port in declared.fields
+        )
     if declared.schema_ is None:
         return ()
     schema_name = _schema_name(declared.schema_.ref)
     if schema_name is None or schema_name not in ir.schemas:
         return ()
     return tuple(
-        InputField(name=name, value=_field_value(field), field=field)
+        InputField(
+            name=name, value=_field_value(field), field=field, optional=field.optional is True
+        )
         for name, field in effective_fields(ir, schema_name)
     )
 

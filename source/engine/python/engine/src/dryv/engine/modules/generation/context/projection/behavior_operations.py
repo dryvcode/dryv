@@ -389,8 +389,7 @@ class BehaviorOperationProjector(BehaviorOperationExecutionProjector):
                     )
                 )
             elif child.name == "optional":
-                optional = item.field is not None and item.field.optional is True
-                fields.append(ProjectedField("optional", ProjectedScalar(optional)))
+                fields.append(ProjectedField("optional", ProjectedScalar(item.optional)))
             elif child.name == "nullable":
                 nullable = item.field is not None and item.field.nullable is True
                 fields.append(ProjectedField("nullable", ProjectedScalar(nullable)))

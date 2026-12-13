@@ -73,6 +73,15 @@ class InputField(Generic[T]):
         return result
 
 
+def _input_fields(schema: type[Schema]) -> dict[str, FieldInfo]:
+    """An inline input's fields in declaration order, inherited ones first."""
+    fields: dict[str, FieldInfo] = {}
+    for base in reversed(schema.__mro__):
+        if issubclass(base, Input):
+            fields.update(local_fields(base))
+    return fields
+
+
 @dataclass(frozen=True, init=False)
 class InputPort(Generic[InputSchema]):
     schema: type[InputSchema] | ProjectionSchema
@@ -92,7 +101,7 @@ class InputPort(Generic[InputSchema]):
         if field.owner is not self.schema:
             raise AuthoringError("Input field belongs to a different schema")
         if isinstance(self.schema, type) and issubclass(self.schema, Input):
-            names = tuple(local_fields(self.schema))
+            names = tuple(_input_fields(self.schema))
             return InputField[T]._of(replace(self.ref, index=names.index(field.name)), field)
         return InputField[T]._of(replace(self.ref, field=field.name), field)
 
@@ -413,16 +422,19 @@ class Operation(Generic[P, Q]):
                 raw.outputs(target.ref)
                 continue
             if isinstance(target, type) and issubclass(target, Input):
-                if direction != "input" or target.__bases__ != (Input,):
+                if direction != "input" or target is Input or len(target.__bases__) != 1:
                     raise AuthoringError("Field-port direction or inheritance is invalid")
                 values: list[ValuePortState] = []
-                for name, member in local_fields(target).items():
+                for name, member in _input_fields(target).items():
                     state = member.spec.to_state()
                     if state.ref is None or state != SchemaFieldState(
-                        kind=state.kind, ref=state.ref
+                        kind=state.kind, ref=state.ref, optional=state.optional
                     ):
-                        raise AuthoringError("Field ports require unmodified value references")
-                    values.append(ValuePortState(state.ref, name))
+                        raise AuthoringError(
+                            f"Inline input field {name!r} takes a value reference and only "
+                            "optional(); declare a schema input for other modifiers"
+                        )
+                    values.append(ValuePortState(state.ref, name, state.optional))
                 if not values:
                     raise AuthoringError(
                         "Use an absent port instead of an empty field-port declaration"

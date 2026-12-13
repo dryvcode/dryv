@@ -189,7 +189,13 @@ class Encoder:
             for port in value.inputs:
                 if port.name is None:
                     raise AuthoringValidationError("operation inputs require names")
-                input_fields.append({"name": port.name, "value": self.encode(port.value)})
+                entry: dict[str, JsonValue] = {
+                    "name": port.name,
+                    "value": self.encode(port.value),
+                }
+                if port.optional:
+                    entry["optional"] = True
+                input_fields.append(entry)
             inputs = {"fields": input_fields}
         output: JsonValue = None
         if value.outputs:

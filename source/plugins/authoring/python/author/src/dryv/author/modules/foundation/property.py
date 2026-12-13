@@ -5,12 +5,14 @@ from __future__ import annotations
 from builtins import float as Float
 from builtins import tuple as Tuple
 from dataclasses import dataclass
+from enum import Enum
 from typing import (
     TYPE_CHECKING,
     ClassVar,
     Generic,
     Protocol,
     TypeVar,
+    cast,
     overload,
 )
 
@@ -146,22 +148,26 @@ class Property(PropertyInfo, FamilyContract[T], Generic[T]):
 
     @staticmethod
     @overload
-    def record(keys: Property[K], values: Property[V]) -> PropertySpec[dict[K, V]]: ...
+    def record(keys: Property[K] | type[Property[K]], values: Property[V]) -> PropertySpec[dict[K, V]]: ...
 
     @staticmethod
     @overload
-    def record(keys: Property[K], values: type[S]) -> PropertySpec[dict[K, S]]: ...
+    def record(keys: Property[K] | type[Property[K]], values: type[S]) -> PropertySpec[dict[K, S]]: ...
 
     @staticmethod
     @overload
-    def record(keys: Property[K], values: ProjectionSchema) -> PropertySpec[dict[K, Schema]]: ...
+    def record(
+        keys: Property[K] | type[Property[K]], values: ProjectionSchema
+    ) -> PropertySpec[dict[K, Schema]]: ...
 
     @staticmethod
     def record(
-        keys: Property[K], values: Property[V] | type[S] | ProjectionSchema
+        keys: Property[K] | type[Property[K]], values: Property[V] | type[S] | ProjectionSchema
     ) -> PropertySpec[dict[K, V]] | PropertySpec[dict[K, S]] | PropertySpec[dict[K, Schema]]:
         from dryv.author.modules.schema.fields import ProjectionSchema, Schema, schema_ref
 
+        keys = cast("Property[K]", _registered(keys))
+        values = cast("Property[V] | type[S] | ProjectionSchema", _registered(values))
         if isinstance(values, ProjectionSchema):
             return PropertySpec[dict[K, Schema]](prop.record(keys.ref, schema_ref(values)))
         if isinstance(values, Property):
@@ -360,3 +366,17 @@ class PropertyFactory:
 
     def integer(self) -> NumberSpec[int]:
         return Property.integer()
+
+
+def _registered(value: object) -> object:
+    """A decorated property or enum class stands for its registration, as in `Field()`."""
+    if isinstance(value, type) and issubclass(value, Enum):
+        from dryv.author.modules.foundation.enum_registration import enum_reference
+
+        return Property[object](enum_reference(value).ref)
+    if isinstance(value, type) and issubclass(value, Property):
+        from dryv.author.modules.foundation.families import family_reference
+
+        base = family_reference(value)
+        return Property[object](base.ref, base._shape)
+    return value
