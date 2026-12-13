@@ -118,7 +118,7 @@ function pythonSteps(
   ];
 }
 
-/** The Engine's own contract, with a Rust client calling validate through the Python server. */
+/** The Engine's own contract and server, driven by the generated Rust client. */
 function checkEngine(work: string): boolean {
   const project = join(work, "source/engine/contract");
   cpSync(join(ROOT, "source/engine/contract"), project, {
@@ -134,7 +134,11 @@ function checkEngine(work: string): boolean {
     ...process.env,
     XDG_STATE_HOME: join(work, "state"),
     ENGINE_PYTHON: join(work, "venv", "bin", "python"),
-    ENGINE_SERVER: join(project, "app", "engine_server.py"),
+    ENGINE_SERVER: join(project, "server.py"),
+    SAMPLE_PROJECT: join(
+      ROOT,
+      "source/engine/python/engine/tests/fixtures/projects/quickstart",
+    ),
   };
   return run(env, [
     [ROOT, [...cli, "trust", "--root", project, "--yes"]],
@@ -143,7 +147,19 @@ function checkEngine(work: string): boolean {
       join(project, "generated", crate),
       ["cargo", "clippy", "--", "-D", "warnings"],
     ]),
-    ...pythonSteps(work, project, [join(ROOT, "source/engine/python/engine")]),
+    ...pythonSteps(work, project, [
+      join(ROOT, "source/engine/python/engine"),
+      join(ROOT, "source/engine/python/api"),
+      join(ROOT, "source/plugins/templating/jinja"),
+      "pytest",
+    ]),
+    [
+      project,
+      [
+        ...[env.ENGINE_PYTHON, "-m", "pytest", "-q", "-c", "/dev/null"],
+        ...["--rootdir", ".", "tests"],
+      ],
+    ],
     [join(project, "app/rust"), ["cargo", "test"]],
   ]);
 }
