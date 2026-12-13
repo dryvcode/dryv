@@ -61,20 +61,40 @@ async function gitFileList(root: string): Promise<string[] | null> {
   }
 }
 
-/** The part of dryv.yaml naming local pack directories; the Engine validates the rest. */
-interface DeclaredPackSources {
+/** The parts of dryv.yaml naming local packs and IR files; the Engine validates the rest. */
+interface DeclaredPaths {
+  readonly path?: unknown;
+  readonly type?: unknown;
+}
+interface DeclaredSources {
   readonly sources?: {
-    readonly packs?: Readonly<Record<string, { readonly path?: unknown }>>;
+    readonly authoring?: Readonly<Record<string, DeclaredPaths>>;
+    readonly packs?: Readonly<Record<string, DeclaredPaths>>;
   };
 }
 
-async function declaredPackPaths(root: string): Promise<string[]> {
-  const document = YAML.parse(
-    await readIgnoreFile(root, "dryv.yaml"),
-  ) as DeclaredPackSources | null;
-  return Object.values(document?.sources?.packs ?? {}).flatMap((source) => {
+interface DeclaredPath {
+  readonly path: string;
+  readonly file: boolean;
+}
+
+async function declaredPaths(root: string): Promise<DeclaredPath[]> {
+  const sources = (
+    YAML.parse(
+      await readIgnoreFile(root, "dryv.yaml"),
+    ) as DeclaredSources | null
+  )?.sources;
+  return [
+    ...Object.values(sources?.packs ?? {}).map((source) => ({
+      source,
+      file: false,
+    })),
+    ...Object.values(sources?.authoring ?? {})
+      .filter((source) => source.type === "ir")
+      .map((source) => ({ source, file: true })),
+  ].flatMap(({ source, file }) => {
     try {
-      return [workspacePath(source.path ?? "")];
+      return [{ path: workspacePath(source.path ?? ""), file }];
     } catch {
       return [];
     }
@@ -82,17 +102,27 @@ async function declaredPackPaths(root: string): Promise<string[]> {
 }
 
 /**
- * A repository lists a submodule only as its gitlink. Declared local packs inside
- * one are listed by Git from their own directory.
+ * A repository lists a submodule only as its gitlink. Declared local packs and IR
+ * files inside one are listed by Git from their own directory.
  */
-async function submodulePackFiles(
+async function submoduleFiles(
   root: string,
   listed: readonly string[],
 ): Promise<string[]> {
   const found: string[] = [];
-  for (const declared of await declaredPackPaths(root)) {
-    if (listed.some((file) => file.startsWith(`${declared}/`))) continue;
-    const directory = path.join(root, ...declared.split("/"));
+  for (const declared of await declaredPaths(root)) {
+    if (
+      listed.some((file) =>
+        declared.file
+          ? file === declared.path
+          : file.startsWith(`${declared.path}/`),
+      )
+    )
+      continue;
+    const parent = declared.file
+      ? path.posix.dirname(declared.path)
+      : declared.path;
+    const directory = path.join(root, ...parent.split("/"));
     let resolved: string;
     try {
       resolved = await realpath(directory);
@@ -101,8 +131,10 @@ async function submodulePackFiles(
       throw error;
     }
     if (resolved !== directory) continue;
-    for (const file of (await gitFileList(directory)) ?? [])
-      found.push(`${declared}/${file}`);
+    for (const name of (await gitFileList(directory)) ?? []) {
+      const file = path.posix.join(parent, name);
+      if (!declared.file || file === declared.path) found.push(file);
+    }
   }
   return found;
 }
@@ -199,7 +231,7 @@ export async function loadWorkspace(
   const candidates =
     gitFiles === null
       ? await walkFiles(root, matcher)
-      : [...gitFiles, ...(await submodulePackFiles(root, gitFiles))];
+      : [...gitFiles, ...(await submoduleFiles(root, gitFiles))];
   const uniqueCandidates = [...new Set(candidates)].sort();
   const files: VirtualFile[] = [];
   const skipped: string[] = [];
