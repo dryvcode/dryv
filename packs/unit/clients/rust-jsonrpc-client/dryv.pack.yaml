@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Rust JSON-RPC Client
-  version: 0.2.0
+  version: 0.3.0
   description: Generates serde models, typed Failures, Event payloads and a typed async client with one method per rpc Operation, on the dryv-jsonrpc-runtime crate.
 
   purpose: clients
@@ -43,6 +43,7 @@ inputs:
 needs:
   schema.types: required
   property.enum.types: required
+  property.types: required
 
 selections:
   failures:
@@ -61,6 +62,7 @@ templates:
     imports:
       - $ref: "#/needs/schema.types"
       - $ref: "#/needs/property.enum.types"
+      - $ref: "#/needs/property.types"
 
   events:
     $ref: "#/selections/all-operations"
@@ -69,6 +71,7 @@ templates:
     imports:
       - $ref: "#/needs/schema.types"
       - $ref: "#/needs/property.enum.types"
+      - $ref: "#/needs/property.types"
 
   client:
     $ref: "#/selections/all-operations"
@@ -77,3 +80,4 @@ templates:
     imports:
       - $ref: "#/needs/schema.types"
       - $ref: "#/needs/property.enum.types"
+      - $ref: "#/needs/property.types"

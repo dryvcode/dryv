@@ -29,6 +29,7 @@ packs:
     bind:
       schema.types: { $ref: "#/packs/types" }
       property.enum.types: { $ref: "#/packs/types" }
+      property.types: { $ref: "#/packs/types" }
   client:
     source:
       { $ref: "#/sources/packs/local", path: unit/clients/rust-jsonrpc-client }
@@ -41,6 +42,7 @@ packs:
     bind:
       schema.types: { $ref: "#/packs/types" }
       property.enum.types: { $ref: "#/packs/types" }
+      property.types: { $ref: "#/packs/types" }
   ts:
     source:
       { $ref: "#/sources/packs/local", path: unit/clients/ts-jsonrpc-client }

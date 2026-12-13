@@ -1,0 +1,106 @@
+{%- set unsigned = false %}
+{%- if property.primitive.type == 'boolean' %}{% set inner = 'bool' %}
+{%- elif property.primitive.type == 'number' and property.primitive.kind == 'integer' %}{% set inner = ('u' if property.primitive.constraints.unsigned else 'i') ~ (property.primitive.constraints.bits or 64) %}{% set unsigned = property.primitive.constraints.unsigned %}
+{%- elif property.primitive.type == 'number' %}{% set inner = 'f64' %}
+{%- elif property.primitive.format == 'uuid' %}{% set inner = 'uuid::Uuid' %}
+{%- else %}{% set inner = 'String' %}
+{%- endif %}
+{%- set length = property.primitive.constraints.length if inner == 'String' else none %}
+{%- set range = property.primitive.constraints.range if property.primitive.type == 'number' else none %}
+{%- set pattern = property.primitive.constraints.pattern if inner == 'String' else none %}
+{%- set checked = (length is not none) or (range is not none) or (pattern is not none and (property.primitive.constraints.pattern.match or property.primitive.constraints.pattern.starts or property.primitive.constraints.pattern.ends)) %}
+{%- set hashable = inner != 'f64' %}
+use serde::{Deserialize, Serialize};
+{%- if checked %}
+
+use crate::InvalidValue;
+{%- endif %}
+
+#[derive(Clone, Debug, PartialEq{% if hashable %}, Eq, Hash{% endif %}, Serialize, Deserialize)]
+{%- if checked %}
+#[serde(try_from = "{{ inner }}", into = "{{ inner }}")]
+{%- else %}
+#[serde(transparent)]
+{%- endif %}
+pub struct {{ file.symbol }}({{ inner }});
+
+impl {{ file.symbol }} {
+{%- if checked %}
+    /// Rejects a value that breaks the contract's constraints.
+    pub fn new(value: {{ inner }}) -> Result<Self, InvalidValue> {
+        let invalid = |rule: &'static str| Err(InvalidValue::new("{{ file.symbol }}", rule));
+{%- if length is not none %}
+        let length = value.chars().count();
+{%- if property.primitive.constraints.length.has_exact %}
+        if length != {{ property.primitive.constraints.length.exact }} {
+            return invalid("length must be {{ property.primitive.constraints.length.exact }}");
+        }
+{%- endif %}
+{%- if property.primitive.constraints.length.has_min %}
+        if length < {{ property.primitive.constraints.length.min }} {
+            return invalid("length must be at least {{ property.primitive.constraints.length.min }}");
+        }
+{%- endif %}
+{%- if property.primitive.constraints.length.has_max %}
+        if length > {{ property.primitive.constraints.length.max }} {
+            return invalid("length must be at most {{ property.primitive.constraints.length.max }}");
+        }
+{%- endif %}
+{%- endif %}
+{%- if range is not none %}
+{%- if property.primitive.constraints.range.has_min and not (unsigned and property.primitive.constraints.range.min == 0) %}
+        if value < {{ property.primitive.constraints.range.min }}{% if inner == 'f64' %}_f64{% endif %} {
+            return invalid("must be at least {{ property.primitive.constraints.range.min }}");
+        }
+{%- endif %}
+{%- if property.primitive.constraints.range.has_max %}
+        if value > {{ property.primitive.constraints.range.max }}{% if inner == 'f64' %}_f64{% endif %} {
+            return invalid("must be at most {{ property.primitive.constraints.range.max }}");
+        }
+{%- endif %}
+{%- endif %}
+{%- if pattern is not none %}
+{%- for expression in property.primitive.constraints.pattern.match_json %}
+        if !regex::Regex::new({{ expression }}).is_ok_and(|regex| regex.is_match(&value)) {
+            return invalid("does not match the required pattern");
+        }
+{%- endfor %}
+{%- for prefix in property.primitive.constraints.pattern.starts_json %}
+        if !value.starts_with({{ prefix }}) {
+            return invalid("has the wrong prefix");
+        }
+{%- endfor %}
+{%- for suffix in property.primitive.constraints.pattern.ends_json %}
+        if !value.ends_with({{ suffix }}) {
+            return invalid("has the wrong suffix");
+        }
+{%- endfor %}
+{%- endif %}
+        Ok(Self(value))
+    }
+{%- else %}
+    pub fn new(value: {{ inner }}) -> Self {
+        Self(value)
+    }
+{%- endif %}
+
+    pub fn get(&self) -> &{{ 'str' if inner == 'String' else inner }} {
+        &self.0
+    }
+}
+{%- if checked %}
+
+impl TryFrom<{{ inner }}> for {{ file.symbol }} {
+    type Error = InvalidValue;
+
+    fn try_from(value: {{ inner }}) -> Result<Self, Self::Error> {
+        Self::new(value)
+    }
+}
+
+impl From<{{ file.symbol }}> for {{ inner }} {
+    fn from(value: {{ file.symbol }}) -> Self {
+        value.0
+    }
+}
+{%- endif %}

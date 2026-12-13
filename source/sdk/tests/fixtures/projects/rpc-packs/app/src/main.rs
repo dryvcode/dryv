@@ -6,27 +6,31 @@ use fixture_server::runtime::server::{serve_stdio, ServerConfig};
 use fixture_server::runtime::{CallContext, RpcResult};
 use fixture_server::services::core_service::{CoreService, GetUserProfileParams, TouchUserParams};
 use fixture_server::{DeclaredFailure, Dispatcher, EmitEvents};
-use fixture_types::models::{CoreUserProfile, CoreUserStatus};
-use serde_json::json;
+use fixture_types::models::{
+    CoreCreatedAt, CoreDisplayName, CoreUserId, CoreUserProfile, CoreUserStatus,
+};
+use fixture_types::time::OffsetDateTime;
 
 struct Service;
 
-fn profile(id: String) -> CoreUserProfile {
+fn profile(id: CoreUserId) -> CoreUserProfile {
     CoreUserProfile {
         id,
-        display_name: "Ada".into(),
+        display_name: CoreDisplayName::new("Ada".into()).expect("a valid name"),
         nickname: Some(None),
         status: CoreUserStatus::AdminUser,
-        created_at: "2026-01-01T00:00:00Z".into(),
+        logins: None,
+        born: None,
+        created_at: CoreCreatedAt::new(OffsetDateTime::UNIX_EPOCH),
     }
 }
 
 impl CoreService for Service {
     async fn get_user_profile(&self, params: GetUserProfileParams, _context: CallContext) -> RpcResult<CoreUserProfile> {
-        if params.id == "u1" {
+        if params.id.get().as_u128() == 1 {
             Ok(profile(params.id))
         } else {
-            Err(DeclaredFailure::CoreUserNotFound(json!(params.id)).into())
+            Err(DeclaredFailure::CoreUserNotFound(params.id).into())
         }
     }
 

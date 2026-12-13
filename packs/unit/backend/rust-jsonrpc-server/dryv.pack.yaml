@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Rust JSON-RPC Server
-  version: 0.2.0
+  version: 0.3.0
   description: Generates serde models, one service trait per group, a dispatcher and typed Event emission for the rpc Operations, on the dryv-jsonrpc-runtime crate.
 
   purpose: backend
@@ -43,6 +43,7 @@ inputs:
 needs:
   schema.types: required
   property.enum.types: required
+  property.types: required
 
 selections:
   failures:
@@ -67,6 +68,7 @@ templates:
     imports:
       - $ref: "#/needs/schema.types"
       - $ref: "#/needs/property.enum.types"
+      - $ref: "#/needs/property.types"
 
   events:
     $ref: "#/selections/all-operations"
@@ -75,6 +77,7 @@ templates:
     imports:
       - $ref: "#/needs/schema.types"
       - $ref: "#/needs/property.enum.types"
+      - $ref: "#/needs/property.types"
 
   service:
     $ref: "#/selections/group-operations"
@@ -84,6 +87,7 @@ templates:
     imports:
       - $ref: "#/needs/schema.types"
       - $ref: "#/needs/property.enum.types"
+      - $ref: "#/needs/property.types"
 
   dispatcher:
     $ref: "#/selections/all-operations"

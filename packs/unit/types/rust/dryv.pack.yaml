@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Rust Types
-  version: 0.1.0
+  version: 0.2.0
   description: Generates one crate of serde models and enums that other Rust packs and handwritten code share.
   purpose: types
   summary: Shared Rust types for every Schema and enum in the contract.
@@ -35,6 +35,14 @@ selections:
     subject: schema
     scope: each
 
+  primitives:
+    subject: property.primitive
+    scope: each
+
+  temporals:
+    subject: property.temporal
+    scope: each
+
 templates:
   enum:
     $ref: "#/selections/enums"
@@ -50,13 +58,32 @@ templates:
     imports:
       - $ref: "#/templates/enum"
       - $ref: "#/templates/model"
+      - $ref: "#/templates/primitive"
+      - $ref: "#/templates/temporal"
+
+  primitive:
+    $ref: "#/selections/primitives"
+    output:
+      name: $(group.name.snake)_$(subject.name.snake)_value
+      symbol: $(group.name.pascal)$(subject.name.pascal)
+
+  temporal:
+    $ref: "#/selections/temporals"
+    output:
+      name: $(group.name.snake)_$(subject.name.snake)_value
+      symbol: $(group.name.pascal)$(subject.name.pascal)
 
   models-index:
     exports:
+      - $ref: "#/templates/primitive"
+      - $ref: "#/templates/temporal"
       - $ref: "#/templates/enum"
       - $ref: "#/templates/model"
 
 provides:
+  property.types:
+    - $ref: "#/templates/primitive"
+    - $ref: "#/templates/temporal"
   schema.types:
     $ref: "#/templates/model"
   property.enum.types:

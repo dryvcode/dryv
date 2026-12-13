@@ -26,6 +26,17 @@ properties:
         $ref: "#/features/core.Users"
       type: string
       kind: text
+      length:
+        min: 1
+        max: 40
+    Count:
+      group:
+        $ref: "#/groups/core"
+      type: number
+      kind: integer
+      range:
+        min: 0
+        max: 100
   enums:
     UserStatus:
       group:
@@ -41,6 +52,10 @@ properties:
         $ref: "#/groups/core"
       kind: instant
       precision: millisecond
+    Born:
+      group:
+        $ref: "#/groups/core"
+      kind: date
 schemas:
   UserProfile:
     group:
@@ -65,6 +80,14 @@ schemas:
       createdAt:
         kind: property
         $ref: "#/properties/temporal/CreatedAt"
+      logins:
+        kind: property
+        $ref: "#/properties/primitives/Count"
+        optional: true
+      born:
+        kind: property
+        $ref: "#/properties/temporal/Born"
+        optional: true
 failures:
   UserNotFound:
     group:

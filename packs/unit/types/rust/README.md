@@ -13,3 +13,7 @@ bind:
 Input `crate_name` (default `dryv_types`) is the Cargo package name. Give the consuming packs the same name as `types_crate`, and the dependency as `types_dependency`.
 
 Temporal values and UUIDs are `String`, and constraints such as length are not enforced.
+
+## Named property types
+
+Each reusable primitive and temporal property becomes its own type, so a user ID cannot be passed where another ID belongs. UUIDs use `uuid::Uuid`, instants use `time::OffsetDateTime`, dates use `time::Date`, and integers follow the declared width and signedness. Length, range and pattern constraints are checked when a value is read or constructed. Other temporal kinds are carried as strings.
