@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Rust MCP server for JSON-RPC daemons
-  version: 0.2.0
+  version: 0.3.0
   description: Generates an MCP server over newline-delimited streams that offers the listed rpc Operations as tools, with their input JSON Schema, and forwards calls to the daemon.
 
   purpose: clients

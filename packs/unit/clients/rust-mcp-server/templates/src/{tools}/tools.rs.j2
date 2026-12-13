@@ -9,6 +9,16 @@
 {%- macro choices(value) -%}
 {%- if value.is.enum -%}{% for item in value.property.enum.values %}{{ '"' ~ (item.value | replace('\\', '\\\\') | replace('"', '\\"') | replace('\n', '\\n') | replace('\r', '\\r')) ~ '"' }}, {% endfor %}{%- endif -%}
 {%- endmacro -%}
+{%- macro field(item, nullable) %}
+            Field {
+                wire: {{ item.name.raw | tojson }},
+                kind: {% if item.value is none %}Kind::Json{% else %}{{ kind_of(item.value) }}{% endif %},
+                required: {{ 'false' if item.optional else 'true' }},
+                nullable: {{ 'true' if nullable else 'false' }},
+                repeated: {{ 'true' if item.array is not none else 'false' }},
+                choices: &[{% if item.value is not none %}{{ choices(item.value) }}{% endif %}],
+            },
+{%- endmacro -%}
 //! The exposed rpc Operations. `lib.rs` answers MCP requests from this table.
 
 {%- set names = namespace(found=[]) %}
@@ -18,7 +28,10 @@ compile_error!({{ ('The operations input lists ' ~ method ~ ', which is not an r
 {%- endif %}{% endfor %}
 
 {%- set uses = namespace(fields=false) %}
-{%- for op in operations %}{% if op.input is not none and op.input.fields %}{% set uses.fields = true %}{% endif %}{% endfor %}
+{%- for op in operations %}{% if op.facets.rpc.method in pack.inputs.operations %}
+{%- if op.input is not none and op.input.fields %}{% set uses.fields = true %}{% endif %}
+{%- if op.output is not none and op.output.array is none and op.output.value.is.schema and op.output.value.schema.fields %}{% set uses.fields = true %}{% endif %}
+{%- endif %}{% endfor %}
 {%- if uses.fields %}
 use crate::{Field, Kind, Tool};
 {%- else %}
@@ -33,17 +46,18 @@ pub const TOOLS: &[Tool] = &[
         description: {{ '"' ~ ((op.description or op.name.title) | replace('\\', '\\\\') | replace('"', '\\"') | replace('\n', '\\n') | replace('\r', '\\r')) ~ '"' }},
         fields: &[
 {%- if op.input is not none %}
-{%- for field in op.input.fields %}
-            Field {
-                wire: {{ field.name.raw | tojson }},
-                kind: {{ kind_of(field.value) }},
-                required: {{ 'false' if field.optional else 'true' }},
-                repeated: {{ 'true' if field.array is not none else 'false' }},
-                choices: &[{{ choices(field.value) }}],
-            },
+{%- for item in op.input.fields %}{{ field(item, item.nullable) }}
 {%- endfor %}
 {%- endif %}
         ],
+{%- if op.output is not none and op.output.array is none and op.output.value.is.schema %}
+        output: Some(&[
+{%- for item in op.output.value.schema.fields %}{{ field(item, item.nullable or item.optional) }}
+{%- endfor %}
+        ]),
+{%- else %}
+        output: None,
+{%- endif %}
     },
 {%- endif %}{% endfor %}
 ];

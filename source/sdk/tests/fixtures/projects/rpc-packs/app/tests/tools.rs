@@ -52,6 +52,8 @@ async fn an_agent_lists_and_calls_only_the_exposed_tools() {
     assert_eq!(called[0]["result"]["isError"], false);
     let text = called[0]["result"]["content"][0]["text"].as_str().expect("text");
     assert!(text.contains(USER));
+    assert_eq!(tools[0]["outputSchema"]["properties"]["id"]["type"], "string");
+    assert_eq!(called[0]["result"]["structuredContent"]["id"], USER);
 
     let hidden = json!({ "jsonrpc": "2.0", "id": 4, "method": "tools/call",
         "params": { "name": "users_touch", "arguments": {} } });

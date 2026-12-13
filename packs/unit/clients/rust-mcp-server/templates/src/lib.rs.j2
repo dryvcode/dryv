@@ -24,6 +24,7 @@ pub struct Field {
     pub wire: &'static str,
     pub kind: Kind,
     pub required: bool,
+    pub nullable: bool,
     pub repeated: bool,
     pub choices: &'static [&'static str],
 }
@@ -34,6 +35,8 @@ pub struct Tool {
     pub method: &'static str,
     pub description: &'static str,
     pub fields: &'static [Field],
+    /// The result's fields, when the Operation returns one record.
+    pub output: Option<&'static [Field]>,
 }
 
 fn field_schema(field: &Field) -> Value {
@@ -48,25 +51,47 @@ fn field_schema(field: &Field) -> Value {
         schema["enum"] = json!(field.choices);
     }
     if field.repeated {
-        json!({ "type": "array", "items": schema })
-    } else {
-        schema
+        schema = json!({ "type": "array", "items": schema });
     }
+    // An open schema already accepts null.
+    if field.nullable && schema.get("type").is_some() {
+        if let Some(choices) = schema.get_mut("enum").and_then(Value::as_array_mut) {
+            choices.push(Value::Null);
+        }
+        schema["type"] = json!([schema["type"], "null"]);
+    }
+    schema
 }
 
-fn input_schema(tool: &Tool) -> Value {
-    let properties: Map<String, Value> = tool
-        .fields
+fn object_schema(fields: &[Field]) -> Value {
+    let properties: Map<String, Value> = fields
         .iter()
         .map(|field| (field.wire.to_owned(), field_schema(field)))
         .collect();
-    let required: Vec<&str> = tool
-        .fields
+    let required: Vec<&str> = fields
         .iter()
         .filter(|field| field.required)
         .map(|field| field.wire)
         .collect();
-    json!({ "type": "object", "properties": properties, "required": required, "additionalProperties": false })
+    json!({ "type": "object", "properties": properties, "required": required })
+}
+
+fn input_schema(tool: &Tool) -> Value {
+    let mut schema = object_schema(tool.fields);
+    schema["additionalProperties"] = json!(false);
+    schema
+}
+
+fn description(tool: &Tool) -> Value {
+    let mut described = json!({
+        "name": tool.name,
+        "description": tool.description,
+        "inputSchema": input_schema(tool),
+    });
+    if let Some(output) = tool.output {
+        described["outputSchema"] = object_schema(output);
+    }
+    described
 }
 
 async fn call_tool(rpc: &RpcClient, params: &Value) -> Result<Value, (i64, String)> {
@@ -78,14 +103,18 @@ async fn call_tool(rpc: &RpcClient, params: &Value) -> Result<Value, (i64, Strin
         Value::Null => json!({}),
         arguments => arguments.clone(),
     };
-    let (text, failed) = match rpc
+    let (result, failed) = match rpc
         .call_value(tool.method, arguments, CallOptions::default())
         .await
     {
-        Ok(result) => (result.to_string(), false),
-        Err(error) => (json!(error).to_string(), true),
+        Ok(result) => (result, false),
+        Err(error) => (json!(error), true),
     };
-    Ok(json!({ "content": [{ "type": "text", "text": text }], "isError": failed }))
+    let mut reply = json!({ "content": [{ "type": "text", "text": result.to_string() }], "isError": failed });
+    if !failed && tool.output.is_some() && result.is_object() {
+        reply["structuredContent"] = result;
+    }
+    Ok(reply)
 }
 
 async fn answer(rpc: &RpcClient, method: &str, params: &Value) -> Result<Value, (i64, String)> {
@@ -96,11 +125,7 @@ async fn answer(rpc: &RpcClient, method: &str, params: &Value) -> Result<Value, 
             "serverInfo": { "name": env!("CARGO_PKG_NAME"), "version": env!("CARGO_PKG_VERSION") },
         })),
         "ping" => Ok(json!({})),
-        "tools/list" => Ok(json!({ "tools": TOOLS.iter().map(|tool| json!({
-            "name": tool.name,
-            "description": tool.description,
-            "inputSchema": input_schema(tool),
-        })).collect::<Vec<_>>() })),
+        "tools/list" => Ok(json!({ "tools": TOOLS.iter().map(description).collect::<Vec<_>>() })),
         "tools/call" => call_tool(rpc, params).await,
         other => Err((-32601, format!("method not found: {other}"))),
     }
