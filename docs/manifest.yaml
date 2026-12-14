@@ -901,6 +901,14 @@ documents:
       - check
     evidence:
       - source/engine/python/engine/tests/integration/test_runtime_engine.py
+  - id: documentation.guides.authoring-best-practices
+    path: docs/documentation/guides/authoring/best-practices.md
+    title: Writing good contracts
+    audience: public
+    state: current
+    route: /authoring/best-practices
+    tracks:
+      - source/plugins/authoring/**
   - id: documentation.guides.authoring-python
     path: docs/documentation/guides/authoring/python.md
     title: Author meaning in Python
