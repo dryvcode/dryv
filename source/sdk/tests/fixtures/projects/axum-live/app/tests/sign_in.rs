@@ -160,6 +160,7 @@ impl AppSessionService for Login {
         assert_eq!(verified.session_ref(), Some("first"));
         Ok(AppSignedIn {
             session: Some("replacement".into()),
+            device_token: Some(Some("rotated".into())),
             internal_reference: None,
         })
     }
@@ -169,7 +170,16 @@ impl AppSessionService for Login {
         assert_eq!(password, "sample");
         self.dispatched.fetch_add(1, SeqCst);
         Ok(AppSignedIn {
-            session: Some("test-token".into()),
+            session: match email.as_str() {
+                "device@example.org" | "none@example.org" => None,
+                _ => Some("test-token".into()),
+            },
+            device_token: match email.as_str() {
+                "device@example.org" | "both@example.org" => Some(Some("device-token".into())),
+                "invalid@example.org" => Some(Some("unsafe;value".into())),
+                "none@example.org" => Some(None),
+                _ => None,
+            },
             internal_reference: Some("internal-only".into()),
         })
     }
@@ -340,6 +350,50 @@ async fn a_counter_outage_at_either_stage_prevents_dispatch() {
     }
 }
 
+const SESSION: &str = "session=test-token; Path=/; HttpOnly; Secure; SameSite=Strict";
+const DEVICE: &str = "device=device-token; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=3600";
+const CLEARED: &str = "previous=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0";
+
+fn cookies(response: &Response) -> Vec<&str> {
+    response
+        .headers()
+        .get_all(header::SET_COOKIE)
+        .iter()
+        .map(|value| value.to_str().unwrap())
+        .collect()
+}
+
+#[tokio::test]
+async fn each_cookie_is_optional_and_separate_from_the_body() {
+    for (email, expected) in [
+        ("both@example.org", vec![CLEARED, SESSION, DEVICE]),
+        ("device@example.org", vec![CLEARED, DEVICE]),
+        ("none@example.org", vec![CLEARED]),
+        ("session@example.org", vec![CLEARED, SESSION]),
+    ] {
+        let (api, _) = app();
+        let response = attempt(&api, email, Some("192.0.2.1"), &[ORIGIN]).await;
+        assert_eq!(response.status(), 200);
+        assert_eq!(cookies(&response), expected);
+        assert_eq!(
+            to_bytes(response.into_body(), 1024).await.unwrap().as_ref(),
+            b"{}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn invalid_second_cookie_discards_every_header() {
+    let (api, _) = app();
+    let response = attempt(&api, "invalid@example.org", Some("192.0.2.1"), &[ORIGIN]).await;
+    assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    assert!(cookies(&response).is_empty());
+    let bytes = to_bytes(response.into_body(), 1024).await.unwrap();
+    let body = String::from_utf8_lossy(&bytes);
+    assert!(!body.contains("test-token"));
+    assert!(!body.contains("unsafe"));
+}
+
 #[tokio::test]
 async fn only_allowed_browser_origins_receive_session_cookies() {
     let (api, login) = app();
@@ -347,10 +401,7 @@ async fn only_allowed_browser_origins_receive_session_cookies() {
     assert_eq!(response.status(), 200);
     assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
     assert!(!response.headers().contains_key(header::RETRY_AFTER));
-    assert_eq!(
-        response.headers()[header::SET_COOKIE],
-        "session=test-token; Path=/; HttpOnly; Secure; SameSite=Strict"
-    );
+    assert_eq!(cookies(&response), [CLEARED, SESSION]);
     let bytes = to_bytes(response.into_body(), 1024).await.unwrap();
     assert_eq!(bytes.as_ref(), b"{}");
     for origins in [&[FOREIGN][..], &[ORIGIN, FOREIGN]] {
@@ -453,7 +504,7 @@ async fn invalid_header_value_fails_without_issuing_a_cookie() {
 }
 
 #[tokio::test]
-async fn a_cookie_alone_can_consume_the_result_when_the_status_forbids_a_body() {
+async fn multiple_cookies_can_consume_a_result_with_no_body() {
     let (api, _) = app();
     let request = Request::post("/auth/renew")
         .header(header::COOKIE, "session=test-token")
@@ -463,8 +514,11 @@ async fn a_cookie_alone_can_consume_the_result_when_the_status_forbids_a_body() 
     let response = api.oneshot(request).await.unwrap();
     assert_eq!(response.status(), StatusCode::NO_CONTENT);
     assert_eq!(
-        response.headers()[header::SET_COOKIE],
-        "session=replacement; Path=/; HttpOnly; Secure; SameSite=Lax"
+        cookies(&response),
+        [
+            "session=replacement; Path=/; HttpOnly; Secure; SameSite=Lax",
+            "device=rotated; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=3600"
+        ]
     );
     assert!(to_bytes(response.into_body(), 1024)
         .await

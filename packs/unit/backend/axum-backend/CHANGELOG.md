@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.25
+
+- Consume the ordered list of HTTP cookie bindings. Raw IR must use a list even for one binding.
+- Append every present value as a separate secure, HTTP-only cookie. If a value is unsafe, send no cookies and return an error.
+
 ## 0.1.24
 
 - Breaking change for repository hosts. Each `PolicyEvaluator` method now receives a `PolicyRequest` with the verified caller, typed operation and non-sensitive path fields, and the active transaction.

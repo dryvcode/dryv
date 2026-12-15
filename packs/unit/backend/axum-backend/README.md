@@ -44,6 +44,11 @@ sending no body. A malformed header value produces a 500 without the redirect or
 The application must verify the destination against its allowed redirects. Header parsing
 alone does not authorize a destination. An array result can supply fixed headers only.
 Issued cookie fields and explicitly excluded fields are omitted from JSON responses.
+Each present, nonempty value produces its own secure, HTTP-only `Set-Cookie` header with
+its declared lifetime and SameSite policy. Missing values leave existing cookies untouched.
+Use `clear` for distinct cookies that should expire. The router builds the full header set
+before sending anything. An invalid value discards the entire set. The service must enforce
+mutual exclusion when issuing two credentials together would be unsafe.
 
 Rust types stay pack-owned mappings. Primitive values use `String`, `bool`, `i64`, `f64`; records of primitives use typed `HashMap<String, T>` and other records `HashMap<String, serde_json::Value>`; unknown/dynamic and currently unsupported generic/composite forms use `serde_json::Value`. Optional/nullable fields use `Option<T>`; serde alone cannot distinguish a missing required-nullable property from an explicitly null property, so that limitation remains visible rather than becoming new Runtime IR meaning.
 

@@ -62,6 +62,12 @@ schemas:
         $ref: "#/properties/primitives/app.Id"
         optional: true
         sensitive: true
+      deviceToken:
+        kind: property
+        $ref: "#/properties/primitives/app.Id"
+        optional: true
+        sensitive: true
+        nullable: true
       internalReference:
         kind: property
         $ref: "#/properties/primitives/app.Id"
@@ -161,8 +167,8 @@ operations:
               headers:
                 - { name: Location, field: redirectTo }
         issue:
-          cookie: { kind: cookie, name: session }
-          field: sessionToken
+          - cookie: { kind: cookie, name: session }
+            field: sessionToken
   app.RenewLogin:
     group: { $ref: "#/groups/app" }
     feature: { $ref: "#/features/app.Session" }
@@ -181,8 +187,10 @@ operations:
               status: 204
               representations: []
         issue:
-          cookie: { kind: cookie, name: session }
-          field: session
+          - cookie: { kind: cookie, name: session }
+            field: session
+          - cookie: { kind: cookie, name: device, max_age: 3600 }
+            field: deviceToken
   app.SignIn:
     group: { $ref: "#/groups/app" }
     feature: { $ref: "#/features/app.Session" }
@@ -233,8 +241,12 @@ operations:
               headers:
                 - { name: Cache-Control, value: no-store }
         issue:
-          cookie: { kind: cookie, name: session, same_site: strict }
-          field: session
+          - cookie: { kind: cookie, name: session, same_site: strict }
+            field: session
+          - cookie:
+              { kind: cookie, name: device, max_age: 3600, same_site: lax }
+            field: deviceToken
+        clear: [{ kind: cookie, name: previous }]
         failures:
           - failure: { $ref: "#/failures/app.RateLimited" }
             status: 429

@@ -549,22 +549,21 @@ async fn {{ rust_ident(operation.name.snake) }}(
         crate::security::set_cookie({{ rust_string(item.name) }}, "", Some(0), "{{ item.same_site | default('lax', true) | capitalize }}")?,
     );
 {%- endfor %}
-{%- if http.issue %}
-    // No value, no cookie.
-    if let Some(value) = output.{{ output_field(operation, http.issue.field, true) }}
+{%- for issued in http.issue %}
+    if let Some(value) = output.{{ output_field(operation, issued.field, true) }}
         .filter(|value| !value.is_empty())
     {
         response_headers.append(
             axum::http::header::SET_COOKIE,
             crate::security::set_cookie(
-                {{ rust_string(http.issue.cookie.name) }},
+                {{ rust_string(issued.cookie.name) }},
                 value,
-                {% if http.issue.cookie.max_age %}Some({{ http.issue.cookie.max_age }}){% else %}None{% endif %},
-                "{{ http.issue.cookie.same_site | default('lax', true) | capitalize }}",
+                {% if issued.cookie.max_age %}Some({{ issued.cookie.max_age }}){% else %}None{% endif %},
+                "{{ issued.cookie.same_site | default('lax', true) | capitalize }}",
             )?,
         );
     }
-{%- endif %}
+{%- endfor %}
 {%- endif %}
 {%- if operation.output and operation.output.stream %}
 {%- set kind = http.outputs[0].representations[0] %}
