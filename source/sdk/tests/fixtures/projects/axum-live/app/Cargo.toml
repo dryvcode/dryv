@@ -1,0 +1,13 @@
+[package]
+name = "test-axum-live"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dev-dependencies]
+live_api = { path = "../generated" }
+async-trait = "0.1"
+axum = "0.8"
+futures-util = "0.3"
+tokio = { version = "1", features = ["rt", "macros"] }
+tower = { version = "0.5", features = ["util"] }

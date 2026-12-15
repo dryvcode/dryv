@@ -1,0 +1,152 @@
+{%- macro rust_string(value) -%}"{{ value | replace('\\', '\\\\') | replace('"', '\\"') | replace('\n', '\\n') | replace('\r', '\\r') | replace('\t', '\\t') }}"{%- endmacro -%}
+{%- macro symbol_for(link) -%}
+{%- for dependency in file.dependencies -%}
+{%- if dependency.target.id == link.id -%}crate::models::{{ dependency.symbol }}{%- endif -%}
+{%- endfor -%}
+{%- endmacro -%}
+{%- macro rust_type(value) -%}
+{%- if value is none -%}()
+{%- elif value.is.schema -%}{{ symbol_for(value.schema) or 'compile_error!("missing live payload schema")' }}
+{%- elif value.is.enum -%}{{ symbol_for(value.property.enum) or 'compile_error!("missing live enum")' }}
+{%- elif value.is.boolean -%}bool
+{%- elif value.is.integer -%}i64
+{%- elif value.is.number -%}f64
+{%- elif value.is.string or value.is.temporal -%}String
+{%- elif value.is.file -%}Vec<u8>
+{%- elif value.is.record and value.property.record.values.kind == 'primitive' -%}std::collections::HashMap<String, {% if value.property.record.values.name == 'boolean' %}bool{% elif value.property.record.values.name == 'number' %}f64{% else %}String{% endif %}>
+{%- else -%}compile_error!("unsupported live payload type")
+{%- endif -%}
+{%- endmacro -%}
+{%- macro event_name(event) -%}{{ event.group.name.snake }}_{{ event.name.snake }}{%- endmacro -%}
+{%- macro context_name(event, binding) -%}
+{%- set name = namespace(collision=false, index=0) -%}
+{%- for other in event.live.bindings -%}
+{%- if other.policy.id == binding.policy.id and other.name.raw == binding.name.raw -%}
+{%- set name.index = loop.index -%}
+{%- elif other.policy.name.snake == binding.policy.name.snake and other.name.snake == binding.name.snake -%}
+{%- set name.collision = true -%}
+{%- endif -%}
+{%- endfor -%}
+{{ event_name(event) }}_{{ binding.policy.name.snake }}_{{ binding.name.snake }}{% if name.collision %}_{{ name.index }}{% endif %}
+{%- endmacro -%}
+{%- macro field_ref(binding) -%}
+payload.{% if binding.field.snake in ['self', 'super', 'crate'] %}{{ binding.field.snake }}_{% else %}r#{{ binding.field.snake }}{% endif %}
+{%- endmacro -%}
+{%- set live = namespace(enabled=false) -%}
+{%- for event in events -%}
+{%- if event.live is not none -%}{%- set live.enabled = true -%}{%- endif -%}
+{%- endfor -%}
+{%- if live.enabled -%}
+//! Live events over server-sent events. The application supplies a fresh subscription per caller.
+use std::{collections::HashSet, convert::Infallible, pin::Pin, sync::Arc};
+
+use axum::{
+    Router,
+    extract::{Request, State},
+    http::{header, request::Parts},
+    response::{IntoResponse, Response, sse::{Event, Sse}},
+    routing::get,
+};
+use futures_util::{Stream, StreamExt, stream};
+
+use crate::{ApiError, security::{Caller, Guard, Requirements}};
+
+pub type Subscription<T> = Pin<Box<dyn Stream<Item = Result<T, ApiError>> + Send>>;
+
+/// Supply only new occurrences. Scope values come from the granted policy, never from the client.
+#[async_trait::async_trait]
+pub trait Live: Guard {
+{% for event in events %}{% if event.live is not none %}    async fn subscribe_{{ event_name(event) }}(&self) -> Result<Subscription<{{ rust_type(event.payload) }}>, ApiError>;
+{% set seen = namespace(keys=[]) %}
+{% for binding in event.live.bindings %}{% set key = [binding.policy.id, binding.name.raw] %}{% if key not in seen.keys %}
+{% set seen.keys = seen.keys + [key] %}    /// Trusted {{ binding.policy.id }}.{{ binding.name.raw }}
+    async fn {{ context_name(event, binding) }}(&self, caller: &Caller, request: &Parts) -> Result<{{ rust_type(binding.value) }}, ApiError>;
+{% endif %}{% endfor %}{% endif %}{% endfor %}}
+
+/// Merge this router with the generated operation routers.
+pub fn build_live_router<L: Live>(live: Arc<L>) -> Router {
+    Router::new()
+{% for event in events %}{% if event.live is not none %}        .route({{ rust_string(event.live.path) }}, get({{ event_name(event) }}::<L>))
+{% endif %}{% endfor %}        .with_state(live)
+}
+
+async fn authorize(
+    live: &impl Live, request: &Parts, requirements: &'static Requirements,
+) -> Result<(Caller, HashSet<&'static str>), ApiError> {
+    let caller = live.authenticate(request).await?;
+    if caller.subject.trim().is_empty() {
+        return Err(ApiError::denied());
+    }
+    // Keep the identities of the successful alternatives. A refused policy cannot grant scope.
+    let mut granted = HashSet::new();
+    let mut checked = HashSet::new();
+    for group in requirements.policies {
+        for &policy in *group {
+            if checked.insert(policy) && live.authorize(policy, Some(&caller), requirements, request).await.is_ok() {
+                granted.insert(policy);
+            }
+        }
+        if !group.iter().any(|policy| granted.contains(policy)) {
+            return Err(ApiError::denied());
+        }
+    }
+    Ok((caller, granted))
+}
+{% for event in events %}{% if event.live is not none %}
+async fn check_{{ event_name(event) }}(
+    live: &impl Live, request: &Parts, {% if event.live.across %}_{% endif %}payload: Option<&{{ rust_type(event.payload) }}>,
+) -> Result<(Caller, bool), ApiError> {
+    static ACCESS: Requirements = Requirements {
+        operation: {{ rust_string(event.id) }}, authenticated: true,
+        policies: &[{% for requirement in event.live.policies %}&[{% for policy in requirement.any_of %}{{ rust_string(policy.id) }}, {% endfor %}], {% endfor %}],
+        rate_limits: &[], accepts: &[], sets_cookie: false, any_origin: false, failures: &[],
+    };
+    let (caller, {% if event.live.across %}_{% endif %}granted) = authorize(live, request, &ACCESS).await?;
+{% if event.live.across %}    Ok((caller, true))
+{% else %}{% set seen = namespace(keys=[]) %}
+{% for binding in event.live.bindings %}
+{% set key = [binding.policy.id, binding.name.raw] %}{% if key not in seen.keys %}
+{% set seen.keys = seen.keys + [key] %}    let {{ context_name(event, binding) }} = if granted.contains({{ rust_string(binding.policy.id) }}) {
+        let trusted = live.{{ context_name(event, binding) }}(&caller, request).await?;
+{% if binding.value.is.string or binding.value.is.temporal %}        if trusted.trim().is_empty() { return Err(ApiError::denied()); }
+{% endif %}        Some(trusted)
+    } else {
+        None
+    };
+{% endif %}    let scope_{{ loop.index }} = {{ context_name(event, binding) }}.as_ref().map(|trusted|
+        payload.is_none_or(|payload| {% if binding.optional and binding.nullable %}{{ field_ref(binding) }}.as_ref().and_then(Option::as_ref) == Some(trusted){% elif binding.optional or binding.nullable %}{{ field_ref(binding) }}.as_ref() == Some(trusted){% else %}&{{ field_ref(binding) }} == trusted{% endif %})
+    );
+{% endfor %}
+    let required: &[Option<bool>] = &[{% for binding in event.live.bindings %}{% if not binding.any_of %}scope_{{ loop.index }}, {% endif %}{% endfor %}];
+    let alternatives: &[Option<bool>] = &[{% for binding in event.live.bindings %}{% if binding.any_of %}scope_{{ loop.index }}, {% endif %}{% endfor %}];
+    if required.iter().any(Option::is_none)
+        || (!alternatives.is_empty() && alternatives.iter().all(Option::is_none)) {
+        return Err(ApiError::denied());
+    }
+    let visible = required.iter().all(|value| *value == Some(true))
+        && (alternatives.is_empty() || alternatives.contains(&Some(true)));
+    Ok((caller, visible))
+{% endif %}}
+
+async fn {{ event_name(event) }}<L: Live>(State(live): State<Arc<L>>, request: Request) -> Result<Response, ApiError> {
+    let (mut request, _) = request.into_parts();
+    request.extensions.remove::<Caller>();
+    let (caller, _) = check_{{ event_name(event) }}(&*live, &request, None).await?;
+    let source = live.subscribe_{{ event_name(event) }}().await?;
+    let stream = stream::unfold((live, request, caller, source), |(live, request, caller, mut source)| async move {
+        loop {
+            let payload = source.next().await?.ok()?;
+            let (current, visible) = check_{{ event_name(event) }}(&*live, &request, Some(&payload)).await.ok()?;
+            if current.subject != caller.subject {
+                return None;
+            }
+            if visible {
+                let event = Event::default().json_data(payload).ok()?;
+                return Some((Ok::<_, Infallible>(event), (live, request, caller, source)));
+            }
+        }
+    });
+    Ok(([(header::CACHE_CONTROL, "no-store")], Sse::new(stream)).into_response())
+}
+{% endif %}{% endfor %}
+{% endif %}
