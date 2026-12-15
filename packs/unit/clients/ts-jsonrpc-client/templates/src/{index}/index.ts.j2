@@ -1,9 +1,21 @@
 export type { GeoJson } from "{{ pack.inputs.package_name }}/geo-json";
 export { RpcClient, RpcError, RpcErrorCode, type CallOptions, type ClientOptions } from "@dryvcode/jsonrpc-runtime";
 export * from "{{ pack.inputs.package_name }}/client";
-{#- Operations that share a name across groups are re-exported as a namespace each. #}
-{%- set clash = namespace(seen=[], symbols=[]) %}
-{%- for item in file.exports %}{% if item.symbol %}{% if item.symbol in clash.seen %}{% set clash.symbols = clash.symbols + [item.symbol] %}{% else %}{% set clash.seen = clash.seen + [item.symbol] %}{% endif %}{% endif %}{% endfor %}
+{#- Operations that share a name across groups are re-exported as a namespace each. An Operation
+    alias that is also a model name is re-exported under its group and Operation name. #}
+{%- set clash = namespace(seen=[], symbols=[], models=[]) %}
+{%- for item in file.exports %}{% if item.symbol %}{% if item.symbol in clash.seen %}{% set clash.symbols = clash.symbols + [item.symbol] %}{% else %}{% set clash.seen = clash.seen + [item.symbol] %}{% endif %}{% if "src/operations/" not in item.path.pack %}{% set clash.models = clash.models + [item.symbol] %}{% endif %}{% endif %}{% endfor %}
 {%- for item in file.exports %}
-export *{% if item.symbol in clash.symbols %} as {{ item.path.pack | replace("src/operations/", "") | replace(".ts", "") | replace("/", "_") | replace("-", "_") }}{% endif %} from "{{ (item.path.prefixed or pack.inputs.package_name ~ "/" ~ (item.path.pack | replace("src/", ""))) | replace(".ts", "") }}";
+{%- set from = (item.path.prefixed or pack.inputs.package_name ~ "/" ~ (item.path.pack | replace("src/", ""))) | replace(".ts", "") %}
+{%- set module = item.path.pack | replace("src/operations/", "") | replace(".ts", "") %}
+{%- set pascal = item.symbol[:1] | upper ~ item.symbol[1:] if item.symbol else "" %}
+{%- if item.symbol in clash.symbols %}
+export * as {{ module | replace("/", "_") | replace("-", "_") }} from "{{ from }}";
+{%- elif "src/operations/" in item.path.pack and (pascal ~ "Params" in clash.models or pascal ~ "Result" in clash.models) %}
+{%- set qualified = module | replace("/", " ") | replace("-", " ") | title | replace(" ", "") %}
+export { {{ item.symbol }}, {{ item.symbol }}Method } from "{{ from }}";
+export type { {{ pascal }}Params{% if pascal ~ "Params" in clash.models %} as {{ qualified }}Params{% endif %}, {{ pascal }}Result{% if pascal ~ "Result" in clash.models %} as {{ qualified }}Result{% endif %} } from "{{ from }}";
+{%- else %}
+export * from "{{ from }}";
+{%- endif %}
 {%- endfor %}

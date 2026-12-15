@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: TypeScript JSON-RPC Client
-  version: 0.2.0
+  version: 0.2.1
   description: Generates a typed TypeScript JSON-RPC client package — models, enums, one typed method per rpc Operation, typed failures and typed Event subscriptions — on the @dryvcode/jsonrpc-runtime package.
   purpose: clients
   summary: A typed JSON-RPC client over stdio or a local socket, with one method per rpc Operation and typed notifications.

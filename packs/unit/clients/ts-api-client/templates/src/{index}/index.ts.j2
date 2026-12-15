@@ -3,6 +3,9 @@ export * from {{ pack.inputs.extra_export | tojson }};
 {% endif -%}
 export type { GeoJson } from "{{ pack.inputs.package_name }}/geo-json";
 export { type ApiConfig, type ApiResult, type RequestOptions, configureApi, request, requestBinary, requestBlob } from "./transport.ts";
+{#- Operations that share a name across groups are re-exported as a namespace each. #}
+{%- set clash = namespace(seen=[], symbols=[]) %}
+{%- for item in file.exports %}{% if item.symbol %}{% if item.symbol in clash.seen %}{% set clash.symbols = clash.symbols + [item.symbol] %}{% else %}{% set clash.seen = clash.seen + [item.symbol] %}{% endif %}{% endif %}{% endfor %}
 {%- for item in file.exports %}
-export * from "{{ (item.path.prefixed or pack.inputs.package_name ~ "/" ~ (item.path.pack | replace("src/", ""))) | replace(".ts", "") }}";
+export *{% if item.symbol in clash.symbols %} as {{ item.path.pack | replace("src/operations/", "") | replace(".ts", "") | replace("/", "_") | replace("-", "_") }}{% endif %} from "{{ (item.path.prefixed or pack.inputs.package_name ~ "/" ~ (item.path.pack | replace("src/", ""))) | replace(".ts", "") }}";
 {%- endfor %}

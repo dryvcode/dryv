@@ -1,5 +1,9 @@
+{#- A model named like this Operation's params or result alias is imported under another name. -#}
+{%- macro local_symbol(symbol) -%}
+{{ symbol }}{% if symbol in [operation.name.pascal ~ 'Params', operation.name.pascal ~ 'Result'] %}Model{% endif %}
+{%- endmacro -%}
 {%- macro symbol_for(link) -%}
-{%- for dependency in file.dependencies %}{% if dependency.target.id == link.id %}{{ dependency.symbol }}{% endif %}{% endfor -%}
+{%- for dependency in file.dependencies %}{% if dependency.target.id == link.id %}{{ local_symbol(dependency.symbol) }}{% endif %}{% endfor -%}
 {%- endmacro -%}
 {%- macro ts_type(value) -%}
 {%- if value is none -%}unknown
@@ -29,8 +33,8 @@ import { type CallOptions, type RpcClient, type RpcMethod, defineMethod } from "
 {#- The file also depends on what its Events carry, so import only what the signatures name. #}
 {%- set used = namespace(text=' ' ~ params_of(operation) ~ ' ' ~ result_of(operation) ~ ' ') %}
 {%- set used.text = used.text | replace('[]', ' ') | replace(';', ' ') | replace('}', ' ') %}
-{%- for dependency in file.dependencies %}{% if dependency.symbol and not dependency.is_self and ' ' ~ dependency.symbol ~ ' ' in used.text %}
-import type { {{ dependency.symbol }} } from "{{ (dependency.path.prefixed or pack.inputs.package_name ~ "/" ~ (dependency.path.pack | replace("src/", ""))) | replace(".ts", "") }}";
+{%- for dependency in file.dependencies %}{% if dependency.symbol and not dependency.is_self and ' ' ~ local_symbol(dependency.symbol) ~ ' ' in used.text %}
+import type { {{ dependency.symbol }}{% if local_symbol(dependency.symbol) != dependency.symbol %} as {{ local_symbol(dependency.symbol) }}{% endif %} } from "{{ (dependency.path.prefixed or pack.inputs.package_name ~ "/" ~ (dependency.path.pack | replace("src/", ""))) | replace(".ts", "") }}";
 {%- endif %}{% endfor %}
 
 {%- set name = operation.name.pascal %}

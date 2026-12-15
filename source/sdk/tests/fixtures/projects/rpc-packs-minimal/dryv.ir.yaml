@@ -6,6 +6,7 @@ info:
 groups:
   daemon: {}
   jobs: {}
+  files: {}
 features:
   daemon.Lifecycle:
     group:
@@ -13,6 +14,9 @@ features:
   jobs.Lifecycle:
     group:
       $ref: "#/groups/jobs"
+  files.Text:
+    group:
+      $ref: "#/groups/files"
 properties:
   enums:
     State:
@@ -22,6 +26,24 @@ properties:
         ready:
           value: ready
 schemas:
+  WriteParams:
+    group:
+      $ref: "#/groups/files"
+    feature:
+      $ref: "#/features/files.Text"
+    fields:
+      state:
+        kind: property
+        $ref: "#/properties/enums/State"
+  WriteResult:
+    group:
+      $ref: "#/groups/files"
+    feature:
+      $ref: "#/features/files.Text"
+    fields:
+      state:
+        kind: property
+        $ref: "#/properties/enums/State"
   Status:
     group:
       $ref: "#/groups/daemon"
@@ -59,3 +81,18 @@ operations:
     input:
       schema:
         $ref: "#/schemas/Status"
+  files.write:
+    group:
+      $ref: "#/groups/files"
+    feature:
+      $ref: "#/features/files.Text"
+    role: detail
+    input:
+      schema:
+        $ref: "#/schemas/WriteParams"
+    output:
+      value:
+        $ref: "#/schemas/WriteResult"
+    facets:
+      rpc:
+        method: files.write
