@@ -4,11 +4,13 @@ import os from "node:os";
 import path from "node:path";
 
 import {
+  inheritWorkspaceTrust,
   requireWorkspaceTrust,
   revokeWorkspaceTrust,
   TRUST_VERSION,
   trustRequiredResult,
   trustWorkspace,
+  WorkspaceTrustNotInheritable,
   WorkspaceTrustRequired,
   workspaceTrustStatus,
 } from "#root/src/workspace/trust.js";
@@ -83,6 +85,30 @@ test("require workspace trust reports a structured machine-readable result", asy
         "This workspace is not trusted for project-controlled Dryv execution.",
       next: "Interactive commands prompt automatically. For non-interactive use, run dryv trust --yes --root <path> first.",
     });
+  } finally {
+    await rm(path.dirname(root), { recursive: true, force: true });
+  }
+});
+
+test("a grant transfers to identical inputs and ends with any change", async () => {
+  const { root, env } = await fixture();
+  try {
+    const child = path.join(path.dirname(root), "child");
+    await Bun.write(
+      path.join(root, "dryv.yaml"),
+      "sources: { packs: { local: { path: packs } } }\n",
+    );
+    await Bun.write(path.join(root, "packs/dryv.pack.yaml"), "key: a\n");
+    await Bun.$`cp -R ${root} ${child}`.quiet();
+    await trustWorkspace(root, env);
+
+    expect((await inheritWorkspaceTrust(root, child, env)).trusted).toBe(true);
+
+    await Bun.write(path.join(child, "packs/dryv.pack.yaml"), "key: b\n");
+    expect((await workspaceTrustStatus(child, env)).trusted).toBe(false);
+    await expect(inheritWorkspaceTrust(root, child, env)).rejects.toThrow(
+      WorkspaceTrustNotInheritable,
+    );
   } finally {
     await rm(path.dirname(root), { recursive: true, force: true });
   }

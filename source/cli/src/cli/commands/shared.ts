@@ -169,6 +169,7 @@ export interface CheckCommandOptions extends CommonCommandOptions {
 
 export interface TrustCommandOptions {
   readonly root: string;
+  readonly from?: string;
   readonly yes: boolean;
   readonly input: boolean;
   readonly json: boolean;

@@ -6,7 +6,9 @@ import {
 } from "#root/src/cli/interaction.js";
 import { CLI_DIAGNOSTIC, printMachineResult } from "#root/src/cli/machine.js";
 import { ensureWorkspaceTrust } from "#root/src/cli/trust-gate.js";
+import { inheritCheckpoints } from "#root/src/workspace/checkpoints.js";
 import {
+  inheritWorkspaceTrust,
   revokeWorkspaceTrust,
   trustRequiredResult,
   trustWorkspace,
@@ -98,9 +100,27 @@ export async function ensureTrustedForCommand(
   }
 }
 
+async function runTrustInherit(
+  from: string,
+  options: TrustCommandOptions,
+): Promise<void> {
+  const status = await inheritWorkspaceTrust(from, options.root);
+  await inheritCheckpoints(from, status.canonicalPath);
+  if (options.json) {
+    printMachineResult("trust.grant", "trusted", {
+      workspace: status.canonicalPath,
+      inheritedFrom: status.record?.inheritedFrom ?? null,
+    });
+    return;
+  }
+  console.log(chalk.green(`✓ Trusted workspace: ${status.canonicalPath}`));
+}
+
 export async function runTrustGrant(
   options: TrustCommandOptions,
 ): Promise<void> {
+  if (options.from !== undefined)
+    return await runTrustInherit(options.from, options);
   const before = await workspaceTrustStatus(options.root);
   if (before.trusted) {
     if (options.json)

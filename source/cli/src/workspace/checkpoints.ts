@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rm } from "node:fs/promises";
+import { cp, mkdir, readdir, readFile, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import {
   atomicCheckpointWrite,
@@ -181,6 +181,28 @@ export async function checkpointRoot(
   );
   if (create) await mkdir(location, { recursive: true });
   return location;
+}
+/**
+ * Give a new checkout its own copy of another's local approved checkpoints. An
+ * existing copy is kept and the source is only read.
+ */
+export async function inheritCheckpoints(
+  source: string,
+  root: string,
+): Promise<void> {
+  const settings = parseCheckpointSettings(undefined);
+  const from = await checkpointRoot(source, settings, false);
+  const to = await checkpointRoot(root, settings, false);
+  const exists = (directory: string) =>
+    stat(directory).then(
+      () => true,
+      () => false,
+    );
+  if (!(await exists(from)) || (await exists(to))) return;
+  await cp(from, to, {
+    recursive: true,
+    filter: (entry) => path.basename(entry) !== "write.lock",
+  });
 }
 export async function readCheckpointIndex(
   directory: string,

@@ -129,6 +129,16 @@ fresh workspace + --no-input / JSON / CI
 
 Users do not need to run `dryv trust` before ordinary interactive commands. The explicit trust command remains available for automation, status and revocation.
 
+A grant covers what was approved: `dryv.yaml` (actions, commands and pack sources), the resolution lock and the content of local packs. A change to any of them removes trust until it is granted again.
+
+Another checkout can inherit a grant while those inputs are identical:
+
+```text
+dryv trust --from <trusted checkout> --root <new worktree>
+```
+
+The inherited grant ends when an input changes or the source grant is revoked, and it cannot be passed on. It is refused when a remote pack is not pinned to a commit. The new checkout also receives its own copy of the source's local checkpoints. Authoring code and scripts that commands call are not compared.
+
 Mutation approval authorizes one known operation.
 
 Saved-plan apply still validates generation-input and per-target preconditions. TUI actions call these same operations and cannot bypass them.

@@ -721,6 +721,10 @@ export function createProgram(): Command {
     .command("trust")
     .description("manage local trust for project-controlled Dryv execution")
     .option("--root <path>", "project root", process.cwd())
+    .option(
+      "--from <path>",
+      "inherit a trusted checkout's grant and checkpoints; inputs must match",
+    )
     .option("-y, --yes", "grant trust without prompting", false)
     .option("--json", "print trust result as JSON", false)
     .option(
