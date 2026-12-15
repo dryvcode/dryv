@@ -102,7 +102,7 @@
 {% if operation.access.policies %}
 ### Required policies
 
-{% for policy in operation.access.policies %}- `{{ policy.name.qualified }}`
+{% for group in operation.access.policies %}- {% for policy in group.any_of %}{% if not loop.first %} or {% endif %}`{{ policy.name.qualified }}`{% endfor %}
 {% endfor %}
 {% endif %}
 ### Execution facts

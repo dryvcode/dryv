@@ -223,6 +223,10 @@
         "value": {
           "kind": "object",
           "fields": {
+            "value": {
+              "kind": "parameter",
+              "name": "Item"
+            },
             "history": {
               "kind": "array",
               "items": {
@@ -232,10 +236,6 @@
                   "name": "Item"
                 }
               }
-            },
-            "value": {
-              "kind": "parameter",
-              "name": "Item"
             }
           },
           "required": [
@@ -276,6 +276,10 @@
         "$ref": "#/groups/library"
       },
       "fields": {
+        "id": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Id"
+        },
         "bookId": {
           "kind": "property",
           "$ref": "#/properties/primitives/library.Id",
@@ -289,15 +293,16 @@
             "on_delete": "cascade"
           }
         },
-        "id": {
-          "kind": "property",
-          "$ref": "#/properties/primitives/library.Id"
-        },
         "name": {
           "kind": "property",
           "$ref": "#/properties/primitives/library.Title"
         }
       },
+      "field_order": [
+        "id",
+        "bookId",
+        "name"
+      ],
       "facets": {
         "storage": {
           "hooks": [],
@@ -314,56 +319,9 @@
         "$ref": "#/groups/library"
       },
       "fields": {
-        "archived": {
-          "kind": "property",
-          "$ref": "#/properties/primitives/library.Flag",
-          "default": false
-        },
-        "code": {
-          "kind": "property",
-          "$ref": "#/properties/primitives/library.Code"
-        },
-        "genre": {
-          "kind": "property",
-          "$ref": "#/properties/enums/library.Genre",
-          "default": "fiction"
-        },
         "id": {
           "kind": "property",
           "$ref": "#/properties/primitives/library.Id"
-        },
-        "inStock": {
-          "kind": "property",
-          "$ref": "#/properties/primitives/library.Flag",
-          "default": true
-        },
-        "listPrice": {
-          "kind": "property",
-          "$ref": "#/properties/primitives/library.Price"
-        },
-        "motto": {
-          "kind": "property",
-          "$ref": "#/properties/primitives/library.Title",
-          "default": "He said \"hi\" \\ it's fine"
-        },
-        "pages": {
-          "kind": "property",
-          "$ref": "#/properties/primitives/library.Pages",
-          "default": 100
-        },
-        "price": {
-          "kind": "property",
-          "$ref": "#/properties/primitives/library.Price"
-        },
-        "subtitle": {
-          "kind": "property",
-          "$ref": "#/properties/primitives/library.Title",
-          "nullable": true,
-          "default": null
-        },
-        "title": {
-          "kind": "property",
-          "$ref": "#/properties/primitives/library.Title"
         },
         "writerId": {
           "kind": "property",
@@ -377,8 +335,69 @@
             "cardinality": "many-to-one",
             "on_delete": "restrict"
           }
+        },
+        "code": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Code"
+        },
+        "title": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Title"
+        },
+        "genre": {
+          "kind": "property",
+          "$ref": "#/properties/enums/library.Genre",
+          "default": "fiction"
+        },
+        "pages": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Pages",
+          "default": 100
+        },
+        "price": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Price"
+        },
+        "listPrice": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Price"
+        },
+        "inStock": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Flag",
+          "default": true
+        },
+        "archived": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Flag",
+          "default": false
+        },
+        "motto": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Title",
+          "default": "He said \"hi\" \\ it's fine"
+        },
+        "subtitle": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Title",
+          "nullable": true,
+          "default": null
         }
       },
+      "field_order": [
+        "id",
+        "writerId",
+        "code",
+        "title",
+        "genre",
+        "pages",
+        "price",
+        "listPrice",
+        "inStock",
+        "archived",
+        "motto",
+        "subtitle"
+      ],
       "facets": {
         "storage": {
           "hooks": [],
@@ -417,27 +436,34 @@
         "$ref": "#/groups/library"
       },
       "fields": {
+        "writerId": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Id"
+        },
         "code": {
           "kind": "property",
           "$ref": "#/properties/primitives/library.Code"
-        },
-        "listPrice": {
-          "kind": "property",
-          "$ref": "#/properties/primitives/library.Price"
-        },
-        "price": {
-          "kind": "property",
-          "$ref": "#/properties/primitives/library.Price"
         },
         "title": {
           "kind": "property",
           "$ref": "#/properties/primitives/library.Title"
         },
-        "writerId": {
+        "price": {
           "kind": "property",
-          "$ref": "#/properties/primitives/library.Id"
+          "$ref": "#/properties/primitives/library.Price"
+        },
+        "listPrice": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Price"
         }
       },
+      "field_order": [
+        "writerId",
+        "code",
+        "title",
+        "price",
+        "listPrice"
+      ],
       "invariants": [
         {
           "name": "priceWithinList",
@@ -463,17 +489,24 @@
           "$ref": "#/properties/primitives/library.Pages",
           "default": 500
         }
-      }
+      },
+      "field_order": [
+        "genre",
+        "maxPages"
+      ]
     },
     "library.Presence": {
       "group": {
         "$ref": "#/groups/library"
       },
       "fields": {
-        "optionalNullable": {
+        "requiredValue": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Title"
+        },
+        "requiredNullable": {
           "kind": "property",
           "$ref": "#/properties/primitives/library.Title",
-          "optional": true,
           "nullable": true
         },
         "optionalValue": {
@@ -481,25 +514,44 @@
           "$ref": "#/properties/primitives/library.Title",
           "optional": true
         },
-        "requiredNullable": {
+        "optionalNullable": {
           "kind": "property",
           "$ref": "#/properties/primitives/library.Title",
+          "optional": true,
           "nullable": true
-        },
-        "requiredValue": {
-          "kind": "property",
-          "$ref": "#/properties/primitives/library.Title"
         }
-      }
+      },
+      "field_order": [
+        "requiredValue",
+        "requiredNullable",
+        "optionalValue",
+        "optionalNullable"
+      ]
     },
     "library.Shapes": {
       "group": {
         "$ref": "#/groups/library"
       },
       "fields": {
+        "scores": {
+          "kind": "property",
+          "$ref": "#/properties/records/library.Scores"
+        },
+        "pair": {
+          "kind": "property",
+          "$ref": "#/properties/tuples/library.Pair"
+        },
+        "edition": {
+          "kind": "property",
+          "$ref": "#/properties/literals/library.Edition"
+        },
         "boxed": {
           "kind": "property",
           "$ref": "#/properties/generics/library.BoxedPages"
+        },
+        "published": {
+          "kind": "property",
+          "$ref": "#/properties/temporal/library.Day"
         },
         "codes": {
           "kind": "property",
@@ -508,43 +560,40 @@
             "min": 1,
             "max": 3
           }
-        },
-        "edition": {
-          "kind": "property",
-          "$ref": "#/properties/literals/library.Edition"
-        },
-        "pair": {
-          "kind": "property",
-          "$ref": "#/properties/tuples/library.Pair"
-        },
-        "published": {
-          "kind": "property",
-          "$ref": "#/properties/temporal/library.Day"
-        },
-        "scores": {
-          "kind": "property",
-          "$ref": "#/properties/records/library.Scores"
         }
-      }
+      },
+      "field_order": [
+        "scores",
+        "pair",
+        "edition",
+        "boxed",
+        "published",
+        "codes"
+      ]
     },
     "library.Writer": {
       "group": {
         "$ref": "#/groups/library"
       },
       "fields": {
-        "email": {
-          "kind": "property",
-          "$ref": "#/properties/primitives/library.Email"
-        },
         "id": {
           "kind": "property",
           "$ref": "#/properties/primitives/library.Id"
+        },
+        "email": {
+          "kind": "property",
+          "$ref": "#/properties/primitives/library.Email"
         },
         "name": {
           "kind": "property",
           "$ref": "#/properties/primitives/library.Title"
         }
       },
+      "field_order": [
+        "id",
+        "email",
+        "name"
+      ],
       "facets": {
         "storage": {
           "hooks": [],

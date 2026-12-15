@@ -91,14 +91,14 @@ The hook's type, in `_generated.api.runtime`:
 class AccessRequest:
     operation: str  # qualified name, such as "library.CreateBook"
     authenticated: bool  # the operation requires a signed-in caller
-    policies: tuple[str, ...]  # qualified policy names, such as "library.Librarian"
+    policies: tuple[tuple[str, ...], ...]  # every group requires at least one match
     request: fastapi.Request
 
 
 Authorize = Callable[[AccessRequest], Awaitable[None]]
 ```
 
-It is called before each protected operation only. Return to allow; raise `HTTPException` with 401 or 403 to refuse. Policy rules are **not** evaluated by generated code: your hook is what enforces them.
+The router calls your hook before each protected operation. For `(("library.Member",), ("library.Admin", "library.Librarian"))`, require membership and either of the two roles. Treat an unknown policy as a failed match. Return to allow access or raise `HTTPException` with 401 or 403 to refuse. Your hook evaluates the policy rules.
 
 ### Services
 

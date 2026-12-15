@@ -353,8 +353,8 @@ class AccessRequest:
     operation: str
     # True when the operation requires a signed-in caller.
     authenticated: bool
-    # Qualified names of the required policies.
-    policies: tuple[str, ...]
+    # Every group must match at least one of its qualified policy names.
+    policies: tuple[tuple[str, ...], ...]
     # The incoming request, for reading credentials and path parameters.
     request: Request
 
@@ -369,7 +369,7 @@ def require_access(
     operation: str,
     *,
     authenticated: bool,
-    policies: tuple[str, ...],
+    policies: tuple[tuple[str, ...], ...],
 ) -> Callable[[Request], Awaitable[None]]:
     """A route dependency that asks ``authorize`` before the operation runs."""
 

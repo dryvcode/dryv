@@ -160,7 +160,7 @@ def {{ file.symbols.router }}(service: {{ file.symbols.service }}) -> APIRouter:
                     authorize,
                     {{ "%r" | format(operation.name.qualified) }},
                     authenticated={{ "True" if operation.access.authenticated else "False" }},
-                    policies=({% for policy in operation.access.policies %}{{ "%r" | format(policy.name.qualified) }}, {% endfor %}),
+                    policies=({% for group in operation.access.policies %}({% for policy in group.any_of %}{{ "%r" | format(policy.name.qualified) }}, {% endfor %}), {% endfor %}),
                 )
             )
         ],

@@ -15,7 +15,7 @@ async def authorize(access: AccessRequest) -> None:
     user = access.request.headers.get("X-User")
     if user is None:
         raise HTTPException(status_code=401, detail="sign in first")
-    if "library.Librarian" in access.policies and user != "librarian":
+    if any(user != "librarian" or "library.Librarian" not in group for group in access.policies):
         raise HTTPException(status_code=403, detail="librarians only")
 
 

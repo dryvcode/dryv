@@ -48,7 +48,7 @@ class Access(Protocol):
     """
 
     @property
-    def policies(self) -> tuple[str, ...]: ...
+    def policies(self) -> tuple[tuple[str, ...], ...]: ...
 
     @property
     def request(self) -> Request: ...
@@ -73,9 +73,9 @@ class DemoAuthorization:
         if row is None:
             raise HTTPException(status_code=401, detail="unknown user")
         user = User(id=user_id, role=str(row["role"]))
-        for policy in access.policies:
+        for group in access.policies:
             # A policy this file does not know is refused, never waved through.
-            if POLICY_ROLES.get(policy) != user.role:
+            if not any(POLICY_ROLES.get(policy) == user.role for policy in group):
                 raise HTTPException(
                     status_code=403, detail="your role does not allow this"
                 )
