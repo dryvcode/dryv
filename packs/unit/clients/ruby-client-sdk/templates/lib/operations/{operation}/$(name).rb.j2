@@ -72,10 +72,18 @@ module {{ pack.inputs.module_name }}
 
       has_json_body = false
       json_body = nil
-{%- for binding in http.input_groups.body %}
+{%- set body_fields = namespace(any=false) %}
+{%- for binding in http.input_groups.body %}{% if binding.port.field is not none %}{% set body_fields.any = true %}{% endif %}{% endfor %}
+{%- for binding in http.input_groups.body if binding.port.field is none %}
       has_json_body = true
       json_body = {{ bound(binding) }}
 {%- endfor %}
+{%- if body_fields.any %}
+      has_json_body = true
+      json_body = {}
+{%- for binding in http.input_groups.body %}{% for field in operation.input.fields %}{% if binding.port.field is not none and field.name.raw == binding.port.field.raw %}
+      json_body[{{ field.name.raw | tojson }}] = {{ bound(binding) }}{% if field.optional %} unless {{ bound(binding) }}.nil?{% endif %}{%- endif %}{% endfor %}{% endfor %}
+{%- endif %}
 
       form = nil
 {%- if http.input_groups.form %}

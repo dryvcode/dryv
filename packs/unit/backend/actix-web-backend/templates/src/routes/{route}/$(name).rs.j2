@@ -23,6 +23,11 @@
 {%- endif -%}
 {%- endmacro -%}
 
+{%- macro input_field_type(field) -%}
+{%- set inner = ('Vec<' ~ rust_type(field.value) ~ '>') if field.array is not none else rust_type(field.value) -%}
+{%- if field.optional or field.nullable -%}Option<{{ inner }}>{%- else -%}{{ inner }}{%- endif -%}
+{%- endmacro -%}
+
 {%- macro binding_optional(operation, binding) -%}
 {%- if binding.port.field is not none -%}
 {%- for field in operation.input.fields -%}
@@ -49,7 +54,7 @@
 {%- elif binding.is.header or binding.is.cookie -%}{{ rust_ident(field.name.snake) }}
 {%- elif binding.is.form -%}form.{{ rust_ident(field.name.snake) }}
 {%- elif binding.is.query_object -%}query_object_{{ field.name.snake }}
-{%- elif binding.is.body -%}body_{{ field.name.snake }}
+{%- elif binding.is.body -%}body.{{ rust_ident(field.name.snake) }}
 {%- else -%}unreachable!()
 {%- endif -%}
 {%- endif -%}
@@ -61,7 +66,7 @@
 {%- if operation.input -%}
 {%- if operation.input.kind == 'schema' -%}, input: {{ rust_type(operation.input.value) }}
 {%- else -%}
-{%- for field in operation.input.fields -%}, {{ rust_ident(field.name.snake) }}: {% if field.optional %}Option<{% endif %}{{ rust_type(field.value) }}{% if field.optional %}>{% endif %}
+{%- for field in operation.input.fields -%}, {{ rust_ident(field.name.snake) }}: {{ input_field_type(field) }}
 {%- endfor -%}
 {%- endif -%}
 {%- endif -%}
@@ -132,6 +137,16 @@ struct {{ operation.name.pascal }}Query {
 {%- endfor %}
 }
 {%- endif %}
+{%- set body_fields = namespace(any=false, required=false) %}
+{%- for binding in http.input_groups.body %}{% if binding.port.field is not none %}{% set body_fields.any = true %}{% endif %}{% endfor %}
+{%- if body_fields.any %}
+#[derive(Deserialize)]
+struct {{ operation.name.pascal }}Body {
+{%- for binding in http.input_groups.body %}{% for field in operation.input.fields %}{% if binding.port.field is not none and field.name.raw == binding.port.field.raw %}
+    #[serde(rename = "{{ field.name.raw }}")]
+    {{ rust_ident(field.name.snake) }}: {{ input_field_type(field) }},{%- endif %}{% endfor %}{% endfor %}
+}
+{%- endif %}
 {%- if http.input_groups.form and not binds_whole(http) %}
 #[derive(Deserialize)]
 struct {{ operation.name.pascal }}Form {
@@ -183,7 +198,12 @@ async fn {{ rust_ident(operation.name.snake) }}(
     form: web::Form<{{ operation.name.pascal }}Form>,
 {%- endif %}
 {%- endif %}
-{%- for binding in http.input_groups.body %}
+{%- set body_fields = namespace(any=false, required=false) %}
+{%- for binding in http.input_groups.body %}{% if binding.port.field is not none %}{% set body_fields.any = true %}{% endif %}{% endfor %}
+{%- if body_fields.any %}
+    body: web::Json<{{ operation.name.pascal }}Body>,
+{%- endif %}
+{%- for binding in http.input_groups.body if binding.port.field is none %}
     body_{{ binding.port.name.snake }}: web::Json<{{ rust_type(binding.port.value) }}>,
 {%- endfor %}
 ) -> Result<HttpResponse, ApiError> {
@@ -209,8 +229,13 @@ async fn {{ rust_ident(operation.name.snake) }}(
     let form = form.into_inner();
 {%- endif %}
 {%- endif %}
-{%- for binding in http.input_groups.body %}
-    let {% if binding.port.field is none %}input{% else %}body_{{ binding.port.name.snake }}{% endif %} = body_{{ binding.port.name.snake }}.into_inner();
+{%- set body_fields = namespace(any=false, required=false) %}
+{%- for binding in http.input_groups.body %}{% if binding.port.field is not none %}{% set body_fields.any = true %}{% endif %}{% endfor %}
+{%- if body_fields.any %}
+    let body = body.into_inner();
+{%- endif %}
+{%- for binding in http.input_groups.body if binding.port.field is none %}
+    let input = body_{{ binding.port.name.snake }}.into_inner();
 {%- endfor %}
 {%- for binding in http.input_groups.header %}
     let {{ rust_ident(binding.port.name.snake) }}: {{ bound_type(operation, binding) }} =

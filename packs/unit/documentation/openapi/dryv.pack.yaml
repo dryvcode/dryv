@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: OpenAPI
-  version: 0.1.1
+  version: 0.1.2
   description: Generates an OpenAPI 3.1 document plus referenced JSON Schema 2020-12 artifacts from Dryv HTTP operations.
 
   purpose: documentation

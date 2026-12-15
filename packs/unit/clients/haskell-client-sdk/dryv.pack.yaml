@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Haskell Client SDK
-  version: 0.1.1
+  version: 0.1.2
   description: Generates a typed Haskell HTTP client using http-client-tls and Aeson.
 
   purpose: clients

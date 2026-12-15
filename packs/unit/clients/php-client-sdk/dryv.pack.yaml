@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: PHP Client SDK
-  version: 0.1.2
+  version: 0.1.3
   description: Generates a typed PHP 8.4+ Guzzle client SDK with plain DTOs and canonical enum wrappers.
 
   purpose: clients

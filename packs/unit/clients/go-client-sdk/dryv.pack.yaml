@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Go Client SDK
-  version: 0.1.1
+  version: 0.1.2
   description: Generates a framework-free Go HTTP client package with typed models, enums and one function per HTTP operation.
 
   purpose: clients

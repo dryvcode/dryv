@@ -157,6 +157,19 @@ public final class {{ file.symbol }} {
 
 {%- for operation in operations %}
 {%- set http = operation.facets.http %}
+{%- set body_fields = namespace(any=false, required=false) %}
+{%- for binding in http.input_groups.body %}{% if binding.port.field is not none %}{% set body_fields.any = true %}{% endif %}{% endfor %}
+{%- if body_fields.any %}
+    public static class {{ operation.name.pascal }}Body {
+{%- for binding in http.input_groups.body %}{% for field in operation.input.fields %}{% if binding.port.field is not none and field.name.raw == binding.port.field.raw %}
+        @com.fasterxml.jackson.annotation.JsonProperty("{{ field.name.raw }}")
+        public {% if field.array is not none %}java.util.List<{{ java_type(field.value) }}>{% else %}{{ java_type(field.value) }}{% endif %} {{ java_ident(field.name.camel) }};{%- endif %}{% endfor %}{% endfor %}
+    }
+{%- endif %}
+{%- endfor %}
+
+{%- for operation in operations %}
+{%- set http = operation.facets.http %}
     {{ http_annotation(http) }}
     @Path("{{ http.path.local }}")
 {%- if http.input_groups.body %}
@@ -199,7 +212,12 @@ public final class {{ file.symbol }} {
         {% if not params.first %},{% endif %}@FormParam("{{ binding.name or binding.port.name.raw }}") {{ java_type(binding.port.value) }} {{ binding_variable(binding) }}{% set params.first=false %}
 {%- endif %}
 {%- endfor %}
-{%- for binding in http.input_groups.body %}
+{%- set body_fields = namespace(any=false, required=false) %}
+{%- for binding in http.input_groups.body %}{% if binding.port.field is not none %}{% set body_fields.any = true %}{% endif %}{% endfor %}
+{%- if body_fields.any %}
+        {% if not params.first %},{% endif %}{{ operation.name.pascal }}Body body{% set params.first=false %}
+{%- endif %}
+{%- for binding in http.input_groups.body if binding.port.field is none %}
         {% if not params.first %},{% endif %}{{ java_type(binding.port.value) }} {{ binding_variable(binding) }}{% set params.first=false %}
 {%- endfor %}
     ) {
@@ -209,6 +227,15 @@ public final class {{ file.symbol }} {
                 .type(MediaType.TEXT_PLAIN)
                 .build();
 {%- else %}
+{%- set body_fields = namespace(any=false, required=false) %}
+{%- for binding in http.input_groups.body %}{% if binding.port.field is not none %}{% set body_fields.any = true %}{% endif %}{% endfor %}
+{%- if body_fields.any %}
+        if (body == null) {
+            return Response.status(Response.Status.BAD_REQUEST).build();
+        }
+{%- for binding in http.input_groups.body %}{% for field in operation.input.fields %}{% if binding.port.field is not none and field.name.raw == binding.port.field.raw %}
+        {% if field.array is not none %}java.util.List<{{ java_type(field.value) }}>{% else %}{{ java_type(field.value) }}{% endif %} body_{{ binding.port.name.camel }} = body.{{ java_ident(field.name.camel) }};{%- endif %}{% endfor %}{% endfor %}
+{%- endif %}
 {%- if operation.input and operation.input.kind == 'schema' and not whole_group(http, 'body') %}
         {{ java_type(operation.input.value) }} serviceInput = new {{ java_type(operation.input.value) }}();
 {%- for field in operation.input.fields %}

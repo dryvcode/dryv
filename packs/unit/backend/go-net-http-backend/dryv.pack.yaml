@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Go net/http Backend
-  version: 0.1.1
+  version: 0.1.2
   description: Generates a dependency-free Go net/http backend package with typed models and feature service interfaces.
 
   purpose: backend

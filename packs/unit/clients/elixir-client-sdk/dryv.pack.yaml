@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Elixir Client SDK
-  version: 0.1.1
+  version: 0.1.2
   description: Generates an Elixir 1.15+ Req client SDK with structs, enum wrappers and typed operation specs.
 
   purpose: clients

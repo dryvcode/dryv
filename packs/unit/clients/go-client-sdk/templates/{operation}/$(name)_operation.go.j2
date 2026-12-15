@@ -74,7 +74,9 @@ func {{ file.symbol }}(
 
 	var body []byte
 	contentType := ""
-{%- for binding in http.input_groups.body %}
+{%- set body_fields = namespace(any=false) %}
+{%- for binding in http.input_groups.body %}{% if binding.port.field is not none %}{% set body_fields.any = true %}{% endif %}{% endfor %}
+{%- for binding in http.input_groups.body if binding.port.field is none %}
 	body, err = jsonBody({{ bound(binding) }})
 	if err != nil {
 {%- if operation.output %}
@@ -85,6 +87,23 @@ func {{ file.symbol }}(
 	}
 	contentType = "application/json"
 {%- endfor %}
+{%- if body_fields.any %}
+	fields := map[string]any{}
+{%- for binding in http.input_groups.body %}{% for field in operation.input.fields %}{% if binding.port.field is not none and field.name.raw == binding.port.field.raw %}{% if field.optional %}
+	if {{ bound(binding) }} != nil {
+		fields[{{ field.name.raw | tojson }}] = {{ bound(binding) }}
+	}{% else %}
+	fields[{{ field.name.raw | tojson }}] = {{ bound(binding) }}{% endif %}{%- endif %}{% endfor %}{% endfor %}
+	body, err = jsonBody(fields)
+	if err != nil {
+{%- if operation.output %}
+		return zero, err
+{%- else %}
+		return err
+{%- endif %}
+	}
+	contentType = "application/json"
+{%- endif %}
 {%- if http.input_groups.form %}
 	body = formBody(map[string]any{
 {%- for binding in http.input_groups.form %}

@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Actix Web Backend
-  version: 0.1.1
+  version: 0.1.2
   description: Generates Actix Web 4.15 handlers, serde models and feature service traits.
 
   purpose: backend

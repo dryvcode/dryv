@@ -257,7 +257,14 @@
   "required": true,
   "content": {
 {%- set content = namespace(first=true) %}
-{%- for binding in http.input_groups.body %}
+{%- set body_fields = namespace(any=false, required=false) %}
+{%- for binding in http.input_groups.body %}{% if binding.port.field is not none %}{% set body_fields.any = true %}{% endif %}{% endfor %}
+{%- if body_fields.any %}
+    "application/json": {
+      "schema": {{ object_for_bindings(operation, http.input_groups.body) }}
+    }{% set content.first=false %}
+{%- endif %}
+{%- for binding in http.input_groups.body if binding.port.field is none %}
     {% if not content.first %},{% endif %}{{ media_type(binding.representation) | trim | tojson }}: {
       "schema": {% if binding.port.field is none %}{{ input_schema(operation) }}{% else %}
 {%- for field in operation.input.fields %}{% if field.name.raw == binding.port.field.raw %}{{ field_schema(field) }}{% endif %}{% endfor %}

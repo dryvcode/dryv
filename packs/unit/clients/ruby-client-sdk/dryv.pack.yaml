@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Ruby Client SDK
-  version: 0.1.2
+  version: 0.1.3
   description: Generates a Ruby 4 Net::HTTP client SDK with typed-ish wire models and operations.
 
   purpose: clients

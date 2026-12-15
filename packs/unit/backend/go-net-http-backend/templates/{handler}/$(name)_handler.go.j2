@@ -316,7 +316,31 @@ func handle{{ group.name.pascal }}{{ feature.name.pascal }}{{ operation.name.pas
 		return
 {%- endif %}
 {%- endfor %}
-{%- for binding in http.input_groups.body %}
+{%- set body_fields = namespace(any=false, required=false) %}
+{%- for binding in http.input_groups.body %}{% if binding.port.field is not none %}{% set body_fields.any = true %}{% endif %}{% endfor %}
+{%- for binding in http.input_groups.body %}{% if binding.port.field is not none %}{% if not optional_binding(operation, binding) %}{% set body_fields.required = true %}{% endif %}{% endif %}{% endfor %}
+{%- if body_fields.any %}
+		var bodyFields struct {
+{%- for binding in http.input_groups.body %}{% for field in operation.input.fields %}{% if binding.port.field is not none and field.name.raw == binding.port.field.raw %}
+			{{ field.name.pascal }} {% if field.optional %}*{% endif %}{% if field.array is not none %}[]{% endif %}{{ go_type(binding.port.value) }} `json:"{{ field.name.raw }}"`{%- endif %}{% endfor %}{% endfor %}
+		}
+{%- if body_fields.required %}
+		if err := decodeJSON(r, &bodyFields); err != nil {
+			badRequest(w, err)
+			return
+		}
+{%- else %}
+		if r.Body != nil && r.ContentLength != 0 {
+			if err := decodeJSON(r, &bodyFields); err != nil {
+				badRequest(w, err)
+				return
+			}
+		}
+{%- endif %}
+{%- for binding in http.input_groups.body %}{% for field in operation.input.fields %}{% if binding.port.field is not none and field.name.raw == binding.port.field.raw %}
+		{{ binding_var(binding) }} := bodyFields.{{ field.name.pascal }}{%- endif %}{% endfor %}{% endfor %}
+{%- endif %}
+{%- for binding in http.input_groups.body if binding.port.field is none %}
 {{ scalar_binding(operation, binding) }}
 {%- endfor %}
 

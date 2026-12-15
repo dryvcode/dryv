@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: OCaml Client SDK
-  version: 0.1.1
+  version: 0.1.2
   description: Generates a typed OCaml Lwt client using Cohttp 6.3 and Yojson 3.
 
   purpose: clients

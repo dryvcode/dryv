@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Jakarta REST Backend
-  version: 0.1.1
+  version: 0.1.2
   description: Generates portable Jakarta REST 4.0 resources, service boundaries and Jackson models for HTTP operations.
 
   purpose: backend

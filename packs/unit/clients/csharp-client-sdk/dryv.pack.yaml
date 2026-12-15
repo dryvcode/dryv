@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: C# Client SDK
-  version: 0.1.1
+  version: 0.1.2
   description: Generates a typed .NET 10 HttpClient SDK with System.Text.Json models and operations.
 
   purpose: clients

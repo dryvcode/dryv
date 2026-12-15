@@ -123,9 +123,20 @@ inline Result<{% if operation.output %}{{ base_type(operation.output.value) }}{%
 {%- endfor %}
 
         std::optional<nlohmann::json> json_body;
-{%- for binding in http.input_groups.body %}
+{%- set body_fields = namespace(any=false) %}
+{%- for binding in http.input_groups.body %}{% if binding.port.field is not none %}{% set body_fields.any = true %}{% endif %}{% endfor %}
+{%- for binding in http.input_groups.body if binding.port.field is none %}
         json_body = optional_wire_json({{ bound(binding) }});
 {%- endfor %}
+{%- if body_fields.any %}
+        nlohmann::json body_fields_json = nlohmann::json::object();
+{%- for binding in http.input_groups.body %}{% for field in operation.input.fields %}{% if binding.port.field is not none and field.name.raw == binding.port.field.raw %}{% if field.optional %}
+        if (const auto value = optional_wire_json({{ bound(binding) }}); value.has_value()) {
+            body_fields_json[{{ field.name.raw | tojson }}] = *value;
+        }{% else %}
+        body_fields_json[{{ field.name.raw | tojson }}] = optional_wire_json({{ bound(binding) }}).value_or(nullptr);{% endif %}{%- endif %}{% endfor %}{% endfor %}
+        json_body = body_fields_json;
+{%- endif %}
 
         std::vector<std::pair<std::string, std::string>> form;
 {%- for binding in http.input_groups.form %}

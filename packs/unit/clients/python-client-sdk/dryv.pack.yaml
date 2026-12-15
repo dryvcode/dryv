@@ -9,7 +9,7 @@ source: templates
 
 info:
   title: Python Client SDK
-  version: 0.1.1
+  version: 0.1.2
   description: Generates an async Python 3.11+ HTTPX client with Pydantic models and typed operations.
 
   purpose: clients

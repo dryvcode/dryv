@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Java Client SDK
-  version: 0.1.1
+  version: 0.1.2
   description: Generates a typed Java HTTP client SDK using java.net.http.HttpClient and Jackson.
 
   purpose: clients
