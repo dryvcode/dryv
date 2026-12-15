@@ -7,17 +7,48 @@ from collections.abc import Callable, Iterator
 from dryv.engine.contracts.engine import Diagnostic
 from dryv.engine.contracts.generation.packs import DryvPack
 from dryv.engine.contracts.generation.packs.document import SecurityRule
-from dryv.engine.contracts.semantic import Operation
+from dryv.engine.contracts.semantic import Operation, Policy
 from dryv.engine.modules.generation.planning.selection import SemanticIndexes
 
+Policies = dict[str, Policy]
+
+
+def _included(policies: Policies) -> set[str]:
+    return {item.ref for policy in policies.values() for item in policy.includes or []}
+
+
+def _evaluated(operation: Operation, policies: Policies) -> Iterator[Policy]:
+    """The operation's policies and, because passing one passes these, whatever includes them."""
+
+    pending = [item.ref for item in operation.access.policies]
+    seen: set[str] = set()
+    while pending:
+        reference = pending.pop()
+        if reference in seen or reference not in policies:
+            continue
+        seen.add(reference)
+        yield policies[reference]
+        pending.extend(
+            includer
+            for includer, policy in policies.items()
+            if any(item.ref == reference for item in policy.includes or [])
+        )
+
+
 # A new security meaning is one name in SecurityRule and one line here.
-SECURITY_RULES: dict[SecurityRule, Callable[[Operation], bool]] = {
-    "authentication": lambda operation: operation.access.authenticated,
-    "policies": lambda operation: bool(operation.access.policies),
-    "record-scope": lambda operation: operation.scope is not None,
-    "rate-limit": lambda operation: operation.execution.rate_limit is not None,
-    "replay-protection": lambda operation: operation.execution.idempotency is not None,
-    "audit": lambda operation: (
+SECURITY_RULES: dict[SecurityRule, Callable[[Operation, Policies], bool]] = {
+    "authentication": lambda operation, _: operation.access.authenticated,
+    "policies": lambda operation, _: bool(operation.access.policies),
+    "policy-decisions": lambda operation, policies: any(
+        policy.decides is not None for policy in _evaluated(operation, policies)
+    ),
+    "policy-inclusion": lambda operation, policies: any(
+        item.ref in _included(policies) for item in operation.access.policies
+    ),
+    "record-scope": lambda operation, _: operation.scope is not None,
+    "rate-limit": lambda operation, _: operation.execution.rate_limit is not None,
+    "replay-protection": lambda operation, _: operation.execution.idempotency is not None,
+    "audit": lambda operation, _: (
         operation.execution.audit is not None and operation.execution.audit.required
     ),
 }
@@ -33,12 +64,17 @@ def unhandled_security_rules(
         selection.subject in _BEHAVIOUR_SUBJECTS for selection in pack.selections.values()
     ):
         return
+    policies = {
+        subject.identity.ref: subject.item
+        for subject in indexes.selection.for_subject("policy")
+        if isinstance(subject.item, Policy)
+    }
     for subject in indexes.selection.for_subject("operation"):
         operation = subject.item
         if not isinstance(operation, Operation):
             continue
         for rule, declared in SECURITY_RULES.items():
-            if rule in pack.capabilities.security or not declared(operation):
+            if rule in pack.capabilities.security or not declared(operation, policies):
                 continue
             yield Diagnostic(
                 severity="warning",

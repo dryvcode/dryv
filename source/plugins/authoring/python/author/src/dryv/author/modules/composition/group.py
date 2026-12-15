@@ -382,6 +382,9 @@ class _Declarations:
         provides: type[ContextType],
         requires: type[Context] | None = None,
         rule: Expression[Context] | None = None,
+        decides: Operation[P, Q] | None = None,
+        custom: bool = False,
+        includes: tuple[Policy[Context], ...] = (),
     ) -> Policy[ContextType]: ...
 
     @overload
@@ -391,6 +394,9 @@ class _Declarations:
         *,
         requires: type[Context] | None = None,
         rule: Expression[Context] | None = None,
+        decides: Operation[P, Q] | None = None,
+        custom: bool = False,
+        includes: tuple[Policy[Context], ...] = (),
     ) -> Policy[NoContext]: ...
 
     def policy(
@@ -400,8 +406,20 @@ class _Declarations:
         provides: type[ContextType] | None = None,
         requires: type[Context] | None = None,
         rule: Expression[Context] | None = None,
+        decides: Operation[P, Q] | None = None,
+        custom: bool = False,
+        includes: tuple[Policy[Context], ...] = (),
     ) -> Policy[ContextType] | Policy[NoContext]:
-        raw = AuthoredPolicy(requires, provides, rule)
+        if decides is not None and decides.ref is None:
+            raise AuthoringError("A deciding operation must be registered first")
+        raw = AuthoredPolicy(
+            requires,
+            provides,
+            rule,
+            None if decides is None else decides.ref,
+            custom,
+            tuple(item.ref for item in includes),
+        )
         ref = self._register("policies", name, raw)
         self.raw.record(raw)
         return Policy._of(ref, NoContext) if provides is None else Policy._of(ref, provides)

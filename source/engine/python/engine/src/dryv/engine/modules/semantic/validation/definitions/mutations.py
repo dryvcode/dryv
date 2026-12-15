@@ -16,7 +16,11 @@ from dryv.engine.contracts.semantic.behavior.persistence import (
     PolicyAssignment,
 )
 from dryv.engine.contracts.semantic.foundation.common import CanonicalValue
-from dryv.engine.modules.semantic.operations import operation_input_field, operation_input_fields
+from dryv.engine.modules.semantic.operations import (
+    guaranteed_policies,
+    operation_input_field,
+    operation_input_fields,
+)
 from dryv.engine.modules.semantic.query_paths import is_query_entity
 from dryv.engine.modules.semantic.schemas import (
     effective_field,
@@ -68,8 +72,8 @@ def validate_assignment(
             if selector and (source.field.optional or source.field.nullable):
                 raise ValueError("selector inputs must be required and non-null")
     elif isinstance(value, PolicyAssignment):
-        if value.policy not in operation.access.policies:
-            raise ValueError("assignment policy must be required by the operation")
+        if value.policy.ref not in guaranteed_policies(ir, operation):
+            raise ValueError("assignment policy must be certainly passed by the operation's caller")
         policy = ir.policies.get(value.policy.ref.removeprefix("#/policies/"))
         supplied = (
             None

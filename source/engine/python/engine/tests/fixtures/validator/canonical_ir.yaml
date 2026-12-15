@@ -183,6 +183,7 @@ schemas:
               - status
 policies:
   requests.CanCreateRequest:
+    custom: true
     group:
       $ref: "#/groups/requests"
     feature:

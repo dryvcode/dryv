@@ -11,7 +11,7 @@ from dryv.engine.contracts.semantic.behavior.workflows import (
     WorkflowStep,
 )
 from dryv.engine.contracts.semantic.definitions.schemas import FieldShape, SchemaField
-from dryv.engine.modules.semantic.operations import operation_input_fields
+from dryv.engine.modules.semantic.operations import guaranteed_policies, operation_input_fields
 from dryv.engine.modules.semantic.schemas import effective_fields
 
 
@@ -81,7 +81,7 @@ def source_shape(ir: DryvIR, op: Operation, value: ExecutionValue) -> FieldShape
         return resolve_path(ir, field.value.ref, value.path[1:])
     if value.kind == "policy":
         assert value.policy is not None and value.name is not None
-        if value.policy.ref not in {item.ref for item in op.access.policies}:
+        if value.policy.ref not in guaranteed_policies(ir, op):
             raise ValueError("event payload policy must be required by the operation")
         policy = ir.policies.get(value.policy.ref.removeprefix("#/policies/"))
         provided = (

@@ -23,5 +23,14 @@ export function compilePolicy(
   if (value.rule !== undefined) {
     result.rule = ref(resolver.pointer(value.rule, "expression"));
   }
+  if (value.decides !== undefined) {
+    result.decides = ref(resolver.pointer(value.decides, "operation"));
+  }
+  if (value.custom === true) result.custom = true;
+  if (value.includes?.length) {
+    result.includes = value.includes.map((item) =>
+      ref(resolver.pointer(item, "policy")),
+    );
+  }
   return result;
 }

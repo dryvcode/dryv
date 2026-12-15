@@ -56,7 +56,7 @@ class BusinessStatusValues(Enum):
 BusinessKind = business.property("BusinessKind", dryv.Property.enum(BusinessKindValues))
 BusinessStatus = business.property("BusinessStatus", dryv.Property.enum(BusinessStatusValues))
 ManageBusiness = (
-    business.policy("ManageBusiness")
+    business.policy("ManageBusiness", custom=True)
     .role(dryv.PolicyRole.AUTHORIZATION)
     .description("The caller may manage the referenced business.")
 )

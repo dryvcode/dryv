@@ -315,6 +315,7 @@ schemas:
     tags: [canonical]
 policies:
   core.Authenticated:
+    custom: true
     group:
       $ref: "#/groups/core"
     feature:
@@ -322,6 +323,7 @@ policies:
     role: authentication
     description: Requires an authenticated caller
   administration.Administrator:
+    custom: true
     group:
       $ref: "#/groups/administration"
     feature:
@@ -329,16 +331,19 @@ policies:
     role: authorization
     description: Requires administrative access
   core.Ownership:
+    custom: true
     group:
       $ref: "#/groups/core"
     role: ownership
     tags: [canonical]
   core.RatePolicy:
+    custom: true
     group:
       $ref: "#/groups/core"
     role: rate
     tags: [canonical]
   core.FeatureFlag:
+    custom: true
     group:
       $ref: "#/groups/core"
     role: feature-flag

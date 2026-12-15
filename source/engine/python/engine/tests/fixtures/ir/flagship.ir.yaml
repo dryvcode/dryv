@@ -318,6 +318,7 @@ schemas:
         $ref: "#/schemas/UserProfile"
 policies:
   core.Authenticated:
+    custom: true
     group:
       $ref: "#/groups/core"
     feature:
@@ -325,6 +326,7 @@ policies:
     role: authentication
     description: Requires an authenticated caller
   administration.Administrator:
+    custom: true
     group:
       $ref: "#/groups/administration"
     feature:

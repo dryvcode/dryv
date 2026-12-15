@@ -320,3 +320,21 @@ app.automatic_failures(unauthenticated=SignInRequired, not_found=NotFound)
 app.facets(AppFacets(http=HttpScope("/v1", statuses=(map_failure(NotFound, 404),))))
 rename.failure_field(NameTaken, rename.input.field(Project.name))
 ```
+
+## Policy decisions and inclusion
+
+A policy is decided one way: a `rule`, a deciding operation (`decides`) or handwritten logic
+(`custom`). A policy that provides context is decided by the code that supplies it. A policy with
+none of these is an error. Any error while deciding denies.
+
+A deciding operation is a read with no writes, events or effects that answers one boolean. Each of
+its inputs comes from the policy's required context (the trusted caller) or, by name and type, from
+the guarded operation's input.
+
+`includes` means that whoever passes this policy also passes the included ones. Cycles are errors,
+and values provided by a policy that another includes cannot be relied on.
+
+```python
+Viewer = group.policy("Viewer", custom=True)
+Admin = group.policy("Admin", requires=Caller, decides=CheckRole, includes=(Viewer,))
+```

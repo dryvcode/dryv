@@ -35,6 +35,9 @@ export interface PolicyState extends SemanticMetadataState {
   readonly description?: string;
   readonly context?: PolicyContextState;
   readonly rule?: DeclarationRef<"expression">;
+  readonly decides?: DeclarationRef<"operation">;
+  readonly custom?: true;
+  readonly includes?: readonly DeclarationRef<"policy">[];
   readonly group?: DeclarationRef<"group">;
   readonly feature?: DeclarationRef<"feature">;
   readonly origin?: AuthorSourceLocation;

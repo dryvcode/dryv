@@ -54,7 +54,13 @@ class Policy(SemanticMetadata):
     feature: FeatureRef | None = None
     description: str | None = None
     context: PolicyContext | None = None
+    # A policy is decided one way: `rule`, `decides` or `custom` handwritten logic. A policy that
+    # only provides context is decided by the code that supplies it. Evaluation errors deny.
     rule: ExpressionRef | None = None
+    decides: OperationRef | None = None
+    custom: Literal[True] | None = None
+    # Passing this policy also passes every policy it includes.
+    includes: list[PolicyRef] | None = None
 
 
 class Failure(SemanticMetadata):

@@ -6,7 +6,7 @@ from dryv.author.contracts import PolicyContextState, PolicyState
 from dryv.author.modules.behavior.behavior import PolicyDeclaration
 from dryv.author.modules.behavior.handles import Expression
 from dryv.author.modules.foundation.contexts import Context, NoContext, slots
-from dryv.author.modules.foundation.core import AuthoringError
+from dryv.author.modules.foundation.core import AuthoringError, Ref, as_decl_ref
 
 
 class AuthoredPolicy(PolicyDeclaration):
@@ -15,8 +15,20 @@ class AuthoredPolicy(PolicyDeclaration):
         requires: type[Context] | None,
         provides: type[Context] | None,
         rule: Expression[Context] | None,
+        decides: Ref | None = None,
+        custom: bool = False,
+        includes: tuple[Ref, ...] = (),
     ) -> None:
         super().__init__()
+        self.decider = (
+            None
+            if decides is None
+            else as_decl_ref(decides, frozenset({"operation"}), "deciding operation")
+        )
+        self.custom_logic = custom
+        self.included = tuple(
+            as_decl_ref(item, frozenset({"policy"}), "included policy") for item in includes
+        )
         if rule is not None:
             if not isinstance(rule, Expression):
                 raise AuthoringError("Policy rules require expression declarations")
@@ -45,4 +57,10 @@ class AuthoredPolicy(PolicyDeclaration):
                 else {name: slot.reference().ref() for name, slot in slots(provided).items()},
             )
         )
-        return replace(super().to_state(), context=context)
+        return replace(
+            super().to_state(),
+            context=context,
+            decides=self.decider,
+            custom=True if self.custom_logic else None,
+            includes=self.included or None,
+        )

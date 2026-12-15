@@ -185,6 +185,10 @@ def _property_refs(item: PropertyDefinitionBase, target: set[SubjectIdentity]) -
 def _policy_refs(policy: Policy, target: set[SubjectIdentity]) -> None:
     if policy.rule is not None:
         _add_reference(target, policy.rule)
+    if policy.decides is not None:
+        _add_reference(target, policy.decides)
+    for included in policy.includes or []:
+        _add_reference(target, included)
     if policy.context is not None:
         for value in (policy.context.requires or {}).values():
             _add_reference(target, value)

@@ -47,6 +47,8 @@ class PackDependencies(ContractModel):
 SecurityRule: TypeAlias = Literal[
     "authentication",
     "policies",
+    "policy-decisions",
+    "policy-inclusion",
     "record-scope",
     "rate-limit",
     "replay-protection",

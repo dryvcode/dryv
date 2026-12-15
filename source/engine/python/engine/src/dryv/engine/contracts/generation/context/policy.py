@@ -23,3 +23,6 @@ class PolicyContext(OwnedSemanticContext):
     role: PolicyRole | None
     context: PolicyValueContext
     rule: SemanticLinkContext | None
+    decides: SemanticLinkContext | None
+    custom: bool
+    includes: list[SemanticLinkContext]

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal
 
 from dryv.author.contracts.foundation.common import DeclRef, ExplanationState, PolicyRole
 
@@ -23,3 +24,6 @@ class PolicyState:
     description: str | None = None
     context: PolicyContextState | None = None
     rule: DeclRef | None = None
+    decides: DeclRef | None = None
+    custom: Literal[True] | None = None
+    includes: tuple[DeclRef, ...] | None = None

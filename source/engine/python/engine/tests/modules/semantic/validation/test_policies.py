@@ -8,6 +8,9 @@ from dryv.engine.contracts.semantic import (
     Group,
     GroupRef,
     Info,
+    Operation,
+    OperationRef,
+    PolicyRef,
     PrimitivePropertyRef,
     Properties,
     Schema,
@@ -55,14 +58,51 @@ def _base(
     )
 
 
-def test_policy_can_be_an_empty_semantic_shell_without_rule() -> None:
-    policy = Policy(group=GroupRef(ref="#/groups/users"), description="Authenticated")
-    ir = _base(policies={"users.Authenticated": policy})
-    assert validate_runtime_ir(ir).valid
-    assert policy.model_dump(mode="json", by_alias=True, exclude_none=True) == {
-        "group": {"$ref": "#/groups/users"},
-        "description": "Authenticated",
+def _codes(policies: dict[str, Policy]) -> set[str]:
+    return {item.code for item in validate_runtime_ir(_base(policies=policies)).diagnostics}
+
+
+def test_policy_that_decides_nothing_is_rejected() -> None:
+    assert "ir.policy.empty" in _codes({"users.Authenticated": Policy(group=TEST_GROUP)})
+
+
+def test_policy_is_decided_one_way() -> None:
+    policy = Policy(
+        group=TEST_GROUP,
+        custom=True,
+        rule=ExpressionRef(ref="#/expressions/shared.Always"),
+    )
+    assert "ir.policy.multiple_decisions" in _codes({"users.Admin": policy})
+
+
+def test_policy_inclusion_cycle_is_rejected() -> None:
+    policies = {
+        "users.Admin": Policy(
+            group=TEST_GROUP, custom=True, includes=[PolicyRef(ref="#/policies/users.Viewer")]
+        ),
+        "users.Viewer": Policy(
+            group=TEST_GROUP, custom=True, includes=[PolicyRef(ref="#/policies/users.Admin")]
+        ),
     }
+    assert "ir.policy.inclusion_cycle" in _codes(policies)
+
+
+def test_policy_deciding_operation_must_resolve() -> None:
+    policy = Policy(group=TEST_GROUP, decides=OperationRef(ref="#/operations/users.Missing"))
+    assert "ir.policy.unresolved_reference" in _codes({"users.Admin": policy})
+
+
+def test_policy_deciding_operation_must_be_a_read_answering_a_boolean() -> None:
+    ir = _base(
+        policies={
+            "users.Admin": Policy(
+                group=TEST_GROUP, decides=OperationRef(ref="#/operations/users.Create")
+            )
+        }
+    )
+    ir.operations["users.Create"] = Operation(group=TEST_GROUP, role="create")
+    codes = {item.code for item in validate_runtime_ir(ir).diagnostics}
+    assert {"ir.policy.decider_not_read_only", "ir.policy.decider_output_invalid"} <= codes
 
 
 def test_unqualified_policy_identity_is_invalid() -> None:

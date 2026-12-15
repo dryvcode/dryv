@@ -27,7 +27,7 @@ from dryv.engine.contracts.semantic.definitions.schemas import SchemaStorageInde
 from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
 from dryv.engine.contracts.semantic.foundation.refs import ExpressionRef
 from dryv.engine.modules.semantic.invariant_forms import null_condition
-from dryv.engine.modules.semantic.operations import operation_input_field
+from dryv.engine.modules.semantic.operations import guaranteed_policies, operation_input_field
 from dryv.engine.modules.semantic.query_paths import (
     is_query_entity,
     resolve_query_column,
@@ -277,7 +277,11 @@ def _validate_operation_query(ir: DryvIR, name: str, operation: Operation) -> No
             value = input_field.value
         else:
             policy = ir.policies.get(source.source.policy.ref.removeprefix("#/policies/"))
-            if source.source.policy.ref not in policies or policy is None or policy.context is None:
+            if (
+                source.source.policy.ref not in guaranteed_policies(ir, operation)
+                or policy is None
+                or policy.context is None
+            ):
                 raise ValueError(f"parameter {key!r} requires an attached policy")
             value = (policy.context.provides or {}).get(source.source.name)
         if value is None or value.ref != parameter.value.ref:

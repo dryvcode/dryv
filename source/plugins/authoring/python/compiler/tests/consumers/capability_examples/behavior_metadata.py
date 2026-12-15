@@ -5,7 +5,7 @@ from dryv.author.policy.role import AUTHORIZATION
 
 domain = dryv.Group("behavior_metadata")
 Manage = (
-    domain.policy("Manage")
+    domain.policy("Manage", custom=True)
     .role(AUTHORIZATION)
     .description("May manage the resource")
     .tags("security")

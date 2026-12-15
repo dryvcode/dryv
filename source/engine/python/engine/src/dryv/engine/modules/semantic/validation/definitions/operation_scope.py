@@ -6,6 +6,7 @@ from dryv.engine.contracts.semantic import (
     ReferenceTypeExpression,
     TypeExpression,
 )
+from dryv.engine.modules.semantic.operations import guaranteed_policies
 from dryv.engine.modules.semantic.schemas import effective_field
 from dryv.engine.modules.semantic.validation.common import (
     _child,
@@ -43,7 +44,7 @@ def validate_operation_scope(
             )
         )
 
-    attached_policies = {reference.ref for reference in operation.access.policies}
+    attached_policies = guaranteed_policies(ir, operation)
     seen_targets: set[tuple[str, str]] = set()
     for index, binding in enumerate(scope.bindings):
         binding_path = _child(path, "scope", "bindings", str(index))

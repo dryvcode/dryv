@@ -32,7 +32,7 @@ def test_behavior_metadata_does_not_infer_access_or_implementation_and_snapshots
     None
 ):
     domain = dryv.Group("metadata_ownership")
-    policy = domain.policy("Manage").role(dryv.PolicyRole.AUTHORIZATION)
+    policy = domain.policy("Manage", custom=True).role(dryv.PolicyRole.AUTHORIZATION)
     denied = domain.failure("Denied", "DENIED").tags("before")
     domain.operation("Change", dryv.Operation().requires(policy).failures(denied))
     application = dryv.App("metadata_ownership").groups(domain)

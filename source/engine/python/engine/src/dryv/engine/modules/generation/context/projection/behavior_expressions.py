@@ -292,6 +292,25 @@ class BehaviorExpressionProjector(BehaviorProjectionBase):
                         ),
                     )
                 )
+            elif child.name == "decides":
+                fields.append(
+                    ProjectedField(
+                        "decides",
+                        ProjectedNull()
+                        if source.decides is None
+                        else project_semantic_link(
+                            semantic_link_source(source.decides.ref), child, self.names
+                        ),
+                    )
+                )
+            elif child.name == "custom":
+                fields.append(ProjectedField("custom", ProjectedScalar(source.custom is True)))
+            elif child.name == "includes":
+                links = tuple(
+                    project_semantic_link(semantic_link_source(item.ref), child, self.names)
+                    for item in source.includes or []
+                )
+                fields.append(ProjectedField("includes", ProjectedCollection(links)))
             else:
                 self._unsupported("PolicyContext", child.name)
         return _object(fields)

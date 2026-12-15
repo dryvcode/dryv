@@ -118,6 +118,33 @@ def holds_sensitive(ir: DryvIR, value: ValueRef | None, seen: frozenset[str] = f
     )
 
 
+def policy_includers(ir: DryvIR, reference: str) -> frozenset[str]:
+    """Every other policy whose holder also passes this one, directly or through another."""
+
+    found: set[str] = set()
+    pending = [reference]
+    while pending:
+        included = pending.pop()
+        for name, policy in ir.policies.items():
+            includer = f"#/policies/{name}"
+            if includer not in found and any(x.ref == included for x in policy.includes or []):
+                found.add(includer)
+                pending.append(includer)
+    return frozenset(found - {reference})
+
+
+def guaranteed_policies(ir: DryvIR, operation: Operation) -> frozenset[str]:
+    """The policies a caller of this operation has certainly passed themselves.
+
+    A policy that another one includes can be passed through the includer, so nothing it
+    provides may be relied on.
+    """
+
+    return frozenset(
+        item.ref for item in operation.access.policies if not policy_includers(ir, item.ref)
+    )
+
+
 def workflow_step_inputs(operation: Operation) -> list[ValuePort]:
     """How workflow steps, which still bind by position, see an Operation's input:
     a schema input is one position, inline fields are one position each."""
