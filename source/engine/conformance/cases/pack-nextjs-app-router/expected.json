@@ -5,7 +5,63 @@
   },
   "plan": {
     "success": true,
-    "diagnostics": [],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      }
+    ],
     "artifactCount": 8,
     "artifactPaths": [
       "out/app/custom.css",

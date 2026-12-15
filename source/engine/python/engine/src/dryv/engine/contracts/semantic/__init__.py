@@ -1,5 +1,3 @@
-"""Canonical Dryv Runtime IR contracts."""
-
 from .behavior.operations import (
     Access,
     Audit,

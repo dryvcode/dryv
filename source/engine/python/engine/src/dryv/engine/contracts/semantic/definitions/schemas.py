@@ -4,7 +4,7 @@ by state transitions."""
 
 from __future__ import annotations
 
-from typing import Annotated, Literal, TypeAlias
+from typing import Literal, TypeAlias
 
 from pydantic import Field, field_validator, model_validator
 
@@ -18,7 +18,6 @@ from dryv.engine.contracts.semantic.foundation.refs import (
     ExpressionRef,
     FeatureRef,
     GroupRef,
-    OperationPortRef,
     OperationRef,
     PolicyRef,
     QueryRef,
@@ -27,6 +26,12 @@ from dryv.engine.contracts.semantic.foundation.refs import (
     StoreRef,
 )
 
+from .field_sources import FieldSource as FieldSource
+from .field_sources import FieldSourceBinding as FieldSourceBinding
+from .field_sources import FieldSourceInput as FieldSourceInput
+from .field_sources import SourceFieldInput as SourceFieldInput
+from .field_sources import SourcePurpose as SourcePurpose
+from .field_sources import SourceValueInput as SourceValueInput
 from .hooks import StorageHook
 from .partitioning import PostgresPartitioning
 from .queries import QueryResultSource
@@ -73,7 +78,6 @@ FieldMutation: TypeAlias = Literal["create-only", "system", "context", "transiti
 FieldSelect: TypeAlias = Literal["default", "optional", "never"]
 RelationCardinality: TypeAlias = Literal["one-to-one", "one-to-many", "many-to-one", "many-to-many"]
 RelationLifecycle: TypeAlias = Literal["restrict", "cascade", "detach", "reset"]
-SourcePurpose: TypeAlias = Literal["value", "resolve", "options"]
 ProjectionPurpose: TypeAlias = Literal["read", "create", "edit", "query", "custom"]
 StorageKind: TypeAlias = Literal["persistent", "volatile"]
 QueryOperator: TypeAlias = Literal[
@@ -218,41 +222,6 @@ class Related(ContractModel):
     via: SchemaFieldRef
     inverse: SchemaFieldRef | None = None
     cardinality: RelationCardinality | None = None
-
-
-class SourceValueInput(ContractModel):
-    kind: Literal["value"] = "value"
-
-
-class SourceFieldInput(ContractModel):
-    kind: Literal["field"] = "field"
-    value: SchemaFieldRef
-
-
-FieldSourceInput: TypeAlias = Annotated[
-    SourceValueInput | SourceFieldInput,
-    Field(discriminator="kind"),
-]
-
-
-class FieldSourceBinding(ContractModel):
-    target: OperationPortRef
-    source: FieldSourceInput
-
-
-class FieldSource(ContractModel):
-    purpose: SourcePurpose
-    output: OperationPortRef
-    inputs: list[FieldSourceBinding] | None = None
-
-    @field_validator("inputs")
-    @classmethod
-    def validate_inputs(
-        cls, value: list[FieldSourceBinding] | None
-    ) -> list[FieldSourceBinding] | None:
-        if value is not None and not value:
-            raise ValueError("source inputs must be omitted when empty")
-        return value
 
 
 class ProjectionField(ContractModel):

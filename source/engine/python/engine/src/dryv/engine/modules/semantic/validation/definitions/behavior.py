@@ -29,8 +29,8 @@ from dryv.engine.modules.semantic.validation.common import (
 )
 from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 
-from .operation_scope import (
-    validate_operation_scope,
+from .operation_scope import validate_operation_scope
+from .ownership import (
     validate_owner_declarations,
     validate_ownership,
 )

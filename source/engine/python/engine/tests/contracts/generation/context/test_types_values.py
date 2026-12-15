@@ -151,6 +151,7 @@ def test_schema_backed_value_is_distinct_from_property_backed_value() -> None:
             "extends": None,
             "source": None,
             "fields": [],
+            "field_order": [],
             "views": [],
             "facets": {"storage": None},
             "invariants": [],

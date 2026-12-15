@@ -20,9 +20,9 @@ def test_inline_inputs_report_the_values_a_caller_may_omit() -> None:
                                 "optional": True,
                             },
                         ]
-                    }
+                    },
                 }
-            }
+            },
         }
     )
 
