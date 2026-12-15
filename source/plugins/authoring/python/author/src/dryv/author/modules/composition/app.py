@@ -11,14 +11,21 @@ from dryv.author.contracts import (
     ApplicationState,
     AuthorState,
     DeclRef,
+    DurationState,
     HttpFailureState,
     RateLimitState,
+    RetryState,
     StoreAccessState,
     StoreReferenceState,
     StoreState,
 )
 from dryv.author.contracts.foundation.metadata import KindChoice
-from dryv.author.modules.behavior.behavior import DurationInput, rate_limit_state
+from dryv.author.modules.behavior.behavior import (
+    DurationInput,
+    _duration,
+    rate_limit_state,
+    retry_state,
+)
 from dryv.author.modules.behavior.handles import Failure, Policy
 from dryv.author.modules.behavior.workflows import Workflow
 from dryv.author.modules.composition.authentication import AutomaticFailures
@@ -70,6 +77,12 @@ class App:
         raise NotImplementedError
 
     def authenticated(self, value: bool = True) -> Self:
+        raise NotImplementedError
+
+    def timeout(self, seconds: DurationInput) -> Self:
+        raise NotImplementedError
+
+    def retry(self, *, max_attempts: int, backoff: DurationInput | None = None) -> Self:
         raise NotImplementedError
 
     def rate_limit(self, *, limit: int, window: DurationInput) -> Self:
@@ -158,6 +171,8 @@ class App:
 
 class _App(AppDeclaration, App):
     authentication_default: bool | None
+    timeout_default: DurationState | None
+    retry_default: RetryState | None
     rate_limit_default: RateLimitState | None
     automatic: AutomaticFailures
     http_statuses: tuple[HttpFailureState, ...]
@@ -166,6 +181,14 @@ class _App(AppDeclaration, App):
         if not isinstance(value, bool):
             raise AuthoringError("Authentication requires a boolean")
         self.authentication_default = value
+        return self
+
+    def timeout(self, seconds: DurationInput) -> Self:
+        self.timeout_default = _duration(seconds, "operation timeout")
+        return self
+
+    def retry(self, *, max_attempts: int, backoff: DurationInput | None = None) -> Self:
+        self.retry_default = retry_state(max_attempts, backoff)
         return self
 
     def rate_limit(self, *, limit: int, window: DurationInput) -> Self:
@@ -224,6 +247,8 @@ class _App(AppDeclaration, App):
         self._origin = user_origin()
         self._info_origin = self._origin
         self.authentication_default = None
+        self.timeout_default = None
+        self.retry_default = None
         self.rate_limit_default = None
         self.automatic = AutomaticFailures()
         self.http_statuses = ()

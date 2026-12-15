@@ -17,6 +17,7 @@ from dryv.author.contracts import (
     DeclarationIdentity,
     DeclarationKind,
     DeclRef,
+    DurationState,
     ExecutionStorageState,
     ExplanationState,
     FeatureState,
@@ -28,6 +29,7 @@ from dryv.author.contracts import (
     RegisteredDeclaration,
     RegisteredGroup,
     RegistryName,
+    RetryState,
     ScopeFacetsState,
     SourceLocation,
     StorageScopeState,
@@ -339,6 +341,8 @@ class FeatureDeclaration(Declaration, MetadataMixin):
         self._failure_profiles: list[FailureProfile] = []
         self._write_failure_profiles: list[FailureProfile] = []
         self.authentication_default: bool | None = None
+        self.timeout_default: DurationState | None = None
+        self.retry_default: RetryState | None = None
         self.rate_limit_default: RateLimitState | None = None
         self._scope_policies: tuple[DeclRef, ...] = ()
         self._description: str | None = None

@@ -197,6 +197,8 @@ export interface ScopeFacetsState {
 }
 
 export interface GroupState extends SemanticMetadataState {
+  readonly timeout?: import("#/contracts/behavior").DurationState;
+  readonly retry?: import("#/contracts/behavior").RetryState;
   readonly identity: symbol;
   readonly kind: "group";
   readonly parent?: DeclarationRef<"group">;

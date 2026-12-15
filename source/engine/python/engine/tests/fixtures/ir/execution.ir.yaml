@@ -204,6 +204,10 @@ operations:
       value:
         $ref: "#/schemas/Payload"
     execution:
+      idempotency:
+        key: client
+        boundary: caller
+        retention: { seconds: 3600 }
       retry:
         max_attempts: 2
   Left:
@@ -215,6 +219,10 @@ operations:
       value:
         $ref: "#/schemas/Payload"
     execution:
+      idempotency:
+        key: client
+        boundary: caller
+        retention: { seconds: 3600 }
       retry:
         max_attempts: 2
   Right:
@@ -237,6 +245,10 @@ operations:
       value:
         $ref: "#/schemas/Payload"
     execution:
+      idempotency:
+        key: client
+        boundary: caller
+        retention: { seconds: 3600 }
       retry:
         max_attempts: 2
   ReadItem:
@@ -282,6 +294,10 @@ operations:
       policies:
         - $ref: "#/policies/demo.Fresh"
     execution:
+      idempotency:
+        key: client
+        boundary: caller
+        retention: { seconds: 3600 }
       retry:
         max_attempts: 3
       invalidates:
@@ -302,6 +318,10 @@ operations:
       policies:
         - $ref: "#/policies/demo.Fresh"
     execution:
+      idempotency:
+        key: client
+        boundary: caller
+        retention: { seconds: 3600 }
       retry:
         max_attempts: 3
       invalidates:
@@ -322,6 +342,10 @@ operations:
       policies:
         - $ref: "#/policies/demo.Fresh"
     execution:
+      idempotency:
+        key: client
+        boundary: caller
+        retention: { seconds: 3600 }
       retry:
         max_attempts: 3
       invalidates:
@@ -342,6 +366,10 @@ operations:
       policies:
         - $ref: "#/policies/demo.Fresh"
     execution:
+      idempotency:
+        key: client
+        boundary: caller
+        retention: { seconds: 3600 }
       retry:
         max_attempts: 3
       invalidates:
@@ -445,6 +473,10 @@ operations:
       policies:
         - $ref: "#/policies/demo.Fresh"
     execution:
+      idempotency:
+        key: client
+        boundary: caller
+        retention: { seconds: 3600 }
       retry:
         max_attempts: 3
       invalidates:
@@ -459,6 +491,10 @@ operations:
       value:
         $ref: "#/schemas/Payload"
     execution:
+      idempotency:
+        key: client
+        boundary: caller
+        retention: { seconds: 3600 }
       retry:
         max_attempts: 2
   AtomicReadOnly:
@@ -478,6 +514,10 @@ operations:
       policies:
         - $ref: "#/policies/demo.Fresh"
     execution:
+      idempotency:
+        key: client
+        boundary: caller
+        retention: { seconds: 3600 }
       retry:
         max_attempts: 3
   AtomicBranches:
@@ -497,6 +537,10 @@ operations:
       policies:
         - $ref: "#/policies/demo.Fresh"
     execution:
+      idempotency:
+        key: client
+        boundary: caller
+        retention: { seconds: 3600 }
       retry:
         max_attempts: 3
       invalidates:
@@ -568,6 +612,10 @@ operations:
       policies:
         - $ref: "#/policies/demo.Fresh"
     execution:
+      idempotency:
+        key: client
+        boundary: caller
+        retention: { seconds: 3600 }
       retry:
         max_attempts: 3
       invalidates:

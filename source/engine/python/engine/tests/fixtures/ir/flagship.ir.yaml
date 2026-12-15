@@ -431,6 +431,10 @@ operations:
         seconds: 10
       transaction:
         required: true
+      idempotency:
+        key: client
+        boundary: caller
+        retention: { seconds: 3600 }
       retry:
         max_attempts: 3
         backoff:

@@ -11,7 +11,8 @@ import {
   schema as newSchema,
   type SchemaDeclaration,
 } from "#/definitions/schemas/schema";
-import { Declaration } from "#/foundation/declaration";
+import type { Declaration } from "#/foundation/declaration";
+import { ExecutionScope } from "#/foundation/execution-scope";
 import {
   explanation,
   normalizeTags,
@@ -86,7 +87,7 @@ function propertyRegistry(
   }
 }
 
-export class GroupDeclaration extends Declaration<"group"> {
+export class GroupDeclaration extends ExecutionScope<"group"> {
   readonly #name: string;
   private _parent?: GroupDeclaration;
   private _description?: string;
@@ -432,6 +433,7 @@ export class GroupDeclaration extends Declaration<"group"> {
     return {
       identity: this.identity,
       kind: "group",
+      ...this.executionDefaults(),
       ...(this._parent === undefined ? {} : { parent: this._parent.ref() }),
       policies: this._policies.map((value) => value.ref()),
       ...(this._scopeFacets === undefined ? {} : { facets: this._scopeFacets }),

@@ -820,10 +820,14 @@
       "python:OperationDeclaration.idempotent_by",
       "python:OperationDeclaration.output_array",
       "python:OperationDeclaration.requires",
+      "python:OperationDeclaration.retry",
+      "python:OperationDeclaration.timeout",
       "typescript:OperationDeclaration.effects",
       "typescript:OperationDeclaration.emission",
       "typescript:OperationDeclaration.idempotentBy",
-      "typescript:OperationDeclaration.requires"
+      "typescript:OperationDeclaration.requires",
+      "typescript:OperationDeclaration.retry",
+      "typescript:OperationDeclaration.timeout"
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
@@ -832,7 +836,8 @@
       "tests/integration/test_coordinated.py",
       "tests/inventory/test_expanded_capabilities.py",
       "tests/integration/test_hardening.py",
-      "tests/behavior/test_replay.py::test_replay_boundaries_and_nested_keys"
+      "tests/behavior/test_replay.py::test_replay_boundaries_and_nested_keys",
+      "tests/behavior/test_timings.py::test_timeout_and_retry_scope_parity"
     ],
     "examples": [
       "tests/schemas/test_value_parity.py",
@@ -846,7 +851,8 @@
       "tests/integration/test_coordinated.py",
       "tests/inventory/test_expanded_capabilities.py",
       "tests/integration/test_hardening.py",
-      "fixtures/replay.ts"
+      "fixtures/replay.ts",
+      "fixtures/timings.ts"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [

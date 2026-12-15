@@ -1,4 +1,4 @@
-import type { DurationState } from "#/contracts/index";
+import type { DurationState, RetryState } from "#/contracts/index";
 
 export type DurationInput = DurationState | number;
 
@@ -29,4 +29,19 @@ export function resolveDuration(
   field: string,
 ): DurationState {
   return duration(value, field);
+}
+
+export function resolveRetry(options: {
+  readonly maxAttempts: number;
+  readonly backoff?: DurationInput;
+}): RetryState {
+  if (!Number.isInteger(options.maxAttempts) || options.maxAttempts < 1) {
+    throw new TypeError("retry maxAttempts must be >= 1");
+  }
+  return {
+    maxAttempts: options.maxAttempts,
+    ...(options.backoff === undefined
+      ? {}
+      : { backoff: resolveDuration(options.backoff, "retry backoff") }),
+  };
 }

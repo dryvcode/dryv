@@ -16,7 +16,12 @@ from dryv.author.contracts.foundation.vocabulary import (
     SchemaRole,
     require_choice,
 )
-from dryv.author.modules.behavior.behavior import DurationInput, rate_limit_state
+from dryv.author.modules.behavior.behavior import (
+    DurationInput,
+    _duration,
+    rate_limit_state,
+    retry_state,
+)
 from dryv.author.modules.behavior.behavior import failure as _failure
 from dryv.author.modules.behavior.events import Event
 from dryv.author.modules.behavior.handles import (
@@ -120,6 +125,16 @@ class _Declarations:
             self.raw.policies(*refs)
         else:
             self.owner.scope_policies(*refs)
+        return self
+
+    def timeout(self, seconds: DurationInput) -> Self:
+        target = self.raw if self.owner is None else self.owner
+        target.timeout_default = _duration(seconds, "operation timeout")
+        return self
+
+    def retry(self, *, max_attempts: int, backoff: DurationInput | None = None) -> Self:
+        target = self.raw if self.owner is None else self.owner
+        target.retry_default = retry_state(max_attempts, backoff)
         return self
 
     def rate_limit(self, *, limit: int, window: DurationInput) -> Self:

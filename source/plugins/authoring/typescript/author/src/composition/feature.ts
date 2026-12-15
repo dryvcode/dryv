@@ -1,6 +1,6 @@
 import {
-  FailureProfile,
   type FailureDefaults,
+  FailureProfile,
 } from "#/behavior/failure-profile";
 import type {
   ExplanationKindState,
@@ -9,7 +9,8 @@ import type {
 } from "#/contracts/index";
 import type { SchemaFieldMap } from "#/definitions/schemas/field";
 import type { SchemaDeclaration } from "#/definitions/schemas/schema";
-import { Declaration } from "#/foundation/declaration";
+import type { Declaration } from "#/foundation/declaration";
+import { ExecutionScope } from "#/foundation/execution-scope";
 import type {
   FeatureOwnedRegistry,
   GroupDeclaration,
@@ -43,7 +44,7 @@ type PropertyDeclaration =
  * Feature's Group and name the Feature as their owner. Declarations registered directly on
  * the Group have no Feature and are owned by the Group.
  */
-export class FeatureDeclaration extends Declaration<"feature"> {
+export class FeatureDeclaration extends ExecutionScope<"feature"> {
   private _description?: string;
   private _tags: string[] = [];
   private _explanations: ExplanationState[] = [];
@@ -165,6 +166,7 @@ export class FeatureDeclaration extends Declaration<"feature"> {
     return {
       identity: this.identity,
       kind: "feature",
+      ...this.executionDefaults(),
       group: this._group.ref(),
       ...optionalDescription(this._description),
       ...optionalSemanticMetadata(this._tags, this._explanations),

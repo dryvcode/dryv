@@ -613,7 +613,7 @@ class Operation(Generic[P, Q]):
         self.raw.async_(value)
         return self
 
-    def timeout(self, seconds: int) -> Self:
+    def timeout(self, seconds: DurationInput) -> Self:
         self.raw.timeout(seconds)
         return self
 
@@ -629,7 +629,7 @@ class Operation(Generic[P, Q]):
         self.raw.transactional(required)
         return self
 
-    def retry(self, *, max_attempts: int, backoff: int | None = None) -> Self:
+    def retry(self, *, max_attempts: int, backoff: DurationInput | None = None) -> Self:
         self.raw.retry(max_attempts=max_attempts, backoff=backoff)
         return self
 

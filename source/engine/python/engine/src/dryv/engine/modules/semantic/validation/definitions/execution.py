@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dryv.engine.contracts.semantic import DryvIR, Operation, OperationPortRef
 from dryv.engine.contracts.semantic.behavior.operations import PolicyProvidedValueRef
+from dryv.engine.contracts.semantic.definitions.queries import Query
+from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
 from dryv.engine.modules.semantic.operations import guaranteed_policies, operation_input_field
 from dryv.engine.modules.semantic.schemas import effective_field
 from dryv.engine.modules.semantic.validation.common import _child, _error
@@ -61,11 +63,49 @@ def trusted_scalar(ir: DryvIR, operation: Operation, source: PolicyProvidedValue
     return value is not None and _scalar(ir, value.ref)
 
 
+def _safe_read(ir: DryvIR, operation: Operation) -> bool:
+    effects = operation.effects
+    if (
+        operation.mutation is not None
+        or operation.emits
+        or operation.emissions
+        or operation.execution.invalidates
+        or (effects is not None and (effects.external or effects.writes))
+        or operation.role in {"create", "update", "delete"}
+    ):
+        return False
+    if operation.query is None:
+        return operation.role in {"detail", "list", "search", "validate"}
+    query = ir.queries.get(operation.query.query.ref.removeprefix("#/queries/"))
+    return isinstance(query, Query) or (isinstance(query, TransactionQuery) and query.read_only)
+
+
 def validate_execution(
     ir: DryvIR, operation: Operation, name: str, path: str
 ) -> list[RuntimeIRDiagnostic]:
     diagnostics: list[RuntimeIRDiagnostic] = []
     replay = operation.execution.idempotency
+    retry = operation.execution.retry
+    if retry is not None and retry.max_attempts > 1 and not _safe_read(ir, operation):
+        if replay is None:
+            diagnostics.append(
+                _error(
+                    "ir.execution.retry_unsafe",
+                    "multiple attempts require a read without effects or replay protection",
+                    _child(path, "execution", "retry"),
+                )
+            )
+        elif (
+            retry.backoff is not None
+            and retry.backoff.seconds * (retry.max_attempts - 1) >= replay.retention.seconds
+        ):
+            diagnostics.append(
+                _error(
+                    "ir.execution.retry_exceeds_retention",
+                    "the retry delays alone reach the end of the replay window",
+                    _child(path, "execution", "retry"),
+                )
+            )
     if replay is not None:
         target = _child(path, "execution", "idempotency")
         if replay.key != "client" and not required_scalar_input(ir, operation, name, replay.key):

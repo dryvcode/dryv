@@ -15,6 +15,7 @@ from dryv.author.contracts import (
     AuthorState,
     DeclarationIdentity,
     DeclRef,
+    DurationState,
     HttpFailureState,
     MutationFieldState,
     OperationScopeBindingState,
@@ -25,6 +26,7 @@ from dryv.author.contracts import (
     QueryRelationState,
     QueryState,
     RateLimitState,
+    RetryState,
     SchemaFieldRefState,
     SchemaOwnerState,
     SchemaState,
@@ -52,6 +54,8 @@ class ApplicationDefault:
     name: str
     authenticated: bool
     policies: tuple[DeclRef, ...]
+    timeout: DurationState | None
+    retry: RetryState | None
     rate_limit: RateLimitState | None
     automatic: AutomaticFailures
     statuses: tuple[HttpFailureState, ...]
@@ -205,6 +209,8 @@ def resolve_settings(
                 app._key,
                 False if app.authentication_default is None else app.authentication_default,
                 app._policies,
+                app.timeout_default,
+                app.retry_default,
                 app.rate_limit_default,
                 app.automatic,
                 app.http_statuses,
@@ -252,6 +258,21 @@ def resolve_settings(
                 )
             )
 
+        timeout = item.state.execution.timeout
+        retry = item.state.execution.retry
+        for scope in narrower:
+            if timeout is None:
+                timeout = scope.timeout_default
+            if retry is None:
+                retry = scope.retry_default
+        if timeout is None:
+            timeout = _agreed(
+                [(s.name, s.timeout) for s in composed if s.timeout is not None], "timeout", name
+            )
+        if retry is None:
+            retry = _agreed(
+                [(s.name, s.retry) for s in composed if s.retry is not None], "retry", name
+            )
         limit = item.state.execution.rate_limit
         for scope in narrower:
             if limit is None:
@@ -340,7 +361,7 @@ def resolve_settings(
                 authenticated=requirement,
                 policies=tuple(dict.fromkeys(policies)),
             ),
-            execution=replace(item.state.execution, rate_limit=limit),
+            execution=replace(item.state.execution, rate_limit=limit, timeout=timeout, retry=retry),
         )
         resolved[item.identity] = settled
     return replace(

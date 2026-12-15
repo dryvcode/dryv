@@ -1508,10 +1508,12 @@
   "python:OperationDeclaration.retry": {
     "capability": "behavior.operation",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/behavior/test_timings.py::test_timeout_and_retry_scope_parity"
+    ],
+    "prototype": "Operation.retry(max_attempts=3, backoff=1)",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:OperationDeclaration.role": {
     "capability": "behavior.operation",
@@ -1540,10 +1542,12 @@
   "python:OperationDeclaration.timeout": {
     "capability": "behavior.operation",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/behavior/test_timings.py::test_timeout_and_retry_scope_parity"
+    ],
+    "prototype": "Operation.timeout(seconds)",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:OperationDeclaration.to_state": {
     "capability": "behavior.operation",
@@ -7796,10 +7800,12 @@
   "typescript:OperationDeclaration.retry": {
     "capability": "behavior.operation",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/behavior/test_timings.py::test_timeout_and_retry_scope_parity"
+    ],
+    "prototype": "Operation.retry(max_attempts=3, backoff=1)",
     "source": "behavior/operation.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:OperationDeclaration.role": {
     "capability": "behavior.operation",
@@ -7838,10 +7844,12 @@
   "typescript:OperationDeclaration.timeout": {
     "capability": "behavior.operation",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/behavior/test_timings.py::test_timeout_and_retry_scope_parity"
+    ],
+    "prototype": "Operation.timeout(seconds)",
     "source": "behavior/operation.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:OperationDeclaration.toState": {
     "capability": "behavior.operation",

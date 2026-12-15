@@ -153,6 +153,21 @@ An input field that is a secret is marked `sensitive`: on the schema field for a
 `.sensitiveInput("password")`). The HTTP facet rejects a sensitive value in the path or query unless
 that binding says `exposed: true` (`query("token", exposed=True)`), as an emailed link must.
 
+### Timeouts and retries
+
+`timeout.seconds` is the time allowed for one attempt. `retry.max_attempts` counts the first
+attempt, so 3 permits two retries and 1 disables retries. `backoff.seconds` is the delay
+between attempts. There is no implicit timeout or retry policy. A feature overrides its group,
+which overrides its parents and applications. An operation overrides them all. These choices
+are resolved independently before emitting IR. Conflicting application defaults require an
+explicit choice at a narrower scope.
+
+Repeated attempts require a read without observable effects or [replay protection](#replay-protection).
+A write, emitted event, cache invalidation or external effect rules out a plain read, even for
+an operation marked `list`. With replay, use the same identity for every attempt. The delays
+alone must fit inside the retention period. Stop retrying if the original replay window can
+no longer be guaranteed. An elapsed timeout does not establish that a write rolled back.
+
 ### Replay protection
 
 `execution.idempotency` requires a key, a boundary and a positive retention period.

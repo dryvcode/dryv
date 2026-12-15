@@ -6,7 +6,7 @@ import type {
   ExplanationState,
   ScopeFacetsState,
 } from "#/contracts/index";
-import { Declaration } from "#/foundation/declaration";
+import { ExecutionScope } from "#/foundation/execution-scope";
 import type { GroupDeclaration } from "#/foundation/group";
 import {
   explanation,
@@ -33,7 +33,7 @@ export interface ApplicationOptions {
   readonly description?: string;
 }
 
-export class ApplicationDeclaration extends Declaration<"application"> {
+export class ApplicationDeclaration extends ExecutionScope<"application"> {
   private _execution?: ApplicationState["execution"];
   private _description?: string;
   private _storeAccess: { store: string; read: boolean; write: boolean }[] = [];
@@ -198,6 +198,7 @@ export class ApplicationDeclaration extends Declaration<"application"> {
     return {
       identity: this.identity,
       kind: "application",
+      ...this.executionDefaults(),
       groups: [...this._groups],
       stores: [...this._storeAccess],
       ...(this._execution === undefined ? {} : { execution: this._execution }),

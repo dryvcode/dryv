@@ -114,6 +114,15 @@ def port_states(
 DurationInput = DurationState | int
 
 
+def retry_state(max_attempts: int, backoff: DurationInput | None) -> RetryState:
+    if isinstance(max_attempts, bool) or not isinstance(max_attempts, int) or max_attempts < 1:
+        raise AuthoringError("retry max_attempts must be >= 1")
+    return RetryState(
+        max_attempts=max_attempts,
+        backoff=None if backoff is None else _duration(backoff, "retry backoff"),
+    )
+
+
 def rate_limit_state(limit: int, window: DurationInput) -> RateLimitState:
     """One counter per operation, shared by all callers; no key is inferred."""
 
@@ -738,12 +747,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
     def retry(
         self, *, max_attempts: int, backoff: DurationInput | None = None
     ) -> OperationDeclaration:
-        if isinstance(max_attempts, bool) or not isinstance(max_attempts, int) or max_attempts < 1:
-            raise AuthoringError("retry max_attempts must be >= 1")
-        self._retry = RetryState(
-            max_attempts=max_attempts,
-            backoff=None if backoff is None else _duration(backoff, "retry backoff"),
-        )
+        self._retry = retry_state(max_attempts, backoff)
         return self
 
     def idempotent_by(

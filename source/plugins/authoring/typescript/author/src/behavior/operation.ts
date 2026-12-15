@@ -1,4 +1,8 @@
-import { type DurationInput, resolveDuration } from "#/behavior/duration";
+import {
+  type DurationInput,
+  resolveDuration,
+  resolveRetry,
+} from "#/behavior/duration";
 import {
   appliesToWrite,
   type FailureProfile,
@@ -435,15 +439,7 @@ export class OperationDeclaration<
     readonly maxAttempts: number;
     readonly backoff?: DurationInput;
   }): this {
-    if (!Number.isInteger(options.maxAttempts) || options.maxAttempts < 1) {
-      throw new TypeError("retry maxAttempts must be >= 1");
-    }
-    this._retry = {
-      maxAttempts: options.maxAttempts,
-      ...(options.backoff === undefined
-        ? {}
-        : { backoff: resolveDuration(options.backoff, "retry backoff") }),
-    };
+    this._retry = resolveRetry(options);
     return this;
   }
 

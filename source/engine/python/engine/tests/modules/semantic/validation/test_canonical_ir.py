@@ -210,6 +210,30 @@ def test_root_presentations_registry_is_rejected() -> None:
         DryvIR.model_validate(data)
 
 
+def test_retry_rejects_effects_even_with_a_read_role() -> None:
+    data = _document()
+    create = data["operations"]["CreateRequest"]
+    del create["execution"]["idempotency"]
+    assert "ir.execution.retry_unsafe" in _codes(data)
+    create["role"] = "detail"
+    assert "ir.execution.retry_unsafe" in _codes(data)
+    create["execution"]["retry"]["max_attempts"] = 1
+    assert "ir.execution.retry_unsafe" not in _codes(data)
+
+
+def test_retry_window_and_read_only_operations() -> None:
+    data = _document()
+    create = data["operations"]["CreateRequest"]["execution"]
+    create["idempotency"]["retention"]["seconds"] = 1
+    assert "ir.execution.retry_exceeds_retention" in _codes(data)
+    create["idempotency"]["retention"]["seconds"] = 2
+    read = data["operations"]["ListProviders"]
+    read.setdefault("execution", {})["retry"] = {"max_attempts": 3}
+    assert not _codes(data)
+    read["effects"] = {"external": True}
+    assert "ir.execution.retry_unsafe" in _codes(data)
+
+
 def test_invalid_idempotency_key_is_rejected() -> None:
     data = _document()
     data["operations"]["CreateRequest"]["execution"]["idempotency"]["key"] = {

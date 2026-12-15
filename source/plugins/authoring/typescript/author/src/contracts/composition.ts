@@ -6,6 +6,8 @@ import type {
 } from "#/contracts/foundation";
 
 export interface FeatureState extends SemanticMetadataState {
+  readonly timeout?: import("#/contracts/behavior").DurationState;
+  readonly retry?: import("#/contracts/behavior").RetryState;
   readonly identity: symbol;
   readonly kind: "feature";
   readonly description?: string;
@@ -14,6 +16,8 @@ export interface FeatureState extends SemanticMetadataState {
 }
 
 export interface ApplicationState extends SemanticMetadataState {
+  readonly timeout?: import("#/contracts/behavior").DurationState;
+  readonly retry?: import("#/contracts/behavior").RetryState;
   readonly execution?: {
     readonly store: string;
     readonly workflows: readonly DeclarationRef<"workflow">[];

@@ -400,3 +400,13 @@ refresh.idempotent_by("client", boundary="caller", retention=60)
 ```
 
 The first operation uses a required input field within a trusted tenant. The second uses a separate client key for each caller. Both require explicit retention in seconds. See [replay protection](../ir/operations.md#replay-protection) for conflicts and expiry.
+
+## Timeouts and retries
+
+```python
+app.timeout(30)
+reports.timeout(10).retry(max_attempts=3, backoff=1)
+export.timeout(60).retry(max_attempts=1)
+```
+
+The reports feature allows three attempts including the first. The export operation overrides both settings and allows one attempt of up to 60 seconds. See [timeouts and retries](../ir/operations.md#timeouts-and-retries) for the safety checks applied after inheritance.
