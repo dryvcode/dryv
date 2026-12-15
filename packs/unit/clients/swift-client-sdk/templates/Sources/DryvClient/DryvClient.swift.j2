@@ -129,3 +129,46 @@ public final class DryvClient: @unchecked Sendable {
         }
     }
 }
+
+
+public struct DryvUpload: Codable, Sendable {
+    public let mediaType: String
+    public let bytes: Data
+
+    public init(mediaType: String, bytes: Data) {
+        self.mediaType = mediaType
+        self.bytes = bytes
+    }
+
+    func checkedType() throws -> String {
+        guard mediaType.range(of: #"^[A-Za-z0-9.+-]+/[A-Za-z0-9.+-]+$"#, options: .regularExpression) != nil,
+              !mediaType.contains("\r"), !mediaType.contains("\n") else {
+            throw DryvAPIError(status: 0, message: "Invalid upload media type.")
+        }
+        return mediaType
+    }
+}
+
+struct DryvMultipart {
+    private let boundary = UUID().uuidString
+    private var data = Data()
+
+    mutating func append(_ name: String, data value: Data, mediaType: String? = nil) throws {
+        guard !name.contains("\""), !name.contains("\r"), !name.contains("\n") else {
+            throw DryvAPIError(status: 0, message: "Invalid multipart field.")
+        }
+        var header = "--\(boundary)\r\nContent-Disposition: form-data; name=\"\(name)\""
+        if let mediaType {
+            header += "; filename=\"upload\"\r\nContent-Type: \(mediaType)"
+        }
+        data.append(Data((header + "\r\n\r\n").utf8))
+        data.append(value)
+        data.append(Data("\r\n".utf8))
+    }
+
+    mutating func apply(to request: inout URLRequest) {
+        data.append(Data("--\(boundary)--\r\n".utf8))
+        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        request.httpBody = data
+    }
+}

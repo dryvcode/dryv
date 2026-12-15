@@ -1,3 +1,4 @@
+{%- macro rust_string(value) -%}"{{ value | replace('\\', '\\\\') | replace('"', '\\"') | replace('\n', '\\n') | replace('\r', '\\r') | replace('\t', '\\t') }}"{%- endmacro -%}
 {%- macro rust_ident(name) -%}
 {%- if name in ['self', 'super', 'crate'] -%}{{ name }}_
 {%- elif name in ['as', 'break', 'const', 'continue', 'else', 'enum', 'extern', 'false', 'fn', 'for', 'if', 'impl', 'in', 'let', 'loop', 'match', 'mod', 'move', 'mut', 'pub', 'ref', 'return', 'static', 'struct', 'trait', 'true', 'type', 'unsafe', 'use', 'where', 'while', 'async', 'await', 'dyn', 'abstract', 'become', 'box', 'do', 'final', 'macro', 'override', 'priv', 'typeof', 'unsized', 'virtual', 'yield', 'try', 'gen'] -%}r#{{ name }}
@@ -15,7 +16,7 @@
 {%- if value is none -%}serde_json::Value
 {%- elif value.is.schema -%}{{ symbol_for(value.schema) or 'serde_json::Value' }}
 {%- elif value.is.enum -%}{{ symbol_for(value.property.enum) or 'serde_json::Value' }}
-{%- elif value.is.file -%}Vec<u8>
+{%- elif value.is.file -%}crate::Upload
 {%- elif value.is.boolean -%}bool
 {%- elif value.is.integer -%}i64
 {%- elif value.is.number -%}f64
@@ -53,7 +54,7 @@
 
 {#- Bindings that each name one field travel together as one body object. -#}
 {%- macro body_fields(http) -%}
-{%- for binding in http.input_groups.body %}{% if binding.port.field is not none %}x{% endif %}{% endfor -%}
+{%- for binding in http.input_groups.body %}{% if binding.port.field is not none and not binding.port.value.is.file %}x{% endif %}{% endfor -%}
 {%- endmacro -%}
 
 {%- set http = operation.facets.http -%}
@@ -116,11 +117,6 @@ pub async fn {{ file.symbol }}(
     input: {% if operation.input.kind == 'schema' %}{{ rust_type(operation.input.value) }}{% else %}{{ operation.name.pascal }}Input{% endif %}
 {%- endif %}
 ) -> Result<{% if sent.any %}{{ rust_type(operation.output.value) }}{% else %}(){% endif %}, ApiError> {
-{%- if http.input_groups.multipart %}
-    return Err(ApiError::unsupported(
-        "multipart bindings require an explicit Rust semantic mapping",
-    ));
-{%- else %}
     let mut path = "{{ http.path.local }}".to_owned();
 {%- for binding in http.input_groups.path %}
     path = replace_path(&path, "{{ binding.name or binding.port.name.raw }}", &{{ bound(binding) }});
@@ -157,6 +153,34 @@ pub async fn {{ file.symbol }}(
     request = add_cookie(request, "{{ binding.name or binding.port.name.raw }}", &{{ bound(binding) }})?;
 {%- endif %}
 {%- endfor %}
+{%- for binding in http.input_groups.body if binding.port.value.is.file %}
+    let file = {{ bound(binding) }};
+    request = request.header(reqwest::header::CONTENT_TYPE, file.media_type).body(file.bytes);
+{%- endfor %}
+{%- if http.input_groups.multipart %}
+    let mut form = reqwest::multipart::Form::new();
+{%- for binding in http.input_groups.multipart %}{% for field in operation.input.fields %}{% if binding.port.field is not none and binding.port.field.raw == field.name.raw %}
+    {% if field.optional or field.nullable %}if let Some(value) = {{ bound(binding) }} {% endif %}{
+{%- if not field.optional and not field.nullable %}
+        let value = {{ bound(binding) }};
+{%- endif %}
+{%- if field.value.is.file %}
+{%- if field.array is not none %}
+        for value in value {
+{%- endif %}
+        let part = reqwest::multipart::Part::bytes(value.bytes).file_name("upload")
+            .mime_str(&value.media_type).map_err(|_| ApiError::unsupported("invalid file media type"))?;
+        form = form.part({{ rust_string(binding.name) }}, part);
+{%- if field.array is not none %}
+        }
+{%- endif %}
+{%- else %}
+        form = form.text({{ rust_string(binding.name) }}, {% if field.array is none and (field.value.is.string or field.value.is.temporal) %}value{% else %}serde_json::to_string(&value).map_err(|_| ApiError::unsupported("invalid multipart field"))?{% endif %});
+{%- endif %}
+    }
+{%- endif %}{% endfor %}{% endfor %}
+    request = request.multipart(form);
+{%- endif %}
 {%- if body_fields(http) %}
     request = request.json(&{{ operation.name.pascal }}Body {
 {%- for binding in http.input_groups.body %}{% for field in operation.input.fields %}{% if binding.port.field is not none and field.name.raw == binding.port.field.raw %}
@@ -185,7 +209,6 @@ pub async fn {{ file.symbol }}(
     client.execute(request).await
 {%- else %}
     client.execute_empty(request).await
-{%- endif %}
 {%- endif %}
 }
 {%- set failures_name = operation.group.name.pascal ~ operation.name.pascal ~ 'Failures' %}

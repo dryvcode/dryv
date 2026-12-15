@@ -17,6 +17,7 @@ import FoundationNetworking
 {%- if value is none or value.is.unknown or value.is.dynamic or value.is.generic or value.is.composite or value.is.union or value.is.tuple or value.is.literal -%}DryvJSONValue
 {%- elif value.is.schema -%}{{ symbol_for(value.schema) or 'DryvJSONValue' }}
 {%- elif value.is.enum -%}{{ symbol_for(value.property.enum) or 'DryvJSONValue' }}
+{%- elif value.is.file -%}DryvUpload
 {%- elif value.is.boolean -%}Bool
 {%- elif value.is.integer -%}Int64
 {%- elif value.is.decimal or value.is.money -%}Decimal
@@ -35,7 +36,7 @@ import FoundationNetworking
 
 {#- Bindings that each name one field travel together as one body object. -#}
 {%- macro body_fields(http) -%}
-{%- for binding in http.input_groups.body %}{% if binding.port.field is not none %}x{% endif %}{% endfor -%}
+{%- for binding in http.input_groups.body %}{% if binding.port.field is not none and not binding.port.value.is.file %}x{% endif %}{% endfor -%}
 {%- endmacro -%}
 
 {%- macro bound(binding) -%}
@@ -112,9 +113,6 @@ public func {{ swift_ident(file.symbol) }}(
     client: DryvClient{% if operation.input %},
     input: {% if operation.input.kind == 'schema' %}{{ base_type(operation.input.value) }}{% else %}{{ input_name }}{% endif %}{% endif %}
 ) async throws{% if operation.output %} -> {{ base_type(operation.output.value) }}{% endif %} {
-{%- if http.input_groups.multipart %}
-    throw DryvAPIError(status: 501, message: "Multipart bindings require an explicit Swift semantic mapping.")
-{%- else %}
     var path = {{ http.path.local | tojson }}
 {%- for binding in http.input_groups.path %}
 {%- if binding_optional(operation, binding) %}
@@ -183,6 +181,32 @@ public func {{ swift_ident(file.symbol) }}(
         request.setValue(cookieParts.joined(separator: "; "), forHTTPHeaderField: "Cookie")
     }
 {%- endif %}
+{%- for binding in http.input_groups.body if binding.port.value.is.file %}
+    request.httpBody = {{ bound(binding) }}.bytes
+    request.setValue(try {{ bound(binding) }}.checkedType(), forHTTPHeaderField: "Content-Type")
+{%- endfor %}
+{%- if http.input_groups.multipart %}
+    var form = DryvMultipart()
+{%- for binding in http.input_groups.multipart %}{% for field in operation.input.fields %}{% if binding.port.field is not none and binding.port.field.raw == field.name.raw %}
+    {% if field.optional or field.nullable %}if let value = {{ bound(binding) }}{% else %}do{% endif %} {
+{%- if not field.optional and not field.nullable %}
+        let value = {{ bound(binding) }}
+{%- endif %}
+{%- if field.value.is.file %}
+{%- if field.array is not none %}
+        for file in value {
+            try form.append({{ binding.name | tojson }}, data: file.bytes, mediaType: file.checkedType())
+        }
+{%- else %}
+        try form.append({{ binding.name | tojson }}, data: value.bytes, mediaType: value.checkedType())
+{%- endif %}
+{%- else %}
+        try form.append({{ binding.name | tojson }}, data: {% if field.array is none and (field.value.is.string or field.value.is.temporal) %}Data(DryvClient.wireString(value).utf8){% else %}client.encode(value){% endif %})
+{%- endif %}
+    }
+{%- endif %}{% endfor %}{% endfor %}
+    form.apply(to: &request)
+{%- endif %}
 {%- if body_fields(http) %}
     request.httpBody = try client.encode({{ body_name }}(
 {%- for binding in http.input_groups.body %}{% set last = loop.last %}{% for field in operation.input.fields %}{% if binding.port.field is not none and field.name.raw == binding.port.field.raw %}
@@ -229,7 +253,6 @@ public func {{ swift_ident(file.symbol) }}(
     return try await client.send(request, as: {{ base_type(operation.output.value) }}.self)
 {%- else %}
     try await client.sendVoid(request)
-{%- endif %}
 {%- endif %}
 }
 {%- set failures_name = operation.group.name.pascal ~ operation.name.pascal ~ 'Failures' %}

@@ -14,6 +14,7 @@ import Foundation
 {%- if value is none or value.is.unknown or value.is.dynamic or value.is.generic or value.is.composite or value.is.union or value.is.tuple or value.is.literal -%}DryvJSONValue
 {%- elif value.is.schema -%}{{ symbol_for(value.schema) or 'DryvJSONValue' }}
 {%- elif value.is.enum -%}{{ symbol_for(value.property.enum) or 'DryvJSONValue' }}
+{%- elif value.is.file -%}DryvUpload
 {%- elif value.is.boolean -%}Bool
 {%- elif value.is.integer -%}Int64
 {%- elif value.is.decimal or value.is.money -%}Decimal

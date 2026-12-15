@@ -9,6 +9,8 @@ Generates a framework-free TypeScript client package: interfaces for every schem
 | HTTP operation | `src/operations/<group>/<operation>.ts`: `operation(input, options?)` → `Promise<ApiResult<T>>`                                 |
 | —              | `src/transport.ts` (`configureApi`, `request`, `requestBinary`, `requestBlob`), `src/index.ts`, `package.json`, `tsconfig.json` |
 
+Send file inputs as `Blob` bodies or individual `FormData` parts. Fetch supplies the media type and multipart boundary.
+
 Each call takes the operation's single input, like props: a schema input is its model (`createUser({ displayName })`), named fields an object (`getUser({ id })`). The call places each field where HTTP binds it (path, query, body or header). Caller-provided request options and headers are preserved, with contract-bound headers added for that operation. Results never throw for HTTP errors: `{ ok: true, data }` or `{ ok: false, status, message }`.
 
 Configure once: `configureApi({ baseUrl: "https://api.example.com", headers, credentials: "include" })`.

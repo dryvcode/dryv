@@ -11,16 +11,30 @@ The generated boundary is intentionally split:
 
 ## HTTP mapping
 
-| Runtime IR binding | Axum mapping                                                                          |
-| ------------------ | ------------------------------------------------------------------------------------- |
-| path               | `Path<T>`                                                                             |
-| query              | generated `Query<T>` extractor struct                                                 |
-| query-object       | `Query<Model>`                                                                        |
-| header             | `HeaderMap` + typed parsing                                                           |
-| cookie             | `HeaderMap` + explicit cookie parsing                                                 |
-| body               | `Json<T>`                                                                             |
-| form               | `Form<T>`                                                                             |
-| multipart          | explicit `501 Not Implemented` path until semantic file/multipart mapping is designed |
+| Runtime IR binding | Axum mapping                                      |
+| ------------------ | ------------------------------------------------- |
+| path               | `Path<T>`                                         |
+| query              | generated `Query<T>` extractor struct             |
+| query-object       | `Query<Model>`                                    |
+| header             | `HeaderMap` + typed parsing                       |
+| cookie             | `HeaderMap` + explicit cookie parsing             |
+| body               | `Json<T>`                                         |
+| form               | `Form<T>`                                         |
+| multipart          | typed `http::Upload` parts with optional metadata |
+
+A file travels in a named multipart field or as the sole bytes body. The service receives
+`http::Upload { media_type, bytes }`. The router checks the declared media type against exact
+types and wildcards such as `image/*`. A missing or disallowed type returns 415. The application
+still needs to verify the actual contents before using them. A file over its byte limit returns 413. Multipart fields use their bound names. File arrays repeat the part, text travels as UTF-8
+and other metadata travels as JSON. Unknown or duplicate scalar fields return 400.
+
+Axum buffers bytes bodies. Multipart files are read in chunks and retained in memory.
+A bytes limit sets the maximum raw request size. Multipart requests allow 2 MiB for overhead
+and metadata plus the declared file limits, multiplied by the declared maximum counts.
+When no maximum count is declared, the extra budget covers one file per binding.
+Without declared limits the Axum default applies. Run
+`bun source/sdk/tests/integration/axum-uploads.ts` to exercise generated Rust and TypeScript
+clients against a generated Axum server on loopback.
 
 Successful output mappings preserve their declared HTTP status. Handwritten services return `Result<T, ApiError>` and report a declared failure as `Err(DeclaredFailure::WorkspacesNameTaken.into())`; the router gives it the status the operation maps with `map_failure`. A declared failure without a mapping stays 500.
 

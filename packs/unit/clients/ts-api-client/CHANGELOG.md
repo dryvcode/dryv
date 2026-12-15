@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.10
+
+- Send file inputs as `Blob` bodies or individual `FormData` parts. Fetch supplies the media type and multipart boundary.
+
 ## 0.1.9
 
 - Inputs that bind several fields to the body send and read one JSON object, with array and nullable field types.

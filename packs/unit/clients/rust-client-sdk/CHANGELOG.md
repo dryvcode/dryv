@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5
+
+- Send files as multipart parts or a bytes body with the declared media type. File inputs now take `Upload { media_type, bytes }`.
+
 ## 0.1.4
 
 - Inputs that bind several fields to the body send and read one JSON object, with array and nullable field types.

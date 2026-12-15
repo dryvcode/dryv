@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.14
+
+- Decode typed file uploads from multipart fields or a bytes body. Check required and repeated parts, declared media types and file sizes before calling the service.
+
 ## 0.1.13
 
 - Generate typed server-sent event routes for live events. Check sign-in, policy groups and trusted scope before subscribing and before each delivery. The application supplies the live source and policy values.

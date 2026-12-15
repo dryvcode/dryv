@@ -1,0 +1,13 @@
+[package]
+name = "test-axum-uploads"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dev-dependencies]
+upload_api = { path = "../generated" }
+upload_client = { path = "../rust" }
+async-trait = "0.1"
+axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "process"] }
+reqwest = { version = "0.13", features = ["multipart"] }
