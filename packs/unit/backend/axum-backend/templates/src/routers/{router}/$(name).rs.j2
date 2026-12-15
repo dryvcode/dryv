@@ -234,8 +234,9 @@ struct {{ operation.name.pascal }}Form {
 {%- endif %}
 {%- endfor %}
 
-{%- set guarded = namespace(any=false) %}
+{%- set guarded = namespace(any=false, jobs=false) %}
 {%- for operation in operations %}
+{%- if operation.execution.job is not none %}{% set guarded.jobs = true %}{% endif %}
 {%- if secured(operation) %}
 {%- set guarded.any = true %}
 {%- set http = operation.facets.http %}
@@ -270,12 +271,18 @@ pub fn {{ file.symbols.router }}(
 {%- if guarded.any %}
     guard: Arc<dyn crate::security::Guard>,
 {%- endif %}
+{%- if guarded.jobs %}
+    jobs: Arc<crate::jobs::Jobs>,
+{%- endif %}
 ) -> Router {
     Router::new()
 {%- for operation in operations %}
         .route(
             {{ rust_string(operation.facets.http.path.effective) }},
             on(MethodFilter::{{ operation.facets.http.method }}, {{ rust_ident(operation.name.snake) }})
+{%- if operation.execution.job is not none %}
+                .route_layer(axum::Extension(jobs.clone()))
+{%- endif %}
 {%- set upload = namespace(budget=2097152 if operation.facets.http.input_groups.multipart else 0, enabled=false) %}
 {%- for binding in operation.facets.http.inputs %}{% if binding.port.value.is.file and binding.port.value.property.primitive.max_bytes is not none %}
 {%- for field in operation.input.fields %}{% if binding.port.field is not none and field.name.raw == binding.port.field.raw %}
@@ -305,6 +312,12 @@ pub fn {{ file.symbols.router }}(
 async fn {{ rust_ident(operation.name.snake) }}() -> ApiError {
     ApiError::denied()
 }
+{%- elif operation.execution.job is not none and (operation.execution.idempotency.client or operation.execution.idempotency.key or http.issue or http.clear) %}
+
+// A replay or credential contract cannot be fulfilled by an unkeyed queue.
+async fn {{ rust_ident(operation.name.snake) }}() -> ApiError {
+    ApiError::denied()
+}
 {%- elif streams_in(operation) %}
 
 // A request stream needs a handwritten handler; the generated route refuses.
@@ -314,9 +327,14 @@ async fn {{ rust_ident(operation.name.snake) }}() -> ApiError {
 {%- else %}
 
 async fn {{ rust_ident(operation.name.snake) }}(
+{%- if operation.execution.job is not none %}
+    axum::Extension(jobs): axum::Extension<Arc<crate::jobs::Jobs>>,
+    axum::Extension(submitter): axum::Extension<crate::security::Caller>,
+{%- else %}
     State(service): State<Arc<dyn {{ file.symbols.service }}>>,
 {%- if pack.inputs.repositories and operation.persistence is not none %}
     caller: Option<axum::Extension<crate::persistence::Caller>>,
+{%- endif %}
 {%- endif %}
 {%- if http.input_groups.path %}
     axum::extract::Path(path): axum::extract::Path<{{ operation.name.pascal }}Path>,
@@ -443,6 +461,16 @@ async fn {{ rust_ident(operation.name.snake) }}(
         .await?;
 {%- endif %}
 
+{%- if operation.execution.job is not none %}
+    let input = {% if not operation.input %}(){% elif operation.input.kind == 'schema' %}{{ service_args(operation, http) }}{% else %}crate::jobs::{{ operation.group.name.pascal }}{{ operation.name.pascal }}Input {
+{%- for field in operation.input.fields %}
+        {{ rust_ident(field.name.snake) }}: {{ binding_expr(http, field) }},
+{%- endfor %}
+    }{% endif %};
+    let job = jobs.submit_{{ operation.group.name.snake }}_{{ operation.name.snake }}(&submitter, input).await?;
+    Ok((StatusCode::ACCEPTED, [(axum::http::header::CACHE_CONTROL, "no-store")],
+        axum::Json(crate::jobs::Accepted { job })).into_response())
+{%- else %}
 {% if operation.execution.idempotency.client %}
     let mut keys = headers.get_all("Idempotency-Key").iter();
     let dryv_replay_key = keys.next().and_then(|key| key.to_str().ok())
@@ -513,6 +541,7 @@ async fn {{ rust_ident(operation.name.snake) }}(
     Ok((status, {% if http.issue or http.clear %}cookies, {% endif %}axum::Json(output)).into_response())
 {%- else %}
     Ok({% if http.issue or http.clear %}(status, cookies){% else %}status{% endif %}.into_response())
+{%- endif %}
 {%- endif %}
 }
 {%- endif %}

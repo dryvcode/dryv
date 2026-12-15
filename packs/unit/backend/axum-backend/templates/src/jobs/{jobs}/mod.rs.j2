@@ -1,0 +1,86 @@
+{%- macro rust_string(value) -%}"{{ value | replace('\\', '\\\\') | replace('"', '\\"') | replace('\n', '\\n') | replace('\r', '\\r') | replace('\t', '\\t') }}"{%- endmacro -%}
+{%- macro symbol_for(link) -%}
+{%- for dependency in file.dependencies -%}
+{%- if dependency.target.id == link.id -%}crate::models::{{ dependency.symbol }}{%- endif -%}
+{%- endfor -%}
+{%- endmacro -%}
+{%- macro rust_type(value) -%}
+{%- if value.is.schema -%}{{ symbol_for(value.schema) or 'compile_error!("missing job schema: include its contract group")' }}
+{%- elif value.is.enum -%}{{ symbol_for(value.property.enum) or 'compile_error!("missing job enum: include its contract group")' }}
+{%- elif value.is.file -%}crate::http::Upload
+{%- elif value.is.boolean -%}bool
+{%- elif value.is.integer -%}i64
+{%- elif value.is.number -%}f64
+{%- elif value.is.string or value.is.temporal -%}String
+{%- elif value.is.record and value.property.record.values.kind == 'primitive' -%}std::collections::HashMap<String, {% if value.property.record.values.name == 'boolean' %}bool{% elif value.property.record.values.name == 'number' %}f64{% else %}String{% endif %}>
+{%- else -%}compile_error!("unsupported job value type")
+{%- endif -%}
+{%- endmacro -%}
+{%- macro name(op) -%}{{ op.group.name.snake }}_{{ op.name.snake }}{%- endmacro -%}
+{%- macro typed(op) -%}{{ op.group.name.pascal }}{{ op.name.pascal }}{%- endmacro -%}
+{%- macro input_type(op) -%}
+{%- if not op.input -%}()
+{%- elif op.input.kind == 'schema' -%}{{ rust_type(op.input.value) }}
+{%- else -%}{{ typed(op) }}Input{%- endif -%}
+{%- endmacro -%}
+{%- macro output_type(op) -%}
+{%- if not op.output -%}()
+{%- elif op.output.stream -%}futures_util::stream::BoxStream<'static, Result<{{ rust_type(op.output.value) }}, ApiError>>
+{%- elif op.output.array is not none -%}Vec<{{ rust_type(op.output.value) }}>
+{%- else -%}{{ rust_type(op.output.value) }}{%- endif -%}
+{%- endmacro -%}
+{%- if operations -%}
+//! Submitter-owned durable runs. Keep this directory private to one trusted worker process.
+mod queue;
+pub use queue::{Job, JobId, Progress, Queue, State, Submitter, Work};
+
+use std::path::Path;
+use crate::ApiError;
+
+{% for op in operations %}
+{%- if op.input and op.input.kind == 'fields' %}
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct {{ typed(op) }}Input {
+{% for field in op.input.fields %}
+    #[serde(rename = {{ rust_string(field.name.raw) }}{% if field.optional %}, default, skip_serializing_if = "Option::is_none"{% if field.nullable %}, deserialize_with = "crate::present_nullable"{% endif %}{% endif %})]
+    pub {% if field.name.snake in ['self', 'super', 'crate'] %}{{ field.name.snake }}_{% else %}r#{{ field.name.snake }}{% endif %}: {% if field.optional %}Option<{% endif %}{% if field.nullable %}Option<{% endif %}{% if field.array is not none %}Vec<{% endif %}{{ rust_type(field.value) }}{% if field.array is not none %}>{% endif %}{% if field.nullable %}>{% endif %}{% if field.optional %}>{% endif %},
+{% endfor %}}
+{% endif %}
+{% endfor %}
+#[derive(serde::Serialize, serde::Deserialize)]
+pub struct Accepted {
+    pub job: JobId,
+}
+
+pub struct Jobs {
+{% for op in operations %}    pub {{ name(op) }}: Queue<{{ input_type(op) }}, {{ output_type(op) }}>,
+{% endfor %}}
+
+impl Jobs {
+    /// Open one exclusive queue per operation, or fail without acknowledging any work.
+    pub fn open(directory: impl AsRef<Path>) -> Result<Self, ApiError> {
+        let directory = directory.as_ref();
+        Ok(Self {
+{% for op in operations %}            {{ name(op) }}: Queue::open(directory, "{{ name(op) }}", {{ rust_string(op.id) }})?,
+{% endfor %}        })
+    }
+
+{% for op in operations %}
+{% if not op.execution.approval and not op.execution.idempotency.key and not op.execution.idempotency.client %}
+{% if op.facets.schedule is not none %}
+    /// Trusted scheduler entry point. The scheduler supplies its own identity.
+    pub async fn schedule_{{ name(op) }}(&self, system: &str, input: {{ input_type(op) }}) -> Result<JobId, ApiError> {
+        self.{{ name(op) }}.submit(Submitter::system(system)?, input).await
+    }
+{% endif %}
+{% if op.access.authenticated %}
+    /// Submit after authenticating and authorizing this caller. Do not accept a subject from the body.
+    pub async fn submit_{{ name(op) }}(&self, caller: &crate::security::Caller, input: {{ input_type(op) }}) -> Result<JobId, ApiError> {
+        self.{{ name(op) }}.submit(Submitter::account(caller)?, input).await
+    }
+{% endif %}
+{% endif %}
+{% endfor %}
+}
+{% endif %}
