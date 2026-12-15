@@ -201,6 +201,7 @@ failures:
       $ref: "#/properties/primitives/uuid"
 events:
   RequestCreated:
+    delivery: at-least-once
     group:
       $ref: "#/groups/requests"
     feature:

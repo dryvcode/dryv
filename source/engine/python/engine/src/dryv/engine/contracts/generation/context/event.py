@@ -8,7 +8,7 @@ from dryv.engine.contracts.generation.context.common import (
     SemanticLinkContext,
 )
 from dryv.engine.contracts.generation.context.values import SemanticValueContext
-from dryv.engine.contracts.semantic.behavior.operations import EventRole
+from dryv.engine.contracts.semantic.behavior.operations import EventDelivery, EventRole
 
 
 class EventListenerContext(ContextModel):
@@ -18,5 +18,6 @@ class EventListenerContext(ContextModel):
 
 class EventContext(OwnedSemanticContext):
     role: EventRole | None
+    delivery: EventDelivery
     payload: SemanticValueContext | None
     listeners: list[EventListenerContext]

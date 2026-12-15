@@ -201,7 +201,12 @@ def execution_plan(ir: DryvIR, application: str) -> ExecutionPlan:
             if event_definition.payload is None
             else schemas.reference(event_definition.payload.ref)
         )
-        events[ref] = EventExecutionPlan(id=ref, payload=schemas.close(payload), listeners=owned)
+        events[ref] = EventExecutionPlan(
+            id=ref,
+            payload=schemas.close(payload),
+            delivery=event_definition.delivery,
+            listeners=owned,
+        )
     grants = {item.store.ref.removeprefix("#/stores/") for item in app.stores if item.write}
     if not stores <= grants:
         raise ValueError(

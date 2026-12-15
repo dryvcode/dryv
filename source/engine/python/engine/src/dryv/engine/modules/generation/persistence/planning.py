@@ -5,6 +5,7 @@ from dryv.engine.contracts.generation.context.persistence import (
     CheckPlan,
     ColumnPlan,
     DatabaseFailurePlan,
+    EmissionPlan,
     FailurePlan,
     KeysetPlan,
     OrderPlan,
@@ -146,6 +147,20 @@ def schema_closure(ir: DryvIR, refs: set[str]) -> set[str]:
                 required.add(field.ref)
                 pending.append(field.ref)
     return required
+
+
+def emission_plans(ir: DryvIR, op: Operation) -> list[EmissionPlan]:
+    bindings = {item.event.ref: item.payload for item in op.emissions}
+    events = [(item.ref, ir.events[item.ref.removeprefix("#/events/")]) for item in op.emits]
+    return [
+        EmissionPlan(
+            event=ref,
+            delivery=event.delivery,
+            has_payload=event.payload is not None,
+            payload=bindings.get(ref),
+        )
+        for ref, event in events
+    ]
 
 
 def persistence_plan(
@@ -388,6 +403,7 @@ def persistence_plan(
             )
     return PersistencePlan(
         idempotency=op.execution.idempotency,
+        emissions=emission_plans(ir, op),
         retry_attempts=1 if op.execution.retry is None else op.execution.retry.max_attempts,
         retry_backoff=0
         if op.execution.retry is None or op.execution.retry.backoff is None

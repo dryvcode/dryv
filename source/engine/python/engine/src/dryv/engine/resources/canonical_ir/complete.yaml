@@ -361,6 +361,7 @@ failures:
       $ref: "#/properties/primitives/UserId"
 events:
   UserCreated:
+    delivery: at-least-once
     group:
       $ref: "#/groups/core"
     feature:
@@ -371,6 +372,7 @@ events:
     payload:
       $ref: "#/schemas/UserProfile"
   UsersPruned:
+    delivery: at-most-once
     group:
       $ref: "#/groups/administration"
     feature:
@@ -379,6 +381,7 @@ events:
     payload:
       $ref: "#/properties/primitives/Count"
   UserNotification:
+    delivery: at-least-once
     group:
       $ref: "#/groups/core"
     feature:

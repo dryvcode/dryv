@@ -631,6 +631,7 @@ operations:
         $ref: "#/queries/ItemTree"
 events:
   Created:
+    delivery: at-least-once
     group: *id001
     payload:
       $ref: "#/schemas/Payload"
@@ -639,6 +640,7 @@ events:
         operation:
           $ref: "#/operations/Echo"
   Approved:
+    delivery: at-most-once
     group: *id001
     payload:
       $ref: "#/schemas/Payload"

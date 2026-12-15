@@ -6,7 +6,8 @@ from pydantic import Field
 
 from dryv.engine.contracts.generation.context.common import ContextModel
 from dryv.engine.contracts.generation.value_schema import ValueSchema
-from dryv.engine.contracts.semantic.behavior.operations import Idempotency
+from dryv.engine.contracts.semantic.behavior.execution import ExecutionValue
+from dryv.engine.contracts.semantic.behavior.operations import EventDelivery, Idempotency
 from dryv.engine.contracts.semantic.definitions.hooks import StorageHook
 from dryv.engine.contracts.semantic.definitions.schemas import Geometry
 from dryv.engine.contracts.semantic.definitions.transactions import (
@@ -212,6 +213,8 @@ class TransactionStepPlan(ContractModel):
     output_schema: ValueSchema
     rule: RulePlan | None = None
     failure: FailurePlan | None = None
+    # How the event of an emit step is delivered.
+    delivery: EventDelivery | None = None
     steps: list[TransactionStepPlan] = Field(default_factory=list)
     otherwise: list[TransactionStepPlan] = Field(default_factory=list)
 
@@ -243,6 +246,16 @@ class StorageHookPlan(ContractModel):
     operation: PersistencePlan
 
 
+class EmissionPlan(ContractModel):
+    """An event an operation raises when it succeeds, outside transaction steps."""
+
+    event: str
+    delivery: EventDelivery
+    # A declared payload without a binding cannot be raised; the plan must refuse to run.
+    has_payload: bool
+    payload: ExecutionValue | None = None
+
+
 class PersistencePlan(ContractModel):
     idempotency: Idempotency | None = None
     hooks: list[StorageHookPlan] = Field(default_factory=list)
@@ -252,6 +265,7 @@ class PersistencePlan(ContractModel):
     retry_backoff: int = 0
     timeout_seconds: int | None = None
     atomic: TransactionPlan | None = None
+    emissions: list[EmissionPlan] = Field(default_factory=list)
     store: str | None = None
     operation: str
     schemas: list[SchemaPlan]

@@ -111,6 +111,7 @@ def test_event_payload_and_listener_are_semantic_refs() -> None:
     event = Event(
         group=TEST_GROUP,
         payload=SchemaRef(ref="#/schemas/users.User"),
+        delivery="at-least-once",
         listeners=[
             EventOperationListener(
                 operation=OperationRef(ref="#/operations/notifications.SendWelcome")

@@ -91,6 +91,9 @@ def transaction_plan(
                     operation=child,
                     input_schema=schemas.close(input_schema),
                     output_schema=schemas.close(output_schema),
+                    delivery=None
+                    if step.event is None
+                    else ir.events[step.event.ref.removeprefix("#/events/")].delivery,
                     rule=None if step.rule is None else rule_plan(ir, step.rule),
                     failure=None
                     if step.kind != "require" or step.failure is None

@@ -35,6 +35,9 @@ PolicyRole: TypeAlias = Literal[
     "authentication", "authorization", "ownership", "rate", "feature-flag"
 ]
 EventRole: TypeAlias = Literal["domain", "integration", "notification"]
+# At-least-once: the event is kept with the change that raised it and retried, so a reaction may run
+# more than once. At-most-once: it is tried once and may be lost.
+EventDelivery: TypeAlias = Literal["at-least-once", "at-most-once"]
 
 
 class PolicyContext(ContractModel):
@@ -94,6 +97,7 @@ class Event(SemanticMetadata):
     feature: FeatureRef | None = None
     description: str | None = None
     payload: ValueRef | None = None
+    delivery: EventDelivery
     listeners: list[EventListener] = Field(default_factory=list)
 
     @model_validator(mode="after")

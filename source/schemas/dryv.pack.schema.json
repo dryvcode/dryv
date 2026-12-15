@@ -1835,6 +1835,7 @@
               "unique-rules",
               "soft-delete",
               "replay-protection",
+              "event-delivery",
               "audit"
             ],
             "type": "string"

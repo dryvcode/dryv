@@ -63,6 +63,7 @@ SecurityRule: TypeAlias = Literal[
     "response-exclusion",
     "credentials",
     "streams",
+    "event-delivery",
     "audit",
 ]
 """Security meanings an Operation can declare and a pack can say it enforces."""

@@ -68,6 +68,8 @@ class BehaviorEventProjector(BehaviorExpressionProjector):
                         else self.semantic.project_value_ref(source.payload, child),
                     )
                 )
+            elif child.name == "delivery":
+                fields.append(ProjectedField("delivery", ProjectedScalar(source.delivery)))
             elif child.name == "listeners":
                 items = []
                 for listener in source.listeners:

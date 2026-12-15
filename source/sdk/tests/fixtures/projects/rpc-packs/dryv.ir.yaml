@@ -242,6 +242,7 @@ failures:
       $ref: "#/schemas/UserProfile"
 events:
   UserAudited:
+    delivery: at-most-once
     group:
       $ref: "#/groups/core"
     feature:

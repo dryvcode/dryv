@@ -139,6 +139,8 @@ SECURITY_RULES: dict[SecurityRule, Callable[[Operation, Declarations], bool]] = 
         (operation.output is not None and operation.output.stream is True)
         or any(port.stream for port in (operation.input.fields or [] if operation.input else []))
     ),
+    # A pack that publishes nothing would silently drop the event and its delivery guarantee.
+    "event-delivery": lambda operation, _: bool(operation.emits),
     "audit": lambda operation, _: (
         operation.execution.audit is not None and operation.execution.audit.required
     ),

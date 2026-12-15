@@ -47,6 +47,23 @@ If a richer payload shape is needed, that meaning must first be expressed as a r
 
 Omitting `payload` means the Event carries no canonical value payload.
 
+## Delivery
+
+Every Event states `delivery`. There is no default.
+
+```yaml
+events:
+  users.UserCreated:
+    group: { $ref: "#/groups/users" }
+    payload: { $ref: "#/schemas/users.UserReference" }
+    delivery: at-least-once
+```
+
+- `at-least-once`: the Event is kept with the change that raised it, so it is raised if and only if that change commits, and it is retried until delivered. A reaction may run more than once and must tolerate it.
+- `at-most-once`: delivery is tried once after the change commits and may be lost.
+
+The IR states the guarantee, never the mechanism. A pack that does not publish events warns with `planner.pack.security_unhandled` (`event-delivery`).
+
 ## Listeners
 
 Listeners belong to the Event.
@@ -100,7 +117,7 @@ There is no root `exposures` registry at all.
 
 ## Boundaries
 
-Events do not define broker topics, queues, WebSocket channels, HTTP callbacks, retry products, delivery guarantees, consumer group names, or framework handlers.
+Events do not define broker topics, queues, WebSocket channels, HTTP callbacks, retry products, consumer group names, or framework handlers.
 
 Those implementation details remain pack/runtime concerns unless a future canonical semantic contract is explicitly approved.
 

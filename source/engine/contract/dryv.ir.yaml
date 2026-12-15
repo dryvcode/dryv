@@ -1129,6 +1129,7 @@ schemas:
       build_id: { kind: property, $ref: "#/properties/primitives/Text" }
 events:
   engine.ArtifactGenerated:
+    delivery: at-most-once
     group: { $ref: "#/groups/engine" }
     payload: { $ref: "#/schemas/GeneratedArtifact" }
 operations:
