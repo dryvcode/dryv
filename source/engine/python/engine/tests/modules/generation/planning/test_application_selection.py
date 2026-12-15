@@ -12,6 +12,8 @@ from dryv.engine.contracts.generation.templates import (
 from dryv.engine.contracts.semantic import DryvIR
 from dryv.engine.modules.generation.context.projection import DemandDrivenContextProjector
 from dryv.engine.modules.generation.planning import plan_project
+from dryv.engine.modules.generation.planning.selection.applications import scope_indexes
+from dryv.engine.modules.generation.planning.selection.index import build_semantic_indexes
 from dryv.engine.modules.generation.templates.paths import InvocationEnvelope, validate_requirements
 from dryv.engine.modules.semantic.validation import validate_runtime_ir
 from dryv.engine.resources.canonical_ir import load_canonical_ir_scenario
@@ -211,3 +213,27 @@ def test_relay_cannot_change_its_provider_or_drop_permission(defect: str) -> Non
         relay["policies"].append({"$ref": "#/policies/Unknown"})
     result = validate_runtime_ir(DryvIR.model_validate(raw))
     assert any(item.code.startswith("ir.application.relay_") for item in result.diagnostics)
+
+
+def test_relay_includes_provider_wire_types_but_not_its_private_operations_or_schemas() -> None:
+    raw = yaml.safe_load(load_canonical_ir_scenario("complete").content)
+    raw["groups"]["edge"] = {}
+    raw["applications"]["Gateway"] = {
+        "groups": [{"$ref": "#/groups/edge"}],
+        "relays": raw["applications"]["AdminConsole"]["relays"],
+    }
+    ir = DryvIR.model_validate(raw)
+    gateway = scope_indexes(
+        build_semantic_indexes(ir), "Gateway", "provided", set(), relay_capable=True
+    )
+    refs = {item.identity.ref for item in gateway.selection.subjects}
+    assert {
+        "#/operations/CreateUser",
+        "#/schemas/CreateUserRequest",
+        "#/schemas/UserProfile",
+        "#/properties/primitives/UserId",
+        "#/failures/UserNotFound",
+    } <= refs
+    assert {"#/operations/ListUsers", "#/schemas/UserEnvelope", "#/events/UserCreated"}.isdisjoint(
+        refs
+    )

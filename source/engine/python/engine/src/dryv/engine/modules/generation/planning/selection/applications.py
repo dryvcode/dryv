@@ -4,10 +4,11 @@ from dataclasses import replace
 from types import MappingProxyType
 
 from dryv.engine.contracts.semantic import DryvIR
-from dryv.engine.modules.generation.planning.models import PlanningError
+from dryv.engine.modules.generation.planning.models import PlanningError, SubjectIdentity
+from dryv.engine.modules.generation.planning.resolution.references import semantic_references
 from dryv.engine.modules.semantic.schemas import effective_storage_store
 
-from .index import SemanticIndexes, SemanticSelectionIndex
+from .index import SemanticIndexes, SemanticSelectionIndex, subject_identity_from_ref
 
 
 def application_closure(ir: DryvIR, names: set[str]) -> set[str]:
@@ -28,6 +29,35 @@ def application_closure(ir: DryvIR, names: set[str]) -> set[str]:
             for connection in (*app.consumes, *(app.relays or ()))
         )
     return result
+
+
+def _relay_types(indexes: SemanticIndexes, relays: frozenset[str]) -> set[SubjectIdentity]:
+    """Bring in the named operation's wire types without granting its other group members."""
+    pending: list[SubjectIdentity] = []
+    for ref in relays:
+        operation = indexes.ir.operations.get(ref.removeprefix("#/operations/"))
+        if operation is None:
+            continue
+        for _, value in operation.value_refs():
+            if (identity := subject_identity_from_ref(value.ref)) is not None:
+                pending.append(identity)
+        pending.extend(
+            SubjectIdentity(subject="failure", ref=item.ref) for item in operation.failures
+        )
+    needed: set[SubjectIdentity] = set()
+    while pending:
+        current = pending.pop()
+        if current in needed:
+            continue
+        needed.add(current)
+        subject = indexes.selection.by_identity.get(current)
+        if subject is not None:
+            pending.extend(
+                item
+                for item in semantic_references(subject, indexes.ir)
+                if item.subject == "schema" or item.subject.startswith("property.")
+            )
+    return needed
 
 
 def scope_indexes(
@@ -55,6 +85,7 @@ def scope_indexes(
         if app is not None and operations != "consumed"
         else frozenset()
     )
+    needed = _relay_types(indexes, relays) if relay_capable else set()
     if relay_capable:
         operations_allowed.update(relays)
     if app is not None and operations in {"consumed", "all"}:
@@ -68,7 +99,7 @@ def scope_indexes(
             if identity.subject == "operation":
                 if identity.ref not in operations_allowed:
                     continue
-            elif indexes.ownership.group_for(identity) not in groups:
+            elif identity not in needed and indexes.ownership.group_for(identity) not in groups:
                 continue
         if (
             stores
