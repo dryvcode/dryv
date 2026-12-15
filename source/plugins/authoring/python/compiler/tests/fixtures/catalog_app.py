@@ -286,7 +286,9 @@ class AdvanceQueueResult(Schema):
     entry = Field(QueueEntry).optional()
 
 
-QueueChanged = queue.event("QueueChanged", dryv.Event(payload=QueueEntry).role("domain"))
+QueueChanged = queue.event(
+    "QueueChanged", dryv.Event(payload=QueueEntry).role("domain").delivery(dryv.GUARANTEED)
+)
 
 
 class JoinQueueInput(dryv.Input):
@@ -417,7 +419,9 @@ class AddCartItemRequest(Schema):
         )
 
 
-CartSubmitted = commerce.event("CartSubmitted", dryv.Event(payload=Cart).role("domain"))
+CartSubmitted = commerce.event(
+    "CartSubmitted", dryv.Event(payload=Cart).role("domain").delivery(dryv.GUARANTEED)
+)
 
 
 class AddCartInput(dryv.Input):

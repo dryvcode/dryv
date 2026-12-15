@@ -18,6 +18,7 @@ from dryv.author.contracts import (
     DeclarationKind,
     DeclRef,
     DurationState,
+    EventDelivery,
     ExecutionStorageState,
     ExplanationState,
     FeatureState,
@@ -345,6 +346,7 @@ class FeatureDeclaration(Declaration, MetadataMixin):
         self.authentication_default: bool | None = None
         self.timeout_default: DurationState | None = None
         self.rpc_default: RpcFacetState | None = None
+        self.delivery_default: EventDelivery | None = None
         self.retry_default: RetryState | None = None
         self.rate_limit_defaults: tuple[RateLimitState, ...] = ()
         self.unknown_default: UnknownProperties | None = None

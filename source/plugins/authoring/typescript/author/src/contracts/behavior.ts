@@ -3,6 +3,7 @@ import type {
   AuthorSourceLocation,
   DeclarationRef,
   EventRoleState,
+  EventDeliveryState,
   ExecutionMode,
   OperationPortRefState,
   PolicyRoleState,
@@ -70,6 +71,7 @@ export interface EventState extends SemanticMetadataState {
   readonly kind: "event";
   readonly description?: string;
   readonly payload?: ValueRefState;
+  readonly delivery?: EventDeliveryState;
   readonly listeners: readonly EventListenerState[];
   readonly group?: DeclarationRef<"group">;
   readonly feature?: DeclarationRef<"feature">;

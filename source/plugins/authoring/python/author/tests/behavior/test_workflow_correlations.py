@@ -22,7 +22,7 @@ def test_nested_event_correlation_uses_the_existing_canonical_path() -> None:
     class Inputs(dryv.Ports):
         key = dryv.Port(text)
 
-    changed = domain.event("Changed", dryv.Event(payload=Message))
+    changed = domain.event("Changed", dryv.Event(payload=Message).delivery(dryv.GUARANTEED))
     flow = dryv.Workflow(inputs=Inputs)
     wait = dryv.Wait(changed)
     wait.match(Details.key, flow.input(Inputs.key), within=wait.payload().field(Message.details))

@@ -59,7 +59,7 @@ def _teams() -> DryvIR:
         id = dryv.Field(identifier)
         tenant = dryv.Field(identifier)
 
-    joined = g.event("Joined", dryv.Event(payload=Answer))
+    joined = g.event("Joined", dryv.Event(payload=Answer).delivery(dryv.GUARANTEED))
 
     def steps(tx: dryv.Transaction[Request]) -> dryv.Result[Answer]:
         invite = tx.get(

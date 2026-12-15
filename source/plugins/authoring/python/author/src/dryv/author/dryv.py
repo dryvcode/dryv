@@ -21,6 +21,8 @@ from dryv.author.contracts.schema.geometry import MultiPoint as MultiPoint
 from dryv.author.contracts.schema.geometry import MultiPolygon as MultiPolygon
 from dryv.author.contracts.schema.geometry import Point as Point
 from dryv.author.contracts.schema.geometry import Polygon as Polygon
+from dryv.author.modules.behavior.events import BEST as BEST
+from dryv.author.modules.behavior.events import GUARANTEED as GUARANTEED
 from dryv.author.modules.behavior.events import Emission as Emission
 from dryv.author.modules.behavior.events import EmissionBinding as EmissionBinding
 from dryv.author.modules.behavior.events import EmissionValue as EmissionValue
@@ -240,6 +242,8 @@ __all__ = [
     "EmissionBinding",
     "EmissionValue",
     "Environment",
+    "BEST",
+    "GUARANTEED",
     "Event",
     "Explanation",
     "Expr",

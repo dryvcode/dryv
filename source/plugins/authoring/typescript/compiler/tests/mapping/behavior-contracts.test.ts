@@ -53,7 +53,7 @@ function records() {
       .provides({ id: values.Id, name: values.Text }),
   });
 
-  const loaded = event().payload(schemas.User);
+  const loaded = event().payload(schemas.User).delivery("at-least-once");
   const events = lookup.events({ UserLoaded: loaded });
 
   const getUser = operation()

@@ -134,7 +134,12 @@ business_schemas = business_discovery.schemas(
     }
 )
 business_events = business.events(
-    {"BusinessStatusChanged": event().role("domain").payload(business_schemas.Business)}
+    {
+        "BusinessStatusChanged": event()
+        .role("domain")
+        .payload(business_schemas.Business)
+        .delivery("at-least-once")
+    }
 )
 update_business_status = (
     operation()
@@ -213,7 +218,12 @@ catalog_results = catalog_discovery.schemas(
     {"CatalogList": schema({"items": field(catalog_schemas.CatalogItem).array()}).role("response")}
 )
 catalog_events = catalog.events(
-    {"AvailabilityChanged": event().role("domain").payload(catalog_schemas.ItemAvailability)}
+    {
+        "AvailabilityChanged": event()
+        .role("domain")
+        .payload(catalog_schemas.ItemAvailability)
+        .delivery("at-least-once")
+    }
 )
 list_catalog = (
     operation()
@@ -294,7 +304,12 @@ queue_results = queue_merchant.schemas(
     }
 )
 queue_events = queue.events(
-    {"QueueChanged": event().role("domain").payload(queue_schemas.QueueEntry)}
+    {
+        "QueueChanged": event()
+        .role("domain")
+        .payload(queue_schemas.QueueEntry)
+        .delivery("at-least-once")
+    }
 )
 join_queue = (
     operation()
@@ -393,7 +408,12 @@ commerce_schemas = commerce_cart.schemas(
     }
 )
 commerce_events = commerce.events(
-    {"CartSubmitted": event().role("domain").payload(commerce_schemas.Cart)}
+    {
+        "CartSubmitted": event()
+        .role("domain")
+        .payload(commerce_schemas.Cart)
+        .delivery("at-least-once")
+    }
 )
 add_cart_item = (
     operation()

@@ -8,6 +8,8 @@ from typing import Literal
 from dryv.author.contracts.composition.application import ExecutionValueState
 from dryv.author.contracts.foundation.common import DeclRef, ExplanationState
 
+EventDelivery = Literal["at-least-once", "at-most-once"]
+
 
 @dataclass(frozen=True, slots=True)
 class OperationListenerState:
@@ -30,6 +32,7 @@ class EventState:
     explanations: tuple[ExplanationState, ...] | None = None
     description: str | None = None
     payload: DeclRef | None = None
+    delivery: EventDelivery | None = None
     listeners: tuple[OperationListenerState | WorkflowListenerState, ...] = ()
 
 

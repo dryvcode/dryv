@@ -476,6 +476,12 @@ class Workflow:
         self.raw = WorkflowDeclaration(self)
         self.ref: Ref | None = None
 
+    def on(self, *events: Event[T]) -> Self:
+        """Start this workflow in reaction to these events."""
+        for item in events:
+            item.raw.listen(self.reference())
+        return self
+
     def input(self, port: Port[T]) -> FlowValue[T]:
         if port.owner is not self.inputs or port.owner is None:
             raise AuthoringError("Workflow input belongs to another declaration")

@@ -12,6 +12,7 @@ from dryv.author.contracts import (
     AuthorState,
     DeclRef,
     DurationState,
+    EventDelivery,
     HttpFailureState,
     RateLimitState,
     RetryState,
@@ -27,6 +28,7 @@ from dryv.author.modules.behavior.behavior import (
     UnknownProperties,
     _duration,
     add_rate_limit,
+    event_delivery,
     rate_limit_state,
     retry_state,
     scope_rpc,
@@ -87,6 +89,9 @@ class App:
         raise NotImplementedError
 
     def authenticated(self, value: bool = True) -> Self:
+        raise NotImplementedError
+
+    def delivery(self, value: EventDelivery) -> Self:
         raise NotImplementedError
 
     def rpc(self, value: Rpc) -> Self:
@@ -189,6 +194,7 @@ class _App(AppDeclaration, App):
     authentication_default: bool | None
     timeout_default: DurationState | None
     rpc_default: RpcFacetState | None
+    delivery_default: EventDelivery | None
     retry_default: RetryState | None
     rate_limit_defaults: tuple[RateLimitState, ...]
     unknown_default: UnknownProperties | None
@@ -203,6 +209,11 @@ class _App(AppDeclaration, App):
 
     def timeout(self, seconds: DurationInput) -> Self:
         self.timeout_default = _duration(seconds, "operation timeout")
+        return self
+
+    def delivery(self, value: EventDelivery) -> Self:
+        """How events this app composes are delivered unless a closer scope says otherwise."""
+        self.delivery_default = event_delivery(value)
         return self
 
     def rpc(self, value: Rpc) -> Self:
@@ -278,6 +289,7 @@ class _App(AppDeclaration, App):
         self.authentication_default = None
         self.timeout_default = None
         self.rpc_default = None
+        self.delivery_default = None
         self.retry_default = None
         self.rate_limit_defaults = ()
         self.unknown_default = None

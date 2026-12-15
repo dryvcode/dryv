@@ -243,4 +243,5 @@ export type PolicyRoleState =
   | "rate"
   | "feature-flag";
 export type EventRoleState = "domain" | "integration" | "notification";
+export type EventDeliveryState = "at-least-once" | "at-most-once";
 export type WorkflowRoleState = "saga" | "process" | "approval" | "scheduled";

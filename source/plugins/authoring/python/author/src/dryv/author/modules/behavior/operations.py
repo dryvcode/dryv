@@ -579,6 +579,12 @@ class Operation(Generic[P, Q]):
         self.raw.emits(*(item.reference() for item in events))
         return self
 
+    def on(self, *events: Event[T]) -> Self:
+        """React to these events; the events and whatever raises them stay unchanged."""
+        for item in events:
+            item.raw.listen(self.reference())
+        return self
+
     def emission(self, event: Event[T], value: EmissionValue[T]) -> Self:
         if any(owner != self.raw.ref() for owner in value.owners):
             raise AuthoringError("Emission value belongs to a different operation")

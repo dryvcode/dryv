@@ -1,5 +1,6 @@
 """Typed authored contracts shared with the matching compiler."""
 
+from dryv.author.contracts.behavior.event import EventDelivery as EventDelivery
 from dryv.author.contracts.behavior.event import EventEmissionState as EventEmissionState
 from dryv.author.contracts.behavior.event import EventState as EventState
 from dryv.author.contracts.behavior.event import OperationListenerState as OperationListenerState

@@ -21,6 +21,7 @@ export function compileEvent(
     ),
   };
   group(value, resolver, result);
+  if (value.delivery !== undefined) result.delivery = value.delivery;
   semanticMetadata(value, result);
   if (value.payload !== undefined) {
     result.payload = valueRef(value.payload, resolver);

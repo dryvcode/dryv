@@ -6,7 +6,7 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from enum import Enum
-from typing import Literal
+from typing import Literal, get_args
 
 from dryv.author.contracts import (
     AccessState,
@@ -15,6 +15,7 @@ from dryv.author.contracts import (
     DatabaseFailureState,
     DeclRef,
     DurationState,
+    EventDelivery,
     EventEmissionState,
     EventRole,
     EventState,
@@ -289,6 +290,7 @@ class EventDeclaration(Declaration, MetadataMixin):
     def __init__(self) -> None:
         super().__init__("event")
         self._role: EventRole | None = None
+        self._delivery: EventDelivery | None = None
         self._description: str | None = None
         self._payload: DeclRef | None = None
         self._listeners: tuple[OperationListenerState | WorkflowListenerState, ...] = ()
@@ -303,6 +305,10 @@ class EventDeclaration(Declaration, MetadataMixin):
         self._payload = as_decl_ref(value, VALUE_KINDS, "event payload")
         return self
 
+    def delivery(self, value: EventDelivery) -> EventDeclaration:
+        self._delivery = event_delivery(value)
+        return self
+
     def listeners(self, *values: Ref | Declaration) -> EventDeclaration:
         listeners: list[OperationListenerState | WorkflowListenerState] = []
         for value in values:
@@ -313,6 +319,12 @@ class EventDeclaration(Declaration, MetadataMixin):
                 else WorkflowListenerState(ref)
             )
         self._listeners = tuple(listeners)
+        return self
+
+    def listen(self, value: Ref | Declaration) -> EventDeclaration:
+        earlier = self._listeners
+        self.listeners(value)
+        self._listeners = (*earlier, *self._listeners)
         return self
 
     def role(self, value: EventRole) -> EventDeclaration:
@@ -328,8 +340,15 @@ class EventDeclaration(Declaration, MetadataMixin):
             explanations=self._metadata_explanations(),
             description=self._description,
             payload=self._payload,
+            delivery=self._delivery,
             listeners=self._listeners,
         )
+
+
+def event_delivery(value: EventDelivery) -> EventDelivery:
+    if value not in get_args(EventDelivery):
+        raise AuthoringError("Delivery is GUARANTEED or BEST")
+    return value
 
 
 def event() -> EventDeclaration:

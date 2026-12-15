@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     from dryv.author.modules.composition.app import App
     from dryv.author.modules.interface.facets import Rpc
 
-from dryv.author.contracts import DeclarationIdentity, RegistryName, TrustedKeyState
+from dryv.author.contracts import DeclarationIdentity, EventDelivery, RegistryName, TrustedKeyState
 from dryv.author.contracts.foundation.metadata import Explanation, KindChoice
 from dryv.author.contracts.foundation.vocabulary import (
     Isolation,
@@ -22,6 +22,7 @@ from dryv.author.modules.behavior.behavior import (
     UnknownProperties,
     _duration,
     add_rate_limit,
+    event_delivery,
     rate_limit_state,
     retry_state,
     scope_rpc,
@@ -135,6 +136,12 @@ class _Declarations:
     def timeout(self, seconds: DurationInput) -> Self:
         target = self.raw if self.owner is None else self.owner
         target.timeout_default = _duration(seconds, "operation timeout")
+        return self
+
+    def delivery(self, value: EventDelivery) -> Self:
+        """How events in this scope are delivered unless they or a closer scope say otherwise."""
+        target = self.raw if self.owner is None else self.owner
+        target.delivery_default = event_delivery(value)
         return self
 
     def rpc(self, value: Rpc) -> Self:

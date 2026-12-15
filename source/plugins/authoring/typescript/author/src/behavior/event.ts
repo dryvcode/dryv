@@ -7,6 +7,7 @@ import type {
   ExplanationKindState,
   ExplanationState,
   EventRoleState,
+  EventDeliveryState,
 } from "#/contracts/index";
 import type { EventState } from "#/contracts/index";
 import { Declaration } from "#/foundation/declaration";
@@ -30,6 +31,7 @@ export class EventDeclaration<TPayload = never> extends Declaration<"event"> {
   private _explanations: ExplanationState[] = [];
   private _role?: EventRoleState;
   private _payload?: ValueRef;
+  private _delivery?: EventDeliveryState;
   private _listeners: (OperationRef | WorkflowRef)[] = [];
 
   constructor() {
@@ -56,6 +58,12 @@ export class EventDeclaration<TPayload = never> extends Declaration<"event"> {
     return this;
   }
 
+  /** At-least-once is kept with the change and retried; at-most-once is tried once. */
+  delivery(value: EventDeliveryState): this {
+    this._delivery = value;
+    return this;
+  }
+
   payload<V extends ValueRef>(value: V): EventDeclaration<InferValueRef<V>> {
     this._payload = value;
     return this as unknown as EventDeclaration<InferValueRef<V>>;
@@ -73,6 +81,7 @@ export class EventDeclaration<TPayload = never> extends Declaration<"event"> {
       ...optionalSemanticMetadata(this._tags, this._explanations),
       ...(this._role === undefined ? {} : { role: this._role }),
       ...(this._payload === undefined ? {} : { payload: this._payload.ref() }),
+      ...(this._delivery === undefined ? {} : { delivery: this._delivery }),
       listeners: this._listeners.map((value) =>
         value.kind === "operation"
           ? { kind: "operation" as const, operation: value.ref() }

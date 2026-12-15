@@ -29,7 +29,7 @@ const code = new WorkflowValueSource<string>(() => lookup.output(0).at("country"
 const echo = operationStep(operations.Echo).input(0, code);
 flow.steps({ lookup, echo }).start("lookup").transition("lookup", "echo").bindOutput(0, echo.output(0));
 domain.workflows({ CodeFlow: flow });
-const events = domain.events({ AddressChanged: event().payload(addresses.Address) });
+const events = domain.events({ AddressChanged: event().payload(addresses.Address).delivery("at-least-once") });
 const changedFlow = workflow().inputs(port("city", values.Text)).outputs(port("code", values.Text));
 const changed = waitFor(events.AddressChanged).correlate(["city"], changedFlow.input(0));
 const changedCode = new WorkflowValueSource<string>(() => changed.payload().at("country", "code").toState());

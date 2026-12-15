@@ -16,6 +16,8 @@ from dryv.author.contracts import (
     DeclarationIdentity,
     DeclRef,
     DurationState,
+    EventDelivery,
+    EventState,
     HttpFailureState,
     MutationFieldState,
     OperationScopeBindingState,
@@ -26,6 +28,7 @@ from dryv.author.contracts import (
     QueryRelationState,
     QueryState,
     RateLimitState,
+    RegisteredDeclaration,
     RetryState,
     RpcFacetState,
     SchemaFieldRefState,
@@ -67,6 +70,7 @@ class ApplicationDefault:
     statuses: tuple[HttpFailureState, ...]
     groups: frozenset[str]
     rpc: RpcFacetState | None
+    delivery: EventDelivery | None
 
 
 def _lineage(group: SourceGroup, groups: dict[str, SourceGroup]) -> tuple[SourceGroup, ...]:
@@ -291,6 +295,7 @@ def resolve_settings(
                 app.http_statuses,
                 frozenset(group.group_name() for group in app.source_groups()),
                 app.rpc_default,
+                app.delivery_default,
             )
             for app in applications
         ),
@@ -481,10 +486,52 @@ def resolve_settings(
     return replace(
         state,
         declarations=tuple(
-            replace(item, state=resolved[item.identity]) if item.identity in resolved else item
+            replace(item, state=resolved[item.identity])
+            if item.identity in resolved
+            else _delivered(item, groups_by_name, scopes)
             for item in state.declarations
         ),
     )
+
+
+def _delivered(
+    item: RegisteredDeclaration,
+    groups: dict[str, SourceGroup],
+    scopes: list[ApplicationDefault],
+) -> RegisteredDeclaration:
+    """Settle an event's delivery from the closest scope that states one; there is no default."""
+
+    if not isinstance(item.state, EventState) or item.state.delivery is not None:
+        return item
+    group = groups[item.group]
+    declaration = next(
+        value
+        for registry, _, value, _ in group.entries()
+        if registry == "events" and value.identity == item.identity
+    )
+    name = f"{item.group}.{item.name}"
+    feature = declaration._feature
+    delivery = next(
+        (
+            scope.delivery_default
+            for scope in (*(() if feature is None else (feature,)), *_lineage(group, groups))
+            if scope.delivery_default is not None
+        ),
+        None,
+    ) or _agreed(
+        [
+            (scope.name, scope.delivery)
+            for scope in scopes
+            if item.group in scope.groups and scope.delivery is not None
+        ],
+        "delivery",
+        name,
+    )
+    if delivery is None:
+        raise AuthoringError(
+            f"Event {name} states no delivery; set it on the event or a scope to GUARANTEED or BEST"
+        )
+    return replace(item, state=replace(item.state, delivery=delivery))
 
 
 def resolve_ownership(state: AuthorState) -> AuthorState:

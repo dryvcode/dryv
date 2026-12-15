@@ -121,7 +121,9 @@ CodeFlow.output(Outputs.code, echo.output(Echo.output))
 domain.workflow("CodeFlow", CodeFlow)
 
 
-AddressChanged = domain.event("AddressChanged", dryv.Event(payload=AddressValue))
+AddressChanged = domain.event(
+    "AddressChanged", dryv.Event(payload=AddressValue).delivery(dryv.GUARANTEED)
+)
 
 
 class CityInput(dryv.Ports):
