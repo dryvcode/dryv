@@ -710,6 +710,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         self._cache: CacheState | None = None
         self._transaction: RequiredState | None = None
         self._retry: RetryState | None = None
+        self._approval: tuple[OperationPortRefState, ...] | None = None
         self._idempotency: IdempotencyState | None = None
         self._audit: RequiredState | None = None
         self._invalidates: tuple[DeclRef, ...] = ()
@@ -902,6 +903,14 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         self._retry = retry_state(max_attempts, backoff)
         return self
 
+    def confirm(self, *ports: OperationPortRefState) -> OperationDeclaration:
+        if not ports:
+            raise AuthoringError("Approval needs at least one input")
+        if any(port.operation != self.ref() or port.direction != "input" for port in ports):
+            raise AuthoringError("Approval needs this operation's own inputs")
+        self._approval = (*(self._approval or ()), *ports)
+        return self
+
     def idempotent_by(
         self,
         input_index: int | Literal["client"],
@@ -1057,6 +1066,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
                 cache=self._cache,
                 transaction=self._transaction,
                 retry=self._retry,
+                approval=self._approval,
                 idempotency=self._idempotency,
                 audit=self._audit,
                 invalidates=self._invalidates,

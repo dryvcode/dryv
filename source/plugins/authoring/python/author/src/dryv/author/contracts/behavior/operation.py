@@ -103,6 +103,7 @@ class ExecutionState:
     cache: CacheState | None = None
     transaction: RequiredState | None = None
     retry: RetryState | None = None
+    approval: tuple[OperationPortRefState, ...] | None = None
     idempotency: IdempotencyState | None = None
     audit: RequiredState | None = None
     invalidates: tuple[DeclRef, ...] = ()

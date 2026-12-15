@@ -1,4 +1,3 @@
-import { scopeBindingStates } from "#/behavior/scope";
 import {
   type DurationInput,
   resolveDuration,
@@ -10,6 +9,7 @@ import {
   mergeFailureMappings,
 } from "#/behavior/failure-profile";
 import type { MutationDeclaration } from "#/behavior/persistence";
+import { scopeBindingStates } from "#/behavior/scope";
 import type { OperationFailureFieldState } from "#/contracts/behavior";
 import type {
   AccessState,
@@ -186,6 +186,7 @@ export class OperationDeclaration<
   private _retry?: RetryState;
   private _across: DeclarationRef<"schema">[] = [];
   private _failureFields: OperationFailureFieldState[] = [];
+  private _approval?: ExecutionState["approval"];
   private _idempotency?: ExecutionState["idempotency"];
   private _audit?: AuditState;
   private _unknownProperties?: "reject" | "strip" | "keep";
@@ -466,6 +467,32 @@ export class OperationDeclaration<
     return this;
   }
 
+  /** A one-time approval of named inputs for the current caller and target. */
+  confirm(
+    ...inputs: readonly (
+      | InputFieldName<TInput>
+      | OperationPortRef<unknown, "input">
+    )[]
+  ): this {
+    if (!inputs.length)
+      throw new TypeError("Approval needs at least one input");
+    const ports = inputs.map((item) =>
+      typeof item === "string"
+        ? new OperationPort(this.ref(), "input", item).toState()
+        : item.toState(),
+    );
+    if (
+      ports.some(
+        (port) =>
+          port.direction !== "input" ||
+          port.operation.identity !== this.ref().identity,
+      )
+    )
+      throw new TypeError("Approval needs this operation's own inputs");
+    this._approval = [...(this._approval ?? []), ...ports];
+    return this;
+  }
+
   /** Require an explicit retention time and trusted caller or tenant identity. */
   idempotentBy(
     key:
@@ -555,6 +582,7 @@ export class OperationDeclaration<
         ? {}
         : { transaction: this._transaction }),
       ...(this._retry === undefined ? {} : { retry: this._retry }),
+      ...(this._approval === undefined ? {} : { approval: this._approval }),
       ...(this._idempotency === undefined
         ? {}
         : { idempotency: this._idempotency }),

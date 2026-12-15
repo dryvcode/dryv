@@ -679,6 +679,11 @@ class Operation(Generic[P, Q]):
         self.raw.across(*(schema_ref(schema) for schema in schemas))
         return self
 
+    def confirm(self, *inputs: InputField[Any]) -> Self:
+        """Require a one-time approval of these inputs for the current caller and target."""
+        self.raw.confirm(*(item.port for item in inputs))
+        return self
+
     def idempotent_by(
         self,
         port: InputField[T] | Literal["client"],

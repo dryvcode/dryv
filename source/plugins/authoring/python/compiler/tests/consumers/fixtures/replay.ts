@@ -14,6 +14,7 @@ const models = g.schemas({ Draft: schema({ reference: field(v.Id) }) });
 const submit = operation()
   .input({ draft: models.Draft })
   .requires(policies.Member);
+submit.confirm(submit.inputField("draft").at("reference"));
 submit.idempotentBy(submit.inputField("draft").at("reference"), {
   boundary: { policy: policies.Member, name: "tenant" },
   retention: 3600,

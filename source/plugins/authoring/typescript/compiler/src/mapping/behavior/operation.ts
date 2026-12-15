@@ -74,6 +74,11 @@ export function compileOperation(
         : { backoff: { seconds: value.execution.retry.backoff.seconds } }),
     };
   }
+  if (value.execution.approval !== undefined) {
+    execution.approval = value.execution.approval.map((port) =>
+      operationPortRef(port, resolver),
+    );
+  }
   if (value.execution.idempotency !== undefined) {
     const { key, boundary, retention } = value.execution.idempotency;
     execution.idempotency = {

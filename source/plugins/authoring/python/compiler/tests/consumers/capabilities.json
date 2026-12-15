@@ -7581,6 +7581,16 @@
     "source": "behavior/operation.ts",
     "status": "missing"
   },
+  "typescript:OperationDeclaration.confirm": {
+    "capability": "behavior.operation",
+    "domain": "behavior",
+    "evidence": [
+      "tests/behavior/test_replay.py::test_replay_boundaries_and_nested_keys"
+    ],
+    "prototype": "Operation.confirm(*inputs)",
+    "source": "behavior/operation.ts",
+    "status": "implemented"
+  },
   "typescript:OperationDeclaration.unknownProperties": {
     "capability": "behavior.operation",
     "domain": "behavior",

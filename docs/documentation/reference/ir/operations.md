@@ -170,6 +170,8 @@ no longer be guaranteed. An elapsed timeout does not establish that a write roll
 
 ### One-time approval
 
+Both authors take references to inputs. For example, Python uses `run.confirm(run.input.field(Arguments.command))` and TypeScript uses `run.confirm("command")`. Repeated calls add selections.
+
 An approval covers the operation, the trusted caller, the target, the selected input values and a finite expiry. A decision for one target or caller cannot be reused for another, even when the inputs are identical.
 
 ```yaml

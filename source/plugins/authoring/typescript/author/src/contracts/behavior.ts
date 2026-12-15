@@ -2,8 +2,8 @@ import type { SchemaFieldRefState } from "#/contracts/definitions";
 import type {
   AuthorSourceLocation,
   DeclarationRef,
-  EventRoleState,
   EventDeliveryState,
+  EventRoleState,
   ExecutionMode,
   OperationPortRefState,
   PolicyRoleState,
@@ -140,6 +140,7 @@ export interface ExecutionState {
   readonly cache?: CacheState;
   readonly transaction?: TransactionState;
   readonly retry?: RetryState;
+  readonly approval?: readonly OperationPortRefState[];
   readonly idempotency?: IdempotencyState;
   readonly audit?: AuditState;
   readonly invalidates: readonly DeclarationRef<"operation">[];
