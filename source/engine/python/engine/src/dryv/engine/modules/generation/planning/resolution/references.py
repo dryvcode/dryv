@@ -296,6 +296,18 @@ def _operation_refs(
             _add_reference(target, http_failure.failure)
 
 
+def _bound_field_refs(operation: Operation, target: set[SubjectIdentity], ir: DryvIR) -> None:
+    """Binding one field of an input schema needs that field's type where the request is built or read."""
+    exposure = operation.facets.http
+    if exposure is None or operation.input is None or operation.input.schema_ is None:
+        return
+    bound = {item.port.field for item in exposure.inputs}
+    schema = operation.input.schema_.ref.removeprefix("#/schemas/")
+    for name, field in effective_fields(ir, schema) if schema in ir.schemas else ():
+        if name in bound:
+            _add_raw_ref(target, field.ref)
+
+
 def _emitted_payload_refs(operation: Operation, target: set[SubjectIdentity], ir: DryvIR) -> None:
     """An emitter or subscriber names the payload type, so it is a dependency too."""
     for event in operation.emits:
@@ -434,6 +446,7 @@ def semantic_references(
             item, target, operation_ref=subject.identity.ref, ir=ir if queries else None
         )
         if ir is not None:
+            _bound_field_refs(item, target, ir)
             _emitted_payload_refs(item, target, ir)
     elif kind == "view" and isinstance(item, View):
         _view_refs(item, target, ir)
