@@ -2,6 +2,7 @@
 
 ## 0.1.10
 
+- Repository reads page by keyset in any declared order with an opaque cursor; a cursor from another request is refused.
 - Repository reads and writes skip records marked deleted (`capabilities.security: soft-delete`).
 - Repository writes answer the failure a unique rule names (`capabilities.security: unique-rules`).
 - A read parameter that matches empty records when not sent (`capabilities.security: query-absent-empty`), or that is required, is enforced.

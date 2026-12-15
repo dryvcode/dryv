@@ -373,6 +373,13 @@ and a hard `delete` is refused. A relation that reaches such a schema needs `inc
 return SchemaFacets(soft_delete=cls.deleted_at)
 ```
 
+## Keyset paging
+
+A keyset read follows its declared order, with the primary key ascending breaking ties and empty
+values sorting last. Only the root's own, non-sensitive columns may order. `keyset.after` names one
+optional string parameter carrying an opaque cursor, and an envelope member `next` returns the
+following one. A cursor used with other criteria or another caller is refused.
+
 ## Rate limits
 
 `execution.rate_limits` is a list. Each entry has a count, a window and a key, and every entry must

@@ -91,7 +91,7 @@ NextTasks = reporting.read(
     .params(Search)
     .select(TaskRow)
     .order(lambda row: (row.field(Task.id).order(),))
-    .keyset(limit=Search.limit, after=(Search.after,), maximum=100),
+    .keyset(limit=Search.limit, after=Search.after, maximum=100),
 )
 Workspaces = reporting.read("Workspaces", Read(Workspace).select(WorkspaceRow))
 app = dryv.App("reporting").groups(reporting).stores(Database)

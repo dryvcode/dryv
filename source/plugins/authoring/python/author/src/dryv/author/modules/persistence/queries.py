@@ -184,9 +184,9 @@ class ReadQuery(Declaration):
         self._page = QueryPageState(limit, offset, max_limit)
         return self
 
-    def keyset(self, *, limit: str, after: Sequence[str], max_limit: int) -> Self:
-        """Page by keyset: one optional cursor parameter per primary key column, in key order."""
-        self._keyset = QueryKeysetState(limit, tuple(after), max_limit)
+    def keyset(self, *, limit: str, after: str, max_limit: int) -> Self:
+        """Page by keyset: rows after an opaque cursor, in the declared order."""
+        self._keyset = QueryKeysetState(limit, after, max_limit)
         return self
 
     def zero_or_one(self) -> Self:

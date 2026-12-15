@@ -175,7 +175,7 @@ export interface OperationQueryState {
   readonly bindInputSchema?: true;
   readonly parameters: Readonly<Record<string, OperationQuerySourceState>>;
   readonly envelope?: Readonly<
-    Record<string, "rows" | "total" | "limit" | "offset">
+    Record<string, "rows" | "total" | "limit" | "offset" | "next">
   >;
   readonly missing?: DeclarationRef<"failure">;
 }

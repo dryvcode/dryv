@@ -245,10 +245,12 @@ def persistence_plan(
                 OrderPlan(column=column_plan(ir, root, item.column), direction=item.direction)
                 for item in query.order
             ]
-            or (
+            + (
                 [
-                    OrderPlan(column=ColumnPlan(field=column), direction="asc")
+                    OrderPlan(column=ColumnPlan(path=[], field=column), direction="asc")
                     for column in effective_primary_key(ir, root) or ()
+                    if column
+                    not in {item.column.field.field for item in query.order if not item.column.path}
                 ]
                 if query.keyset is not None
                 else []
@@ -263,8 +265,7 @@ def persistence_plan(
             if query.keyset is None
             else KeysetPlan(
                 limit=query.keyset.limit,
-                after=list(query.keyset.after),
-                key=list(effective_primary_key(ir, root) or ()),
+                after=query.keyset.after,
                 max_limit=query.keyset.max_limit,
             ),
             envelope=None if op.query.envelope is None else dict(op.query.envelope),

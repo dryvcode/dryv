@@ -160,20 +160,19 @@ def test_a_constant_predicate_and_a_keyset_compile_and_validate() -> None:
         .params(
             {
                 "limit": values.Count,
-                "afterRegion": values.Region,
-                "afterCode": values.Code,
+                "after": values.Code,
             },
-            optional=("afterRegion", "afterCode"),
+            optional=("after",),
         )
         .where(lambda row, _args: [row.column(item.field("state")).eq_value("published")])
         .select(lambda row: {"code": row.column(item.field("code"))})
-        .keyset(limit="limit", after=["afterRegion", "afterCode"], max_limit=100)
+        .keyset(limit="limit", after="after", max_limit=100)
     )
     group.queries({"Published": query})
     ir = compile_ir(dryv.app("paging").groups(group).snapshot())
     compiled = ir.queries["catalogue.Published"]
     assert isinstance(compiled, Query)
-    assert compiled.keyset is not None and compiled.keyset.after == ["afterRegion", "afterCode"]
+    assert compiled.keyset is not None and compiled.keyset.after == "after"
     [predicate] = compiled.where
     assert isinstance(predicate, QueryComparison)
     assert predicate.constant == "published" and predicate.parameter is None

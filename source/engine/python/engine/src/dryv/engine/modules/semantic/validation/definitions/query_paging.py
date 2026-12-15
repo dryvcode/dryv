@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dryv.engine.contracts.semantic import BooleanProperty, DryvIR, NumberProperty, StringProperty
-from dryv.engine.contracts.semantic.definitions.queries import Query
+from dryv.engine.contracts.semantic.definitions.queries import Query, QueryComparison
 from dryv.engine.modules.semantic.schemas import effective_fields
 from dryv.engine.modules.semantic.validation.common import _registry_name
 
@@ -45,31 +45,26 @@ def validate_keyset(ir: DryvIR, query: Query, root: str) -> None:
         raise ValueError("keyset paging requires many results")
     if not key:
         raise ValueError(f"keyset paging needs a primary key on {root}")
-    if len(keyset.after) != len(key) or len(set(keyset.after)) != len(keyset.after):
-        raise ValueError(
-            f"keyset paging needs one distinct cursor parameter for each primary key column ({', '.join(key)})"
-        )
     fields = dict(effective_fields(ir, root))
-    for name, column in zip(keyset.after, key, strict=True):
-        parameter = query.parameters.get(name)
-        if parameter is None or not parameter.optional or parameter.value.ref != fields[column].ref:
-            raise ValueError(
-                f"cursor parameter {name!r} must be an optional parameter of the type of key column {column!r}"
-            )
-    ordered = [
-        (item.column.field.field, item.direction) for item in query.order if not item.column.path
-    ]
-    if query.order and (
-        len(ordered) != len(query.order) or ordered != [(column, "asc") for column in key]
+    for item in query.order:
+        if item.column.path:
+            raise ValueError("keyset paging orders by the root's own columns")
+        if fields[item.column.field.field].sensitive:
+            raise ValueError("a cursor would expose a sensitive order column")
+    cursor = query.parameters.get(keyset.after)
+    text = None if cursor is None else primitive(ir, cursor.value.ref)
+    if cursor is None or not cursor.optional or not isinstance(text, StringProperty):
+        raise ValueError(f"cursor parameter {keyset.after!r} must be an optional string")
+    if any(
+        isinstance(predicate, QueryComparison) and predicate.parameter == keyset.after
+        for predicate in query.where
     ):
-        raise ValueError(
-            "keyset paging orders by the whole primary key ascending; declare that order or none"
-        )
+        raise ValueError("the cursor parameter cannot also filter")
     limit = query.parameters.get(keyset.limit)
     number = None if limit is None else primitive(ir, limit.value.ref)
     if (
         not isinstance(number, NumberProperty)
         or number.kind != "integer"
-        or keyset.limit in keyset.after
+        or keyset.limit == keyset.after
     ):
         raise ValueError(f"keyset limit parameter {keyset.limit!r} must be an integer")

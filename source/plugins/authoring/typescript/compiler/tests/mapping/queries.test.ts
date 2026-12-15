@@ -185,14 +185,13 @@ test("a constant predicate and a keyset lower to the query contract", () => {
       .from(entity)
       .params({
         limit: props.Count,
-        afterRegion: { value: props.Region, optional: true },
-        afterCode: { value: props.Code, optional: true },
+        after: { value: props.Code, optional: true },
       })
       .where((row) => [row.fields.state.eqValue("published")])
       .select((row) => ({ code: row.fields.code }))
       .keyset((args) => ({
         limit: args.limit,
-        after: [args.afterRegion, args.afterCode],
+        after: args.after,
         maxLimit: 100,
       })),
   });
@@ -204,7 +203,7 @@ test("a constant predicate and a keyset lower to the query contract", () => {
     where: [{ kind: "comparison", operator: "equal", constant: "published" }],
     keyset: {
       limit: "limit",
-      after: ["afterRegion", "afterCode"],
+      after: "after",
       max_limit: 100,
     },
   });

@@ -180,7 +180,7 @@ def _validate_absent(
         raise ValueError(f"only an optional parameter chooses what absence means: {name!r}")
     paging: set[str] = set()
     if query.keyset is not None:
-        paging = {*query.keyset.after, query.keyset.limit}
+        paging = {query.keyset.after, query.keyset.limit}
     if query.page is not None:
         paging = {query.page.limit, query.page.offset}
     if name in paging:
@@ -390,6 +390,18 @@ def _validate_operation_query(ir: DryvIR, name: str, operation: Operation) -> No
         raise ValueError("query envelope must bind each output field and include rows")
     for alias, member in binding.envelope.items():
         field = fields[alias]
+        if member == "next":
+            text = None if field.ref is None else primitive(ir, field.ref)
+            if (
+                query.keyset is None
+                or field.array
+                or not (field.optional or field.nullable)
+                or not isinstance(text, StringProperty)
+            ):
+                raise ValueError(
+                    f"envelope field {alias!r} is the next cursor of a keyset read: an optional string"
+                )
+            continue
         if field.ref is None or field.optional or field.nullable:
             raise ValueError(f"envelope field {alias!r} must be required and non-null")
         if member == "rows":

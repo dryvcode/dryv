@@ -145,11 +145,11 @@ class PagePlan(ContractModel):
 
 
 class KeysetPlan(ContractModel):
-    """Keyset paging: `key` is the whole primary key in order, `after[i]` the cursor parameter for `key[i]`."""
+    """Keyset paging over the read's `order`, which ends in the whole primary key and sorts empty
+    values last. `after` names the cursor parameter."""
 
     limit: str
-    after: list[str]
-    key: list[str]
+    after: str
     max_limit: int
 
 

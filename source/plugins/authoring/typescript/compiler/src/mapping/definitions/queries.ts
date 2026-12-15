@@ -206,7 +206,7 @@ export function compileQuery(
       : {
           keyset: {
             limit: query.keyset.limit,
-            after: [...query.keyset.after],
+            after: query.keyset.after,
             max_limit: query.keyset.maxLimit,
           },
         }),

@@ -113,13 +113,15 @@ class QueryPage(ContractModel):
 
 
 class QueryKeyset(ContractModel):
-    """Keyset paging: rows after a cursor, ordered by the whole primary key of the root.
+    """Keyset paging: the rows after a cursor, in the query's order.
 
-    `after` lists one optional parameter per primary key column, in key order; none set means the first page.
+    The primary key, ascending, completes the order where the declared columns tie, and empty
+    values sort last. `after` is one optional string parameter carrying an opaque cursor that
+    belongs to the criteria it was issued for; none means the first page.
     """
 
     limit: str = Field(min_length=1)
-    after: list[str] = Field(min_length=1)
+    after: str = Field(min_length=1)
     max_limit: int = Field(gt=0)
 
 

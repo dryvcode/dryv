@@ -359,20 +359,14 @@ class Read:
         self.pagination = "offset"
         return self
 
-    def keyset(
-        self, *, limit: Parameter[int], after: tuple[ParameterInfo, ...], maximum: int
-    ) -> Read:
+    def keyset(self, *, limit: Parameter[int], after: Parameter[str], maximum: int) -> Read:
         if self.pagination is not None:
             raise AuthoringError("Configure one pagination strategy")
-        if isinstance(maximum, bool) or maximum <= 0 or not after:
-            raise AuthoringError("Keyset pagination needs positive maximum and cursor parameters")
-        if len({item.name for item in after}) != len(after):
-            raise AuthoringError("Duplicate cursor parameters")
-        if any(item.owner is not self.parameters or not item.optional for item in after):
-            raise AuthoringError("Cursor parameters must be optional and belong to this query")
-        self.raw.keyset(
-            limit=self.parameter(limit), after=tuple(item.name for item in after), max_limit=maximum
-        )
+        if isinstance(maximum, bool) or maximum <= 0:
+            raise AuthoringError("Keyset pagination needs a positive maximum")
+        if after.owner is not self.parameters or not after.optional:
+            raise AuthoringError("The cursor parameter must be optional and belong to this query")
+        self.raw.keyset(limit=self.parameter(limit), after=after.name, max_limit=maximum)
         self.pagination = "keyset"
         return self
 

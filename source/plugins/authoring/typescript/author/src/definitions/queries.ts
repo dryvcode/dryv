@@ -340,24 +340,20 @@ export class QueryDeclaration<
   }
 
   /**
-   * Page by keyset: rows after a cursor, ordered by the whole primary key. `after` lists one optional parameter
-   * per key column, in key order; none set means the first page.
+   * Page by keyset: rows after an opaque cursor, in the declared order with the
+   * primary key breaking ties. `after` is one optional string parameter.
    */
   keyset(
     configure: (args: Arguments<P>) => {
       readonly limit: QueryArgument<number>;
-      readonly after: readonly QueryArgument<unknown>[];
+      readonly after: QueryArgument<string>;
       readonly maxLimit: number;
     },
   ): this {
     const { limit, after, maxLimit } = configure(
       this.#arguments as Arguments<P>,
     );
-    this.#keyset = {
-      limit: limit.name,
-      after: after.map((item) => item.name),
-      maxLimit,
-    };
+    this.#keyset = { limit: limit.name, after: after.name, maxLimit };
     return this;
   }
 

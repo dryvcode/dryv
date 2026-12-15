@@ -330,7 +330,7 @@ QueryBinding: TypeAlias = Annotated[
 class OperationQuery(ContractModel):
     query: QueryRef
     parameters: dict[str, QueryBinding] = Field(default_factory=dict)
-    envelope: dict[str, Literal["rows", "total", "limit", "offset"]] | None = None
+    envelope: dict[str, Literal["rows", "total", "limit", "offset", "next"]] | None = None
     missing: FailureRef | None = None
 
 

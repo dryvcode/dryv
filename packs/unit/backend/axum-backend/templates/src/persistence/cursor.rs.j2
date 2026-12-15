@@ -1,0 +1,157 @@
+//! Keyset paging. A cursor carries the last row's order values and a digest of the criteria it
+//! was issued for, so it cannot continue a different read.
+
+use super::{
+    database,
+    plan::{Keyset, Plan, Read},
+    wire::{Row, Trusted, Wire},
+};
+use crate::ApiError;
+use sea_orm::sea_query::{
+    Alias, Condition, Expr, ExprTrait, Func, NullOrdering, Order, SelectStatement,
+};
+use sea_orm::{ConnectionTrait, DatabaseTransaction};
+use sha2::{Digest, Sha256};
+
+pub struct Page<'a> {
+    pub plan: &'a Plan,
+    pub read: &'a Read,
+    pub keyset: &'a Keyset,
+    pub params: &'a Row,
+    pub trusted: &'a Trusted,
+}
+
+impl Page<'_> {
+    fn criteria(&self) -> String {
+        let filters: Row = self
+            .params
+            .iter()
+            .filter(|(name, _)| **name != self.keyset.after && **name != self.keyset.limit)
+            .map(|(name, value)| (name.clone(), value.clone()))
+            .collect();
+        let text = format!("{:?}{:?}{:?}", self.read, filters, self.trusted);
+        Sha256::digest(text.as_bytes())
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect()
+    }
+
+    fn invalid(&self) -> ApiError {
+        ApiError::validation(&self.keyset.after, "The cursor is not valid for this request.")
+    }
+
+    fn decode_cursor(&self) -> Result<Option<Vec<Wire>>, ApiError> {
+        let text = match self.params.get(&self.keyset.after) {
+            None | Some(Wire::Null) => return Ok(None),
+            Some(Wire::Text(text)) if text.len() % 2 == 0 && text.is_ascii() => text,
+            Some(_) => return Err(self.invalid()),
+        };
+        let bytes = (0..text.len())
+            .step_by(2)
+            .map(|at| u8::from_str_radix(&text[at..at + 2], 16))
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|_| self.invalid())?;
+        let (criteria, values): (String, Vec<Wire>) =
+            serde_json::from_slice(&bytes).map_err(|_| self.invalid())?;
+        if criteria != self.criteria() || values.len() != self.read.order.len() {
+            return Err(self.invalid());
+        }
+        Ok(Some(values))
+    }
+
+    fn encode_cursor(&self, values: Vec<Wire>) -> Result<Wire, ApiError> {
+        let bytes =
+            serde_json::to_vec(&(self.criteria(), values)).map_err(|_| ApiError::internal())?;
+        Ok(Wire::Text(
+            bytes.iter().map(|byte| format!("{byte:02x}")).collect(),
+        ))
+    }
+
+    /// The page after the request's cursor, and the cursor of the page after it, if any.
+    pub async fn fetch(
+        &self,
+        conn: &DatabaseTransaction,
+        mut query: SelectStatement,
+        limit: u64,
+        sequence: &mut usize,
+    ) -> Result<(Vec<Row>, Wire), ApiError> {
+        let previous = self.decode_cursor()?;
+        let mut after = Condition::any();
+        let mut tied = Condition::all();
+        for (index, item) in self.read.order.iter().enumerate() {
+            let (column, field) = database::column(
+                self.plan,
+                &self.read.root,
+                &mut query,
+                &item.column,
+                sequence,
+            )?;
+            let ascending = item.direction == "asc";
+            query.order_by_expr_with_nulls(
+                column.clone(),
+                if ascending { Order::Asc } else { Order::Desc },
+                NullOrdering::Last,
+            );
+            query.expr_as(
+                Func::cust(Alias::new("to_jsonb")).arg(column.clone()),
+                Alias::new(format!("k{index}")),
+            );
+            let Some(value) = previous.as_ref().map(|values| &values[index]) else {
+                continue;
+            };
+            // Empty values sort last, so only ties follow one.
+            let equal = if value.is_null() {
+                column.clone().is_null()
+            } else {
+                let bound = value.sql(&field).map_err(|_| self.invalid())?;
+                let beyond = if ascending {
+                    column.clone().gt(bound.clone())
+                } else {
+                    column.clone().lt(bound.clone())
+                };
+                after = after.add(
+                    tied.clone()
+                        .add(Condition::any().add(beyond).add(column.clone().is_null())),
+                );
+                column.clone().eq(bound)
+            };
+            tied = tied.add(Expr::expr(equal));
+        }
+        if previous.is_some() {
+            // No row follows a cursor whose every value is empty and tied.
+            query.cond_where(if after.is_empty() {
+                Condition::all().add(Expr::cust("FALSE"))
+            } else {
+                after
+            });
+        }
+        query.limit(limit + 1);
+        let found = conn
+            .query_all(&query)
+            .await
+            .map_err(|error| database::error_for(self.plan, error))?;
+        let more = found.len() as u64 > limit;
+        let mut rows = Vec::new();
+        let mut last = Vec::new();
+        for row in found.into_iter().take(limit as usize) {
+            if more && rows.len() as u64 + 1 == limit {
+                for index in 0..self.read.order.len() {
+                    let value: Option<serde_json::Value> = row
+                        .try_get("", &format!("k{index}"))
+                        .map_err(|_| ApiError::internal())?;
+                    last.push(
+                        serde_json::from_value(value.unwrap_or_default())
+                            .map_err(|_| ApiError::internal())?,
+                    );
+                }
+            }
+            rows.push(database::decode(row)?);
+        }
+        let next = if more {
+            self.encode_cursor(last)?
+        } else {
+            Wire::Null
+        };
+        Ok((rows, next))
+    }
+}

@@ -62,8 +62,7 @@ def _raw(*, composite_key: bool = True) -> dict[str, Any]:
                 "root": scheme,
                 "parameters": {
                     "limit": {"value": {"$ref": _prop("Limit")}},
-                    "afterRegion": {"value": {"$ref": _prop("Region")}, "optional": True},
-                    "afterCode": {"value": {"$ref": _prop("Code")}, "optional": True},
+                    "after": {"value": {"$ref": _prop("Code")}, "optional": True},
                 },
                 "where": [
                     {
@@ -77,7 +76,7 @@ def _raw(*, composite_key: bool = True) -> dict[str, Any]:
                 "cardinality": "many",
                 "keyset": {
                     "limit": "limit",
-                    "after": ["afterRegion", "afterCode"] if composite_key else ["afterCode"],
+                    "after": "after",
                     "max_limit": 100,
                 },
             }
@@ -88,8 +87,7 @@ def _raw(*, composite_key: bool = True) -> dict[str, Any]:
                 "input": {
                     "fields": [
                         {"name": "limit", "value": {"$ref": _prop("Limit")}},
-                        {"name": "afterRegion", "value": {"$ref": _prop("Region")}},
-                        {"name": "afterCode", "value": {"$ref": _prop("Code")}},
+                        {"name": "after", "value": {"$ref": _prop("Code")}},
                     ]
                 },
                 "output": {"value": row, "array": {}},
@@ -104,7 +102,7 @@ def _raw(*, composite_key: bool = True) -> dict[str, Any]:
                                 "field": name,
                             },
                         }
-                        for name in ("limit", "afterRegion", "afterCode")
+                        for name in ("limit", "after")
                     },
                 },
             }
@@ -120,10 +118,6 @@ def _fix_single_key(raw: dict[str, Any]) -> dict[str, Any]:
     """The same query over a one-column key."""
     raw = deepcopy(raw)
     raw["schemas"]["catalog.Item"]["facets"]["storage"]["primary_key"] = ["code"]
-    raw["queries"]["catalog.Items"]["keyset"]["after"] = ["afterCode"]
-    del raw["queries"]["catalog.Items"]["parameters"]["afterRegion"]
-    del raw["operations"]["catalog.List"]["query"]["parameters"]["afterRegion"]
-    raw["operations"]["catalog.List"]["input"]["fields"].pop(1)
     return raw
 
 
@@ -133,8 +127,7 @@ def test_a_keyset_query_over_a_composite_key_is_valid_and_planned_on_the_whole_k
     ir = DryvIR.model_validate(raw)
     plan = persistence_plan(ir, "catalog.List", ir.operations["catalog.List"])
     assert plan.read is not None and plan.read.keyset is not None
-    assert plan.read.keyset.key == ["region", "code"]
-    assert plan.read.keyset.after == ["afterRegion", "afterCode"]
+    assert plan.read.keyset.after == "after"
     assert [(item.column.field, item.direction) for item in plan.read.order] == [
         ("region", "asc"),
         ("code", "asc"),
@@ -146,42 +139,39 @@ def test_a_keyset_query_over_a_single_key_column_is_valid() -> None:
     assert _codes(_fix_single_key(_raw())) == []
 
 
-def test_a_keyset_needs_one_cursor_parameter_per_key_column() -> None:
+def test_a_cursor_parameter_must_be_an_optional_string() -> None:
     raw = _raw()
-    raw["queries"]["catalog.Items"]["keyset"]["after"] = ["afterCode"]
+    raw["queries"]["catalog.Items"]["parameters"]["after"]["optional"] = False
+    assert "ir.query.invalid" in _codes(raw)
+    raw = _raw()
+    raw["queries"]["catalog.Items"]["parameters"]["after"]["value"] = {"$ref": _prop("Limit")}
     assert "ir.query.invalid" in _codes(raw)
 
 
-def test_a_cursor_parameter_must_be_optional_and_of_the_key_column_type() -> None:
+def test_a_keyset_follows_any_order_and_breaks_ties_with_the_primary_key() -> None:
     raw = _raw()
-    raw["queries"]["catalog.Items"]["parameters"]["afterCode"]["optional"] = False
-    assert "ir.query.invalid" in _codes(raw)
-    raw = _raw()
-    raw["queries"]["catalog.Items"]["parameters"]["afterCode"]["value"] = {"$ref": _prop("State")}
-    assert "ir.query.invalid" in _codes(raw)
-
-
-def test_a_keyset_order_must_be_the_whole_key_ascending_or_absent() -> None:
-    raw = _raw()
-    item = {"field": {"$ref": "#/schemas/catalog.Item"}}
     raw["queries"]["catalog.Items"]["order"] = [
-        {"column": {"field": {**item["field"], "field": "code"}}, "direction": "asc"}
+        {
+            "column": {"field": {"$ref": "#/schemas/catalog.Item", "field": "state"}},
+            "direction": "desc",
+        }
     ]
-    assert "ir.query.invalid" in _codes(raw)  # the key is (region, code): code alone is not it
-    raw["queries"]["catalog.Items"]["order"] = [
-        {"column": {"field": {**item["field"], "field": "region"}}, "direction": "asc"},
-        {"column": {"field": {**item["field"], "field": "code"}}, "direction": "desc"},
-    ]
-    assert "ir.query.invalid" in _codes(raw)
-    raw["queries"]["catalog.Items"]["order"][1]["direction"] = "asc"
     assert _codes(raw) == []
+    ir = DryvIR.model_validate(raw)
+    plan = persistence_plan(ir, "catalog.List", ir.operations["catalog.List"])
+    assert plan.read is not None
+    assert [(item.column.field, item.direction) for item in plan.read.order] == [
+        ("state", "desc"),
+        ("region", "asc"),
+        ("code", "asc"),
+    ]
 
 
 def test_a_query_cannot_page_by_offset_and_by_keyset() -> None:
     raw = _raw()
     raw["queries"]["catalog.Items"]["page"] = {
         "limit": "limit",
-        "offset": "afterCode",
+        "offset": "after",
         "max_limit": 5,
     }
     with pytest.raises(ValidationError):
@@ -229,7 +219,7 @@ def _offset_paged(order_fields: list[str]) -> dict[str, Any]:
     raw = _raw()
     query = raw["queries"]["catalog.Items"]
     del query["keyset"]
-    for name in ("afterRegion", "afterCode"):
+    for name in ("after",):
         del query["parameters"][name]
         del raw["operations"]["catalog.List"]["query"]["parameters"][name]
     raw["operations"]["catalog.List"]["input"]["fields"] = [

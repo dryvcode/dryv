@@ -18,6 +18,7 @@ class ReadEnvelope:
     total: FieldInfo | None
     limit: FieldInfo | None
     offset: FieldInfo | None
+    next: FieldInfo | None
 
     @overload
     def __init__(
@@ -27,6 +28,7 @@ class ReadEnvelope:
         total: Field[int] | None = None,
         limit: Field[int] | None = None,
         offset: Field[int] | None = None,
+        next: Field[str] | Field[str | None] | None = None,
     ) -> None: ...
 
     @overload
@@ -37,6 +39,7 @@ class ReadEnvelope:
         total: Field[int] | None = None,
         limit: Field[int] | None = None,
         offset: Field[int] | None = None,
+        next: Field[str] | Field[str | None] | None = None,
     ) -> None: ...
 
     def __init__(
@@ -46,13 +49,15 @@ class ReadEnvelope:
         total: Field[int] | None = None,
         limit: Field[int] | None = None,
         offset: Field[int] | None = None,
+        next: Field[str] | Field[str | None] | None = None,
     ) -> None:
-        if all(field is None for field in (rows, total, limit, offset)):
+        if all(field is None for field in (rows, total, limit, offset, next)):
             raise AuthoringError("Read envelope requires at least one mapping")
         object.__setattr__(self, "rows", rows)
         object.__setattr__(self, "total", total)
         object.__setattr__(self, "limit", limit)
         object.__setattr__(self, "offset", offset)
+        object.__setattr__(self, "next", next)
 
     def _state(self, output: type[Schema] | ProjectionSchema) -> dict[str, QueryEnvelopeMember]:
         result: dict[str, QueryEnvelopeMember] = {}
@@ -61,6 +66,7 @@ class ReadEnvelope:
             ("total", self.total),
             ("limit", self.limit),
             ("offset", self.offset),
+            ("next", self.next),
         )
         for member, field in members:
             if field is None:

@@ -119,7 +119,7 @@ class QueryPolicyBindingState:
     kind: Literal["policy"] = "policy"
 
 
-QueryEnvelopeMember: TypeAlias = Literal["rows", "total", "limit", "offset"]
+QueryEnvelopeMember: TypeAlias = Literal["rows", "total", "limit", "offset", "next"]
 
 
 @dataclass(frozen=True, slots=True)

@@ -92,10 +92,10 @@ export interface ReadQueryState {
     readonly offset: string;
     readonly maxLimit: number;
   };
-  /** Keyset paging: one optional cursor parameter per primary key column, in key order. */
+  /** Keyset paging: rows after an opaque cursor, in the declared order. */
   readonly keyset?: {
     readonly limit: string;
-    readonly after: readonly string[];
+    readonly after: string;
     readonly maxLimit: number;
   };
 }

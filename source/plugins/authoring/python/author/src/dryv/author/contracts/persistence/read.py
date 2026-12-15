@@ -104,7 +104,7 @@ class QueryPageState:
 @dataclass(frozen=True, slots=True)
 class QueryKeysetState:
     limit: str
-    after: tuple[str, ...]
+    after: str
     max_limit: int
 
 

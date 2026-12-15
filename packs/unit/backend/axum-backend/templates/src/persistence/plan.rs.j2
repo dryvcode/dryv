@@ -128,8 +128,16 @@ pub struct Read {
     pub order: Vec<Order>,
     pub many: bool,
     pub page: Option<Page>,
+    #[serde(default)]
+    pub keyset: Option<Keyset>,
     pub envelope: Option<BTreeMap<String, String>>,
     pub missing: Option<Failure>,
+}
+#[derive(Clone, Debug, Deserialize)]
+pub struct Keyset {
+    pub limit: String,
+    pub after: String,
+    pub max_limit: u64,
 }
 #[derive(Clone, Debug, Deserialize)]
 pub struct Assignment {
