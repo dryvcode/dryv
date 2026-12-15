@@ -90,9 +90,14 @@ export interface AccessState {
   readonly policies: readonly (DeclarationRef<"policy"> | PolicyEitherState)[];
 }
 
+export interface TrustedKeyState {
+  readonly trusted: string;
+}
+
 export interface RateLimitState {
   readonly limit: number;
   readonly window: DurationState;
+  readonly key: TrustedKeyState | OperationPortRefState;
 }
 
 export interface CacheState {
@@ -121,7 +126,7 @@ export interface AuditState {
 export interface ExecutionState {
   readonly mode: ExecutionMode;
   readonly timeout?: DurationState;
-  readonly rateLimit?: RateLimitState;
+  readonly rateLimits?: readonly RateLimitState[];
   readonly cache?: CacheState;
   readonly transaction?: TransactionState;
   readonly retry?: RetryState;

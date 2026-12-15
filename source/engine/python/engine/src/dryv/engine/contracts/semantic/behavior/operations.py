@@ -205,7 +205,14 @@ class OperationScope(ContractModel):
         return self
 
 
+class TrustedKey(ContractModel):
+    """A named, trusted runtime value. Never take it from a request input."""
+
+    trusted: str = Field(pattern=r"^[A-Za-z][A-Za-z0-9_]*$")
+
+
 class RateLimit(ContractModel):
+    key: TrustedKey | OperationPortRef
     limit: int = Field(gt=0)
     window: Duration
 
@@ -252,7 +259,7 @@ OperationRole: TypeAlias = Literal[
 class Execution(ContractModel):
     mode: ExecutionMode = "sync"
     timeout: Duration | None = None
-    rate_limit: RateLimit | None = None
+    rate_limits: list[RateLimit] = Field(default_factory=list)
     cache: Cache | None = None
     transaction: Transaction | None = None
     retry: Retry | None = None

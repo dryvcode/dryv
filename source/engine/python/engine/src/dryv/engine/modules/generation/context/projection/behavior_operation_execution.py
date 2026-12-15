@@ -9,6 +9,7 @@ from dryv.engine.contracts.semantic.behavior.operations import (
     RateLimit,
     Retry,
     Transaction,
+    TrustedKey,
 )
 from dryv.engine.contracts.semantic.foundation.refs import OperationPortRef
 from dryv.engine.modules.generation.context.models import ContextTypeRef
@@ -49,13 +50,13 @@ class BehaviorOperationExecutionProjector(BehaviorEventProjector):
                         ),
                     )
                 )
-            elif child.name == "rate_limit":
+            elif child.name == "rate_limits":
                 fields.append(
                     ProjectedField(
-                        "rate_limit",
-                        ProjectedNull()
-                        if execution.rate_limit is None
-                        else self._rate_limit(execution.rate_limit, child),
+                        "rate_limits",
+                        ProjectedCollection(
+                            tuple(self._rate_limit(item, child) for item in execution.rate_limits)
+                        ),
                     )
                 )
             elif child.name == "cache":
@@ -132,6 +133,18 @@ class BehaviorOperationExecutionProjector(BehaviorEventProjector):
                 fields.append(ProjectedField("limit", ProjectedScalar(source.limit)))
             elif child.name == "window":
                 fields.append(ProjectedField("window", self._seconds(source.window.seconds, child)))
+            elif child.name == "trusted":
+                value = source.key.trusted if isinstance(source.key, TrustedKey) else None
+                fields.append(ProjectedField("trusted", _optional(value)))
+            elif child.name == "key":
+                fields.append(
+                    ProjectedField(
+                        "key",
+                        ProjectedNull()
+                        if isinstance(source.key, TrustedKey)
+                        else self.project_operation_port_link(source.key, child),
+                    )
+                )
         return _object(fields)
 
     def _cache(self, source: Cache, request: RequestedField) -> ProjectedObject:

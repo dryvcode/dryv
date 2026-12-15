@@ -58,9 +58,17 @@ class OperationScopeState:
 
 
 @dataclass(frozen=True, slots=True)
+class TrustedKeyState:
+    """A named trusted runtime value, never taken from a request input."""
+
+    trusted: str
+
+
+@dataclass(frozen=True, slots=True)
 class RateLimitState:
     limit: int
     window: DurationState
+    key: TrustedKeyState | OperationPortRefState
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,7 +98,7 @@ class IdempotencyState:
 class ExecutionState:
     mode: Literal["sync", "async"] = "sync"
     timeout: DurationState | None = None
-    rate_limit: RateLimitState | None = None
+    rate_limits: tuple[RateLimitState, ...] = ()
     cache: CacheState | None = None
     transaction: RequiredState | None = None
     retry: RetryState | None = None

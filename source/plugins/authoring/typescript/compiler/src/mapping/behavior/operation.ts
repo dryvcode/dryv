@@ -49,11 +49,15 @@ export function compileOperation(
   if (value.execution.timeout !== undefined) {
     execution.timeout = { seconds: value.execution.timeout.seconds };
   }
-  if (value.execution.rateLimit !== undefined) {
-    execution.rate_limit = {
-      limit: value.execution.rateLimit.limit,
-      window: { seconds: value.execution.rateLimit.window.seconds },
-    };
+  if (value.execution.rateLimits !== undefined) {
+    execution.rate_limits = value.execution.rateLimits.map((item) => ({
+      key:
+        "trusted" in item.key
+          ? { trusted: item.key.trusted }
+          : operationPortRef(item.key, resolver),
+      limit: item.limit,
+      window: { seconds: item.window.seconds },
+    }));
   }
   if (value.execution.cache !== undefined) {
     execution.cache = { ttl: { seconds: value.execution.cache.ttl.seconds } };

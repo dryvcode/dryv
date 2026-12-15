@@ -270,10 +270,12 @@ operations:
       mode: sync
       timeout:
         seconds: 10
-      rate_limit:
-        limit: 60
-        window:
-          seconds: 60
+      rate_limits:
+        - key:
+            trusted: client_address
+          limit: 60
+          window:
+            seconds: 60
       transaction:
         required: true
       retry:

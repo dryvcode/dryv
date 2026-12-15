@@ -4191,6 +4191,10 @@
     "capability": "behavior.rate-limit",
     "source": "contracts/behavior.ts"
   },
+  "typescript:TrustedKeyState": {
+    "capability": "behavior.rate-limit",
+    "source": "contracts/behavior.ts"
+  },
   "typescript:ReadQueryState": {
     "capability": "reads.read",
     "source": "contracts/queries.ts"

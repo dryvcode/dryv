@@ -56,7 +56,7 @@ class ApplicationDefault:
     policies: tuple[DeclRef, ...]
     timeout: DurationState | None
     retry: RetryState | None
-    rate_limit: RateLimitState | None
+    rate_limits: tuple[RateLimitState, ...]
     automatic: AutomaticFailures
     statuses: tuple[HttpFailureState, ...]
     groups: frozenset[str]
@@ -200,6 +200,18 @@ def _apply_ownership(
     return replace(operation, scope=OperationScopeState(bindings=(*bindings, *owned)))
 
 
+def _limits(*tiers: tuple[RateLimitState, ...]) -> tuple[RateLimitState, ...]:
+    """Every limit applies; for one key and window the closest tier's count is used."""
+
+    found: list[RateLimitState] = []
+    taken: set[tuple[object, object]] = set()
+    for tier in tiers:
+        added = [item for item in tier if (item.key, item.window) not in taken]
+        found.extend(added)
+        taken.update((item.key, item.window) for item in added)
+    return tuple(found)
+
+
 def resolve_settings(
     state: AuthorState, applications: tuple[_App, ...], groups: tuple[SourceGroup, ...]
 ) -> AuthorState:
@@ -211,7 +223,7 @@ def resolve_settings(
                 app._policies,
                 app.timeout_default,
                 app.retry_default,
-                app.rate_limit_default,
+                app.rate_limit_defaults,
                 app.automatic,
                 app.http_statuses,
                 frozenset(group.group_name() for group in app.source_groups()),
@@ -273,16 +285,14 @@ def resolve_settings(
             retry = _agreed(
                 [(s.name, s.retry) for s in composed if s.retry is not None], "retry", name
             )
-        limit = item.state.execution.rate_limit
-        for scope in narrower:
-            if limit is None:
-                limit = scope.rate_limit_default
-        if limit is None:
-            limit = _agreed(
-                [(s.name, s.rate_limit) for s in composed if s.rate_limit is not None],
-                "rate limit",
-                name,
-            )
+        shared_limits = _agreed(
+            [(s.name, s.rate_limits) for s in composed if s.rate_limits], "rate limit", name
+        )
+        limits = _limits(
+            item.state.execution.rate_limits,
+            *(scope.rate_limit_defaults for scope in narrower),
+            shared_limits or (),
+        )
 
         # An application that declares no policies adds none and does not conflict.
         shared = _agreed(
@@ -302,7 +312,7 @@ def resolve_settings(
                 mutation, missing=_declared(composed, lambda value: value.not_found, name)
             )
         automatic = (
-            None if limit is None else _declared(composed, lambda value: value.rate_limited, name),
+            None if not limits else _declared(composed, lambda value: value.rate_limited, name),
             _declared(composed, lambda value: value.unauthenticated, name) if requirement else None,
             None if query is None else query.missing,
             None if mutation is None else mutation.missing,
@@ -361,7 +371,9 @@ def resolve_settings(
                 authenticated=requirement,
                 policies=tuple(dict.fromkeys(policies)),
             ),
-            execution=replace(item.state.execution, rate_limit=limit, timeout=timeout, retry=retry),
+            execution=replace(
+                item.state.execution, rate_limits=limits, timeout=timeout, retry=retry
+            ),
         )
         resolved[item.identity] = settled
     return replace(

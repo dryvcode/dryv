@@ -169,10 +169,7 @@ export class OperationDeclaration<
   private _scope?: readonly OperationScopeBindingState[];
   private _mode: ExecutionMode = "sync";
   private _timeout?: import("#/contracts/index").DurationState;
-  private _rateLimit?: {
-    limit: number;
-    window: import("#/contracts/index").DurationState;
-  };
+  private _rateLimits: import("#/contracts/index").RateLimitState[] = [];
   private _cache?: { ttl: import("#/contracts/index").DurationState };
   private _transaction?: { required: boolean };
   private _retry?: RetryState;
@@ -411,17 +408,38 @@ export class OperationDeclaration<
     return this;
   }
 
+  /** Add a limit; every declared limit must pass. */
   rateLimit(options: {
     readonly limit: number;
     readonly window: DurationInput;
+    readonly key:
+      | InputFieldName<TInput>
+      | OperationPortRef<unknown, "input">
+      | { readonly trusted: string };
   }): this {
     if (!Number.isInteger(options.limit) || options.limit <= 0) {
       throw new TypeError("rate limit must be a positive integer");
     }
-    this._rateLimit = {
+    const { key } = options;
+    if (
+      typeof key === "object" &&
+      "trusted" in key &&
+      !/^[A-Za-z][A-Za-z0-9_]*$/.test(key.trusted)
+    ) {
+      throw new TypeError(
+        "a trusted value name has letters, digits and underscores",
+      );
+    }
+    this._rateLimits.push({
       limit: options.limit,
       window: resolveDuration(options.window, "rate limit window"),
-    };
+      key:
+        typeof key === "string"
+          ? new OperationPort(this.ref(), "input", key).toState()
+          : key instanceof OperationPort
+            ? key.toState()
+            : { trusted: (key as { trusted: string }).trusted },
+    });
     return this;
   }
 
@@ -460,8 +478,7 @@ export class OperationDeclaration<
       | { readonly client: true },
     options: {
       readonly boundary:
-        | "caller"
-        | { readonly policy: PolicyRef; readonly name: string };
+        "caller" | { readonly policy: PolicyRef; readonly name: string };
       readonly retention: DurationInput;
     },
   ): this {
@@ -527,7 +544,9 @@ export class OperationDeclaration<
     const execution: ExecutionState = {
       mode: this._mode,
       ...(this._timeout === undefined ? {} : { timeout: this._timeout }),
-      ...(this._rateLimit === undefined ? {} : { rateLimit: this._rateLimit }),
+      ...(this._rateLimits.length === 0
+        ? {}
+        : { rateLimits: this._rateLimits }),
       ...(this._cache === undefined ? {} : { cache: this._cache }),
       ...(this._transaction === undefined
         ? {}

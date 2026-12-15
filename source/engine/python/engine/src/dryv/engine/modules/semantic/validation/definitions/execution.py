@@ -84,6 +84,30 @@ def validate_execution(
     ir: DryvIR, operation: Operation, name: str, path: str
 ) -> list[RuntimeIRDiagnostic]:
     diagnostics: list[RuntimeIRDiagnostic] = []
+    seen: set[tuple[object, ...]] = set()
+    for index, limit in enumerate(operation.execution.rate_limits):
+        key = limit.key
+        location = _child(path, "execution", "rate_limits", str(index))
+        if isinstance(key, OperationPortRef) and not required_scalar_input(
+            ir, operation, name, key
+        ):
+            diagnostics.append(
+                _error(
+                    "ir.execution.rate_key_invalid",
+                    "a rate key must be a required non-null scalar input of this operation",
+                    _child(location, "key"),
+                )
+            )
+        identity = (key.model_dump_json(by_alias=True), limit.window.seconds)
+        if identity in seen:
+            diagnostics.append(
+                _error(
+                    "ir.execution.rate_limit_duplicate",
+                    "declare one limit for a given key and window",
+                    location,
+                )
+            )
+        seen.add(identity)
     replay = operation.execution.idempotency
     retry = operation.execution.retry
     if retry is not None and retry.max_attempts > 1 and not _safe_read(ir, operation):

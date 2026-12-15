@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Generic, Protocol, Self, TypeVar
 
+from dryv.author.contracts.behavior.operation import TrustedKeyState
 from dryv.author.contracts.diagnostics import AuthoringError
 from dryv.author.contracts.foundation.vocabulary import PolicyRole, require_choice
 from dryv.author.modules.behavior.behavior import PolicyDeclaration
@@ -81,6 +83,14 @@ def either(*policies: Policy[Context]) -> EitherPolicy:
     if len({id(item) for item in policies}) < 2:
         raise AuthoringError("either needs at least two different policies")
     return EitherPolicy(policies)
+
+
+def trusted(name: str) -> TrustedKeyState:
+    """Name a trusted runtime value, such as the caller's address, to key a limit."""
+
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", name):
+        raise AuthoringError("a trusted value name has letters, digits and underscores")
+    return TrustedKeyState(name)
 
 
 @dataclass(frozen=True)

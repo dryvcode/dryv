@@ -111,13 +111,33 @@ Result<{% if operation.output %}{% if operation.output.array is not none %}Vec<{
 {%- endif -%}
 {%- endmacro -%}
 
+{%- macro input_keys(operation) -%}
+{%- for limit in operation.execution.rate_limits %}{% if limit.key is not none %}x{% endif %}{% endfor -%}
+{%- endmacro -%}
+
+{#- The bound value of a rate key: a named input, or a field of the input schema, then any path. -#}
+{%- macro key_expr(operation, http, key) -%}
+{%- set segments = key.path | list -%}
+{%- if key.field is none and binds_whole(http) -%}input
+{%- else -%}
+{%- if key.field is none -%}
+{%- set root = segments[0].raw -%}
+{%- set segments = segments[1:] -%}
+{%- else -%}
+{%- set root = key.field.raw -%}
+{%- endif -%}
+{%- for field in operation.input.fields %}{% if field.name.raw == root %}{{ binding_expr(http, field) }}{% endif %}{% endfor -%}
+{%- endif -%}
+{%- for segment in segments %}.{{ rust_ident(segment.snake) }}{% endfor -%}
+{%- endmacro -%}
+
 {#- Bindings that each name one field travel together as one body object. -#}
 {%- macro body_fields(http) -%}
 {%- for binding in http.input_groups.body %}{% if binding.port.field is not none %}x{% endif %}{% endfor -%}
 {%- endmacro -%}
 
 {%- macro secured(operation) -%}
-{%- if operation.access.authenticated or operation.access.policies or operation.execution.rate_limit is not none -%}x{%- endif -%}
+{%- if operation.access.authenticated or operation.access.policies or operation.execution.rate_limits -%}x{%- endif -%}
 {%- endmacro -%}
 
 {%- macro success_status(http) -%}
@@ -198,16 +218,19 @@ static {{ operation.name.snake | upper }}_REQUIREMENTS: crate::security::Require
     operation: {{ rust_string(operation.id) }},
     authenticated: {% if operation.access.authenticated %}true{% else %}false{% endif %},
     policies: &[{% for requirement in operation.access.policies %}&[{% for policy in requirement.any_of %}{{ rust_string(policy.id) }}{% if not loop.last %}, {% endif %}{% endfor %}]{% if not loop.last %}, {% endif %}{% endfor %}],
-{%- if operation.execution.rate_limit is none %}
-    rate_limit: None,
-{%- elif operation.execution.rate_limit.window.seconds is none %}
-    rate_limit: compile_error!("the rate limit window has no fixed length in seconds"),
+    rate_limits: &[
+{%- for limit in operation.execution.rate_limits %}
+{%- if limit.window.seconds is none %}
+        compile_error!("the rate limit window has no fixed length in seconds"),
 {%- else %}
-    rate_limit: Some(crate::security::RateLimit {
-        limit: {{ operation.execution.rate_limit.limit }},
-        window_seconds: {{ operation.execution.rate_limit.window.seconds }},
-    }),
+        crate::security::RateLimit {
+            limit: {{ limit.limit }},
+            window_seconds: {{ limit.window.seconds }},
+            key: {% if limit.trusted %}crate::security::RateKey::Trusted({{ rust_string(limit.trusted) }}){% else %}crate::security::RateKey::Input({{ rust_string(limit.key.name.raw) }}){% endif %},
+        },
 {%- endif %}
+{%- endfor %}
+    ],
     failures: &[{% for mapped in http.failures %}({{ rust_string(mapped.failure.id) }}, {{ mapped.status }}){% if not loop.last %}, {% endif %}{% endfor %}],
 };
 {%- endif %}
@@ -276,6 +299,9 @@ async fn {{ rust_ident(operation.name.snake) }}(
 {%- if http.input_groups.multipart %}
     multipart: axum::extract::Multipart,
 {%- endif %}
+{%- if input_keys(operation) %}
+    axum::Extension(admission): axum::Extension<crate::security::Admission>,
+{%- endif %}
 ) -> Result<Response, ApiError> {
 {% if pack.inputs.repositories and operation.persistence is not none %}
 {% for binding in http.input_groups.body %}{% if binding.port.field is none %}
@@ -301,6 +327,16 @@ async fn {{ rust_ident(operation.name.snake) }}(
             "{{ binding.name or binding.port.name.raw }}",
         )?;
 {%- endfor %}
+
+{%- if input_keys(operation) %}
+    admission
+        .limit_inputs(&[
+{%- for limit in operation.execution.rate_limits %}{% if limit.key is not none %}
+            serde_json::to_string(&{{ key_expr(operation, http, limit.key) }}).map_err(|_| ApiError::denied())?,
+{%- endif %}{% endfor %}
+        ])
+        .await?;
+{%- endif %}
 
 {% if operation.execution.idempotency.client %}
     let mut keys = headers.get_all("Idempotency-Key").iter();

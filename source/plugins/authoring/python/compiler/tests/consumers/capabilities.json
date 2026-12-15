@@ -210,9 +210,7 @@
   "python:ApplicationDeclaration.consumes": {
     "capability": "composition.application",
     "domain": "composition",
-    "evidence": [
-      "tests/integration/test_coordinated.py"
-    ],
+    "evidence": ["tests/integration/test_coordinated.py"],
     "prototype": "App.consumes",
     "source": "composition.py",
     "status": "implemented"
@@ -276,9 +274,7 @@
   "python:ApplicationDeclaration.provides": {
     "capability": "composition.application",
     "domain": "composition",
-    "evidence": [
-      "tests/integration/test_coordinated.py"
-    ],
+    "evidence": ["tests/integration/test_coordinated.py"],
     "prototype": "App.provides",
     "source": "composition.py",
     "status": "implemented"
@@ -382,9 +378,7 @@
   "python:EventDeclaration.listeners": {
     "capability": "behavior.event",
     "domain": "behavior",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "Event.listeners",
     "source": "behavior.py",
     "status": "implemented"
@@ -786,9 +780,7 @@
   "python:FieldSpec.create_only": {
     "capability": "schemas.field",
     "domain": "schemas",
-    "evidence": [
-      "tests/schemas/test_projections.py"
-    ],
+    "evidence": ["tests/schemas/test_projections.py"],
     "prototype": "Field.create_only",
     "source": "schemas.py",
     "status": "implemented"
@@ -848,9 +840,7 @@
   "python:FieldSpec.nullable": {
     "capability": "schemas.field",
     "domain": "schemas",
-    "evidence": [
-      "tests/integration/test_preview.py"
-    ],
+    "evidence": ["tests/integration/test_preview.py"],
     "prototype": "Field.nullable",
     "source": "schemas.py",
     "status": "implemented"
@@ -858,9 +848,7 @@
   "python:FieldSpec.optional": {
     "capability": "schemas.field",
     "domain": "schemas",
-    "evidence": [
-      "tests/integration/test_preview.py"
-    ],
+    "evidence": ["tests/integration/test_preview.py"],
     "prototype": "Field.optional",
     "source": "schemas.py",
     "status": "implemented"
@@ -900,9 +888,7 @@
   "python:FieldSpec.required": {
     "capability": "schemas.field",
     "domain": "schemas",
-    "evidence": [
-      "tests/schemas/test_projections.py"
-    ],
+    "evidence": ["tests/schemas/test_projections.py"],
     "prototype": "Field.required",
     "source": "schemas.py",
     "status": "implemented"
@@ -926,9 +912,7 @@
   "python:FieldSpec.system": {
     "capability": "schemas.field",
     "domain": "schemas",
-    "evidence": [
-      "tests/integration/test_coordinated.py"
-    ],
+    "evidence": ["tests/integration/test_coordinated.py"],
     "prototype": "Field.system",
     "source": "schemas.py",
     "status": "implemented"
@@ -1344,9 +1328,7 @@
   "python:OperationDeclaration.effects": {
     "capability": "behavior.operation",
     "domain": "behavior",
-    "evidence": [
-      "tests/integration/test_hardening.py"
-    ],
+    "evidence": ["tests/integration/test_hardening.py"],
     "prototype": "Operation.effects",
     "source": "behavior.py",
     "status": "implemented"
@@ -1354,9 +1336,7 @@
   "python:OperationDeclaration.emission": {
     "capability": "behavior.operation",
     "domain": "behavior",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "Operation.emission / Emission",
     "source": "behavior.py",
     "status": "implemented"
@@ -1498,9 +1478,7 @@
   "python:OperationDeclaration.requires": {
     "capability": "behavior.operation",
     "domain": "behavior",
-    "evidence": [
-      "tests/integration/test_coordinated.py"
-    ],
+    "evidence": ["tests/integration/test_coordinated.py"],
     "prototype": "Operation.requires",
     "source": "behavior.py",
     "status": "implemented"
@@ -1914,9 +1892,7 @@
   "python:SchemaDeclaration.abstract": {
     "capability": "schemas.schema",
     "domain": "schemas",
-    "evidence": [
-      "tests/ownership/test_identity_defaults.py"
-    ],
+    "evidence": ["tests/ownership/test_identity_defaults.py"],
     "prototype": "Group.schema(abstract=True)",
     "source": "schemas.py",
     "status": "implemented"
@@ -1968,9 +1944,7 @@
   "python:SchemaDeclaration.extends": {
     "capability": "schemas.schema",
     "domain": "schemas",
-    "evidence": [
-      "tests/ownership/test_identity_defaults.py"
-    ],
+    "evidence": ["tests/ownership/test_identity_defaults.py"],
     "prototype": "Python subclass syntax",
     "source": "schemas.py",
     "status": "implemented"
@@ -2747,9 +2721,7 @@
   "python:body": {
     "capability": "behavior.body",
     "domain": "behavior",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.body",
     "source": "behavior.py",
     "status": "implemented"
@@ -2757,9 +2729,7 @@
   "python:bytes_": {
     "capability": "behavior.bytes-",
     "domain": "behavior",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.bytes_",
     "source": "behavior.py",
     "status": "implemented"
@@ -2788,9 +2758,7 @@
   "python:cookie": {
     "capability": "behavior.cookie",
     "domain": "behavior",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.cookie",
     "source": "behavior.py",
     "status": "implemented"
@@ -2798,9 +2766,7 @@
   "python:csv": {
     "capability": "behavior.csv",
     "domain": "behavior",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.csv",
     "source": "behavior.py",
     "status": "implemented"
@@ -2954,9 +2920,7 @@
   "python:event_stream": {
     "capability": "behavior.event-stream",
     "domain": "behavior",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.event_stream",
     "source": "behavior.py",
     "status": "implemented"
@@ -3211,9 +3175,7 @@
   "python:form": {
     "capability": "behavior.form",
     "domain": "behavior",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.form",
     "source": "behavior.py",
     "status": "implemented"
@@ -3261,9 +3223,7 @@
   "python:header": {
     "capability": "behavior.header",
     "domain": "behavior",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.header",
     "source": "behavior.py",
     "status": "implemented"
@@ -3334,9 +3294,7 @@
   "python:json": {
     "capability": "behavior.json",
     "domain": "behavior",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.json",
     "source": "behavior.py",
     "status": "implemented"
@@ -3384,9 +3342,7 @@
   "python:multipart": {
     "capability": "behavior.multipart",
     "domain": "behavior",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.multipart",
     "source": "behavior.py",
     "status": "implemented"
@@ -3518,9 +3474,7 @@
   "python:path": {
     "capability": "behavior.path",
     "domain": "behavior",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.path",
     "source": "behavior.py",
     "status": "implemented"
@@ -3553,9 +3507,7 @@
   "python:projection": {
     "capability": "projections.projection",
     "domain": "projections",
-    "evidence": [
-      "tests/schemas/test_projections.py"
-    ],
+    "evidence": ["tests/schemas/test_projections.py"],
     "prototype": "Group.projection / Projection",
     "source": "schemas.py",
     "status": "implemented"
@@ -4331,9 +4283,7 @@
   "python:query": {
     "capability": "behavior.query",
     "domain": "behavior",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.query",
     "source": "behavior.py",
     "status": "implemented"
@@ -4341,9 +4291,7 @@
   "python:query_object": {
     "capability": "behavior.query-object",
     "domain": "behavior",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.query_object",
     "source": "behavior.py",
     "status": "implemented"
@@ -4367,9 +4315,7 @@
   "python:reference_resolver": {
     "capability": "schemas.reference-resolver",
     "domain": "schemas",
-    "evidence": [
-      "tests/integration/test_coordinated.py"
-    ],
+    "evidence": ["tests/integration/test_coordinated.py"],
     "prototype": "Resolver",
     "source": "schemas.py",
     "status": "implemented"
@@ -4385,9 +4331,7 @@
   "python:representation": {
     "capability": "behavior.representation",
     "domain": "behavior",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.representation",
     "source": "behavior.py",
     "status": "implemented"
@@ -4395,9 +4339,7 @@
   "python:respond": {
     "capability": "behavior.respond",
     "domain": "behavior",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.respond",
     "source": "behavior.py",
     "status": "implemented"
@@ -4405,9 +4347,7 @@
   "python:response_header": {
     "capability": "behavior.response-header",
     "domain": "behavior",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.response_header",
     "source": "behavior.py",
     "status": "implemented"
@@ -4577,9 +4517,7 @@
   "python:text": {
     "capability": "behavior.text",
     "domain": "behavior",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.text",
     "source": "behavior.py",
     "status": "implemented"
@@ -4747,9 +4685,7 @@
   "python:xml": {
     "capability": "behavior.xml",
     "domain": "behavior",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.xml",
     "source": "behavior.py",
     "status": "implemented"
@@ -4881,9 +4817,7 @@
   "typescript:ApplicationDeclaration.consumes": {
     "capability": "composition.application",
     "domain": "composition",
-    "evidence": [
-      "tests/integration/test_coordinated.py"
-    ],
+    "evidence": ["tests/integration/test_coordinated.py"],
     "prototype": "App.consumes",
     "source": "composition/application.ts",
     "status": "implemented"
@@ -4947,9 +4881,7 @@
   "typescript:ApplicationDeclaration.provides": {
     "capability": "composition.application",
     "domain": "composition",
-    "evidence": [
-      "tests/integration/test_coordinated.py"
-    ],
+    "evidence": ["tests/integration/test_coordinated.py"],
     "prototype": "App.provides",
     "source": "composition/application.ts",
     "status": "implemented"
@@ -5583,9 +5515,7 @@
   "typescript:EventDeclaration.listeners": {
     "capability": "behavior.event",
     "domain": "behavior",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "Event.listeners",
     "source": "behavior/event.ts",
     "status": "implemented"
@@ -7644,9 +7574,7 @@
   "typescript:OperationDeclaration.effects": {
     "capability": "behavior.operation",
     "domain": "behavior",
-    "evidence": [
-      "tests/integration/test_hardening.py"
-    ],
+    "evidence": ["tests/integration/test_hardening.py"],
     "prototype": "Operation.effects",
     "source": "behavior/operation.ts",
     "status": "implemented"
@@ -7654,9 +7582,7 @@
   "typescript:OperationDeclaration.emission": {
     "capability": "behavior.operation",
     "domain": "behavior",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "Operation.emission / Emission",
     "source": "behavior/operation.ts",
     "status": "implemented"
@@ -7790,9 +7716,7 @@
   "typescript:OperationDeclaration.requires": {
     "capability": "behavior.operation",
     "domain": "behavior",
-    "evidence": [
-      "tests/integration/test_coordinated.py"
-    ],
+    "evidence": ["tests/integration/test_coordinated.py"],
     "prototype": "Operation.requires",
     "source": "behavior/operation.ts",
     "status": "implemented"
@@ -8600,9 +8524,7 @@
   "typescript:ProjectionDeclaration": {
     "capability": "projections.projection",
     "domain": "projections",
-    "evidence": [
-      "tests/schemas/test_projections.py"
-    ],
+    "evidence": ["tests/schemas/test_projections.py"],
     "prototype": "Projection",
     "source": "definitions/schemas/projection.ts",
     "status": "implemented"
@@ -8610,9 +8532,7 @@
   "typescript:ProjectionDeclaration.create": {
     "capability": "projections.projection",
     "domain": "projections",
-    "evidence": [
-      "tests/schemas/test_projections.py"
-    ],
+    "evidence": ["tests/schemas/test_projections.py"],
     "prototype": "Projection / explicit purpose / class members",
     "source": "definitions/schemas/projection.ts",
     "status": "implemented"
@@ -8620,9 +8540,7 @@
   "typescript:ProjectionDeclaration.custom": {
     "capability": "projections.projection",
     "domain": "projections",
-    "evidence": [
-      "tests/schemas/test_projections.py"
-    ],
+    "evidence": ["tests/schemas/test_projections.py"],
     "prototype": "Projection / explicit purpose / class members",
     "source": "definitions/schemas/projection.ts",
     "status": "implemented"
@@ -8630,9 +8548,7 @@
   "typescript:ProjectionDeclaration.edit": {
     "capability": "projections.projection",
     "domain": "projections",
-    "evidence": [
-      "tests/schemas/test_projections.py"
-    ],
+    "evidence": ["tests/schemas/test_projections.py"],
     "prototype": "Projection / explicit purpose / class members",
     "source": "definitions/schemas/projection.ts",
     "status": "implemented"
@@ -8640,9 +8556,7 @@
   "typescript:ProjectionDeclaration.omit": {
     "capability": "projections.projection",
     "domain": "projections",
-    "evidence": [
-      "tests/schemas/test_projections.py"
-    ],
+    "evidence": ["tests/schemas/test_projections.py"],
     "prototype": "Projection / explicit purpose / class members",
     "source": "definitions/schemas/projection.ts",
     "status": "implemented"
@@ -8650,9 +8564,7 @@
   "typescript:ProjectionDeclaration.pick": {
     "capability": "projections.projection",
     "domain": "projections",
-    "evidence": [
-      "tests/schemas/test_projections.py"
-    ],
+    "evidence": ["tests/schemas/test_projections.py"],
     "prototype": "Projection / explicit purpose / class members",
     "source": "definitions/schemas/projection.ts",
     "status": "implemented"
@@ -8660,9 +8572,7 @@
   "typescript:ProjectionDeclaration.policies": {
     "capability": "projections.projection",
     "domain": "projections",
-    "evidence": [
-      "tests/schemas/test_projections.py"
-    ],
+    "evidence": ["tests/schemas/test_projections.py"],
     "prototype": "Projection / explicit purpose / class members",
     "source": "definitions/schemas/projection.ts",
     "status": "implemented"
@@ -8670,9 +8580,7 @@
   "typescript:ProjectionDeclaration.purpose": {
     "capability": "projections.projection",
     "domain": "projections",
-    "evidence": [
-      "tests/schemas/test_projections.py"
-    ],
+    "evidence": ["tests/schemas/test_projections.py"],
     "prototype": "Projection / explicit purpose / class members",
     "source": "definitions/schemas/projection.ts",
     "status": "implemented"
@@ -8680,9 +8588,7 @@
   "typescript:ProjectionDeclaration.query": {
     "capability": "projections.projection",
     "domain": "projections",
-    "evidence": [
-      "tests/schemas/test_projections.py"
-    ],
+    "evidence": ["tests/schemas/test_projections.py"],
     "prototype": "Projection / explicit purpose / class members",
     "source": "definitions/schemas/projection.ts",
     "status": "implemented"
@@ -8690,9 +8596,7 @@
   "typescript:ProjectionDeclaration.read": {
     "capability": "projections.projection",
     "domain": "projections",
-    "evidence": [
-      "tests/schemas/test_projections.py"
-    ],
+    "evidence": ["tests/schemas/test_projections.py"],
     "prototype": "Projection / explicit purpose / class members",
     "source": "definitions/schemas/projection.ts",
     "status": "implemented"
@@ -8700,9 +8604,7 @@
   "typescript:ProjectionDeclaration.rename": {
     "capability": "projections.projection",
     "domain": "projections",
-    "evidence": [
-      "tests/schemas/test_projections.py"
-    ],
+    "evidence": ["tests/schemas/test_projections.py"],
     "prototype": "Projection / explicit purpose / class members",
     "source": "definitions/schemas/projection.ts",
     "status": "implemented"
@@ -8710,9 +8612,7 @@
   "typescript:ProjectionDeclaration.toState": {
     "capability": "projections.projection",
     "domain": "projections",
-    "evidence": [
-      "tests/schemas/test_projections.py"
-    ],
+    "evidence": ["tests/schemas/test_projections.py"],
     "prototype": "Projection / explicit purpose / class members",
     "source": "definitions/schemas/projection.ts",
     "status": "implemented"
@@ -8720,9 +8620,7 @@
   "typescript:ProjectionDeclaration.usage": {
     "capability": "projections.projection",
     "domain": "projections",
-    "evidence": [
-      "tests/schemas/test_projections.py"
-    ],
+    "evidence": ["tests/schemas/test_projections.py"],
     "prototype": "Projection / explicit purpose / class members",
     "source": "definitions/schemas/projection.ts",
     "status": "implemented"
@@ -9255,6 +9153,14 @@
     "source": "contracts/behavior.ts",
     "status": "missing"
   },
+  "typescript:TrustedKeyState": {
+    "capability": "behavior.rate-limit",
+    "domain": "behavior",
+    "evidence": [],
+    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "source": "contracts/behavior.ts",
+    "status": "missing"
+  },
   "typescript:ReadQueryState": {
     "capability": "reads.read",
     "domain": "reads",
@@ -9534,9 +9440,7 @@
   "typescript:SchemaDeclaration.abstract": {
     "capability": "schemas.schema",
     "domain": "schemas",
-    "evidence": [
-      "tests/ownership/test_identity_defaults.py"
-    ],
+    "evidence": ["tests/ownership/test_identity_defaults.py"],
     "prototype": "Group.schema(abstract=True)",
     "source": "definitions/schemas/schema.ts",
     "status": "implemented"
@@ -9596,9 +9500,7 @@
   "typescript:SchemaDeclaration.extends": {
     "capability": "schemas.schema",
     "domain": "schemas",
-    "evidence": [
-      "tests/ownership/test_identity_defaults.py"
-    ],
+    "evidence": ["tests/ownership/test_identity_defaults.py"],
     "prototype": "Python subclass syntax",
     "source": "definitions/schemas/schema.ts",
     "status": "implemented"
@@ -12001,9 +11903,7 @@
   "typescript:body": {
     "capability": "interfaces.body",
     "domain": "interfaces",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.body",
     "source": "interfaces/http.ts",
     "status": "implemented"
@@ -12032,9 +11932,7 @@
   "typescript:cookie": {
     "capability": "interfaces.cookie",
     "domain": "interfaces",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.cookie",
     "source": "interfaces/http.ts",
     "status": "implemented"
@@ -12050,9 +11948,7 @@
   "typescript:csv": {
     "capability": "interfaces.csv",
     "domain": "interfaces",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.csv",
     "source": "interfaces/representation.ts",
     "status": "implemented"
@@ -12511,9 +12407,7 @@
   "typescript:form": {
     "capability": "interfaces.form",
     "domain": "interfaces",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.form",
     "source": "interfaces/http.ts",
     "status": "implemented"
@@ -12561,9 +12455,7 @@
   "typescript:header": {
     "capability": "interfaces.header",
     "domain": "interfaces",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.header",
     "source": "interfaces/http.ts",
     "status": "implemented"
@@ -12642,9 +12534,7 @@
   "typescript:json": {
     "capability": "interfaces.json",
     "domain": "interfaces",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.json",
     "source": "interfaces/representation.ts",
     "status": "implemented"
@@ -12692,9 +12582,7 @@
   "typescript:multipart": {
     "capability": "interfaces.multipart",
     "domain": "interfaces",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.multipart",
     "source": "interfaces/http.ts",
     "status": "implemented"
@@ -12882,9 +12770,7 @@
   "typescript:path": {
     "capability": "interfaces.path",
     "domain": "interfaces",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.path",
     "source": "interfaces/http.ts",
     "status": "implemented"
@@ -12917,9 +12803,7 @@
   "typescript:projection": {
     "capability": "projections.projection",
     "domain": "projections",
-    "evidence": [
-      "tests/schemas/test_projections.py"
-    ],
+    "evidence": ["tests/schemas/test_projections.py"],
     "prototype": "Group.projection / Projection",
     "source": "definitions/schemas/projection.ts",
     "status": "implemented"
@@ -13715,9 +13599,7 @@
   "typescript:query": {
     "capability": "interfaces.query",
     "domain": "interfaces",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.query",
     "source": "interfaces/http.ts",
     "status": "implemented"
@@ -13829,9 +13711,7 @@
   "typescript:representation": {
     "capability": "interfaces.representation",
     "domain": "interfaces",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.representation",
     "source": "interfaces/representation.ts",
     "status": "implemented"
@@ -13871,9 +13751,7 @@
   "typescript:respond": {
     "capability": "interfaces.respond",
     "domain": "interfaces",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.respond",
     "source": "interfaces/http.ts",
     "status": "implemented"
@@ -14091,9 +13969,7 @@
   "typescript:text": {
     "capability": "interfaces.text",
     "domain": "interfaces",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.text",
     "source": "interfaces/representation.ts",
     "status": "implemented"
@@ -14325,9 +14201,7 @@
   "typescript:xml": {
     "capability": "interfaces.xml",
     "domain": "interfaces",
-    "evidence": [
-      "tests/inventory/test_expanded_capabilities.py"
-    ],
+    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "http.xml",
     "source": "interfaces/representation.ts",
     "status": "implemented"

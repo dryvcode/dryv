@@ -14,6 +14,7 @@ from dryv.author.contracts import (
     DurationState,
     HttpFailureState,
     RateLimitState,
+    TrustedKeyState,
     RetryState,
     StoreAccessState,
     StoreReferenceState,
@@ -23,6 +24,7 @@ from dryv.author.contracts.foundation.metadata import KindChoice
 from dryv.author.modules.behavior.behavior import (
     DurationInput,
     _duration,
+    add_rate_limit,
     rate_limit_state,
     retry_state,
 )
@@ -85,7 +87,7 @@ class App:
     def retry(self, *, max_attempts: int, backoff: DurationInput | None = None) -> Self:
         raise NotImplementedError
 
-    def rate_limit(self, *, limit: int, window: DurationInput) -> Self:
+    def rate_limit(self, *, limit: int, window: DurationInput, key: TrustedKeyState) -> Self:
         raise NotImplementedError
 
     def automatic_failures(
@@ -173,7 +175,7 @@ class _App(AppDeclaration, App):
     authentication_default: bool | None
     timeout_default: DurationState | None
     retry_default: RetryState | None
-    rate_limit_default: RateLimitState | None
+    rate_limit_defaults: tuple[RateLimitState, ...]
     automatic: AutomaticFailures
     http_statuses: tuple[HttpFailureState, ...]
 
@@ -191,8 +193,10 @@ class _App(AppDeclaration, App):
         self.retry_default = retry_state(max_attempts, backoff)
         return self
 
-    def rate_limit(self, *, limit: int, window: DurationInput) -> Self:
-        self.rate_limit_default = rate_limit_state(limit, window)
+    def rate_limit(self, *, limit: int, window: DurationInput, key: TrustedKeyState) -> Self:
+        self.rate_limit_defaults = add_rate_limit(
+            self.rate_limit_defaults, rate_limit_state(limit, window, key)
+        )
         return self
 
     def automatic_failures(
@@ -249,7 +253,7 @@ class _App(AppDeclaration, App):
         self.authentication_default = None
         self.timeout_default = None
         self.retry_default = None
-        self.rate_limit_default = None
+        self.rate_limit_defaults = ()
         self.automatic = AutomaticFailures()
         self.http_statuses = ()
         self.authored_stores: list[Store] = []

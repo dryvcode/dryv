@@ -960,9 +960,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:property.number"
-      ]
+      "baseline_entrypoints": ["typescript:property.number"]
     },
     {
       "id": "property.Integer",
@@ -1352,9 +1350,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:TemporalPrecisionState"
-      ]
+      "baseline_entrypoints": ["typescript:TemporalPrecisionState"]
     },
     {
       "id": "property.LiteralText",
@@ -1953,9 +1949,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:SchemaFieldSpec.maybe"
-      ]
+      "baseline_entrypoints": ["typescript:SchemaFieldSpec.maybe"]
     },
     {
       "id": "field.User.default_title",
@@ -2175,10 +2169,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "python:dynamic",
-        "typescript:dynamic"
-      ]
+      "baseline_entrypoints": ["python:dynamic", "typescript:dynamic"]
     },
     {
       "id": "field.User.location",
@@ -2327,9 +2318,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:SchemaFieldSpec.schema"
-      ]
+      "baseline_entrypoints": ["typescript:SchemaFieldSpec.schema"]
     },
     {
       "id": "field.Boundary.outline",
@@ -2605,9 +2594,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:FieldMutationMode"
-      ]
+      "baseline_entrypoints": ["typescript:FieldMutationMode"]
     },
     {
       "id": "field.User.protected_both",
@@ -2619,9 +2606,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:FieldPolicyState"
-      ]
+      "baseline_entrypoints": ["typescript:FieldPolicyState"]
     },
     {
       "id": "field.User.selected_default",
@@ -2657,9 +2642,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:FieldSelectState"
-      ]
+      "baseline_entrypoints": ["typescript:FieldSelectState"]
     },
     {
       "id": "field.Profile.name",
@@ -2857,9 +2840,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:ProjectionDeclaration.create"
-      ]
+      "baseline_entrypoints": ["typescript:ProjectionDeclaration.create"]
     },
     {
       "id": "schema.UserEdit",
@@ -2870,9 +2851,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:ProjectionDeclaration.edit"
-      ]
+      "baseline_entrypoints": ["typescript:ProjectionDeclaration.edit"]
     },
     {
       "id": "schema.UserQuery",
@@ -2883,9 +2862,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:ProjectionDeclaration.query"
-      ]
+      "baseline_entrypoints": ["typescript:ProjectionDeclaration.query"]
     },
     {
       "id": "schema.UserCustom",
@@ -2896,9 +2873,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:ProjectionDeclaration.custom"
-      ]
+      "baseline_entrypoints": ["typescript:ProjectionDeclaration.custom"]
     },
     {
       "id": "schema.Picked",
@@ -3025,9 +3000,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:ProjectionDeclaration.usage"
-      ]
+      "baseline_entrypoints": ["typescript:ProjectionDeclaration.usage"]
     },
     {
       "id": "schema.ExactArray",
@@ -3107,9 +3080,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:schema.fromQuerySelection"
-      ]
+      "baseline_entrypoints": ["typescript:schema.fromQuerySelection"]
     },
     {
       "id": "schema.ContactAddresses",
@@ -3305,9 +3276,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:StorageFacet.opClass"
-      ]
+      "baseline_entrypoints": ["typescript:StorageFacet.opClass"]
     },
     {
       "id": "storage.index.text",
@@ -3318,9 +3287,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:StorageFacet.fullText"
-      ]
+      "baseline_entrypoints": ["typescript:StorageFacet.fullText"]
     },
     {
       "id": "storage.index.nulls",
@@ -3331,9 +3298,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:StorageFacet.nullsNotDistinct"
-      ]
+      "baseline_entrypoints": ["typescript:StorageFacet.nullsNotDistinct"]
     },
     {
       "id": "storage.view.migrations",
@@ -3402,9 +3367,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:StorageFacet.primaryKey"
-      ]
+      "baseline_entrypoints": ["typescript:StorageFacet.primaryKey"]
     },
     {
       "id": "storage.unique",
@@ -3447,9 +3410,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:StorageFacet.using"
-      ]
+      "baseline_entrypoints": ["typescript:StorageFacet.using"]
     },
     {
       "id": "storage.self.matches",
@@ -3460,9 +3421,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:StorageFacet.sameAs"
-      ]
+      "baseline_entrypoints": ["typescript:StorageFacet.sameAs"]
     },
     {
       "id": "storage.self.acyclic",
@@ -3473,9 +3432,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:StorageFacet.acyclic"
-      ]
+      "baseline_entrypoints": ["typescript:StorageFacet.acyclic"]
     },
     {
       "id": "storage.references",
@@ -3486,9 +3443,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:StorageFacet.references"
-      ]
+      "baseline_entrypoints": ["typescript:StorageFacet.references"]
     },
     {
       "id": "storage.descriptions",
@@ -3499,9 +3454,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:StorageFacet.describeConstraint"
-      ]
+      "baseline_entrypoints": ["typescript:StorageFacet.describeConstraint"]
     },
     {
       "id": "storage.intervals",
@@ -3512,9 +3465,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:StorageFacet.noOverlap"
-      ]
+      "baseline_entrypoints": ["typescript:StorageFacet.noOverlap"]
     },
     {
       "id": "storage.hooks",
@@ -3562,9 +3513,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "python:hash_bound"
-      ]
+      "baseline_entrypoints": ["python:hash_bound"]
     },
     {
       "id": "storage.partition.range",
@@ -3575,9 +3524,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "python:range_bound"
-      ]
+      "baseline_entrypoints": ["python:range_bound"]
     },
     {
       "id": "storage.partition.series.day",
@@ -3624,10 +3571,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "python:store",
-        "typescript:StoreState"
-      ]
+      "baseline_entrypoints": ["python:store", "typescript:StoreState"]
     },
     {
       "id": "storage.namespace",
@@ -3638,9 +3582,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:StorageFacet.namespace"
-      ]
+      "baseline_entrypoints": ["typescript:StorageFacet.namespace"]
     },
     {
       "id": "storage.store.default",
@@ -3651,9 +3593,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:StoreReferenceState"
-      ]
+      "baseline_entrypoints": ["typescript:StoreReferenceState"]
     },
     {
       "id": "storage.store.group",
@@ -3675,9 +3615,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:StorageFacet.store"
-      ]
+      "baseline_entrypoints": ["typescript:StorageFacet.store"]
     },
     {
       "id": "storage.volatile",
@@ -3688,9 +3626,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:StorageFacet.kind"
-      ]
+      "baseline_entrypoints": ["typescript:StorageFacet.kind"]
     },
     {
       "id": "expression.now",
@@ -4073,9 +4009,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:expression.spatial.centroid"
-      ]
+      "baseline_entrypoints": ["typescript:expression.spatial.centroid"]
     },
     {
       "id": "expression.spatial.envelope",
@@ -4086,9 +4020,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:expression.spatial.envelope"
-      ]
+      "baseline_entrypoints": ["typescript:expression.spatial.envelope"]
     },
     {
       "id": "expression.reference",
@@ -4771,7 +4703,8 @@
       "baseline_entrypoints": [
         "python:OperationDeclaration.rate_limit",
         "typescript:OperationDeclaration.rateLimit",
-        "typescript:RateLimitState"
+        "typescript:RateLimitState",
+        "typescript:TrustedKeyState"
       ]
     },
     {
@@ -5279,9 +5212,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:QueryColumn.eq"
-      ]
+      "baseline_entrypoints": ["typescript:QueryColumn.eq"]
     },
     {
       "id": "read.null",
@@ -5292,9 +5223,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:QueryColumn.isNull"
-      ]
+      "baseline_entrypoints": ["typescript:QueryColumn.isNull"]
     },
     {
       "id": "read.literal",
@@ -5305,9 +5234,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:QueryColumn.eqValue"
-      ]
+      "baseline_entrypoints": ["typescript:QueryColumn.eqValue"]
     },
     {
       "id": "read.cardinality",
@@ -5318,9 +5245,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:QueryDeclaration.zeroOrOne"
-      ]
+      "baseline_entrypoints": ["typescript:QueryDeclaration.zeroOrOne"]
     },
     {
       "id": "read.select.shape",
@@ -5350,9 +5275,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:QueryRow.compute"
-      ]
+      "baseline_entrypoints": ["typescript:QueryRow.compute"]
     },
     {
       "id": "read.reverse",
@@ -5377,9 +5300,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:QueryRow.count"
-      ]
+      "baseline_entrypoints": ["typescript:QueryRow.count"]
     },
     {
       "id": "read.order",
@@ -5405,9 +5326,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:QueryDeclaration.page"
-      ]
+      "baseline_entrypoints": ["typescript:QueryDeclaration.page"]
     },
     {
       "id": "read.keyset",
@@ -5418,9 +5337,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:QueryDeclaration.keyset"
-      ]
+      "baseline_entrypoints": ["typescript:QueryDeclaration.keyset"]
     },
     {
       "id": "read.bindings",
@@ -5573,9 +5490,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:QueryDeclaration.rules"
-      ]
+      "baseline_entrypoints": ["typescript:QueryDeclaration.rules"]
     },
     {
       "id": "read.computed.object",
@@ -5828,9 +5743,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:TransactionContextValue"
-      ]
+      "baseline_entrypoints": ["typescript:TransactionContextValue"]
     },
     {
       "id": "transaction.projection",
@@ -6407,9 +6320,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "python:reference_resolver"
-      ]
+      "baseline_entrypoints": ["python:reference_resolver"]
     },
     {
       "id": "workflow.event_contract",
@@ -6760,10 +6671,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "python:form",
-        "typescript:form"
-      ]
+      "baseline_entrypoints": ["python:form", "typescript:form"]
     },
     {
       "id": "interface.multipart",
@@ -6774,10 +6682,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "python:multipart",
-        "typescript:multipart"
-      ]
+      "baseline_entrypoints": ["python:multipart", "typescript:multipart"]
     },
     {
       "id": "interface.representations",
@@ -7227,9 +7132,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:rule.atLeastOne"
-      ]
+      "baseline_entrypoints": ["typescript:rule.atLeastOne"]
     },
     {
       "id": "expression.equivalent.ordered",
@@ -7240,9 +7143,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:rule.ordered"
-      ]
+      "baseline_entrypoints": ["typescript:rule.ordered"]
     },
     {
       "id": "expression.equivalent.differs",
@@ -7253,9 +7154,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:rule.differs"
-      ]
+      "baseline_entrypoints": ["typescript:rule.differs"]
     },
     {
       "id": "expression.equivalent.membership",
@@ -7266,9 +7165,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:Operand.in"
-      ]
+      "baseline_entrypoints": ["typescript:Operand.in"]
     },
     {
       "id": "expression.equivalent.notmember",
@@ -7279,9 +7176,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:Operand.notIn"
-      ]
+      "baseline_entrypoints": ["typescript:Operand.notIn"]
     },
     {
       "id": "expression.equivalent.between",
@@ -7292,9 +7187,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:Operand.between"
-      ]
+      "baseline_entrypoints": ["typescript:Operand.between"]
     },
     {
       "id": "expression.equivalent.implies",
@@ -7305,9 +7198,7 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": [
-        "typescript:Operand.implies"
-      ]
+      "baseline_entrypoints": ["typescript:Operand.implies"]
     },
     {
       "id": "field.relation_vocabulary",

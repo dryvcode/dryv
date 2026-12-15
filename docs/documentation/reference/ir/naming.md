@@ -28,7 +28,7 @@ Examples:
 ```text
 timeZone          -> time_zone
 primaryKey        -> primary_key
-rateLimit         -> rate_limit
+rateLimits        -> rate_limits
 maxAttempts       -> max_attempts
 mediaType         -> media_type
 sessionId         -> session_id

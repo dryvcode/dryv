@@ -21,7 +21,7 @@ operations:
       $ref: '#/groups/core'
     access: { authenticated: true }
     execution:
-      rate_limit: { limit: 5, window: { seconds: 60 } }
+      rate_limits: [{ key: { trusted: caller }, limit: 5, window: { seconds: 60 } }]
 """
 
 _PACK = """version: dryv.pack/v1alpha1
@@ -31,7 +31,7 @@ info:
   title: Demo pack
   version: "1"
   purpose: backend
-capabilities: { security: [authentication] }
+capabilities: { security: [authentication, rate-limit] }
 selections:
   operations:
     subject: operation
@@ -64,4 +64,4 @@ def test_warns_only_about_rules_the_pack_does_not_handle() -> None:
     (warning,) = plan.diagnostics
     assert warning.severity == "warning"
     assert warning.code == "planner.pack.security_unhandled"
-    assert "'#/operations/Ping' requires rate-limit" in warning.message
+    assert "'#/operations/Ping' requires rate-limit-keys" in warning.message

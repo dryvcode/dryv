@@ -72,6 +72,9 @@ class SecondsContext(ContextModel):
 class RateLimitContext(ContextModel):
     limit: int
     window: SecondsContext
+    # Exactly one is set: `trusted` names a runtime value, `key` an operation input.
+    trusted: str | None
+    key: OperationPortLinkContext | None
 
 
 class RetryContext(ContextModel):
@@ -155,7 +158,7 @@ class OperationCacheContext(ContextModel):
 class OperationExecutionContext(ContextModel):
     mode: Literal["sync", "async"]
     timeout: SecondsContext
-    rate_limit: RateLimitContext | None
+    rate_limits: list[RateLimitContext]
     cache: OperationCacheContext | None
     transaction: OperationTransactionContext
     retry: RetryContext | None

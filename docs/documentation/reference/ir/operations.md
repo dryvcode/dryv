@@ -327,16 +327,30 @@ Transport is subordinate to Operation meaning. Packs decide how canonical Operat
 ## Shared settings
 
 Authoring resolves app, group and feature settings onto each operation; the IR has no per-scope
-settings and Packs read only the operation. The closest sign-in requirement and rate limit win
-(operation, feature, group and its parents, app). Policies accumulate, so a narrower scope cannot
-drop one. Applications that compose the same group and declare different rate limits or policies are
-an error. A `rate_limit` has no key: it is one counter per operation, shared by all callers. HTTP
+settings and Packs read only the operation. The closest sign-in requirement wins (operation,
+feature, group and its parents, app). Policies and rate limits accumulate, so a narrower scope
+cannot drop one; a narrower limit replaces only the one with the same key and window. Applications
+that compose the same group and declare different rate limits or policies are an error. HTTP
 prefixes stay on the application and group facets and are joined once.
 
 ```python
-app.rate_limit(limit=100, window=60)
-auth.authenticated(False).rate_limit(limit=20, window=60)
+app.rate_limit(limit=100, window=60, key=trusted("client_address"))
 auth.feature("Session").policies(Member).authenticated(True)
+sign_in.rate_limit(limit=10, window=900, key=sign_in.input.field(SignIn.email))
+```
+
+## Rate limits
+
+`execution.rate_limits` is a list. Each entry has a count, a window and a key, and every entry must
+pass. A key is a required scalar input of the operation, or a named trusted value that the
+application supplies, never a request field. A runtime that cannot establish a key refuses the
+request.
+
+```yaml
+rate_limits:
+  - key: { trusted: client_address }
+    limit: 100
+    window: { seconds: 900 }
 ```
 
 ## Automatic failures and statuses

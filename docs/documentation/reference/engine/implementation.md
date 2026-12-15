@@ -205,7 +205,7 @@ An Operation describes semantic behavior independently of transport:
 
 An Operation has optional singular `input` and `output`, plus typed failures, effects, access, execution and transport facets. HTTP, WebSocket, RPC and schedule reachability live under those facets, not a root Exposures registry.
 
-Execution uses canonical snake_case fields such as `rate_limit` and `max_attempts`. Views bind interaction parts to operations and typed context; presentations belong to Views and bind them to Surfaces.
+Execution uses canonical snake_case fields such as `rate_limits` and `max_attempts`. Views bind interaction parts to operations and typed context; presentations belong to Views and bind them to Surfaces.
 
 ## Field sources
 

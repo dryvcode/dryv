@@ -72,7 +72,7 @@ Write = commands.operation(
     .authenticated()
     .mode("sync")
     .timeout(15)
-    .rate_limit(limit=30, window=60)
+    .rate_limit(limit=30, window=60, key=dryv.trusted("client_address"))
     .retry(max_attempts=3, backoff=2)
     .audit()
     .transactional()

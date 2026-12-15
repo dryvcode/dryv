@@ -70,6 +70,7 @@ from dryv.author.contracts.behavior.operation import (
     QueryPolicyBindingState as QueryPolicyBindingState,
 )
 from dryv.author.contracts.behavior.operation import RateLimitState as RateLimitState
+from dryv.author.contracts.behavior.operation import TrustedKeyState as TrustedKeyState
 from dryv.author.contracts.behavior.operation import RequiredState as RequiredState
 from dryv.author.contracts.behavior.operation import RetryState as RetryState
 from dryv.author.contracts.behavior.operation import ValuePortState as ValuePortState

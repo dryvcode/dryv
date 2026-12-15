@@ -18,11 +18,21 @@ pub struct Caller {
     pub subject: String,
 }
 
-/// An authored limit of `limit` requests per window.
+/// Where a limit's counter key comes from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RateKey {
+    /// A value only the application can supply, such as the caller's address.
+    Trusted(&'static str),
+    /// A validated input of the operation.
+    Input(&'static str),
+}
+
+/// An authored limit of `limit` requests per window and key value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RateLimit {
     pub limit: u64,
     pub window_seconds: u64,
+    pub key: RateKey,
 }
 
 /// What one operation requires.
@@ -32,7 +42,8 @@ pub struct Requirements {
     pub authenticated: bool,
     /// Every entry must allow the request; one policy of an entry is enough.
     pub policies: &'static [&'static [&'static str]],
-    pub rate_limit: Option<RateLimit>,
+    /// Every limit must allow the request.
+    pub rate_limits: &'static [RateLimit],
     /// Statuses the operation gives its declared failures.
     pub(crate) failures: &'static [(&'static str, u16)],
 }
@@ -52,11 +63,20 @@ pub trait Guard: Send + Sync + 'static {
         request: &Parts,
     ) -> Result<(), ApiError>;
 
-    /// Count the request against the operation's limit. What the limit is counted per is the
-    /// application's decision.
+    /// The value of a named trusted key. Return an error, or an empty string, when it is not
+    /// known; the request is then refused. Never read it from data the client controls.
+    async fn trusted(
+        &self,
+        name: &'static str,
+        caller: Option<&Caller>,
+        request: &Parts,
+    ) -> Result<String, ApiError>;
+
+    /// Count the request against the limit for this key value and refuse it when exceeded.
     async fn limit(
         &self,
         limit: RateLimit,
+        value: &str,
         caller: Option<&Caller>,
         requirements: &'static Requirements,
         request: &Parts,
@@ -73,8 +93,22 @@ async fn check(
     } else {
         None
     };
-    if let Some(limit) = requirements.rate_limit {
-        guard.limit(limit, caller.as_ref(), requirements, request).await?;
+    // Each trusted limit is counted even when an earlier one refuses.
+    let mut exceeded = None;
+    for limit in requirements.rate_limits {
+        let RateKey::Trusted(name) = limit.key else {
+            continue;
+        };
+        let value = guard.trusted(name, caller.as_ref(), request).await?;
+        if value.is_empty() {
+            return Err(ApiError::denied());
+        }
+        if let Err(error) = guard.limit(*limit, &value, caller.as_ref(), requirements, request).await {
+            exceeded.get_or_insert(error);
+        }
+    }
+    if let Some(error) = exceeded {
+        return Err(error);
     }
     for any_of in requirements.policies {
         let mut refused = None;
@@ -94,6 +128,43 @@ async fn check(
     Ok(caller)
 }
 
+/// What a handler needs to count limits keyed by its input. A route without it fails.
+#[derive(Clone)]
+pub(crate) struct Admission {
+    guard: Arc<dyn Guard>,
+    requirements: &'static Requirements,
+    caller: Option<Caller>,
+    request: Parts,
+}
+
+impl Admission {
+    /// Count every input-keyed limit, in declaration order, before the operation runs.
+    pub(crate) async fn limit_inputs(&self, values: &[String]) -> Result<(), ApiError> {
+        let limits = self
+            .requirements
+            .rate_limits
+            .iter()
+            .filter(|limit| matches!(limit.key, RateKey::Input(_)));
+        if limits.clone().count() != values.len() {
+            return Err(ApiError::denied());
+        }
+        let mut exceeded = None;
+        for (limit, value) in limits.zip(values) {
+            if let Err(error) = self
+                .guard
+                .limit(*limit, value, self.caller.as_ref(), self.requirements, &self.request)
+                .await
+            {
+                exceeded.get_or_insert(error);
+            }
+        }
+        match exceeded {
+            Some(error) => Err(error.declared_status(self.requirements.failures)),
+            None => Ok(()),
+        }
+    }
+}
+
 /// Runs before any extractor, so a refused request is never parsed.
 pub(crate) async fn enforce(
     State((guard, requirements)): State<(Arc<dyn Guard>, &'static Requirements)>,
@@ -106,8 +177,10 @@ pub(crate) async fn enforce(
     let caller = check(guard.as_ref(), requirements, &parts)
         .await
         .map_err(|error| error.declared_status(requirements.failures))?;
-    if let Some(caller) = caller {
-        parts.extensions.insert(caller);
+    if let Some(caller) = &caller {
+        parts.extensions.insert(caller.clone());
     }
+    let admission = Admission { guard, requirements, caller, request: parts.clone() };
+    parts.extensions.insert(admission);
     Ok(next.run(Request::from_parts(parts, body)).await)
 }

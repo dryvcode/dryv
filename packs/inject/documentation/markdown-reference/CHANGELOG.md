@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- List every rate limit of an operation with its key.
+
 ## 0.1.1
 
 - Preserve array bounds and nullable modifiers when documenting operation input fields.

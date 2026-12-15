@@ -4,7 +4,7 @@ source: templates
 
 info:
   title: Markdown Reference
-  version: 0.1.1
+  version: 0.1.2
   description: Generates portable Markdown reference documentation and Mermaid schema relationships from Dryv Runtime IR.
 
   purpose: documentation

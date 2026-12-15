@@ -55,7 +55,8 @@ SECURITY_RULES: dict[SecurityRule, Callable[[Operation, Policies], bool]] = {
     "record-scope-relation": lambda operation, _: (
         operation.scope is not None and any(binding.through for binding in operation.scope.bindings)
     ),
-    "rate-limit": lambda operation, _: operation.execution.rate_limit is not None,
+    "rate-limit": lambda operation, _: bool(operation.execution.rate_limits),
+    "rate-limit-keys": lambda operation, _: bool(operation.execution.rate_limits),
     "replay-protection": lambda operation, _: operation.execution.idempotency is not None,
     "audit": lambda operation, _: (
         operation.execution.audit is not None and operation.execution.audit.required

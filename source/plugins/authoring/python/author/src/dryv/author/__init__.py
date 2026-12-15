@@ -169,6 +169,7 @@ from .dryv import current_instant as current_instant
 from .dryv import database_failure as database_failure
 from .dryv import default_assignment as default_assignment
 from .dryv import either as either
+from .dryv import trusted as trusted
 from .dryv import event_stream as event_stream
 from .dryv import expression as expression
 from .dryv import failure_profile as failure_profile
@@ -368,6 +369,7 @@ __all__ = [
     "default_assignment",
     "dryv",
     "either",
+    "trusted",
     "event_stream",
     "expression",
     "failure_profile",

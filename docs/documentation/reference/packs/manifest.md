@@ -163,7 +163,8 @@ capabilities: { security: [authentication, policies] }
 | `authentication`    | `access.authenticated`  |
 | `policies`          | `access.policies`       |
 | `record-scope`      | `scope`                 |
-| `rate-limit`        | `execution.rate_limit`  |
+| `rate-limit`        | `execution.rate_limits` |
+| `rate-limit-keys`   | each limit's `key`      |
 | `replay-protection` | `execution.idempotency` |
 | `audit`             | `execution.audit`       |
 

@@ -15,7 +15,7 @@ SignUp = sign_in.operation(
     "SignUp",
     dryv.Operation(input=SignUpInput)
     .authenticated(False)
-    .rate_limit(limit=20, window=HOUR)
+    .rate_limit(limit=20, window=HOUR, key=trusted("client_address"))
     .failures(HandleTaken, RateLimited),
 )
 SignUp.facets(

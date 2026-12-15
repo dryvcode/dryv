@@ -56,7 +56,7 @@ class SourceGroup(GroupDeclaration):
         self.authentication_default: bool | None = None
         self.timeout_default: DurationState | None = None
         self.retry_default: RetryState | None = None
-        self.rate_limit_default: RateLimitState | None = None
+        self.rate_limit_defaults: tuple[RateLimitState, ...] = ()
         self.scope_facets: GroupFacets | None = None
         self.schemas_by_class: dict[type[Schema], SchemaDeclaration] = {}
         self.origins: dict[DeclarationIdentity, SourceLocation | None] = {}

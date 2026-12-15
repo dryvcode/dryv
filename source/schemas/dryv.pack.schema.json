@@ -1824,6 +1824,7 @@
               "policies",
               "record-scope",
               "rate-limit",
+              "rate-limit-keys",
               "replay-protection",
               "audit"
             ],

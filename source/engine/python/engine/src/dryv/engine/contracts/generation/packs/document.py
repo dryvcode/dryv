@@ -54,6 +54,7 @@ SecurityRule: TypeAlias = Literal[
     "record-scope-alternatives",
     "record-scope-relation",
     "rate-limit",
+    "rate-limit-keys",
     "replay-protection",
     "audit",
 ]

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.10
+
+- Operations carry a list of rate limits, each with its own key (`capabilities.security: rate-limit-keys`), and all of them must pass. `Requirements.rate_limits` replaces `rate_limit`. `Guard` gains `trusted`, and `limit` receives the key value. An unknown trusted key refuses the request.
+
 ## 0.1.9
 
 - Generated repositories apply caller or tenant replay protection to database writes. Install the replay table before using this option. Operations using a client key now receive it as a service argument.

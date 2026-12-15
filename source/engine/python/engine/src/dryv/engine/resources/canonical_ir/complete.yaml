@@ -400,10 +400,12 @@ operations:
         - $ref: "#/policies/core.Authenticated"
     execution:
       mode: sync
-      rate_limit:
-        limit: 120
-        window:
-          seconds: 60
+      rate_limits:
+        - key:
+            trusted: client_address
+          limit: 120
+          window:
+            seconds: 60
       cache:
         ttl:
           seconds: 30

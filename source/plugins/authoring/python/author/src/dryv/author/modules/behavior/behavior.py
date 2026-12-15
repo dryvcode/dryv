@@ -50,6 +50,7 @@ from dryv.author.contracts import (
     QueryInputBindingState,
     QueryPolicyBindingState,
     RateLimitState,
+    TrustedKeyState,
     RepresentationState,
     RequiredState,
     RetryState,
@@ -123,12 +124,24 @@ def retry_state(max_attempts: int, backoff: DurationInput | None) -> RetryState:
     )
 
 
-def rate_limit_state(limit: int, window: DurationInput) -> RateLimitState:
-    """One counter per operation, shared by all callers; no key is inferred."""
+def rate_limit_state(
+    limit: int, window: DurationInput, key: TrustedKeyState | OperationPortRefState
+) -> RateLimitState:
+    """One counter per operation and key value; no key is inferred."""
 
     if isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0:
         raise AuthoringError("rate limit must be a positive integer")
-    return RateLimitState(limit, _duration(window, "rate limit window"))
+    if not isinstance(key, TrustedKeyState | OperationPortRefState):
+        raise AuthoringError("a rate limit key is an operation input or trusted(name)")
+    return RateLimitState(limit, _duration(window, "rate limit window"), key)
+
+
+def add_rate_limit(
+    limits: tuple[RateLimitState, ...], limit: RateLimitState
+) -> tuple[RateLimitState, ...]:
+    if any(item.key == limit.key and item.window == limit.window for item in limits):
+        raise AuthoringError("declare one rate limit for a given key and window")
+    return (*limits, limit)
 
 
 def _duration(value: DurationInput, field: str) -> DurationState:
@@ -565,7 +578,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         self._across: tuple[DeclRef, ...] | None = None
         self._mode: Literal["sync", "async"] = "sync"
         self._timeout: DurationState | None = None
-        self._rate_limit: RateLimitState | None = None
+        self._rate_limits: tuple[RateLimitState, ...] = ()
         self._failure_fields: list[OperationFailureFieldState] = []
         self._cache: CacheState | None = None
         self._transaction: RequiredState | None = None
@@ -732,8 +745,15 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         self._failure_fields.append(OperationFailureFieldState(ref, port))
         return self
 
-    def rate_limit(self, *, limit: int, window: DurationInput) -> OperationDeclaration:
-        self._rate_limit = rate_limit_state(limit, window)
+    def rate_limit(
+        self,
+        *,
+        limit: int,
+        window: DurationInput,
+        key: TrustedKeyState | OperationPortRefState,
+    ) -> OperationDeclaration:
+        """Add a limit; every declared limit must pass."""
+        self._rate_limits = add_rate_limit(self._rate_limits, rate_limit_state(limit, window, key))
         return self
 
     def cache(self, *, ttl: DurationInput) -> OperationDeclaration:
@@ -879,7 +899,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
             execution=ExecutionState(
                 mode=self._mode,
                 timeout=self._timeout,
-                rate_limit=self._rate_limit,
+                rate_limits=self._rate_limits,
                 cache=self._cache,
                 transaction=self._transaction,
                 retry=self._retry,

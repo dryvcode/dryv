@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Self, TypeVar, overload
 if TYPE_CHECKING:
     from dryv.author.modules.composition.app import App
 
-from dryv.author.contracts import DeclarationIdentity, RegistryName
+from dryv.author.contracts import DeclarationIdentity, RegistryName, TrustedKeyState
 from dryv.author.contracts.foundation.metadata import Explanation, KindChoice
 from dryv.author.contracts.foundation.vocabulary import (
     Isolation,
@@ -19,6 +19,7 @@ from dryv.author.contracts.foundation.vocabulary import (
 from dryv.author.modules.behavior.behavior import (
     DurationInput,
     _duration,
+    add_rate_limit,
     rate_limit_state,
     retry_state,
 )
@@ -137,10 +138,15 @@ class _Declarations:
         target.retry_default = retry_state(max_attempts, backoff)
         return self
 
-    def rate_limit(self, *, limit: int, window: DurationInput) -> Self:
-        """A limit applied to each operation in this scope; the closest one wins."""
+    def rate_limit(self, *, limit: int, window: DurationInput, key: TrustedKeyState) -> Self:
+        """Add a limit to each operation in this scope.
+
+        Limits accumulate; a narrower one replaces only the same key and window.
+        """
         target = self.raw if self.owner is None else self.owner
-        target.rate_limit_default = rate_limit_state(limit, window)
+        target.rate_limit_defaults = add_rate_limit(
+            target.rate_limit_defaults, rate_limit_state(limit, window, key)
+        )
         return self
 
     def tags(self, *values: str) -> Self:

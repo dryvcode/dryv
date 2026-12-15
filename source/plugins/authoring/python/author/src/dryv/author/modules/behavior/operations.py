@@ -14,6 +14,7 @@ from dryv.author.contracts import (
     QueryEnvelopeMember,
     SchemaFieldState,
     StoreReferenceState,
+    TrustedKeyState,
     ValuePortState,
 )
 from dryv.author.contracts.foundation.metadata import KindChoice
@@ -617,8 +618,14 @@ class Operation(Generic[P, Q]):
         self.raw.timeout(seconds)
         return self
 
-    def rate_limit(self, *, limit: int, window: int) -> Self:
-        self.raw.rate_limit(limit=limit, window=window)
+    def rate_limit(self, *, limit: int, window: int, key: InputField[T] | TrustedKeyState) -> Self:
+        """Add a limit keyed by an input of this operation or a trusted value."""
+        if isinstance(key, InputField):
+            if key.port.operation != self.raw.ref():
+                raise AuthoringError("Rate limit input belongs to a different operation")
+            self.raw.rate_limit(limit=limit, window=window, key=key.port)
+        else:
+            self.raw.rate_limit(limit=limit, window=window, key=key)
         return self
 
     def cache(self, *, ttl: int) -> Self:
