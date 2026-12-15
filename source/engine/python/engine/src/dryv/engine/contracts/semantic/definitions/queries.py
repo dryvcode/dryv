@@ -125,6 +125,16 @@ class QueryKeyset(ContractModel):
     max_limit: int = Field(gt=0)
 
 
+class FullTextSearch(ContractModel):
+    """Match the text input against the named fields. Count facets before paging."""
+
+    parameter: str = Field(min_length=1)
+    fields: list[SchemaFieldRef] = Field(min_length=1)
+    facets: dict[str, SchemaFieldRef] = Field(default_factory=dict)
+    sort: str | None = Field(default=None, min_length=1)
+    orders: dict[str, QueryOrder | Literal["relevance"]] = Field(default_factory=dict)
+
+
 class Query(SemanticMetadata):
     """A named read over authored storage relations, independent of any SQL dialect."""
 
@@ -139,6 +149,7 @@ class Query(SemanticMetadata):
     order: list[QueryOrder] = Field(default_factory=list)
     page: QueryPage | None = None
     keyset: QueryKeyset | None = None
+    full_text: FullTextSearch | None = None
     include_deleted: bool = False
 
     @model_validator(mode="after")

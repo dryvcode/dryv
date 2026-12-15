@@ -495,6 +495,33 @@ values sorting last. Only the root's own, non-sensitive columns may order. `keys
 optional string parameter carrying an opaque cursor, and an envelope member `next` returns the
 following one. A cursor used with other criteria or another caller is refused.
 
+## Ranked search and facet counts
+
+A many-row keyset query can search text fields on its root. The example below uses the
+`FindProfiles` query in the complete IR fixture. Its optional text parameter `q` lets a
+caller browse when the value is missing or blank.
+
+```yaml
+full_text:
+  parameter: q
+  fields:
+    - { $ref: "#/schemas/UserProfile", field: displayName }
+  facets:
+    statuses: { $ref: "#/schemas/UserProfile", field: status }
+```
+
+Results default to highest relevance first. To let callers select another order, set
+`sort` to the name of a required enum parameter. Map every enum value in `orders` to
+either `relevance` or a query order on one root field. Include a relevance choice.
+The query's common order and primary key break ties. Matching, sorting, counts and the
+cursor must respect read policies, record scope, deletion rules and fixed filters.
+
+Bind the operation's envelope to `rows`, `next`, optionally `total`, and exactly one
+`facets` member when facets are requested. Its schema contains a required array per
+alias. Each bucket has a `value` of the source property's type and an integer `count`.
+Nulls have no bucket. Counts cover all matching visible rows before paging, including
+the same filters as the hits. A page with no matches returns empty bucket arrays.
+
 ## Rate limits
 
 `execution.rate_limits` is a list. Each entry has a count, a window and a key, and every entry must

@@ -154,7 +154,22 @@ class KeysetPlan(ContractModel):
     max_limit: int
 
 
+class SearchOrderPlan(ContractModel):
+    kind: Literal["field", "relevance"]
+    field: str | None = None
+    direction: Literal["asc", "desc"]
+
+
+class FullTextPlan(ContractModel):
+    parameter: str
+    fields: list[str]
+    facets: dict[str, str]
+    sort: str | None
+    orders: dict[str, SearchOrderPlan]
+
+
 class ReadPlan(ContractModel):
+    full_text: FullTextPlan | None = None
     rules: list[RulePlan] = Field(default_factory=list)
     root: str
     parameters: list[ParameterPlan]

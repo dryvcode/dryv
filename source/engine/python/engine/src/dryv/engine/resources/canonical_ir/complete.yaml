@@ -313,6 +313,32 @@ schemas:
       $ref: "#/groups/core"
     role: config
     tags: [canonical]
+queries:
+  FindProfiles:
+    group: { $ref: "#/groups/core" }
+    root: { $ref: "#/schemas/UserProfile" }
+    parameters:
+      q:
+        value: { $ref: "#/properties/primitives/DisplayName" }
+        optional: true
+      limit:
+        value: { $ref: "#/properties/primitives/Count" }
+      after:
+        value: { $ref: "#/properties/primitives/DisplayName" }
+        optional: true
+    select:
+      displayName:
+        kind: field
+        column:
+          field: { $ref: "#/schemas/UserProfile", field: displayName }
+    cardinality: many
+    keyset: { limit: limit, after: after, max_limit: 50 }
+    full_text:
+      parameter: q
+      fields:
+        - { $ref: "#/schemas/UserProfile", field: displayName }
+      facets:
+        statuses: { $ref: "#/schemas/UserProfile", field: status }
 policies:
   core.Authenticated:
     custom: true

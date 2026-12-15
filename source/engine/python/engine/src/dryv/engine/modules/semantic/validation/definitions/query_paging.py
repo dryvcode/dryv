@@ -46,6 +46,8 @@ def validate_keyset(ir: DryvIR, query: Query, root: str) -> None:
     if not key:
         raise ValueError(f"keyset paging needs a primary key on {root}")
     fields = dict(effective_fields(ir, root))
+    if any(fields[name].sensitive for name in key if name in fields):
+        raise ValueError("a cursor would expose a sensitive primary key")
     for item in query.order:
         if item.column.path:
             raise ValueError("keyset paging orders by the root's own columns")

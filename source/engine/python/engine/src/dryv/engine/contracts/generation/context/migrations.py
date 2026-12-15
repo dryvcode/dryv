@@ -82,6 +82,7 @@ class MigrationChangeContext(ContextModel):
     primary_key: list[str]
     index_name: str | None
     index_columns: list[str]
+    index_full_text: bool = False
     index_nulls_not_distinct: bool = False
     index_unique: bool
     index_method: IndexMethod

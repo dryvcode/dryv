@@ -175,6 +175,7 @@ async def render_migration(
             index_name=None if index is None else index.name,
             index_columns=[] if index is None else index.columns,
             index_unique=False if index is None else index.unique,
+            index_full_text=index is not None and index.full_text,
             index_nulls_not_distinct=False if index is None else index.nulls_not_distinct,
             index_method=(index.method or "btree") if index else "btree",
             index_where=(

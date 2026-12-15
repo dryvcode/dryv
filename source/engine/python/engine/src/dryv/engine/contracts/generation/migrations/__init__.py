@@ -66,6 +66,7 @@ class NullPredicateSnapshot(ContractModel):
 
 
 class IndexSnapshot(ContractModel):
+    full_text: bool = False
     nulls_not_distinct: bool = False
     name: str
     columns: list[str]
@@ -82,6 +83,8 @@ class IndexSnapshot(ContractModel):
     @model_serializer(mode="wrap")
     def omit_optional_fields(self, handler: SerializerFunctionWrapHandler) -> object:
         value = handler(self)
+        if not self.full_text:
+            value.pop("full_text", None)
         if not self.nulls_not_distinct:
             value.pop("nulls_not_distinct", None)
         if self.method is None:

@@ -40,6 +40,7 @@ from dryv.engine.modules.semantic.validation.definitions.schema_storage import (
 
 from .checks import check_rule, literal, normalize_rule
 from .predicates import index_predicate
+from .snapshot_indexes import full_text_indexes
 from .snapshot_names import constraint_name as constraint_name
 from .snapshot_names import content_digest as content_digest
 from .snapshot_references import composite_references
@@ -62,6 +63,7 @@ def storage_snapshot(ir: DryvIR, store: str) -> StorageSnapshot:
     views: list[ViewSnapshot] = []
     extensions = set(ir.stores[store].extensions or [])
     unsupported = []
+    text_indexes = full_text_indexes(ir)
     for name, schema in sorted(ir.schemas.items()):
         if (
             schema.abstract
@@ -335,7 +337,7 @@ def storage_snapshot(ir: DryvIR, store: str) -> StorageSnapshot:
                         on_update=relation.on_update,
                     )
                 )
-        indexes = []
+        indexes = list(text_indexes.get(name, ()))
         for index in effective_storage_indexes(ir, name):
             identity = f"{name}:{','.join(index.fields)}:{index.unique}"
             if index.nulls_not_distinct:

@@ -7,6 +7,7 @@ from dryv.engine.contracts.generation.context.persistence import (
     DatabaseFailurePlan,
     EmissionPlan,
     FailurePlan,
+    FullTextPlan,
     KeysetPlan,
     OrderPlan,
     PagePlan,
@@ -16,6 +17,7 @@ from dryv.engine.contracts.generation.context.persistence import (
     ReadPlan,
     RuntimeFeature,
     ScopePlan,
+    SearchOrderPlan,
     SelectionPlan,
     SourcePlan,
     WritePlan,
@@ -205,7 +207,24 @@ def persistence_plan(
                     match_empty=param.absent == "empty",
                 )
             )
+        search = query.full_text
         read = ReadPlan(
+            full_text=None
+            if search is None
+            else FullTextPlan(
+                parameter=search.parameter,
+                fields=[field.field for field in search.fields],
+                facets={key: field.field for key, field in search.facets.items()},
+                sort=search.sort,
+                orders={
+                    key: SearchOrderPlan(kind="relevance", direction="desc")
+                    if choice == "relevance"
+                    else SearchOrderPlan(
+                        kind="field", field=choice.column.field.field, direction=choice.direction
+                    )
+                    for key, choice in search.orders.items()
+                },
+            ),
             rules=[rule_plan(ir, rule) for rule in query.rules],
             root=query.root.ref,
             parameters=params,
@@ -317,6 +336,8 @@ def persistence_plan(
                 if item.value and item.value.ref.startswith("#/schemas/")
                 else "property",
                 ref=None if item.value is None else item.value.ref,
+                optional=True if item.optional else None,
+                sensitive=True if item.sensitive else None,
             ),
         )
         for item in operation_input_fields(ir, op)

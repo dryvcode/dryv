@@ -114,6 +114,11 @@ SECURITY_RULES: dict[SecurityRule, Callable[[Operation, Declarations], bool]] = 
         )
         is not None
     ),
+    "full-text": lambda operation, declared: (
+        operation.query is not None
+        and isinstance(query := declared.queries.get(operation.query.query.ref), Query)
+        and query.full_text is not None
+    ),
     "query-absent-empty": lambda operation, declared: any(
         parameter.absent == "empty" for parameter in _parameters(operation, declared.queries)
     ),

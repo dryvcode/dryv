@@ -21,7 +21,7 @@ from dryv.engine.contracts.semantic.definitions.queries import (
     QuerySelection,
 )
 from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
-from dryv.engine.contracts.semantic.foundation.refs import ExpressionRef
+from dryv.engine.contracts.semantic.foundation.refs import ExpressionRef, SchemaFieldRef
 from dryv.engine.modules.semantic.operations import guaranteed_policies, operation_input_field
 from dryv.engine.modules.semantic.query_paths import (
     entered_schema,
@@ -53,6 +53,7 @@ from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 
 from .query_paging import primitive, validate_constant, validate_keyset
 from .query_rules import unique_sets, validate_absent
+from .query_search import search_columns, validate_facet_output, validate_full_text
 from .schema_storage import effective_primary_key
 
 
@@ -164,6 +165,8 @@ def _validate_query(ir: DryvIR, query: Query) -> None:
     )
     if query.keyset is not None:
         validate_keyset(ir, query, root)
+    if query.full_text is not None:
+        validate_full_text(ir, query, root, query.full_text)
 
     if query.cardinality == "zero-or-one":
         matches: set[str] = set()
@@ -232,7 +235,19 @@ def _validate_operation_query(ir: DryvIR, name: str, operation: Operation) -> No
     query_root = query.root.ref.removeprefix("#/schemas/")
     for clause in [*(item.column for item in query.where), *(item.column for item in query.order)]:
         _validate_column_policy(ir, query_root, clause, policies)
+    if query.keyset is not None:
+        for key in effective_primary_key(ir, query_root) or ():
+            column = QueryColumn(field=SchemaFieldRef(ref=query.root.ref, field=key))
+            _validate_column_policy(ir, query_root, column, policies)
     _validate_query_policies(ir, query_root, query.select, policies)
+    if query.full_text is not None:
+        for column in search_columns(query.full_text):
+            _validate_column_policy(ir, query_root, column, policies)
+        members = list((binding.envelope or {}).values())
+        if members.count("facets") != int(bool(query.full_text.facets)):
+            raise ValueError("declare one facets output exactly when the search names facets")
+        if members.count("next") != 1:
+            raise ValueError("a full-text search exposes one keyset continuation field")
     for key, source in binding.parameters.items():
         parameter = query.parameters[key]
         if isinstance(source, QueryInputBinding):
@@ -246,10 +261,9 @@ def _validate_operation_query(ir: DryvIR, name: str, operation: Operation) -> No
             input_field = operation_input_field(ir, operation, port.field)
             if input_field is None:
                 raise ValueError(f"parameter {key!r} names an unknown input field")
-            if input_field.field is not None and (
-                input_field.field.array
-                or input_field.field.nullable
-                or (input_field.field.optional and not parameter.optional)
+            if (input_field.optional and not parameter.optional) or (
+                input_field.field is not None
+                and (input_field.field.array is not None or input_field.field.nullable)
             ):
                 raise ValueError(f"parameter {key!r} has incompatible input usage")
             value = input_field.value
@@ -318,6 +332,11 @@ def _validate_operation_query(ir: DryvIR, name: str, operation: Operation) -> No
         raise ValueError("query envelope must bind each output field and include rows")
     for alias, member in binding.envelope.items():
         field = fields[alias]
+        if member == "facets":
+            if query.full_text is None:
+                raise ValueError("facet counts require a full-text read")
+            validate_facet_output(ir, query, query.full_text, field)
+            continue
         if member == "next":
             text = None if field.ref is None else primitive(ir, field.ref)
             if (
