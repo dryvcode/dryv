@@ -127,7 +127,7 @@ Larger tuples keep canonical structure without promising inferred member attribu
 from dryv.author import dryv
 
 values = dryv.Group("values")
-base = dryv.Property.temporal.instant()
+base = dryv.Property.temporal.instant().precision("millisecond")
 Created = values.property("Created", base.past())
 Recent = values.property("Recent", base.past(dryv.Property.temporal.offset(days=7)))
 Soon = values.property("Soon", base.future(dryv.Property.temporal.offset(hours=2)))

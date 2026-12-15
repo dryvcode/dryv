@@ -11,7 +11,7 @@ from dryv.author.contracts import TemporalPropertyState
 
 def test_temporal_relative_rules_accept_authored_offsets_and_preserve_reusable_specs() -> None:
     domain = dryv.Group("temporal")
-    instant = dryv.Property.temporal.instant()
+    instant = dryv.Property.temporal.instant().precision("millisecond")
     domain.property("Base", instant)
     domain.property("Recent", instant.past(dryv.Property.temporal.offset(days=7)))
     domain.property("Soon", instant.future(dryv.Property.temporal.offset(seconds=0.5)))
@@ -105,3 +105,14 @@ def test_records_and_tuples_accept_public_schema_declarations() -> None:
         "Pair",
         "Many",
     }
+
+
+def test_temporal_precision_is_required_for_points_in_time_only() -> None:
+    for spec, message in (
+        (dryv.Property.temporal.instant(), "instant temporal properties require precision"),
+        (dryv.Property.temporal.date().precision("second"), "precision is not valid"),
+    ):
+        domain = dryv.Group("temporal")
+        domain.property("Value", spec)
+        with pytest.raises(dryv.AuthoringError, match=message):
+            dryv.App("temporal").groups(domain).snapshot()

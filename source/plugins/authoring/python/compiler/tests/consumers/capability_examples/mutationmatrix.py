@@ -20,7 +20,7 @@ Id = writes.property("Id", dryv.Property.string.uuid())
 Text = writes.property("Text", dryv.Property.string())
 Count = writes.property("Count", dryv.Property.integer())
 Flag = writes.property("Flag", dryv.Property.boolean())
-Instant = writes.property("Instant", dryv.Property.temporal.instant())
+Instant = writes.property("Instant", dryv.Property.temporal.instant().precision("millisecond"))
 
 
 class Database(dryv.Stores):

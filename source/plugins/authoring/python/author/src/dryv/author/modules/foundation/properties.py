@@ -419,6 +419,11 @@ class TemporalProperty(PropertyDeclaration):
         return self
 
     def to_state(self) -> TemporalPropertyState:
+        if self._kind in {"instant", "zoned-date-time"}:
+            if self._precision is None:
+                raise AuthoringError(f"{self._kind} temporal properties require precision")
+        elif self._precision is not None:
+            raise AuthoringError(f"precision is not valid for temporal kind {self._kind!r}")
         return TemporalPropertyState(
             kind=self._kind,
             precision=self._precision,

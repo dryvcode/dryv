@@ -7,8 +7,8 @@ from dryv.author.schema import Field, Schema
 rules = dryv.Group("expressionmatrix")
 Number = rules.property("Number", dryv.Property.integer())
 Text = rules.property("Text", dryv.Property.string())
-Instant = rules.property("Instant", dryv.Property.temporal.instant())
-Zoned = rules.property("Zoned", dryv.Property.temporal.zoned())
+Instant = rules.property("Instant", dryv.Property.temporal.instant().precision("millisecond"))
+Zoned = rules.property("Zoned", dryv.Property.temporal.zoned().precision("millisecond"))
 
 
 @rules.schema("Request")

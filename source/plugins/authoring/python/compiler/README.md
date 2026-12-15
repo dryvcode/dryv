@@ -39,6 +39,11 @@ use `dryv.engine` to validate complete compiled IR. The published streaming path
 validation to the consuming Engine; it does not imply that declarations execute application
 behavior.
 
+So `dryv-py compile` reports only what authoring can know locally, such as a temporal point
+without a precision. Semantic errors, such as an unbound required HTTP input, come from a
+client that compiles and validates together (`dryv validate`): the Engine prefixes each
+diagnostic with the file and line where the declaration was authored.
+
 ## Development
 
 ```bash

@@ -71,7 +71,7 @@ def test_duration_helpers_keep_existing_nonzero_positive_unit_contract(days: int
 
 def test_temporal_conversion_cannot_erase_a_context_dependency() -> None:
     group = dryv.Group("temporal_context")
-    instant = group.property("Instant", dryv.Property.temporal.instant())
+    instant = group.property("Instant", dryv.Property.temporal.instant().precision("millisecond"))
     date = group.property("Date", dryv.Property.temporal.date())
 
     class Clock(dryv.Context):

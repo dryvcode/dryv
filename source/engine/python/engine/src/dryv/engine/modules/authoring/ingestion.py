@@ -236,7 +236,13 @@ class _Session:
         source = source_location(item.get("source"))
         if not isinstance(kind, str):
             raise AuthoringIngestionError("authoring record kind must be a string")
-        model = self._record_model(kind, value)
+        try:
+            model = self._record_model(kind, value)
+        except AuthoringIngestionError as exc:
+            if source is None:
+                raise
+            ref = record_ref(kind, name)
+            raise AuthoringIngestionError(f"{located(ref, {ref: source})} {exc}") from exc
 
         if kind == "info":
             if name is not None:

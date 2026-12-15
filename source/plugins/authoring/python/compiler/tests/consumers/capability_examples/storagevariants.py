@@ -12,7 +12,7 @@ records = dryv.Group("storagevariants").facets(
 audit = dryv.Group("storageaudit").parent(records)
 Text = records.property("Text", dryv.Property.string())
 Count = records.property("Count", dryv.Property.integer())
-Instant = records.property("Instant", dryv.Property.temporal.instant())
+Instant = records.property("Instant", dryv.Property.temporal.instant().precision("millisecond"))
 Included = records.expression("Included", dryv.expression.value(True))
 
 

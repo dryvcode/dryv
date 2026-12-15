@@ -242,6 +242,22 @@ def test_authoring_ingestion_reconstructs_owned_behavior_and_interaction() -> No
     assert completion.document.applications["UsersApp"].groups[0].ref == "#/groups/users"
 
 
+def test_invalid_record_names_the_authored_location() -> None:
+    record: dict[str, object] = {
+        "kind": "property-temporal",
+        "name": "shop.At",
+        "value": {"group": {"$ref": "#/groups/shop"}, "kind": "instant"},
+        "source": {"path": "/p/author.py", "line": 7},
+    }
+    hello, begin, batch, _ = _frames(records=[record])
+    manager = AuthoringIngestionManager()
+    manager.ingest_frame("session-1", "build-1", hello)
+    manager.ingest_frame("session-1", "build-1", begin)
+
+    with pytest.raises(AuthoringIngestionError, match=r"(?s)/p/author\.py:7: .*require precision"):
+        manager.ingest_frame("session-1", "build-1", batch)
+
+
 def test_authoring_ingestion_rejects_old_primitive_shape() -> None:
     records: list[dict[str, object]] = [
         {"kind": "info", "value": {"title": "Users", "version": "1.0.0"}},
