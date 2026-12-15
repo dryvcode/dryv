@@ -84,6 +84,7 @@ class IndexedSemanticSubject:
     identity: SubjectIdentity
     item: SelectableSemanticItem
     relayed: bool = False
+    durable: bool = False
 
 
 @dataclass(frozen=True, slots=True)

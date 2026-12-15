@@ -735,6 +735,15 @@ workflows:
         kind: wait
         event:
           $ref: "#/events/UserCreated"
+        correlation:
+          - event_path: [id]
+            source:
+              kind: step-output
+              step:
+                $ref: "#/workflows/CreateUserFlow"
+                step: create
+              index: 0
+              path: [id]
         timeout:
           seconds: 30
     transitions:

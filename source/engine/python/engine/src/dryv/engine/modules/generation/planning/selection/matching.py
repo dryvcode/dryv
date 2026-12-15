@@ -114,6 +114,8 @@ def _predicates(
     facts = classifier_facts(subject)
     predicates: dict[str, bool] = {}
 
+    if clause.durable is not None:
+        predicates["durable"] = clause.durable == subject.durable
     if clause.background is not None:
         predicates["background"] = isinstance(subject.item, Operation) and clause.background == (
             subject.item.execution.job is not None

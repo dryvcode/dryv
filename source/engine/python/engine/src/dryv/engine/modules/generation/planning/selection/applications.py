@@ -92,6 +92,11 @@ def scope_indexes(
         if operations == "consumed":
             operations_allowed.clear()
         operations_allowed.update(connection.operation.ref for connection in app.consumes)
+    durable = (
+        {item.ref for item in app.execution.workflows}
+        if app is not None and app.execution is not None and operations != "consumed"
+        else set()
+    )
     selected = []
     for subject in indexes.selection.subjects:
         identity = subject.identity
@@ -107,7 +112,11 @@ def scope_indexes(
             and effective_storage_store(ir, identity.ref.removeprefix("#/schemas/")) not in stores
         ):
             continue
-        selected.append(replace(subject, relayed=True) if identity.ref in relays else subject)
+        if identity.ref in relays:
+            subject = replace(subject, relayed=True)
+        if identity.ref in durable:
+            subject = replace(subject, durable=True)
+        selected.append(subject)
     selection = SemanticSelectionIndex(
         tuple(selected), MappingProxyType({subject.identity: subject for subject in selected})
     )

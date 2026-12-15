@@ -203,7 +203,9 @@ from dryv.engine.contracts.generation.context.values import (
 )
 from dryv.engine.contracts.generation.context.workflow import (
     StepInputBindingContext,
+    WorkflowCompensationContext,
     WorkflowContext,
+    WorkflowCorrelationContext,
     WorkflowOutputBindingContext,
     WorkflowStepContext,
     WorkflowTransitionContext,
@@ -365,6 +367,8 @@ SEMANTIC_CONTEXT_MODELS: tuple[type[BaseModel], ...] = (
     CustomImplementationContext,
     WorkflowValueSourceContext,
     StepInputBindingContext,
+    WorkflowCompensationContext,
+    WorkflowCorrelationContext,
     WorkflowStepContext,
     WorkflowTransitionContext,
     WorkflowOutputBindingContext,

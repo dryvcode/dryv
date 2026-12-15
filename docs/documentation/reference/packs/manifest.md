@@ -77,6 +77,8 @@ selections:
 
 For operation selections, `all: { relayed: true }` selects operations the active application forwards. Use `relayed: false` for its local handlers. Forwarding requires the pack capability `security: [relay]`. A relay keeps the original operation contract and its target checks.
 
+Use `all: { durable: true }` on a workflow to select the roots named by the active application's `execution.workflows`. A nested call alone never exposes a second entry point. An unscoped or consumer-only selection has no durable roots.
+
 Use `all: { background: true, relayed: false }` to select the active application’s own durable jobs. The filter depends on `execution.job`. A plain asynchronous call has no durable job handle.
 
 A forwarded operation brings its input, output and failure types into the gateway, including nested types owned by a different group. It does not select other operations or unrelated schemas in that group.

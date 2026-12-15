@@ -509,3 +509,117 @@ def test_database_object_context_projects_explicit_custom_bindings(execution_ir:
     document = objects["document"]
     assert isinstance(document, str)
     assert json.loads(document)["implementations"][0]["module"] == "@custom/read"
+
+
+def test_only_explicit_execution_roots_are_selectable(execution_ir: DryvIR) -> None:
+    from dryv.engine.contracts.generation.packs.selection import Selection
+    from dryv.engine.modules.generation.planning.selection import (
+        build_semantic_indexes,
+        matches_selection,
+    )
+    from dryv.engine.modules.generation.planning.selection.applications import scope_indexes
+
+    selector = Selection.model_validate(
+        {"subject": "workflow", "filter": {"all": {"durable": True}}, "scope": "each"}
+    )
+    app = execution_ir.applications["Proof"]
+    assert app.execution is not None
+    app.execution.workflows[:] = [
+        w for w in app.execution.workflows if w.ref == "#/workflows/Nested"
+    ]
+    indexes = build_semantic_indexes(execution_ir)
+
+    def selected(name: str | None, operations: str) -> set[str]:
+        scoped = scope_indexes(indexes, name, operations, set())
+        return {
+            subject.identity.ref
+            for subject in scoped.selection.subjects
+            if subject.identity.subject == "workflow" and matches_selection(subject, selector)
+        }
+
+    assert selected("Proof", "provided") == {"#/workflows/Nested"}
+    assert selected("Proof", "consumed") == selected(None, "all") == set()
+    assert "#/workflows/Sequential" in execution_plan(execution_ir, "Proof").workflows
+
+
+def test_workflow_projector_carries_access_undo_and_wait_bindings(execution_ir: DryvIR) -> None:
+    from dryv.engine.contracts.engine import TextFile
+    from dryv.engine.contracts.generation.templates import (
+        ContextRequirementSet,
+        ExactContextRequirement,
+    )
+    from dryv.engine.modules.generation.context.projection import DemandDrivenContextProjector
+    from dryv.engine.modules.generation.planning import plan_project
+    from dryv.engine.modules.generation.templates.paths import (
+        InvocationEnvelope,
+        validate_requirements,
+    )
+    from tests.modules.generation.planning.support import project_from_documents
+
+    project = project_from_documents(
+        ir=execution_ir.model_dump_json(by_alias=True),
+        manifests={
+            "flows": """version: dryv.pack/v1alpha1
+key: flows
+source: templates
+info: {title: Flows, version: '1'}
+capabilities: {transaction_queries: true}
+selections: {flows: {subject: workflow, scope: each}}
+templates: {flow: {$ref: '#/selections/flows'}}
+"""
+        },
+        resources=(
+            TextFile(path="packs/flows/templates/{flow}/$(subject.name.kebab).txt", content="flow"),
+        ),
+    )
+    plan = plan_project(project)
+    assert plan.success, plan.diagnostics
+    artifact = next(
+        item for item in plan.artifacts if item.workspace_path.endswith("external-comp.txt")
+    )
+    paths = (
+        "on_cancel",
+        "on_failure",
+        "steps[].name.raw",
+        "steps[].access.authenticated",
+        "steps[].compensation.operation.name.raw",
+        "steps[].compensation.access.authenticated",
+        "steps[].compensation.execution.mode",
+        "steps[].compensation.inputs[].source.step.name.raw",
+        "steps[].payload.schema.name.raw",
+        "steps[].correlation[].source.path[].raw",
+        "steps[].correlation[].event_path[].raw",
+        "steps[].correlation[].source.port.index",
+    )
+    requirements = validate_requirements(
+        ContextRequirementSet(
+            exact=tuple(ExactContextRequirement(path=f"workflow.{path}") for path in sorted(paths))
+        ),
+        InvocationEnvelope(subject="workflow", scope="each"),
+    )
+    root = (
+        DemandDrivenContextProjector()
+        .project(project, plan, artifact, requirements)
+        .root["workflow"]
+    )
+    assert isinstance(root, dict)
+    assert root["on_cancel"] == "compensate" and root["on_failure"] == "park"
+    steps = root["steps"]
+    assert isinstance(steps, list)
+    first, wait = steps
+    assert isinstance(first, dict) and isinstance(wait, dict)
+    assert first["access"] == {"authenticated": False}
+    assert first["compensation"] == {
+        "operation": {"name": {"raw": "UndoSideEffect"}},
+        "access": {"authenticated": False},
+        "execution": {"mode": "sync"},
+        "inputs": [{"source": {"step": {"name": {"raw": "first"}}}}],
+    }
+    assert wait["compensation"] is None
+    assert wait["payload"] == {"schema": {"name": {"raw": "Payload"}}}
+    assert wait["correlation"] == [
+        {
+            "event_path": [{"raw": "value"}],
+            "source": {"port": {"index": 0}, "path": [{"raw": "value"}]},
+        }
+    ]

@@ -3,8 +3,11 @@ from __future__ import annotations
 from dryv.engine.contracts.semantic.behavior.workflows import (
     EventPayloadSource,
     OperationStep,
+    Step,
+    StepCompensation,
     StepInputBinding,
     StepOutputSource,
+    WaitCorrelation,
     WaitStep,
     Workflow,
     WorkflowInputSource,
@@ -41,7 +44,11 @@ class BehaviorWorkflowProjector(BehaviorOperationFacetProjector):
         for child in children:
             if child.name in handled:
                 continue
-            if child.name == "inputs":
+            if child.name in {"on_failure", "on_cancel", "on_race_loss"}:
+                fields.append(
+                    ProjectedField(child.name, ProjectedScalar(getattr(source, child.name)))
+                )
+            elif child.name == "inputs":
                 fields.append(
                     ProjectedField(
                         "inputs",
@@ -60,86 +67,11 @@ class BehaviorWorkflowProjector(BehaviorOperationFacetProjector):
                     ProjectedField("start", self._workflow_step_link(source.start, child))
                 )
             elif child.name == "steps":
-                items = []
-                for name, step in sorted(source.steps.items()):
-                    step_fields: list[ProjectedField] = []
-                    for requested in requested_children(child, ContextTypeRef("workflow-step")):
-                        if requested.name == "name":
-                            step_fields.append(
-                                ProjectedField("name", self.names.project(name, requested))
-                            )
-                        elif requested.name == "kind":
-                            step_fields.append(ProjectedField("kind", ProjectedScalar(step.kind)))
-                        elif requested.name == "operation":
-                            ref = step.operation.ref if isinstance(step, OperationStep) else None
-                            step_fields.append(
-                                ProjectedField(
-                                    "operation",
-                                    ProjectedNull()
-                                    if ref is None
-                                    else project_semantic_link(
-                                        semantic_link_source(ref),
-                                        requested,
-                                        self.names,
-                                    ),
-                                )
-                            )
-                        elif requested.name == "workflow":
-                            ref = step.workflow.ref if isinstance(step, WorkflowStep) else None
-                            step_fields.append(
-                                ProjectedField(
-                                    "workflow",
-                                    ProjectedNull()
-                                    if ref is None
-                                    else project_semantic_link(
-                                        semantic_link_source(ref),
-                                        requested,
-                                        self.names,
-                                    ),
-                                )
-                            )
-                        elif requested.name == "event":
-                            ref = step.event.ref if isinstance(step, WaitStep) else None
-                            step_fields.append(
-                                ProjectedField(
-                                    "event",
-                                    ProjectedNull()
-                                    if ref is None
-                                    else project_semantic_link(
-                                        semantic_link_source(ref),
-                                        requested,
-                                        self.names,
-                                    ),
-                                )
-                            )
-                        elif requested.name == "timeout":
-                            seconds = (
-                                step.timeout.seconds
-                                if isinstance(step, WaitStep) and step.timeout is not None
-                                else None
-                            )
-                            step_fields.append(
-                                ProjectedField("timeout", self._seconds(seconds, requested))
-                            )
-                        elif requested.name == "inputs":
-                            bindings = (
-                                step.inputs
-                                if isinstance(step, (OperationStep, WorkflowStep))
-                                else []
-                            )
-                            step_fields.append(
-                                ProjectedField(
-                                    "inputs",
-                                    ProjectedCollection(
-                                        tuple(
-                                            self._step_input_binding(item, requested)
-                                            for item in bindings
-                                        )
-                                    ),
-                                )
-                            )
-                    items.append(_object(step_fields))
-                fields.append(ProjectedField("steps", ProjectedCollection(tuple(items))))
+                steps = tuple(
+                    self._workflow_step(name, step, child)
+                    for name, step in sorted(source.steps.items())
+                )
+                fields.append(ProjectedField("steps", ProjectedCollection(steps)))
             elif child.name == "transitions":
                 items = []
                 for transition in source.transitions:
@@ -192,6 +124,127 @@ class BehaviorWorkflowProjector(BehaviorOperationFacetProjector):
                 self._unsupported("WorkflowContext", child.name)
         return _object(fields)
 
+    def _workflow_step(self, name: str, step: Step, request: RequestedField) -> ProjectedObject:
+        fields: list[ProjectedField] = []
+        wait = step if isinstance(step, WaitStep) else None
+        call = step if isinstance(step, (OperationStep, WorkflowStep)) else None
+        for child in requested_children(request, ContextTypeRef("workflow-step")):
+            key = child.name
+            if key == "name":
+                fields.append(ProjectedField(key, self.names.project(name, child)))
+            elif key == "kind":
+                fields.append(ProjectedField(key, ProjectedScalar(step.kind)))
+            elif key in {"operation", "access", "execution"}:
+                if isinstance(step, OperationStep):
+                    fields.append(self._invocation_field(step, child))
+                else:
+                    fields.append(ProjectedField(key, ProjectedNull()))
+            elif key in {"event", "workflow"}:
+                target = None
+                if key == "event" and wait is not None:
+                    target = wait.event.ref
+                if key == "workflow" and isinstance(step, WorkflowStep):
+                    target = step.workflow.ref
+                fields.append(
+                    ProjectedField(
+                        key,
+                        ProjectedNull()
+                        if target is None
+                        else project_semantic_link(semantic_link_source(target), child, self.names),
+                    )
+                )
+            elif key == "timeout":
+                seconds = wait.timeout.seconds if wait and wait.timeout else None
+                fields.append(ProjectedField(key, self._seconds(seconds, child)))
+            elif key == "inputs":
+                fields.append(self._workflow_bindings(call.inputs if call else [], child))
+            elif key == "compensation":
+                undo = call.compensation if call else None
+                fields.append(
+                    ProjectedField(
+                        key,
+                        ProjectedNull()
+                        if undo is None
+                        else _object(
+                            [
+                                self._invocation_field(undo, field)
+                                for field in requested_children(
+                                    child, ContextTypeRef("workflow-compensation")
+                                )
+                            ]
+                        ),
+                    )
+                )
+            elif key == "correlation":
+                keys = wait.correlation if wait else []
+                fields.append(
+                    ProjectedField(
+                        key,
+                        ProjectedCollection(
+                            tuple(self._workflow_correlation(item, child) for item in keys)
+                        ),
+                    )
+                )
+            elif key == "payload":
+                event = (
+                    self.session.ir.events[wait.event.ref.removeprefix("#/events/")]
+                    if wait
+                    else None
+                )
+                fields.append(
+                    ProjectedField(
+                        key,
+                        ProjectedNull()
+                        if event is None or event.payload is None
+                        else self.semantic.project_value_ref(event.payload, child),
+                    )
+                )
+            else:
+                self._unsupported("WorkflowStepContext", key)
+        return _object(fields)
+
+    def _workflow_bindings(
+        self, bindings: list[StepInputBinding], child: RequestedField
+    ) -> ProjectedField:
+        return ProjectedField(
+            "inputs",
+            ProjectedCollection(tuple(self._step_input_binding(item, child) for item in bindings)),
+        )
+
+    def _invocation_field(
+        self, call: OperationStep | StepCompensation, child: RequestedField
+    ) -> ProjectedField:
+        ref = call.operation.ref
+        if child.name == "operation":
+            return ProjectedField(
+                "operation", project_semantic_link(semantic_link_source(ref), child, self.names)
+            )
+        if child.name == "inputs":
+            return self._workflow_bindings(call.inputs, child)
+        operation = self._operation(ref)
+        if child.name == "access":
+            return ProjectedField("access", self._project_access(operation, child))
+        return ProjectedField("execution", self._project_execution(operation, child))
+
+    def _workflow_correlation(
+        self, key: WaitCorrelation, request: RequestedField
+    ) -> ProjectedObject:
+        fields: list[ProjectedField] = []
+        for child in requested_children(request, ContextTypeRef("workflow-correlation")):
+            if child.name == "source":
+                fields.append(
+                    ProjectedField("source", self._workflow_value_source(key.source, child))
+                )
+            elif child.name == "event_path":
+                fields.append(self._workflow_path(key.event_path, child))
+        return _object(fields)
+
+    def _workflow_path(self, path: list[str], child: RequestedField) -> ProjectedField:
+        return ProjectedField(
+            child.name,
+            ProjectedCollection(tuple(self.names.project(segment, child) for segment in path)),
+        )
+
     def _step_input_binding(
         self,
         source: StepInputBinding,
@@ -231,7 +284,9 @@ class BehaviorWorkflowProjector(BehaviorOperationFacetProjector):
     ) -> ProjectedObject:
         fields: list[ProjectedField] = []
         for child in requested_children(request, ContextTypeRef("workflow-value-source")):
-            if child.name == "kind":
+            if child.name == "path":
+                fields.append(self._workflow_path(source.path, child))
+            elif child.name == "kind":
                 fields.append(ProjectedField("kind", ProjectedScalar(source.kind)))
             elif child.name == "port":
                 fields.append(

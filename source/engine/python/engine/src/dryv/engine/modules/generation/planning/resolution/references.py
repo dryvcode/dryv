@@ -344,6 +344,7 @@ def _workflow_source_refs(
 def _workflow_refs(
     workflow: Workflow,
     target: set[SubjectIdentity],
+    ir: DryvIR | None,
     *,
     workflow_ref: str,
 ) -> None:
@@ -351,24 +352,24 @@ def _workflow_refs(
         _add_reference(target, port.value)
     _add_workflow_owned_ref(target, workflow.start, owning_workflow=workflow_ref)
     for step in workflow.steps.values():
-        if isinstance(step, OperationStep):
-            _add_reference(target, step.operation)
-            for step_binding in step.inputs:
-                _workflow_source_refs(
-                    step_binding.source,
-                    target,
-                    workflow_ref=workflow_ref,
-                )
-        elif isinstance(step, WorkflowStep):
-            _add_reference(target, step.workflow)
-            for step_binding in step.inputs:
-                _workflow_source_refs(
-                    step_binding.source,
-                    target,
-                    workflow_ref=workflow_ref,
-                )
+        if isinstance(step, (OperationStep, WorkflowStep)):
+            _add_reference(
+                target, step.operation if isinstance(step, OperationStep) else step.workflow
+            )
+            bindings = list(step.inputs)
+            if step.compensation is not None:
+                _add_reference(target, step.compensation.operation)
+                bindings.extend(step.compensation.inputs)
+            for step_binding in bindings:
+                _workflow_source_refs(step_binding.source, target, workflow_ref=workflow_ref)
         elif isinstance(step, WaitStep):
             _add_reference(target, step.event)
+            if ir is not None:
+                event = ir.events.get(step.event.ref.removeprefix("#/events/"))
+                if event is not None and event.payload is not None:
+                    _add_reference(target, event.payload)
+            for key in step.correlation:
+                _workflow_source_refs(key.source, target, workflow_ref=workflow_ref)
     for transition in workflow.transitions:
         _add_workflow_owned_ref(target, transition.from_ref, owning_workflow=workflow_ref)
         _add_workflow_owned_ref(target, transition.to, owning_workflow=workflow_ref)
@@ -466,6 +467,6 @@ def semantic_references(
     elif kind == "view.part" and isinstance(item, (PresentPart, CollectPart, InvokePart)):
         _part_refs(item, target, ir)
     elif kind == "workflow" and isinstance(item, Workflow):
-        _workflow_refs(item, target, workflow_ref=subject.identity.ref)
+        _workflow_refs(item, target, ir, workflow_ref=subject.identity.ref)
 
     return tuple(sorted(target, key=lambda identity: identity.sort_key))

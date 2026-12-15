@@ -195,7 +195,9 @@ from .values import (
 )
 from .workflow import (
     StepInputBindingContext,
+    WorkflowCompensationContext,
     WorkflowContext,
+    WorkflowCorrelationContext,
     WorkflowOutputBindingContext,
     WorkflowStepContext,
     WorkflowTransitionContext,
@@ -398,7 +400,9 @@ __all__ = [
     "ViewPartContext",
     "ViewPresentationContext",
     "WebSocketFacetContext",
+    "WorkflowCompensationContext",
     "WorkflowContext",
+    "WorkflowCorrelationContext",
     "WorkflowOutputBindingContext",
     "WorkflowPortLinkContext",
     "WorkflowStepContext",
