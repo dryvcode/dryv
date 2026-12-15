@@ -6,7 +6,7 @@ from dryv.engine.contracts.semantic.interfaces.facets import HttpCredential, Htt
 from dryv.engine.modules.generation.context.models import ContextTypeRef
 
 from .behavior_base import _object, _optional
-from .models import ProjectedField, ProjectedNull, ProjectedScalar, ProjectedValue
+from .models import ProjectedField, ProjectedScalar, ProjectedValue
 from .requests import RequestedField, requested_children
 
 
@@ -25,9 +25,7 @@ def project_credential(source: HttpCredential, request: RequestedField) -> Proje
     )
 
 
-def project_issue(source: HttpCredentialIssue | None, request: RequestedField) -> ProjectedValue:
-    if source is None:
-        return ProjectedNull()
+def project_issue(source: HttpCredentialIssue, request: RequestedField) -> ProjectedValue:
     fields: list[ProjectedField] = []
     for child in requested_children(request, ContextTypeRef("http-credential-issue")):
         if child.name == "cookie":

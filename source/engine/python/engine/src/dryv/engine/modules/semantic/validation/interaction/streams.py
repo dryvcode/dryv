@@ -30,7 +30,7 @@ def _http(facet: HttpFacet, operation: Operation, inputs: set[str], path: str) -
         for response in responses
     ):
         problems.append("a streamed output names event-stream, json-lines, json-seq, bytes or text")
-    if facet.issue is not None or any(
+    if facet.issue or any(
         response.exclude or any(header.field for header in response.headers)
         for response in responses
     ):

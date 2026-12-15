@@ -281,7 +281,7 @@ class HttpFacetContext(ContextModel):
     outputs: list[HttpOutputBindingContext]
     failures: list[HttpFailureBindingContext]
     auth: list[HttpCredentialContext]
-    issue: HttpCredentialIssueContext | None
+    issue: list[HttpCredentialIssueContext]
     clear: list[HttpCredentialContext]
     origin: Literal["any"] | None
 

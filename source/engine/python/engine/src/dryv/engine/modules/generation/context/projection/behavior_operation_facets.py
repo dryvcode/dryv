@@ -173,7 +173,8 @@ class BehaviorOperationFacetProjector(BehaviorOperationResponseProjector):
                     )
                 )
             elif child.name == "issue":
-                fields.append(ProjectedField("issue", project_issue(source.issue, child)))
+                issued = tuple(project_issue(item, child) for item in source.issue)
+                fields.append(ProjectedField("issue", ProjectedCollection(issued)))
             elif child.name == "origin":
                 fields.append(ProjectedField("origin", _optional(source.origin)))
             elif child.name == "failures":

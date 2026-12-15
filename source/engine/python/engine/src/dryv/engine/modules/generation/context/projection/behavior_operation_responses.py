@@ -54,9 +54,11 @@ class BehaviorOperationResponseProjector(BehaviorOperationProjector):
                             ProjectedCollection(
                                 tuple(
                                     ProjectedScalar(name)
-                                    for name in (
-                                        *output_binding.response.exclude,
-                                        *(() if source.issue is None else (source.issue.field,)),
+                                    for name in dict.fromkeys(
+                                        (
+                                            *output_binding.response.exclude,
+                                            *(item.field for item in source.issue),
+                                        )
                                     )
                                 )
                             ),

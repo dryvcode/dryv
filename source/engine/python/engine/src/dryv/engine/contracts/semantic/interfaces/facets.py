@@ -185,7 +185,7 @@ class HttpFacet(ContractModel):
     failures: list[HttpFailure] = Field(default_factory=list)
     # The proofs this route accepts; empty leaves it to the application.
     auth: list[HttpCredential] = Field(default_factory=list)
-    issue: HttpCredentialIssue | None = None
+    issue: list[HttpCredentialIssue] = Field(default_factory=list)
     clear: list[HttpCredential] = Field(default_factory=list)
     # Cookie requests that change something are checked for their origin unless this is "any".
     origin: Literal["any"] | None = None

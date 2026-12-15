@@ -354,13 +354,23 @@ facet.output(operation.output, respond(200, json(), exclude=(SignInResult.sessio
 
 #### Credentials
 
-`auth` lists the proofs a route accepts (cookie or bearer); `issue` turns an optional output string field into an HTTP-only, secure cookie that is left out of the body; `clear` removes a cookie. Without a value nothing is issued. Cookie requests that change something are checked for their origin unless the route allows any. A pack that enforces this declares `credentials`.
+`auth` lists the proofs a route accepts (cookie or bearer). Each call to `issue` appends a binding to the HTTP facet's `issue` list. Raw IR authors must wrap a single binding in a list too. Each binding names a different optional string field on the output. The server sends each present value as a separate secure, HTTP-only cookie and omits all bound fields from the body. An absent value leaves that cookie alone. Use `clear` to expire it. A response may write each cookie once, and an issued field cannot supply a response header.
+
+Cookie requests that change data require an origin check unless the route allows any origin. A pack that enforces these rules declares `credentials`.
 
 ```python
 Session = Cookie("session", maxage=2_592_000)
+Device = Cookie("device", maxage=86_400)
 Api = HttpScope("/v1", auth=(Session, Bearer()))
-facet.issue(Session, SignInResult.session_token)
+facet.issue(Session, SignInResult.session_token).issue(Device, SignInResult.device_token)
 ```
+
+```ts
+facet.issue(cookieCredential("session", { maxAge: 2592000 }), "session_token")
+     .issue(cookieCredential("device", { maxAge: 86400 }), "device_token");
+```
+
+Both bindings are independent. If two credentials must be mutually exclusive, the operation must reject a result that supplies both.
 
 #### Streams
 

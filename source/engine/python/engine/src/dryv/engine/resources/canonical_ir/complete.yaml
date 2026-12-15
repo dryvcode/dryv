@@ -28,6 +28,10 @@ properties:
       type: string
       kind: format
       format: uuid
+    Credential:
+      group: { $ref: "#/groups/core" }
+      type: string
+      kind: text
     DisplayName:
       group:
         $ref: "#/groups/core"
@@ -178,6 +182,20 @@ expressions:
         path:
           - id
 schemas:
+  BrowserCredentials:
+    group: { $ref: "#/groups/core" }
+    role: response
+    fields:
+      session:
+        kind: property
+        $ref: "#/properties/primitives/Credential"
+        optional: true
+        sensitive: true
+      device:
+        kind: property
+        $ref: "#/properties/primitives/Credential"
+        optional: true
+        sensitive: true
   UserProfile:
     group:
       $ref: "#/groups/core"
@@ -415,6 +433,26 @@ events:
     role: notification
     tags: [canonical]
 operations:
+  RenewCredentials:
+    group: { $ref: "#/groups/core" }
+    feature: { $ref: "#/features/core.UserManagement" }
+    role: action
+    access: { authenticated: true }
+    output:
+      value: { $ref: "#/schemas/BrowserCredentials" }
+    facets:
+      http:
+        method: POST
+        path: /credentials/renew
+        auth: [{ kind: cookie, name: session }]
+        outputs:
+          - port: { $ref: "#/operations/RenewCredentials", direction: output }
+            response: { status: 204, representations: [] }
+        issue:
+          - cookie: { kind: cookie, name: session, same_site: strict }
+            field: session
+          - cookie: { kind: cookie, name: device, max_age: 86400 }
+            field: device
   ListUsers:
     group:
       $ref: "#/groups/core"
