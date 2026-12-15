@@ -14,6 +14,26 @@ import {
 import { recordsFromState } from "#/mapping/document";
 
 describe("expressions and semantic scopes", () => {
+  test("keeps an explicit null literal in a comparison", () => {
+    const shared = dryv.group({ name: "shared" });
+    shared.expressions({
+      Unlabelled: expression.equal(context("value", "label"), value(null)),
+    });
+
+    const records = recordsFromState(
+      dryv.app({ name: "nulls" }).groups(shared).snapshot(),
+      "/authoring/nulls.ts",
+    );
+
+    expect(
+      records.find((record) => record.kind === "expression")?.value.value,
+    ).toEqual({
+      operator: "equal",
+      left: { context: "value", path: ["label"] },
+      right: { value: null },
+    });
+  });
+
   test("lowers registered expression consumers", () => {
     const shared = dryv.group({ name: "shared" });
     const expressions = shared.expressions({

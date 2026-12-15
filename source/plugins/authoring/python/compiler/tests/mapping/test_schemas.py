@@ -244,6 +244,34 @@ def test_storage_index_predicate_compiles_to_expression_reference() -> None:
     assert indexes[1].method == "gist"
 
 
+def test_null_literal_index_predicate_survives_compilation() -> None:
+    commerce = dryv.group("commerce")
+    props = commerce.properties({"Status": prop.string()})
+    rules = commerce.expressions(
+        {"Current": expression.equal(expression.context("value", "status"), expression.value(None))}
+    )
+    commerce.schemas(
+        {
+            "Membership": schema({"status": field(props.Status).optional()}).facets(
+                storage=storage("memberships").indexes(
+                    {"fields": ["status"], "unique": True, "where": rules.Current}
+                )
+            )
+        }
+    )
+    state = dryv.app("shop").groups(commerce).snapshot()
+
+    # The comparison keeps an explicit null side; it is a value, not an omitted attribute.
+    expressions = compile_document(state)["expressions"]
+    assert isinstance(expressions, dict)
+    current = expressions["commerce.Current"]
+    assert isinstance(current, dict)
+    node = current["value"]
+    assert isinstance(node, dict)
+    assert node["right"] == {"value": None}
+    assert compile_ir(state).expressions["commerce.Current"]
+
+
 def test_storage_descriptions_reach_canonical_ir() -> None:
     from dryv.author.modules.composition.composition import store as store
 

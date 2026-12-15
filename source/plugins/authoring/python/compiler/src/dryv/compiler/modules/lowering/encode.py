@@ -16,6 +16,7 @@ from dryv.author.contracts import (
     DeclRef,
     ExecutionValueState,
     FieldArrayState,
+    LiteralExpressionState,
     OperationPortRefState,
     OperationState,
     ProjectionSelectionState,
@@ -56,6 +57,8 @@ class Encoder:
             and value.kind == "literal"
         ):
             return {"kind": "literal", "value": self.encode(value.value)}
+        if isinstance(value, LiteralExpressionState):
+            return {"value": self.encode(value.value)}
         if isinstance(value, AssignmentState):
             if value.kind == "literal":
                 return {"kind": "literal", "value": self.encode(value.value)}
