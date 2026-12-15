@@ -565,6 +565,11 @@ operations:
       - $ref: "#/events/UsersPruned"
     execution:
       mode: async
+      job:
+        inspect: submitter
+        cancel: submitter
+        progress: units
+        recovery: resume-queued
       audit:
         required: true
     facets:

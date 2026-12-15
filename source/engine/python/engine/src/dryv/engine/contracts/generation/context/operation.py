@@ -24,6 +24,7 @@ from dryv.engine.contracts.generation.context.values import (
     OperationPortLinkContext,
     SemanticValueContext,
 )
+from dryv.engine.contracts.semantic.behavior.operations import JobState
 
 OperationRole: TypeAlias = Literal[
     "create",
@@ -159,7 +160,16 @@ class OperationCacheContext(ContextModel):
     ttl: SecondsContext
 
 
+class OperationJobContext(ContextModel):
+    inspect: Literal["submitter"]
+    cancel: Literal["submitter"]
+    recovery: Literal["resume-queued"]
+    progress: Literal["units"]
+    states: list[JobState]
+
+
 class OperationExecutionContext(ContextModel):
+    job: OperationJobContext | None
     mode: Literal["sync", "async"]
     timeout: SecondsContext
     rate_limits: list[RateLimitContext]

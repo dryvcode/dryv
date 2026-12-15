@@ -168,6 +168,22 @@ an operation marked `list`. With replay, use the same identity for every attempt
 alone must fit inside the retention period. Stop retrying if the original replay window can
 no longer be guaranteed. An elapsed timeout does not establish that a write rolled back.
 
+### Background jobs
+
+A durable job returns a handle immediately. The operation output is the eventual result. Only the verified identity that submitted the work may inspect the job, retrieve its result or cancel it. For a scheduled run the submitter is a trusted system identity. Clients cannot supply the identity to use for these checks.
+
+```yaml
+execution:
+  mode: async
+  job:
+    inspect: submitter
+    cancel: submitter
+    recovery: resume-queued
+    progress: units
+```
+
+Progress counts completed units with an optional total. Store queued work durably before acknowledging it. On restart resume queued work, mark abandoned running work interrupted, and preserve succeeded, failed and cancelled outcomes. Interrupted work requires review before another attempt. Never share a job handle through a response cache. The job consumes and produces finite values. An HTTP submission returns 202.
+
 ### One-time approval
 
 Both authors take references to inputs. For example, Python uses `run.confirm(run.input.field(Arguments.command))` and TypeScript uses `run.confirm("command")`. Repeated calls add selections.

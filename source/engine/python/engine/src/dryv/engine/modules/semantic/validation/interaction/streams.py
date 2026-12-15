@@ -51,6 +51,8 @@ def validate_streams(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
             problems.append("a streamed output is already a sequence and cannot be an array")
         if operation.facets.schedule is not None:
             problems.append("a schedule carries no stream")
+        if operation.execution.job is not None:
+            problems.append("a background job needs durable input and output values")
         if operation.execution.idempotency is not None:
             problems.append("a stream cannot be replayed")
         if operation.facets.http is not None:

@@ -112,6 +112,43 @@ def validate_execution(
                 )
             )
         seen.add(identity)
+    if operation.execution.job is not None:
+        location = _child(path, "execution", "job")
+        if operation.execution.mode != "async":
+            diagnostics.append(
+                _error("ir.job.mode_invalid", "a background job runs asynchronously", location)
+            )
+        # A schedule supplies a trusted system submitter, never a public caller identity.
+        facets = operation.facets
+        schedule_only = facets.schedule is not None and not (
+            facets.http or facets.rpc or facets.websocket
+        )
+        if not schedule_only and not operation.access.authenticated:
+            diagnostics.append(
+                _error(
+                    "ir.job.submitter_required",
+                    "a job requires an authenticated submitter or a system schedule",
+                    location,
+                )
+            )
+        if operation.execution.cache is not None:
+            diagnostics.append(
+                _error(
+                    "ir.job.cache_invalid",
+                    "never share a submitter's job handle through a cache",
+                    location,
+                )
+            )
+        if facets.http is not None and any(
+            binding.response.status != 202 for binding in facets.http.outputs
+        ):
+            diagnostics.append(
+                _error(
+                    "ir.job.status_invalid",
+                    "a background submission returns accepted (202), not the eventual result",
+                    location,
+                )
+            )
     approved: set[tuple[str, ...]] = set()
     for position, port in enumerate(operation.execution.approval or ()):
         location = _child(path, "execution", "approval", str(position))

@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+from typing import get_args
+
 from dryv.engine.contracts.semantic.behavior.operations import (
     Audit,
+    BackgroundJob,
     Cache,
     Idempotency,
+    JobState,
     Operation,
     PolicyProvidedValueRef,
     RateLimit,
@@ -40,6 +44,15 @@ class BehaviorOperationExecutionProjector(BehaviorEventProjector):
         for child in requested_children(request, ContextTypeRef("operation-execution")):
             if child.name == "mode":
                 fields.append(ProjectedField("mode", ProjectedScalar(execution.mode)))
+            elif child.name == "job":
+                fields.append(
+                    ProjectedField(
+                        "job",
+                        ProjectedNull()
+                        if execution.job is None
+                        else self._job(execution.job, child),
+                    )
+                )
             elif child.name == "timeout":
                 fields.append(
                     ProjectedField(
@@ -283,6 +296,24 @@ class BehaviorOperationExecutionProjector(BehaviorEventProjector):
                         else self._seconds(source.retention.seconds, child),
                     )
                 )
+        return _object(fields)
+
+    def _job(self, job: BackgroundJob, request: RequestedField) -> ProjectedObject:
+        fields: list[ProjectedField] = []
+        for child in requested_children(request, ContextTypeRef("operation-job")):
+            if child.name == "states":
+                fields.append(
+                    ProjectedField(
+                        "states",
+                        ProjectedCollection(
+                            tuple(ProjectedScalar(state) for state in get_args(JobState))
+                        ),
+                    )
+                )
+            elif child.name in {"inspect", "cancel", "recovery", "progress"}:
+                fields.append(ProjectedField(child.name, ProjectedScalar(getattr(job, child.name))))
+            else:
+                self._unsupported("OperationJobContext", child.name)
         return _object(fields)
 
     def _audit(self, source: Audit | None, request: RequestedField) -> ProjectedObject:

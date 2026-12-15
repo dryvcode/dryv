@@ -286,8 +286,23 @@ OperationRole: TypeAlias = Literal[
 ]
 
 
+JobState: TypeAlias = Literal[
+    "queued", "running", "succeeded", "failed", "cancelled", "interrupted"
+]
+
+
+class BackgroundJob(ContractModel):
+    """A durable run. Its result has the enclosing operation's output type."""
+
+    inspect: Literal["submitter"] = "submitter"
+    cancel: Literal["submitter"] = "submitter"
+    recovery: Literal["resume-queued"] = "resume-queued"
+    progress: Literal["units"] = "units"
+
+
 class Execution(ContractModel):
     mode: ExecutionMode = "sync"
+    job: BackgroundJob | None = None
     timeout: Duration | None = None
     rate_limits: list[RateLimit] = Field(default_factory=list)
     cache: Cache | None = None
