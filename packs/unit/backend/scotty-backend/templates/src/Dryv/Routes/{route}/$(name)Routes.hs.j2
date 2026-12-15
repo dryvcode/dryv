@@ -1,7 +1,7 @@
 {-# LANGUAGE DuplicateRecordFields #-}
 {-# LANGUAGE OverloadedStrings #-}
 
-module {{ file.path.relative | replace('src/', '') | replace('/', '.') | replace('.hs', '') }}
+module {{ file.path.pack | replace('src/', '') | replace('/', '.') | replace('.hs', '') }}
   ( {{ file.symbols.service }}(..)
   , {{ file.symbols.register }}
   ) where
@@ -16,7 +16,7 @@ import Web.Scotty
 import Dryv.Scotty
 {%- for dependency in file.dependencies %}
 {%- if dependency.symbol and not dependency.is_self %}
-import qualified {{ dependency.path.relative | replace('src/', '') | replace('/', '.') | replace('.hs', '') }} as Dep{{ loop.index }}
+import qualified {{ dependency.path.pack | replace('src/', '') | replace('/', '.') | replace('.hs', '') }} as Dep{{ loop.index }}
 {%- endif %}
 {%- endfor %}
 

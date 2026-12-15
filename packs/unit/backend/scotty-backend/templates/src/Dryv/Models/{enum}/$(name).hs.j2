@@ -1,6 +1,6 @@
 {-# LANGUAGE OverloadedStrings #-}
 
-module {{ file.path.relative | replace('src/', '') | replace('/', '.') | replace('.hs', '') }}
+module {{ file.path.pack | replace('src/', '') | replace('/', '.') | replace('.hs', '') }}
   ( {{ file.symbol }}(..)
 {%- for item in property.enum.values %}
   , value{{ item.name.pascal }}
