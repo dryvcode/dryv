@@ -220,7 +220,7 @@ class StructuralContextProjector:
                             self._project_theme(theme_key, theme, child),
                         )
                     )
-            elif child.name in {"provides", "consumes", "stores"}:
+            elif child.name in {"provides", "consumes", "relays", "stores"}:
                 fields.append(
                     ProjectedField(child.name, project_connections(source, child, self.names))
                 )

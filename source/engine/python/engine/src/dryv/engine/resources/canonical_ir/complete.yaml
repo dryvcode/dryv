@@ -816,7 +816,17 @@ features:
       $ref: "#/groups/administration"
     description: Administrative user maintenance
 applications:
+  AccountsService:
+    groups:
+      - $ref: "#/groups/core"
+    provides:
+      - $ref: "#/operations/CreateUser"
   AdminConsole:
+    relays:
+      - application: { $ref: "#/applications/AccountsService" }
+        operation: { $ref: "#/operations/CreateUser" }
+        policies:
+          - { $ref: "#/policies/administration.Administrator" }
     description: User administration console
     facets:
       http:

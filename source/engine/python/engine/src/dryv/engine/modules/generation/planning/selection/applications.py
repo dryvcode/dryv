@@ -25,13 +25,18 @@ def application_closure(ir: DryvIR, names: set[str]) -> set[str]:
         result.add(name)
         pending.extend(
             connection.application.ref.removeprefix("#/applications/")
-            for connection in app.consumes
+            for connection in (*app.consumes, *(app.relays or ()))
         )
     return result
 
 
 def scope_indexes(
-    indexes: SemanticIndexes, app_name: str | None, operations: str, stores: set[str]
+    indexes: SemanticIndexes,
+    app_name: str | None,
+    operations: str,
+    stores: set[str],
+    *,
+    relay_capable: bool = False,
 ) -> SemanticIndexes:
     ir = indexes.ir
     app = None if app_name is None else ir.applications.get(app_name)
@@ -45,6 +50,13 @@ def scope_indexes(
         )
     groups = set() if app is None else {group.ref for group in app.groups}
     operations_allowed = set() if app is None else {op.ref for op in app.provides}
+    relays = (
+        frozenset(item.operation.ref for item in app.relays or ())
+        if app is not None and operations != "consumed"
+        else frozenset()
+    )
+    if relay_capable:
+        operations_allowed.update(relays)
     if app is not None and operations in {"consumed", "all"}:
         if operations == "consumed":
             operations_allowed.clear()
@@ -68,4 +80,4 @@ def scope_indexes(
     selection = SemanticSelectionIndex(
         tuple(selected), MappingProxyType({subject.identity: subject for subject in selected})
     )
-    return replace(indexes, selection=selection)
+    return replace(indexes, selection=selection, relay_operations=relays)

@@ -535,3 +535,20 @@ can values of a policy that another one includes. Templates see every entry as `
 ```python
 operation.requires(Verified, either(Author, Admin))
 ```
+
+## Relaying another application's operation
+
+A relay forwards one named operation to the application that provides it. It can only narrow access. The caller must pass every relay policy, including at least one authorization policy. The provider still checks its own policies, scope and approval against the original caller, target and inputs.
+
+```yaml
+applications:
+  worker:
+    provides: [{ $ref: "#/operations/Run" }]
+  api:
+    relays:
+      - application: { $ref: "#/applications/worker" }
+        operation: { $ref: "#/operations/Run" }
+        policies: [{ $ref: "#/policies/DeviceOwner" }]
+```
+
+Each operation has one handler per application. A relay cannot target itself, a second relay or a provider that does not provide the operation. An application can consume the operation from the relay. Selecting dependencies includes the original provider. An application pack without the `relay` capability warns and receives no relay handler.

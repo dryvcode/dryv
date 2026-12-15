@@ -132,6 +132,15 @@ def _inspect_orchestration(ir: DryvIR, dependencies: list[Dependency]) -> None:
         _append_refs(dependencies, application_ref, application.groups, "composition")
         _append_refs(dependencies, application_ref, application.policies, "policy")
         _append_refs(dependencies, application_ref, application.surfaces, "composition")
+        for index, relay in enumerate(application.relays or ()):
+            origin = f"{application_ref}/relays/{index}"
+            dependencies.append(
+                Dependency(source=origin, target=relay.application.ref, reason="composition")
+            )
+            dependencies.append(
+                Dependency(source=origin, target=relay.operation.ref, reason="operation")
+            )
+            _append_refs(dependencies, origin, relay.policies, "policy")
         if application.theme is not None:
             dependencies.append(
                 Dependency(

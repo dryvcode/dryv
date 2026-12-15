@@ -60,6 +60,7 @@ from dryv.engine.contracts.generation.context.failure import FailureContext
 from dryv.engine.contracts.generation.context.metadata import (
     ApplicationConnectionContext,
     ApplicationDestinationContext,
+    ApplicationRelayContext,
     ApplicationStoreContext,
     ApplicationTransitionContext,
     HttpScopeFacetContext,
@@ -386,6 +387,7 @@ SEMANTIC_CONTEXT_MODELS: tuple[type[BaseModel], ...] = (
     ThemeContext,
     ApplicationDestinationContext,
     ApplicationConnectionContext,
+    ApplicationRelayContext,
     ApplicationStoreContext,
     ApplicationTransitionContext,
 )

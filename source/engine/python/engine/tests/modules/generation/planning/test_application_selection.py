@@ -1,18 +1,25 @@
 import json
+from typing import Any
+
+import pytest
+import yaml
 
 from dryv.engine.contracts.engine import EngineProject, TextFile, VirtualWorkspace
 from dryv.engine.contracts.generation.templates import (
     ContextRequirementSet,
     ExactContextRequirement,
 )
+from dryv.engine.contracts.semantic import DryvIR
 from dryv.engine.modules.generation.context.projection import DemandDrivenContextProjector
 from dryv.engine.modules.generation.planning import plan_project
 from dryv.engine.modules.generation.templates.paths import InvocationEnvelope, validate_requirements
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
+from dryv.engine.resources.canonical_ir import load_canonical_ir_scenario
 
 
-def project(*apps: str, dependencies: bool = False) -> EngineProject:
+def project(*apps: str, dependencies: bool = False, relay: bool | None = None) -> EngineProject:
     operation = {"$ref": "#/operations/domain.CreateOrder"}
-    ir = {
+    ir: dict[str, Any] = {
         "version": "dryv.ir/v1alpha1",
         "key": "shop",
         "info": {"title": "Shop", "version": "1"},
@@ -61,7 +68,7 @@ def project(*apps: str, dependencies: bool = False) -> EngineProject:
         },
         "build": {"selection": {"apps": list(apps), "with_dependencies": dependencies}},
     }
-    pack = {
+    pack: dict[str, Any] = {
         "version": "dryv.pack/v1alpha1",
         "key": "test",
         "info": {"title": "Test", "version": "1"},
@@ -69,6 +76,20 @@ def project(*apps: str, dependencies: bool = False) -> EngineProject:
         "selections": {"operations": {"subject": "operation", "scope": "each"}},
         "templates": {"operation": {"$ref": "#/selections/operations"}},
     }
+    if relay is not None:
+        ir["policies"] = {
+            "Permit": {
+                "group": {"$ref": "#/groups/domain"},
+                "role": "authorization",
+                "custom": True,
+            }
+        }
+        api = ir["applications"]["api"]
+        del api["provides"]
+        (binding,) = api.pop("consumes")
+        api["relays"] = [{**binding, "policies": [{"$ref": "#/policies/Permit"}]}]
+        if relay:
+            pack["capabilities"] = {"security": ["relay"]}
     return EngineProject(
         workspace=VirtualWorkspace(
             files=[
@@ -124,3 +145,67 @@ def test_unknown_app_selection_fails_before_planning_outputs() -> None:
     assert not plan.success
     assert not plan.artifacts
     assert plan.diagnostics[0].code == "usage.selection.invalid"
+
+
+def test_only_a_capable_pack_receives_the_relay_with_its_permission() -> None:
+    source = project("api", relay=True)
+    plan = plan_project(source)
+    assert plan.success, plan.diagnostics
+    context = DemandDrivenContextProjector().project(
+        source,
+        plan,
+        plan.artifacts[0],
+        validate_requirements(
+            ContextRequirementSet(
+                exact=tuple(
+                    ExactContextRequirement(path=item)
+                    for item in (
+                        "application.relays[].operation.id",
+                        "operation.relay.application.id",
+                        "operation.relay.policies[].id",
+                    )
+                )
+            ),
+            InvocationEnvelope(subject="operation", scope="each"),
+        ),
+    )
+    assert context.root["operation"] == {
+        "relay": {
+            "application": {"id": "#/applications/database"},
+            "policies": [{"id": "#/policies/Permit"}],
+        }
+    }
+    assert context.root["application"] == {
+        "relays": [{"operation": {"id": "#/operations/domain.CreateOrder"}}]
+    }
+    unsupported = plan_project(project("api", relay=False))
+    assert unsupported.success, unsupported.diagnostics
+    assert not unsupported.artifacts
+    assert any(
+        d.code == "planner.pack.security_unhandled" and "relay" in d.message
+        for d in unsupported.diagnostics
+    )
+    expanded = plan_project(project("web", dependencies=True, relay=True))
+    assert {item.pack for item in expanded.artifacts} == {"api", "database", "web"}
+
+
+@pytest.mark.parametrize(
+    "defect", ["unknown", "wrong-operation", "self", "duplicate", "no-permission", "unknown-policy"]
+)
+def test_relay_cannot_change_its_provider_or_drop_permission(defect: str) -> None:
+    raw = yaml.safe_load(load_canonical_ir_scenario("complete").content)
+    relay = raw["applications"]["AdminConsole"]["relays"][0]
+    if defect == "unknown":
+        relay["application"]["$ref"] = "#/applications/Unknown"
+    elif defect == "wrong-operation":
+        relay["operation"]["$ref"] = "#/operations/ListUsers"
+    elif defect == "self":
+        relay["application"]["$ref"] = "#/applications/AdminConsole"
+    elif defect == "duplicate":
+        raw["applications"]["AdminConsole"]["relays"].append(relay)
+    elif defect == "no-permission":
+        relay["policies"] = [{"$ref": "#/policies/core.Authenticated"}]
+    else:
+        relay["policies"].append({"$ref": "#/policies/Unknown"})
+    result = validate_runtime_ir(DryvIR.model_validate(raw))
+    assert any(item.code.startswith("ir.application.relay_") for item in result.diagnostics)

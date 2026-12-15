@@ -197,6 +197,7 @@ def plan_project(project: EngineProject) -> GenerationPlan:
                 None if app is None else app.application.ref.removeprefix("#/applications/"),
                 activation.operations,
                 store_names,
+                relay_capable="relay" in document.capabilities.security,
             )
 
             validate_operation_bindings(entrypoint, activation, document, indexes)

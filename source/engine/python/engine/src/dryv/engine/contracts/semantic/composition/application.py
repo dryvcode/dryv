@@ -84,6 +84,12 @@ class ConsumedOperation(ContractModel):
     operation: OperationRef
 
 
+class ApplicationRelay(ConsumedOperation):
+    """The caller must pass every relay policy and all requirements at the target."""
+
+    policies: list[PolicyRef] = Field(min_length=1)
+
+
 class Application(SemanticMetadata):
     """Top semantic scope for one application composition."""
 
@@ -93,6 +99,7 @@ class Application(SemanticMetadata):
     stores: list[StoreAccess] = Field(default_factory=list)
     provides: list[OperationRef] = Field(default_factory=list)
     consumes: list[ConsumedOperation] = Field(default_factory=list)
+    relays: list[ApplicationRelay] | None = Field(default=None, min_length=1)
     groups: list[GroupRef] = Field(default_factory=list)
     policies: list[PolicyRef] = Field(default_factory=list)
     facets: ScopeFacets | None = None
@@ -107,6 +114,10 @@ class Application(SemanticMetadata):
             values = getattr(self, name)
             unique = {item.ref: item for item in values}
             object.__setattr__(self, name, [unique[ref] for ref in sorted(unique)])
+        if self.relays is not None:
+            object.__setattr__(
+                self, "relays", sorted(self.relays, key=lambda item: item.operation.ref)
+            )
         unique_connections = {
             (item.application.ref, item.operation.ref): item for item in self.consumes
         }

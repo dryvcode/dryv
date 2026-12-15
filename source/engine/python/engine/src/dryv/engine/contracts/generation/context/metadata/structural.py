@@ -66,6 +66,10 @@ class ApplicationConnectionContext(ContextModel):
     operation: SemanticLinkContext
 
 
+class ApplicationRelayContext(ApplicationConnectionContext):
+    policies: list[SemanticLinkContext]
+
+
 class ApplicationStoreContext(ContextModel):
     name: str
     read: bool
@@ -76,6 +80,7 @@ class ApplicationContext(ContextModel):
     stores: list[ApplicationStoreContext]
     provides: list[SemanticLinkContext]
     consumes: list[ApplicationConnectionContext]
+    relays: list[ApplicationRelayContext]
     id: SemanticId
     name: NameContext
     description: str | None

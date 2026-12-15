@@ -16,6 +16,7 @@ from dryv.engine.contracts.generation.context.common import (
     OwnedSemanticContext,
     SemanticLinkContext,
 )
+from dryv.engine.contracts.generation.context.metadata.structural import ApplicationRelayContext
 from dryv.engine.contracts.generation.context.persistence import PersistenceContext
 from dryv.engine.contracts.generation.context.values import (
     OperationInputContext,
@@ -329,6 +330,7 @@ class OperationFailureFieldContext(ContextModel):
 
 
 class OperationContext(OwnedSemanticContext):
+    relay: ApplicationRelayContext | None
     role: OperationRole | None
     input: OperationInputContext | None
     output: OperationOutputContext | None

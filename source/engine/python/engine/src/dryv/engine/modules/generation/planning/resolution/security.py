@@ -157,6 +157,8 @@ _NOT_BEHAVIOUR = frozenset({"documentation", "types", "validation", "testing"})
 _BEHAVIOUR_SUBJECTS = frozenset({"operation", "view", "view.part", "workflow", "surface"})
 
 
+APPLICATION_RULES: frozenset[SecurityRule] = frozenset({"relay"})
+
 # Meanings declared by events rather than operations.
 EVENT_RULES: dict[SecurityRule, Callable[[Event], bool]] = {
     "live-delivery": lambda event: event.live is not None,
@@ -190,6 +192,14 @@ def unhandled_security_rules(
     ):
         return
     yield from _unhandled_live_events(activation, pack, indexes)
+    if "relay" not in pack.capabilities.security:
+        for operation_ref in sorted(indexes.relay_operations):
+            yield Diagnostic(
+                severity="warning",
+                code="planner.pack.security_unhandled",
+                message=f"operation {operation_ref!r} requires relay, but pack {activation!r} ({pack.key}) does not handle it; no relay is generated",
+                source="pack",
+            )
     policies = {
         subject.identity.ref: subject.item
         for subject in indexes.selection.for_subject("policy")

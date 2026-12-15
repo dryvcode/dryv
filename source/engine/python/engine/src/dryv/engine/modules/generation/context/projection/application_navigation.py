@@ -1,4 +1,4 @@
-from dryv.engine.contracts.semantic.composition.application import Application
+from dryv.engine.contracts.semantic.composition.application import Application, ApplicationRelay
 from dryv.engine.modules.generation.context.models import ContextTypeRef
 
 from .links import project_semantic_link, semantic_link_source
@@ -73,9 +73,40 @@ def project_transitions(
     return ProjectedCollection(tuple(items))
 
 
+def project_relay(
+    relay: ApplicationRelay, request: RequestedField, names: NameProjector
+) -> ProjectedObject:
+    fields: list[ProjectedField] = []
+    for child in requested_children(request, ContextTypeRef("application-relay")):
+        if child.name == "policies":
+            fields.append(
+                ProjectedField(
+                    "policies",
+                    ProjectedCollection(
+                        tuple(
+                            project_semantic_link(semantic_link_source(policy.ref), child, names)
+                            for policy in relay.policies
+                        )
+                    ),
+                )
+            )
+        else:
+            ref = relay.application if child.name == "application" else relay.operation
+            fields.append(
+                ProjectedField(
+                    child.name, project_semantic_link(semantic_link_source(ref.ref), child, names)
+                )
+            )
+    return _object(fields)
+
+
 def project_connections(
     source: Application, request: RequestedField, names: NameProjector
 ) -> ProjectedCollection:
+    if request.name == "relays":
+        return ProjectedCollection(
+            tuple(project_relay(item, request, names) for item in source.relays or ())
+        )
     if request.name == "stores":
         items = []
         for access in sorted(source.stores, key=lambda access: access.store.ref):

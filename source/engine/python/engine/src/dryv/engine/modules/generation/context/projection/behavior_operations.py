@@ -15,6 +15,8 @@ from dryv.engine.modules.semantic.operations import (
     unknown_properties,
 )
 
+from .application_navigation import project_relay
+from .application_scope import active_application
 from .behavior_base import _object, _optional
 from .behavior_operation_emissions import project_emissions
 from .behavior_operation_scope import OperationScopeProjector
@@ -96,6 +98,30 @@ class BehaviorOperationProjector(OperationScopeProjector):
                         project_emissions(
                             self.session.ir, self.names, self.semantic, source, child
                         ),
+                    )
+                )
+            elif child.name == "relay":
+                pack_key = self.session.pack.activation
+                relay = None
+                if (
+                    self.session.usage.application_for_pack(pack_key) is not None
+                    and self.session.usage.packs[pack_key].operations != "consumed"
+                ):
+                    _, application = active_application(self.session)
+                    relay = next(
+                        (
+                            item
+                            for item in application.relays or ()
+                            if item.operation.ref == identity.ref
+                        ),
+                        None,
+                    )
+                fields.append(
+                    ProjectedField(
+                        "relay",
+                        ProjectedNull()
+                        if relay is None
+                        else project_relay(relay, child, self.names),
                     )
                 )
             elif child.name == "access":

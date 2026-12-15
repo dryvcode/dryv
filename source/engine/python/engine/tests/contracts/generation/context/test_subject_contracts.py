@@ -80,6 +80,7 @@ def test_structural_metadata_stays_bounded() -> None:
         "stores",
         "provides",
         "consumes",
+        "relays",
         "id",
         "name",
         "description",

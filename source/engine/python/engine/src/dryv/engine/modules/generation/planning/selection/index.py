@@ -124,6 +124,7 @@ class SemanticIndexes:
     ir: DryvIR
     selection: SemanticSelectionIndex
     ownership: OwnershipIndexes
+    relay_operations: frozenset[str] = frozenset()
 
 
 def subject_identity_from_ref(value: str) -> SubjectIdentity | None:

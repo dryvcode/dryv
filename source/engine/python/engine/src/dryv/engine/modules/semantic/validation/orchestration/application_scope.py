@@ -20,6 +20,38 @@ def _validate_application_scopes(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
                     path=_child(path, "provides", str(index)),
                 )
             )
+        handled = {item.ref for item in application.provides}
+        for index, relay in enumerate(application.relays or ()):
+            location = _child(path, "relays", str(index))
+            target = ir.applications.get(relay.application.ref.removeprefix("#/applications/"))
+            if (
+                target is None
+                or target is application
+                or relay.operation.ref not in {item.ref for item in target.provides}
+                or relay.operation.ref in handled
+            ):
+                diagnostics.append(
+                    _error(
+                        "ir.application.relay_target_invalid",
+                        "a relay names one other application that directly provides the operation; "
+                        "an operation cannot have multiple handlers",
+                        location,
+                    )
+                )
+            handled.add(relay.operation.ref)
+            policies = [
+                ir.policies.get(item.ref.removeprefix("#/policies/")) for item in relay.policies
+            ]
+            if any(item is None for item in policies) or not any(
+                item is not None and item.role == "authorization" for item in policies
+            ):
+                diagnostics.append(
+                    _error(
+                        "ir.application.relay_policy_invalid",
+                        "all relay policies must resolve and at least one must grant authorization",
+                        _child(location, "policies"),
+                    )
+                )
         providers: dict[str, str] = {}
         for index, connection in enumerate(application.consumes):
             connection_path = _child(path, "consumes", str(index))
@@ -48,7 +80,7 @@ def _validate_application_scopes(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
             )
             if provider is not None and connection.operation.ref not in {
                 ref.ref for ref in provider.provides
-            }:
+            } | {item.operation.ref for item in provider.relays or ()}:
                 diagnostics.append(
                     _error(
                         "ir.application.operation_not_provided",

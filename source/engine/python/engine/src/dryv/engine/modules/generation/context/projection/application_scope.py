@@ -42,7 +42,10 @@ def operation_application(session: ProjectionSession, operation: Operation) -> A
     activation = session.usage.packs[session.pack.activation]
     side = activation.operations
     providers = set()
-    if side != "consumed" and any(item.ref == identity for item in application.provides):
+    if side != "consumed" and (
+        any(item.ref == identity for item in application.provides)
+        or any(item.operation.ref == identity for item in application.relays or ())
+    ):
         providers.add(name)
     if side != "provided":
         providers.update(
