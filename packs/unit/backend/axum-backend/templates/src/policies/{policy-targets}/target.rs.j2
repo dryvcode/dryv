@@ -1,0 +1,47 @@
+{% if pack.inputs.repositories %}
+{%- macro symbol_for(link) -%}{%- for dependency in file.dependencies -%}{%- if dependency.target.id == link.id -%}crate::models::{{ dependency.symbol }}{%- endif -%}{%- endfor -%}{%- endmacro -%}
+{%- macro rust_string(value) -%}"{{ value | replace('\\', '\\\\') | replace('"', '\\"') | replace('\n', '\\n') | replace('\r', '\\r') | replace('\t', '\\t') }}"{%- endmacro -%}
+{%- macro target_type(value) -%}
+{%- if value.is.enum -%}{{ symbol_for(value.property.enum) or 'compile_error!("missing target enum")' }}
+{%- elif value.is.boolean -%}bool
+{%- elif value.is.integer -%}i64
+{%- elif value.is.number -%}f64
+{%- elif value.is.string or value.is.temporal -%}String
+{%- else -%}compile_error!("a repository path target must be scalar")
+{%- endif -%}
+{%- endmacro -%}
+{%- macro path_fields(operation, declaration) -%}
+{%- for binding in operation.facets.http.inputs %}
+{%- if binding.is.path and binding.port.field is not none and not binding.port.path %}
+{%- for field in operation.input.fields %}
+{%- if field.name.raw == binding.port.field.raw and not field.sensitive %}
+                {% if field.name.snake in ['self', 'super', 'crate'] %}{{ field.name.snake }}_{% else %}r#{{ field.name.snake }}{% endif %}: {% if declaration %}{{ target_type(field.value) }}{% else %}serde_json::from_value(
+                    serde_json::to_value(input.get({{ rust_string(field.name.raw) }}).ok_or_else(ApiError::denied)?)
+                        .map_err(|_| ApiError::internal())?,
+                ).map_err(|_| ApiError::denied())?{% endif %},
+{%- endif %}
+{%- endfor %}
+{%- endif %}
+{%- endfor %}
+{%- endmacro %}
+use crate::{ApiError, persistence::Row};
+
+/// The requested operation and its validated, non-sensitive scalar path inputs.
+/// This does not grant authority over any record.
+pub enum PolicyTarget {
+{% for operation in operations %}{% if operation.persistence is not none %}
+    {{ operation.group.name.pascal }}{{ operation.name.pascal }} { {{- path_fields(operation, true) }} },
+{% endif %}{% endfor %}}
+
+impl PolicyTarget {
+    pub(crate) fn resolve(operation: &str, input: &Row) -> Result<Self, ApiError> {
+        let _ = input;
+        match operation {
+{% for operation in operations %}{% if operation.persistence is not none %}
+            {{ rust_string(operation.id) }} => Ok(Self::{{ operation.group.name.pascal }}{{ operation.name.pascal }} { {{- path_fields(operation, false) }}
+            }),
+{% endif %}{% endfor %}            _ => Err(ApiError::denied()),
+        }
+    }
+}
+{% endif %}

@@ -1,3 +1,4 @@
+mod access;
 mod atomic;
 mod cache;
 pub use cache::CACHE_TABLE;
@@ -75,38 +76,8 @@ impl<P: PolicyEvaluator> DatabaseService<P> {
             tracing::error!(operation = %plan.operation, "No event publisher is configured");
             return Err(ApiError::internal());
         }
-        if plan.authenticated && caller.is_none() {
+        if plan.authenticated && caller.as_ref().is_none_or(|id| id.subject.trim().is_empty()) {
             return Err(ApiError::denied());
-        }
-        let mut trusted = Trusted::new();
-        for any_of in &plan.policies {
-            let mut passed = None;
-            let mut refused = ApiError::denied();
-            for policy in any_of {
-                match crate::policies::evaluate(self.policies.as_ref(), policy, caller.as_ref())
-                    .await
-                {
-                    Ok(context) => {
-                        // An alternative owner's policy has a value only when it passed.
-                        if plan
-                            .scopes()
-                            .iter()
-                            .any(|binding| binding.any_of && &binding.policy == policy)
-                        {
-                            trusted.insert(policy.clone(), context.clone());
-                        }
-                        passed.get_or_insert((policy, context));
-                    }
-                    Err(error) => refused = error,
-                }
-            }
-            let Some((policy, context)) = passed else {
-                return Err(refused);
-            };
-            // Only a policy required on its own supplies trusted values.
-            if any_of.len() == 1 {
-                trusted.insert(policy.clone(), context);
-            }
         }
         let mut input: Row =
             serde_json::from_value(serde_json::to_value(input).map_err(|_| ApiError::internal())?)
@@ -122,9 +93,9 @@ impl<P: PolicyEvaluator> DatabaseService<P> {
             }
         }
         check_input(&plan, &input)?;
+        let access::Attempt { transaction, trusted, receipt, cached } =
+            self.authorize(&plan, &input, caller.as_ref(), client_key).await?;
         let cache_key = cache::Key::resolve(&plan, document, caller.as_ref(), &trusted, &input)?;
-        let receipt = replay::Receipt::resolve(&plan, caller.as_ref(), &trusted, &input, client_key)?;
-        let (transaction, cached) = replay::reserve(&self.database, &plan, receipt.as_ref()).await?;
         if let Some(answer) = cached {
             let output = serde_json::from_value(answer).map_err(|_| ApiError::internal())?;
             transaction.commit().await.map_err(|_| ApiError::internal())?;

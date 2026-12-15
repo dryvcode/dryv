@@ -58,8 +58,8 @@ For the shared fixture, the trait is `CoreUserManagementService` and the router 
 Set `repositories: true` to generate PostgreSQL execution for operations bound to named queries
 or mutations. `persistence::DatabaseService<P>` implements the generated service traits. Supply a
 SeaORM connection and `PolicyEvaluator`. For authenticated routes the generated middleware
-obtains the verified `Caller` from the application's guard. Each request obtains trusted policy values, validates input and checks, then executes
-in a transaction. Collections are batch loaded after paging root rows; counts and total matching
+obtains the verified `Caller` from the application's guard. Each request validates inputs and
+checks, then obtains trusted policy values and executes in one transaction. Collections are batch loaded after paging root rows; counts and total matching
 roots use the same snapshot. Write selectors and root reads always include authored trusted scope.
 Writes and returning projections commit together; validation/SQL/decoding failures roll back.
 
@@ -70,9 +70,9 @@ SQLSTATE and structured database metadata select explicit declared mappings. Unk
 are logged and return a generic 500. An unbound operation still requires a service implementation.
 With the default `repositories: false`, the application implements the service trait.
 
-The executable proof is `sdk/_examples/proofs/typed-database` in the Dryv repository. Its
-runner contains no SQL/repository implementations. Read that proof's capability limits before
-adopting a generated backend. PostgreSQL migrations retain authority over physical column names.
+Run `bun source/sdk/tests/integration/axum-workspaces.ts` with a local Engine and Docker
+to exercise the generated migration, workspace policies, HTTP routes, audit and cache.
+PostgreSQL migrations retain authority over physical column names.
 Repository plans use authored column names by default. Set `snake_case_columns: true` when
 your DDL uses the pack's snake-case naming variant. For example, `schemeId` then resolves
 to `scheme_id` in SQL. Query parameters, result aliases, and HTTP names retain their
@@ -95,6 +95,51 @@ A router with an operation that requires authentication, a policy or a rate limi
    The value is a JSON scalar. Decode a string with `serde_json::from_str::<String>(value)`
    and normalize it the same way the application does for lookup. A rejected trusted key or
    a malformed request never reaches this step.
+
+### Migrating repository policies to 0.1.24
+
+Each `policies::PolicyEvaluator` method now accepts a `PolicyRequest<'_>`. Its
+`caller` comes from authentication. Its `target` identifies the operation and
+carries only validated, non-sensitive, top-level scalar path fields. A sensitive
+field stays out even when explicitly exposed in a URL. Query, header, cookie and
+body values stay out as well. Operations without eligible fields have an empty
+variant. Deny an unexpected operation or missing selector.
+
+For example, a membership lookup for a workspace read can start like this.
+The application's `active_membership` checks both IDs and excludes revoked rows.
+
+```rust
+async fn organization_current_workspace(
+    &self,
+    request: PolicyRequest<'_>,
+) -> Result<OrganizationCurrentWorkspaceContext, ApiError> {
+    let caller = request.caller.ok_or_else(ApiError::denied)?;
+    let PolicyTarget::OrganizationGetOrganization { id } = request.target else {
+        return Err(ApiError::denied());
+    };
+    let member = active_membership(request.transaction, &caller.subject, id).await?;
+    Ok(OrganizationCurrentWorkspaceContext {
+        organization_id: member.organization_id,
+    })
+}
+```
+
+A path ID selects a record. It never establishes membership or the caller's role.
+Return trusted scope from the verified row. The generated SQL still applies both
+the operation selector and the independently verified scope. Check any additional
+body selectors in the operation's own checks or handler. Nested transaction steps
+inherit the outer policy context and apply their own SQL scope.
+
+Use the supplied transaction for membership checks. A separate connection can
+observe different data. When revocation must wait for a protected operation,
+lock the matching membership row with `FOR SHARE` until commit. The workspace
+fixture demonstrates this. The cache lock comes before the first membership query.
+Keep evaluators short and free of side effects. Each attempt rechecks access,
+including cache hits, saved replay answers and retries after a competing claim.
+
+The HTTP guard still runs before extraction. Only defer a target-dependent check
+when the route uses the generated repository with that policy. A handwritten
+service must enforce its own target checks.
 
 ### Migrating authenticated services to 0.1.23
 

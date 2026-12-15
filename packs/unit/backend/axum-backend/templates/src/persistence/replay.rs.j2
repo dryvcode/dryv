@@ -1,11 +1,8 @@
 //! The successful result and its database effect commit in the same transaction.
 //! The application installs REPLAY_TABLE in the same database before serving requests.
-use super::{database, plan::Plan, trusted_value, Caller, Row, Trusted, Wire};
+use super::{plan::Plan, trusted_value, Caller, Row, Trusted, Wire};
 use crate::ApiError;
-use sea_orm::{
-    ConnectionTrait, DatabaseConnection, DatabaseTransaction, DbBackend, DbErr, IsolationLevel,
-    RuntimeErr, Statement, TransactionTrait,
-};
+use sea_orm::{ConnectionTrait, DatabaseTransaction, DbBackend, DbErr, RuntimeErr, Statement};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -159,27 +156,16 @@ fn concurrent_commit(error: &DbErr) -> bool {
     }
 }
 
-/// A competing first insert waits for commit or rollback. A repeatable-read snapshot
-/// that predates the winner restarts here, before executing any application operation.
-pub(super) async fn reserve(
-    database: &DatabaseConnection,
-    plan: &Plan,
-    receipt: Option<&Receipt>,
-) -> Result<(DatabaseTransaction, Option<serde_json::Value>), ApiError> {
-    // Repeatable read covers every weaker requirement a transaction can state.
-    let isolation = match plan.atomic.as_ref().and_then(|atomic| atomic.isolation.as_deref()) {
-        Some("serializable") => IsolationLevel::Serializable,
-        _ => IsolationLevel::RepeatableRead,
-    };
-    for _ in 0..3 {
-        let tx = database
-            .begin_with_config(Some(isolation), None)
-            .await
-            .map_err(|error| database::error_for(plan, error))?;
-        super::cache::lock(&tx, plan).await?;
-        let Some(receipt) = receipt else {
-            return Ok((tx, None));
-        };
+pub(super) enum Claim {
+    Execute,
+    Restart,
+    Replay(serde_json::Value),
+}
+
+impl Receipt {
+    /// A competing first insert waits for commit or rollback. A snapshot that predates
+    /// the winner must restart, including all membership and scope checks.
+    pub(super) async fn claim(&self, tx: &DatabaseTransaction) -> Result<Claim, ApiError> {
         let claim = tx
             .query_one_raw(Statement::from_sql_and_values(
                 DbBackend::Postgres,
@@ -187,30 +173,24 @@ pub(super) async fn reserve(
              ON CONFLICT (identity_hash) DO UPDATE
              SET request_hash = excluded.request_hash, answer = NULL, expires_at = 'infinity'
              WHERE dryv_replays.expires_at <= clock_timestamp() RETURNING identity_hash",
-                [
-                    receipt.identity.clone().into(),
-                    receipt.request.clone().into(),
-                ],
+                [self.identity.clone().into(), self.request.clone().into()],
             ))
             .await;
         match claim {
-            Ok(Some(_)) => return Ok((tx, None)),
-            Err(error) if concurrent_commit(&error) => {
-                tx.rollback().await.map_err(|_| ApiError::internal())?;
-                continue;
-            }
+            Ok(Some(_)) => return Ok(Claim::Execute),
+            Err(error) if concurrent_commit(&error) => return Ok(Claim::Restart),
             Err(_) => return Err(ApiError::internal()),
             Ok(None) => {}
         }
         let row = tx.query_one_raw(Statement::from_sql_and_values(
             DbBackend::Postgres,
             "SELECT request_hash, answer::text AS answer FROM dryv_replays WHERE identity_hash = $1",
-            [receipt.identity.clone().into()],
+            [self.identity.clone().into()],
         )).await.map_err(|_| ApiError::internal())?.ok_or_else(ApiError::internal)?;
         let hash: Vec<u8> = row
             .try_get("", "request_hash")
             .map_err(|_| ApiError::internal())?;
-        if hash != receipt.request {
+        if hash != self.request {
             return Err(ApiError::new(
                 axum::http::StatusCode::CONFLICT,
                 "Replay key already used for a different request",
@@ -220,7 +200,6 @@ pub(super) async fn reserve(
             .try_get("", "answer")
             .map_err(|_| ApiError::internal())?;
         let answer = serde_json::from_str(&value).map_err(|_| ApiError::internal())?;
-        return Ok((tx, Some(answer)));
+        Ok(Claim::Replay(answer))
     }
-    Err(ApiError::internal())
 }

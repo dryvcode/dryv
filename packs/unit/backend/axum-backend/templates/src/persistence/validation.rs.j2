@@ -62,7 +62,7 @@ pub fn validate_fields(
     }
     Ok(())
 }
-fn validate_value(plan: &Plan, field: &Field, item: &Wire, name: &str) -> Result<(), ApiError> {
+pub(super) fn validate_value(plan: &Plan, field: &Field, item: &Wire, name: &str) -> Result<(), ApiError> {
     if let Some(id) = &field.schema_id {
         let schema = plan.schema(id)?;
         let Wire::Object(object) = item else {

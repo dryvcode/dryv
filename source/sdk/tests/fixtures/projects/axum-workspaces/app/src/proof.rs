@@ -12,7 +12,10 @@ use std::{
 };
 use workspace_api::{
     audit::{AuditSink, Entry, Outcome},
-    models::{OrganizationActive, OrganizationPublicKind},
+    models::{
+        OrganizationActive, OrganizationPublicKind, OrganizationWorkspace,
+        OrganizationWorkspaceView,
+    },
     ApiError,
 };
 
@@ -149,8 +152,10 @@ pub async fn isolation(
     *scope.write().unwrap() = Some(second.into());
     assert_eq!(active(router, "reader").await.id, second);
     assert_eq!(private_count(db).await, 3);
-    *scope.write().unwrap() = None;
-    call(router, "reader", "GET", "/active", "", 403).await;
+    for bad in [None, Some("  ".into()), Some("bad-uuid".into())] {
+        *scope.write().unwrap() = bad;
+        call(router, "reader", "GET", "/active", "", 403).await;
+    }
     call(router, "anonymous", "GET", "/active", "", 403).await;
     assert_eq!(private_count(db).await, 3);
     *scope.write().unwrap() = Some(first.into());
@@ -161,7 +166,7 @@ pub async fn isolation(
     assert_ne!(kinds(db, router, "alice").await, created);
     // A hit for one input must not satisfy a different input or cache a scoped failure.
     call(router, "alice", "GET", mine, "", 200).await;
-    call(router, "alice", "GET", other, "", 404).await;
+    call(router, "alice", "GET", other, "", 403).await;
     assert_eq!(number(db, "SELECT count(*) AS n FROM dryv_read_cache WHERE operation = '#/operations/organization.GetOrganization'").await,1);
     // A failed write must leave the cache unchanged.
     call(
@@ -226,6 +231,105 @@ pub async fn invalidated(db: &DatabaseConnection, router: &Router) {
         1
     );
     assert_eq!(active(router, "reader").await.name, "Renamed");
+}
+
+pub async fn targets(
+    db: &DatabaseConnection,
+    router: &Router,
+    scope: &RwLock<Option<String>>,
+    mine: &str,
+    other: &str,
+) {
+    let created = call(
+        router,
+        "bob",
+        "POST",
+        "/organizations",
+        r#"{"name":"Team"}"#,
+        201,
+    )
+    .await;
+    let third: OrganizationWorkspaceView = serde_json::from_slice(&created).unwrap();
+    let other_id = other.trim_start_matches("/organizations/");
+    db.execute_raw(Statement::from_sql_and_values(
+        DbBackend::Postgres,
+        "INSERT INTO organization.memberships (id, created_at, organization_id, account_id, role)
+         VALUES (gen_random_uuid(), now(), $1::text::uuid, $2::text::uuid, 'viewer')",
+        [other_id.to_owned().into(), ALICE.to_owned().into()],
+    ))
+    .await
+    .unwrap();
+    assert_eq!(crate::list(router, "alice").await.len(), 2);
+    for path in [mine, other, mine, other] {
+        let body = call(router, "alice", "GET", path, "", 200).await;
+        let selected: OrganizationWorkspace = serde_json::from_slice(&body).unwrap();
+        assert_eq!(selected.id, path.trim_start_matches("/organizations/"));
+    }
+    // The same owner is only a viewer on the second workspace and has no role in the third.
+    call(
+        router,
+        "alice",
+        "PATCH",
+        other,
+        r#"{"name":"Wrong","version":1}"#,
+        403,
+    )
+    .await;
+    call(router, "alice", "DELETE", other, "", 403).await;
+    call(
+        router,
+        "alice",
+        "GET",
+        &format!("/organizations/{}", third.id),
+        "",
+        403,
+    )
+    .await;
+    call(router, "alice", "GET", "/organizations/bad-uuid", "", 422).await;
+    let cached = "SELECT count(*) AS n FROM dryv_read_cache WHERE operation = '#/operations/organization.GetOrganization'";
+    assert_eq!(number(db, cached).await, 2);
+    // Same verified actor, owner role and input, narrower independently trusted scope.
+    // A cached response cannot replace the scope, and SQL must still constrain both writes.
+    *scope.write().unwrap() = Some(other_id.to_owned());
+    call(router, "restricted", "GET", mine, "", 404).await;
+    call(
+        router,
+        "restricted",
+        "PATCH",
+        mine,
+        r#"{"name":"Wrong","version":2}"#,
+        409,
+    )
+    .await;
+    call(router, "restricted", "DELETE", mine, "", 404).await;
+    *scope.write().unwrap() = Some(mine.trim_start_matches("/organizations/").to_owned());
+
+    // Queue a warm read behind a membership revocation without any cache invalidation.
+    // The reader must take its membership snapshot only after obtaining the cache lock.
+    let gate = db.begin().await.unwrap();
+    gate.execute_unprepared("LOCK TABLE dryv_read_cache IN SHARE ROW EXCLUSIVE MODE")
+        .await
+        .unwrap();
+    let reader = {
+        let api = router.clone();
+        let path = other.to_owned();
+        tokio::spawn(async move { call(&api, "alice", "GET", &path, "", 403).await })
+    };
+    wait_for(db, 1).await;
+    gate.execute_raw(Statement::from_sql_and_values(
+        DbBackend::Postgres,
+        "UPDATE organization.memberships SET deleted_at = now()
+         WHERE organization_id = $1::text::uuid AND account_id = $2::text::uuid",
+        [other_id.to_owned().into(), ALICE.to_owned().into()],
+    ))
+    .await
+    .unwrap();
+    gate.commit().await.unwrap();
+    reader.await.unwrap();
+    call(router, "alice", "GET", other, "", 403).await;
+    call(router, "alice", "GET", mine, "", 200).await;
+    assert_eq!(number(db, cached).await, 2);
+    println!("One caller selected two memberships independently. A third, insufficient role and revoked cached membership were refused.");
 }
 
 pub async fn finished(db: &DatabaseConnection, log: &Log) {

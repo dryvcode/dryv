@@ -335,7 +335,7 @@ impl Plan {
         })
     }
 
-    fn all_steps(&self) -> Vec<&TransactionStep> {
+    pub(super) fn all_steps(&self) -> Vec<&TransactionStep> {
         let mut pending: Vec<&TransactionStep> = self
             .atomic
             .iter()
