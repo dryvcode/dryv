@@ -172,13 +172,18 @@ pub(crate) fn set_cookie(
 async fn check(
     guard: &dyn Guard,
     requirements: &'static Requirements,
-    request: &Parts,
-) -> Result<Option<Caller>, ApiError> {
-    let caller = if requirements.authenticated {
-        Some(guard.authenticate(request).await?)
-    } else {
-        None
-    };
+    request: &mut Parts,
+    caller: &mut Option<Caller>,
+) -> Result<(), ApiError> {
+    check_origin(guard, requirements, request)?;
+    restrict(&mut request.headers, requirements.accepts)?;
+    if requirements.authenticated {
+        let verified = guard.authenticate(request).await?;
+        if verified.subject.trim().is_empty() {
+            return Err(ApiError::denied());
+        }
+        *caller = Some(verified);
+    }
     // Each trusted limit is counted even when an earlier one refuses.
     let mut exceeded = None;
     for limit in requirements.rate_limits {
@@ -211,7 +216,7 @@ async fn check(
             return Err(error);
         }
     }
-    Ok(caller)
+    Ok(())
 }
 
 /// What a handler needs to count limits keyed by its input. A route without it fails.
@@ -253,23 +258,42 @@ impl Admission {
 
 /// Runs before any extractor, so a refused request is never parsed.
 pub(crate) async fn enforce(
-    State((guard, requirements)): State<(Arc<dyn Guard>, &'static Requirements)>,
+    State((guard, requirements, sink)): State<(
+        Arc<dyn Guard>,
+        &'static Requirements,
+        Option<Arc<dyn crate::audit::AuditSink>>,
+    )>,
     request: Request,
     next: Next,
 ) -> Result<Response, ApiError> {
+    let start = std::time::SystemTime::now();
     let (mut parts, body) = request.into_parts();
-    // Only the guard says who the caller is.
+    // Only the guard says who the caller is. Retain the verified actor on policy denial.
     parts.extensions.remove::<Caller>();
-    check_origin(guard.as_ref(), requirements, &parts)
-        .and_then(|()| restrict(&mut parts.headers, requirements.accepts))
-        .map_err(|error| error.declared_status(requirements.failures))?;
-    let caller = check(guard.as_ref(), requirements, &parts)
+    let mut caller = None;
+    let admitted = check(guard.as_ref(), requirements, &mut parts, &mut caller)
         .await
-        .map_err(|error| error.declared_status(requirements.failures))?;
+        .map_err(|error| error.declared_status(requirements.failures));
+    let ticket = match sink {
+        Some(sink) => Some(crate::audit::Ticket::reserve(
+            sink, requirements.operation, start, caller.as_ref(),
+        ).await?),
+        None => None,
+    };
+    if let Err(error) = admitted {
+        if let Some(ticket) = ticket {
+            ticket.complete(error.status).await?;
+        }
+        return Err(error);
+    }
     if let Some(caller) = &caller {
         parts.extensions.insert(caller.clone());
     }
     let admission = Admission { guard, requirements, caller, request: parts.clone() };
     parts.extensions.insert(admission);
-    Ok(next.run(Request::from_parts(parts, body)).await)
+    let response = next.run(Request::from_parts(parts, body)).await;
+    if let Some(ticket) = ticket {
+        ticket.complete(response.status()).await?;
+    }
+    Ok(response)
 }

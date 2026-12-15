@@ -1,11 +1,14 @@
-//! Two fixture accounts. The generated list query supplies each account's active membership.
+//! Two owners and two readers. A generated query supplies each owner's current membership.
+mod proof;
+
 use axum::{
     body::{to_bytes, Body},
     http::{header, request::Parts, Request},
     Router,
 };
-use sea_orm::{Database, DatabaseConnection};
-use std::sync::Arc;
+use proof::Log;
+use sea_orm::{ConnectionTrait, Database, DatabaseConnection};
+use std::sync::{Arc, RwLock};
 use tower::ServiceExt;
 use workspace_api::{
     models::{
@@ -21,7 +24,7 @@ use workspace_api::{
 const ALICE: &str = "10000000-0000-0000-0000-000000000001";
 const BOB: &str = "10000000-0000-0000-0000-000000000002";
 #[derive(Clone)]
-struct Access(DatabaseConnection);
+struct Access(DatabaseConnection, Arc<RwLock<Option<String>>>);
 
 impl Access {
     async fn membership(
@@ -55,6 +58,16 @@ impl PolicyEvaluator for Access {
         &self,
         caller: Option<&Caller>,
     ) -> Result<OrganizationCurrentWorkspaceContext, ApiError> {
+        // Two verified readers can switch between the fixture's two workspaces.
+        if matches!(caller.map(|c| c.subject.as_str()), Some("first" | "second")) {
+            let organization_id = self
+                .1
+                .read()
+                .unwrap()
+                .clone()
+                .ok_or_else(ApiError::denied)?;
+            return Ok(OrganizationCurrentWorkspaceContext { organization_id });
+        }
         Ok(OrganizationCurrentWorkspaceContext {
             organization_id: self.membership(caller).await?.id,
         })
@@ -116,6 +129,8 @@ impl Guard for Access {
         {
             Some("Bearer alice") => ALICE,
             Some("Bearer bob") => BOB,
+            Some("Bearer reader") => "first",
+            Some("Bearer colleague") => "second",
             _ => return Err(ApiError::denied()),
         };
         Ok(Caller {
@@ -186,6 +201,8 @@ async fn call(
     let request = Request::builder()
         .method(method)
         .uri(path)
+        .header("X-Request-ID", "client-id-is-untrusted")
+        .header(header::COOKIE, "session=secret-cookie")
         .header(header::CONTENT_TYPE, "application/json")
         .header(header::AUTHORIZATION, format!("Bearer {actor}"))
         .body(Body::from(body))
@@ -217,9 +234,14 @@ async fn main() {
     let db = Database::connect(std::env::var("DATABASE_URL").unwrap())
         .await
         .unwrap();
-    let access = Access(db.clone());
-    let service = Arc::new(DatabaseService::new(db, access.clone()));
-    let router = build_organization_workspaces_router(service, Arc::new(access));
+    db.execute_unprepared(workspace_api::persistence::CACHE_TABLE)
+        .await
+        .unwrap();
+    let scope = Arc::new(RwLock::new(None));
+    let access = Access(db.clone(), scope.clone());
+    let log = Arc::new(Log::default());
+    let service = Arc::new(DatabaseService::new(db.clone(), access.clone()));
+    let router = build_organization_workspaces_router(service, Arc::new(access), log.clone());
     call(
         &router,
         "anonymous",
@@ -250,6 +272,7 @@ async fn main() {
     }
     let (mine, other) = (&paths[0], &paths[1]);
     assert_ne!(mine, other);
+    proof::isolation(&db, &router, &scope, &log, mine, other).await;
     call(&router, "alice", "GET", other, "", 404).await;
     call(
         &router,
@@ -262,20 +285,11 @@ async fn main() {
     .await;
     call(&router, "alice", "DELETE", other, "", 404).await;
     call(&router, "bob", "DELETE", other, "", 403).await;
-    let returned: OrganizationWorkspaceView = serde_json::from_slice(
-        &call(
-            &router,
-            "alice",
-            "PATCH",
-            mine,
-            r#"{"name":"Renamed","version":1}"#,
-            200,
-        )
-        .await,
-    )
-    .unwrap();
+    let returned: OrganizationWorkspaceView =
+        serde_json::from_slice(&proof::rename(&db, &router, mine).await).unwrap();
     assert_eq!(returned.name, "Renamed");
     assert_eq!(returned.version, 2);
+    proof::invalidated(&db, &router).await;
     call(
         &router,
         "alice",
@@ -293,5 +307,6 @@ async fn main() {
     assert!(list(&router, "alice").await.is_empty());
     assert_eq!(list(&router, "bob").await[0].name, "Team");
     call(&router, "alice", "GET", mine, "", 403).await;
+    proof::finished(&db, &log).await;
     println!("Five generated routes passed: atomic team and membership creation, scoped list, scoped reads, conditional rename, fresh owner delete and cascade.");
 }

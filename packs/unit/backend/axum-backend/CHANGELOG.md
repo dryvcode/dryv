@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.20
+
+- Audited HTTP routes require a sink for five metadata fields, including a verified actor when available and a generated request ID.
+- Cache repository reads per caller, verified scope and input. Share only explicit public reads. Commit invalidations with writes in the same database.
+
 ## 0.1.19
 
 - Bind fixed read filters, refuse unevaluated expression rules and calculate ranked hits, total and facets from the same scoped rows before keyset paging.

@@ -276,6 +276,11 @@ pub struct Atomic {
 }
 #[derive(Clone, Debug, Deserialize)]
 pub struct Plan {
+    pub cache_seconds: Option<i64>,
+    #[serde(default)]
+    pub cache_shared: bool,
+    #[serde(default)]
+    pub invalidates: Vec<String>,
     pub idempotency: Option<super::replay::Replay>,
     pub operation: String,
     pub schemas: Vec<Schema>,
