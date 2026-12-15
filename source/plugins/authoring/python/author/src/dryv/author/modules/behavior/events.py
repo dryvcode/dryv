@@ -7,7 +7,7 @@ from typing import Final, Generic, Self, TypeVar, overload
 
 from dryv.author.contracts import DeclRef, EventDelivery, EventRole, ExecutionValueState
 from dryv.author.contracts.foundation.metadata import KindChoice
-from dryv.author.modules.behavior.behavior import event
+from dryv.author.modules.behavior.behavior import event, scope_binding
 from dryv.author.modules.behavior.execution import (
     event_input,
     event_literal,
@@ -64,6 +64,34 @@ class Event(Generic[EventPayload]):
     def delivery(self, value: EventDelivery) -> Self:
         """How this event is delivered; otherwise the closest scope decides."""
         self.raw.delivery(value)
+        return self
+
+    def live(
+        self,
+        path: str,
+        *policies: Policy[Context] | tuple[Policy[Context], ...],
+        across: bool = False,
+    ) -> Self:
+        """Stream this event to subscribers who pass these policies, before every delivery.
+
+        A payload with a declared owner is scoped by it; `across` sends every event to everyone
+        who passes.
+        """
+        self.raw.live(
+            path,
+            *(
+                tuple(item.ref for item in value) if isinstance(value, tuple) else value.ref
+                for value in policies
+            ),
+            across=across,
+        )
+        return self
+
+    def live_scope(self, field: Field[T], policy: Policy[C], slot: ScalarSlot[T]) -> Self:
+        """Give each subscriber only the events whose field equals their value."""
+        if slot.owner is not policy.context:
+            raise AuthoringError("Scope slot belongs to a different policy context")
+        self.raw.live_scope(scope_binding(field.reference(), policy.ref, slot.name))
         return self
 
     def description(self, value: str) -> Self:

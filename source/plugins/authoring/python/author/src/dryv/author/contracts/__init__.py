@@ -3,6 +3,7 @@
 from dryv.author.contracts.behavior.event import EventDelivery as EventDelivery
 from dryv.author.contracts.behavior.event import EventEmissionState as EventEmissionState
 from dryv.author.contracts.behavior.event import EventState as EventState
+from dryv.author.contracts.behavior.event import LiveDeliveryState as LiveDeliveryState
 from dryv.author.contracts.behavior.event import OperationListenerState as OperationListenerState
 from dryv.author.contracts.behavior.event import WorkflowListenerState as WorkflowListenerState
 from dryv.author.contracts.behavior.expression import (

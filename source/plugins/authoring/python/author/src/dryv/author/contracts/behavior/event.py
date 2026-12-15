@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+from dryv.author.contracts.behavior.operation import OperationScopeState, PolicyEitherState
 from dryv.author.contracts.composition.application import ExecutionValueState
 from dryv.author.contracts.foundation.common import DeclRef, ExplanationState
 
@@ -24,6 +25,14 @@ class WorkflowListenerState:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class LiveDeliveryState:
+    path: str
+    policies: tuple[DeclRef | PolicyEitherState, ...]
+    scope: OperationScopeState | None = None
+    across: Literal[True] | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class EventState:
     role: str | None = None
     group: DeclRef | None = None
@@ -33,6 +42,7 @@ class EventState:
     description: str | None = None
     payload: DeclRef | None = None
     delivery: EventDelivery | None = None
+    live: LiveDeliveryState | None = None
     listeners: tuple[OperationListenerState | WorkflowListenerState, ...] = ()
 
 

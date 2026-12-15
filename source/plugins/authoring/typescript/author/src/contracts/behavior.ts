@@ -65,6 +65,13 @@ export type EventListenerState =
       readonly workflow: DeclarationRef<"workflow">;
     };
 
+export interface LiveDeliveryState {
+  readonly path: string;
+  readonly policies: AccessState["policies"];
+  readonly scope?: readonly OperationScopeBindingState[];
+  readonly across?: true;
+}
+
 export interface EventState extends SemanticMetadataState {
   readonly role?: EventRoleState;
   readonly identity: symbol;
@@ -72,6 +79,7 @@ export interface EventState extends SemanticMetadataState {
   readonly description?: string;
   readonly payload?: ValueRefState;
   readonly delivery?: EventDeliveryState;
+  readonly live?: LiveDeliveryState;
   readonly listeners: readonly EventListenerState[];
   readonly group?: DeclarationRef<"group">;
   readonly feature?: DeclarationRef<"feature">;

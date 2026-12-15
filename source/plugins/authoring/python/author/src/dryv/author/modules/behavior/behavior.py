@@ -34,6 +34,7 @@ from dryv.author.contracts import (
     HttpResponseHeaderState,
     IdempotencyState,
     IntervalScheduleState,
+    LiveDeliveryState,
     MutationState,
     OperationCheckState,
     OperationEffectsState,
@@ -291,6 +292,7 @@ class EventDeclaration(Declaration, MetadataMixin):
         super().__init__("event")
         self._role: EventRole | None = None
         self._delivery: EventDelivery | None = None
+        self._live: LiveDeliveryState | None = None
         self._description: str | None = None
         self._payload: DeclRef | None = None
         self._listeners: tuple[OperationListenerState | WorkflowListenerState, ...] = ()
@@ -307,6 +309,32 @@ class EventDeclaration(Declaration, MetadataMixin):
 
     def delivery(self, value: EventDelivery) -> EventDeclaration:
         self._delivery = event_delivery(value)
+        return self
+
+    def live(
+        self, path: str, *policies: Ref | tuple[Ref, ...], across: bool = False
+    ) -> EventDeclaration:
+        if not policies:
+            raise AuthoringError("Live delivery names the policies a subscriber must pass")
+        self._live = LiveDeliveryState(
+            path=require_text(path, "live delivery path"),
+            policies=tuple(
+                PolicyEitherState(
+                    either=tuple(as_decl_ref(v, _POLICY, "live policy") for v in value)
+                )
+                if isinstance(value, tuple)
+                else as_decl_ref(value, _POLICY, "live policy")
+                for value in policies
+            ),
+            across=True if across else None,
+        )
+        return self
+
+    def live_scope(self, binding: OperationScopeBindingState) -> EventDeclaration:
+        if self._live is None:
+            raise AuthoringError("Declare live delivery before its scope")
+        bindings = () if self._live.scope is None else self._live.scope.bindings
+        self._live = replace(self._live, scope=OperationScopeState(bindings=(*bindings, binding)))
         return self
 
     def listeners(self, *values: Ref | Declaration) -> EventDeclaration:
@@ -341,6 +369,7 @@ class EventDeclaration(Declaration, MetadataMixin):
             description=self._description,
             payload=self._payload,
             delivery=self._delivery,
+            live=self._live,
             listeners=self._listeners,
         )
 

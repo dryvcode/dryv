@@ -8,12 +8,19 @@ import type {
   ExplanationState,
   EventRoleState,
   EventDeliveryState,
+  LiveDeliveryState,
 } from "#/contracts/index";
 import type { EventState } from "#/contracts/index";
+import { scopeBindingStates } from "#/behavior/scope";
+import type {
+  EitherPolicies,
+  OperationScopeBindingInput,
+} from "#/behavior/operation";
 import { Declaration } from "#/foundation/declaration";
 import type {
   InferValueRef,
   OperationRef,
+  PolicyRef,
   ValueRef,
   WorkflowRef,
 } from "#/foundation/ref";
@@ -24,6 +31,13 @@ import {
   requireText,
 } from "#/foundation/metadata";
 
+export interface LiveDeliveryInput {
+  readonly path: string;
+  readonly policies: readonly (PolicyRef | EitherPolicies)[];
+  readonly scope?: readonly OperationScopeBindingInput[];
+  readonly across?: true;
+}
+
 export class EventDeclaration<TPayload = never> extends Declaration<"event"> {
   declare readonly __payload?: TPayload;
   private _description?: string;
@@ -32,6 +46,7 @@ export class EventDeclaration<TPayload = never> extends Declaration<"event"> {
   private _role?: EventRoleState;
   private _payload?: ValueRef;
   private _delivery?: EventDeliveryState;
+  private _live?: LiveDeliveryState;
   private _listeners: (OperationRef | WorkflowRef)[] = [];
 
   constructor() {
@@ -64,6 +79,31 @@ export class EventDeclaration<TPayload = never> extends Declaration<"event"> {
     return this;
   }
 
+  /**
+   * Stream to subscribers who pass the policies, before every delivery. State `scope` to limit
+   * each to their own events, or `across` to send every event to all who pass.
+   */
+  live(value: LiveDeliveryInput): this {
+    if (value.policies.length === 0)
+      throw new TypeError("live delivery requires a policy");
+    if ((value.scope === undefined) === (value.across !== true))
+      throw new TypeError(
+        "live delivery states exactly one of scope and across",
+      );
+    this._live = {
+      path: requireText(value.path, "live delivery path"),
+      policies: value.policies.map((item) =>
+        "either" in item
+          ? { either: item.either.map((member) => member.ref()) }
+          : item.ref(),
+      ),
+      ...(value.scope === undefined
+        ? { across: true as const }
+        : { scope: scopeBindingStates(value.scope) }),
+    };
+    return this;
+  }
+
   payload<V extends ValueRef>(value: V): EventDeclaration<InferValueRef<V>> {
     this._payload = value;
     return this as unknown as EventDeclaration<InferValueRef<V>>;
@@ -82,6 +122,7 @@ export class EventDeclaration<TPayload = never> extends Declaration<"event"> {
       ...(this._role === undefined ? {} : { role: this._role }),
       ...(this._payload === undefined ? {} : { payload: this._payload.ref() }),
       ...(this._delivery === undefined ? {} : { delivery: this._delivery }),
+      ...(this._live === undefined ? {} : { live: this._live }),
       listeners: this._listeners.map((value) =>
         value.kind === "operation"
           ? { kind: "operation" as const, operation: value.ref() }

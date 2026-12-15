@@ -230,6 +230,30 @@ def _apply_step_ownership(
     return tuple(found), operation
 
 
+def _owned_live(event: EventState, schemas: dict[DeclarationIdentity, SchemaState]) -> EventState:
+    """Scope a live event by its payload's owner, unless it says otherwise."""
+
+    live = event.live
+    assert live is not None
+    if live.across or live.scope is not None:
+        return event
+    path = None if event.payload is None else _owner_path(event.payload, schemas)
+    if path is None or path[0]:
+        raise AuthoringError(
+            "A live event without an owned payload says who sees it: add live_scope(...) "
+            "or across=True"
+        )
+    through, holder, owners = path
+    values = [(o.field, o.policy, o.name) for o in owners if o.policy and o.name]
+    wanted = tuple(dict.fromkeys(policy for _, policy, _ in values))
+    missing = tuple(policy for policy in wanted if policy not in live.policies)
+    added: tuple[DeclRef | PolicyEitherState, ...] = missing
+    if len(wanted) > 1:
+        added = (PolicyEitherState(either=wanted),) if missing else ()
+    scope = OperationScopeState(bindings=_owned_bindings(holder, through, values))
+    return replace(event, live=replace(live, policies=(*live.policies, *added), scope=scope))
+
+
 def _require_owner(
     operation: OperationState, values: list[tuple[str, DeclRef, str]], creates: bool
 ) -> OperationState:
@@ -556,6 +580,9 @@ def resolve_ownership(state: AuthorState) -> AuthorState:
     declarations = []
     for item in state.declarations:
         operation = item.state
+        if isinstance(operation, EventState) and operation.live is not None:
+            declarations.append(replace(item, state=_owned_live(operation, schemas)))
+            continue
         if not isinstance(operation, OperationState):
             declarations.append(item)
             continue
