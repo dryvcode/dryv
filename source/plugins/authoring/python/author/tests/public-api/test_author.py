@@ -5,12 +5,14 @@ from typing import cast
 
 import pytest
 
+from dryv.author import dryv as Dryv
 from dryv.author.contracts import (
     ComparisonExpressionState,
     DeclRef,
     LiteralExpressionState,
     OperationInputBindingState,
     OperationPortRefState,
+    OperationState,
     PolicyState,
     PresentPartState,
     SchemaState,
@@ -315,3 +317,20 @@ def test_response_headers_are_checked_and_kept() -> None:
         respond(
             200, headers=[response_header("ETag", value="a"), response_header("etag", value="b")]
         )
+
+
+def test_a_scope_offers_rpc_unless_an_operation_leaves_itself_out() -> None:
+    daemon = Dryv.Group("daemon")
+    daemon.rpc(Dryv.Rpc())
+    daemon.operation("Read", Dryv.Operation())
+    debug = daemon.operation("Debug", Dryv.Operation())
+    debug.facets(Dryv.OperationFacets(rpc=None))
+    states = {
+        item.name: item.state.facets.rpc
+        for item in Dryv.App("test").groups(daemon).snapshot().declarations
+        if isinstance(item.state, OperationState)
+    }
+    assert states["Read"] is not None and states["Read"].method is None
+    assert states["Debug"] is None
+    with pytest.raises(AuthoringError):
+        daemon.rpc(Dryv.Rpc("files.fetch"))

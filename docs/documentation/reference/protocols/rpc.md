@@ -11,7 +11,7 @@ This is the wire protocol that packs generating from the [`rpc` facet](../ir/ope
 
 ## Methods, params and results
 
-- The method is `facets.rpc.method` of the Operation, else `<group>.<operation>` (see [RPC facet](../ir/operations.md#rpc)). `rpc.` is reserved by JSON-RPC and never used.
+- The method is `facets.rpc.method` of the Operation, else `<feature>.<operation>` (see [RPC facet](../ir/operations.md#rpc)). `rpc.` is reserved by JSON-RPC and never used.
 - `params` is always a JSON object keyed by the Operation's input field names, or, when the input is a schema, the schema's fields. Positional params are not accepted. An Operation without input takes `{}` or no `params`.
 - `result` is the Operation output serialized as JSON, or `null` when the Operation has no output.
 - Every `rpc` Operation is a request and gets exactly one response. Request `id` is a string or an integer, unique within the session.

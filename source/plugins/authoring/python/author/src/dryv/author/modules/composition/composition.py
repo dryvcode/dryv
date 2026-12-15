@@ -30,6 +30,7 @@ from dryv.author.contracts import (
     RegisteredGroup,
     RegistryName,
     RetryState,
+    RpcFacetState,
     ScopeFacetsState,
     SourceLocation,
     StorageScopeState,
@@ -343,6 +344,7 @@ class FeatureDeclaration(Declaration, MetadataMixin):
         self._write_failure_profiles: list[FailureProfile] = []
         self.authentication_default: bool | None = None
         self.timeout_default: DurationState | None = None
+        self.rpc_default: RpcFacetState | None = None
         self.retry_default: RetryState | None = None
         self.rate_limit_defaults: tuple[RateLimitState, ...] = ()
         self.unknown_default: UnknownProperties | None = None

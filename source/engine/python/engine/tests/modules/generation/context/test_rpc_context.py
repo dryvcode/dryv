@@ -70,8 +70,8 @@ def test_a_pack_selects_operations_by_the_rpc_facet_and_reads_the_method() -> No
         )
         operation = cast(dict[str, Any], context.root)["operation"]
         methods[artifact.workspace_path.rsplit("/", 1)[-1]] = operation["facets"]["rpc"]["method"]
-    # CreateUser names its method; GetUser takes the default `<group>.<operation>`.
-    assert methods == {"create-user.txt": "users.create", "get-user.txt": "core.GetUser"}
+    # CreateUser names its method; GetUser takes the default `<feature>.<operation>`.
+    assert methods == {"create-user.txt": "users.create", "get-user.txt": "UserManagement.GetUser"}
 
 
 def test_an_rpc_operation_exposes_its_emitted_events_with_their_payloads() -> None:

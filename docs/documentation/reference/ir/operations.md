@@ -326,13 +326,13 @@ WebSocket reachability is Operation-owned. Event emission/listening remains repr
 
 An Operation with `facets.rpc` is callable as a JSON-RPC method. The facet names only the method; everything else comes from the Operation itself:
 
-| JSON-RPC part | Comes from                                      |
-| ------------- | ----------------------------------------------- |
-| method        | `facets.rpc.method`, else `<group>.<operation>` |
-| params        | the Operation `input`                           |
-| result        | the Operation `output`                          |
-| errors        | the Operation `failures`                        |
-| notifications | the Events in the Operation `emits`             |
+| JSON-RPC part | Comes from                                        |
+| ------------- | ------------------------------------------------- |
+| method        | `facets.rpc.method`, else `<feature>.<operation>` |
+| params        | the Operation `input`                             |
+| result        | the Operation `output`                            |
+| errors        | the Operation `failures`                          |
+| notifications | the Events in the Operation `emits`               |
 
 ```yaml
 facets:
@@ -351,6 +351,16 @@ Rules, checked by validation:
 A pack selects these Operations with `facet: rpc` and reads `operation.facets.rpc.method`, `operation.input`, `operation.output`, `operation.failures` and `operation.emits` ([Operation context](../context/operation.md)). `operation.emissions` lists each emitted Event with its payload, so a pack can generate the notification types without selecting the Events separately. It follows the Operation's `emits` list; the IR `emissions` bindings (how the payload value is computed at run time) are not projected.
 
 Authoring: `rpc("method")` in TypeScript, `rpc(method="...")` in Python, passed to `.facets({ rpc: ... })` or `.facets(rpc=...)`. The example `source/engine/python/engine/tests/fixtures/projects/rpc-daemon` uses it.
+
+In Python a group, feature or app can offer all of its operations. An operation names another method or leaves itself out. This is an authoring default, so the IR holds the facet on each operation and TypeScript has no counterpart.
+
+```python
+daemon.rpc(Rpc())
+
+files.operation("read", Operation())  # files.read
+debug = files.operation("debug", Operation())
+debug.facets(OperationFacets(rpc=None))  # not offered
+```
 
 ## Boundaries
 

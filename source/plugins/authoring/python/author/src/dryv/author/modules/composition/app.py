@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import replace
-from typing import Literal, Protocol, Self, TypeVar, cast
+from typing import TYPE_CHECKING, Literal, Protocol, Self, TypeVar, cast
 
 from dryv.author.contracts import (
     ApplicationExecutionState,
@@ -15,6 +15,7 @@ from dryv.author.contracts import (
     HttpFailureState,
     RateLimitState,
     RetryState,
+    RpcFacetState,
     StoreAccessState,
     StoreReferenceState,
     StoreState,
@@ -28,6 +29,7 @@ from dryv.author.modules.behavior.behavior import (
     add_rate_limit,
     rate_limit_state,
     retry_state,
+    scope_rpc,
     unknown_choice,
 )
 from dryv.author.modules.behavior.handles import Failure, Policy
@@ -63,6 +65,10 @@ from dryv.author.modules.persistence.stores import (
 ContextType = TypeVar("ContextType", bound=Context)
 
 
+if TYPE_CHECKING:
+    from dryv.author.modules.interface.facets import Rpc
+
+
 class ProvidedOperation(Protocol):
     ref: OperationRef | None
 
@@ -81,6 +87,9 @@ class App:
         raise NotImplementedError
 
     def authenticated(self, value: bool = True) -> Self:
+        raise NotImplementedError
+
+    def rpc(self, value: Rpc) -> Self:
         raise NotImplementedError
 
     def timeout(self, seconds: DurationInput) -> Self:
@@ -179,6 +188,7 @@ class App:
 class _App(AppDeclaration, App):
     authentication_default: bool | None
     timeout_default: DurationState | None
+    rpc_default: RpcFacetState | None
     retry_default: RetryState | None
     rate_limit_defaults: tuple[RateLimitState, ...]
     unknown_default: UnknownProperties | None
@@ -193,6 +203,11 @@ class _App(AppDeclaration, App):
 
     def timeout(self, seconds: DurationInput) -> Self:
         self.timeout_default = _duration(seconds, "operation timeout")
+        return self
+
+    def rpc(self, value: Rpc) -> Self:
+        """Offer every operation this app composes over RPC unless it says `rpc=None`."""
+        self.rpc_default = scope_rpc(value.raw)
         return self
 
     def retry(self, *, max_attempts: int, backoff: DurationInput | None = None) -> Self:
@@ -262,6 +277,7 @@ class _App(AppDeclaration, App):
         self._info_origin = self._origin
         self.authentication_default = None
         self.timeout_default = None
+        self.rpc_default = None
         self.retry_default = None
         self.rate_limit_defaults = ()
         self.unknown_default = None

@@ -37,7 +37,7 @@ await client.close();
 
 ## From the contract
 
-- Method name: `operation.facets.rpc.method` (the Engine fills in the default `<group>.<operation>`).
+- Method name: `operation.facets.rpc.method` (the Engine fills in the default `<feature>.<operation>`).
 - Params: the Operation `input`, always a named object; keys are the field names as written. An Operation without input sends no params.
 - Result: the Operation `output` (`void` when none; arrays keep their element type).
 - Errors: declared Failures arrive as `RpcError` with code `1000`, `error.failure` (the Failure `code`) and `error.payload`. `is<Failure>(error)` guards and `<failure>Payload(error)` accessors narrow them. The payload is typed from the Failure: a primitive or a referenced Enum, Record, Composite or Schema; a reference to a plain primitive property is `unknown` (the context does not resolve it).

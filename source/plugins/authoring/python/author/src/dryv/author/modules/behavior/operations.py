@@ -21,6 +21,7 @@ from dryv.author.contracts.foundation.metadata import KindChoice
 from dryv.author.contracts.foundation.vocabulary import OperationRole, Participation, require_choice
 from dryv.author.modules.behavior.behavior import (
     DurationInput,
+    Inherit,
     UnknownProperties,
     _duration,
     scope_binding,
@@ -719,20 +720,22 @@ class Operation(Generic[P, Q]):
     def facets(self, facets: OperationFacets) -> Self:
         if facets.http is not None:
             facets.http._validate_attachment(self.raw)
-        for value in (facets.websocket, facets.rpc, facets.schedule):
+        rpc = None if isinstance(facets.rpc, Inherit) else facets.rpc
+        for value in (facets.websocket, rpc, facets.schedule):
             if value is not None:
                 value._validate_attachment(self.raw)
         if facets.http is not None:
             facets.http.attach(self.raw)
-        for value in (facets.websocket, facets.rpc, facets.schedule):
+        for value in (facets.websocket, rpc, facets.schedule):
             if value is not None:
                 value._attach(self.raw)
         self.raw.facets(
             http=None if facets.http is None else facets.http.raw,
             websocket=None if facets.websocket is None else facets.websocket.raw,
-            rpc=None if facets.rpc is None else facets.rpc.raw,
+            rpc=None if rpc is None else rpc.raw,
             schedule=None if facets.schedule is None else facets.schedule.raw,
         )
+        self.raw.rpc_excluded = facets.rpc is None
         return self
 
 

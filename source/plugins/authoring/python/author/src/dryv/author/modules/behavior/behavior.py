@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
+from enum import Enum
 from typing import Literal
 
 from dryv.author.contracts import (
@@ -556,6 +557,21 @@ def websocket(path_value: str) -> WebSocketFacet:
     return WebSocketFacet(path_value)
 
 
+class Inherit(Enum):
+    """The facet was not written, so a scope default may supply it."""
+
+    INHERIT = "inherit"
+
+
+def scope_rpc(facet: RpcFacet) -> RpcFacetState:
+    """A scope's default: each operation keeps its derived method name."""
+
+    state = facet.to_state()
+    if state.method is not None:
+        raise AuthoringError("A scope cannot name one method for all of its operations")
+    return state
+
+
 class RpcFacet:
     def __init__(self, method: str | None = None) -> None:
         self._method = None if method is None else require_text(method, "rpc method")
@@ -570,7 +586,7 @@ class RpcFacet:
 
 
 def rpc(method: str | None = None) -> RpcFacet:
-    """Expose an Operation over JSON-RPC. Without `method` it is `<group>.<operation>`."""
+    """Expose an Operation over JSON-RPC. Without `method` it is `<feature>.<operation>`."""
 
     return RpcFacet(method)
 
@@ -650,6 +666,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         self._audit: RequiredState | None = None
         self._invalidates: tuple[DeclRef, ...] = ()
         self._facets = OperationFacetsState()
+        self.rpc_excluded = False
         self._tags: tuple[str, ...] = ()
         self._explanations: list[ExplanationState] = []
 

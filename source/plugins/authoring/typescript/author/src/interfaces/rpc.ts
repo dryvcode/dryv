@@ -26,7 +26,7 @@ export class RpcFacetDeclaration implements FacetDeclaration {
   }
 }
 
-/** Expose an Operation over JSON-RPC. Without `method` it is `<group>.<operation>`. */
+/** Expose an Operation over JSON-RPC. Without `method` it is `<feature>.<operation>`. */
 export function rpc(method?: string): RpcFacetDeclaration {
   return new RpcFacetDeclaration(method);
 }

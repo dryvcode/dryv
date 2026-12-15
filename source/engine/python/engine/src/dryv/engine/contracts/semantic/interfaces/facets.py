@@ -209,7 +209,7 @@ class RpcFacet(ContractModel):
 
     The Operation's input is the call params, its output the result, its failures the error cases and the Events it
     emits the notifications. The facet only names the method. Without `method`, the method is
-    `<group>.<operation>` (the Operation's group name and its own name). A method must not start with `rpc.`, which
+    `<feature>.<operation>` (the Operation's feature name and its own name). A method must not start with `rpc.`, which
     JSON-RPC reserves. Framing and transport are a pack concern, not part of the facet.
     """
 

@@ -277,7 +277,7 @@ class WebSocketFacetContext(ContextModel):
 
 
 class RpcFacetContext(ContextModel):
-    """`method` is the explicit method, or `<group>.<operation>` when the facet names none."""
+    """`method` is the explicit method, or `<feature>.<operation>` when the facet names none."""
 
     method: str
 

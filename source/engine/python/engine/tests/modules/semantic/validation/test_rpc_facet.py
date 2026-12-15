@@ -39,7 +39,7 @@ def _codes(operations: dict[str, Any]) -> list[str]:
     return [item.code for item in validate_runtime_ir(_ir(operations)).diagnostics]
 
 
-def test_the_default_method_is_group_dot_operation_and_an_explicit_method_overrides_it() -> None:
+def test_the_default_method_is_feature_dot_operation_and_an_explicit_method_overrides_it() -> None:
     ir = _ir(
         {
             "Push": _operation({}),
@@ -47,7 +47,7 @@ def test_the_default_method_is_group_dot_operation_and_an_explicit_method_overri
             "Idle": _operation(None),
         }
     )
-    assert rpc_method("Push", ir.operations["Push"]) == "files.Push"
+    assert rpc_method("Push", ir.operations["Push"]) == "Sync.Push"
     assert rpc_method("Pull", ir.operations["Pull"]) == "files.fetch"
     assert rpc_method("Idle", ir.operations["Idle"]) is None
 
@@ -63,7 +63,7 @@ def test_duplicate_methods_are_rejected() -> None:
     )
     assert codes.count("ir.rpc.method_duplicate") == 1
     # An explicit method that equals another Operation's default collides too.
-    codes = _codes({"Push": _operation({}), "Pull": _operation({"method": "files.Push"})})
+    codes = _codes({"Push": _operation({}), "Pull": _operation({"method": "Sync.Push"})})
     assert "ir.rpc.method_duplicate" in codes
 
 

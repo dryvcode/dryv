@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Self, TypeVar, overload
 
 if TYPE_CHECKING:
     from dryv.author.modules.composition.app import App
+    from dryv.author.modules.interface.facets import Rpc
 
 from dryv.author.contracts import DeclarationIdentity, RegistryName, TrustedKeyState
 from dryv.author.contracts.foundation.metadata import Explanation, KindChoice
@@ -23,6 +24,7 @@ from dryv.author.modules.behavior.behavior import (
     add_rate_limit,
     rate_limit_state,
     retry_state,
+    scope_rpc,
     unknown_choice,
 )
 from dryv.author.modules.behavior.behavior import failure as _failure
@@ -133,6 +135,12 @@ class _Declarations:
     def timeout(self, seconds: DurationInput) -> Self:
         target = self.raw if self.owner is None else self.owner
         target.timeout_default = _duration(seconds, "operation timeout")
+        return self
+
+    def rpc(self, value: Rpc) -> Self:
+        """Offer every operation in this scope over RPC unless it says `rpc=None`."""
+        target = self.raw if self.owner is None else self.owner
+        target.rpc_default = scope_rpc(value.raw)
         return self
 
     def retry(self, *, max_attempts: int, backoff: DurationInput | None = None) -> Self:

@@ -27,6 +27,7 @@ from dryv.author.contracts import (
     QueryState,
     RateLimitState,
     RetryState,
+    RpcFacetState,
     SchemaFieldRefState,
     SchemaOwnerState,
     SchemaState,
@@ -61,6 +62,7 @@ class ApplicationDefault:
     automatic: AutomaticFailures
     statuses: tuple[HttpFailureState, ...]
     groups: frozenset[str]
+    rpc: RpcFacetState | None
 
 
 def _lineage(group: SourceGroup, groups: dict[str, SourceGroup]) -> tuple[SourceGroup, ...]:
@@ -229,6 +231,7 @@ def resolve_settings(
                 app.automatic,
                 app.http_statuses,
                 frozenset(group.group_name() for group in app.source_groups()),
+                app.rpc_default,
             )
             for app in applications
         ),
@@ -335,6 +338,13 @@ def resolve_settings(
         )
 
         facets = item.state.facets
+        if facets.rpc is None and not operation.rpc_excluded:
+            offered = next(
+                (scope.rpc_default for scope in narrower if scope.rpc_default is not None),
+                None,
+            ) or _agreed([(s.name, s.rpc) for s in composed if s.rpc is not None], "rpc", name)
+            if offered is not None:
+                facets = replace(facets, rpc=offered)
         http_facet = facets.http
         if http_facet is not None:
             accepted = next(

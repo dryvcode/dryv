@@ -168,11 +168,15 @@ def workflow_step_inputs(operation: Operation) -> list[ValuePort]:
 
 
 def rpc_method(operation_name: str, operation: Operation) -> str | None:
-    """The JSON-RPC method of an Operation with an `rpc` facet: the explicit one, else `<group>.<operation>`."""
+    """The JSON-RPC method of an Operation with an `rpc` facet: the explicit one, else `<feature>.<operation>`."""
 
     facet = operation.facets.rpc
     if facet is None:
         return None
     if facet.method is not None:
         return facet.method
-    return f"{operation.group.ref.removeprefix('#/groups/')}.{operation_name}"
+    # An rpc operation without a feature is rejected; the group only names it in that diagnostic.
+    owner = operation.feature or operation.group
+    # Authored keys are qualified (`group.name`); a method uses only the last part of each.
+    feature = owner.ref.rsplit("/", 1)[-1].rsplit(".", 1)[-1]
+    return f"{feature}.{operation_name.rsplit('.', 1)[-1]}"

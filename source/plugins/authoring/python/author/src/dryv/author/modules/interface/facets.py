@@ -19,6 +19,7 @@ from dryv.author.contracts import (
     RepresentationState,
 )
 from dryv.author.modules.behavior.behavior import (
+    Inherit,
     OperationDeclaration,
     RpcFacet,
     ScheduleFacet,
@@ -481,7 +482,8 @@ class Http:
 class OperationFacets:
     http: Http | None = None
     websocket: WebSocket | None = None
-    rpc: Rpc | None = None
+    # `rpc=None` leaves the operation out of a scope's rpc default.
+    rpc: Rpc | Inherit | None = Inherit.INHERIT
     schedule: Schedule | None = None
 
 
