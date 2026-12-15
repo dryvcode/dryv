@@ -8,7 +8,7 @@ use sea_orm::{ConnectionTrait, Database};
 use search_api::{
     models::CatalogPage,
     persistence::{Caller, DatabaseService},
-    policies::{CatalogMemberContext, PolicyEvaluator},
+    policies::{CatalogMemberContext, PolicyEvaluator, PolicyRequest},
     routers::build_catalog_discovery_router,
     security::{Guard, RateLimit, Requirements},
     ApiError,
@@ -23,17 +23,20 @@ struct Access;
 impl PolicyEvaluator for Access {
     async fn catalog_member(
         &self,
-        caller: Option<&Caller>,
+        request: PolicyRequest<'_>,
     ) -> Result<CatalogMemberContext, ApiError> {
-        match caller.map(|c| c.subject.as_str()) {
-            Some("alice") => Ok(CatalogMemberContext {
-                tenant: "east".into(),
-            }),
-            Some("bob") => Ok(CatalogMemberContext {
-                tenant: "west".into(),
-            }),
-            _ => Err(ApiError::denied()),
-        }
+        member(request.caller)
+    }
+}
+fn member(caller: Option<&Caller>) -> Result<CatalogMemberContext, ApiError> {
+    match caller.map(|c| c.subject.as_str()) {
+        Some("alice") => Ok(CatalogMemberContext {
+            tenant: "east".into(),
+        }),
+        Some("bob") => Ok(CatalogMemberContext {
+            tenant: "west".into(),
+        }),
+        _ => Err(ApiError::denied()),
     }
 }
 
@@ -61,7 +64,7 @@ impl Guard for Access {
         if policy != "#/policies/catalog.Member" {
             return Err(ApiError::denied());
         }
-        self.catalog_member(caller).await.map(|_| ())
+        member(caller).map(|_| ())
     }
     async fn trusted(
         &self,

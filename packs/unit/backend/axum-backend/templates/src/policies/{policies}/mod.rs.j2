@@ -9,7 +9,18 @@
 {%- elif value.is.string or value.is.temporal -%}String
 {%- else -%}serde_json::Value{%- endif -%}
 {%- endmacro -%}
+mod target;
+pub use target::PolicyTarget;
 use crate::{ApiError, persistence::{Caller, Row}};
+
+/// A requested target is a selector, never evidence of access. Check membership and
+/// role independently on this transaction. Only return values from verified state.
+#[derive(Clone, Copy)]
+pub struct PolicyRequest<'a> {
+    pub caller: Option<&'a Caller>,
+    pub target: &'a PolicyTarget,
+    pub transaction: &'a sea_orm::DatabaseTransaction,
+}
 
 {% for policy in policies %}
 #[derive(Clone, Debug, serde::Serialize)]
@@ -20,16 +31,16 @@ pub struct {{ policy.group.name.pascal }}{{ policy.name.pascal }}Context {
 {% endfor %}
 #[async_trait::async_trait]
 pub trait PolicyEvaluator: Send + Sync + 'static {
-{% for policy in policies %}    async fn {{ policy.group.name.snake }}_{{ policy.name.snake }}(&self, caller: Option<&Caller>) -> Result<{{ policy.group.name.pascal }}{{ policy.name.pascal }}Context, ApiError>;
+{% for policy in policies %}    async fn {{ policy.group.name.snake }}_{{ policy.name.snake }}(&self, request: PolicyRequest<'_>) -> Result<{{ policy.group.name.pascal }}{{ policy.name.pascal }}Context, ApiError>;
 {% endfor %}}
 
-pub(crate) async fn evaluate<P: PolicyEvaluator>(evaluator: &P, policy: &str, caller: Option<&Caller>) -> Result<Row, ApiError> {
+pub(crate) async fn evaluate<P: PolicyEvaluator>(evaluator: &P, policy: &str, request: PolicyRequest<'_>) -> Result<Row, ApiError> {
     match policy {
 {% for policy in policies %}        "{{ policy.id }}" => {
-            let values = evaluator.{{ policy.group.name.snake }}_{{ policy.name.snake }}(caller).await?;
+            let values = evaluator.{{ policy.group.name.snake }}_{{ policy.name.snake }}(request).await?;
             serde_json::from_value(serde_json::to_value(values).map_err(|_| ApiError::internal())?).map_err(|_| ApiError::internal())
         },
-{% endfor %}        _ => { let _ = (evaluator, caller); Err(ApiError::denied()) },
+{% endfor %}        _ => { let _ = (evaluator, request); Err(ApiError::denied()) },
     }
 }
 {% endif %}

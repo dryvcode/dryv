@@ -1,20 +1,35 @@
 use owned_api::persistence::{Caller, DatabaseService};
-use owned_api::policies::{AppOrgContext, AppUserContext, PolicyEvaluator};
+use owned_api::policies::{
+    AppOrgContext, AppUserContext, PolicyEvaluator, PolicyRequest, PolicyTarget,
+};
 use owned_api::routers::AppTasksService;
 use owned_api::ApiError;
 use sea_orm::{ConnectionTrait, Database};
 
-struct Policies;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+#[derive(Default)]
+struct Policies {
+    revoked: AtomicBool,
+}
 #[async_trait::async_trait]
 impl PolicyEvaluator for Policies {
-    async fn app_org(&self, caller: Option<&Caller>) -> Result<AppOrgContext, ApiError> {
-        match caller.and_then(|c| c.subject.strip_prefix("o:")) {
+    async fn app_org(&self, request: PolicyRequest<'_>) -> Result<AppOrgContext, ApiError> {
+        match request.caller.and_then(|c| c.subject.strip_prefix("o:")) {
             Some(id) => Ok(AppOrgContext { org_id: id.into() }),
             None => Err(ApiError::denied()),
         }
     }
-    async fn app_user(&self, caller: Option<&Caller>) -> Result<AppUserContext, ApiError> {
-        match caller.and_then(|c| c.subject.strip_prefix("u:")) {
+    async fn app_user(&self, request: PolicyRequest<'_>) -> Result<AppUserContext, ApiError> {
+        // A sensitive path field, even if explicitly allowed in a URL, is absent
+        // from this typed target. The empty pattern fails to compile if it leaks.
+        if let PolicyTarget::AppDeleteTask {} = request.target {
+            assert!(request.caller.is_some());
+        }
+        if self.revoked.load(Ordering::SeqCst) {
+            return Err(ApiError::denied());
+        }
+        match request.caller.and_then(|c| c.subject.strip_prefix("u:")) {
             Some(id) => Ok(AppUserContext { user_id: id.into() }),
             None => Err(ApiError::denied()),
         }
@@ -46,7 +61,7 @@ async fn main() {
         ))
         .await
         .unwrap();
-    let service = DatabaseService::new(database.clone(), Policies);
+    let service = DatabaseService::new(database.clone(), Policies::default());
     database
         .execute_unprepared(owned_api::persistence::REPLAY_TABLE)
         .await
@@ -64,6 +79,11 @@ async fn main() {
     let (one, two) = tokio::join!(create(), create());
     one.unwrap();
     two.unwrap();
+    // A stored answer cannot substitute for the caller's current permission.
+    service.policies.revoked.store(true, Ordering::SeqCst);
+    assert_eq!(create().await.unwrap_err().status.as_u16(), 403);
+    service.policies.revoked.store(false, Ordering::SeqCst);
+    create().await.unwrap();
     let conflict = service
         .create_task(
             "retry".into(),

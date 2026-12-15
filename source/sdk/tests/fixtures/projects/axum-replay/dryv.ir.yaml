@@ -625,6 +625,7 @@ operations:
             source:
               kind: path
               name: id
+              exposed: true
         failures:
           - failure:
               $ref: "#/failures/app.Missing"
@@ -632,6 +633,7 @@ operations:
     input:
       fields:
         - name: id
+          sensitive: true
           value:
             $ref: "#/properties/primitives/app.Id"
     mutation:

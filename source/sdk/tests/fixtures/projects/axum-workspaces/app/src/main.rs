@@ -1,4 +1,4 @@
-//! Two owners and two readers. A generated query supplies each owner's current membership.
+//! Workspace access uses the active membership for the caller and the requested organization.
 mod proof;
 
 use axum::{
@@ -7,7 +7,7 @@ use axum::{
     Router,
 };
 use proof::Log;
-use sea_orm::{ConnectionTrait, Database, DatabaseConnection};
+use sea_orm::{ConnectionTrait, Database, DbBackend, Statement};
 use std::sync::{Arc, RwLock};
 use tower::ServiceExt;
 use workspace_api::{
@@ -16,7 +16,7 @@ use workspace_api::{
     },
     persistence::{Caller, DatabaseService},
     policies::*,
-    routers::{build_organization_workspaces_router, OrganizationWorkspacesService},
+    routers::build_organization_workspaces_router,
     security::{Guard, RateLimit, Requirements},
     ApiError,
 };
@@ -24,77 +24,120 @@ use workspace_api::{
 const ALICE: &str = "10000000-0000-0000-0000-000000000001";
 const BOB: &str = "10000000-0000-0000-0000-000000000002";
 #[derive(Clone)]
-struct Access(DatabaseConnection, Arc<RwLock<Option<String>>>);
+struct Access(Arc<RwLock<Option<String>>>);
 
-impl Access {
-    async fn membership(
-        &self,
-        caller: Option<&Caller>,
-    ) -> Result<OrganizationWorkspaces, ApiError> {
-        let mut rows = DatabaseService::new(self.0.clone(), self.clone())
-            .list_workspaces(caller.cloned())
-            .await?;
-        if rows.len() != 1 {
-            return Err(ApiError::denied());
-        }
-        rows.pop().ok_or_else(ApiError::denied)
+fn account(caller: Option<&Caller>) -> Result<&str, ApiError> {
+    match caller.map(|c| c.subject.as_str()) {
+        Some(id @ (ALICE | BOB)) => Ok(id),
+        _ => Err(ApiError::denied()),
     }
+}
+
+struct Membership {
+    organization_id: String,
+    role: OrganizationRole,
+}
+
+async fn membership(request: PolicyRequest<'_>) -> Result<Membership, ApiError> {
+    let id = match request.target {
+        PolicyTarget::OrganizationGetOrganization { id }
+        | PolicyTarget::OrganizationRenameOrganization { id }
+        | PolicyTarget::OrganizationDeleteOrganization { id } => id,
+        _ => return Err(ApiError::denied()),
+    };
+    let caller = account(request.caller)?;
+    // Hold the membership against a concurrent role change or revocation until commit.
+    let row = request
+        .transaction
+        .query_one_raw(Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            "SELECT organization_id::text AS workspace, role::text AS role
+         FROM organization.memberships
+         WHERE account_id = $1::text::uuid AND organization_id = $2::text::uuid
+           AND deleted_at IS NULL FOR SHARE",
+            [caller.to_owned().into(), id.clone().into()],
+        ))
+        .await
+        .map_err(|_| ApiError::internal())?
+        .ok_or_else(ApiError::denied)?;
+    let role: String = row.try_get("", "role").map_err(|_| ApiError::internal())?;
+    Ok(Membership {
+        organization_id: row
+            .try_get("", "workspace")
+            .map_err(|_| ApiError::internal())?,
+        role: match role.as_str() {
+            "owner" => OrganizationRole::Owner,
+            "admin" => OrganizationRole::Admin,
+            "member" => OrganizationRole::Member,
+            "viewer" => OrganizationRole::Viewer,
+            _ => return Err(ApiError::denied()),
+        },
+    })
 }
 
 #[async_trait::async_trait]
 impl PolicyEvaluator for Access {
     async fn organization_signed_in(
         &self,
-        caller: Option<&Caller>,
+        request: PolicyRequest<'_>,
     ) -> Result<OrganizationSignedInContext, ApiError> {
-        let id = caller.ok_or_else(ApiError::denied)?.subject.clone();
-        if id != ALICE && id != BOB {
-            return Err(ApiError::denied());
-        }
-        Ok(OrganizationSignedInContext { account_id: id })
+        Ok(OrganizationSignedInContext {
+            account_id: account(request.caller)?.to_owned(),
+        })
     }
 
     async fn organization_current_workspace(
         &self,
-        caller: Option<&Caller>,
+        request: PolicyRequest<'_>,
     ) -> Result<OrganizationCurrentWorkspaceContext, ApiError> {
-        // Two verified readers can switch between the fixture's two workspaces.
-        if matches!(caller.map(|c| c.subject.as_str()), Some("first" | "second")) {
-            let organization_id = self
-                .1
+        let organization_id = match request.target {
+            // These readers have an independently selected server-side workspace.
+            PolicyTarget::OrganizationActive {}
+                if matches!(
+                    request.caller.map(|c| c.subject.as_str()),
+                    Some("first" | "second")
+                ) =>
+            {
+                self.0
+                    .read()
+                    .unwrap()
+                    .clone()
+                    .ok_or_else(ApiError::denied)?
+            }
+            // A limited session is further restricted to a workspace chosen on the server.
+            _ if request.caller.and_then(Caller::session_ref) == Some("limited") => self
+                .0
                 .read()
                 .unwrap()
                 .clone()
-                .ok_or_else(ApiError::denied)?;
-            return Ok(OrganizationCurrentWorkspaceContext { organization_id });
-        }
-        Ok(OrganizationCurrentWorkspaceContext {
-            organization_id: self.membership(caller).await?.id,
-        })
+                .ok_or_else(ApiError::denied)?,
+            _ => membership(request).await?.organization_id,
+        };
+        Ok(OrganizationCurrentWorkspaceContext { organization_id })
     }
 
     async fn organization_viewer(
         &self,
-        caller: Option<&Caller>,
+        request: PolicyRequest<'_>,
     ) -> Result<OrganizationViewerContext, ApiError> {
-        self.membership(caller).await?;
+        membership(request).await?;
         Ok(OrganizationViewerContext {})
     }
     async fn organization_owner(
         &self,
-        caller: Option<&Caller>,
+        request: PolicyRequest<'_>,
     ) -> Result<OrganizationOwnerContext, ApiError> {
-        if self.membership(caller).await?.role != OrganizationRole::Owner {
+        if membership(request).await?.role != OrganizationRole::Owner {
             return Err(ApiError::denied());
         }
         Ok(OrganizationOwnerContext {})
     }
     async fn organization_admin(
         &self,
-        caller: Option<&Caller>,
+        request: PolicyRequest<'_>,
     ) -> Result<OrganizationAdminContext, ApiError> {
         if !matches!(
-            self.membership(caller).await?.role,
+            membership(request).await?.role,
             OrganizationRole::Owner | OrganizationRole::Admin
         ) {
             return Err(ApiError::denied());
@@ -103,16 +146,16 @@ impl PolicyEvaluator for Access {
     }
     async fn organization_verified(
         &self,
-        caller: Option<&Caller>,
+        request: PolicyRequest<'_>,
     ) -> Result<OrganizationVerifiedContext, ApiError> {
-        self.organization_signed_in(caller).await?;
+        account(request.caller)?;
         Ok(OrganizationVerifiedContext {})
     }
     async fn organization_fresh(
         &self,
-        caller: Option<&Caller>,
+        request: PolicyRequest<'_>,
     ) -> Result<OrganizationFreshContext, ApiError> {
-        if self.organization_signed_in(caller).await?.account_id != ALICE {
+        if account(request.caller)? != ALICE {
             return Err(ApiError::denied());
         }
         Ok(OrganizationFreshContext {})
@@ -128,6 +171,7 @@ impl Guard for Access {
             .and_then(|header| header.to_str().ok())
         {
             Some("Bearer alice") => ALICE,
+            Some("Bearer restricted") => return Caller::for_session(ALICE, "limited"),
             Some("Bearer bob") => BOB,
             Some("Bearer reader") => "first",
             Some("Bearer colleague") => "second",
@@ -139,34 +183,30 @@ impl Guard for Access {
         &self,
         policy: &'static str,
         caller: Option<&Caller>,
-        _: &'static Requirements,
+        route: &'static Requirements,
         _: &Parts,
     ) -> Result<(), ApiError> {
-        match policy {
-            "#/policies/organization.SignedIn" => {
-                self.organization_signed_in(caller).await?;
+        // The early guard checks identity. Only generated repository routes below
+        // can defer the target-dependent decision until after path validation.
+        match (policy, route.operation) {
+            ("#/policies/organization.CurrentWorkspace", "#/operations/organization.Active")
+                if matches!(caller.map(|c| c.subject.as_str()), Some("first" | "second")) =>
+            {
+                Ok(())
             }
-            "#/policies/organization.CurrentWorkspace" => {
-                self.organization_current_workspace(caller).await?;
-            }
-            "#/policies/organization.Admin" => {
-                self.organization_admin(caller).await?;
-            }
-            "#/policies/organization.Owner" => {
-                self.organization_owner(caller).await?;
-            }
-            "#/policies/organization.Viewer" => {
-                self.organization_viewer(caller).await?;
-            }
-            "#/policies/organization.Verified" => {
-                self.organization_verified(caller).await?;
-            }
-            "#/policies/organization.Fresh" => {
-                self.organization_fresh(caller).await?;
-            }
-            _ => return Err(ApiError::denied()),
+            ("#/policies/organization.SignedIn" | "#/policies/organization.Verified", _)
+            | ("#/policies/organization.Viewer", "#/operations/organization.GetOrganization")
+            | ("#/policies/organization.Admin", "#/operations/organization.RenameOrganization")
+            | ("#/policies/organization.Owner", "#/operations/organization.DeleteOrganization")
+            | (
+                "#/policies/organization.CurrentWorkspace",
+                "#/operations/organization.GetOrganization"
+                | "#/operations/organization.RenameOrganization"
+                | "#/operations/organization.DeleteOrganization",
+            ) => account(caller).map(|_| ()),
+            ("#/policies/organization.Fresh", _) if account(caller)? == ALICE => Ok(()),
+            _ => Err(ApiError::denied()),
         }
-        Ok(())
     }
     async fn trusted(
         &self,
@@ -236,7 +276,7 @@ async fn main() {
         .await
         .unwrap();
     let scope = Arc::new(RwLock::new(None));
-    let access = Access(db.clone(), scope.clone());
+    let access = Access(scope.clone());
     let log = Arc::new(Log::default());
     let service = Arc::new(DatabaseService::new(db.clone(), access.clone()));
     let router = build_organization_workspaces_router(service, Arc::new(access), log.clone());
@@ -271,17 +311,17 @@ async fn main() {
     let (mine, other) = (&paths[0], &paths[1]);
     assert_ne!(mine, other);
     proof::isolation(&db, &router, &scope, &log, mine, other).await;
-    call(&router, "alice", "GET", other, "", 404).await;
+    call(&router, "alice", "GET", other, "", 403).await;
     call(
         &router,
         "alice",
         "PATCH",
         other,
         r#"{"name":"Wrong","version":1}"#,
-        409,
+        403,
     )
     .await;
-    call(&router, "alice", "DELETE", other, "", 404).await;
+    call(&router, "alice", "DELETE", other, "", 403).await;
     call(&router, "bob", "DELETE", other, "", 403).await;
     let returned: OrganizationWorkspaceView =
         serde_json::from_slice(&proof::rename(&db, &router, mine).await).unwrap();
@@ -301,6 +341,7 @@ async fn main() {
         serde_json::from_slice(&call(&router, "alice", "GET", mine, "", 200).await).unwrap();
     assert_eq!(renamed.name, "Renamed");
     assert_eq!(renamed.version, 2);
+    proof::targets(&db, &router, &scope, mine, other).await;
     call(&router, "alice", "DELETE", mine, "", 204).await;
     assert!(list(&router, "alice").await.is_empty());
     assert_eq!(list(&router, "bob").await[0].name, "Team");

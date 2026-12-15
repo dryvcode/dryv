@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.24
+
+- Breaking change for repository hosts. Each `PolicyEvaluator` method now receives a `PolicyRequest` with the verified caller, typed operation and non-sensitive path fields, and the active transaction.
+- Validate the input before policy evaluation. Check trusted ownership values before cache and replay lookups, and evaluate policies again if replay reservation restarts the transaction.
+
 ## 0.1.23
 
 - Breaking change for Rust hosts. Authenticated custom HTTP service methods now receive the verified `Caller` before authored inputs, following any replay key. Anonymous, repository and queued job signatures stay the same.

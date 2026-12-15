@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Axum Backend
-  version: 0.1.23
+  version: 0.1.24
   description: Generates serde models, semantic service traits and Axum routers for HTTP operations.
 
   purpose: backend
@@ -92,6 +92,12 @@ selections:
     subject: schema
     scope: each
 
+  policy-targets:
+    subject: operation
+    filter:
+      all: { facet: http, relayed: false }
+    scope: all
+
   persistence-operations:
     subject: operation
     filter:
@@ -152,6 +158,11 @@ templates:
     imports:
       - $ref: "#/templates/enum"
       - $ref: "#/templates/model"
+
+  policy-targets:
+    $ref: "#/selections/policy-targets"
+    imports:
+      - $ref: "#/templates/enum"
 
   repository-plan:
     $ref: "#/selections/persistence-operations"
