@@ -10,6 +10,12 @@ Properties own reusable value meaning. Schemas compose those reusable values int
 
 Schema meaning is resolved and inspectable. Packs consume that meaning; they do not redefine it.
 
+## Field order
+
+With two or more fields, `field_order` lists `projection.fields` and `fields` in authored order, so
+forms keep a stable reading order. Inherited fields come first, in the parent's order. A View does the
+same for its parts in `part_order`. Renaming an entry never moves it.
+
 ## Copied fields
 
 A plain schema that repeats a field with `Field.project` (TypeScript `.copiedFrom(User.field("name"))`)

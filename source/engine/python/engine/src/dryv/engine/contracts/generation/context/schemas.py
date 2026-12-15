@@ -365,6 +365,8 @@ class SchemaContext(OwnedSemanticContext):
     extends: SchemaContext | None
     source: SchemaSourceContext | None
     fields: list[SchemaFieldContext]
+    # This schema's own and projected field names in authored order; `fields` stays sorted.
+    field_order: list[NameContext]
     facets: SchemaFacetsContext
     invariants: list[SchemaInvariantContext]
     examples: list[CanonicalValue]

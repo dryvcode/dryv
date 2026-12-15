@@ -349,7 +349,7 @@ export function compileSchema(
   resolver: RegistryIndex,
 ): JsonObject {
   const fields: Record<string, JsonValue> = {};
-  for (const key of Object.keys(value.fields).sort()) {
+  for (const key of Object.keys(value.fields)) {
     fields[key] = compileField(
       requirePresent(value.fields[key], `schema field ${key}`),
       resolver,
@@ -417,7 +417,7 @@ export function compileSchema(
 
     const resolvedFields = resolver.projectionFields(value.projection);
     const projectionFields: Record<string, JsonValue> = {};
-    for (const name of Object.keys(resolvedFields).sort()) {
+    for (const name of Object.keys(resolvedFields)) {
       if (value.fields[name] !== undefined) {
         throw new CompilerError(
           ErrorCode.REPRESENTATION_INVALID,
@@ -457,6 +457,13 @@ export function compileSchema(
       fields: projectionFields,
     };
   }
+  const order = [
+    ...(value.projection === undefined
+      ? []
+      : Object.keys(resolver.projectionFields(value.projection))),
+    ...Object.keys(value.fields),
+  ];
+  if (order.length > 1) result.field_order = order;
   if (value.facets?.storage !== undefined) {
     const storage = value.facets.storage;
     result.facets = {

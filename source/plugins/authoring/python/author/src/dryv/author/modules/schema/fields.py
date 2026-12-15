@@ -821,8 +821,9 @@ def local_fields(schema: type[Schema]) -> dict[str, FieldInfo]:
 
 
 def fields_of(schema: type[Schema]) -> dict[str, FieldInfo]:
-    names = {name for base in schema.__mro__ for name in local_fields(base)}
-    return {name: cast(FieldInfo, getattr(schema, name)) for name in sorted(names)}
+    """Every field in declared order, inherited ones first."""
+    names = dict.fromkeys(name for base in reversed(schema.__mro__) for name in local_fields(base))
+    return {name: cast(FieldInfo, getattr(schema, name)) for name in names}
 
 
 @dataclass(frozen=True)

@@ -685,7 +685,7 @@ export class RegistryIndex {
     }
 
     const result: Record<string, ProjectionFieldState> = {};
-    for (const sourceField of [...selected].sort()) {
+    for (const sourceField of selected) {
       const outputField = rename[sourceField] ?? sourceField;
       if (!outputField.trim() || result[outputField] !== undefined) {
         throw new CompilerError(

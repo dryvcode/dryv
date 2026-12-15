@@ -949,7 +949,7 @@ class SchemaDeclaration(Declaration, MetadataMixin):
     def to_state(self) -> SchemaState:
         return SchemaState(
             role=self._role,
-            fields={name: spec.to_state() for name, spec in sorted(self._fields.items())},
+            fields={name: spec.to_state() for name, spec in self._fields.items()},
             group=self._owner_group(),
             feature=self._owner_feature(),
             tags=self._metadata_tags(),

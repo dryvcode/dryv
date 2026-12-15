@@ -123,7 +123,8 @@ class ExperienceProjector(ExperienceSurfaceProjector):
                 fields.append(ProjectedField("context", ProjectedCollection(tuple(items))))
             elif child.name == "parts":
                 items = []
-                for name, part in sorted(source.parts.items()):
+                for name in source.part_order or sorted(source.parts):
+                    part = source.parts[name]
                     part_identity = SubjectIdentity(
                         subject="view.part",
                         ref=identity.ref,

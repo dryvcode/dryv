@@ -126,7 +126,7 @@ export function compileView(
   }
 
   const parts: Record<string, JsonValue> = {};
-  for (const key of Object.keys(value.parts).sort()) {
+  for (const key of Object.keys(value.parts)) {
     parts[key] = compilePart(
       requirePresent(value.parts[key], `view part ${key}`),
       value,
@@ -160,6 +160,8 @@ export function compileView(
     parts,
     presentations,
   };
+  const partOrder = Object.keys(value.parts);
+  if (partOrder.length > 1) result.part_order = partOrder;
   if (value.description !== undefined) result.description = value.description;
   group(value, resolver, result);
   return result;

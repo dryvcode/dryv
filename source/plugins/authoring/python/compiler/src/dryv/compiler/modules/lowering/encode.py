@@ -26,6 +26,7 @@ from dryv.author.contracts import (
     SchemaState,
     TransactionValueState,
     ViewContextRefState,
+    ViewState,
     WorkflowPortRefState,
     WorkflowStepRefState,
 )
@@ -113,6 +114,11 @@ class Encoder:
             return self._schema(value)
         if isinstance(value, OperationState):
             return self._operation(value)
+        if isinstance(value, ViewState):
+            view = self._object(value)
+            if len(value.parts) > 1:
+                view["part_order"] = list(value.parts)
+            return view
         if isinstance(value, SchemaFieldState):
             encoded = self._object(value, query=self._query(value))
             if value.default_present:
@@ -183,7 +189,15 @@ class Encoder:
 
     def _schema(self, value: SchemaState) -> dict[str, JsonValue]:
         projection = None if value.projection is None else self._projection(value, value.projection)
-        return self._object(value, projection=projection)
+        result = self._object(value, projection=projection)
+        order: list[JsonValue] = list(value.fields)
+        if isinstance(projection, dict):
+            projected = projection["fields"]
+            assert isinstance(projected, dict)
+            order = [*projected, *order]
+        if len(order) > 1:
+            result["field_order"] = order
+        return result
 
     def _operation(self, value: OperationState) -> dict[str, JsonValue]:
         if len(value.outputs) > 1:
@@ -305,11 +319,12 @@ class Encoder:
             raise AuthoringValidationError(f"projection source {source_name} cannot be abstract")
         fields_ = self.effective_fields(selection.source)
         policies = {id(policy.identity) for policy in selection.policies or ()}
-        eligible = {
+        # Keys only: a dict keeps the source's declared order where a set would not.
+        eligible = dict.fromkeys(
             name
             for name, spec in fields_.items()
             if self._eligible(spec, selection.purpose, policies)
-        }
+        )
         if selection.purpose == "custom" and selection.pick is None:
             raise AuthoringValidationError(
                 "custom projection requires an explicit non-empty pick selection"
@@ -326,13 +341,13 @@ class Encoder:
                     raise AuthoringValidationError(
                         f"projection purpose {selection.purpose} cannot select {source_name}.{name}"
                     )
-            selected = set(selection.pick)
+            selected = dict.fromkeys(selection.pick)
         else:
-            selected = set(eligible)
+            selected = dict(eligible)
             for name in selection.omit or ():
                 if name not in eligible:
                     raise AuthoringValidationError(f"projection cannot omit {source_name}.{name}")
-                selected.discard(name)
+                selected.pop(name, None)
         if not selected:
             raise AuthoringValidationError(
                 f"projection from {source_name} must resolve at least one field"
@@ -343,7 +358,7 @@ class Encoder:
                     f"projection references unselected field {source_name}.{name}"
                 )
         result: dict[str, tuple[str, ProjectionUsageState | None]] = {}
-        for name in sorted(selected):
+        for name in selected:
             output = selection.rename.get(name, name)
             if output in result:
                 raise AuthoringValidationError(f"duplicate projection output field {output}")

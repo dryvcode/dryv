@@ -461,6 +461,8 @@ class Schema(SemanticMetadata):
     from_query: QueryResultSource | None = None
     views: dict[str, StorageView] | None = None
     fields: dict[str, SchemaField] = Field(default_factory=dict)
+    # Authored reading order of `fields` and `projection.fields`; inherited fields come first.
+    field_order: list[str] | None = None
     facets: SchemaFacets | None = None
     invariants: list[SchemaInvariant] | None = None
     examples: list[CanonicalValue] | None = None
@@ -468,6 +470,13 @@ class Schema(SemanticMetadata):
     @model_validator(mode="after")
     def validate_renames(self) -> Schema:
         check_renames({name: field.renamed_from for name, field in self.fields.items()})
+        return self
+
+    @model_validator(mode="after")
+    def validate_field_order(self) -> Schema:
+        declared = [*(self.projection.fields if self.projection else ()), *self.fields]
+        if self.field_order is not None and sorted(self.field_order) != sorted(declared):
+            raise ValueError("field_order must list each declared and projected field once")
         return self
 
     @model_validator(mode="after")

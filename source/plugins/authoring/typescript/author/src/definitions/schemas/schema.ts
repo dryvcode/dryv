@@ -329,7 +329,7 @@ export class SchemaDeclaration<
     }
 
     const mapped: Record<string, SchemaFieldState> = {};
-    for (const key of Object.keys(this._fields).sort()) {
+    for (const key of Object.keys(this._fields)) {
       mapped[key] = requirePresent(
         this._fields[key],
         `schema field ${key}`,

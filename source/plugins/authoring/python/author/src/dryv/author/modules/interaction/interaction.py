@@ -355,7 +355,7 @@ class ViewDeclaration(Declaration, MetadataMixin):
             feature=self._owner_feature(),
             description=self._description,
             context=dict(sorted(self._context.items())),
-            parts={name: value.to_state() for name, value in sorted(self._parts.items())},
+            parts={name: value.to_state() for name, value in self._parts.items()},
             presentations={
                 name: ViewPresentationState(surface=value[0], layout=value[1], peers=value[2])
                 for name, value in sorted(self._presentations.items())

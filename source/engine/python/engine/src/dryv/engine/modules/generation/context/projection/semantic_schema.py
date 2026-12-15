@@ -100,6 +100,22 @@ class SemanticSchemaProjector(SemanticSchemaFieldProjector):
                         identity.ref.removeprefix("#/schemas/"), source, child
                     )
                 )
+            elif child.name == "field_order":
+                declared = [
+                    *(source.projection.fields if source.projection else ()),
+                    *source.fields,
+                ]
+                fields.append(
+                    ProjectedField(
+                        "field_order",
+                        ProjectedCollection(
+                            tuple(
+                                self.names.project(name, child)
+                                for name in source.field_order or sorted(declared)
+                            )
+                        ),
+                    )
+                )
             elif child.name == "fields":
                 schema_name = identity.ref.removeprefix("#/schemas/")
                 primary_key = effective_primary_key(self.session.ir, schema_name)

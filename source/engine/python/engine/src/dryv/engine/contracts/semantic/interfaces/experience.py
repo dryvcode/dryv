@@ -186,4 +186,12 @@ class View(SemanticMetadata):
     description: str | None = None
     context: dict[str, ValueRef] = Field(default_factory=dict)
     parts: dict[str, Part] = Field(default_factory=dict)
+    # Authored reading order of `parts`.
+    part_order: list[str] | None = None
     presentations: dict[str, ViewPresentation] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def validate_part_order(self) -> View:
+        if self.part_order is not None and sorted(self.part_order) != sorted(self.parts):
+            raise ValueError("part_order must list each part once")
+        return self
