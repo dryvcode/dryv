@@ -14,14 +14,15 @@ from dryv.author.contracts import (
     SchemaFacetsState,
     SchemaFieldRefState,
     SchemaFieldState,
+    SchemaOwnerState,
     SchemaState,
     StorageConstraintState,
     StorageViewState,
 )
-from dryv.author.modules.behavior.handles import Expression, ReadHandle
+from dryv.author.modules.behavior.handles import Expression, PolicyValue, ReadHandle
 from dryv.author.modules.behavior.operations import Operation
 from dryv.author.modules.foundation.contexts import Context
-from dryv.author.modules.foundation.core import AuthoringError, require_text
+from dryv.author.modules.foundation.core import AuthoringError, as_decl_ref, require_text
 from dryv.author.modules.persistence.change import HookBinding
 from dryv.author.modules.persistence.partition import Partitioning
 from dryv.author.modules.persistence.stores import Store, reference
@@ -385,12 +386,21 @@ class Storage:
         return self
 
 
+@dataclass(frozen=True)
+class Owner:
+    """Who a record belongs to: the field, and the policy value that must match it."""
+
+    field: FieldInfo
+    value: PolicyValue[object]
+
+
 @dataclass(frozen=True, kw_only=True)
 class SchemaFacets:
     """Schema attachments; storage lowers to facets, views to canonical Schema.views."""
 
     storage: Storage | None = None
     views: tuple[Storage.View, ...] = ()
+    owner: Owner | None = None
 
 
 def lower_schema(
@@ -427,6 +437,19 @@ def lower_schema(
     if storage is not None and storage.owner is not None and storage.owner is not schema:
         raise AuthoringError("Storage facet belongs to a different schema")
     fields = dict(state.fields)
+    owned = None
+    if facets.owner is not None:
+        target = facets.owner.field.reference()
+        if target.field not in fields:
+            raise AuthoringError("The owner field must belong to the schema declaring it")
+        value = facets.owner.value
+        owned = (
+            SchemaOwnerState(
+                field=target.field,
+                policy=as_decl_ref(value.policy.ref, frozenset({"policy"}), "owner policy"),
+                name=value.slot.name,
+            ),
+        )
     relations = schema.relations() if "relations" in vars(schema) else ()
     for item in relations:
         if item.source.owner is not schema:
@@ -453,6 +476,7 @@ def lower_schema(
         storage_state = replace(storage_state, store=reference(storage.store, state.group))
     return replace(
         state,
+        owner=owned,
         fields=fields,
         facets=None if storage is None else SchemaFacetsState(storage=storage_state),
         views=views or None,

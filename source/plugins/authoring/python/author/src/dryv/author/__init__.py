@@ -96,6 +96,7 @@ from .dryv import OperationFacets as OperationFacets
 from .dryv import OperationRole as OperationRole
 from .dryv import Order as Order
 from .dryv import OutputPort as OutputPort
+from .dryv import Owner as Owner
 from .dryv import Parameter as Parameter
 from .dryv import Parameters as Parameters
 from .dryv import Part as Part
@@ -285,6 +286,7 @@ __all__ = [
     "OperationRole",
     "Order",
     "OutputPort",
+    "Owner",
     "Parameter",
     "ParameterBinding",
     "Parameters",

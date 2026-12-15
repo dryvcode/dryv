@@ -169,6 +169,7 @@ export class OperationDeclaration<
   private _cache?: { ttl: import("#/contracts/index").DurationState };
   private _transaction?: { required: boolean };
   private _retry?: RetryState;
+  private _across: DeclarationRef<"schema">[] = [];
   private _failureFields: OperationFailureFieldState[] = [];
   private _idempotency?: {
     key: import("#/contracts/index").OperationPortRefState;
@@ -360,6 +361,12 @@ export class OperationDeclaration<
 
   requires(...values: readonly (PolicyRef | EitherPolicies)[]): this {
     this._policies = [...values];
+    return this;
+  }
+
+  /** Work on these owned schemas across owners; needs an authorization policy. */
+  across(...schemas: readonly SchemaRef[]): this {
+    this._across = schemas.map((value) => value.ref());
     return this;
   }
 
@@ -612,6 +619,7 @@ export class OperationDeclaration<
       ...(this._mutation === undefined ? {} : { mutation: this._mutation }),
       ...(this._effects === undefined ? {} : { effects: this._effects }),
       ...(this._checks.length ? { checks: this._checks } : {}),
+      ...(this._across.length ? { across: this._across } : {}),
       ...(this._failureFields.length
         ? { failureFields: this._failureFields }
         : {}),

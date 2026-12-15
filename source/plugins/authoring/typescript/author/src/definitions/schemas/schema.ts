@@ -1,4 +1,5 @@
 import type { SchemaRoleState } from "#/contracts/index";
+import type { PolicyRef } from "#/foundation/ref";
 import type {
   CanonicalValue,
   ExplanationKindState,
@@ -68,6 +69,7 @@ export class SchemaDeclaration<
   private _description?: string;
   private _role?: SchemaRoleState;
   private _abstract = false;
+  private _owner?: NonNullable<SchemaState["owner"]>;
   private _extends?: SchemaRef<SchemaFieldMap>;
   private _projection?: ProjectionDeclaration<
     RefFieldMap,
@@ -182,6 +184,12 @@ export class SchemaDeclaration<
 
   explain(kind: ExplanationKindState, text: string): this {
     this._explanations.push(explanation(kind, text, "schema explanation"));
+    return this;
+  }
+
+  /** Who a record belongs to: its field and the policy value that must match. */
+  ownedBy(field: string, policy: PolicyRef, name: string): this {
+    this._owner = { field, policy: policy.ref(), name };
     return this;
   }
 
@@ -343,6 +351,7 @@ export class SchemaDeclaration<
       fields: mapped,
       ...(this._abstract ? { abstract: true } : {}),
       ...(this._extends === undefined ? {} : { extends: this._extends.ref() }),
+      ...(this._owner === undefined ? {} : { owner: this._owner }),
       ...(projection === undefined ? {} : { projection }),
       ...(Object.keys(this._views).length === 0
         ? {}

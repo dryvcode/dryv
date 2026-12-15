@@ -11,14 +11,21 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, TypeVar
 
 from dryv.author.contracts import (
+    AssignmentState,
     AuthorState,
     DeclarationIdentity,
     DeclRef,
     HttpFailureState,
+    MutationFieldState,
+    OperationScopeBindingState,
+    OperationScopeState,
     OperationState,
     PolicyEitherState,
+    PolicyProvidedValueState,
     QueryState,
     RateLimitState,
+    SchemaFieldRefState,
+    SchemaState,
 )
 from dryv.author.modules.behavior.behavior import OperationDeclaration
 from dryv.author.modules.behavior.failure_profile import merge_failure_mappings
@@ -87,6 +94,62 @@ def _declared(
         "automatic failure",
         operation,
     )
+
+
+def _apply_ownership(
+    operation: OperationState,
+    schemas: dict[DeclarationIdentity, SchemaState],
+    queries: dict[DeclarationIdentity, QueryState],
+) -> OperationState:
+    """Write a declared owner onto an operation on that schema, unless it crosses owners."""
+
+    root = None
+    if operation.mutation is not None:
+        root = operation.mutation.target
+    elif operation.query is not None:
+        query = queries.get(operation.query.query.identity)
+        root = None if query is None else query.root
+    if root is None or any(item.identity == root.identity for item in operation.across or ()):
+        return operation
+    owner = None
+    current: DeclRef | None = root
+    seen: set[DeclarationIdentity] = set()
+    while owner is None and current is not None and current.identity not in seen:
+        seen.add(current.identity)
+        schema = schemas.get(current.identity)
+        if schema is None:
+            break
+        owner = schema.owner[0] if schema.owner else None
+        current = schema.extends
+    if owner is None:
+        return operation
+
+    if owner.policy not in operation.access.policies:
+        operation = replace(
+            operation,
+            access=replace(operation.access, policies=(*operation.access.policies, owner.policy)),
+        )
+    target = SchemaFieldRefState(schema=root, field=owner.field)
+    mutation = operation.mutation
+    if mutation is not None and mutation.kind == "create":
+        # An authored assignment to the owner stays; the Engine rejects a wrong one.
+        if any(item.field.field == owner.field for item in mutation.assignments):
+            return operation
+        value = AssignmentState(kind="policy", policy=owner.policy, name=owner.name)
+        return replace(
+            operation,
+            mutation=replace(
+                mutation,
+                assignments=(*mutation.assignments, MutationFieldState(target, value)),
+            ),
+        )
+    bindings = () if operation.scope is None else operation.scope.bindings
+    if any(item.target.field == owner.field for item in bindings):
+        return operation
+    binding = OperationScopeBindingState(
+        target=target, source=PolicyProvidedValueState(policy=owner.policy, name=owner.name)
+    )
+    return replace(operation, scope=OperationScopeState(bindings=(*bindings, binding)))
 
 
 def resolve_settings(
@@ -222,7 +285,7 @@ def resolve_settings(
                         f"{names[failure.identity]}, but no scope gives that failure a status"
                     )
             facets = replace(facets, http=replace(facets.http, failures=tuple(mappings.values())))
-        resolved[item.identity] = replace(
+        settled = replace(
             item.state,
             failures=failures,
             query=query,
@@ -235,10 +298,35 @@ def resolve_settings(
             ),
             execution=replace(item.state.execution, rate_limit=limit),
         )
+        resolved[item.identity] = settled
     return replace(
         state,
         declarations=tuple(
             replace(item, state=resolved[item.identity]) if item.identity in resolved else item
+            for item in state.declarations
+        ),
+    )
+
+
+def resolve_ownership(state: AuthorState) -> AuthorState:
+    """Apply declared schema owners; runs after class schemas have their facets."""
+
+    schemas = {
+        item.identity: item.state
+        for item in state.declarations
+        if isinstance(item.state, SchemaState)
+    }
+    queries = {
+        item.identity: item.state
+        for item in state.declarations
+        if isinstance(item.state, QueryState)
+    }
+    return replace(
+        state,
+        declarations=tuple(
+            replace(item, state=_apply_ownership(item.state, schemas, queries))
+            if isinstance(item.state, OperationState)
+            else item
             for item in state.declarations
         ),
     )

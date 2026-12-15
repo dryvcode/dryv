@@ -27,8 +27,16 @@ class SchemaState:
     projection: ProjectionSelectionState | None = None
     from_query: QueryResultSourceState | None = None
     facets: SchemaFacetsState | None = None
+    owner: tuple[SchemaOwnerState, ...] | None = None
     invariants: tuple[SchemaInvariantState, ...] | None = None
     examples: tuple[CanonicalValue, ...] | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SchemaOwnerState:
+    field: str
+    policy: DeclRef
+    name: str
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

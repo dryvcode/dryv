@@ -392,6 +392,15 @@ export function compileSchema(
   if (value.description !== undefined) result.description = value.description;
   if (value.role !== undefined) result.role = value.role;
   if (value.abstract === true) result.abstract = true;
+  if (value.owner !== undefined) {
+    result.owner = [
+      {
+        field: value.owner.field,
+        policy: ref(resolver.pointer(value.owner.policy, "policy")),
+        name: value.owner.name,
+      },
+    ];
+  }
   if (value.extends !== undefined) {
     result.extends = ref(resolver.pointer(value.extends, "schema"));
   }

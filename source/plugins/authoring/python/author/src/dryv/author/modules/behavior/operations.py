@@ -652,6 +652,11 @@ class Operation(Generic[P, Q]):
         self.raw.scope(scope_binding(field.reference(), policy.ref, slot.name))
         return self
 
+    def across(self, *schemas: type[Schema]) -> Self:
+        """Work on these owned schemas across owners; needs an authorization policy."""
+        self.raw.across(*(schema_ref(schema) for schema in schemas))
+        return self
+
     def idempotent_by(self, port: InputPort[InputSchema] | InputField[T]) -> Self:
         reference = port.port if isinstance(port, InputField) else port.ref
         if reference.operation != self.raw.ref():

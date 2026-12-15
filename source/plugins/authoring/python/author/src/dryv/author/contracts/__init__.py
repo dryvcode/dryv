@@ -316,6 +316,7 @@ from dryv.author.contracts.schema.projection import (
 from dryv.author.contracts.schema.projection import ProjectionUsageState as ProjectionUsageState
 from dryv.author.contracts.schema.projection import SchemaFacetsState as SchemaFacetsState
 from dryv.author.contracts.schema.schema import SchemaInvariantState as SchemaInvariantState
+from dryv.author.contracts.schema.schema import SchemaOwnerState as SchemaOwnerState
 from dryv.author.contracts.schema.schema import SchemaState as SchemaState
 from dryv.author.contracts.snapshot import AuthorState as AuthorState
 from dryv.author.contracts.snapshot import DeclarationState as DeclarationState

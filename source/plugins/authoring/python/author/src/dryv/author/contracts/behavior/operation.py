@@ -198,6 +198,7 @@ class OperationState:
     emits: tuple[DeclRef, ...] = ()
     access: AccessState = AccessState()
     scope: OperationScopeState | None = None
+    across: tuple[DeclRef, ...] | None = None
     query: OperationQueryState | None = None
     mutation: MutationState | None = None
     checks: tuple[OperationCheckState, ...] | None = None

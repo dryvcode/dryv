@@ -547,6 +547,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         self._authenticated: bool | None = None
         self._policies: tuple[DeclRef | PolicyEitherState, ...] = ()
         self._scope: OperationScopeState | None = None
+        self._across: tuple[DeclRef, ...] | None = None
         self._mode: Literal["sync", "async"] = "sync"
         self._timeout: DurationState | None = None
         self._rate_limit: RateLimitState | None = None
@@ -680,6 +681,14 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
             if isinstance(value, tuple)
             else as_decl_ref(value, _POLICY, "operation policy")
             for value in values
+        )
+        return self
+
+    def across(self, *schemas: Ref) -> OperationDeclaration:
+        if not schemas:
+            raise AuthoringError("across lists at least one owned schema")
+        self._across = tuple(
+            as_decl_ref(v, frozenset({"schema"}), "crossed schema") for v in schemas
         )
         return self
 
@@ -840,6 +849,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
                 policies=self._policies,
             ),
             scope=self._scope,
+            across=self._across,
             query=self._query,
             mutation=self._mutation,
             effects=self._effects,

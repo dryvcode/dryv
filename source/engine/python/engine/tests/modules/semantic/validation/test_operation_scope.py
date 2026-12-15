@@ -243,3 +243,45 @@ def test_operation_scope_rejects_duplicate_target_bindings() -> None:
     bindings.append(deepcopy(bindings[0]))
 
     assert "ir.operation.scope_target_duplicate" in _diagnostic_codes(data)
+
+
+def _owned() -> dict[str, Any]:
+    data = _base()
+    data["schemas"]["orders.Order"]["owner"] = [
+        {
+            "field": "tenantId",
+            "policy": {"$ref": "#/policies/orders.CurrentTenant"},
+            "name": "tenantId",
+        }
+    ]
+    return data
+
+
+def test_owned_records_accept_an_operation_scoped_by_the_declared_owner() -> None:
+    assert not {code for code in _diagnostic_codes(_owned()) if "owner" in code}
+
+
+def test_owned_records_reject_an_unscoped_operation() -> None:
+    data = _owned()
+    del data["operations"]["orders.FindOrders"]["scope"]
+
+    assert "ir.operation.owner_scope_missing" in _diagnostic_codes(data)
+
+
+def test_crossing_owners_requires_an_authorization_policy() -> None:
+    data = _owned()
+    operation = data["operations"]["orders.FindOrders"]
+    del operation["scope"]
+    operation["across"] = [{"$ref": "#/schemas/orders.Order"}]
+
+    codes = _diagnostic_codes(data)
+
+    assert "ir.operation.across_requires_authorization" in codes
+    assert "ir.operation.owner_scope_missing" not in codes
+
+
+def test_owner_must_be_filled_by_a_policy_value_of_its_type() -> None:
+    data = _owned()
+    data["schemas"]["orders.Order"]["owner"][0]["name"] = "missing"
+
+    assert "ir.schema.owner_invalid" in _diagnostic_codes(data)

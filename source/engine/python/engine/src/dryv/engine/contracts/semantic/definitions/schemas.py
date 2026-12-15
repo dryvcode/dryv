@@ -450,6 +450,14 @@ class StorageView(ContractModel):
     materialized: Literal[True] | None = None
 
 
+class SchemaOwner(ContractModel):
+    """The field saying who a record belongs to, and the policy value that must match it."""
+
+    field: str = Field(min_length=1)
+    policy: PolicyRef
+    name: str = Field(min_length=1)
+
+
 class Schema(SemanticMetadata):
     group: GroupRef
     role: SchemaRole | None = None
@@ -463,6 +471,8 @@ class Schema(SemanticMetadata):
     fields: dict[str, SchemaField] = Field(default_factory=dict)
     # Authored reading order of `fields` and `projection.fields`; inherited fields come first.
     field_order: list[str] | None = None
+    # Who a record belongs to. Every operation on it is limited to the caller's records.
+    owner: list[SchemaOwner] | None = Field(default=None, min_length=1, max_length=1)
     facets: SchemaFacets | None = None
     invariants: list[SchemaInvariant] | None = None
     examples: list[CanonicalValue] | None = None

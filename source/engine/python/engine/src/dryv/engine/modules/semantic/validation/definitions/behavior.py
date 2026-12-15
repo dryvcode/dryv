@@ -29,7 +29,11 @@ from dryv.engine.modules.semantic.validation.common import (
 )
 from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 
-from .operation_scope import validate_operation_scope
+from .operation_scope import (
+    validate_operation_scope,
+    validate_owner_declarations,
+    validate_ownership,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -186,10 +190,12 @@ def _validate_behavior(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
                         )
                     )
 
+    diagnostics.extend(validate_owner_declarations(ir))
     for name, operation in ir.operations.items():
         path = _child("#/operations", name)
         diagnostics.extend(_validate_group_reference(ir, operation.group, _child(path, "group")))
         diagnostics.extend(validate_operation_scope(ir, operation, path))
+        diagnostics.extend(validate_ownership(ir, operation, path))
         named: set[str] = set()
         for index, item in enumerate(operation.failure_fields or []):
             if (

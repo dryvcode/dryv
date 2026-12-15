@@ -114,6 +114,13 @@ export function compileOperation(
     failures: value.failures.map((item) =>
       ref(resolver.pointer(item, "failure")),
     ),
+    ...(value.across?.length
+      ? {
+          across: value.across.map((item) =>
+            ref(resolver.pointer(item, "schema")),
+          ),
+        }
+      : {}),
     ...(value.failureFields?.length
       ? {
           failure_fields: value.failureFields.map((item) => ({

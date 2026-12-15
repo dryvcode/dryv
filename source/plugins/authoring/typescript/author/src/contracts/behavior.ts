@@ -212,6 +212,7 @@ export interface OperationState extends SemanticMetadataState {
   readonly emissions?: readonly import("#/contracts/execution").EventEmissionState[];
   readonly access: AccessState;
   readonly scope?: OperationScopeState;
+  readonly across?: readonly DeclarationRef<"schema">[];
   readonly query?: OperationQueryState;
   readonly mutation?: MutationState;
   readonly checks?: readonly OperationCheckState[];

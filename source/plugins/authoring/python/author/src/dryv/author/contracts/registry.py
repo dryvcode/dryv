@@ -231,7 +231,11 @@ from dryv.author.contracts.schema.projection import (
     ProjectionUsageState,
     SchemaFacetsState,
 )
-from dryv.author.contracts.schema.schema import SchemaInvariantState, SchemaState
+from dryv.author.contracts.schema.schema import (
+    SchemaInvariantState,
+    SchemaOwnerState,
+    SchemaState,
+)
 from dryv.author.contracts.snapshot import (
     AuthorState,
     InfoState,
@@ -333,6 +337,7 @@ SNAPSHOT_CONTRACTS: tuple[type[object], ...] = (
     QueryKeysetState,
     QueryState,
     QueryResultSourceState,
+    SchemaOwnerState,
     SchemaState,
     SchemaInvariantState,
     LiteralExpressionState,

@@ -341,6 +341,8 @@ class Operation(SemanticMetadata):
     emissions: list[EventEmission] = Field(default_factory=list)
     access: Access = Field(default_factory=Access)
     scope: OperationScope | None = None
+    # Owned schemas this operation reads or writes across owners, on purpose.
+    across: list[SchemaRef] | None = None
     query: OperationQuery | None = None
     mutation: Mutation | None = None
     checks: list[OperationCheck] = Field(default_factory=list)

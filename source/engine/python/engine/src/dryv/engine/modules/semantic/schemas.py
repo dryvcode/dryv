@@ -20,7 +20,7 @@ from dryv.engine.contracts.semantic.definitions.queries import (
     QueryResultSource,
     QuerySelection,
 )
-from dryv.engine.contracts.semantic.definitions.schemas import FieldArray
+from dryv.engine.contracts.semantic.definitions.schemas import FieldArray, SchemaOwner
 from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
 from dryv.engine.contracts.semantic.foundation.refs import SchemaFieldRef
 
@@ -367,4 +367,20 @@ def effective_storage_store(ir: DryvIR, schema_name: str) -> str | None:
         ):
             return group.facets.storage.store.ref.removeprefix("#/stores/")
         group_name = None if group.parent is None else group.parent.ref.removeprefix("#/groups/")
+    return None
+
+
+def effective_owner(ir: DryvIR, schema_name: str) -> SchemaOwner | None:
+    """The schema's owner declaration, inherited from what it extends."""
+
+    seen: set[str] = set()
+    current: str | None = schema_name
+    while current is not None and current not in seen:
+        seen.add(current)
+        schema = ir.schemas.get(current)
+        if schema is None:
+            return None
+        if schema.owner:
+            return schema.owner[0]
+        current = None if schema.extends is None else schema.extends.ref.removeprefix("#/schemas/")
     return None
