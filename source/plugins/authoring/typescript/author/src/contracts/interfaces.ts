@@ -96,7 +96,7 @@ export interface HttpFacetState {
   readonly outputs: readonly HttpOutputBindingState[];
   readonly failures: readonly HttpFailureState[];
   readonly auth?: readonly HttpCredentialState[];
-  readonly issue?: HttpCredentialIssueState;
+  readonly issue?: readonly HttpCredentialIssueState[];
   readonly clear?: readonly HttpCredentialState[];
   readonly origin?: "any";
 }

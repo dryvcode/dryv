@@ -516,7 +516,7 @@ class HttpFacet:
         self._outputs: list[HttpOutputBindingState] = []
         self._failures: list[HttpFailureState] = []
         self._auth: tuple[HttpCredentialState, ...] = ()
-        self._issue: HttpCredentialIssueState | None = None
+        self._issue: list[HttpCredentialIssueState] = []
         self._clear: list[HttpCredentialState] = []
         self._origin: Literal["any"] | None = None
 
@@ -525,7 +525,9 @@ class HttpFacet:
         return self
 
     def issue(self, cookie_value: HttpCredentialState, field: str) -> HttpFacet:
-        self._issue = HttpCredentialIssueState(cookie_value, require_text(field, "issued field"))
+        self._issue.append(
+            HttpCredentialIssueState(cookie_value, require_text(field, "issued field"))
+        )
         return self
 
     def clear(self, cookie_value: HttpCredentialState) -> HttpFacet:
@@ -579,7 +581,7 @@ class HttpFacet:
             outputs=tuple(self._outputs),
             failures=tuple(self._failures),
             auth=self._auth or None,
-            issue=self._issue,
+            issue=tuple(self._issue) or None,
             clear=tuple(self._clear) or None,
             origin=self._origin,
         )

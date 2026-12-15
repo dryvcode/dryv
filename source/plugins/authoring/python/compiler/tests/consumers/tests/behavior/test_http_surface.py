@@ -19,6 +19,7 @@ def test_the_http_surface_matches_typescript(tmp_path: Path) -> None:
     @group.schema("Result")
     class Result(dryv.Schema):
         session = dryv.Field(token).optional()
+        device = dryv.Field(token).optional()
         hidden = dryv.Field(token).optional()
 
     group.property("Payload", dryv.Property.json(Result))
@@ -31,6 +32,7 @@ def test_the_http_surface_matches_typescript(tmp_path: Path) -> None:
             .output(sign_in.output, respond(200, exclude=(Result.hidden,)))
             .auth(session, Bearer())
             .issue(session, Result.session)
+            .issue(Cookie("device", maxage=86400), Result.device)
             .clear(Cookie("pending"))
             .any_origin()
         )
@@ -51,6 +53,11 @@ def test_the_http_surface_matches_typescript(tmp_path: Path) -> None:
     )
 
     app = dryv.App("edge").groups(group).facets(AppFacets())
-    assert semantic_ir_digest(compile_ir(app.snapshot())) == semantic_ir_digest(
-        typescript_example(tmp_path, "httpsurface")
-    )
+    ir = compile_ir(app.snapshot())
+    route = ir.operations["edge.SignIn"].facets.http
+    assert route is not None
+    assert [(item.cookie.name, item.cookie.max_age, item.field) for item in route.issue] == [
+        ("session", 60, "session"),
+        ("device", 86400, "device"),
+    ]
+    assert semantic_ir_digest(ir) == semantic_ir_digest(typescript_example(tmp_path, "httpsurface"))

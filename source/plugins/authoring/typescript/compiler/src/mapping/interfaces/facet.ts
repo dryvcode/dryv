@@ -85,10 +85,10 @@ export function compileFacet(
         result.auth = exposure.auth.map(credential);
       }
       if (exposure.issue !== undefined) {
-        result.issue = {
-          cookie: credential(exposure.issue.cookie),
-          field: exposure.issue.field,
-        };
+        result.issue = exposure.issue.map((item) => ({
+          cookie: credential(item.cookie),
+          field: item.field,
+        }));
       }
       if (exposure.clear !== undefined) {
         result.clear = exposure.clear.map(credential);

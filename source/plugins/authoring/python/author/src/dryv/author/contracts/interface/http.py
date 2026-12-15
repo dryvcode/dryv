@@ -79,6 +79,6 @@ class HttpFacetState:
     outputs: tuple[HttpOutputBindingState, ...] = ()
     failures: tuple[HttpFailureState, ...] = ()
     auth: tuple[HttpCredentialState, ...] | None = None
-    issue: HttpCredentialIssueState | None = None
+    issue: tuple[HttpCredentialIssueState, ...] | None = None
     clear: tuple[HttpCredentialState, ...] | None = None
     origin: Literal["any"] | None = None

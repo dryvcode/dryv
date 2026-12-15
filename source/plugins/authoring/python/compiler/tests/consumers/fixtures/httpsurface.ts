@@ -22,6 +22,7 @@ const v = g.properties({
 });
 const Result = schema({
   session: field(v.Token).optional(),
+  device: field(v.Token).optional(),
   hidden: field(v.Token).optional(),
 });
 const s = g.schemas({ Result });
@@ -35,6 +36,7 @@ sessions.operations({
         .output(o.output, respond(200).exclude("hidden"))
         .auth(session, bearerCredential())
         .issue(session, "session")
+        .issue(cookieCredential("device", { maxAge: 86400 }), "device")
         .clear(cookieCredential("pending"))
         .anyOrigin(),
     })),

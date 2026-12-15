@@ -413,7 +413,7 @@ class Http:
         return self
 
     def issue(self, cookie_value: Credential, field: Field[Any]) -> Http:
-        """The value of this output field becomes the cookie and is left out of the body."""
+        """Append a cookie binding. Each optional value is issued separately and omitted from the body."""
         self.ensure_mutable()
         self.raw.issue(cookie_value.state, field.reference().field)
         return self

@@ -224,7 +224,7 @@ export class HttpFacetDeclaration implements FacetDeclaration {
   }[] = [];
   private _failures: HttpFailureState[] = [];
   private _auth: HttpCredentialState[] = [];
-  private _issue?: HttpCredentialIssueState;
+  private _issue: HttpCredentialIssueState[] = [];
   private _clear: HttpCredentialState[] = [];
   private _origin?: "any";
 
@@ -234,12 +234,12 @@ export class HttpFacetDeclaration implements FacetDeclaration {
     return this;
   }
 
-  /** The value of this output field becomes the cookie and is left out of the body. */
+  /** Append a cookie binding. Each optional value is issued separately and omitted from the body. */
   issue(value: HttpCredentialState, field: string): this {
-    this._issue = {
+    this._issue.push({
       cookie: value,
       field: requireText(field, "issued field"),
-    };
+    });
     return this;
   }
 
@@ -312,7 +312,7 @@ export class HttpFacetDeclaration implements FacetDeclaration {
       })),
       failures: this._failures.map((item) => ({ ...item })),
       ...(this._auth.length === 0 ? {} : { auth: [...this._auth] }),
-      ...(this._issue === undefined ? {} : { issue: this._issue }),
+      ...(this._issue.length === 0 ? {} : { issue: [...this._issue] }),
       ...(this._clear.length === 0 ? {} : { clear: [...this._clear] }),
       ...(this._origin === undefined ? {} : { origin: this._origin }),
     };
