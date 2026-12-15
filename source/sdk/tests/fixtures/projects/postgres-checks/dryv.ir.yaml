@@ -1,0 +1,72 @@
+version: dryv.ir/v1alpha1
+key: checks
+info: { title: Storage constraints, version: "1" }
+stores:
+  main: {}
+groups:
+  catalog:
+    facets:
+      storage:
+        namespace: catalog
+        store: { $ref: "#/stores/main" }
+applications:
+  catalog.Api:
+    groups:
+      - { $ref: "#/groups/catalog" }
+properties:
+  primitives:
+    catalog.Id:
+      group: { $ref: "#/groups/catalog" }
+      type: number
+      kind: integer
+    catalog.Rating:
+      group: { $ref: "#/groups/catalog" }
+      type: number
+      kind: integer
+      range: { min: -1, max: 3 }
+    catalog.Code:
+      group: { $ref: "#/groups/catalog" }
+      type: string
+      kind: text
+      length: { exact: 2 }
+    catalog.Label:
+      group: { $ref: "#/groups/catalog" }
+      type: string
+      kind: text
+      length: { min: 2, max: 4 }
+    catalog.Digest:
+      group: { $ref: "#/groups/catalog" }
+      type: string
+      kind: text
+      pattern: { match: ["^[0-9a-f]{64}$"] }
+  enums:
+    catalog.Tag:
+      group: { $ref: "#/groups/catalog" }
+      values:
+        red: { value: red }
+        green: { value: green }
+        special: { value: "reader's\\folder]::text[] --" }
+schemas:
+  catalog.Item:
+    group: { $ref: "#/groups/catalog" }
+    role: entity
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/catalog.Id" }
+      rating: { kind: property, $ref: "#/properties/primitives/catalog.Rating" }
+      code: { kind: property, $ref: "#/properties/primitives/catalog.Code" }
+      shortLabel:
+        { kind: property, $ref: "#/properties/primitives/catalog.Label" }
+      digest: { kind: property, $ref: "#/properties/primitives/catalog.Digest" }
+      tags:
+        kind: property
+        $ref: "#/properties/enums/catalog.Tag"
+        array: { min: 1, max: 2 }
+      extras:
+        kind: property
+        $ref: "#/properties/enums/catalog.Tag"
+        array: {}
+        nullable: true
+    facets:
+      storage:
+        name: items
+        primary_key: [id]

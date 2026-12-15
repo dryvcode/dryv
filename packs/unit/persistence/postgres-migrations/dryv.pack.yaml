@@ -4,7 +4,7 @@ layout: unit
 source: migrations
 info:
   title: PostgreSQL reviewed migrations
-  version: 0.1.1
+  version: 0.1.2
   description: Renders Engine-planned migration operations as ordered PostgreSQL SQL. Activated through migrations.pack.
   summary: Incremental, reviewed PostgreSQL migration SQL from Engine-planned operations.
   purpose: persistence
@@ -19,6 +19,7 @@ migrations:
   supports:
     [
       add-check,
+      field-checks,
       drop-check,
       set-comment,
       create-table,

@@ -20,27 +20,16 @@ migrations:
   directory: dryv/migrations
 ```
 
-This SQL pack consumes Engine-owned typed migration operations. It renders ordered SQL and
-rejects unsupported operation kinds. It does not compare schemas, connect to PostgreSQL or write
-project paths. The CLI stores immutable releases and executes them with ledger/checksum checks.
+The Engine plans typed changes for a selected store. This pack renders ordered SQL. A
+database client supplies observations, reviews the release, applies the SQL and tracks
+checksums. The included starter CLI has no `migrate` command. See the
+[Engine migration workflow](../../../../docs/documentation/concepts/applications/stores-and-evolution.md#engine-migration-planning)
+for the boundary between planning and execution.
 
-Configure `migrations.pack` to this pack's source/path, approve the complete selected store,
-and run `dryv migrate plan`, `generate`, `apply`, `status` and `verify` with `--store`.
-Inspect the generated manifest and SQL before apply. Manual steps require explicit instructions,
-SQL and verification. Existing data, backfills and destructive changes are reviewed separately.
-
-See the [cookbook](https://github.com/dryvcode/dryv/blob/main/docs/guide/applications-stores-and-evolution.md) for exact
-commands, supported scalar mappings, drift handling and existing-database adoption.
-
-Partition layouts are declared in canonical schema storage facets and passed to migration
-planning from Runtime IR. This pack supports `create-partition` and emits
-list/range/hash bounds and nested partition keys. Key or bound changes and removals
-require reviewed SQL interventions. `tests/partitioning.py` runs real Engine planning
-and Jinja analysis/rendering; the Platform CLI's `partitioning-live.test.ts` applies its output
-to an isolated PostgreSQL database, checks routing/pruning and catalog verification.
-Run the live test with `DRYV_MIGRATION_TEST_URL` pointing to a disposable PostgreSQL 18
-server and the Jinja plugin virtual environment installed. The test creates and drops
-only its uniquely named test database.
+The integration tests below use the Engine's `/v1/migrations/plan` and
+`/v1/migrations/render` endpoints and apply the resulting SQL in a transaction to an
+empty PostgreSQL database. Existing data, backfills and destructive changes need
+separate review. These tests do not cover live catalog imports or release ledgers.
 
 ## PostgreSQL descriptions
 
@@ -59,8 +48,8 @@ removal with `IS NULL`. PostgreSQL treats an empty description as removal; snaps
 normalize it to null. Recreated indexes and foreign keys receive their descriptions again. Text and identifiers are escaped separately; Unicode, apostrophes,
 backslashes and newlines are preserved, while NUL is rejected at the boundary.
 
-The Client observes PostgreSQL catalog comments. Planning and verification compare only
-comments owned by the applied snapshot, preserving unrelated DBA comments. Removing an authored
+A database client must supply PostgreSQL catalog comments. Planning and verification compare
+only comments owned by the applied snapshot, preserving unrelated DBA comments. Removing an authored
 description retains an explicit null ownership entry while its target exists, so a later manual
 comment cannot silently evade drift detection. Removed objects need no comment-removal step.
 Unsupported advanced checks/exclusions still require their existing reviewed migration mapping;
@@ -140,9 +129,9 @@ Snapshots carry named `checks` with typed expression nodes and exact numeric lit
 not unchecked SQL. Packs receive bounded flat tokens and own every SQL operator, literal and
 identifier. Initial/additive check generation is deterministic. Removing or replacing a check
 requires an explicit reviewed intervention; the resulting constraint is validated by PostgreSQL.
-The Client parses the supported PostgreSQL catalog grammar into the same typed meaning,
-rejecting unsupported casts, raw nullable comparisons and custom SQL instead of treating them
-as equivalent. Verification detects changed rules, absent checks and unknown declarations.
+A database client must supply observed checks in the same typed form. It must reject
+unrecognized catalog expressions, including unsupported casts and raw nullable comparisons.
+Verification compares supplied rules with the expected checks.
 Rules support at most 64 levels and 4096 nodes.
 
 Named composite `references` and `same-as` constraints lower to foreign keys and required
@@ -158,6 +147,26 @@ Partition observation includes per-default-child row presence as environment evi
 separate from structural snapshots. Additive routes beside an observed empty default can be
 generated directly. A populated default, or missing row evidence on a populated table, retains
 the verified-relocation intervention gate. This does not authorize implicit data movement.
+
+## Field checks
+
+Pack 0.1.2 declares `field-checks` alongside `add-check`. Use it with an Engine that projects
+these checks. Only constraints in the migration plan become SQL.
+
+- Text lengths use `CHAR_LENGTH`, which counts characters. Exact lengths and inclusive
+  minimum and maximum lengths are supported. Integer bounds are inclusive.
+- A single anchored expression such as `^[0-9a-f]{64}$` uses the `C` collation. The Engine
+  accepts a fixed width from 1 through 255 and one of `[0-9]`, `[0-9a-f]` or `[0-9A-F]`.
+  Other patterns need a reviewed mapping.
+- A string enum array maps to `text[]`. Nonempty arrays have one dimension and start
+  at index 1. Members use exact, case-sensitive equality under the `C` collation.
+  Null elements are forbidden. Declared size bounds use `CARDINALITY`. An empty array
+  is allowed without a positive minimum. A nullable column also admits SQL null.
+
+With Docker and a local Engine running, set `DRYV_API_URL` to its base URL and run
+`bun source/sdk/tests/integration/postgres-checks.ts` from the repository root.
+The test inserts valid boundary values and requires individual invalid rows to fail
+with a check violation on PostgreSQL 17.
 
 ## Workspaces integration
 

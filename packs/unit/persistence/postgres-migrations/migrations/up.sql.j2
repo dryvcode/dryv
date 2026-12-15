@@ -4,9 +4,45 @@
 {{ quote(item.name) }} {{ item.type }}{% if item.generated_function %} GENERATED ALWAYS AS ({{ item.generated_function }}({{ quote(item.generated_field) }})) STORED{% elif item.has_default %} DEFAULT {% if item.value_kind == 'string' %}'{{ item.value_text | replace("'", "''") }}'{% elif item.value_kind == 'null' %}NULL{% else %}{{ item.value_text | lower }}{% endif %}{% endif %}{% if not item.nullable %} NOT NULL{% endif %}
 {%- endmacro %}
 {% macro lifecycle(value) -%}{% if value == 'cascade' %}CASCADE{% elif value == 'detach' %}SET NULL{% elif value == 'reset' %}SET DEFAULT{% elif value == 'restrict' %}RESTRICT{% else %}NO ACTION{% endif %}{%- endmacro %}
-{% macro literal(value) -%}{% if value.kind == 'minvalue' %}MINVALUE{% elif value.kind == 'maxvalue' %}MAXVALUE{% elif value.kind == 'null' %}NULL{% elif value.kind == 'string' %}E'{{ value.text | replace('\\', '\\\\') | replace("'", "''") }}'{% else %}{{ value.text | lower }}{% endif %}{%- endmacro %}
+{% macro quoted_text(value) -%}E'{{ value | replace('\\', '\\\\') | replace("'", "''") }}'{%- endmacro %}
+{% macro literal(value) -%}{% if value.kind == 'minvalue' %}MINVALUE{% elif value.kind == 'maxvalue' %}MAXVALUE{% elif value.kind == 'null' %}NULL{% elif value.kind == 'string' %}{{ quoted_text(value.text) }}{% else %}{{ value.text | lower }}{% endif %}{%- endmacro %}
+{% macro enum_array(token) -%}
+CASE WHEN CARDINALITY({{ quote(token.field) }}) = 0 THEN TRUE
+     WHEN ARRAY_NDIMS({{ quote(token.field) }}) = 1 AND ARRAY_LOWER({{ quote(token.field) }}, 1) = 1
+     THEN ARRAY_POSITION({{ quote(token.field) }}, NULL) IS NULL
+          AND ({{ quote(token.field) }} COLLATE "C") <@ ARRAY[{% for member in token.members %}{{ quoted_text(member) }}{% if not loop.last %}, {% endif %}{% endfor %}]::text[]
+     ELSE FALSE END
+{%- endmacro %}
+{% macro check_operator(operator) -%}
+{%- if operator == 'equal' %}IS NOT DISTINCT FROM
+{%- elif operator == 'not-equal' %}IS DISTINCT FROM
+{%- elif operator == 'less-than' %}<
+{%- elif operator == 'less-than-or-equal' %}<=
+{%- elif operator == 'greater-than' %}>
+{%- elif operator == 'greater-than-or-equal' %}>=
+{%- elif operator == 'matches' %}COLLATE "C" ~
+{%- elif operator == 'add' %}+
+{%- elif operator == 'subtract' %}-
+{%- elif operator == 'multiply' %}*
+{%- elif operator == 'divide' %}/
+{%- elif operator == 'and' %}AND
+{%- elif operator == 'or' %}OR
+{%- elif operator == 'not' %}NOT
+{%- endif %}
+{%- endmacro %}
 {% macro check_expression(tokens) -%}
-{% for token in tokens %}{% if token.kind == 'group-open' %}({% elif token.kind == 'group-close' %}){% elif token.kind == 'predicate-open' %}COALESCE(({% elif token.kind == 'predicate-close' %}), FALSE){% elif token.kind == 'field' %}{{ quote(token.field) }}{% elif token.kind == 'literal' %}{{ literal(token.literal) }}{% elif token.kind == 'operator' %} {% if token.operator == 'equal' %}IS NOT DISTINCT FROM{% elif token.operator == 'not-equal' %}IS DISTINCT FROM{% elif token.operator == 'less-than' %}<{% elif token.operator == 'less-than-or-equal' %}<={% elif token.operator == 'greater-than' %}>{% elif token.operator == 'greater-than-or-equal' %}>={% elif token.operator == 'add' %}+{% elif token.operator == 'subtract' %}-{% elif token.operator == 'multiply' %}*{% elif token.operator == 'divide' %}/{% elif token.operator == 'and' %}AND{% elif token.operator == 'or' %}OR{% elif token.operator == 'not' %}NOT{% endif %} {% endif %}{% endfor %}
+{%- for token in tokens -%}
+{%- if token.kind == 'group-open' %}(
+{%- elif token.kind == 'group-close' %})
+{%- elif token.kind == 'predicate-open' %}COALESCE((
+{%- elif token.kind == 'predicate-close' %}), FALSE)
+{%- elif token.kind == 'field' %}{{ quote(token.field) }}
+{%- elif token.kind == 'character-count' %}CHAR_LENGTH({{ quote(token.field) }})
+{%- elif token.kind == 'element-count' %}CARDINALITY({{ quote(token.field) }})
+{%- elif token.kind == 'enum-array' %}{{ enum_array(token) }}
+{%- elif token.kind == 'literal' %}{{ literal(token.literal) }}
+{%- elif token.kind == 'operator' %} {{ check_operator(token.operator) }} {% endif -%}
+{%- endfor %}
 {%- endmacro %}
 {% for change in migration.changes %}
 {% if change.manual_sql %}

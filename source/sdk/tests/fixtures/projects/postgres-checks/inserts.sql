@@ -1,0 +1,48 @@
+-- Bounds are inclusive and use characters. A null array and an empty array are distinct.
+INSERT INTO catalog.items (id, rating, code, "shortLabel", digest, tags, extras)
+VALUES
+  (1, -1, 'é猫', 'ab', repeat('a', 64), ARRAY['red'], NULL),
+  (2, 3, 'cd', '猫猫猫猫', repeat('9', 64), ARRAY['green', 'green'], ARRAY[]::text[]),
+  (3, 0, 'ef', 'abc', repeat('af09', 16), ARRAY[$tag$reader's\folder]::text[] --$tag$], ARRAY['red', 'green']),
+  (4, 0, 'ab', 'abc', repeat('f', 64), ARRAY['green'], ARRAY[]::text[]);
+
+-- Each call changes one valid input. Only a real CHECK violation counts as rejection.
+CREATE FUNCTION pg_temp.expect_check(
+    reason text,
+    rating integer DEFAULT 0,
+    code text DEFAULT 'ab',
+    label text DEFAULT 'abc',
+    digest text DEFAULT repeat('f', 64),
+    tags text[] DEFAULT ARRAY['green'],
+    extras text[] DEFAULT ARRAY[]::text[]
+) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+    INSERT INTO catalog.items (id, rating, code, "shortLabel", digest, tags, extras)
+    VALUES (5, rating, code, label, digest, tags, extras);
+    RAISE EXCEPTION 'Missing check for %', reason;
+EXCEPTION WHEN check_violation THEN
+    RETURN;
+END $$;
+
+DO $$ BEGIN
+    PERFORM pg_temp.expect_check('below minimum', rating => -2);
+    PERFORM pg_temp.expect_check('above maximum', rating => 4);
+    PERFORM pg_temp.expect_check('short code', code => '猫');
+    PERFORM pg_temp.expect_check('long code', code => 'abc');
+    PERFORM pg_temp.expect_check('short label', label => 'é');
+    PERFORM pg_temp.expect_check('long label', label => 'abcde');
+    PERFORM pg_temp.expect_check('short digest', digest => repeat('f', 63));
+    PERFORM pg_temp.expect_check('long digest', digest => repeat('0', 65));
+    PERFORM pg_temp.expect_check('uppercase digest', digest => repeat('A', 64));
+    PERFORM pg_temp.expect_check('non-ASCII digit', digest => repeat('９', 64));
+    PERFORM pg_temp.expect_check('trailing newline', digest => repeat('a', 64) || chr(10));
+    PERFORM pg_temp.expect_check('too few tags', tags => ARRAY[]::text[]);
+    PERFORM pg_temp.expect_check('too many tags', tags => ARRAY['red', 'green', 'red']);
+    PERFORM pg_temp.expect_check('unknown member', tags => ARRAY['red', 'blue']);
+    PERFORM pg_temp.expect_check('case change', tags => ARRAY['RED']);
+    PERFORM pg_temp.expect_check('null member', tags => ARRAY['green', NULL]);
+    PERFORM pg_temp.expect_check('null in nullable array', extras => ARRAY[NULL]::text[]);
+    PERFORM pg_temp.expect_check('malformed quoted member', extras => ARRAY[$tag$reader'sfolder]::text[] --$tag$]);
+    PERFORM pg_temp.expect_check('multidimensional array', extras => ARRAY[['red'], ['green']]);
+    PERFORM pg_temp.expect_check('shifted array origin', extras => '[0:0]={red}'::text[]);
+END $$;
