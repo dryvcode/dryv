@@ -8,7 +8,7 @@ import pytest
 
 from dryv.author import dryv
 from dryv.author.app import App
-from dryv.author.contracts import AuthorState, OperationState
+from dryv.author.contracts import AuthorState, OperationState, PolicyEitherState
 from dryv.author.group import Group
 from dryv.author.modules.foundation.core import AuthoringError
 from dryv.author.operation import Operation
@@ -133,3 +133,24 @@ def test_domain_imports_and_facade_use_the_same_contracts() -> None:
     assert dryv.App is App
     assert dryv.Group is Group
     assert dryv.Operation is Operation
+
+
+def test_chained_requirements_preserve_each_policy_and_either_group() -> None:
+    group = Group("teams")
+    fresh = group.policy("Fresh", custom=True)
+    admin = group.policy("Admin", custom=True)
+    owner = group.policy("Owner", custom=True)
+    active = group.policy("Active", custom=True)
+    group.operation(
+        "Manage",
+        Operation().requires(fresh).requires(dryv.either(admin, owner), active).requires(),
+    )
+    state = App("service").groups(group).snapshot()
+    operation = next(
+        item.state for item in state.declarations if isinstance(item.state, OperationState)
+    )
+    assert operation.access.policies == (
+        fresh.ref.ref(),
+        PolicyEitherState(either=(admin.ref.ref(), owner.ref.ref())),
+        active.ref.ref(),
+    )

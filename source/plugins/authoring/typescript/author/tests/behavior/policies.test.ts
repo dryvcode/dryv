@@ -3,14 +3,36 @@ import { describe, expect, test } from "bun:test";
 import {
   context,
   dryv,
+  either,
   expression,
   field,
+  operation,
   policy,
   property,
   schema,
 } from "#root/src/index";
 
 describe("policy authoring", () => {
+  test("chained requirements preserve each policy and either group", () => {
+    const teams = dryv.group({ name: "teams" });
+    const { Fresh, Admin, Owner, Active } = teams.policies({
+      Fresh: policy().custom(),
+      Admin: policy().custom(),
+      Owner: policy().custom(),
+      Active: policy().custom(),
+    });
+    const state = operation()
+      .requires(Fresh)
+      .requires(either(Admin, Owner), Active)
+      .requires()
+      .toState();
+    expect(state.access.policies).toEqual([
+      Fresh.ref(),
+      { either: [Admin.ref(), Owner.ref()] },
+      Active.ref(),
+    ]);
+  });
+
   test("supports semantic shells without rules", () => {
     const users = dryv.group({ name: "users" });
     users.policies({

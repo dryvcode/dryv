@@ -376,7 +376,7 @@ export class OperationDeclaration<
   }
 
   requires(...values: readonly (PolicyRef | EitherPolicies)[]): this {
-    this._policies = [...values];
+    this._policies.push(...values);
     return this;
   }
 

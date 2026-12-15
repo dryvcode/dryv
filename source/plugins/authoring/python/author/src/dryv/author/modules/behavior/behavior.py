@@ -832,8 +832,8 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         return self
 
     def requires(self, *values: Ref | tuple[Ref, ...]) -> OperationDeclaration:
-        """Every value must pass; a tuple of policies passes when one of them does."""
-        self._policies = tuple(
+        """Add required policies. A tuple passes when any member passes."""
+        self._policies += tuple(
             PolicyEitherState(
                 either=tuple(as_decl_ref(v, _POLICY, "operation policy") for v in value)
             )

@@ -583,6 +583,10 @@ can values of a policy that another one includes. Templates see every entry as `
 operation.requires(Verified, either(Author, Admin))
 ```
 
+In Python and TypeScript each call adds requirements in order. For example,
+`operation.requires(Verified).requires(either(Author, Admin))` still requires verification.
+An empty `.requires()` leaves existing requirements in place.
+
 ## Relaying another application's operation
 
 A relay forwards one named operation to the application that provides it. It can only narrow access. The caller must pass every relay policy, including at least one authorization policy. The provider still checks its own policies, scope and approval against the original caller, target and inputs.
