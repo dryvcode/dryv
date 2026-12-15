@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from dryv.engine.contracts.semantic import (
     BodyInput,
     DryvIR,
@@ -63,17 +65,67 @@ def validate_files(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
         if http is None:
             continue
         path = _child("#/operations", name, "facets", "http")
+        fields = {item.name: item for item in operation_input_fields(ir, operation)}
+        body = [
+            item.source for item in http.inputs if item.source.kind in {"body", "form", "multipart"}
+        ]
+        encodings = {
+            (source.kind, source.representation.kind, source.representation.media_type)
+            if isinstance(source, BodyInput)
+            else (source.kind, None, None)
+            for source in body
+        }
+        if len(encodings) > 1:
+            diagnostics.append(
+                _error(
+                    "ir.http.body_encoding_mixed",
+                    "a request body has one encoding; use multipart for files with metadata",
+                    _child(path, "inputs"),
+                )
+            )
+        parts: set[str] = set()
         files = {
             item.name
-            for item in operation_input_fields(ir, operation)
+            for item in fields.values()
             if item.value is not None and _holds_file(ir, item.value.ref)
         }
         for index, binding in enumerate(http.inputs):
             source = binding.source
+            location = _child(path, "inputs", str(index), "source")
+            if isinstance(source, MultipartInput):
+                if source.name in parts or not re.fullmatch(r'[^"\\\x00-\x1f\x7f]+', source.name):
+                    diagnostics.append(
+                        _error(
+                            "ir.http.multipart_name_invalid",
+                            "multipart names must be unique and contain no quotes, backslashes or control characters",
+                            _child(location, "name"),
+                        )
+                    )
+                parts.add(source.name)
+            if isinstance(source, BodyInput) and source.representation.kind == "bytes":
+                part = fields.get(binding.port.field or "")
+                if (
+                    len(body) != 1
+                    or part is None
+                    or (
+                        not part.stream
+                        and (
+                            part.value is None
+                            or not _is_file(ir, part.value.ref)
+                            or (part.field is not None and part.field.array is not None)
+                        )
+                    )
+                ):
+                    diagnostics.append(
+                        _error(
+                            "ir.http.bytes_body_invalid",
+                            "a bytes body needs one file or streamed input",
+                            location,
+                        )
+                    )
+                continue
             carries = bool(files) if binding.port.field is None else binding.port.field in files
             if not carries or isinstance(source, MultipartInput):
-                continue
-            if isinstance(source, BodyInput) and source.representation.kind == "bytes":
                 continue
             diagnostics.append(
                 _error(

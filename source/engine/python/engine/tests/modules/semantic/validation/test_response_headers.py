@@ -186,15 +186,20 @@ def test_a_pack_reads_the_response_headers() -> None:
     ]
 
 
-def test_a_route_can_take_multipart_parts_or_a_raw_bytes_body() -> None:
+def _upload() -> dict[str, Any]:
     raw = _raw()
+    raw["properties"]["primitives"]["files.Upload"] = {
+        "type": "file",
+        "group": _G,
+        "media_types": ["image/png"],
+    }
     op = raw["operations"]["files.Fetch"]
     op["role"] = "action"
     op["facets"]["http"].update({"method": "POST", "path": "/files"})
     op["input"] = {
         "fields": [
             {"name": "caption", "value": {"$ref": _prop("Tag")}},
-            {"name": "content", "value": {"$ref": _prop("Id")}},
+            {"name": "content", "value": {"$ref": _prop("Upload")}},
         ]
     }
     op["facets"]["http"]["inputs"] = [
@@ -210,4 +215,35 @@ def test_a_route_can_take_multipart_parts_or_a_raw_bytes_body() -> None:
             },
         },
     ]
+    return raw
+
+
+def test_a_route_cannot_mix_multipart_parts_and_a_raw_bytes_body() -> None:
+    raw = _upload()
+    assert "ir.http.body_encoding_mixed" in _codes(raw)
+    inputs = raw["operations"]["files.Fetch"]["facets"]["http"]["inputs"]
+    inputs[1]["source"] = {"kind": "multipart", "name": "content"}
     assert _codes(raw) == []
+    inputs[0]["source"] = {"kind": "form", "name": "caption"}
+    assert "ir.http.body_encoding_mixed" in _codes(raw)
+
+
+@pytest.mark.parametrize("name", ["caption", 'bad"name', "bad\\name", "bad\r\nname"])
+def test_upload_part_names_are_distinct_and_safe(name: str) -> None:
+    raw = _upload()
+    inputs = raw["operations"]["files.Fetch"]["facets"]["http"]["inputs"]
+    inputs[1]["source"] = {"kind": "multipart", "name": name}
+    assert "ir.http.multipart_name_invalid" in _codes(raw)
+
+
+def test_a_raw_file_has_the_body_to_itself() -> None:
+    raw = _upload()
+    operation = raw["operations"]["files.Fetch"]
+    inputs = operation["facets"]["http"]["inputs"]
+    inputs[0]["source"] = inputs[1]["source"]
+    assert "ir.http.bytes_body_invalid" in _codes(raw)
+    del inputs[0]
+    del operation["input"]["fields"][0]
+    assert _codes(raw) == []
+    operation["input"]["fields"][0]["value"]["$ref"] = _prop("Tag")
+    assert "ir.http.bytes_body_invalid" in _codes(raw)
