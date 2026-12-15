@@ -11,11 +11,13 @@ from dryv.author.contracts import (
     ApplicationState,
     AuthorState,
     DeclRef,
+    RateLimitState,
     StoreAccessState,
     StoreReferenceState,
     StoreState,
 )
 from dryv.author.contracts.foundation.metadata import KindChoice
+from dryv.author.modules.behavior.behavior import DurationInput, rate_limit_state
 from dryv.author.modules.behavior.handles import Policy
 from dryv.author.modules.behavior.workflows import Workflow
 from dryv.author.modules.composition.composition import (
@@ -60,6 +62,9 @@ class App:
         raise NotImplementedError
 
     def authenticated(self, value: bool = True) -> Self:
+        raise NotImplementedError
+
+    def rate_limit(self, *, limit: int, window: DurationInput) -> Self:
         raise NotImplementedError
 
     def info(self, *, title: str, version: str = "0.1.0", description: str | None = None) -> Self:
@@ -135,11 +140,16 @@ class App:
 
 class _App(AppDeclaration, App):
     authentication_default: bool | None
+    rate_limit_default: RateLimitState | None
 
     def authenticated(self, value: bool = True) -> Self:
         if not isinstance(value, bool):
             raise AuthoringError("Authentication requires a boolean")
         self.authentication_default = value
+        return self
+
+    def rate_limit(self, *, limit: int, window: DurationInput) -> Self:
+        self.rate_limit_default = rate_limit_state(limit, window)
         return self
 
     def info(self, *, title: str, version: str = "0.1.0", description: str | None = None) -> Self:
@@ -177,6 +187,7 @@ class _App(AppDeclaration, App):
         self._origin = user_origin()
         self._info_origin = self._origin
         self.authentication_default = None
+        self.rate_limit_default = None
         self.authored_stores: list[Store] = []
         self.default_store: Store | None = None
         self.pending_access: list[tuple[Store | None, bool, bool]] = []

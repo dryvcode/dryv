@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 from dryv.author.contracts import (
     DeclarationIdentity,
     GroupState,
+    RateLimitState,
     RegistryName,
     ScopeFacetsState,
     SourceLocation,
@@ -51,6 +52,7 @@ class SourceGroup(GroupDeclaration):
         super().__init__(name)
         self._origin = user_origin()
         self.authentication_default: bool | None = None
+        self.rate_limit_default: RateLimitState | None = None
         self.scope_facets: GroupFacets | None = None
         self.schemas_by_class: dict[type[Schema], SchemaDeclaration] = {}
         self.origins: dict[DeclarationIdentity, SourceLocation | None] = {}

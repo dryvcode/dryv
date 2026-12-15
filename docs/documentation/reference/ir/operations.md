@@ -286,3 +286,18 @@ Operations reference Properties/Schemas for value meaning, Policies for reusable
 Operations do not own those definitions.
 
 Transport is subordinate to Operation meaning. Packs decide how canonical Operations become controllers, RPC procedures, workers, handlers, queues, framework decorators, SDK methods, or other generated implementation artifacts.
+
+## Shared settings
+
+Authoring resolves app, group and feature settings onto each operation; the IR has no per-scope
+settings and Packs read only the operation. The closest sign-in requirement and rate limit win
+(operation, feature, group and its parents, app). Policies accumulate, so a narrower scope cannot
+drop one. Applications that compose the same group and declare different rate limits or policies are
+an error. A `rate_limit` has no key: it is one counter per operation, shared by all callers. HTTP
+prefixes stay on the application and group facets and are joined once.
+
+```python
+app.rate_limit(limit=100, window=60)
+auth.authenticated(False).rate_limit(limit=20, window=60)
+auth.feature("Session").policies(Member).authenticated(True)
+```

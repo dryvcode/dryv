@@ -104,6 +104,79 @@ function appendScoped<T>(
   }
 }
 
+/**
+ * Adds application and group policies to each operation, so a narrower scope
+ * cannot drop one. Applications that declare different policies conflict.
+ */
+function inheritPolicies(
+  records: CanonicalRecord[],
+  state: AuthorState,
+  resolver: RegistryIndex,
+): void {
+  const applications = [
+    ...Object.values(state.applications).flatMap((scoped) =>
+      Object.values(scoped),
+    ),
+    ...Object.values(state.rootApplications),
+  ].filter((application) => application.policies.length > 0);
+  for (const groupName of Object.keys(state.operations)) {
+    const pointer = `#/groups/${groupName}`;
+    const declared = applications
+      .filter((application) =>
+        application.groups.some(
+          (group) => resolver.pointer(group, "group") === pointer,
+        ),
+      )
+      .map((application) =>
+        sortedRefs(application.policies, "policy", resolver),
+      );
+    const [shared = [], ...others] = declared;
+    if (
+      others.some((other) => JSON.stringify(other) !== JSON.stringify(shared))
+    ) {
+      throw new TypeError(
+        `group ${groupName} has conflicting application policy defaults`,
+      );
+    }
+    const inherited = [...shared];
+    const visited = new Set<string>();
+    let current: string | undefined = groupName;
+    while (current !== undefined && !visited.has(current)) {
+      visited.add(current);
+      const group: AuthorState["groups"][string] | undefined =
+        state.groups[current];
+      inherited.push(...sortedRefs(group?.policies ?? [], "policy", resolver));
+      current =
+        group?.parent === undefined
+          ? undefined
+          : resolver.pointer(group.parent, "group").slice("#/groups/".length);
+    }
+    if (inherited.length === 0) continue;
+    for (const localName of Object.keys(state.operations[groupName] ?? {})) {
+      const name = qualify(groupName, localName);
+      const index = records.findIndex(
+        (record) => record.kind === "operation" && record.name === name,
+      );
+      const record = requirePresent(records[index], `operation.${name}`);
+      const value = record.value as JsonObject;
+      const access = value.access as JsonObject;
+      const policies = new Map(
+        [...inherited, ...(access.policies as JsonObject[])].map((policy) => [
+          String(policy.$ref),
+          policy,
+        ]),
+      );
+      records[index] = {
+        ...record,
+        value: {
+          ...value,
+          access: { ...access, policies: [...policies.values()] },
+        },
+      };
+    }
+  }
+}
+
 export function recordsFromState(
   state: AuthorState,
   sourcePath: string,
@@ -297,6 +370,7 @@ export function recordsFromState(
     fallback,
     (value) => compileOperation(value, resolver),
   );
+  inheritPolicies(records, state, resolver);
   appendScoped(
     records,
     "view",

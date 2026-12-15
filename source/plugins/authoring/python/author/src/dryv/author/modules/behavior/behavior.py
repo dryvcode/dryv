@@ -112,6 +112,14 @@ def port_states(
 DurationInput = DurationState | int
 
 
+def rate_limit_state(limit: int, window: DurationInput) -> RateLimitState:
+    """One counter per operation, shared by all callers; no key is inferred."""
+
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0:
+        raise AuthoringError("rate limit must be a positive integer")
+    return RateLimitState(limit, _duration(window, "rate limit window"))
+
+
 def _duration(value: DurationInput, field: str) -> DurationState:
     seconds_value = value if isinstance(value, int) else value.seconds
     if isinstance(seconds_value, bool) or not isinstance(seconds_value, int) or seconds_value <= 0:
@@ -685,9 +693,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         return self
 
     def rate_limit(self, *, limit: int, window: DurationInput) -> OperationDeclaration:
-        if isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0:
-            raise AuthoringError("rate limit must be a positive integer")
-        self._rate_limit = RateLimitState(limit, _duration(window, "rate limit window"))
+        self._rate_limit = rate_limit_state(limit, window)
         return self
 
     def cache(self, *, ttl: DurationInput) -> OperationDeclaration:

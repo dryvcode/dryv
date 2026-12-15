@@ -16,6 +16,7 @@ from dryv.author.contracts.foundation.vocabulary import (
     SchemaRole,
     require_choice,
 )
+from dryv.author.modules.behavior.behavior import DurationInput, rate_limit_state
 from dryv.author.modules.behavior.behavior import failure as _failure
 from dryv.author.modules.behavior.events import Event
 from dryv.author.modules.behavior.handles import (
@@ -102,6 +103,29 @@ class _Declarations:
     def description(self, value: str) -> Self:
         target = self.raw if self.owner is None else self.owner
         target.description(value)
+        return self
+
+    def authenticated(self, value: bool = True) -> Self:
+        """Operations in this scope require sign-in unless they or a closer scope say otherwise."""
+        if not isinstance(value, bool):
+            raise AuthoringError("Authentication requires a boolean")
+        target = self.raw if self.owner is None else self.owner
+        target.authentication_default = value
+        return self
+
+    def policies(self, *values: Policy[ContextType]) -> Self:
+        """Policies every operation in this scope must pass, added to the parents' policies."""
+        refs = (value.ref for value in values)
+        if self.owner is None:
+            self.raw.policies(*refs)
+        else:
+            self.owner.scope_policies(*refs)
+        return self
+
+    def rate_limit(self, *, limit: int, window: DurationInput) -> Self:
+        """A limit applied to each operation in this scope; the closest one wins."""
+        target = self.raw if self.owner is None else self.owner
+        target.rate_limit_default = rate_limit_state(limit, window)
         return self
 
     def tags(self, *values: str) -> Self:
@@ -552,12 +576,6 @@ class _Declarations:
 class Group(_Declarations):
     def __init__(self, name: str) -> None:
         super().__init__(SourceGroup(name))
-
-    def authenticated(self, value: bool = True) -> Self:
-        if not isinstance(value, bool):
-            raise AuthoringError("Authentication requires a boolean")
-        self.raw.authentication_default = value
-        return self
 
     def feature(self, name: str) -> Feature:
         raw = self.raw.feature(name)

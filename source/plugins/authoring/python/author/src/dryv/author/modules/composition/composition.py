@@ -23,6 +23,7 @@ from dryv.author.contracts import (
     GroupState,
     HttpScopeState,
     InfoState,
+    RateLimitState,
     RegisteredApplication,
     RegisteredDeclaration,
     RegisteredGroup,
@@ -337,9 +338,18 @@ class FeatureDeclaration(Declaration, MetadataMixin):
         super().__init__("feature")
         self._failure_profiles: list[FailureProfile] = []
         self._write_failure_profiles: list[FailureProfile] = []
+        self.authentication_default: bool | None = None
+        self.rate_limit_default: RateLimitState | None = None
+        self._scope_policies: tuple[DeclRef, ...] = ()
         self._description: str | None = None
         self._tags: tuple[str, ...] = ()
         self._explanations: list[ExplanationState] = []
+
+    def scope_policies(self, *values: Ref) -> Self:
+        self._scope_policies = tuple(
+            as_decl_ref(v, frozenset({"policy"}), "scope policy") for v in values
+        )
+        return self
 
     def failure_defaults(
         self, *profiles: FailureProfile, writes: FailureProfile | None = None
