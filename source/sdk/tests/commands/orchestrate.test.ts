@@ -17,11 +17,23 @@ import {
   selectedExampleProjects,
   selectedSourceBunProjects,
   selectedSourcePythonProjects,
+  testStages,
 } from "#repo/source/sdk/commands/orchestrate.ts";
 import { resolveSourceCommand } from "#repo/source/sdk/commands/source.ts";
 import { TESTS_ROOT } from "#repo/source/sdk/tests/support/paths.ts";
 
 const root = resolve(TESTS_ROOT, "../../..");
+
+test("CLI quickstart and both pack suites exclusively share one Engine port", () => {
+  const [[, parallel], [, serial, concurrency]] = testStages();
+  const cli = join(root, "source/cli");
+  expect(concurrency).toBe(1);
+  expect(serial.filter((step) => step.cwd === cli)).toHaveLength(1);
+  expect(serial.map((step) => step.name)).toContain("Rust RPC packs");
+  expect(serial.map((step) => step.name)).toContain("SQLite pack");
+  expect(parallel.some((step) => step.cwd === cli)).toBe(false);
+  expect(parallel.length).toBeGreaterThan(0);
+});
 
 describe("command entry points", () => {
   test("resolves the starter CLI and explicit runner overrides", () => {

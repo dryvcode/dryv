@@ -375,10 +375,15 @@ function qualitySteps(kind: "lint" | "typecheck" | "test"): Step[] {
   ];
 }
 
-// Both suites own a temporary Engine at the default address. A concurrent
-// generate can connect to the other suite's Engine just before it exits.
-function packTestSteps(): Step[] {
-  return [
+// The CLI quickstart and both pack suites start a temporary Engine on the default
+// port. A second suite must not borrow an Engine whose owner is about to exit.
+export function testStages(
+  extra: readonly Step[] = [],
+): [string, Step[], number?][] {
+  const cli = join(root, "source/cli");
+  const tests = qualitySteps("test");
+  const serial = [
+    ...tests.filter((step) => step.cwd === cli),
     {
       name: "Rust RPC packs",
       cwd: root,
@@ -389,6 +394,10 @@ function packTestSteps(): Step[] {
       cwd: root,
       args: ["bun", "source/sdk/checks/sqlite-pack.ts"],
     },
+  ];
+  return [
+    ["test", [...tests.filter((step) => step.cwd !== cli), ...extra]],
+    ["CLI and pack tests (shared Engine port)", serial, 1],
   ];
 }
 
@@ -464,8 +473,7 @@ async function check(): Promise<boolean> {
             step.name !== `TypeScript: ${relative(compiler)}`),
       ),
     ],
-    ["test", [...qualitySteps("test"), ...consumerChecks]],
-    ["pack tests (shared Engine port)", packTestSteps(), 1],
+    ...testStages(consumerChecks),
     ["package smoke", smoke],
     ["docs", docs],
     [
@@ -1094,10 +1102,7 @@ Contributor quality commands continue to require Bun and uv.`);
   if (command === "format" || command === "format:check")
     return (await group(command, formatSteps(command === "format"))) ? 0 : 1;
   if (command === "test") {
-    const passed = await stages([
-      ["test", qualitySteps("test")],
-      ["pack tests (shared Engine port)", packTestSteps(), 1],
-    ]);
+    const passed = await stages(testStages());
     return passed ? 0 : 1;
   }
   if (command === "lint" || command === "typecheck")

@@ -1,6 +1,6 @@
 # Testing and evidence
 
-Run checks from the repository root. `bun run check` covers formatting, lint, strict types, tests, builds, smoke checks and documentation. It also generates examples for their typechecks; it is not the complete application proof. Run `bun run check:examples` for Backend/Web fixtures and both runnable applications.
+Run checks from the repository root. The runner serializes the CLI quickstart, Rust RPC and SQLite suites because each starts a temporary Engine on port 8750. Other independent test suites can run in parallel. `bun run check` covers formatting, lint, strict types, tests, builds, smoke checks and documentation. It also generates examples for their typechecks; it is not the complete application proof. Run `bun run check:examples` for Backend/Web fixtures and both runnable applications.
 
 | Claim                       | Required proof                                          |
 | --------------------------- | ------------------------------------------------------- |
