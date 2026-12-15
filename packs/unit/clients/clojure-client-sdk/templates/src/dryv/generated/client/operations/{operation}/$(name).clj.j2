@@ -2,7 +2,7 @@
 {%- if binding.port.field is none -%}input{%- else -%}(get input (keyword {{ binding.port.field.raw | tojson }})){%- endif -%}
 {%- endmacro -%}
 {%- set http = operation.facets.http -%}
-(ns dryv.generated.client.operations.{{ group.name.snake }}.{{ operation.name.snake }}
+(ns dryv.generated.client.operations.{{ operation.group.name.snake }}.{{ operation.name.snake }}
   (:require
    [clojure.string :as str]
    [dryv.generated.client.core :as client]))
