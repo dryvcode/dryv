@@ -161,7 +161,9 @@ class OperationPortLinkContext(ContextModel):
     direction: Literal["input", "output"]
     # The input field's name; null for the output or a whole schema input.
     field: NameContext | None
-    # The field's name, or "input" / "output" for a whole input or the output.
+    # Nested schema field names below that value; empty when the port itself is meant.
+    path: list[NameContext]
+    # The last nested name, else the field's name, else "input" / "output".
     name: NameContext
     value: SemanticValueContext
 

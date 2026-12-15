@@ -9,9 +9,9 @@ from dryv.engine.contracts.semantic.behavior.operations import (
     Retry,
     Transaction,
 )
-from dryv.engine.contracts.semantic.foundation.refs import OperationPortRef, ValueRef
+from dryv.engine.contracts.semantic.foundation.refs import OperationPortRef
 from dryv.engine.modules.generation.context.models import ContextTypeRef
-from dryv.engine.modules.semantic.operations import operation_input_field
+from dryv.engine.modules.semantic.operations import operation_port_value
 
 from .behavior_base import _object, _optional
 from .behavior_events import BehaviorEventProjector
@@ -210,17 +210,10 @@ class BehaviorOperationExecutionProjector(BehaviorEventProjector):
         request: RequestedField,
     ) -> ProjectedObject:
         operation = self._operation(source.ref)
-        value: ValueRef | None
-        if source.direction == "output":
-            value = operation.output.value if operation.output is not None else None
-            name = "output"
-        elif source.field is None:
-            value = operation.input.schema_ if operation.input is not None else None
-            name = "input"
-        else:
-            field = operation_input_field(self.session.ir, operation, source.field)
-            value = field.value if field is not None else None
-            name = source.field
+        value = operation_port_value(self.session.ir, operation, source)
+        name = source.direction if source.field is None else source.field
+        if source.path:
+            name = source.path[-1]
         if value is None:
             raise ContextProjectionError(
                 "context.projection.port_missing",
@@ -244,6 +237,15 @@ class BehaviorOperationExecutionProjector(BehaviorEventProjector):
                         ProjectedNull()
                         if source.field is None
                         else self.names.project(source.field, child),
+                    )
+                )
+            elif child.name == "path":
+                fields.append(
+                    ProjectedField(
+                        "path",
+                        ProjectedCollection(
+                            tuple(self.names.project(item, child) for item in source.path or ())
+                        ),
                     )
                 )
             elif child.name == "name":

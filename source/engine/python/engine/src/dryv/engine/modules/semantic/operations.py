@@ -6,9 +6,16 @@ from dataclasses import dataclass
 
 from pydantic import TypeAdapter, ValidationError
 
-from dryv.engine.contracts.semantic import DryvIR, Operation, SchemaField, ValuePort, ValueRef
+from dryv.engine.contracts.semantic import (
+    DryvIR,
+    Operation,
+    OperationPortRef,
+    SchemaField,
+    ValuePort,
+    ValueRef,
+)
 
-from .schemas import effective_fields
+from .schemas import effective_field, effective_fields
 
 _VALUE_REF: TypeAdapter[ValueRef] = TypeAdapter(ValueRef)
 
@@ -66,6 +73,27 @@ def operation_input_fields(ir: DryvIR, operation: Operation) -> tuple[InputField
 
 def operation_input_field(ir: DryvIR, operation: Operation, name: str) -> InputField | None:
     return next((item for item in operation_input_fields(ir, operation) if item.name == name), None)
+
+
+def operation_port_value(
+    ir: DryvIR, operation: Operation, reference: OperationPortRef
+) -> ValueRef | None:
+    """The schema or property a port reference ends at; None when it does not resolve."""
+
+    value: ValueRef | None
+    if reference.direction == "output":
+        value = operation.output.value if operation.output is not None else None
+    elif reference.field is None:
+        # The whole input: valid when the input is one schema.
+        value = operation.input.schema_ if operation.input is not None else None
+    else:
+        found = operation_input_field(ir, operation, reference.field)
+        value = found.value if found is not None else None
+    for segment in reference.path or ():
+        schema_name = None if value is None else _schema_name(value.ref)
+        nested = None if schema_name is None else effective_field(ir, schema_name, segment)
+        value = None if nested is None else _field_value(nested)
+    return value
 
 
 def workflow_step_inputs(operation: Operation) -> list[ValuePort]:

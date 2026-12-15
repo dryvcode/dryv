@@ -160,6 +160,7 @@ class OperationPortRefState:
     direction: PortDirection
     index: int
     field: str | None = None
+    path: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)

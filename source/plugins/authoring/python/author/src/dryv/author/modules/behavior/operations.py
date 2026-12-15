@@ -72,6 +72,11 @@ class InputField(Generic[T]):
         object.__setattr__(result, "field", field)
         return result
 
+    def at(self, nested: Field[Q]) -> InputField[Q]:
+        """The same field of the schema this value holds; through a list, of every item."""
+        port = replace(self.port, path=(*(self.port.path or ()), nested.name))
+        return InputField[Q]._of(port, nested)
+
 
 def _input_fields(schema: type[Schema]) -> dict[str, FieldInfo]:
     """An inline input's fields in declaration order, inherited ones first."""

@@ -46,10 +46,10 @@ export class QueryRef<
 }
 
 export class PropertyRef<
-    K extends PropertyDeclarationKind = PropertyDeclarationKind,
-    T = unknown,
-    D extends QueryDomain = QueryDomain,
-  >
+  K extends PropertyDeclarationKind = PropertyDeclarationKind,
+  T = unknown,
+  D extends QueryDomain = QueryDomain,
+>
   extends Ref<K, { readonly value: T; readonly queryDomain: D }>
   implements ValueDeclaration<T, D>
 {
@@ -67,11 +67,7 @@ export interface RefFieldMeta {
   readonly nullable: boolean;
   readonly array: boolean;
   readonly mutation:
-    | "mutable"
-    | "create-only"
-    | "system"
-    | "context"
-    | "transition";
+    "mutable" | "create-only" | "system" | "context" | "transition";
   readonly query: boolean;
   readonly sensitive: boolean;
   readonly related: boolean;
@@ -232,6 +228,15 @@ export class EventRef<TPayload = unknown> extends Ref<
   }
 }
 
+/** The value behind a nested field, when the schema type is known to the author. */
+type NestedValue<T, K extends string> = T extends readonly (infer Item)[]
+  ? K extends keyof Item
+    ? readonly Item[K][]
+    : unknown
+  : K extends keyof T
+    ? T[K]
+    : unknown;
+
 export class OperationPortRef<
   T = unknown,
   D extends "input" | "output" = "input" | "output",
@@ -240,16 +245,27 @@ export class OperationPortRef<
   readonly #operation: DeclarationRef<"operation">;
   readonly #direction: D;
   readonly #field: string | undefined;
+  readonly #path: readonly string[];
 
   /** `field`: an input field's name; omitted for the output or a whole schema input. */
   constructor(
     operation: DeclarationRef<"operation">,
     direction: D,
     field?: string,
+    path: readonly string[] = [],
   ) {
     this.#operation = operation;
     this.#direction = direction;
     this.#field = field;
+    this.#path = path;
+  }
+
+  /** A nested schema field below this value; through a list, that field of every item. */
+  at<K extends string>(name: K): OperationPortRef<NestedValue<T, K>, D> {
+    return new OperationPortRef(this.#operation, this.#direction, this.#field, [
+      ...this.#path,
+      name,
+    ]);
   }
 
   /** The input field's name, if this refers to one. */
@@ -262,6 +278,7 @@ export class OperationPortRef<
       operation: this.#operation,
       direction: this.#direction,
       ...(this.#field === undefined ? {} : { field: this.#field }),
+      ...(this.#path.length === 0 ? {} : { path: [...this.#path] }),
     };
   }
 }
@@ -324,11 +341,9 @@ export function operationInputRefs(
 
 export class OperationRef<
   TInput extends OperationInputSpec | undefined =
-    | OperationInputSpec
-    | undefined,
+    OperationInputSpec | undefined,
   TOutput extends OperationOutputSpec | undefined =
-    | OperationOutputSpec
-    | undefined,
+    OperationOutputSpec | undefined,
 > extends Ref<
   "operation",
   { readonly input: TInput; readonly output: TOutput }
@@ -490,11 +505,9 @@ export type RefOf<D> = D extends {
               : D extends {
                     readonly kind: "operation";
                     readonly __input?: infer I extends
-                      | OperationInputSpec
-                      | undefined;
+                      OperationInputSpec | undefined;
                     readonly __output?: infer O extends
-                      | OperationOutputSpec
-                      | undefined;
+                      OperationOutputSpec | undefined;
                   }
                 ? OperationRef<I, O>
                 : D extends {

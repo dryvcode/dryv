@@ -153,7 +153,14 @@ Current Operation-owned semantics include optional role, ordered direct value in
 
 Operation I/O ports reference reusable Properties/Schemas directly through `ValueRef`.
 
-Specific ports use typed `OperationPortRef` with Operation identity, direction, and index.
+Specific ports use typed `OperationPortRef`: Operation identity, direction, the input field's name in
+`field` and, below it, nested schema field names in `path`:
+
+```yaml
+{ $ref: "#/operations/projects.Create", direction: input, field: draft, path: [owner, name] }
+```
+
+A path through a list names that field of every item. HTTP bindings place whole values and take no path.
 
 There are no keyed Operation I/O maps and no physical port pointers.
 

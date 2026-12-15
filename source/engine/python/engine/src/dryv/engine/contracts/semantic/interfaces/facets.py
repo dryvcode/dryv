@@ -92,6 +92,12 @@ class HttpInputBinding(ContractModel):
     port: OperationPortRef
     source: HttpInput
 
+    @model_validator(mode="after")
+    def whole_value(self) -> HttpInputBinding:
+        if self.port.path:
+            raise ValueError("an HTTP binding places a whole input, not a nested field")
+        return self
+
 
 class HttpResponseHeader(ContractModel):
     """A response header: a fixed `value`, or the `field` of the output schema that supplies it."""
@@ -118,6 +124,12 @@ class HttpOutput(ContractModel):
 class HttpOutputBinding(ContractModel):
     port: OperationPortRef
     response: HttpOutput
+
+    @model_validator(mode="after")
+    def whole_value(self) -> HttpOutputBinding:
+        if self.port.path:
+            raise ValueError("an HTTP binding places a whole output, not a nested field")
+        return self
 
 
 class HttpFailure(ContractModel):

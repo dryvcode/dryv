@@ -171,6 +171,12 @@ class Filter(dryv.Schema):
     )
 ```
 
+`at(...)` reaches a nested field of the value an input field holds, one schema field per call:
+
+```python
+Create.input.field(CreateInput.draft).at(ProjectDraft.name)
+```
+
 `Source.value(...)`, `.resolve(...)` and `.options(...)` lower only to field source contracts.
 They do not register or implement operations or grant access. Input bindings and source builders
 are immutable. Use a zero-argument callback for a source or field reference declared later; callbacks

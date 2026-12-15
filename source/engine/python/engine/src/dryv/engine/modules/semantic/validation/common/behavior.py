@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dryv.engine.contracts.semantic import DryvIR, OperationPortRef, ValueRef, WorkflowPortRef
-from dryv.engine.modules.semantic.operations import operation_input_field
+from dryv.engine.modules.semantic.operations import operation_port_value
 from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 
 from .refs import _error, _registry_name
@@ -53,13 +53,7 @@ def _resolve_operation_port(ir: DryvIR, reference: OperationPortRef) -> ValueRef
     operation = ir.operations.get(name)
     if operation is None:
         return None
-    if reference.direction == "output":
-        return operation.output.value if operation.output is not None else None
-    if reference.field is None:
-        # The whole input: valid when the input is one schema.
-        return operation.input.schema_ if operation.input is not None else None
-    field = operation_input_field(ir, operation, reference.field)
-    return field.value if field is not None else None
+    return operation_port_value(ir, operation, reference)
 
 
 def _resolve_workflow_port(ir: DryvIR, reference: WorkflowPortRef) -> ValueRef | None:

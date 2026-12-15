@@ -111,15 +111,19 @@ class OperationRef(Reference):
 
 
 class OperationPortRef(ContractModel):
-    """Reference to an Operation's output, or to one named field of its input."""
+    """Reference to an Operation's output or input, down to a nested schema field."""
 
     ref: str = Field(validation_alias="$ref", serialization_alias="$ref", min_length=3)
     direction: Literal["input", "output"]
     # An input field's name. Omitted: the output, or the whole input when it is a schema.
     field: str | None = Field(default=None, min_length=1)
+    # Schema field names below that value. Through a list, it names that field of every item.
+    path: list[str] | None = Field(default=None, min_length=1)
 
     @model_validator(mode="after")
     def validate_field(self) -> OperationPortRef:
+        if self.path is not None and any(not segment for segment in self.path):
+            raise ValueError("operation port path segments must not be empty")
         if self.direction == "output" and self.field is not None:
             raise ValueError("operation output references must not name a field")
         return self

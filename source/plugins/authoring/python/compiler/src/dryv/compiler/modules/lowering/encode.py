@@ -72,25 +72,33 @@ class Encoder:
                     raise AuthoringValidationError("operation input reference is out of range")
                 if value.field is not None and operation.inputs[value.index].name is not None:
                     raise AuthoringValidationError("schema field paths require a schema input")
+                reference: dict[str, JsonValue] = {
+                    "$ref": index.pointer(value.operation),
+                    "direction": "input",
+                }
                 name = operation.inputs[value.index].name
                 if name is None:
-                    if len(operation.inputs) == 1 and operation.inputs[0].value.kind == "schema":
-                        result: dict[str, JsonValue] = {
-                            "$ref": index.pointer(value.operation),
-                            "direction": "input",
-                        }
-                        if value.field is not None:
-                            result["field"] = value.field
-                        return result
-                    raise AuthoringValidationError("operation input references require a name")
-                return {"$ref": index.pointer(value.operation), "direction": "input", "field": name}
+                    if len(operation.inputs) != 1 or operation.inputs[0].value.kind != "schema":
+                        raise AuthoringValidationError("operation input references require a name")
+                    name = value.field
+                if name is not None:
+                    reference["field"] = name
+                if value.path:
+                    reference["path"] = list(value.path)
+                return reference
             if value.field is not None:
                 raise AuthoringValidationError(
                     "explicit field paths currently require an input port"
                 )
             if value.index != 0 or not operation.outputs:
                 raise AuthoringValidationError("canonical operations have one output")
-            return {"$ref": index.pointer(value.operation), "direction": "output"}
+            result: dict[str, JsonValue] = {
+                "$ref": index.pointer(value.operation),
+                "direction": "output",
+            }
+            if value.path:
+                result["path"] = list(value.path)
+            return result
         if isinstance(value, WorkflowPortRefState):
             return {
                 "$ref": index.pointer(value.workflow),

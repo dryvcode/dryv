@@ -33,6 +33,7 @@ export function operationPortRef(
     $ref: resolver.pointer(value.operation, "operation"),
     direction: value.direction,
     ...(value.field === undefined ? {} : { field: value.field }),
+    ...(value.path === undefined ? {} : { path: [...value.path] }),
   };
 }
 
