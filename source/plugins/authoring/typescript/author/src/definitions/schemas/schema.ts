@@ -69,7 +69,7 @@ export class SchemaDeclaration<
   private _description?: string;
   private _role?: SchemaRoleState;
   private _abstract = false;
-  private _owner?: NonNullable<SchemaState["owner"]>;
+  private _owner: NonNullable<SchemaState["owner"]>[number][] = [];
   private _extends?: SchemaRef<SchemaFieldMap>;
   private _projection?: ProjectionDeclaration<
     RefFieldMap,
@@ -189,13 +189,15 @@ export class SchemaDeclaration<
 
   /**
    * Who a record belongs to: its field and the policy value that must match, or
-   * only the field when it is a relation to an owned schema.
+   * only the field when it is a relation to an owned schema. Called twice, it
+   * declares alternative owners of which each record has exactly one.
    */
   ownedBy(field: string, value?: { policy: PolicyRef; name: string }): this {
-    this._owner =
+    this._owner.push(
       value === undefined
         ? { field }
-        : { field, policy: value.policy.ref(), name: value.name };
+        : { field, policy: value.policy.ref(), name: value.name },
+    );
     return this;
   }
 
@@ -357,7 +359,7 @@ export class SchemaDeclaration<
       fields: mapped,
       ...(this._abstract ? { abstract: true } : {}),
       ...(this._extends === undefined ? {} : { extends: this._extends.ref() }),
-      ...(this._owner === undefined ? {} : { owner: this._owner }),
+      ...(this._owner.length ? { owner: this._owner } : {}),
       ...(projection === undefined ? {} : { projection }),
       ...(Object.keys(this._views).length === 0
         ? {}

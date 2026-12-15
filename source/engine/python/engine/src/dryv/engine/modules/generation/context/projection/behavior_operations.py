@@ -224,19 +224,22 @@ class BehaviorOperationProjector(BehaviorOperationExecutionProjector):
                     ProjectedField(
                         "target",
                         ProjectedNull()
-                        if binding.through
+                        if binding.through or binding.any_of
                         else self._project_scope_field(
                             binding.target, child, "operation-scope-target"
                         ),
                     )
                 )
-            elif child.name == "related":
+            elif child.name in {"related", "alternative"}:
+                present = (
+                    binding.any_of is True
+                    if child.name == "alternative"
+                    else bool(binding.through) and binding.any_of is None
+                )
                 fields.append(
                     ProjectedField(
-                        "related",
-                        self._project_scope_related(binding, child)
-                        if binding.through
-                        else ProjectedNull(),
+                        child.name,
+                        self._project_scope_related(binding, child) if present else ProjectedNull(),
                     )
                 )
             elif child.name == "source":

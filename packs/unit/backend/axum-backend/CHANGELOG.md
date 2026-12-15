@@ -2,7 +2,7 @@
 
 ## 0.1.7
 
-- A scope reached through a relation is not implemented and refuses the request.
+- A scope with alternative owners, or one reached through a relation, is not implemented and refuses the request.
 - Policies are entries that all must pass, each passing when one of its policies does (`capabilities.security: policy-groups`). `Requirements.policies` is now a slice of slices.
 
 ## 0.1.6

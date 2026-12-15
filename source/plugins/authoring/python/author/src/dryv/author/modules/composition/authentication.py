@@ -26,6 +26,7 @@ from dryv.author.contracts import (
     QueryState,
     RateLimitState,
     SchemaFieldRefState,
+    SchemaOwnerState,
     SchemaState,
 )
 from dryv.author.modules.behavior.behavior import OperationDeclaration
@@ -99,8 +100,8 @@ def _declared(
 
 def _owner_path(
     root: DeclRef, schemas: dict[DeclarationIdentity, SchemaState]
-) -> tuple[tuple[QueryRelationState, ...], DeclRef, str, DeclRef, str] | None:
-    """Follow owner relations from a schema to the field a policy value fills."""
+) -> tuple[tuple[QueryRelationState, ...], DeclRef, tuple[SchemaOwnerState, ...]] | None:
+    """Follow owner relations from a schema to the fields policy values fill."""
 
     through: list[QueryRelationState] = []
     seen: set[DeclarationIdentity] = set()
@@ -118,9 +119,9 @@ def _owner_path(
             declaring = schema.extends
         if schema is None or not schema.owner:
             return None
+        if all(owner.policy is not None for owner in schema.owner):
+            return tuple(through), current, schema.owner
         owner = schema.owner[0]
-        if owner.policy is not None and owner.name is not None:
-            return tuple(through), current, owner.field, owner.policy, owner.name
         field = schema.fields.get(owner.field)
         if field is None or field.relation is None:
             return None
@@ -147,20 +148,31 @@ def _apply_ownership(
     path = _owner_path(root, schemas)
     if path is None:
         return operation
-    through, holder, owner, policy, value_name = path
+    through, holder, owners = path
+    values = [(o.field, o.policy, o.name) for o in owners if o.policy and o.name]
 
-    if policy not in operation.access.policies:
+    mutation = operation.mutation
+    creates = mutation is not None and mutation.kind == "create" and not through
+    # A record has one of two owners, so passing either policy is enough. A create names the
+    # owner it fills, and the author requires that policy.
+    wanted = tuple(dict.fromkeys(policy for _, policy, _ in values))
+    missing = tuple(policy for policy in wanted if policy not in operation.access.policies)
+    added: tuple[DeclRef | PolicyEitherState, ...] = missing
+    if len(wanted) > 1:
+        added = () if creates or not missing else (PolicyEitherState(either=wanted),)
+    if added:
         operation = replace(
             operation,
-            access=replace(operation.access, policies=(*operation.access.policies, policy)),
+            access=replace(operation.access, policies=(*operation.access.policies, *added)),
         )
-    target = SchemaFieldRefState(schema=holder, field=owner)
-    mutation = operation.mutation
-    if mutation is not None and mutation.kind == "create" and not through:
-        # An authored assignment to the owner stays; the Engine rejects a wrong one.
-        if any(item.field.field == owner for item in mutation.assignments):
+    if creates and mutation is not None:
+        # With two owners the author writes which one a create fills. An authored assignment
+        # to a single owner stays too; the Engine rejects a wrong one.
+        field, policy, value_name = values[0]
+        if len(values) > 1 or any(item.field.field == field for item in mutation.assignments):
             return operation
         value = AssignmentState(kind="policy", policy=policy, name=value_name)
+        target = SchemaFieldRefState(schema=holder, field=field)
         return replace(
             operation,
             mutation=replace(
@@ -169,14 +181,19 @@ def _apply_ownership(
             ),
         )
     bindings = () if operation.scope is None else operation.scope.bindings
-    if any(item.target.field == owner for item in bindings):
+    fields = {field for field, _, _ in values}
+    if any(item.target.field in fields for item in bindings):
         return operation
-    binding = OperationScopeBindingState(
-        target=target,
-        source=PolicyProvidedValueState(policy=policy, name=value_name),
-        through=through or None,
+    owned = tuple(
+        OperationScopeBindingState(
+            target=SchemaFieldRefState(schema=holder, field=field),
+            source=PolicyProvidedValueState(policy=policy, name=value_name),
+            through=through or None,
+            any_of=True if len(values) > 1 else None,
+        )
+        for field, policy, value_name in values
     )
-    return replace(operation, scope=OperationScopeState(bindings=(*bindings, binding)))
+    return replace(operation, scope=OperationScopeState(bindings=(*bindings, *owned)))
 
 
 def resolve_settings(

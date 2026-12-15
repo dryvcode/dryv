@@ -172,6 +172,8 @@ class OperationScopeBinding(ContractModel):
     source: PolicyProvidedValueRef
     # Relations followed from the operation's record to the one holding `target`.
     through: list[QueryRelation] | None = Field(default=None, min_length=1)
+    # A record matches when one of the `any_of` bindings does; all other bindings must match.
+    any_of: Literal[True] | None = None
 
     def root_ref(self) -> str:
         """The schema whose records this binding limits."""
@@ -196,6 +198,7 @@ class OperationScope(ContractModel):
                     binding.target.field,
                     binding.source.policy.ref,
                     binding.source.name,
+                    binding.any_of is True,
                 ),
             ),
         )

@@ -96,6 +96,8 @@ export interface OperationFacetPorts<TInput, TOutput> {
 
 export interface OperationScopeBindingInput {
   readonly through?: readonly SchemaFieldRef[];
+  /** A record matches one of the `anyOf` bindings and every other binding. */
+  readonly anyOf?: true;
   readonly target: SchemaFieldRef;
   readonly source: { readonly policy: PolicyRef; readonly name: string };
 }
@@ -381,6 +383,7 @@ export class OperationDeclaration<
         ...(binding.through === undefined
           ? {}
           : { through: binding.through.map((step) => step.toState()) }),
+        ...(binding.anyOf === true ? { anyOf: true as const } : {}),
         target: binding.target.toState(),
         source: {
           policy: binding.source.policy.ref(),

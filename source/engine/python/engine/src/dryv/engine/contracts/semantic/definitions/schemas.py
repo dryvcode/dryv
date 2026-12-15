@@ -479,7 +479,8 @@ class Schema(SemanticMetadata):
     # Authored reading order of `fields` and `projection.fields`; inherited fields come first.
     field_order: list[str] | None = None
     # Who a record belongs to. Every operation on it is limited to the caller's records.
-    owner: list[SchemaOwner] | None = Field(default=None, min_length=1, max_length=1)
+    # Two entries mean exactly one of the two fields is set on each record.
+    owner: list[SchemaOwner] | None = Field(default=None, min_length=1, max_length=2)
     facets: SchemaFacets | None = None
     invariants: list[SchemaInvariant] | None = None
     examples: list[CanonicalValue] | None = None

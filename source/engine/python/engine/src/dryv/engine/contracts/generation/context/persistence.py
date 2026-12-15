@@ -180,6 +180,8 @@ class WritePlan(ContractModel):
 
 
 class ScopePlan(ContractModel):
+    # A record matches one of the `any_of` entries and every other entry.
+    any_of: bool = False
     # `Schema.field` relations to follow before `field`; a pack that cannot must refuse.
     through: list[str] = Field(default_factory=list)
     field: str

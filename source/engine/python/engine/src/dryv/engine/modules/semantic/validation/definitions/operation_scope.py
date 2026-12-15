@@ -6,20 +6,26 @@ from pydantic import BaseModel
 
 from dryv.engine.contracts.semantic import (
     DryvIR,
+    NullableTypeExpression,
     Operation,
+    OperationScopeBinding,
     ReferenceTypeExpression,
     TypeExpression,
     ValueRef,
 )
-from dryv.engine.contracts.semantic.behavior.persistence import PolicyAssignment
+from dryv.engine.contracts.semantic.behavior.persistence import (
+    LiteralAssignment,
+    PolicyAssignment,
+)
 from dryv.engine.contracts.semantic.definitions.queries import Query, QueryRelation
+from dryv.engine.contracts.semantic.definitions.schemas import SchemaOwner
 from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
 from dryv.engine.modules.semantic.operations import guaranteed_policies
 from dryv.engine.modules.semantic.query_paths import resolve_query_path
 from dryv.engine.modules.semantic.schemas import (
     OwnerPath,
     effective_field,
-    effective_owner,
+    effective_owners,
     owner_path,
 )
 from dryv.engine.modules.semantic.transactions import transaction_operations
@@ -60,6 +66,14 @@ def validate_operation_scope(
         )
 
     attached_policies = guaranteed_policies(ir, operation)
+    if sum(binding.any_of is True for binding in scope.bindings) == 1:
+        diagnostics.append(
+            _error(
+                "ir.operation.scope_alternative_invalid",
+                "any_of needs at least two bindings",
+                _child(path, "scope", "bindings"),
+            )
+        )
     seen_targets: set[tuple[str, str, str]] = set()
     for index, binding in enumerate(scope.bindings):
         binding_path = _child(path, "scope", "bindings", str(index))
@@ -107,6 +121,13 @@ def validate_operation_scope(
                 target_type = None
             else:
                 target_type = _field_type(ir, target_name, binding.target.field)
+                if (
+                    binding.any_of
+                    and target_type is not None
+                    and isinstance(target_type.root, NullableTypeExpression)
+                ):
+                    # One of two owners is null on each record; only the set one matches.
+                    target_type = target_type.root.value
                 if target_type is None:
                     diagnostics.append(
                         _error(
@@ -145,7 +166,14 @@ def validate_operation_scope(
 
         source_path = _child(binding_path, "source")
         policy_ref = binding.source.policy
-        if policy_ref.ref not in attached_policies:
+        # An alternative's policy may be one side of an either group: it only has a value to
+        # match when it passed.
+        attached = (
+            {item.ref for item in operation.access.policy_refs()}
+            if binding.any_of
+            else attached_policies
+        )
+        if policy_ref.ref not in attached:
             diagnostics.append(
                 _error(
                     "ir.operation.scope_policy_not_attached",
@@ -224,19 +252,15 @@ def _entered_owned(ir: DryvIR, query: Query) -> Iterator[str]:
         field = effective_field(ir, child, relation.field.field)
         if field is None or field.relation is None:
             continue
-        declared = effective_owner(ir, child)
-        if (
-            declared is not None
-            and declared.policy is None
-            and declared.field == relation.field.field
-        ):
+        declared = effective_owners(ir, child)
+        if any(item.policy is None and item.field == relation.field.field for item in declared):
             continue
         entered = (
             field.relation.target.ref.removeprefix("#/schemas/")
             if relation.direction == "forward"
             else child
         )
-        if effective_owner(ir, entered) is not None:
+        if effective_owners(ir, entered):
             yield entered
 
 
@@ -250,7 +274,7 @@ def validate_ownership(ir: DryvIR, operation: Operation, path: str) -> list[Runt
 
     across = {item.ref.removeprefix("#/schemas/") for item in operation.across or []}
     if across:
-        if any(effective_owner(ir, name) is None for name in across):
+        if any(not effective_owners(ir, name) for name in across):
             report("ir.operation.across_unowned", "across lists only owned schemas", "across")
         roles = {
             policy.role
@@ -298,15 +322,15 @@ def validate_ownership(ir: DryvIR, operation: Operation, path: str) -> list[Runt
             if declared is not None and not _scoped_by(operation, declared):
                 report(
                     "ir.operation.owner_scope_missing",
-                    f"{name} is owned: scope {declared.owner.field} by its owner policy, "
-                    "or list it in across",
+                    f"{name} is owned: scope it by its declared owner, or list it in across",
                     "scope",
                 )
         return diagnostics
 
     if root is None:
         return diagnostics
-    declared_owner = effective_owner(ir, root)
+    declared_owners = effective_owners(ir, root)
+    owner_fields = {item.field for item in declared_owners}
     if mutation is not None:
         # A link to another owner's record would hand it to this one.
         for item in mutation.set:
@@ -315,8 +339,8 @@ def validate_ownership(ir: DryvIR, operation: Operation, path: str) -> list[Runt
                 continue
             target = field.relation.target.ref.removeprefix("#/schemas/")
             if (
-                (declared_owner is None or item.field.field != declared_owner.field)
-                and effective_owner(ir, target) is not None
+                item.field.field not in owner_fields
+                and effective_owners(ir, target)
                 and target not in across
             ):
                 report(
@@ -327,13 +351,13 @@ def validate_ownership(ir: DryvIR, operation: Operation, path: str) -> list[Runt
                 )
 
     path_to_owner = owner_path(ir, root)
-    if declared_owner is None or path_to_owner is None:
+    if path_to_owner is None:
         return diagnostics
 
     if (
         mutation is not None
         and mutation.kind in {"update", "soft-delete"}
-        and any(item.field.field == declared_owner.field for item in mutation.set)
+        and any(item.field.field in owner_fields for item in mutation.set)
     ):
         report(
             "ir.operation.owner_write",
@@ -347,17 +371,22 @@ def validate_ownership(ir: DryvIR, operation: Operation, path: str) -> list[Runt
     creating = mutation is not None and mutation.kind == "create"
     if creating and not path_to_owner.through:
         assert mutation is not None
-        owner = path_to_owner.owner
-        if not any(
-            item.field.field == owner.field
-            and isinstance(item.value, PolicyAssignment)
-            and item.value.policy == owner.policy
-            and item.value.name == owner.name
+        assigned = [
+            item
             for item in mutation.set
+            if item.field.field in owner_fields
+            and not (isinstance(item.value, LiteralAssignment) and item.value.value.root is None)
+        ]
+        if len(assigned) != 1 or not any(
+            assigned[0].field.field == owner.field
+            and isinstance(assigned[0].value, PolicyAssignment)
+            and assigned[0].value.policy == owner.policy
+            and assigned[0].value.name == owner.name
+            for owner in path_to_owner.owners
         ):
             report(
                 "ir.operation.owner_assignment_required",
-                f"a create must fill {root}.{owner.field} from its owner policy",
+                f"a create must fill exactly one owner of {root} from its owner policy",
                 "mutation",
                 "set",
             )
@@ -373,21 +402,34 @@ def validate_ownership(ir: DryvIR, operation: Operation, path: str) -> list[Runt
     if not _scoped_by(operation, path_to_owner):
         report(
             "ir.operation.owner_scope_missing",
-            f"{root} is owned: scope {path_to_owner.owner.field} by its owner policy, "
-            "or list it in across",
+            f"{root} is owned: scope it by its declared owner, or list it in across",
             "scope",
         )
     return diagnostics
 
 
 def _scoped_by(operation: Operation, path: OwnerPath) -> bool:
-    return any(
-        binding.target.ref == f"#/schemas/{path.schema}"
-        and binding.target.field == path.owner.field
-        and binding.source.policy == path.owner.policy
-        and binding.source.name == path.owner.name
-        and (binding.through or []) == path.through
-        for binding in ([] if operation.scope is None else operation.scope.bindings)
+    """Every declared owner is scoped, and nothing else widens the alternatives."""
+
+    bindings = [] if operation.scope is None else operation.scope.bindings
+    alternative = len(path.owners) > 1
+
+    def matches(binding: OperationScopeBinding, owner: SchemaOwner) -> bool:
+        return (
+            binding.target.ref == f"#/schemas/{path.schema}"
+            and binding.target.field == owner.field
+            and binding.source.policy == owner.policy
+            and binding.source.name == owner.name
+            and (binding.through or []) == path.through
+            and (binding.any_of is True) == alternative
+        )
+
+    return all(
+        any(matches(binding, owner) for binding in bindings) for owner in path.owners
+    ) and all(
+        any(matches(binding, owner) for owner in path.owners)
+        for binding in bindings
+        if binding.any_of
     )
 
 
@@ -424,12 +466,25 @@ def _owned_targets(ir: DryvIR, operation: Operation) -> bool:
                     return True
     if operation.mutation is not None:
         names.add(operation.mutation.target.ref.removeprefix("#/schemas/"))
-    return any(effective_owner(ir, name) is not None for name in names)
+    return any(effective_owners(ir, name) for name in names)
 
 
 def validate_owner_declarations(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
     diagnostics: list[RuntimeIRDiagnostic] = []
     for name, schema in ir.schemas.items():
+        owners = schema.owner or []
+        alternative = len(owners) > 1
+        if alternative and (
+            len({item.field for item in owners}) != len(owners)
+            or any(item.policy is None for item in owners)
+        ):
+            diagnostics.append(
+                _error(
+                    "ir.schema.owner_invalid",
+                    "alternative owners are two different fields, each filled by a policy value",
+                    _child("#/schemas", name, "owner"),
+                )
+            )
         for index, owner in enumerate(schema.owner or []):
             path = _child("#/schemas", name, "owner", str(index))
             target = effective_field(ir, name, owner.field)
@@ -458,12 +513,15 @@ def validate_owner_declarations(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
                 else (policy.context.provides or {}).get(owner.name)
             )
             expected = None if target is None else _field_type(ir, name, owner.field)
+            if expected is not None and isinstance(expected.root, NullableTypeExpression):
+                expected = expected.root.value
             if (
                 target is None
                 or target.kind != "property"
                 or target.array is not None
                 or target.optional
-                or target.nullable
+                # Exactly one of two alternative owners is set, so both can be null.
+                or bool(target.nullable) != alternative
                 or provided is None
                 or expected is None
                 or not _type_equal(
@@ -474,7 +532,8 @@ def validate_owner_declarations(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
                 diagnostics.append(
                     _error(
                         "ir.schema.owner_invalid",
-                        "an owner is a required scalar field filled by a policy value of its type",
+                        "an owner is a scalar field filled by a policy value of its type; it is "
+                        "required when single and nullable when one of two",
                         path,
                     )
                 )

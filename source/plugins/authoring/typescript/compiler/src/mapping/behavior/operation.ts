@@ -156,6 +156,7 @@ export function compileOperation(
           scope: {
             bindings: value.scope.bindings
               .map((binding) => ({
+                ...(binding.anyOf === true ? { any_of: true } : {}),
                 ...(binding.through === undefined
                   ? {}
                   : {

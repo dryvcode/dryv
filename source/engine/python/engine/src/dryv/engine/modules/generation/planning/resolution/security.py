@@ -49,6 +49,9 @@ SECURITY_RULES: dict[SecurityRule, Callable[[Operation, Policies], bool]] = {
         item.ref in _included(policies) for item in operation.access.policy_refs()
     ),
     "record-scope": lambda operation, _: operation.scope is not None,
+    "record-scope-alternatives": lambda operation, _: (
+        operation.scope is not None and any(binding.any_of for binding in operation.scope.bindings)
+    ),
     "record-scope-relation": lambda operation, _: (
         operation.scope is not None and any(binding.through for binding in operation.scope.bindings)
     ),

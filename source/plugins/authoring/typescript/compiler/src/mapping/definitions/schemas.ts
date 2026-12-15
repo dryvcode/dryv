@@ -393,12 +393,11 @@ export function compileSchema(
   if (value.role !== undefined) result.role = value.role;
   if (value.abstract === true) result.abstract = true;
   if (value.owner !== undefined) {
-    const { field, policy, name } = value.owner;
-    result.owner = [
+    result.owner = value.owner.map(({ field, policy, name }) =>
       policy === undefined || name === undefined
         ? { field }
         : { field, policy: ref(resolver.pointer(policy, "policy")), name },
-    ];
+    );
   }
   if (value.extends !== undefined) {
     result.extends = ref(resolver.pointer(value.extends, "schema"));

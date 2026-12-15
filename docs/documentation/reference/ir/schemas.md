@@ -598,3 +598,20 @@ the operation lists it in `across`.
 ```python
 return SchemaFacets(storage=..., owner=Owner(cls.project))
 ```
+
+### One of two owners
+
+A record belongs to exactly one of two owners. Both owner fields are nullable and each has its own
+policy value; scope bindings are marked `any_of`, so a record matches the one that is set. Authoring
+requires `either` of the two policies. A create requires the policy it fills from and assigns that
+one owner; no update can change either field.
+
+```python
+return SchemaFacets(
+    storage=...,
+    owner=(
+        Owner(cls.account, Account.field(Actor.account)),
+        Owner(cls.organization, Member.field(Actor.organization)),
+    ),
+)
+```

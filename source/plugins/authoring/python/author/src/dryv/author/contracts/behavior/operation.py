@@ -49,6 +49,7 @@ class OperationScopeBindingState:
     target: SchemaFieldRefState
     source: PolicyProvidedValueState
     through: tuple[QueryRelationState, ...] | None = None
+    any_of: Literal[True] | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

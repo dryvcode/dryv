@@ -113,9 +113,11 @@ class OperationScopeRelatedContext(ContextModel):
 
 class OperationScopeBindingContext(ContextModel):
     # Exactly one is set. `target` is a field of the operation's own record; `related` is one
-    # reached through relations, and a template that reads only `target` fails to render it.
+    # reached through relations; `alternative` is one of several of which a record must match
+    # one. A template that reads only `target` fails to render the other two.
     target: OperationScopeTargetContext | None
     related: OperationScopeRelatedContext | None
+    alternative: OperationScopeRelatedContext | None
     source: OperationScopeSourceContext
 
 

@@ -176,6 +176,7 @@ export interface OperationQueryState {
 export interface OperationScopeBindingState {
   /** Relations followed from the operation's record to the one holding `target`. */
   readonly through?: readonly SchemaFieldRefState[];
+  readonly anyOf?: true;
   readonly target: SchemaFieldRefState;
   readonly source: {
     readonly policy: DeclarationRef<"policy">;

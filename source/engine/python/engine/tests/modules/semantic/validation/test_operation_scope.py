@@ -333,3 +333,33 @@ def test_a_record_owned_through_an_unowned_schema_is_rejected() -> None:
     del data["schemas"]["orders.Order"]["owner"]
 
     assert "ir.schema.owner_invalid" in _diagnostic_codes(data)
+
+
+def _two_owners() -> dict[str, Any]:
+    data = _owned()
+    order = data["schemas"]["orders.Order"]
+    order["owner"].append({**order["owner"][0], "field": "accountId"})
+    order["fields"]["accountId"] = {**order["fields"][order["owner"][0]["field"]]}
+    for owner in order["owner"]:
+        order["fields"][owner["field"]]["nullable"] = True
+    return data
+
+
+def test_alternative_owners_must_be_nullable() -> None:
+    data = _two_owners()
+    order = data["schemas"]["orders.Order"]
+    del order["fields"]["accountId"]["nullable"]
+
+    assert "ir.schema.owner_invalid" in _diagnostic_codes(data)
+
+
+def test_one_alternative_binding_alone_is_rejected() -> None:
+    data = _two_owners()
+    order = data["schemas"]["orders.Order"]
+    field = order["owner"][0]["field"]
+    for operation in data["operations"].values():
+        for binding in operation.get("scope", {}).get("bindings", []):
+            if binding["target"]["field"] == field:
+                binding["any_of"] = True
+
+    assert "ir.operation.scope_alternative_invalid" in _diagnostic_codes(data)

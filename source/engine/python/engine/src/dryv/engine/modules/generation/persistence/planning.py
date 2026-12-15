@@ -472,6 +472,7 @@ def persistence_plan(
         if op.scope is None
         else [
             ScopePlan(
+                any_of=item.any_of is True,
                 through=[
                     f"{step.field.ref.removeprefix('#/schemas/')}.{step.field.field}"
                     for step in item.through or []

@@ -373,7 +373,7 @@ def effective_storage_store(ir: DryvIR, schema_name: str) -> str | None:
     return None
 
 
-def effective_owner(ir: DryvIR, schema_name: str) -> SchemaOwner | None:
+def effective_owners(ir: DryvIR, schema_name: str) -> list[SchemaOwner]:
     """The schema's owner declaration, inherited from what it extends."""
 
     seen: set[str] = set()
@@ -382,11 +382,11 @@ def effective_owner(ir: DryvIR, schema_name: str) -> SchemaOwner | None:
         seen.add(current)
         schema = ir.schemas.get(current)
         if schema is None:
-            return None
+            return []
         if schema.owner:
-            return schema.owner[0]
+            return schema.owner
         current = None if schema.extends is None else schema.extends.ref.removeprefix("#/schemas/")
-    return None
+    return []
 
 
 @dataclass(frozen=True, slots=True)
@@ -395,7 +395,7 @@ class OwnerPath:
 
     through: list[QueryRelation]
     schema: str
-    owner: SchemaOwner
+    owners: list[SchemaOwner]
 
 
 def owner_path(ir: DryvIR, schema_name: str) -> OwnerPath | None:
@@ -406,11 +406,14 @@ def owner_path(ir: DryvIR, schema_name: str) -> OwnerPath | None:
     current = schema_name
     while current not in seen:
         seen.add(current)
-        owner = effective_owner(ir, current)
-        if owner is None:
+        owners = effective_owners(ir, current)
+        if not owners:
             return None
-        if owner.policy is not None:
-            return OwnerPath(through, current, owner)
+        if all(item.policy is not None for item in owners):
+            return OwnerPath(through, current, owners)
+        if len(owners) != 1:
+            return None
+        owner = owners[0]
         field = effective_field(ir, current, owner.field)
         if field is None or field.relation is None:
             return None

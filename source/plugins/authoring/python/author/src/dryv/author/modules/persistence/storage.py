@@ -401,7 +401,8 @@ class SchemaFacets:
 
     storage: Storage | None = None
     views: tuple[Storage.View, ...] = ()
-    owner: Owner | None = None
+    # A pair means exactly one of the two fields is set on each record.
+    owner: Owner | tuple[Owner, Owner] | None = None
 
 
 def lower_schema(
@@ -440,19 +441,23 @@ def lower_schema(
     fields = dict(state.fields)
     owned = None
     if facets.owner is not None:
-        target = facets.owner.field.reference()
-        if target.field not in fields:
-            raise AuthoringError("The owner field must belong to the schema declaring it")
-        value = facets.owner.value
-        owned = (
-            SchemaOwnerState(field=target.field)
-            if value is None
-            else SchemaOwnerState(
-                field=target.field,
-                policy=as_decl_ref(value.policy.ref, frozenset({"policy"}), "owner policy"),
-                name=value.slot.name,
-            ),
-        )
+        declared = facets.owner if isinstance(facets.owner, tuple) else (facets.owner,)
+        entries: list[SchemaOwnerState] = []
+        for entry in declared:
+            target = entry.field.reference()
+            if target.field not in fields:
+                raise AuthoringError("The owner field must belong to the schema declaring it")
+            value = entry.value
+            entries.append(
+                SchemaOwnerState(field=target.field)
+                if value is None
+                else SchemaOwnerState(
+                    field=target.field,
+                    policy=as_decl_ref(value.policy.ref, frozenset({"policy"}), "owner policy"),
+                    name=value.slot.name,
+                )
+            )
+        owned = tuple(entries)
     relations = schema.relations() if "relations" in vars(schema) else ()
     for item in relations:
         if item.source.owner is not schema:
