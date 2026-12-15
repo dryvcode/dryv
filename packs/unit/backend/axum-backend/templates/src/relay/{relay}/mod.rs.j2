@@ -68,6 +68,9 @@ impl<T> Call<T> {
 }
 
 {% for op in operations %}
+{% if op.execution.audit.required or op.execution.cache is not none or op.execution.invalidates %}
+compile_error!("A relay operation with audit, cache or invalidation needs a dedicated adapter.");
+{% endif %}
 {%- if op.input and op.input.kind == 'fields' %}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]

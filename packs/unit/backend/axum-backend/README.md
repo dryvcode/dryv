@@ -83,12 +83,61 @@ request is parsed, in this order, and any error refuses the request:
 2. `limit`, when the operation declares a rate limit; the application chooses what it counts per;
 3. `authorize` for each policy group. At least one alternative in every group must allow access.
 
-The application evaluates the rules via the policy hook. Audit is not enforced.
+The application evaluates the rules via the policy hook.
 
 Record scope is enforced only by generated repositories (`repositories: true`), including scopes
 reached through a relation and records with one of two owners. Another owner's record is treated as
 missing. A handwritten service must apply the scope itself, so the pack does not declare
 `record-scope`.
+
+### Audit
+
+A router with an audited HTTP operation requires a guard and a final
+`Arc<dyn audit::AuditSink>` argument. Even a public audited route uses this form.
+The sink receives exactly five fields. The router supplies the operation ID, start
+time in Unix seconds, verified actor when available, outcome and a fresh UUID.
+A failed sign-in has no actor. Requests never provide their own audit IDs.
+Guards must use stable, opaque subjects and keep credentials out of the subject.
+
+Implement both methods in a durable store. `reserve` inserts a pending entry before
+dispatch. Failure prevents the action. `complete` sets the outcome for that ID after
+admission, extraction and execution, including cache hits and rejected requests.
+A completion failure returns a generic server error. An operation may already have
+committed. Reconcile pending entries after interruption before retrying effects.
+The sink has no access through this interface to headers, paths, inputs, results or
+error text. The host owns any audit for calls outside the generated HTTP router.
+Audited jobs, relays and streams need dedicated adapters. The general warning remains.
+
+### Repository read cache
+
+For a feature using cache or invalidation, select `repositories: true`, install
+`persistence::CACHE_TABLE` once in the same database, and pass the generated
+`Arc<DatabaseService<P>>` to its router. The table contains serialized results.
+Restrict it to the application and protect it like the source data. A missing
+table refuses affected operations. A handwritten route cannot silently satisfy a
+declared cache or invalidation rule. Unbound operations need a separate adapter.
+
+Every lookup rechecks the HTTP guard, repository policies, inputs and trusted
+ownership bindings. The key covers the generated plan, input, verified caller and
+all trusted policy values. Without a caller, a private read runs uncached. Only
+an explicitly shared public read may omit identity from its cache key.
+The cache only stores successful results. It checks expiry on every lookup,
+removes expired entries on fill, and retains at most 512 entries of up to 512 KiB
+each. It evicts entries closest to expiry first.
+
+Writes clear every projected affected read in their transaction, across all callers
+and scopes. A failed write rolls back both changes. Use this repository for all
+writes, including ownership changes. An external writer must take the same lock
+before its first query and invalidate affected entries before committing.
+Clear the table when changing external policy semantics or restoring data.
+The implementation takes a PostgreSQL `SHARE ROW EXCLUSIVE` lock on the cache
+table before acquiring a transaction snapshot, serializing cache operations and
+invalidations across processes. Measure contention before choosing this cache
+for busy workloads. The general warning remains for other configurations.
+
+Run `bun source/sdk/tests/integration/axum-workspaces.ts` with a local Engine,
+Docker and Rust. The proof checks audit isolation, policy refusal, missing storage,
+caller and tenant switches, input changes, expiry, capacity and concurrent writes.
 
 ### Replay protection
 

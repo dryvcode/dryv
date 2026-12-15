@@ -186,7 +186,37 @@ schemas:
     group: { $ref: "#/groups/organization" }
     from_query:
       query: { $ref: "#/queries/organization.One" }
+  organization.Active:
+    group: { $ref: "#/groups/organization" }
+    from_query:
+      query: { $ref: "#/queries/organization.Active" }
+  organization.PublicKind:
+    group: { $ref: "#/groups/organization" }
+    from_query:
+      query: { $ref: "#/queries/organization.Kinds" }
 queries:
+  organization.Active:
+    group: { $ref: "#/groups/organization" }
+    root: { $ref: "#/schemas/organization.Organization" }
+    select:
+      id:
+        kind: field
+        column:
+          field: { $ref: "#/schemas/organization.Organization", field: id }
+      name:
+        kind: field
+        column:
+          field: { $ref: "#/schemas/organization.Organization", field: name }
+    cardinality: many
+  organization.Kinds:
+    group: { $ref: "#/groups/organization" }
+    root: { $ref: "#/schemas/organization.Organization" }
+    select:
+      kind:
+        kind: field
+        column:
+          field: { $ref: "#/schemas/organization.Organization", field: kind }
+    cardinality: many
   organization.All:
     group: { $ref: "#/groups/organization" }
     root: { $ref: "#/schemas/organization.Membership" }
@@ -343,7 +373,56 @@ queries:
           path:
             - version
 operations:
+  organization.Active:
+    group: { $ref: "#/groups/organization" }
+    role: list
+    feature: { $ref: "#/features/organization.Workspaces" }
+    access:
+      authenticated: true
+      policies:
+        - { $ref: "#/policies/organization.CurrentWorkspace" }
+    execution:
+      audit: { required: true }
+      cache:
+        ttl: { seconds: 120 }
+    facets:
+      http:
+        method: GET
+        path: /active
+        inputs: []
+    output:
+      value: { $ref: "#/schemas/organization.Active" }
+      array: {}
+    scope:
+      bindings:
+        - target: { $ref: "#/schemas/organization.Organization", field: id }
+          source:
+            policy: { $ref: "#/policies/organization.CurrentWorkspace" }
+            name: organization_id
+    query:
+      query: { $ref: "#/queries/organization.Active" }
+  organization.Kinds:
+    group: { $ref: "#/groups/organization" }
+    role: list
+    feature: { $ref: "#/features/organization.Workspaces" }
+    access: { authenticated: false }
+    execution:
+      cache:
+        ttl: { seconds: 2 }
+        shared: true
+    facets:
+      http:
+        method: GET
+        path: /kinds
+        inputs: []
+    output:
+      value: { $ref: "#/schemas/organization.PublicKind" }
+      array: {}
+    query:
+      query: { $ref: "#/queries/organization.Kinds" }
   organization.CreateOrganization:
+    execution:
+      audit: { required: true }
     group: { $ref: "#/groups/organization" }
     role: create
     feature: { $ref: "#/features/organization.Workspaces" }
@@ -395,6 +474,10 @@ operations:
     query:
       query: { $ref: "#/queries/organization.All" }
   organization.GetOrganization:
+    execution:
+      audit: { required: true }
+      cache:
+        ttl: { seconds: 120 }
     group: { $ref: "#/groups/organization" }
     role: detail
     feature: { $ref: "#/features/organization.Workspaces" }
@@ -446,6 +529,8 @@ operations:
               field: id,
             }
   organization.RenameOrganization:
+    execution:
+      audit: { required: true }
     group: { $ref: "#/groups/organization" }
     role: update
     feature: { $ref: "#/features/organization.Workspaces" }
@@ -542,6 +627,8 @@ operations:
     output:
       value: { $ref: "#/schemas/organization.WorkspaceView" }
   organization.DeleteOrganization:
+    execution:
+      audit: { required: true }
     group: { $ref: "#/groups/organization" }
     role: delete
     feature: { $ref: "#/features/organization.Workspaces" }

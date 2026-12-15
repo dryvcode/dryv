@@ -180,7 +180,8 @@ impl Run<'_> {
     /// One plan's read, write or nested steps, with its own scope.
     async fn operation(&mut self, plan: &Plan, input: &Row) -> Result<Wire, ApiError> {
         if let Some(read) = &plan.read {
-            read::execute(self.tx, plan, read, input, self.trusted).await
+            // A read inside a transaction must see the in-flight writes.
+            read::execute(self.tx, plan, read, input, self.trusted, None).await
         } else if let Some(write) = &plan.write {
             write::execute(self.tx, plan, write, input, self.trusted).await
         } else if let Some(atomic) = &plan.atomic {

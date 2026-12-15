@@ -165,6 +165,7 @@ pub async fn execute(
     read: &Read,
     input: &Row,
     trusted: &Trusted,
+    cache: Option<&super::cache::Key>,
 ) -> Result<Wire, ApiError> {
     // An unevaluated eligibility expression could disclose records and aggregate counts.
     if !read.rules.is_empty() {
@@ -222,6 +223,12 @@ pub async fn execute(
         trusted,
     )?);
     let sorting = super::search::prepare(read, schema, &mut query, &params)?;
+    // Only after validating the parameters and resolving all record-scope bindings.
+    if let Some(key) = cache {
+        if let Some(hit) = key.lookup(conn).await? {
+            return Ok(hit);
+        }
+    }
     let facets = super::search::facets(conn, plan, read, &query).await?;
     let mut total = 0_i64;
     if read
@@ -293,9 +300,9 @@ pub async fn execute(
                 .unwrap_or_else(ApiError::internal)
         })?)
     };
-    match &read.envelope {
-        None => Ok(rows),
-        Some(bindings) => Ok(Wire::Object(
+    let result = match &read.envelope {
+        None => rows,
+        Some(bindings) => Wire::Object(
             bindings
                 .iter()
                 .map(|(name, member)| {
@@ -313,6 +320,10 @@ pub async fn execute(
                     )
                 })
                 .collect(),
-        )),
+        ),
+    };
+    if let Some(key) = cache {
+        key.fill(conn, &plan.operation, &result).await?;
     }
+    Ok(result)
 }

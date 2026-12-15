@@ -156,7 +156,7 @@ Result<{% if operation.output %}{% if operation.output.array is not none %}Vec<{
 
 {%- macro secured(operation) -%}
 {%- set http = operation.facets.http -%}
-{%- if operation.access.authenticated or operation.access.policies or operation.execution.rate_limits or http.auth or http.issue or http.clear -%}x{%- endif -%}
+{%- if operation.execution.audit.required or operation.access.authenticated or operation.access.policies or operation.execution.rate_limits or http.auth or http.issue or http.clear -%}x{%- endif -%}
 {%- endmacro -%}
 
 {#- A result that is not sent is one the facet answers without a body. -#}
@@ -234,9 +234,11 @@ struct {{ operation.name.pascal }}Form {
 {%- endif %}
 {%- endfor %}
 
-{%- set guarded = namespace(any=false, jobs=false) %}
+{%- set guarded = namespace(any=false, jobs=false, audit=false, repository=false) %}
 {%- for operation in operations %}
 {%- if operation.execution.job is not none %}{% set guarded.jobs = true %}{% endif %}
+{%- if pack.inputs.repositories and operation.persistence is not none and (operation.execution.cache is not none or operation.execution.invalidates) %}{% set guarded.repository = true %}{% endif %}
+{%- if operation.execution.audit.required %}{% set guarded.audit = true %}{% endif %}
 {%- if secured(operation) %}
 {%- set guarded.any = true %}
 {%- set http = operation.facets.http %}
@@ -266,15 +268,21 @@ static {{ operation.name.snake | upper }}_REQUIREMENTS: crate::security::Require
 {%- endif %}
 {%- endfor %}
 
-pub fn {{ file.symbols.router }}(
-    service: Arc<dyn {{ file.symbols.service }}>,
+pub fn {{ file.symbols.router }}{% if guarded.repository %}<P: crate::persistence::PolicyEvaluator>{% endif %}(
+    service: Arc<{% if guarded.repository %}crate::persistence::DatabaseService<P>{% else %}dyn {{ file.symbols.service }}{% endif %}>,
 {%- if guarded.any %}
     guard: Arc<dyn crate::security::Guard>,
 {%- endif %}
 {%- if guarded.jobs %}
     jobs: Arc<crate::jobs::Jobs>,
 {%- endif %}
+{%- if guarded.audit %}
+    audit: Arc<dyn crate::audit::AuditSink>,
+{%- endif %}
 ) -> Router {
+{%- if guarded.repository %}
+    let service: Arc<dyn {{ file.symbols.service }}> = service;
+{%- endif %}
     Router::new()
 {%- for operation in operations %}
         .route(
@@ -295,7 +303,7 @@ pub fn {{ file.symbols.router }}(
 {%- endif %}
 {%- if secured(operation) %}
                 .route_layer(axum::middleware::from_fn_with_state(
-                    (guard.clone(), &{{ operation.name.snake | upper }}_REQUIREMENTS),
+                    (guard.clone(), &{{ operation.name.snake | upper }}_REQUIREMENTS, {% if operation.execution.audit.required %}Some(audit.clone()){% else %}None{% endif %}),
                     crate::security::enforce,
                 ))
 {%- endif %},
@@ -306,7 +314,18 @@ pub fn {{ file.symbols.router }}(
 
 {%- for operation in operations %}
 {%- set http = operation.facets.http %}
-{%- if operation.execution.approval %}
+{%- if (operation.execution.cache is not none or operation.execution.invalidates) and (not pack.inputs.repositories or operation.persistence is none) %}
+
+// These reads and writes must use a repository that honors the cache contract.
+async fn {{ rust_ident(operation.name.snake) }}() -> ApiError {
+    ApiError::not_implemented("Caching and invalidation require a generated repository.")
+}
+{%- elif operation.execution.audit.required and operation.output and operation.output.stream %}
+
+async fn {{ rust_ident(operation.name.snake) }}() -> ApiError {
+    ApiError::not_implemented("Auditing a stream requires a completion adapter.")
+}
+{%- elif operation.execution.approval %}
 
 // This direct HTTP entry point has no provider approval store. Never bypass a required decision.
 async fn {{ rust_ident(operation.name.snake) }}() -> ApiError {

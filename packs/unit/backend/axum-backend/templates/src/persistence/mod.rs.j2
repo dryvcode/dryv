@@ -1,4 +1,6 @@
 mod atomic;
+mod cache;
+pub use cache::CACHE_TABLE;
 mod cursor;
 mod database;
 mod events;
@@ -120,6 +122,7 @@ impl<P: PolicyEvaluator> DatabaseService<P> {
             }
         }
         check_input(&plan, &input)?;
+        let cache_key = cache::Key::resolve(&plan, document, caller.as_ref(), &trusted, &input)?;
         let receipt = replay::Receipt::resolve(&plan, caller.as_ref(), &trusted, &input, client_key)?;
         let (transaction, cached) = replay::reserve(&self.database, &plan, receipt.as_ref()).await?;
         if let Some(answer) = cached {
@@ -139,7 +142,7 @@ impl<P: PolicyEvaluator> DatabaseService<P> {
             emitted = run.events;
             result
         } else if let Some(read) = &plan.read {
-            read::execute(&transaction, &plan, read, &input, &trusted).await
+            read::execute(&transaction, &plan, read, &input, &trusted, cache_key.as_ref()).await
         } else if let Some(write) = &plan.write {
             write::execute(&transaction, &plan, write, &input, &trusted).await
         } else {
@@ -160,6 +163,7 @@ impl<P: PolicyEvaluator> DatabaseService<P> {
                 for item in &emitted {
                     item.keep(&transaction).await?;
                 }
+                cache::invalidate(&transaction, &plan).await?;
                 transaction
                     .commit()
                     .await
