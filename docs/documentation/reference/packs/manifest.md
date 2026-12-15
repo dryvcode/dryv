@@ -158,14 +158,14 @@ A pack declares which security meanings of an Operation its output enforces.
 capabilities: { security: [authentication, policies] }
 ```
 
-| Name                | The Operation declares   |
-| ------------------- | ------------------------ |
-| `authentication`    | `access.authenticated`   |
-| `policies`          | `access.policies`        |
-| `record-scope`      | `scope`                  |
-| `rate-limit`        | `execution.rate_limit`   |
-| `replay-protection` | `execution.idempotency`  |
-| `audit`             | `execution.audit`        |
+| Name                | The Operation declares  |
+| ------------------- | ----------------------- |
+| `authentication`    | `access.authenticated`  |
+| `policies`          | `access.policies`       |
+| `record-scope`      | `scope`                 |
+| `rate-limit`        | `execution.rate_limit`  |
+| `replay-protection` | `execution.idempotency` |
+| `audit`             | `execution.audit`       |
 
 Planning still succeeds when a rule is not declared, with one `planner.pack.security_unhandled` warning for each Operation, pack and rule. A pack that declares nothing handles nothing. A pack is checked when it has a selection with subject `operation`, `view`, `view.part`, `workflow` or `surface`, unless its `info.purpose` is `documentation`, `types`, `validation` or `testing`.
 
@@ -273,7 +273,7 @@ dryv pack catalog validate
 
 The standalone developer harness uses Dryv's Engine-owned canonical scenario and synthetic activation/bindings. It is intentionally independent of normal project authoring/build/server configuration; project workflows reuse the same Engine contracts separately.
 
-`pack inspect` also reports the Engine-discovered resource map: source/output paths, template key, renderer mode, ownership, byte length and ignored resources. Filesystem diagnostics include structured source locations when an offending resource is known. See [developer artifact workflows](development.md).
+`pack inspect` also reports the Engine-discovered resource map: source/output paths, template key, renderer mode, ownership, byte length and ignored resources. For each selection it reports the templates that use it, the context roots its scope offers, and every scenario subject of its type as matched or with the first failed predicate (`all.<classifier>`, `any` or `not.<classifier>`). Filesystem diagnostics include structured source locations when an offending resource is known. See [developer artifact workflows](development.md).
 
 ## Template filesystem
 

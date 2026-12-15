@@ -244,6 +244,18 @@ async function runPackInspect(
   for (const resource of result.ignoredResources) {
     console.log(chalk.dim(`    ignored ${resource.path} · ${resource.reason}`));
   }
+  for (const selection of result.selections) {
+    console.log(
+      `  selection ${selection.key} · ${selection.subject} ${selection.scope} · templates ${selection.templates.join(", ") || "none"} · context ${selection.contextRoots.join(", ")}`,
+    );
+    for (const subject of selection.subjects) {
+      console.log(
+        chalk.dim(
+          `    ${subject.matched ? "✓" : "✗"} ${subject.ref}${subject.failedPredicate === null ? "" : ` · failed ${subject.failedPredicate}`}`,
+        ),
+      );
+    }
+  }
   console.log(`  planned   ${result.plannedArtifactCount} artifact(s)`);
   console.log(
     `  renderers ${result.plugins.length === 0 ? "none" : result.plugins.map((item) => `${item.name}${item.version ? `@${item.version}` : ""}`).join(", ")}`,

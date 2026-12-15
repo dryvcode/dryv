@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import Field
 
+from dryv.engine.contracts.generation.packs.selection import SelectionScope, SelectionSubject
 from dryv.engine.contracts.semantic.common import ContractModel
 
 from .files import LogicalPath, VirtualWorkspace
@@ -52,6 +53,23 @@ class PackDeveloperArtifact(ContractModel):
     role: str = Field(min_length=1)
 
 
+class PackDeveloperSubject(ContractModel):
+    ref: str = Field(min_length=1)
+    matched: bool
+    failed_predicate: str | None = None
+
+
+class PackDeveloperSelection(ContractModel):
+    """Why one selection did or did not match each scenario subject of its type."""
+
+    key: str = Field(min_length=1)
+    subject: SelectionSubject
+    scope: SelectionScope
+    templates: list[str] = Field(default_factory=list)
+    context_roots: list[str] = Field(default_factory=list)
+    subjects: list[PackDeveloperSubject] = Field(default_factory=list)
+
+
 class PackDeveloperResult(ContractModel):
     request_id: str = Field(min_length=1)
     valid: bool
@@ -68,6 +86,7 @@ class PackDeveloperResult(ContractModel):
     ignored_resources: list[PackDeveloperIgnoredResource] = Field(default_factory=list)
     plugins: list[PackDeveloperPlugin] = Field(default_factory=list)
     executables: list[str] = Field(default_factory=list)
+    selections: list[PackDeveloperSelection] = Field(default_factory=list)
     diagnostics: list[Diagnostic] = Field(default_factory=list)
 
 

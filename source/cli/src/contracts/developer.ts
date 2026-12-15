@@ -37,6 +37,19 @@ export interface PackDeveloperIgnoredResource {
   readonly reason: string;
 }
 
+export interface PackDeveloperSelection {
+  readonly key: string;
+  readonly subject: string;
+  readonly scope: string;
+  readonly templates: readonly string[];
+  readonly contextRoots: readonly string[];
+  readonly subjects: readonly {
+    readonly ref: string;
+    readonly matched: boolean;
+    readonly failedPredicate: string | null;
+  }[];
+}
+
 export interface PackDeveloperResult {
   readonly requestId: string;
   readonly valid: boolean;
@@ -53,6 +66,7 @@ export interface PackDeveloperResult {
   readonly ignoredResources: readonly PackDeveloperIgnoredResource[];
   readonly plugins: readonly PackDeveloperPlugin[];
   readonly executables: readonly string[];
+  readonly selections: readonly PackDeveloperSelection[];
   readonly diagnostics: readonly Diagnostic[];
 }
 

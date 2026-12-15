@@ -18,6 +18,7 @@ from dryv.engine.contracts.semantic import (
 from dryv.engine.modules.generation.planning.models import SubjectIdentity
 from dryv.engine.modules.generation.planning.selection import (
     IndexedSemanticSubject,
+    failed_predicate,
     matches_selection,
 )
 from tests.support.ownership import TEST_GROUP
@@ -149,3 +150,19 @@ def test_expression_tags_are_selectable_now_that_expressions_are_declarations() 
     )
 
     assert matches_selection(tagged, selection)
+
+
+def test_failed_predicate_names_the_clause_and_classifier() -> None:
+    operation = IndexedSemanticSubject(
+        identity=SubjectIdentity(subject="operation", ref="#/operations/CreateUser"),
+        item=Operation(group=TEST_GROUP, role="create"),
+    )
+
+    def failed(value: SelectionFilter) -> str | None:
+        return failed_predicate(
+            operation, Selection(subject="operation", scope="each", filter=value)
+        )
+
+    assert failed(SelectionFilter(all=SelectionFilterClause(role="delete"))) == "all.role"
+    assert failed(SelectionFilter(any=SelectionFilterClause(role="delete"))) == "any"
+    assert failed(SelectionFilter(not_=SelectionFilterClause(role="create"))) == "not.role"

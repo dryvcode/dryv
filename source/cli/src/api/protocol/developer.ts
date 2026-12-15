@@ -3,6 +3,7 @@ import type {
   AuthorDeveloperResult,
   AuthorDeveloperTestResult,
   PackDeveloperResult,
+  PackDeveloperSelection,
   PackDeveloperTestResult,
 } from "#root/src/contracts/developer.js";
 import {
@@ -199,8 +200,42 @@ function parsePackBase(data: UnknownObject): PackDeveloperResult {
     executables: Object.freeze(
       textArray(data.executables ?? [], "executables"),
     ),
+    selections: Object.freeze(
+      (Array.isArray(data.selections) ? data.selections : []).map(selection),
+    ),
     diagnostics: Object.freeze(diagnostics(data.diagnostics ?? [])),
   };
+}
+
+function selection(value: unknown, index: number): PackDeveloperSelection {
+  const field = `selections[${index}]`;
+  const data = object(value, field);
+  const subjects = Array.isArray(data.subjects) ? data.subjects : [];
+  return Object.freeze({
+    key: text(data.key, `${field}.key`),
+    subject: text(data.subject, `${field}.subject`),
+    scope: text(data.scope, `${field}.scope`),
+    templates: Object.freeze(
+      textArray(data.templates ?? [], `${field}.templates`),
+    ),
+    contextRoots: Object.freeze(
+      textArray(data.context_roots ?? [], `${field}.context_roots`),
+    ),
+    subjects: Object.freeze(
+      subjects.map((item, position) => {
+        const at = `${field}.subjects[${position}]`;
+        const subject = object(item, at);
+        return Object.freeze({
+          ref: text(subject.ref, `${at}.ref`),
+          matched: subject.matched === true,
+          failedPredicate: nullableText(
+            subject.failed_predicate,
+            `${at}.failed_predicate`,
+          ),
+        });
+      }),
+    ),
+  });
 }
 
 export function parsePackDeveloperResultText(raw: string): PackDeveloperResult {

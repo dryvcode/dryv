@@ -110,9 +110,9 @@ def _predicates(
     clause: SelectionFilterClause,
     *,
     bucket: str,
-) -> tuple[bool, ...]:
+) -> dict[str, bool]:
     facts = classifier_facts(subject)
-    predicates: list[bool] = []
+    predicates: dict[str, bool] = {}
 
     if clause.tags is not None:
         if not facts.tags_supported:
@@ -126,9 +126,9 @@ def _predicates(
         requested = set(clause.tags)
         actual = set(facts.tags)
         if bucket == "all":
-            predicates.append(requested.issubset(actual))
+            predicates["tags"] = requested.issubset(actual)
         else:
-            predicates.append(bool(requested & actual))
+            predicates["tags"] = bool(requested & actual)
 
     if clause.role is not None:
         if not facts.role_supported:
@@ -139,7 +139,7 @@ def _predicates(
                     "represent the locked role classifier in the current Runtime IR"
                 ),
             )
-        predicates.append(facts.role is not None and facts.role in _requested_values(clause.role))
+        predicates["role"] = facts.role is not None and facts.role in _requested_values(clause.role)
 
     if clause.facet is not None:
         if not facts.facet_supported:
@@ -151,7 +151,7 @@ def _predicates(
                 ),
             )
         requested_facets = set(_requested_values(clause.facet))
-        predicates.append(bool(requested_facets & set(facts.facets)))
+        predicates["facet"] = bool(requested_facets & set(facts.facets))
 
     if clause.kind is not None:
         if not facts.kind_supported:
@@ -162,33 +162,44 @@ def _predicates(
                     "represent the locked kind classifier in the current Runtime IR"
                 ),
             )
-        predicates.append(facts.kind is not None and facts.kind in _requested_values(clause.kind))
+        predicates["kind"] = facts.kind is not None and facts.kind in _requested_values(clause.kind)
 
-    return tuple(predicates)
+    return predicates
 
 
-def matches_selection(subject: IndexedSemanticSubject, selection: Selection) -> bool:
-    if subject.identity.subject != selection.subject:
-        return False
+def failed_predicate(subject: IndexedSemanticSubject, selection: Selection) -> str | None:
+    """The first filter predicate that keeps a subject of the selected type out.
+
+    `all.<classifier>` did not hold, no predicate of `any` held, or `not.<classifier>` did.
+    """
     if selection.filter is None:
-        return True
+        return None
 
     if selection.filter.all is not None:
         predicates = _predicates(subject, selection.filter.all, bucket="all")
-        if not all(predicates):
-            return False
+        for classifier, held in predicates.items():
+            if not held:
+                return f"all.{classifier}"
 
     if selection.filter.any is not None:
         predicates = _predicates(subject, selection.filter.any, bucket="any")
-        if not any(predicates):
-            return False
+        if not any(predicates.values()):
+            return "any"
 
     if selection.filter.not_ is not None:
         predicates = _predicates(subject, selection.filter.not_, bucket="not")
-        if any(predicates):
-            return False
+        for classifier, held in predicates.items():
+            if held:
+                return f"not.{classifier}"
 
-    return True
+    return None
+
+
+def matches_selection(subject: IndexedSemanticSubject, selection: Selection) -> bool:
+    return (
+        subject.identity.subject == selection.subject
+        and failed_predicate(subject, selection) is None
+    )
 
 
 def matched_subjects(

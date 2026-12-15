@@ -13,6 +13,7 @@ from .index import (
 from .matching import (
     SubjectClassifierFacts,
     classifier_facts,
+    failed_predicate,
     matched_subjects,
     matches_selection,
     validate_selection_capabilities,
@@ -27,6 +28,7 @@ __all__ = [
     "SubjectClassifierFacts",
     "build_semantic_indexes",
     "classifier_facts",
+    "failed_predicate",
     "matched_subjects",
     "matches_selection",
     "plan_selection_partitions",

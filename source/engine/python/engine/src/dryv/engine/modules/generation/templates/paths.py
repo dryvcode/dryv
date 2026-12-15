@@ -11,7 +11,11 @@ from dryv.engine.contracts.generation.packs import (
     SelectionSubject,
 )
 from dryv.engine.contracts.generation.templates import ContextRequirementSet
-from dryv.engine.modules.generation.context.models import ContextFieldDefinition, ContextTypeRef
+from dryv.engine.modules.generation.context.models import (
+    ContextFieldDefinition,
+    ContextTypeRef,
+    MetadataRootDefinition,
+)
 from dryv.engine.modules.generation.context.registry import (
     CONTEXT_TYPE_BY_KEY,
     METADATA_ROOTS,
@@ -88,16 +92,21 @@ def _fields(target: ContextTypeRef) -> tuple[ContextFieldDefinition, ...]:
     return definition.fields
 
 
+def metadata_root_available(metadata: MetadataRootDefinition, scope: str | None) -> bool:
+    availability = metadata.availability
+    available = any(
+        a in availability for a in ("all-invocations", "rendered-file", "global-demand")
+    )
+    available |= scope == "collects.group" and "collects-group" in availability
+    available |= scope == "collects.feature" and "collects-feature" in availability
+    return available
+
+
 def _root(path: ContextPath, envelope: InvocationEnvelope) -> tuple[ContextPath, ContextTypeRef]:
     names = tuple(s.name for s in path.segments)
     candidates: list[tuple[tuple[str, ...], ContextTypeRef, bool, bool]] = []
     for metadata in METADATA_ROOTS:
-        availability = metadata.availability
-        available = any(
-            a in availability for a in ("all-invocations", "rendered-file", "global-demand")
-        )
-        available |= envelope.scope == "collects.group" and "collects-group" in availability
-        available |= envelope.scope == "collects.feature" and "collects-feature" in availability
+        available = metadata_root_available(metadata, envelope.scope)
         candidates.append((metadata.root.segments, metadata.context_type, False, available))
     for subject in SUBJECT_CONTEXTS:
         selected = subject.subject == envelope.subject and envelope.scope in subject.allowed_scopes

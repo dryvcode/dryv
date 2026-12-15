@@ -13,14 +13,23 @@ from dryv.engine.contracts.engine import (
     PackDeveloperRequest,
     PackDeveloperResource,
     PackDeveloperResult,
+    PackDeveloperSelection,
+    PackDeveloperSubject,
     SourceLocation,
     TextFile,
     VirtualWorkspace,
 )
-from dryv.engine.contracts.generation.packs import DryvPack
+from dryv.engine.contracts.generation.packs import DryvPack, SelectionTemplateDefinition
 from dryv.engine.contracts.generation.packs.slots import SLOT_SUBJECTS, SlotName
 from dryv.engine.contracts.generation.usage import DryvUsage
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.modules.generation.context.registry import METADATA_ROOTS, SUBJECT_CONTEXTS
 from dryv.engine.modules.generation.planning import plan_project
+from dryv.engine.modules.generation.planning.selection import (
+    build_semantic_indexes,
+    failed_predicate,
+)
+from dryv.engine.modules.generation.templates.paths import metadata_root_available
 from dryv.engine.modules.semantic.loading import LoaderError, load_workspace_document
 from dryv.engine.resources.canonical_ir import load_canonical_ir_scenario
 
@@ -240,6 +249,49 @@ def _synthetic_project(
     )
 
 
+def _explain_selections(pack: DryvPack, project: EngineProject) -> list[PackDeveloperSelection]:
+    ir = load_workspace_document(project.workspace, f"{_SYNTHETIC_ROOT}/dryv.ir.yaml")
+    assert isinstance(ir, DryvIR)
+    indexes = build_semantic_indexes(ir)
+    explanations: list[PackDeveloperSelection] = []
+    for key, selection in sorted(pack.selections.items()):
+        context = next(item for item in SUBJECT_CONTEXTS if item.subject == selection.subject)
+        root = context.singular_root if selection.scope == "each" else context.plural_root
+        subjects: list[PackDeveloperSubject] = []
+        for candidate in indexes.selection.for_subject(selection.subject):
+            failed = failed_predicate(candidate, selection)
+            subjects.append(
+                PackDeveloperSubject(
+                    ref=candidate.identity.stable_id,
+                    matched=failed is None,
+                    failed_predicate=failed,
+                )
+            )
+        explanations.append(
+            PackDeveloperSelection(
+                key=key,
+                subject=selection.subject,
+                scope=selection.scope,
+                templates=sorted(
+                    name
+                    for name, template in pack.templates.items()
+                    if isinstance(template, SelectionTemplateDefinition)
+                    and template.selection.key == key
+                ),
+                context_roots=sorted(
+                    [root.dotted]
+                    + [
+                        metadata.root.dotted
+                        for metadata in METADATA_ROOTS
+                        if metadata_root_available(metadata, selection.scope)
+                    ]
+                ),
+                subjects=subjects,
+            )
+        )
+    return explanations
+
+
 def prepare_pack_developer_project(
     request: PackDeveloperRequest,
 ) -> tuple[PackDeveloperResult, EngineProject | None]:
@@ -339,6 +391,7 @@ def prepare_pack_developer_project(
         )
 
     plan = plan_project(project)
+    selections = _explain_selections(loaded, project)
     diagnostics = list(plan.diagnostics)
     valid = plan.success
     return (
@@ -365,6 +418,7 @@ def prepare_pack_developer_project(
                 for plugin in loaded.plugins
             ],
             executables=_pack_executables(loaded),
+            selections=selections,
             diagnostics=diagnostics,
         ),
         project if valid else None,

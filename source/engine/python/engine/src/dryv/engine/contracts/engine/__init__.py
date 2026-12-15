@@ -35,6 +35,8 @@ from .developer import (
     PackDeveloperRequest,
     PackDeveloperResource,
     PackDeveloperResult,
+    PackDeveloperSelection,
+    PackDeveloperSubject,
     PackDeveloperTestResult,
 )
 from .files import BinaryFile, LogicalPath, TextFile, VirtualFile, VirtualWorkspace
@@ -141,6 +143,8 @@ __all__ = [
     "PackDeveloperRequest",
     "PackDeveloperResource",
     "PackDeveloperResult",
+    "PackDeveloperSelection",
+    "PackDeveloperSubject",
     "PackDeveloperTestResult",
     "PlanRequest",
     "PlanResult",
