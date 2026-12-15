@@ -180,6 +180,7 @@ export function compileQuery(
         },
       ]),
     ),
+    ...(query.includeDeleted ? { include_deleted: true } : {}),
     where: predicates(query.where),
     ...(query.rules?.length
       ? {

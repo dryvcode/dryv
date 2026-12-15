@@ -145,6 +145,8 @@ pub struct Write {
     pub returning: Option<Vec<Selection>>,
     pub envelope: Option<String>,
     pub missing: Option<Failure>,
+    #[serde(default)]
+    pub live_marker: Option<String>,
 }
 #[derive(Clone, Debug, Deserialize)]
 pub struct Scope {

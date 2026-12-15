@@ -8982,6 +8982,17 @@
     "source": "definitions/queries.ts",
     "status": "implemented"
   },
+  "typescript:QueryDeclaration.includeDeleted": {
+    "capability": "reads.read",
+    "domain": "reads",
+    "evidence": [
+      "tests/behavior/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
+      "tests/behavior/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter"
+    ],
+    "prototype": "Read.zero_or_one with Engine-validated unique constraints and required filters",
+    "source": "definitions/queries.ts",
+    "status": "implemented"
+  },
   "typescript:QueryDomain": {
     "capability": "foundation.query-domain",
     "domain": "foundation",
@@ -9565,6 +9576,16 @@
     "status": "implemented"
   },
   "typescript:SchemaDeclaration.unique": {
+    "capability": "schemas.explicit-owner",
+    "domain": "schemas",
+    "evidence": [
+      "tests/behavior/test_access_groups.py::test_explicit_cross_owner_access"
+    ],
+    "prototype": "SchemaFacets(owner=Owner(...)) and Operation.across()",
+    "source": "definitions/schemas/schema.ts",
+    "status": "implemented"
+  },
+  "typescript:SchemaDeclaration.softDelete": {
     "capability": "schemas.explicit-owner",
     "domain": "schemas",
     "evidence": [

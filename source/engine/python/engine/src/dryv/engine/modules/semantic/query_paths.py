@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 from dataclasses import dataclass
+
+from pydantic import BaseModel
 
 from dryv.engine.contracts.semantic import DryvIR, SchemaField
 from dryv.engine.contracts.semantic.definitions.queries import QueryColumn, QueryRelation
@@ -92,3 +96,27 @@ def resolve_query_column(
     ):
         raise ValueError(f"{path.schema}.{column.field.field} must be a stored scalar property")
     return path, field
+
+
+def query_relations(node: object) -> Iterator[QueryRelation]:
+    if isinstance(node, QueryRelation):
+        yield node
+    elif isinstance(node, BaseModel):
+        for name in type(node).model_fields:
+            yield from query_relations(getattr(node, name))
+    elif isinstance(node, list):
+        for item in node:
+            yield from query_relations(item)
+    elif isinstance(node, dict):
+        for item in node.values():
+            yield from query_relations(item)
+
+
+def entered_schema(ir: DryvIR, relation: QueryRelation) -> str | None:
+    child = relation.field.ref.removeprefix("#/schemas/")
+    field = effective_field(ir, child, relation.field.field)
+    if field is None or field.relation is None:
+        return None
+    if relation.direction == "forward":
+        return field.relation.target.ref.removeprefix("#/schemas/")
+    return child

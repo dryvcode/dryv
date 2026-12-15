@@ -544,6 +544,7 @@ export interface SchemaState
     readonly failure: DeclarationRef<"failure">;
     readonly when?: DeclarationRef<"expression">;
   }[];
+  readonly softDelete?: string;
   readonly projection?: ProjectionState;
   readonly views?: Readonly<Record<string, StorageViewState>>;
   readonly fromQuery?: {

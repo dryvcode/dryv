@@ -137,6 +137,7 @@ class Query(SemanticMetadata):
     order: list[QueryOrder] = Field(default_factory=list)
     page: QueryPage | None = None
     keyset: QueryKeyset | None = None
+    include_deleted: bool = False
 
     @model_validator(mode="after")
     def one_paging_mode(self) -> Query:

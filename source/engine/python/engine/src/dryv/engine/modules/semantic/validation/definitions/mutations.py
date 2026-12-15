@@ -23,6 +23,7 @@ from dryv.engine.modules.semantic.operations import (
 )
 from dryv.engine.modules.semantic.query_paths import is_query_entity
 from dryv.engine.modules.semantic.schemas import (
+    soft_delete_marker,
     effective_field,
     effective_fields,
     effective_storage_store,
@@ -198,6 +199,18 @@ def _validate_mutation(ir: DryvIR, name: str, op: Operation) -> None:
             for name, field in fields.items()
         ):
             raise ValueError("create must assign every required field without an authored default")
+    marker_name = soft_delete_marker(ir, mutation.target.ref.removeprefix("#/schemas/"))
+    if marker_name is not None:
+        if mutation.kind == "delete":
+            raise ValueError("this schema marks records deleted; use a soft delete")
+        if mutation.kind == "soft-delete" and [item.field.field for item in mutation.set] != [
+            marker_name
+        ]:
+            raise ValueError(f"soft delete assigns the declared marker {marker_name!r}")
+        if mutation.kind == "update" and any(
+            item.field.field == marker_name for item in mutation.set
+        ):
+            raise ValueError("only a soft delete writes the deletion marker")
     if mutation.kind == "soft-delete":
         if len(mutation.set) != 1:
             raise ValueError("soft delete must assign one nullable instant marker")
@@ -260,6 +273,14 @@ def validate_persistence(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
         try:
             if op.mutation is not None:
                 _validate_mutation(ir, name, op)
+            for binding in [] if op.scope is None else op.scope.bindings:
+                # The target of a relation path is another record; a deleted one must not grant access.
+                if binding.through and soft_delete_marker(
+                    ir, binding.target.ref.removeprefix("#/schemas/")
+                ):
+                    raise ValueError(
+                        "ownership through a record that can be deleted is not yet supported"
+                    )
             declared = {failure.ref for failure in op.failures}
             if (op.mutation is not None or op.query is not None) and op.facets.http is not None:
                 mapped = {item.failure.ref for item in op.facets.http.failures}

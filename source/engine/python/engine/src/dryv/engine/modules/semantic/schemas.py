@@ -425,3 +425,16 @@ def owner_path(ir: DryvIR, schema_name: str) -> OwnerPath | None:
         )
         current = field.relation.target.ref.removeprefix(_SCHEMA_PREFIX)
     return None
+
+
+def soft_delete_marker(ir: DryvIR, schema_name: str) -> str | None:
+    """The deletion marker a schema declares or inherits."""
+
+    name: str | None = schema_name
+    seen: set[str] = set()
+    while name is not None and name not in seen and (schema := ir.schemas.get(name)) is not None:
+        if schema.soft_delete is not None:
+            return schema.soft_delete
+        seen.add(name)
+        name = None if schema.extends is None else schema.extends.ref.removeprefix("#/schemas/")
+    return None

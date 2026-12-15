@@ -425,6 +425,8 @@ class SchemaFacets:
     owner: Owner | tuple[Owner, Owner] | None = None
     unknown_properties: Literal["reject", "strip", "keep"] | None = None
     unique: tuple[Unique, ...] = ()
+    # The nullable instant that marks a record deleted; declare it once on a base schema.
+    soft_delete: FieldInfo | None = None
 
 
 def lower_schema(
@@ -494,6 +496,11 @@ def lower_schema(
                 failure=as_decl_ref(rule.failure.ref, frozenset({"failure"}), "unique failure"),
             )
         )
+    marker = None
+    if facets.soft_delete is not None:
+        marker = facets.soft_delete.reference().field
+        if marker not in fields:
+            raise AuthoringError("The deletion marker must belong to the schema declaring it")
     relations = schema.relations() if "relations" in vars(schema) else ()
     for item in relations:
         if item.source.owner is not schema:
@@ -522,6 +529,7 @@ def lower_schema(
         state,
         owner=owned,
         unique=tuple(rules) or None,
+        soft_delete=marker,
         unknown_properties=facets.unknown_properties,
         fields=fields,
         facets=None if storage is None else SchemaFacetsState(storage=storage_state),

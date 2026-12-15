@@ -57,6 +57,9 @@ pub async fn execute(
             trusted,
         )?);
     }
+    if let Some(marker) = &write.live_marker {
+        condition = condition.add(Expr::col(Alias::new(&schema.field(marker)?.column)).is_null());
+    }
     let returning = Returning::new().expr(database::json_row(schema, None));
     let row = match write.kind.as_str() {
         "create" => {

@@ -242,6 +242,7 @@ export class QueryDeclaration<
   #select: ReadQueryState["select"] = {};
   #order: ReadQueryState["order"] = [];
   #cardinality: ReadQueryState["cardinality"] = "many";
+  #includeDeleted = false;
   #page?: ReadQueryState["page"];
   #keyset?: ReadQueryState["keyset"];
 
@@ -360,6 +361,12 @@ export class QueryDeclaration<
     return this;
   }
 
+  /** Also read records marked deleted. */
+  includeDeleted(): this {
+    this.#includeDeleted = true;
+    return this;
+  }
+
   zeroOrOne(): this {
     this.#cardinality = "zero-or-one";
     return this;
@@ -376,6 +383,7 @@ export class QueryDeclaration<
       ...(this.#rules.length ? { rules: this.#rules } : {}),
       select: this.#select,
       cardinality: this.#cardinality,
+      ...(this.#includeDeleted ? { includeDeleted: true as const } : {}),
       order: this.#order,
       ...(this.#page === undefined ? {} : { page: this.#page }),
       ...(this.#keyset === undefined ? {} : { keyset: this.#keyset }),

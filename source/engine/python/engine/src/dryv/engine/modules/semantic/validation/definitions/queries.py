@@ -30,11 +30,14 @@ from dryv.engine.contracts.semantic.foundation.refs import ExpressionRef
 from dryv.engine.modules.semantic.invariant_forms import null_condition
 from dryv.engine.modules.semantic.operations import guaranteed_policies, operation_input_field
 from dryv.engine.modules.semantic.query_paths import (
+    entered_schema,
+    query_relations,
     is_query_entity,
     resolve_query_column,
     resolve_query_path,
 )
 from dryv.engine.modules.semantic.schemas import (
+    soft_delete_marker,
     effective_fields,
     effective_storage_store,
     query_result_children,
@@ -79,9 +82,12 @@ def _index_applies(ir: DryvIR, index: SchemaStorageIndex, where: Sequence[QueryP
 
 
 def _unique_sets(
-    ir: DryvIR, schema: str, where: Sequence[QueryPredicate] = ()
+    ir: DryvIR, schema: str, where: Sequence[QueryPredicate] = (), include_deleted: bool = False
 ) -> tuple[frozenset[str], ...]:
     key = effective_primary_key(ir, schema)
+    if include_deleted and soft_delete_marker(ir, schema) is not None:
+        # Deleted records may repeat any unique value except the primary key.
+        return () if key is None else (frozenset(key),)
     unique = tuple(
         frozenset(index.fields)
         for index in effective_storage_indexes(ir, schema)
@@ -210,6 +216,13 @@ def _validate_query(ir: DryvIR, query: Query) -> None:
         if parameter.absent is not None:
             _validate_absent(ir, query, root, name, parameter)
 
+    if not query.include_deleted:
+        for relation in query_relations(query):
+            if (entered := entered_schema(ir, relation)) and soft_delete_marker(ir, entered):
+                raise ValueError(
+                    f"a relation reaches {entered!r}, whose deleted records it cannot yet skip; "
+                    "set include_deleted to read them"
+                )
     _validate_predicates(ir, query, root, query.where)
     for rule in query.rules:
         validate_query_expression(ir, root, rule, None)
@@ -247,7 +260,9 @@ def _validate_query(ir: DryvIR, query: Query) -> None:
                 {predicate.column.field.field}
             ) in _unique_sets(ir, joined_schema):
                 matches.add(step.field.field)
-        if not any(key <= matches for key in _unique_sets(ir, root, query.where)):
+        if not any(
+            key <= matches for key in _unique_sets(ir, root, query.where, query.include_deleted)
+        ):
             raise ValueError("zero-or-one queries require equality on a declared unique key")
     if query.page is not None:
         if query.cardinality != "many" or query.page.limit == query.page.offset:

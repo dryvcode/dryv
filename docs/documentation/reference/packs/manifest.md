@@ -168,6 +168,7 @@ capabilities: { security: [authentication, policies] }
 | `unknown-properties` | `input.unknown_properties` |
 | `query-absent-empty` | a parameter's `absent: empty` |
 | `unique-rules`       | a schema's `unique`          |
+| `soft-delete`        | a schema's `soft_delete`     |
 | `replay-protection` | `execution.idempotency` |
 | `audit`             | `execution.audit`       |
 

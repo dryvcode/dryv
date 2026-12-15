@@ -16,6 +16,7 @@ from dryv.engine.contracts.semantic import BooleanProperty, DryvIR, NumberProper
 from dryv.engine.contracts.semantic.foundation.common import CanonicalValue
 from dryv.engine.modules.semantic.invariant_forms import null_condition, spatial_calculation
 from dryv.engine.modules.semantic.schemas import (
+    soft_delete_marker,
     effective_fields,
     effective_invariants,
     effective_storage_namespace,
@@ -353,6 +354,17 @@ def storage_snapshot(ir: DryvIR, store: str) -> StorageSnapshot:
                 predicate_field, is_null = condition
                 predicate = NullPredicateSnapshot(field=predicate_field, is_null=is_null)
                 identity += f":{predicate_field}:{is_null}"
+            marker = soft_delete_marker(ir, name) if index.unique else None
+            if marker is not None and predicate != NullPredicateSnapshot(
+                field=marker, is_null=True
+            ):
+                if predicate is not None:
+                    unsupported.append(
+                        f"{name}: a unique rule cannot combine its condition with soft delete"
+                    )
+                    continue
+                predicate = NullPredicateSnapshot(field=marker, is_null=True)
+                identity += f":{marker}:True"
             if index.description is not None:
                 comments.append(
                     StorageComment(

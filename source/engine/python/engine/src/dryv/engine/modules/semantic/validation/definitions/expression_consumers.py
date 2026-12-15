@@ -104,6 +104,8 @@ def _validate_expression_consumers(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
                         path,
                     )
                 )
+        if schema.soft_delete is not None:
+            diagnostics.extend(_validate_marker(ir, name, schema.soft_delete))
         for index, rule in enumerate(schema.unique or []):
             diagnostics.extend(_validate_unique(ir, name, rule, str(index)))
         for index, storage_index in enumerate(
@@ -254,3 +256,21 @@ def _validate_unique(
                 "keep a time-dependent state in a field and check it in the write"
             )
     return [_error("ir.schema.unique_invalid", message, path) for message in problems]
+
+
+def _validate_marker(ir: DryvIR, name: str, marker: str) -> list[RuntimeIRDiagnostic]:
+    field = effective_field(ir, name, marker)
+    temporal = (
+        None
+        if field is None
+        else ir.properties.temporal.get((field.ref or "").removeprefix("#/properties/temporal/"))
+    )
+    if field is not None and field.nullable and temporal is not None and temporal.kind == "instant":
+        return []
+    return [
+        _error(
+            "ir.schema.soft_delete_invalid",
+            "the deletion marker is a nullable instant field of the schema",
+            _child("#/schemas", name, "soft_delete"),
+        )
+    ]

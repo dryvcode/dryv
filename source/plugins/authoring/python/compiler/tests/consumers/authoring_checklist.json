@@ -5247,7 +5247,10 @@
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
-      "baseline_entrypoints": ["typescript:QueryDeclaration.zeroOrOne"]
+      "baseline_entrypoints": [
+        "typescript:QueryDeclaration.zeroOrOne",
+        "typescript:QueryDeclaration.includeDeleted"
+      ]
     },
     {
       "id": "read.select.shape",

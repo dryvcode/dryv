@@ -32,14 +32,25 @@ def _schema_choice(declared: OperationInput, schemas: dict[str, Schema]) -> str 
     return None if schema is None else schema.unknown_properties
 
 
-def _has_unique(reference: str, schemas: dict[str, Schema]) -> bool:
+def _inherited(reference: str, schemas: dict[str, Schema], setting: str) -> bool:
+    """Whether a schema or an ancestor declares the setting."""
+
     seen: set[str] = set()
     while reference not in seen and (schema := schemas.get(reference)) is not None:
         seen.add(reference)
-        if schema.unique:
+        if getattr(schema, setting):
             return True
         reference = "" if schema.extends is None else schema.extends.ref
     return False
+
+
+def _touched(operation: Operation, queries: dict[str, Query | TransactionQuery]) -> Iterator[str]:
+    if operation.mutation is not None:
+        yield operation.mutation.target.ref
+    if operation.query is not None:
+        query = queries.get(operation.query.query.ref)
+        if isinstance(query, Query):
+            yield query.root.ref
 
 
 def _parameters(
@@ -109,7 +120,11 @@ SECURITY_RULES: dict[SecurityRule, Callable[[Operation, Declarations], bool]] = 
     "unique-rules": lambda operation, declared: (
         operation.mutation is not None
         and operation.mutation.kind in {"create", "update"}
-        and _has_unique(operation.mutation.target.ref, declared.schemas)
+        and _inherited(operation.mutation.target.ref, declared.schemas, "unique")
+    ),
+    "soft-delete": lambda operation, declared: any(
+        _inherited(reference, declared.schemas, "soft_delete")
+        for reference in _touched(operation, declared.queries)
     ),
     "replay-protection": lambda operation, _: operation.execution.idempotency is not None,
     "audit": lambda operation, _: (

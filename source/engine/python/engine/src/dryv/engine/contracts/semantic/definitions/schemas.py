@@ -464,6 +464,9 @@ class Schema(SemanticMetadata):
     unknown_properties: Literal["reject", "strip", "keep"] | None = None
     invariants: list[SchemaInvariant] | None = None
     unique: list[SchemaUnique] | None = Field(default=None, min_length=1)
+    # The nullable instant that marks a record deleted. Inherited; reads and unique rules skip
+    # marked records unless a read asks for them.
+    soft_delete: str | None = Field(default=None, min_length=1)
     examples: list[CanonicalValue] | None = None
 
     @model_validator(mode="after")

@@ -318,6 +318,11 @@ class Read:
             self._result_fields = tuple(item for item in fields if not isinstance(item, type))
         return self
 
+    def include_deleted(self) -> Read:
+        """Also read records marked deleted."""
+        self.raw.include_deleted()
+        return self
+
     def params(self, value: type[Parameters]) -> Read:
         if self.parameters is not None:
             raise AuthoringError("Query parameters are already configured")

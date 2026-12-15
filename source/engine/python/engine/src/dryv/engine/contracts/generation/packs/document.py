@@ -58,6 +58,7 @@ SecurityRule: TypeAlias = Literal[
     "unknown-properties",
     "query-absent-empty",
     "unique-rules",
+    "soft-delete",
     "replay-protection",
     "audit",
 ]

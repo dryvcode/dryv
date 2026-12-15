@@ -121,6 +121,7 @@ class QueryState:
     feature: DeclRef | None
     rules: tuple[DeclRef, ...] = ()
     keyset: QueryKeysetState | None = None
+    include_deleted: Literal[True] | None = None
 
 
 @dataclass(frozen=True, slots=True)

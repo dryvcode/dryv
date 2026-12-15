@@ -180,6 +180,8 @@ class WritePlan(ContractModel):
     returning: list[SelectionPlan] | None = None
     envelope: str | None = None
     missing: FailurePlan | None = None
+    # Rows whose marker is set are deleted: a write must not select them.
+    live_marker: str | None = None
 
 
 class ScopePlan(ContractModel):

@@ -363,6 +363,16 @@ declare the failure.
 return SchemaFacets(unique=(Unique(cls.organization, cls.email, when=Pending, failure=AlreadyInvited),))
 ```
 
+## Soft delete
+
+A schema's `soft_delete` names a nullable instant field and is inherited. Reads and unique rules
+skip marked records unless a query sets `include_deleted`, updates and deletes do not select them,
+and a hard `delete` is refused. A relation that reaches such a schema needs `include_deleted`.
+
+```python
+return SchemaFacets(soft_delete=cls.deleted_at)
+```
+
 ## Rate limits
 
 `execution.rate_limits` is a list. Each entry has a count, a window and a key, and every entry must

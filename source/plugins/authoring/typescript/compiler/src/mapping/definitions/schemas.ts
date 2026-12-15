@@ -404,6 +404,9 @@ export function compileSchema(
         : { when: ref(resolver.pointer(when, "expression")) }),
     }));
   }
+  if (value.softDelete !== undefined) {
+    result.soft_delete = value.softDelete;
+  }
   if (value.owner !== undefined) {
     result.owner = value.owner.map(({ field, policy, name }) =>
       policy === undefined || name === undefined

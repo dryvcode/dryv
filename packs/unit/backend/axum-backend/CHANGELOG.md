@@ -2,6 +2,7 @@
 
 ## 0.1.10
 
+- Repository reads and writes skip records marked deleted (`capabilities.security: soft-delete`).
 - Repository writes answer the failure a unique rule names (`capabilities.security: unique-rules`).
 - A read parameter that matches empty records when not sent (`capabilities.security: query-absent-empty`), or that is required, is enforced.
 - Operations carry a list of rate limits, each with its own key (`capabilities.security: rate-limit-keys`), and all of them must pass. `Requirements.rate_limits` replaces `rate_limit`. `Guard` gains `trusted`, and `limit` receives the key value. An unknown trusted key refuses the request.

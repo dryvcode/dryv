@@ -72,6 +72,7 @@ export class SchemaDeclaration<
   private _abstract = false;
   private _owner: NonNullable<SchemaState["owner"]>[number][] = [];
   private _unique: NonNullable<SchemaState["unique"]>[number][] = [];
+  private _softDelete?: string;
   private _unknownProperties?: "reject" | "strip" | "keep";
   private _extends?: SchemaRef<SchemaFieldMap>;
   private _projection?: ProjectionDeclaration<
@@ -217,6 +218,12 @@ export class SchemaDeclaration<
       failure: rule.failure.ref(),
       ...(rule.when === undefined ? {} : { when: rule.when }),
     });
+    return this;
+  }
+
+  /** The nullable instant that marks a record deleted; declare it once on a base. */
+  softDelete(field: string): this {
+    this._softDelete = field;
     return this;
   }
 
@@ -386,6 +393,9 @@ export class SchemaDeclaration<
       ...(this._extends === undefined ? {} : { extends: this._extends.ref() }),
       ...(this._owner.length ? { owner: this._owner } : {}),
       ...(this._unique.length ? { unique: this._unique } : {}),
+      ...(this._softDelete === undefined
+        ? {}
+        : { softDelete: this._softDelete }),
       ...(this._unknownProperties === undefined
         ? {}
         : { unknownProperties: this._unknownProperties }),

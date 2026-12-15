@@ -31,6 +31,7 @@ class SchemaState:
     invariants: tuple[SchemaInvariantState, ...] | None = None
     examples: tuple[CanonicalValue, ...] | None = None
     unique: tuple[SchemaUniqueState, ...] | None = None
+    soft_delete: str | None = None
     unknown_properties: Literal["reject", "strip", "keep"] | None = None
 
 

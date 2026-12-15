@@ -85,6 +85,7 @@ export interface ReadQueryState {
   readonly rules?: readonly DeclarationRef<"expression">[];
   readonly select: Readonly<Record<string, QuerySelectionState>>;
   readonly cardinality: "many" | "zero-or-one";
+  readonly includeDeleted?: true;
   readonly order: readonly QueryOrderState[];
   readonly page?: {
     readonly limit: string;

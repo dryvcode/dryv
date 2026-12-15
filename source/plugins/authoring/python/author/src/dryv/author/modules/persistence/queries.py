@@ -131,7 +131,12 @@ class ReadQuery(Declaration):
         self._order: tuple[QueryOrderState, ...] = ()
         self._cardinality: Literal["many", "zero-or-one"] = "many"
         self._page: QueryPageState | None = None
+        self._include_deleted: Literal[True] | None = None
         self._keyset: QueryKeysetState | None = None
+
+    def include_deleted(self) -> Self:
+        self._include_deleted = True
+        return self
 
     def params(
         self,
@@ -201,6 +206,7 @@ class ReadQuery(Declaration):
             self._owner_feature(),
             rules=self._rules,
             keyset=self._keyset,
+            include_deleted=self._include_deleted,
         )
 
 

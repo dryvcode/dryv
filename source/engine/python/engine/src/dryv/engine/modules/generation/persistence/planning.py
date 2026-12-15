@@ -39,6 +39,7 @@ from dryv.engine.modules.semantic.validation.definitions.schema_storage import (
     effective_uniques,
 )
 from dryv.engine.modules.semantic.schemas import (
+    soft_delete_marker,
     effective_field,
     effective_fields,
     effective_storage_store,
@@ -229,7 +230,16 @@ def persistence_plan(
             rules=[rule_plan(ir, rule) for rule in query.rules],
             root=query.root.ref,
             parameters=params,
-            where=predicates(ir, root, query.where),
+            where=predicates(ir, root, query.where)
+            + (
+                []
+                if query.include_deleted or (marker := soft_delete_marker(ir, root)) is None
+                else [
+                    PredicatePlan(
+                        column=ColumnPlan(path=[], field=marker), operator="null", is_null=True
+                    )
+                ]
+            ),
             select=selections(ir, root, query.select),
             order=[
                 OrderPlan(column=column_plan(ir, root, item.column), direction=item.direction)
@@ -273,6 +283,9 @@ def persistence_plan(
                 for alias, mapping in schema.projection.fields.items()
             ]
         write = WritePlan(
+            live_marker=None
+            if op.mutation.kind == "create"
+            else soft_delete_marker(ir, op.mutation.target.ref.removeprefix("#/schemas/")),
             root=mutation.target.ref,
             kind=mutation.kind,
             select=[

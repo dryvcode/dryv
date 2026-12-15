@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from pydantic import BaseModel
 
 from dryv.engine.contracts.semantic import (
     DryvIR,
@@ -17,9 +16,10 @@ from dryv.engine.contracts.semantic.behavior.persistence import (
     LiteralAssignment,
     PolicyAssignment,
 )
-from dryv.engine.contracts.semantic.definitions.queries import Query, QueryRelation
+from dryv.engine.contracts.semantic.definitions.queries import Query
 from dryv.engine.contracts.semantic.definitions.schemas import SchemaOwner
 from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
+from dryv.engine.modules.semantic.query_paths import query_relations
 from dryv.engine.modules.semantic.schemas import (
     OwnerPath,
     effective_field,
@@ -36,27 +36,13 @@ from dryv.engine.modules.semantic.validation.common import (
 from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 
 
-def _relations(node: object) -> Iterator[QueryRelation]:
-    if isinstance(node, QueryRelation):
-        yield node
-    elif isinstance(node, BaseModel):
-        for name in type(node).model_fields:
-            yield from _relations(getattr(node, name))
-    elif isinstance(node, list):
-        for item in node:
-            yield from _relations(item)
-    elif isinstance(node, dict):
-        for item in node.values():
-            yield from _relations(item)
-
-
 def _entered_owned(ir: DryvIR, query: Query) -> Iterator[str]:
     """Owned schemas a query reaches by a relation that does not stay with the same owner.
 
     Following the relation a record is owned through, in either direction, keeps the owner.
     """
 
-    for relation in _relations(query):
+    for relation in query_relations(query):
         child = relation.field.ref.removeprefix("#/schemas/")
         field = effective_field(ir, child, relation.field.field)
         if field is None or field.relation is None:
