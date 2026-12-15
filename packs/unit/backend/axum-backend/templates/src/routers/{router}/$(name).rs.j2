@@ -81,7 +81,9 @@
 
 {%- macro service_params(operation) -%}
 {%- if operation.execution.idempotency.client -%}, dryv_replay_key: String{%- endif -%}
-{%- if pack.inputs.repositories and operation.persistence is not none -%}, caller: Option<crate::persistence::Caller>{%- endif -%}
+{%- if pack.inputs.repositories and operation.persistence is not none -%}, __dryv_caller: Option<crate::persistence::Caller>
+{%- elif operation.access.authenticated and operation.execution.job is none -%}, __dryv_caller: crate::security::Caller
+{%- endif -%}
 {%- if operation.input -%}
 {%- if operation.input.kind == 'schema' -%}, input: {{ rust_type(operation.input.value) }}
 {%- else -%}
@@ -104,6 +106,16 @@ Result<{% if operation.output %}{% if operation.output.array is not none %}Vec<{
 {%- endmacro -%}
 
 {%- macro service_args(operation, http) -%}
+{%- if operation.execution.idempotency.client -%}dryv_replay_key, {% endif -%}
+{%- if pack.inputs.repositories and operation.persistence is not none -%}
+__dryv_caller.map(|axum::Extension(caller)| caller),
+{%- elif operation.access.authenticated -%}
+__dryv_caller.ok_or_else(ApiError::denied)?.0,
+{%- endif -%}
+{{ service_input(operation, http) }}
+{%- endmacro -%}
+
+{%- macro service_input(operation, http) -%}
 {%- if operation.input -%}
 {%- if operation.input.kind == 'schema' -%}
 {%- if binds_whole(http) -%}input
@@ -370,7 +382,9 @@ async fn {{ rust_ident(operation.name.snake) }}(
 {%- else %}
     State(service): State<Arc<dyn {{ file.symbols.service }}>>,
 {%- if pack.inputs.repositories and operation.persistence is not none %}
-    caller: Option<axum::Extension<crate::persistence::Caller>>,
+    __dryv_caller: Option<axum::Extension<crate::persistence::Caller>>,
+{%- elif operation.access.authenticated %}
+    __dryv_caller: Option<axum::Extension<crate::security::Caller>>,
 {%- endif %}
 {%- endif %}
 {%- if http.input_groups.path %}
@@ -499,7 +513,7 @@ async fn {{ rust_ident(operation.name.snake) }}(
 {%- endif %}
 
 {%- if operation.execution.job is not none %}
-    let input = {% if not operation.input %}(){% elif operation.input.kind == 'schema' %}{{ service_args(operation, http) }}{% else %}crate::jobs::{{ operation.group.name.pascal }}{{ operation.name.pascal }}Input {
+    let input = {% if not operation.input %}(){% elif operation.input.kind == 'schema' %}{{ service_input(operation, http) }}{% else %}crate::jobs::{{ operation.group.name.pascal }}{{ operation.name.pascal }}Input {
 {%- for field in operation.input.fields %}
         {{ rust_ident(field.name.snake) }}: {{ binding_expr(http, field) }},
 {%- endfor %}
@@ -514,7 +528,7 @@ async fn {{ rust_ident(operation.name.snake) }}(
         .filter(|key| !key.trim().is_empty() && !key.contains(',') && keys.next().is_none())
         .ok_or_else(|| ApiError::bad_request("Expected one Idempotency-Key"))?.to_owned();
 {% endif %}
-    {% if sends_body(operation) or response.reads_field or http.issue %}let output = {% endif %}{{ file.symbols.service }}::{{ rust_ident(operation.name.snake) }}(&*service, {% if operation.execution.idempotency.client %}dryv_replay_key, {% endif %}{% if pack.inputs.repositories and operation.persistence is not none %}caller.map(|axum::Extension(caller)| caller){% if operation.input %}, {% endif %}{% endif %}{{ service_args(operation, http) }}).await{% if http.failures %}
+    {% if sends_body(operation) or response.reads_field or http.issue %}let output = {% endif %}{{ file.symbols.service }}::{{ rust_ident(operation.name.snake) }}(&*service, {{ service_args(operation, http) }}).await{% if http.failures %}
         .map_err(|error| error.declared_status(&[{% for mapped in http.failures %}({{ rust_string(mapped.failure.id) }}, {{ mapped.status }}){% if not loop.last %}, {% endif %}{% endfor %}])){% endif %}?;
     let status = StatusCode::from_u16({{ http.status }})
         .expect("Dryv validates HTTP status codes");
@@ -598,7 +612,7 @@ impl<P: crate::persistence::PolicyEvaluator> {{ file.symbols.service }} for crat
 {% if operation.persistence is not none and not (operation.output and operation.output.stream) %}
         const PLAN: &str = {{ plan_for(operation) }};
 {% if operation.input and operation.input.kind == 'schema' %}
-        {% if operation.execution.idempotency.client %}self.execute_with_key(PLAN, input, caller, Some(&dryv_replay_key)).await{% else %}self.execute(PLAN, input, caller).await{% endif %}
+        {% if operation.execution.idempotency.client %}self.execute_with_key(PLAN, input, __dryv_caller, Some(&dryv_replay_key)).await{% else %}self.execute(PLAN, input, __dryv_caller).await{% endif %}
 {% else %}
         let {% if operation.input %}mut {% endif %}input = crate::persistence::Row::new();
 {% if operation.input %}{% for field in operation.input.fields %}
@@ -607,7 +621,7 @@ impl<P: crate::persistence::PolicyEvaluator> {{ file.symbols.service }} for crat
         }
 {% else %}        input.insert({{ rust_string(field.name.raw) }}.into(), serde_json::from_value(serde_json::to_value({{ rust_ident(field.name.snake) }}).map_err(|_| ApiError::internal())?).map_err(|_| ApiError::internal())?);
 {% endif %}{% endfor %}{% endif %}
-        {% if operation.execution.idempotency.client %}self.execute_with_key(PLAN, input, caller, Some(&dryv_replay_key)).await{% else %}self.execute(PLAN, input, caller).await{% endif %}
+        {% if operation.execution.idempotency.client %}self.execute_with_key(PLAN, input, __dryv_caller, Some(&dryv_replay_key)).await{% else %}self.execute(PLAN, input, __dryv_caller).await{% endif %}
 {% endif %}
 {% else %}
 {% if operation.execution.idempotency.client %}        let _ = dryv_replay_key;

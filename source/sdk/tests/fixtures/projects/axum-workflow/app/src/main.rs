@@ -11,9 +11,7 @@ use workflow_api::{
 };
 
 fn caller(name: &str) -> Caller {
-    Caller {
-        subject: name.into(),
-    }
+    Caller::new(name)
 }
 fn input() -> Input {
     Input {

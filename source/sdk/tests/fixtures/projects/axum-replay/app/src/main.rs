@@ -30,9 +30,7 @@ const TC: &str = "20000000-0000-0000-0000-00000000000c";
 const NEW: &str = "20000000-0000-0000-0000-000000000001";
 
 fn who(kind: &str, id: &str) -> Option<Caller> {
-    Some(Caller {
-        subject: format!("{kind}:{id}"),
-    })
+    Some(Caller::new(format!("{kind}:{id}")))
 }
 #[tokio::main]
 async fn main() {

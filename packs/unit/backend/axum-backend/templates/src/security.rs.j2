@@ -13,9 +13,37 @@ use axum::{
 use crate::ApiError;
 
 /// Who the request comes from, as established by `Guard::authenticate`.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct Caller {
     pub subject: String,
+    session_ref: Option<String>,
+}
+
+impl Caller {
+    /// Use after verifying a subject that has no associated session.
+    pub fn new(subject: impl Into<String>) -> Self {
+        Self { subject: subject.into(), session_ref: None }
+    }
+
+    /// Use a verified server-side record reference. Never supply a cookie or bearer token.
+    pub fn for_session(subject: impl Into<String>, reference: impl Into<String>) -> Result<Self, ApiError> {
+        let reference = reference.into();
+        if reference.trim().is_empty() {
+            return Err(ApiError::denied());
+        }
+        Ok(Self { subject: subject.into(), session_ref: Some(reference) })
+    }
+
+    /// Identifies this session within the subject. It cannot authorize a request.
+    pub fn session_ref(&self) -> Option<&str> {
+        self.session_ref.as_deref()
+    }
+}
+
+impl std::fmt::Debug for Caller {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Caller").field("subject", &self.subject).finish_non_exhaustive()
+    }
 }
 
 /// Where a limit's counter key comes from.

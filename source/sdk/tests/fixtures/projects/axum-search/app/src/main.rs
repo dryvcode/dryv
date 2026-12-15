@@ -49,9 +49,7 @@ impl Guard for Access {
             Some("Bearer b") => "bob",
             _ => return Err(ApiError::denied()),
         };
-        Ok(Caller {
-            subject: subject.into(),
-        })
+        Ok(Caller::new(subject))
     }
     async fn authorize(
         &self,

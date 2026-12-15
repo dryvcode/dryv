@@ -28,9 +28,7 @@ impl Guard for Service {
             Some("Bearer bob") => "bob",
             _ => return Err(ApiError::denied()),
         };
-        Ok(Caller {
-            subject: subject.into(),
-        })
+        Ok(Caller::new(subject))
     }
     async fn authorize(
         &self,
@@ -82,9 +80,7 @@ pub async fn request(router: &Router, actor: &str, status: u16) -> Option<Accept
         .header("x-submitter", "bob")
         .body(Body::from(r#"{"secret":"never expose"}"#))
         .unwrap();
-    request.extensions_mut().insert(Caller {
-        subject: "bob".into(),
-    });
+    request.extensions_mut().insert(Caller::new("bob"));
     let response = router.clone().oneshot(request).await.unwrap();
     assert_eq!(response.status().as_u16(), status);
     if status != 202 {

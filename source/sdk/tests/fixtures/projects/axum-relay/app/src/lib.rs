@@ -162,9 +162,7 @@ async fn request(worker: &Worker, digest: &str) -> Result<String, ApiError> {
         .body(())
         .unwrap()
         .into_parts();
-    parts.extensions.insert(Caller {
-        subject: "bob".into(),
-    });
+    parts.extensions.insert(Caller::new("bob"));
     let draft = WorkerDraft {
         digest: digest.to_owned(),
         description: " Δ\n  exact ".into(),
