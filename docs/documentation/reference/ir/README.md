@@ -157,7 +157,12 @@ Specific ports use typed `OperationPortRef`: Operation identity, direction, the 
 `field` and, below it, nested schema field names in `path`:
 
 ```yaml
-{ $ref: "#/operations/projects.Create", direction: input, field: draft, path: [owner, name] }
+{
+  $ref: "#/operations/projects.Create",
+  direction: input,
+  field: draft,
+  path: [owner, name],
+}
 ```
 
 A path through a list names that field of every item. HTTP bindings place whole values and take no path.

@@ -29,11 +29,11 @@ SignUp.facets(
 
 Dryv stays neutral. Keep the two apart:
 
-| Core meaning | Facet: one way core meaning is realised |
-| --- | --- |
-| Schema: fields, extension, projection | `storage` (a schema is not a table) |
+| Core meaning                                                                   | Facet: one way core meaning is realised                              |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| Schema: fields, extension, projection                                          | `storage` (a schema is not a table)                                  |
 | Operation: role, input, output, failures, events, access, execution, behaviour | `http`, `websocket`, `rpc`, `schedule` (an operation is not a route) |
-| Group and Feature: how meaning is organised | Scope facets such as an HTTP root or a storage namespace |
+| Group and Feature: how meaning is organised                                    | Scope facets such as an HTTP root or a storage namespace             |
 
 - An operation is complete with no facet. A workflow, an event listener, a view or handwritten code can use it.
 - Anything true of only one transport or store (paths, statuses, indexes) belongs in its facet, never on the core declaration.
@@ -43,16 +43,16 @@ Dryv stays neutral. Keep the two apart:
 
 Do not wrap Dryv in your own functions. A helper hides what an operation is, loses type checking and teaches readers a second language. Look for the Dryv feature first:
 
-| You want | Use |
-| --- | --- |
+| You want                                          | Use                                                                                                     |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | The same statuses for failures on many operations | `dryv.FailureProfile().http(dryv.map_failure(NotFound, 404))`, then `feature.failure_defaults(profile)` |
-| Sign-in required everywhere | `dryv.App(...).authenticated()`, then `.authenticated(False)` on public operations |
-| A policy the application decides | `group.policy("Name")`, with no rule |
-| One database schema name for a group | `group.facets(dryv.GroupFacets(storage=dryv.StorageScope(namespace="…")))` |
-| The same columns on many tables | A base `dryv.Schema` class |
-| One field of another schema | `dryv.Field.project(Other.name)` |
-| A page or list envelope | A generic: `group.generic(...)` (see the Store example) |
-| An enum | `enum.StrEnum` registered with `dryv.Property.enum` |
+| Sign-in required everywhere                       | `dryv.App(...).authenticated()`, then `.authenticated(False)` on public operations                      |
+| A policy the application decides                  | `group.policy("Name")`, with no rule                                                                    |
+| One database schema name for a group              | `group.facets(dryv.GroupFacets(storage=dryv.StorageScope(namespace="…")))`                              |
+| The same columns on many tables                   | A base `dryv.Schema` class                                                                              |
+| One field of another schema                       | `dryv.Field.project(Other.name)`                                                                        |
+| A page or list envelope                           | A generic: `group.generic(...)` (see the Store example)                                                 |
+| An enum                                           | `enum.StrEnum` registered with `dryv.Property.enum`                                                     |
 
 If Dryv cannot express something, report it with the command and output. Do not imitate it with a helper or a placeholder.
 

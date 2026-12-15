@@ -786,11 +786,7 @@ schemas:
       request_id: { kind: property, $ref: "#/properties/primitives/Text" }
       project: { kind: schema, $ref: "#/schemas/Project" }
       build_id:
-        {
-          kind: property,
-          $ref: "#/properties/primitives/Text",
-          optional: true,
-        }
+        { kind: property, $ref: "#/properties/primitives/Text", optional: true }
       source_builds:
         {
           kind: property,
@@ -803,11 +799,7 @@ schemas:
       request_id: { kind: property, $ref: "#/properties/primitives/Text" }
       project: { kind: schema, $ref: "#/schemas/Project" }
       build_id:
-        {
-          kind: property,
-          $ref: "#/properties/primitives/Text",
-          optional: true,
-        }
+        { kind: property, $ref: "#/properties/primitives/Text", optional: true }
       source_builds:
         {
           kind: property,
@@ -820,11 +812,7 @@ schemas:
       request_id: { kind: property, $ref: "#/properties/primitives/Text" }
       project: { kind: schema, $ref: "#/schemas/Project" }
       build_id:
-        {
-          kind: property,
-          $ref: "#/properties/primitives/Text",
-          optional: true,
-        }
+        { kind: property, $ref: "#/properties/primitives/Text", optional: true }
       source_builds:
         {
           kind: property,
@@ -1119,7 +1107,8 @@ schemas:
     group: { $ref: "#/groups/engine" }
     fields:
       build_id: { kind: property, $ref: "#/properties/primitives/Text" }
-      frames: { kind: property, $ref: "#/properties/primitives/Text", array: {} }
+      frames:
+        { kind: property, $ref: "#/properties/primitives/Text", array: {} }
   IngestResult:
     group: { $ref: "#/groups/engine" }
     fields:
