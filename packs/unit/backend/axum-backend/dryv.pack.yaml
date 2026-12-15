@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Axum Backend
-  version: 0.1.5
+  version: 0.1.6
   description: Generates serde models, semantic service traits and Axum routers for HTTP operations.
 
   purpose: backend
@@ -16,6 +16,9 @@ info:
   languages: [rust]
   frameworks: [axum, serde]
   tags: [backend, rest, http, rust]
+
+capabilities:
+  security: [authentication, policies, rate-limit]
 
 plugins:
   - name: jinja

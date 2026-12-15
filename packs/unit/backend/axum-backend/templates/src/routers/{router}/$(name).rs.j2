@@ -115,6 +115,10 @@ Result<{% if operation.output %}{% if operation.output.array is not none %}Vec<{
 {%- for binding in http.input_groups.body %}{% if binding.port.field is not none %}x{% endif %}{% endfor -%}
 {%- endmacro -%}
 
+{%- macro secured(operation) -%}
+{%- if operation.access.authenticated or operation.access.policies or operation.execution.rate_limit is not none -%}x{%- endif -%}
+{%- endmacro -%}
+
 {%- macro success_status(http) -%}
 {%- set result = namespace(code=200) -%}
 {%- for binding in http.outputs -%}{%- set result.code = binding.status -%}{%- endfor -%}
@@ -183,12 +187,48 @@ struct {{ operation.name.pascal }}Form {
 {%- endif %}
 {%- endfor %}
 
-pub fn {{ file.symbols.router }}(service: Arc<dyn {{ file.symbols.service }}>) -> Router {
+{%- set guarded = namespace(any=false) %}
+{%- for operation in operations %}
+{%- if secured(operation) %}
+{%- set guarded.any = true %}
+{%- set http = operation.facets.http %}
+
+static {{ operation.name.snake | upper }}_REQUIREMENTS: crate::security::Requirements = crate::security::Requirements {
+    operation: {{ rust_string(operation.id) }},
+    authenticated: {% if operation.access.authenticated %}true{% else %}false{% endif %},
+    policies: &[{% for policy in operation.access.policies %}{{ rust_string(policy.id) }}{% if not loop.last %}, {% endif %}{% endfor %}],
+{%- if operation.execution.rate_limit is none %}
+    rate_limit: None,
+{%- elif operation.execution.rate_limit.window.seconds is none %}
+    rate_limit: compile_error!("the rate limit window has no fixed length in seconds"),
+{%- else %}
+    rate_limit: Some(crate::security::RateLimit {
+        limit: {{ operation.execution.rate_limit.limit }},
+        window_seconds: {{ operation.execution.rate_limit.window.seconds }},
+    }),
+{%- endif %}
+    failures: &[{% for mapped in http.failures %}({{ rust_string(mapped.failure.id) }}, {{ mapped.status }}){% if not loop.last %}, {% endif %}{% endfor %}],
+};
+{%- endif %}
+{%- endfor %}
+
+pub fn {{ file.symbols.router }}(
+    service: Arc<dyn {{ file.symbols.service }}>,
+{%- if guarded.any %}
+    guard: Arc<dyn crate::security::Guard>,
+{%- endif %}
+) -> Router {
     Router::new()
 {%- for operation in operations %}
         .route(
             {{ rust_string(operation.facets.http.path.effective) }},
-            on(MethodFilter::{{ operation.facets.http.method }}, {{ rust_ident(operation.name.snake) }}),
+            on(MethodFilter::{{ operation.facets.http.method }}, {{ rust_ident(operation.name.snake) }})
+{%- if secured(operation) %}
+                .route_layer(axum::middleware::from_fn_with_state(
+                    (guard.clone(), &{{ operation.name.snake | upper }}_REQUIREMENTS),
+                    crate::security::enforce,
+                ))
+{%- endif %},
         )
 {%- endfor %}
         .with_state(service)

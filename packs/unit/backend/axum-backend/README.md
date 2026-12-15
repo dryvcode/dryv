@@ -58,3 +58,16 @@ to `scheme_id` in SQL. Query parameters, result aliases, and HTTP names retain t
 authored spelling.
 
 `ApiError.payload` holds the `DeclaredFailure` that carries it, so the error body's payload is typed.
+
+## Security
+
+A router with an operation that requires authentication, a policy or a rate limit takes an
+`Arc<dyn security::Guard>`. The guard has no default implementation. Its checks run before the
+request is parsed, in this order, and any error refuses the request:
+
+1. `authenticate`, when the operation requires a caller;
+2. `limit`, when the operation declares a rate limit; the application chooses what it counts per;
+3. `authorize`, once per declared policy; all must allow.
+
+The pack passes each policy's identity and does not evaluate its authored rule. Record scope,
+replay protection and audit are not enforced.

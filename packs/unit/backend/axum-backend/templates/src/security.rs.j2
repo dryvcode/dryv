@@ -1,0 +1,101 @@
+//! What the authored operations require of a request. The application implements `Guard`; there is
+//! no default implementation, and a request reaches its handler only when every check succeeds.
+
+use std::sync::Arc;
+
+use axum::{
+    extract::{Request, State},
+    http::request::Parts,
+    middleware::Next,
+    response::Response,
+};
+
+use crate::ApiError;
+
+/// Who the request comes from, as established by `Guard::authenticate`.
+#[derive(Clone, Debug)]
+pub struct Caller {
+    pub subject: String,
+}
+
+/// An authored limit of `limit` requests per window.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RateLimit {
+    pub limit: u64,
+    pub window_seconds: u64,
+}
+
+/// What one operation requires.
+#[derive(Debug)]
+pub struct Requirements {
+    pub operation: &'static str,
+    pub authenticated: bool,
+    /// Every listed policy must allow the request.
+    pub policies: &'static [&'static str],
+    pub rate_limit: Option<RateLimit>,
+    /// Statuses the operation gives its declared failures.
+    pub(crate) failures: &'static [(&'static str, u16)],
+}
+
+/// Returning an error refuses the request.
+#[async_trait::async_trait]
+pub trait Guard: Send + Sync + 'static {
+    /// Establish the caller from the request's credentials.
+    async fn authenticate(&self, request: &Parts) -> Result<Caller, ApiError>;
+
+    /// Allow or refuse the request under one authored policy, named by its identity.
+    async fn authorize(
+        &self,
+        policy: &'static str,
+        caller: Option<&Caller>,
+        requirements: &'static Requirements,
+        request: &Parts,
+    ) -> Result<(), ApiError>;
+
+    /// Count the request against the operation's limit. What the limit is counted per is the
+    /// application's decision.
+    async fn limit(
+        &self,
+        limit: RateLimit,
+        caller: Option<&Caller>,
+        requirements: &'static Requirements,
+        request: &Parts,
+    ) -> Result<(), ApiError>;
+}
+
+async fn check(
+    guard: &dyn Guard,
+    requirements: &'static Requirements,
+    request: &Parts,
+) -> Result<Option<Caller>, ApiError> {
+    let caller = if requirements.authenticated {
+        Some(guard.authenticate(request).await?)
+    } else {
+        None
+    };
+    if let Some(limit) = requirements.rate_limit {
+        guard.limit(limit, caller.as_ref(), requirements, request).await?;
+    }
+    for policy in requirements.policies {
+        guard.authorize(policy, caller.as_ref(), requirements, request).await?;
+    }
+    Ok(caller)
+}
+
+/// Runs before any extractor, so a refused request is never parsed.
+pub(crate) async fn enforce(
+    State((guard, requirements)): State<(Arc<dyn Guard>, &'static Requirements)>,
+    request: Request,
+    next: Next,
+) -> Result<Response, ApiError> {
+    let (mut parts, body) = request.into_parts();
+    // Only the guard says who the caller is.
+    parts.extensions.remove::<Caller>();
+    let caller = check(guard.as_ref(), requirements, &parts)
+        .await
+        .map_err(|error| error.declared_status(requirements.failures))?;
+    if let Some(caller) = caller {
+        parts.extensions.insert(caller);
+    }
+    Ok(next.run(Request::from_parts(parts, body)).await)
+}

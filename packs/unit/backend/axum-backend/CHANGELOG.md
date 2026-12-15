@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.6
+
+- Routers enforce `authentication`, `policies` and `rate-limit` through a `Guard` the application implements. A router with a guarded operation takes it as a second argument.
+- `persistence::Caller` is now `security::Caller`, re-exported.
+
 ## 0.1.5
 
 - Inputs that bind several fields to the body send and read one JSON object, with array and nullable field types.

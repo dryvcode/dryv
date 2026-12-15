@@ -12,11 +12,8 @@ use sea_orm::{DatabaseConnection, IsolationLevel, TransactionTrait};
 use std::sync::Arc;
 pub use wire::{Row, Trusted, Wire};
 
-/// Installed by authentication middleware; values never come from request data.
-#[derive(Clone, Debug)]
-pub struct Caller {
-    pub subject: String,
-}
+/// Installed by the router's guard or by authentication middleware; never read from request data.
+pub use crate::security::Caller;
 
 pub use crate::policies::PolicyEvaluator;
 
