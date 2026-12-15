@@ -86,10 +86,10 @@ async function initialMigration(project: string): Promise<string> {
   return release.steps.map((step) => step.sql).join("\n");
 }
 
-/** Exercise the generated routes against an empty database and a real initial migration. */
+/** Apply a real initial migration to an empty database and optionally exercise a generated app. */
 export async function runPostgresFixture(
-  fixture: "axum-search" | "axum-workspaces",
-  inspect?: (sql: (statement: string) => string) => void,
+  fixture: "axum-search" | "axum-workspaces" | "postgres-checks",
+  inspect?: (sql: (statement: string) => string, project: string) => void,
 ): Promise<void> {
   const work = mkdtempSync(join(tmpdir(), `dryv-${fixture}-`));
   const project = join(work, "project");
@@ -118,17 +118,20 @@ export async function runPostgresFixture(
     cpSync(join(root, "source/sdk/tests/fixtures/projects", fixture), project, {
       recursive: true,
     });
-    cpSync(
-      join(root, "packs/unit/backend/axum-backend"),
-      join(project, "packs/axum"),
-      { recursive: true },
-    );
     const sql = await initialMigration(project);
-    const cli = cliCommand();
-    run([...cli, "trust", "--root", project, "--yes"], root);
-    console.log(run([...cli, "generate", "--yes"]));
-    const app = join(project, "app");
-    run(["cargo", "build", "--quiet"], app);
+    const app =
+      fixture === "postgres-checks" ? undefined : join(project, "app");
+    if (app) {
+      cpSync(
+        join(root, "packs/unit/backend/axum-backend"),
+        join(project, "packs/axum"),
+        { recursive: true },
+      );
+      const cli = cliCommand();
+      run([...cli, "trust", "--root", project, "--yes"], root);
+      console.log(run([...cli, "generate", "--yes"]));
+      run(["cargo", "build", "--quiet"], app);
+    }
     const password = randomBytes(24).toString("hex");
     container = run(
       [
@@ -136,8 +139,7 @@ export async function runPostgresFixture(
         "run",
         "--rm",
         "-d",
-        "-p",
-        "127.0.0.1::5432",
+        ...(app ? ["-p", "127.0.0.1::5432"] : []),
         "--tmpfs",
         "/var/lib/postgresql/data",
         "-e",
@@ -147,9 +149,6 @@ export async function runPostgresFixture(
       project,
       { POSTGRES_PASSWORD: password },
     );
-    const port = run(["docker", "port", container, "5432/tcp"])
-      .split(":")
-      .at(-1);
     for (let i = 0; i < 60; i++) {
       if (
         Bun.spawnSync([
@@ -185,30 +184,37 @@ export async function runPostgresFixture(
       {},
       sql,
     );
-    console.log(
-      run(["cargo", "run", "--quiet"], app, {
-        DATABASE_URL: `postgres://postgres:${password}@127.0.0.1:${port}/postgres`,
-      }),
-    );
+    if (app) {
+      const port = run(["docker", "port", container, "5432/tcp"])
+        .split(":")
+        .at(-1);
+      console.log(
+        run(["cargo", "run", "--quiet"], app, {
+          DATABASE_URL: `postgres://postgres:${password}@127.0.0.1:${port}/postgres`,
+        }),
+      );
+    }
     const id = container;
-    inspect?.((statement) =>
-      run(
-        [
-          "docker",
-          "exec",
-          "-i",
-          id,
-          "psql",
-          "-X",
-          "-U",
-          "postgres",
-          "-v",
-          "ON_ERROR_STOP=1",
-        ],
-        project,
-        {},
-        statement,
-      ),
+    inspect?.(
+      (statement) =>
+        run(
+          [
+            "docker",
+            "exec",
+            "-i",
+            id,
+            "psql",
+            "-X",
+            "-U",
+            "postgres",
+            "-v",
+            "ON_ERROR_STOP=1",
+          ],
+          project,
+          {},
+          statement,
+        ),
+      project,
     );
   } finally {
     if (container)
