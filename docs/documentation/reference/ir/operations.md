@@ -153,7 +153,29 @@ An input field that is a secret is marked `sensitive`: on the schema field for a
 `.sensitiveInput("password")`). The HTTP facet rejects a sensitive value in the path or query unless
 that binding says `exposed: true` (`query("token", exposed=True)`), as an emailed link must.
 
-Idempotency references an input port of the same Operation through `OperationPortRef`.
+### Replay protection
+
+`execution.idempotency` requires a key, a boundary and a positive retention period.
+
+```yaml
+idempotency:
+  key: client
+  boundary: caller
+  retention: { seconds: 3600 }
+```
+
+A field key is an input port of this operation. Each segment of its path must be required,
+singular and non-null. It ends in a scalar value. A client key travels as separate metadata.
+A caller boundary uses the stable identity established by the implementation. A tenant boundary
+names a scalar provided by a policy guaranteed to pass, for example
+`{ policy: { $ref: "#/policies/orders.Member" }, name: tenant }`. Refuse a missing identity or key.
+
+Check access on every attempt. Within the retention period, the same operation, boundary and
+key identify one effect. Concurrent requests with identical input share its committed result.
+Changed input under the same identity conflicts. Commit the effect and the answer atomically.
+After an interruption, reuse a committed result or retry a rolled-back effect. An uncertain
+outcome must be resolved before another effect can run. Retention starts at completion.
+A key can be used for a new request after expiry.
 
 Framework middleware, guards, queue products, transaction libraries, cache providers, controller classes, decorators, and similar implementation details remain pack concerns.
 

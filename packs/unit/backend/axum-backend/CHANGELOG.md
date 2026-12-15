@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.9
+
+- Generated repositories apply caller or tenant replay protection to database writes. Install the replay table before using this option. Operations using a client key now receive it as a service argument.
+
 ## 0.1.8
 
 - Repository mode enforces scopes with alternative owners and scopes reached through a relation (`capabilities.security: record-scope-alternatives, record-scope-relation`). Another owner's record answers the operation's missing-record failure, and a create under another owner's parent is refused.

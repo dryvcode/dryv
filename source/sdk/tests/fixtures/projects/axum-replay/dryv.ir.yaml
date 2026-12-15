@@ -1,0 +1,652 @@
+version: dryv.ir/v1alpha1
+key: owned
+info:
+  title: Owned
+  version: "1"
+groups:
+  app: {}
+features:
+  app.Tasks:
+    group:
+      $ref: "#/groups/app"
+applications:
+  app.Api:
+    groups:
+      - $ref: "#/groups/app"
+    destinations: {}
+    transitions: {}
+properties:
+  primitives:
+    app.Id:
+      group:
+        $ref: "#/groups/app"
+      type: string
+      kind: format
+      format: uuid
+    app.Title:
+      group:
+        $ref: "#/groups/app"
+      type: string
+      kind: text
+policies:
+  app.User:
+    group:
+      $ref: "#/groups/app"
+    role: authentication
+    context:
+      provides:
+        userId:
+          $ref: "#/properties/primitives/app.Id"
+  app.Org:
+    group:
+      $ref: "#/groups/app"
+    role: authentication
+    context:
+      provides:
+        orgId:
+          $ref: "#/properties/primitives/app.Id"
+failures:
+  app.Missing:
+    group:
+      $ref: "#/groups/app"
+    code: MISSING
+schemas:
+  app.Project:
+    group:
+      $ref: "#/groups/app"
+    owner:
+      - field: userId
+        policy:
+          $ref: "#/policies/app.User"
+        name: userId
+      - field: orgId
+        policy:
+          $ref: "#/policies/app.Org"
+        name: orgId
+    fields:
+      id:
+        kind: property
+        $ref: "#/properties/primitives/app.Id"
+      userId:
+        kind: property
+        $ref: "#/properties/primitives/app.Id"
+        nullable: true
+      orgId:
+        kind: property
+        $ref: "#/properties/primitives/app.Id"
+        nullable: true
+      title:
+        kind: property
+        $ref: "#/properties/primitives/app.Title"
+    facets:
+      storage:
+        name: projects
+        primary_key:
+          - id
+  app.Task:
+    group:
+      $ref: "#/groups/app"
+    owner:
+      - field: projectId
+    fields:
+      id:
+        kind: property
+        $ref: "#/properties/primitives/app.Id"
+      title:
+        kind: property
+        $ref: "#/properties/primitives/app.Title"
+      projectId:
+        kind: property
+        $ref: "#/properties/primitives/app.Id"
+        relation:
+          target:
+            $ref: "#/schemas/app.Project"
+            field: id
+          cardinality: many-to-one
+    facets:
+      storage:
+        name: tasks
+        primary_key:
+          - id
+  app.TaskRead:
+    group:
+      $ref: "#/groups/app"
+    projection:
+      source:
+        $ref: "#/schemas/app.Task"
+      purpose: read
+      fields:
+        id:
+          from: id
+        title:
+          from: title
+  app.ProjectRead:
+    group:
+      $ref: "#/groups/app"
+    projection:
+      source:
+        $ref: "#/schemas/app.Project"
+      purpose: read
+      fields:
+        id:
+          from: id
+        title:
+          from: title
+  app.Row:
+    group:
+      $ref: "#/groups/app"
+    from_query:
+      query:
+        $ref: "#/queries/app.Tasks"
+  app.One:
+    group:
+      $ref: "#/groups/app"
+    from_query:
+      query:
+        $ref: "#/queries/app.OneTask"
+queries:
+  app.Tasks:
+    group:
+      $ref: "#/groups/app"
+    root:
+      $ref: "#/schemas/app.Task"
+    select:
+      id:
+        kind: field
+        column:
+          field:
+            $ref: "#/schemas/app.Task"
+            field: id
+      title:
+        kind: field
+        column:
+          field:
+            $ref: "#/schemas/app.Task"
+            field: title
+    cardinality: many
+  app.OneTask:
+    group:
+      $ref: "#/groups/app"
+    root:
+      $ref: "#/schemas/app.Task"
+    select:
+      id:
+        kind: field
+        column:
+          field:
+            $ref: "#/schemas/app.Task"
+            field: id
+      title:
+        kind: field
+        column:
+          field:
+            $ref: "#/schemas/app.Task"
+            field: title
+    cardinality: zero-or-one
+    parameters:
+      id:
+        value:
+          $ref: "#/properties/primitives/app.Id"
+    where:
+      - kind: comparison
+        column:
+          field:
+            $ref: "#/schemas/app.Task"
+            field: id
+        operator: equal
+        parameter: id
+operations:
+  app.ListTasks:
+    group:
+      $ref: "#/groups/app"
+    feature:
+      $ref: "#/features/app.Tasks"
+    role: list
+    access:
+      authenticated: true
+      policies:
+        - either:
+            - $ref: "#/policies/app.User"
+            - $ref: "#/policies/app.Org"
+    scope:
+      bindings:
+        - target:
+            $ref: "#/schemas/app.Project"
+            field: userId
+          source:
+            policy:
+              $ref: "#/policies/app.User"
+            name: userId
+          any_of: true
+          through:
+            - field:
+                $ref: "#/schemas/app.Task"
+                field: projectId
+              direction: forward
+        - target:
+            $ref: "#/schemas/app.Project"
+            field: orgId
+          source:
+            policy:
+              $ref: "#/policies/app.Org"
+            name: orgId
+          any_of: true
+          through:
+            - field:
+                $ref: "#/schemas/app.Task"
+                field: projectId
+              direction: forward
+    failures:
+      - $ref: "#/failures/app.Missing"
+    facets:
+      http:
+        method: GET
+        path: /tasks
+        inputs: []
+        failures:
+          - failure:
+              $ref: "#/failures/app.Missing"
+            status: 404
+    output:
+      value:
+        $ref: "#/schemas/app.Row"
+      array: {}
+    query:
+      query:
+        $ref: "#/queries/app.Tasks"
+  app.GetTask:
+    group:
+      $ref: "#/groups/app"
+    feature:
+      $ref: "#/features/app.Tasks"
+    role: detail
+    access:
+      authenticated: true
+      policies:
+        - either:
+            - $ref: "#/policies/app.User"
+            - $ref: "#/policies/app.Org"
+    scope:
+      bindings:
+        - target:
+            $ref: "#/schemas/app.Project"
+            field: userId
+          source:
+            policy:
+              $ref: "#/policies/app.User"
+            name: userId
+          any_of: true
+          through:
+            - field:
+                $ref: "#/schemas/app.Task"
+                field: projectId
+              direction: forward
+        - target:
+            $ref: "#/schemas/app.Project"
+            field: orgId
+          source:
+            policy:
+              $ref: "#/policies/app.Org"
+            name: orgId
+          any_of: true
+          through:
+            - field:
+                $ref: "#/schemas/app.Task"
+                field: projectId
+              direction: forward
+    failures:
+      - $ref: "#/failures/app.Missing"
+    facets:
+      http:
+        method: GET
+        path: /tasks/{id}
+        inputs:
+          - port:
+              $ref: "#/operations/app.GetTask"
+              direction: input
+              field: id
+            source:
+              kind: path
+              name: id
+        failures:
+          - failure:
+              $ref: "#/failures/app.Missing"
+            status: 404
+    input:
+      fields:
+        - name: id
+          value:
+            $ref: "#/properties/primitives/app.Id"
+    output:
+      value:
+        $ref: "#/schemas/app.One"
+    query:
+      query:
+        $ref: "#/queries/app.OneTask"
+      parameters:
+        id:
+          kind: input
+          port:
+            $ref: "#/operations/app.GetTask"
+            direction: input
+            field: id
+      missing:
+        $ref: "#/failures/app.Missing"
+  app.CreateTask:
+    group:
+      $ref: "#/groups/app"
+    feature:
+      $ref: "#/features/app.Tasks"
+    role: create
+    access:
+      authenticated: true
+      policies:
+        - either:
+            - $ref: "#/policies/app.User"
+            - $ref: "#/policies/app.Org"
+    scope:
+      bindings:
+        - target:
+            $ref: "#/schemas/app.Project"
+            field: userId
+          source:
+            policy:
+              $ref: "#/policies/app.User"
+            name: userId
+          any_of: true
+          through:
+            - field:
+                $ref: "#/schemas/app.Task"
+                field: projectId
+              direction: forward
+        - target:
+            $ref: "#/schemas/app.Project"
+            field: orgId
+          source:
+            policy:
+              $ref: "#/policies/app.Org"
+            name: orgId
+          any_of: true
+          through:
+            - field:
+                $ref: "#/schemas/app.Task"
+                field: projectId
+              direction: forward
+    failures:
+      - $ref: "#/failures/app.Missing"
+    facets:
+      http:
+        method: POST
+        path: /tasks
+        inputs:
+          - port:
+              $ref: "#/operations/app.CreateTask"
+              direction: input
+              field: id
+            source:
+              kind: body
+              representation:
+                kind: json
+          - port:
+              $ref: "#/operations/app.CreateTask"
+              direction: input
+              field: projectId
+            source:
+              kind: body
+              representation:
+                kind: json
+          - port:
+              $ref: "#/operations/app.CreateTask"
+              direction: input
+              field: title
+            source:
+              kind: body
+              representation:
+                kind: json
+        failures:
+          - failure:
+              $ref: "#/failures/app.Missing"
+            status: 404
+    input:
+      fields:
+        - name: id
+          value:
+            $ref: "#/properties/primitives/app.Id"
+        - name: projectId
+          value:
+            $ref: "#/properties/primitives/app.Id"
+        - name: title
+          value:
+            $ref: "#/properties/primitives/app.Title"
+    mutation:
+      kind: create
+      target:
+        $ref: "#/schemas/app.Task"
+      missing:
+        $ref: "#/failures/app.Missing"
+      set:
+        - field:
+            $ref: "#/schemas/app.Task"
+            field: id
+          value:
+            kind: input
+            port:
+              $ref: "#/operations/app.CreateTask"
+              direction: input
+              field: id
+        - field:
+            $ref: "#/schemas/app.Task"
+            field: projectId
+          value:
+            kind: input
+            port:
+              $ref: "#/operations/app.CreateTask"
+              direction: input
+              field: projectId
+        - field:
+            $ref: "#/schemas/app.Task"
+            field: title
+          value:
+            kind: input
+            port:
+              $ref: "#/operations/app.CreateTask"
+              direction: input
+              field: title
+    execution:
+      idempotency:
+        key: client
+        boundary: caller
+        retention:
+          seconds: 60
+  app.UpdateTask:
+    group:
+      $ref: "#/groups/app"
+    feature:
+      $ref: "#/features/app.Tasks"
+    role: update
+    access:
+      authenticated: true
+      policies:
+        - either:
+            - $ref: "#/policies/app.User"
+            - $ref: "#/policies/app.Org"
+        - $ref: "#/policies/app.Org"
+    scope:
+      bindings:
+        - target:
+            $ref: "#/schemas/app.Project"
+            field: userId
+          source:
+            policy:
+              $ref: "#/policies/app.User"
+            name: userId
+          any_of: true
+          through:
+            - field:
+                $ref: "#/schemas/app.Task"
+                field: projectId
+              direction: forward
+        - target:
+            $ref: "#/schemas/app.Project"
+            field: orgId
+          source:
+            policy:
+              $ref: "#/policies/app.Org"
+            name: orgId
+          any_of: true
+          through:
+            - field:
+                $ref: "#/schemas/app.Task"
+                field: projectId
+              direction: forward
+    failures:
+      - $ref: "#/failures/app.Missing"
+    facets:
+      http:
+        method: PATCH
+        path: /tasks/{id}
+        inputs:
+          - port:
+              $ref: "#/operations/app.UpdateTask"
+              direction: input
+              field: id
+            source:
+              kind: path
+              name: id
+          - port:
+              $ref: "#/operations/app.UpdateTask"
+              direction: input
+              field: title
+            source:
+              kind: body
+              representation:
+                kind: json
+        failures:
+          - failure:
+              $ref: "#/failures/app.Missing"
+            status: 404
+    input:
+      fields:
+        - name: id
+          value:
+            $ref: "#/properties/primitives/app.Id"
+        - name: title
+          value:
+            $ref: "#/properties/primitives/app.Title"
+    mutation:
+      kind: update
+      target:
+        $ref: "#/schemas/app.Task"
+      missing:
+        $ref: "#/failures/app.Missing"
+      select:
+        - field:
+            $ref: "#/schemas/app.Task"
+            field: id
+          value:
+            kind: input
+            port:
+              $ref: "#/operations/app.UpdateTask"
+              direction: input
+              field: id
+      set:
+        - field:
+            $ref: "#/schemas/app.Task"
+            field: title
+          value:
+            kind: input
+            port:
+              $ref: "#/operations/app.UpdateTask"
+              direction: input
+              field: title
+    execution:
+      idempotency:
+        key:
+          $ref: "#/operations/app.UpdateTask"
+          field: id
+          direction: input
+        boundary:
+          policy:
+            $ref: "#/policies/app.Org"
+          name: orgId
+        retention:
+          seconds: 60
+  app.DeleteTask:
+    group:
+      $ref: "#/groups/app"
+    feature:
+      $ref: "#/features/app.Tasks"
+    role: delete
+    access:
+      authenticated: true
+      policies:
+        - either:
+            - $ref: "#/policies/app.User"
+            - $ref: "#/policies/app.Org"
+    scope:
+      bindings:
+        - target:
+            $ref: "#/schemas/app.Project"
+            field: userId
+          source:
+            policy:
+              $ref: "#/policies/app.User"
+            name: userId
+          any_of: true
+          through:
+            - field:
+                $ref: "#/schemas/app.Task"
+                field: projectId
+              direction: forward
+        - target:
+            $ref: "#/schemas/app.Project"
+            field: orgId
+          source:
+            policy:
+              $ref: "#/policies/app.Org"
+            name: orgId
+          any_of: true
+          through:
+            - field:
+                $ref: "#/schemas/app.Task"
+                field: projectId
+              direction: forward
+    failures:
+      - $ref: "#/failures/app.Missing"
+    facets:
+      http:
+        method: DELETE
+        path: /tasks/{id}
+        inputs:
+          - port:
+              $ref: "#/operations/app.DeleteTask"
+              direction: input
+              field: id
+            source:
+              kind: path
+              name: id
+        failures:
+          - failure:
+              $ref: "#/failures/app.Missing"
+            status: 404
+    input:
+      fields:
+        - name: id
+          value:
+            $ref: "#/properties/primitives/app.Id"
+    mutation:
+      kind: delete
+      target:
+        $ref: "#/schemas/app.Task"
+      missing:
+        $ref: "#/failures/app.Missing"
+      select:
+        - field:
+            $ref: "#/schemas/app.Task"
+            field: id
+          value:
+            kind: input
+            port:
+              $ref: "#/operations/app.DeleteTask"
+              direction: input
+              field: id

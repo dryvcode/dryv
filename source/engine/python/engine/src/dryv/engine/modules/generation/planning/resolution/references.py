@@ -279,7 +279,10 @@ def _operation_refs(
         _add_reference(target, policy)
     for invalidated in operation.execution.invalidates:
         _add_reference(target, invalidated)
-    if operation.execution.idempotency is not None:
+    if (
+        operation.execution.idempotency is not None
+        and operation.execution.idempotency.key != "client"
+    ):
         _add_operation_port_ref(
             target,
             operation.execution.idempotency.key,

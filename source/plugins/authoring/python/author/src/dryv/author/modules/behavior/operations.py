@@ -10,6 +10,7 @@ from dryv.author.contracts import (
     OperationEffectsState,
     OperationPortRefState,
     OperationState,
+    PolicyProvidedValueState,
     QueryEnvelopeMember,
     SchemaFieldState,
     StoreReferenceState,
@@ -17,13 +18,14 @@ from dryv.author.contracts import (
 )
 from dryv.author.contracts.foundation.metadata import KindChoice
 from dryv.author.contracts.foundation.vocabulary import OperationRole, Participation, require_choice
+from dryv.author.modules.behavior.behavior import DurationInput, _duration, scope_binding
 from dryv.author.modules.behavior.behavior import OperationDeclaration as _OperationDeclaration
-from dryv.author.modules.behavior.behavior import scope_binding
 from dryv.author.modules.behavior.handles import (
     EitherPolicy,
     Expression,
     Failure,
     Policy,
+    PolicyValue,
     ReadHandle,
     TransactionHandle,
 )
@@ -56,6 +58,7 @@ T = TypeVar("T")
 ContextType = TypeVar("ContextType", bound=Context)
 P = TypeVar("P")
 Q = TypeVar("Q")
+BoundaryType = TypeVar("BoundaryType")
 
 
 @dataclass(frozen=True, init=False)
@@ -185,8 +188,8 @@ class OperationDeclaration(_OperationDeclaration):
         else:
             self._outputs = values
 
-    def idempotency(self, reference: OperationPortRefState) -> None:
-        self._idempotency = IdempotencyState(reference)
+    def idempotency(self, state: IdempotencyState) -> None:
+        self._idempotency = state
 
     def to_state(self) -> OperationState:
         state = super().to_state()
@@ -657,11 +660,25 @@ class Operation(Generic[P, Q]):
         self.raw.across(*(schema_ref(schema) for schema in schemas))
         return self
 
-    def idempotent_by(self, port: InputPort[InputSchema] | InputField[T]) -> Self:
-        reference = port.port if isinstance(port, InputField) else port.ref
-        if reference.operation != self.raw.ref():
+    def idempotent_by(
+        self,
+        port: InputField[T] | Literal["client"],
+        *,
+        boundary: PolicyValue[BoundaryType] | Literal["caller"],
+        retention: DurationInput,
+    ) -> Self:
+        """Remember the result by operation, trusted identity and key for the given duration."""
+        if isinstance(port, InputField) and port.port.operation != self.raw.ref():
             raise AuthoringError("Idempotency input belongs to a different operation")
-        self.raw.idempotency(reference)
+        self.raw.idempotency(
+            IdempotencyState(
+                port.port if isinstance(port, InputField) else port,
+                PolicyProvidedValueState(policy=boundary.policy.ref.ref(), name=boundary.slot.name)
+                if isinstance(boundary, PolicyValue)
+                else boundary,
+                _duration(retention, "replay retention"),
+            )
+        )
         return self
 
     def invalidates(self, *values: _OperationTarget) -> Self:

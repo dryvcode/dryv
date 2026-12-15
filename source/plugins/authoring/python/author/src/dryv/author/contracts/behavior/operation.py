@@ -81,7 +81,9 @@ class RetryState:
 
 @dataclass(frozen=True, slots=True)
 class IdempotencyState:
-    key: OperationPortRefState
+    key: OperationPortRefState | Literal["client"]
+    boundary: PolicyProvidedValueState | Literal["caller"]
+    retention: DurationState
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -281,6 +281,8 @@ operations:
         backoff:
           seconds: 1
       idempotency:
+        boundary: caller
+        retention: { seconds: 3600 }
         key:
           $ref: "#/operations/CreateRequest"
           direction: input

@@ -123,9 +123,14 @@ property.date();
 const getUserDefinition = operation()
   .input({ id: sharedProperties.Id })
   .output(users.User);
-getUserDefinition.idempotentBy("id");
+getUserDefinition.idempotentBy("id", { boundary: "caller", retention: 3600 });
 // @ts-expect-error idempotency key must name a real input field
-getUserDefinition.idempotentBy("missing");
+getUserDefinition.idempotentBy("missing", {
+  boundary: "caller",
+  retention: 3600,
+});
+// @ts-expect-error an unbounded replay window is not allowed
+getUserDefinition.idempotentBy({ client: true }, { boundary: "caller" });
 getUserDefinition.in.id;
 getUserDefinition.out;
 // @ts-expect-error operation input has no such field
@@ -135,7 +140,7 @@ operation().out.toState();
 const listUsersDefinition = operation().input(users.User);
 // A schema input is referenced whole.
 listUsersDefinition.in.toState();
-listUsersDefinition.idempotentBy("id");
+listUsersDefinition.idempotentBy("id", { boundary: "caller", retention: 3600 });
 // @ts-expect-error a single input must be a schema; properties are named fields
 operation().input(sharedProperties.Id).in.toState();
 

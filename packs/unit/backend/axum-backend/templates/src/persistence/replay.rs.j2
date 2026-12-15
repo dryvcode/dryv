@@ -1,0 +1,220 @@
+//! The successful result and its database effect commit in the same transaction.
+//! The application installs REPLAY_TABLE in the same database before serving requests.
+use super::{database, plan::Plan, trusted_value, Caller, Row, Trusted, Wire};
+use crate::ApiError;
+use sea_orm::{
+    ConnectionTrait, DatabaseConnection, DatabaseTransaction, DbBackend, DbErr, IsolationLevel,
+    RuntimeErr, Statement, TransactionTrait,
+};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+
+pub const REPLAY_TABLE: &str = "CREATE TABLE dryv_replays (
+    identity_hash bytea PRIMARY KEY,
+    request_hash bytea NOT NULL,
+    answer jsonb,
+    expires_at timestamptz NOT NULL DEFAULT 'infinity'
+)";
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct Replay {
+    key: Key,
+    boundary: Boundary,
+    retention: Retention,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+struct Retention {
+    seconds: i64,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(untagged)]
+enum Key {
+    Client(String),
+    Field {
+        field: Option<String>,
+        #[serde(default)]
+        path: Vec<String>,
+    },
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(untagged)]
+enum Boundary {
+    Caller(String),
+    Tenant { policy: Policy, name: String },
+}
+
+#[derive(Clone, Debug, Deserialize)]
+struct Policy {
+    #[serde(rename = "$ref")]
+    id: String,
+}
+
+pub(super) struct Receipt {
+    identity: Vec<u8>,
+    request: Vec<u8>,
+    seconds: i64,
+}
+
+fn digest(value: impl Serialize) -> Result<Vec<u8>, ApiError> {
+    let bytes = serde_json::to_vec(&value).map_err(|_| ApiError::internal())?;
+    Ok(Sha256::digest(bytes).to_vec())
+}
+
+fn scalar(value: &Wire) -> Result<&Wire, ApiError> {
+    match value {
+        Wire::Text(text) if !text.trim().is_empty() => Ok(value),
+        Wire::Number(_) | Wire::Bool(_) => Ok(value),
+        _ => Err(ApiError::bad_request("Missing or invalid replay identity")),
+    }
+}
+
+impl Receipt {
+    pub(super) fn resolve(
+        plan: &Plan,
+        caller: Option<&Caller>,
+        trusted: &Trusted,
+        input: &Row,
+        client: Option<&str>,
+    ) -> Result<Option<Self>, ApiError> {
+        let Some(replay) = &plan.idempotency else {
+            return Ok(None);
+        };
+        let boundary = match &replay.boundary {
+            Boundary::Caller(kind) if kind == "caller" => {
+                let subject = caller
+                    .map(|c| c.subject.as_str())
+                    .filter(|s| !s.trim().is_empty())
+                    .ok_or_else(ApiError::denied)?;
+                digest(("caller", subject))?
+            }
+            Boundary::Tenant { policy, name } => {
+                let value = trusted_value(trusted, &policy.id, name)?;
+                digest(("tenant", &policy.id, name, scalar(value)?))?
+            }
+            _ => return Err(ApiError::internal()),
+        };
+        let key = match &replay.key {
+            Key::Client(kind) if kind == "client" => {
+                let client = client
+                    .filter(|s| !s.trim().is_empty())
+                    .ok_or_else(|| ApiError::bad_request("Missing replay key"))?;
+                digest(("client", client))?
+            }
+            Key::Field { field, path } => {
+                let mut steps = field.iter().chain(path);
+                let missing = || ApiError::bad_request("Missing replay field");
+                let mut value = input
+                    .get(steps.next().ok_or_else(missing)?)
+                    .ok_or_else(missing)?;
+                for part in steps {
+                    value = value.object()?.get(part).ok_or_else(missing)?;
+                }
+                digest(("field", scalar(value)?))?
+            }
+            _ => return Err(ApiError::internal()),
+        };
+        Ok(Some(Self {
+            identity: digest((&plan.operation, boundary, key))?,
+            request: digest((input, trusted))?,
+            seconds: replay.retention.seconds,
+        }))
+    }
+
+    pub(super) async fn finish(
+        self,
+        tx: &DatabaseTransaction,
+        answer: serde_json::Value,
+    ) -> Result<(), ApiError> {
+        let result = tx
+            .execute_raw(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                "UPDATE dryv_replays SET answer = $2::text::jsonb,
+                expires_at = clock_timestamp() + $3::bigint * interval '1 second'
+             WHERE identity_hash = $1 AND answer IS NULL",
+                [
+                    self.identity.into(),
+                    answer.to_string().into(),
+                    self.seconds.into(),
+                ],
+            ))
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if result.rows_affected() != 1 {
+            return Err(ApiError::internal());
+        }
+        Ok(())
+    }
+}
+
+fn concurrent_commit(error: &DbErr) -> bool {
+    match error {
+        DbErr::Query(RuntimeErr::SqlxError(source))
+        | DbErr::Exec(RuntimeErr::SqlxError(source)) => {
+            matches!(source.as_ref(), sea_orm::sqlx::Error::Database(db) if db.code().as_deref() == Some("40001"))
+        }
+        _ => false,
+    }
+}
+
+/// A competing first insert waits for commit or rollback. A repeatable-read snapshot
+/// that predates the winner restarts here, before executing any application operation.
+pub(super) async fn reserve(
+    database: &DatabaseConnection,
+    plan: &Plan,
+    receipt: Option<&Receipt>,
+) -> Result<(DatabaseTransaction, Option<serde_json::Value>), ApiError> {
+    for _ in 0..3 {
+        let tx = database
+            .begin_with_config(Some(IsolationLevel::RepeatableRead), None)
+            .await
+            .map_err(|error| database::error_for(plan, error))?;
+        let Some(receipt) = receipt else {
+            return Ok((tx, None));
+        };
+        let claim = tx
+            .query_one_raw(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                "INSERT INTO dryv_replays (identity_hash, request_hash) VALUES ($1, $2)
+             ON CONFLICT (identity_hash) DO UPDATE
+             SET request_hash = excluded.request_hash, answer = NULL, expires_at = 'infinity'
+             WHERE dryv_replays.expires_at <= clock_timestamp() RETURNING identity_hash",
+                [
+                    receipt.identity.clone().into(),
+                    receipt.request.clone().into(),
+                ],
+            ))
+            .await;
+        match claim {
+            Ok(Some(_)) => return Ok((tx, None)),
+            Err(error) if concurrent_commit(&error) => {
+                tx.rollback().await.map_err(|_| ApiError::internal())?;
+                continue;
+            }
+            Err(_) => return Err(ApiError::internal()),
+            Ok(None) => {}
+        }
+        let row = tx.query_one_raw(Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            "SELECT request_hash, answer::text AS answer FROM dryv_replays WHERE identity_hash = $1",
+            [receipt.identity.clone().into()],
+        )).await.map_err(|_| ApiError::internal())?.ok_or_else(ApiError::internal)?;
+        let hash: Vec<u8> = row
+            .try_get("", "request_hash")
+            .map_err(|_| ApiError::internal())?;
+        if hash != receipt.request {
+            return Err(ApiError::new(
+                axum::http::StatusCode::CONFLICT,
+                "Replay key already used for a different request",
+            ));
+        }
+        let value: String = row
+            .try_get("", "answer")
+            .map_err(|_| ApiError::internal())?;
+        let answer = serde_json::from_str(&value).map_err(|_| ApiError::internal())?;
+        return Ok((tx, Some(answer)));
+    }
+    Err(ApiError::internal())
+}

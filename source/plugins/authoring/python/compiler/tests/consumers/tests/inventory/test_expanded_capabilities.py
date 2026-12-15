@@ -257,7 +257,7 @@ def test_input_and_response_ownership_are_rejected() -> None:
             first.output, dryv.respond(200, headers=(dryv.response_header("X", field=Two.value),))
         )
     with pytest.raises(native_AuthoringError, match="different operation"):
-        first.idempotent_by(second.input)
+        first.idempotent_by(second.input.field(Two.value), boundary="caller", retention=60)
 
 
 def test_partitioning_and_indexes_match_official_sdk() -> None:

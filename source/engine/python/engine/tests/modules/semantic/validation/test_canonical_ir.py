@@ -381,3 +381,37 @@ def test_engine_owned_canonical_complete_ir_covers_selection_vocabulary() -> Non
 def test_unknown_engine_owned_canonical_ir_scenario_fails_explicitly() -> None:
     with pytest.raises(ValueError, match="unknown canonical IR scenario"):
         load_canonical_ir_scenario("missing")
+
+
+@pytest.mark.parametrize("missing", ["retention", "boundary", "key"])
+def test_replay_never_infers_identity_or_retention(missing: str) -> None:
+    data = _document()
+    del data["operations"]["CreateRequest"]["execution"]["idempotency"][missing]
+    with pytest.raises(ValidationError, match=missing):
+        DryvIR.model_validate(data)
+
+
+def test_replay_requires_a_present_scalar_and_a_trusted_identity() -> None:
+    data = _document()
+    create = data["operations"]["CreateRequest"]
+    key = create["input"]["fields"][1]
+    key["optional"] = True
+    assert "ir.execution.idempotency_key_invalid" in _codes(data)
+    del key["optional"]
+    key["value"] = _ref("#/schemas/ServiceRequest")
+    assert "ir.execution.idempotency_key_invalid" in _codes(data)
+    replay = create["execution"]["idempotency"]
+    replay["key"] = "client"
+    replay["boundary"] = {"policy": _ref("#/policies/Unknown"), "name": "tenant"}
+    assert "ir.execution.idempotency_boundary_invalid" in _codes(data)
+    replay["retention"]["seconds"] = 0
+    with pytest.raises(ValidationError, match="seconds"):
+        DryvIR.model_validate(data)
+
+
+def test_client_key_is_metadata_and_does_not_add_an_input_field() -> None:
+    data = _document()
+    create = data["operations"]["CreateRequest"]
+    create["execution"]["idempotency"]["key"] = "client"
+    assert not _codes(data)
+    inspect_runtime_ir(DryvIR.model_validate(data))

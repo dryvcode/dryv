@@ -297,7 +297,7 @@ const ListOrders = operation()
 
 Use multiple binding objects for multiple persisted fields. The compiler preserves the explicit schema-field and Policy references, sorts canonical bindings deterministically, and omits `scope` when none is declared. Runtime validates role, persistence, references and types. Authoring does not evaluate Policies or execute queries; the generated application must obtain trusted values from its Policy evaluation context and apply the constraints.
 
-`Op.in.<field>` refers to one field, `Op.in` to a whole schema input, and `Op.out` to the output. `idempotentBy("userId")`, `source.resolve(op).output().input("userId", source.value())` and `part.invoke(op, { userId: "contextName" })` also use field names.
+`Op.in.<field>` refers to one field, `Op.in` to a whole schema input, and `Op.out` to the output. `idempotentBy("userId", { boundary: "caller", retention: 3600 })`, `source.resolve(op).output().input("userId", source.value())` and `part.invoke(op, { userId: "contextName" })` also use field names.
 
 ### Field-local sources
 
@@ -748,3 +748,15 @@ PostgreSQL 15+ implements it with `NULLS NOT DISTINCT`. Omitting it retains exis
 Packs must implement the guarantee explicitly; MongoDB requires an explicit missing/null mapping.
 Schema `.tags("guard:area")` already lowers to canonical metadata available as `schema.tags`
 in pack templates. Use named contracts for behavior, and tags for advisory project metadata.
+
+## Replay protection
+
+```ts
+submit.idempotentBy(submit.inputField("draft").at("reference"), {
+  boundary: { policy: policies.Member, name: "tenant" },
+  retention: 3600,
+});
+refresh.idempotentBy({ client: true }, { boundary: "caller", retention: 60 });
+```
+
+The first operation uses a required input field within a trusted tenant. The second uses a separate client key for each caller. Both require explicit retention in seconds. See [replay protection](../ir/operations.md#replay-protection) for conflicts and expiry.

@@ -1,16 +1,11 @@
+import { type DurationInput, resolveDuration } from "#/behavior/duration";
 import {
   appliesToWrite,
   type FailureProfile,
   mergeFailureMappings,
 } from "#/behavior/failure-profile";
 import type { MutationDeclaration } from "#/behavior/persistence";
-import type {
-  MutationState,
-  OperationCheckState,
-  DatabaseFailureState,
-} from "#/contracts/persistence";
 import type { OperationFailureFieldState } from "#/contracts/behavior";
-import { type DurationInput, resolveDuration } from "#/behavior/duration";
 import type {
   AccessState,
   AuditState,
@@ -31,6 +26,11 @@ import type {
   ValueRefState,
   WebSocketFacetState,
 } from "#/contracts/index";
+import type {
+  DatabaseFailureState,
+  MutationState,
+  OperationCheckState,
+} from "#/contracts/persistence";
 import { Declaration } from "#/foundation/declaration";
 import {
   explanation,
@@ -174,9 +174,7 @@ export class OperationDeclaration<
   private _retry?: RetryState;
   private _across: DeclarationRef<"schema">[] = [];
   private _failureFields: OperationFailureFieldState[] = [];
-  private _idempotency?: {
-    key: import("#/contracts/index").OperationPortRefState;
-  };
+  private _idempotency?: ExecutionState["idempotency"];
   private _audit?: AuditState;
   private _invalidates: OperationRef[] = [];
   private _facets: OperationFacetsInput = {};
@@ -458,10 +456,32 @@ export class OperationDeclaration<
     return this;
   }
 
-  /** Idempotent by one named input field. */
-  idempotentBy(field: InputFieldName<TInput>): this {
+  /** Require an explicit retention time and trusted caller or tenant identity. */
+  idempotentBy(
+    key:
+      | InputFieldName<TInput>
+      | OperationPortRef<unknown, "input">
+      | { readonly client: true },
+    options: {
+      readonly boundary:
+        | "caller"
+        | { readonly policy: PolicyRef; readonly name: string };
+      readonly retention: DurationInput;
+    },
+  ): this {
+    const { boundary, retention } = options;
     this._idempotency = {
-      key: new OperationPort(this.ref(), "input", field).toState(),
+      key:
+        typeof key === "string"
+          ? new OperationPort(this.ref(), "input", key).toState()
+          : key instanceof OperationPort
+            ? key.toState()
+            : "client",
+      boundary:
+        boundary === "caller"
+          ? boundary
+          : { policy: boundary.policy.ref(), name: boundary.name },
+      retention: resolveDuration(retention, "replay retention"),
     };
     return this;
   }

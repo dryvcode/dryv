@@ -78,6 +78,7 @@
 {%- endmacro -%}
 
 {%- macro service_params(operation) -%}
+{%- if operation.execution.idempotency.client -%}, dryv_replay_key: String{%- endif -%}
 {%- if pack.inputs.repositories and operation.persistence is not none -%}, caller: Option<crate::persistence::Caller>{%- endif -%}
 {%- if operation.input -%}
 {%- if operation.input.kind == 'schema' -%}, input: {{ rust_type(operation.input.value) }}
@@ -251,7 +252,7 @@ async fn {{ rust_ident(operation.name.snake) }}(
 {%- for binding in http.input_groups.query_object %}
     axum::extract::Query({{ body_var(binding, 'query_object') }}): axum::extract::Query<{{ rust_type(binding.port.value) }}>,
 {%- endfor %}
-{%- if http.input_groups.header or http.input_groups.cookie %}
+{%- if http.input_groups.header or http.input_groups.cookie or operation.execution.idempotency.client %}
     headers: axum::http::HeaderMap,
 {%- endif %}
 {%- if http.input_groups.form %}
@@ -301,7 +302,13 @@ async fn {{ rust_ident(operation.name.snake) }}(
         )?;
 {%- endfor %}
 
-    {% if operation.output %}let output = {% endif %}service.{{ rust_ident(operation.name.snake) }}({% if pack.inputs.repositories and operation.persistence is not none %}caller.map(|axum::Extension(caller)| caller){% if operation.input %}, {% endif %}{% endif %}{{ service_args(operation, http) }}).await{% if http.failures %}
+{% if operation.execution.idempotency.client %}
+    let mut keys = headers.get_all("Idempotency-Key").iter();
+    let dryv_replay_key = keys.next().and_then(|key| key.to_str().ok())
+        .filter(|key| !key.trim().is_empty() && !key.contains(',') && keys.next().is_none())
+        .ok_or_else(|| ApiError::bad_request("Expected one Idempotency-Key"))?.to_owned();
+{% endif %}
+    {% if operation.output %}let output = {% endif %}service.{{ rust_ident(operation.name.snake) }}({% if operation.execution.idempotency.client %}dryv_replay_key, {% endif %}{% if pack.inputs.repositories and operation.persistence is not none %}caller.map(|axum::Extension(caller)| caller){% if operation.input %}, {% endif %}{% endif %}{{ service_args(operation, http) }}).await{% if http.failures %}
         .map_err(|error| error.declared_status(&[{% for mapped in http.failures %}({{ rust_string(mapped.failure.id) }}, {{ mapped.status }}){% if not loop.last %}, {% endif %}{% endfor %}])){% endif %}?;
     let status = StatusCode::from_u16({{ success_status(http) }})
         .expect("Dryv validates HTTP status codes");
@@ -322,7 +329,7 @@ impl<P: crate::persistence::PolicyEvaluator> {{ file.symbols.service }} for crat
 {% if operation.persistence is not none %}
         const PLAN: &str = {{ plan_for(operation) }};
 {% if operation.input and operation.input.kind == 'schema' %}
-        self.execute(PLAN, input, caller).await
+        {% if operation.execution.idempotency.client %}self.execute_with_key(PLAN, input, caller, Some(&dryv_replay_key)).await{% else %}self.execute(PLAN, input, caller).await{% endif %}
 {% else %}
         let {% if operation.input %}mut {% endif %}input = crate::persistence::Row::new();
 {% if operation.input %}{% for field in operation.input.fields %}
@@ -331,10 +338,11 @@ impl<P: crate::persistence::PolicyEvaluator> {{ file.symbols.service }} for crat
         }
 {% else %}        input.insert({{ rust_string(field.name.raw) }}.into(), serde_json::from_value(serde_json::to_value({{ rust_ident(field.name.snake) }}).map_err(|_| ApiError::internal())?).map_err(|_| ApiError::internal())?);
 {% endif %}{% endfor %}{% endif %}
-        self.execute(PLAN, input, caller).await
+        {% if operation.execution.idempotency.client %}self.execute_with_key(PLAN, input, caller, Some(&dryv_replay_key)).await{% else %}self.execute(PLAN, input, caller).await{% endif %}
 {% endif %}
 {% else %}
-{% if operation.input %}{% if operation.input.kind == 'schema' %}        let _ = input;
+{% if operation.execution.idempotency.client %}        let _ = dryv_replay_key;
+{% endif %}{% if operation.input %}{% if operation.input.kind == 'schema' %}        let _ = input;
 {% else %}{% for field in operation.input.fields %}        let _ = {{ rust_ident(field.name.snake) }};
 {% endfor %}{% endif %}{% endif %}
         Err(ApiError::not_implemented("This operation needs a service implementation."))

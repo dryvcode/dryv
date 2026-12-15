@@ -25,7 +25,6 @@ from .models import (
     ProjectedObject,
 )
 from .requests import RequestedField, requested_children
-from .session_error import ContextProjectionError
 
 
 class OperationScopeProjector(BehaviorOperationExecutionProjector):
@@ -88,49 +87,7 @@ class OperationScopeProjector(BehaviorOperationExecutionProjector):
                     )
                 )
             elif child.name == "source":
-                source_fields: list[ProjectedField] = []
-                for requested in requested_children(
-                    child, ContextTypeRef("operation-scope-source")
-                ):
-                    if requested.name == "policy":
-                        source_fields.append(
-                            ProjectedField(
-                                "policy",
-                                project_semantic_link(
-                                    semantic_link_source(binding.source.policy.ref),
-                                    requested,
-                                    self.names,
-                                ),
-                            )
-                        )
-                    elif requested.name == "name":
-                        source_fields.append(
-                            ProjectedField(
-                                "name", self.names.project(binding.source.name, requested)
-                            )
-                        )
-                    elif requested.name == "value":
-                        policy_name = binding.source.policy.ref.removeprefix("#/policies/")
-                        policy = self.session.ir.policies.get(policy_name)
-                        provided = (
-                            None
-                            if policy is None
-                            or policy.context is None
-                            or policy.context.provides is None
-                            else policy.context.provides.get(binding.source.name)
-                        )
-                        if provided is None:
-                            raise ContextProjectionError(
-                                "context.projection.scope_source_missing",
-                                f"Policy {binding.source.policy.ref!r} does not provide "
-                                f"{binding.source.name!r}",
-                            )
-                        source_fields.append(
-                            ProjectedField(
-                                "value", self.semantic.project_value_ref(provided, requested)
-                            )
-                        )
-                fields.append(ProjectedField("source", _object(source_fields)))
+                fields.append(ProjectedField("source", self._policy_source(binding.source, child)))
         return _object(fields)
 
     def _project_scope_field(

@@ -143,6 +143,8 @@ operations:
       transaction:
         required: true
       idempotency:
+        boundary: caller
+        retention: { seconds: 3600 }
         key:
           $ref: "#/operations/Create"
           direction: input
@@ -388,6 +390,8 @@ operations:
       transaction:
         required: true
       idempotency:
+        boundary: caller
+        retention: { seconds: 3600 }
         key:
           $ref: "#/operations/CreateQuiet"
           direction: input
@@ -514,6 +518,8 @@ operations:
       transaction:
         required: true
       idempotency:
+        boundary: caller
+        retention: { seconds: 3600 }
         key:
           $ref: "#/operations/CreateUnmapped"
           direction: input

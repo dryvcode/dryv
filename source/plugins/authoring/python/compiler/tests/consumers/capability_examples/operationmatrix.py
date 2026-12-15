@@ -81,7 +81,9 @@ Write = commands.operation(
     .check(Allowed, Rejected)
     .effects(reads=True, writes=True, transaction=dryv.Participation.PARTICIPANT),
 )
-Write.scope(Request.id, Member, Actor.id).idempotent_by(Write.input.field(Request.id))
+Write.scope(Request.id, Member, Actor.id).idempotent_by(
+    Write.input.field(Request.id), boundary=Member.field(Actor.id), retention=3600
+)
 Read = operations.operation("Read", Operation(input=Request, output=Response).cache(ttl=60))
 Write.invalidates(Read, Scalar, ArrayResult)
 Async = operations.operation("Async", Operation().async_().effects(external=True))

@@ -302,7 +302,10 @@ def _inspect_definitions(
             operation.execution.invalidates,
             "operation",
         )
-        if operation.execution.idempotency is not None:
+        if (
+            operation.execution.idempotency is not None
+            and operation.execution.idempotency.key != "client"
+        ):
             dependencies.append(
                 Dependency(
                     source=f"{operation_ref}/execution/idempotency/key",

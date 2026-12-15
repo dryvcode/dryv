@@ -67,12 +67,31 @@ request is parsed, in this order, and any error refuses the request:
 
 1. `authenticate`, when the operation requires a caller;
 2. `limit`, when the operation declares a rate limit; the application chooses what it counts per;
-3. `authorize`, once per declared policy; all must allow.
+3. `authorize` for each policy group. At least one alternative in every group must allow access.
 
-The pack passes each policy's identity and does not evaluate its authored rule. Replay protection
-and audit are not enforced.
+The application evaluates the rules via the policy hook. Audit is not enforced.
 
 Record scope is enforced only by generated repositories (`repositories: true`), including scopes
 reached through a relation and records with one of two owners. Another owner's record is treated as
 missing. A handwritten service must apply the scope itself, so the pack does not declare
 `record-scope`.
+
+### Replay protection
+
+For generated repositories, install the SQL in `persistence::REPLAY_TABLE` once in the same
+database as your writes. Restrict access to this table because it contains complete answers.
+Schedule deletion of rows whose `expires_at` has passed. A second request can reuse an expired
+key even before cleanup runs.
+
+The router takes client keys from a single `Idempotency-Key` header. A field key comes from
+the decoded input. For caller boundaries supply a stable `Caller.subject`. Tenant values come
+from the required policy. Missing identities stop the request. Policy checks run on every attempt.
+The service hashes the operation, identity and key, compares a digest of input and trusted
+context, and returns 409 on a mismatch. A successful answer and the database mutation commit
+in one transaction. A rollback removes the reservation. This guarantee covers database effects
+in that transaction only.
+
+Handwritten services receive the client key and must implement replay themselves. The pack
+continues to warn because it cannot guarantee their behavior. Run
+`bun source/sdk/tests/integration/axum-replay.ts` from the repository root with Cargo and Docker
+available to check concurrent retries, conflicts, expiry, interruption and ownership.

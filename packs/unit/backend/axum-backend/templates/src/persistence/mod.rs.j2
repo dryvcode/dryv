@@ -1,6 +1,8 @@
 mod database;
 mod plan;
 mod read;
+mod replay;
+pub use replay::REPLAY_TABLE;
 mod validation;
 mod wire;
 mod write;
@@ -8,7 +10,7 @@ mod write;
 use crate::ApiError;
 pub use plan::Failure;
 use sea_orm::sea_query::{Alias, Condition, Expr, ExprTrait, Query};
-use sea_orm::{DatabaseConnection, IsolationLevel, TransactionTrait};
+use sea_orm::DatabaseConnection;
 use std::sync::Arc;
 pub use wire::{Row, Trusted, Wire};
 
@@ -35,6 +37,16 @@ impl<P: PolicyEvaluator> DatabaseService<P> {
         document: &str,
         input: I,
         caller: Option<Caller>,
+    ) -> Result<O, ApiError> {
+        self.execute_with_key(document, input, caller, None).await
+    }
+
+    pub async fn execute_with_key<I: serde::Serialize, O: serde::de::DeserializeOwned>(
+        &self,
+        document: &str,
+        input: I,
+        caller: Option<Caller>,
+        client_key: Option<&str>,
     ) -> Result<O, ApiError> {
         let plan = plan::Plan::parse(document)?;
         if plan.authenticated && caller.is_none() {
@@ -93,11 +105,13 @@ impl<P: PolicyEvaluator> DatabaseService<P> {
         let mut contexts = input.clone();
         contexts.insert("input".into(), Wire::Object(input.clone()));
         validation::checks(&plan.checks, &contexts)?;
-        let transaction = self
-            .database
-            .begin_with_config(Some(IsolationLevel::RepeatableRead), None)
-            .await
-            .map_err(|error| database::error_for(&plan, error))?;
+        let receipt = replay::Receipt::resolve(&plan, caller.as_ref(), &trusted, &input, client_key)?;
+        let (transaction, cached) = replay::reserve(&self.database, &plan, receipt.as_ref()).await?;
+        if let Some(answer) = cached {
+            let output = serde_json::from_value(answer).map_err(|_| ApiError::internal())?;
+            transaction.commit().await.map_err(|_| ApiError::internal())?;
+            return Ok(output);
+        }
         let result = if let Some(read) = &plan.read {
             read::execute(&transaction, &plan, read, &input, &trusted).await
         } else if let Some(write) = &plan.write {
@@ -108,10 +122,11 @@ impl<P: PolicyEvaluator> DatabaseService<P> {
         match result {
             Ok(value) => {
                 // Decode before commit too: a mismatched result contract rolls the write back.
-                let output = serde_json::from_value(
-                    serde_json::to_value(value).map_err(|_| ApiError::internal())?,
-                )
-                .map_err(|_| ApiError::internal())?;
+                let answer = serde_json::to_value(value).map_err(|_| ApiError::internal())?;
+                let output = serde_json::from_value(answer.clone()).map_err(|_| ApiError::internal())?;
+                if let Some(receipt) = receipt {
+                    receipt.finish(&transaction, answer).await?;
+                }
                 transaction
                     .commit()
                     .await

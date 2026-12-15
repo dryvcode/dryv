@@ -6,6 +6,7 @@ from pydantic import Field
 
 from dryv.engine.contracts.generation.context.common import ContextModel
 from dryv.engine.contracts.generation.value_schema import ValueSchema
+from dryv.engine.contracts.semantic.behavior.operations import Idempotency
 from dryv.engine.contracts.semantic.definitions.hooks import StorageHook
 from dryv.engine.contracts.semantic.definitions.schemas import Geometry
 from dryv.engine.contracts.semantic.definitions.transactions import (
@@ -239,6 +240,7 @@ class StorageHookPlan(ContractModel):
 
 
 class PersistencePlan(ContractModel):
+    idempotency: Idempotency | None = None
     hooks: list[StorageHookPlan] = Field(default_factory=list)
     native: NativeOperationPlan | None = None
     custom: CustomOperationPlan | None = None

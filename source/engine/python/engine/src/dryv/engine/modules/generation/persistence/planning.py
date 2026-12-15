@@ -424,6 +424,7 @@ def persistence_plan(
                 if feature in ("events", "audit")
             )
     return PersistencePlan(
+        idempotency=op.execution.idempotency,
         retry_attempts=1 if op.execution.retry is None else op.execution.retry.max_attempts,
         retry_backoff=0
         if op.execution.retry is None or op.execution.retry.backoff is None

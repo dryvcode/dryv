@@ -387,3 +387,16 @@ Existing forms remain supported: `Status = reviews.property("Status", Property.e
 for an explicit handle (including member metadata), direct scalar registrations, and
 `@reviews.property("Name")` on `Property[str]` families. The facade exposes the same behavior
 through `dryv.Property`, `dryv.Field` and `dryv.field`.
+
+## Replay protection
+
+```python
+submit.idempotent_by(
+    submit.input.field(Input.draft).at(Draft.reference),
+    boundary=member.field(Actor.tenant),
+    retention=3600,
+)
+refresh.idempotent_by("client", boundary="caller", retention=60)
+```
+
+The first operation uses a required input field within a trusted tenant. The second uses a separate client key for each caller. Both require explicit retention in seconds. See [replay protection](../ir/operations.md#replay-protection) for conflicts and expiry.

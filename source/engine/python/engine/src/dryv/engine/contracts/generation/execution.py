@@ -9,6 +9,7 @@ from pydantic import Field, RootModel
 from dryv.engine.contracts.generation.context.persistence import PersistencePlan
 from dryv.engine.contracts.generation.value_schema import ValueSchema as ValueSchema
 from dryv.engine.contracts.semantic.behavior.execution import EventEmission
+from dryv.engine.contracts.semantic.behavior.operations import Idempotency
 from dryv.engine.contracts.semantic.behavior.workflows import Workflow
 from dryv.engine.contracts.semantic.foundation.common import CanonicalValue, ContractModel
 
@@ -28,7 +29,7 @@ class OperationExecutionPlan(ContractModel):
     emissions: list[EventEmission] = Field(default_factory=list)
     max_attempts: int = 1
     backoff: int = 0
-    idempotency: str | None = None
+    idempotency: Idempotency | None = None
     timeout: int | None = None
     authenticated: bool = False
     # Every entry must pass; one policy of an entry is enough.

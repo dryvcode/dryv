@@ -1396,10 +1396,12 @@
   "python:OperationDeclaration.idempotent_by": {
     "capability": "behavior.operation",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/behavior/test_replay.py::test_replay_boundaries_and_nested_keys"
+    ],
+    "prototype": "Operation.idempotent_by(key, boundary=..., retention=...)",
     "source": "behavior.py",
-    "status": "missing"
+    "status": "implemented"
   },
   "python:OperationDeclaration.input": {
     "capability": "behavior.operation",
@@ -7700,10 +7702,12 @@
   "typescript:OperationDeclaration.idempotentBy": {
     "capability": "behavior.operation",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/behavior/test_replay.py::test_replay_boundaries_and_nested_keys"
+    ],
+    "prototype": "Operation.idempotent_by(key, boundary=..., retention=...)",
     "source": "behavior/operation.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:OperationDeclaration.input": {
     "capability": "behavior.operation",

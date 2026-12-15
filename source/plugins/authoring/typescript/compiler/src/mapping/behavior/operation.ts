@@ -1,6 +1,6 @@
+import type { ExecutionValueState, OperationState } from "@dryvcode/author";
 import { CompilerError, ErrorCode } from "#/errors";
 import { compilePersistence } from "#/mapping/behavior/persistence";
-import type { ExecutionValueState, OperationState } from "@dryvcode/author";
 import type { RegistryIndex } from "#/mapping/context/resolver";
 import { compileFacet } from "#/mapping/interfaces/facet";
 import {
@@ -70,8 +70,17 @@ export function compileOperation(
     };
   }
   if (value.execution.idempotency !== undefined) {
+    const { key, boundary, retention } = value.execution.idempotency;
     execution.idempotency = {
-      key: operationPortRef(value.execution.idempotency.key, resolver),
+      key: key === "client" ? key : operationPortRef(key, resolver),
+      boundary:
+        boundary === "caller"
+          ? boundary
+          : {
+              policy: ref(resolver.pointer(boundary.policy, "policy")),
+              name: boundary.name,
+            },
+      retention: { seconds: retention.seconds },
     };
   }
   if (value.execution.audit !== undefined) {

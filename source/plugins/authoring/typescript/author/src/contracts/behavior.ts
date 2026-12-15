@@ -1,8 +1,3 @@
-import type {
-  MutationState,
-  OperationCheckState,
-  DatabaseFailureState,
-} from "#/contracts/persistence";
 import type { SchemaFieldRefState } from "#/contracts/definitions";
 import type {
   AuthorSourceLocation,
@@ -22,6 +17,11 @@ import type {
   ScheduleFacetState,
   WebSocketFacetState,
 } from "#/contracts/interfaces";
+import type {
+  DatabaseFailureState,
+  MutationState,
+  OperationCheckState,
+} from "#/contracts/persistence";
 
 export interface PolicyContextState {
   readonly requires?: Readonly<Record<string, ValueTargetRef>>;
@@ -109,7 +109,9 @@ export interface RetryState {
 }
 
 export interface IdempotencyState {
-  readonly key: OperationPortRefState;
+  readonly key: OperationPortRefState | "client";
+  readonly boundary: OperationScopeBindingState["source"] | "caller";
+  readonly retention: DurationState;
 }
 
 export interface AuditState {

@@ -746,8 +746,18 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         )
         return self
 
-    def idempotent_by(self, input_index: int) -> OperationDeclaration:
-        self._idempotency = IdempotencyState(self.input(input_index))
+    def idempotent_by(
+        self,
+        input_index: int | Literal["client"],
+        *,
+        boundary: PolicyProvidedValueState | Literal["caller"],
+        retention: DurationInput,
+    ) -> OperationDeclaration:
+        self._idempotency = IdempotencyState(
+            "client" if input_index == "client" else self.input(input_index),
+            boundary,
+            _duration(retention, "replay retention"),
+        )
         return self
 
     def audit(self, required: bool = True) -> OperationDeclaration:

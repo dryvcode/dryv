@@ -142,6 +142,10 @@ class OperationAuditContext(ContextModel):
 
 class OperationIdempotencyContext(ContextModel):
     key: OperationPortLinkContext | None
+    client: bool
+    caller: bool
+    tenant: OperationScopeSourceContext | None
+    retention: SecondsContext | None
 
 
 class OperationCacheContext(ContextModel):

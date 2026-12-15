@@ -5,6 +5,7 @@ from dryv.engine.contracts.semantic.behavior.operations import (
     Cache,
     Idempotency,
     Operation,
+    PolicyProvidedValueRef,
     RateLimit,
     Retry,
     Transaction,
@@ -174,6 +175,44 @@ class BehaviorOperationExecutionProjector(BehaviorEventProjector):
                 )
         return _object(fields)
 
+    def _policy_source(
+        self, source: PolicyProvidedValueRef, child: RequestedField
+    ) -> ProjectedObject:
+        source_fields: list[ProjectedField] = []
+        for requested in requested_children(child, ContextTypeRef("operation-scope-source")):
+            if requested.name == "policy":
+                source_fields.append(
+                    ProjectedField(
+                        "policy",
+                        project_semantic_link(
+                            semantic_link_source(source.policy.ref),
+                            requested,
+                            self.names,
+                        ),
+                    )
+                )
+            elif requested.name == "name":
+                source_fields.append(
+                    ProjectedField("name", self.names.project(source.name, requested))
+                )
+            elif requested.name == "value":
+                policy_name = source.policy.ref.removeprefix("#/policies/")
+                policy = self.session.ir.policies.get(policy_name)
+                provided = (
+                    None
+                    if policy is None or policy.context is None or policy.context.provides is None
+                    else policy.context.provides.get(source.name)
+                )
+                if provided is None:
+                    raise ContextProjectionError(
+                        "context.projection.scope_source_missing",
+                        f"Policy {source.policy.ref!r} does not provide {source.name!r}",
+                    )
+                source_fields.append(
+                    ProjectedField("value", self.semantic.project_value_ref(provided, requested))
+                )
+        return _object(source_fields)
+
     def _idempotency(
         self,
         source: Idempotency | None,
@@ -182,12 +221,41 @@ class BehaviorOperationExecutionProjector(BehaviorEventProjector):
         fields: list[ProjectedField] = []
         for child in requested_children(request, ContextTypeRef("operation-idempotency")):
             if child.name == "key":
+                value = (
+                    ProjectedNull()
+                    if source is None or source.key == "client"
+                    else self.project_operation_port_link(source.key, child)
+                )
+                fields.append(ProjectedField("key", value))
+            elif child.name == "client":
                 fields.append(
                     ProjectedField(
-                        "key",
+                        "client", ProjectedScalar(source is not None and source.key == "client")
+                    )
+                )
+            elif child.name == "caller":
+                fields.append(
+                    ProjectedField(
+                        "caller",
+                        ProjectedScalar(source is not None and source.boundary == "caller"),
+                    )
+                )
+            elif child.name == "tenant":
+                fields.append(
+                    ProjectedField(
+                        "tenant",
+                        ProjectedNull()
+                        if source is None or source.boundary == "caller"
+                        else self._policy_source(source.boundary, child),
+                    )
+                )
+            elif child.name == "retention":
+                fields.append(
+                    ProjectedField(
+                        "retention",
                         ProjectedNull()
                         if source is None
-                        else self.project_operation_port_link(source.key, child),
+                        else self._seconds(source.retention.seconds, child),
                     )
                 )
         return _object(fields)

@@ -13,7 +13,6 @@ from dryv.engine.contracts.semantic import (
     SchemaRef,
 )
 from dryv.engine.modules.semantic.operations import (
-    operation_input_field,
     operation_port_value,
     workflow_step_inputs,
 )
@@ -29,6 +28,7 @@ from dryv.engine.modules.semantic.validation.common import (
 )
 from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 
+from .execution import validate_execution
 from .operation_scope import validate_operation_scope
 from .ownership import (
     validate_owner_declarations,
@@ -304,19 +304,5 @@ def _validate_behavior(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
                     path=_child(path, "execution", "invalidates", str(index)),
                 )
             )
-        if operation.execution.idempotency is not None:
-            key = operation.execution.idempotency.key
-            operation_name = _registry_name(key.ref, "operations")
-            if (
-                operation_name != name
-                or key.direction != "input"
-                or operation_input_field(ir, operation, key.field or "") is None
-            ):
-                diagnostics.append(
-                    _error(
-                        "ir.execution.idempotency_key_invalid",
-                        "idempotency key must reference an input field of the same operation",
-                        _child(path, "execution", "idempotency", "key"),
-                    )
-                )
+        diagnostics.extend(validate_execution(ir, operation, name, path))
     return diagnostics

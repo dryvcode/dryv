@@ -224,7 +224,11 @@ class Retry(ContractModel):
 
 
 class Idempotency(ContractModel):
-    key: OperationPortRef
+    """One effect per operation, trusted caller or tenant, and key within retention."""
+
+    key: OperationPortRef | Literal["client"]
+    boundary: PolicyProvidedValueRef | Literal["caller"]
+    retention: Duration
 
 
 class Audit(ContractModel):

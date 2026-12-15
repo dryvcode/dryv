@@ -817,10 +817,12 @@
     "covered_variants": [
       "python:OperationDeclaration.effects",
       "python:OperationDeclaration.emission",
+      "python:OperationDeclaration.idempotent_by",
       "python:OperationDeclaration.output_array",
       "python:OperationDeclaration.requires",
       "typescript:OperationDeclaration.effects",
       "typescript:OperationDeclaration.emission",
+      "typescript:OperationDeclaration.idempotentBy",
       "typescript:OperationDeclaration.requires"
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
@@ -829,13 +831,22 @@
       "tests/behavior/test_operation_parity.py::test_operation_read_bindings_use_typed_parameters_and_contexts",
       "tests/integration/test_coordinated.py",
       "tests/inventory/test_expanded_capabilities.py",
-      "tests/integration/test_hardening.py"
+      "tests/integration/test_hardening.py",
+      "tests/behavior/test_replay.py::test_replay_boundaries_and_nested_keys"
     ],
     "examples": [
-      "tests/schemas/test_value_parity.py", "tests/behavior/test_operation_parity.py", "tests/behavior/test_workflow_parity.py", "tests/behavior/test_theme_parity.py", "tests/integration/test_subprocess_parity.py", "tests/behavior/test_interface_parity.py", "tests/ownership/test_declaration_parity.py", "tests/schemas/test_schema_parity.py",
+      "tests/schemas/test_value_parity.py",
+      "tests/behavior/test_operation_parity.py",
+      "tests/behavior/test_workflow_parity.py",
+      "tests/behavior/test_theme_parity.py",
+      "tests/integration/test_subprocess_parity.py",
+      "tests/behavior/test_interface_parity.py",
+      "tests/ownership/test_declaration_parity.py",
+      "tests/schemas/test_schema_parity.py",
       "tests/integration/test_coordinated.py",
       "tests/inventory/test_expanded_capabilities.py",
-      "tests/integration/test_hardening.py"
+      "tests/integration/test_hardening.py",
+      "fixtures/replay.ts"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
