@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.15
+
+- Generate typed entry points for named application relays. Check the gateway and provider independently, require the same caller, tenant and target, and preserve the provider's approval requirement. Relays never register a local HTTP handler.
+
 ## 0.1.14
 
 - Decode typed file uploads from multipart fields or a bytes body. Check required and repeated parts, declared media types and file sizes before calling the service.

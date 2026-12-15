@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Axum Backend
-  version: 0.1.14
+  version: 0.1.15
   description: Generates serde models, semantic service traits and Axum routers for HTTP operations.
 
   purpose: backend
@@ -37,6 +37,7 @@ capabilities:
       streams,
       event-delivery,
       live-delivery,
+      relay,
     ]
 
 plugins:
@@ -58,6 +59,11 @@ inputs:
     description: Cargo package name for the generated Rust library.
 
 selections:
+  relays:
+    subject: operation
+    filter:
+      all: { relayed: true }
+    scope: all
   events:
     subject: event
     scope: all
@@ -78,16 +84,21 @@ selections:
   persistence-operations:
     subject: operation
     filter:
-      all: { facet: http }
+      all: { facet: http, relayed: false }
     scope: each
 
   routes:
     subject: operation
     filter:
-      all: { facet: http }
+      all: { facet: http, relayed: false }
     scope: collects.feature
 
 templates:
+  relay:
+    $ref: "#/selections/relays"
+    imports:
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/model"
   live:
     $ref: "#/selections/events"
     imports:

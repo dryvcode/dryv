@@ -299,7 +299,13 @@ pub fn {{ file.symbols.router }}(
 
 {%- for operation in operations %}
 {%- set http = operation.facets.http %}
-{%- if streams_in(operation) %}
+{%- if operation.execution.approval %}
+
+// This direct HTTP entry point has no provider approval store. Never bypass a required decision.
+async fn {{ rust_ident(operation.name.snake) }}() -> ApiError {
+    ApiError::denied()
+}
+{%- elif streams_in(operation) %}
 
 // A request stream needs a handwritten handler; the generated route refuses.
 async fn {{ rust_ident(operation.name.snake) }}() -> ApiError {

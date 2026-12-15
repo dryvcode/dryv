@@ -150,3 +150,30 @@ no replay on reconnect. This subscription is separate from retries to the publis
 
 Run `bun source/sdk/tests/integration/axum-live.ts` from a prepared checkout with Cargo to
 generate and compile an example and exercise the Axum router in memory.
+
+## Relaying operations
+
+Activate the pack under the gateway application with `operations: provided`. For each named
+relay, call the generated `relay::<group>_<operation>` function from your gateway adapter.
+For example, a gateway forwarding `worker.Submit` calls
+`relay::worker_submit(&gateway, &provider, request_parts, draft).await`. A relay never mounts
+the provider's local route or infers a public path.
+
+- Implement `Gateway` to authenticate the caller and resolve a tenant and target from trusted
+  session data. Check every relay policy against the typed call. Never trust identity, target
+  or approval headers.
+- Bind `Provider` to a configured application. Independently verify the session and target,
+  enforce scope and limits, and check every provider policy group. The generated function
+  refuses a changed caller, tenant, target or provider. Only the typed input, identities and
+  authored route metadata are visible to the provider.
+- When approval is required, the provider must atomically consume an unexpired decision
+  bound to the identities, operation and declared input paths before execution. The gateway
+  has no way to grant approval. The provider owns the decision store and transport. Keep
+  verification, approval consumption and execution together at the provider.
+
+A provider's separate HTTP route returns 403 for an operation requiring approval because
+the ordinary Axum handler has no approval store. Use the checked provider adapter for those
+operations. The pack deliberately leaves its general approval warning enabled.
+
+Run `bun source/sdk/tests/integration/axum-relay.ts` to generate a two-application fixture and
+exercise its denial cases. The fixture uses an in-process provider and a single stored decision.
