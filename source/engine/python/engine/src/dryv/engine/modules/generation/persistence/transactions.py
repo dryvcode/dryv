@@ -11,10 +11,12 @@ from dryv.engine.contracts.generation.context.persistence import (
 from dryv.engine.contracts.generation.value_schema import ValueSchema
 from dryv.engine.contracts.semantic import DryvIR, Operation
 from dryv.engine.contracts.semantic.definitions.transactions import (
+    DATA_STEPS,
     TransactionQuery,
     TransactionStep,
 )
 from dryv.engine.modules.generation.execution.values import ValueSchemas
+from dryv.engine.modules.generation.persistence.data_steps import data_step_plan
 from dryv.engine.modules.generation.persistence.rules import rule_plan
 from dryv.engine.modules.generation.persistence.schemas import field_plan
 from dryv.engine.modules.semantic.operations import operation_input_fields
@@ -28,15 +30,12 @@ from dryv.engine.modules.semantic.transactions import (
 def transaction_plan(
     ir: DryvIR, name: str, op: Operation, query: TransactionQuery, active: frozenset[str]
 ) -> PersistencePlan:
-    from .planning import persistence_plan
+    from .planning import failure_plan, persistence_plan
 
     validate_transaction_operation(ir, name, op, query)
 
     def failure(ref: str) -> FailurePlan:
-        item = ir.failures[ref.removeprefix("#/failures/")]
-        return FailurePlan(
-            ref=ref, code=item.code, message=item.description or item.code, status=500
-        )
+        return failure_plan(ir, op, ref)
 
     schemas = ValueSchemas(ir)
 
@@ -75,6 +74,15 @@ def transaction_plan(
                             min_items=operation.output.array.min,
                             max_items=operation.output.array.max,
                         )
+            elif step.kind in DATA_STEPS:
+                assert step.target is not None
+                child = data_step_plan(ir, name, op, step)
+                if step.kind != "delete":
+                    output_schema = schemas.reference(step.target.ref)
+            elif step.event is not None:
+                event = ir.events[step.event.ref.removeprefix("#/events/")]
+                if event.payload is not None:
+                    input_schema = schemas.reference(event.payload.ref)
             elif step.output:
                 output_schema = schemas.reference(step.output.ref)
             result.append(
@@ -84,7 +92,9 @@ def transaction_plan(
                     input_schema=schemas.close(input_schema),
                     output_schema=schemas.close(output_schema),
                     rule=None if step.rule is None else rule_plan(ir, step.rule),
-                    failure=None if step.failure is None else failure(step.failure.ref),
+                    failure=None
+                    if step.kind != "require" or step.failure is None
+                    else failure(step.failure.ref),
                     steps=lower(step.steps),
                     otherwise=lower(step.otherwise),
                 )
@@ -106,6 +116,8 @@ def transaction_plan(
     def effects(steps: list[TransactionStepPlan]) -> bool:
         emitted = False
         for step in steps:
+            if step.definition.kind == "emit":
+                emitted = True
             if step.operation:
                 emitted = emitted or "events" in step.operation.required_runtime_features
             emitted = effects(step.steps) or effects(step.otherwise) or emitted

@@ -128,6 +128,7 @@ class PlanningContextProjector:
                     execution_plan,
                     plan_digest,
                 )
+                from dryv.engine.modules.generation.persistence.data_steps import uses_data_steps
 
                 from .application_scope import active_application
 
@@ -143,6 +144,17 @@ class PlanningContextProjector:
                         and not self.session.pack_document.capabilities.transaction_queries
                     ):
                         raise ValueError("execution pack must declare transaction_queries support")
+                    if (
+                        any(
+                            operation.persistence is not None
+                            and uses_data_steps(operation.persistence)
+                            for operation in plan.operations.values()
+                        )
+                        and not self.session.pack_document.capabilities.transaction_data_steps
+                    ):
+                        raise ValueError(
+                            "execution pack must declare transaction_data_steps support"
+                        )
                 except ValueError as error:
                     raise ContextProjectionError("execution.invalid", str(error)) from error
                 values = {

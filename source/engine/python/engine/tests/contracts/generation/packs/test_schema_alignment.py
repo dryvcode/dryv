@@ -163,5 +163,6 @@ def test_application_store_checkpoint_editor_fields_match_runtime() -> None:
         "references",
         "partitioning",
         "transaction_queries",
+        "transaction_data_steps",
         "security",
     }

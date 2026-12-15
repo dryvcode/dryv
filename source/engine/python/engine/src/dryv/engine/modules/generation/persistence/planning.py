@@ -10,7 +10,6 @@ from dryv.engine.contracts.generation.context.persistence import (
     OrderPlan,
     PagePlan,
     ParameterPlan,
-    PathStepPlan,
     PersistencePlan,
     PredicatePlan,
     ReadPlan,
@@ -21,7 +20,10 @@ from dryv.engine.contracts.generation.context.persistence import (
     WritePlan,
 )
 from dryv.engine.contracts.semantic import DryvIR, Operation
-from dryv.engine.contracts.semantic.behavior.operations import QueryInputBinding
+from dryv.engine.contracts.semantic.behavior.operations import (
+    OperationScope,
+    QueryInputBinding,
+)
 from dryv.engine.contracts.semantic.definitions.queries import (
     QueryColumn,
     QueryCountSelection,
@@ -102,6 +104,50 @@ def selections(ir: DryvIR, root: str, select: dict[str, QuerySelection]) -> list
     return result
 
 
+def failure_plan(ir: DryvIR, op: Operation, ref: str) -> FailurePlan:
+    item = ir.failures[ref.removeprefix("#/failures/")]
+    status = next(
+        (
+            mapping.status
+            for mapping in ([] if op.facets.http is None else op.facets.http.failures)
+            if mapping.failure.ref == ref
+        ),
+        500,
+    )
+    return FailurePlan(
+        ref=ref, code=item.code, message=item.description or item.code, status=status
+    )
+
+
+def scope_plans(ir: DryvIR, root_ref: str | None, scope: OperationScope | None) -> list[ScopePlan]:
+    return [
+        ScopePlan(
+            any_of=item.any_of is True,
+            through=[]
+            if root_ref is None
+            else path_plan(ir, root_ref.removeprefix("#/schemas/"), item.through or []),
+            field=item.target.field,
+            policy=item.source.policy.ref,
+            name=item.source.name,
+        )
+        for item in ([] if scope is None else scope.bindings)
+    ]
+
+
+def schema_closure(ir: DryvIR, refs: set[str]) -> set[str]:
+    """The schemas and every schema their fields hold."""
+
+    required = set(refs)
+    pending = list(required)
+    while pending:
+        ref = pending.pop()
+        for _, field in effective_fields(ir, ref.removeprefix("#/schemas/")):
+            if field.kind == "schema" and field.ref and field.ref not in required:
+                required.add(field.ref)
+                pending.append(field.ref)
+    return required
+
+
 def persistence_plan(
     ir: DryvIR, name: str, op: Operation, active: frozenset[str] = frozenset()
 ) -> PersistencePlan:
@@ -118,18 +164,7 @@ def persistence_plan(
             return transaction_plan(ir, name, op, definition, active)
 
     def failure(ref: str) -> FailurePlan:
-        item = ir.failures[ref.removeprefix("#/failures/")]
-        status = next(
-            (
-                mapping.status
-                for mapping in ([] if op.facets.http is None else op.facets.http.failures)
-                if mapping.failure.ref == ref
-            ),
-            500,
-        )
-        return FailurePlan(
-            ref=ref, code=item.code, message=item.description or item.code, status=status
-        )
+        return failure_plan(ir, op, ref)
 
     read: ReadPlan | None = None
     write: WritePlan | None = None
@@ -248,24 +283,12 @@ def persistence_plan(
         for input_field in operation_input_fields(ir, op):
             if input_field.value is not None and input_field.value.ref.startswith("#/schemas/"):
                 required.add(input_field.value.ref)
-    scope_paths: list[list[PathStepPlan]] = []
-    for binding in [] if op.scope is None else op.scope.bindings:
-        root_ref = read.root if read is not None else write.root if write is not None else None
-        path = (
-            []
-            if root_ref is None
-            else path_plan(ir, root_ref.removeprefix("#/schemas/"), binding.through or [])
-        )
-        for step in path:
+    root_ref = read.root if read is not None else write.root if write is not None else None
+    scope = scope_plans(ir, root_ref, op.scope)
+    for bound in scope:
+        for step in bound.through:
             required.update((step.source, step.target))
-        scope_paths.append(path)
-    pending = list(required)
-    while pending:
-        ref = pending.pop()
-        for _, field in effective_fields(ir, ref.removeprefix("#/schemas/")):
-            if field.kind == "schema" and field.ref and field.ref not in required:
-                required.add(field.ref)
-                pending.append(field.ref)
+    required = schema_closure(ir, required)
     from dryv.engine.contracts.semantic import SchemaField
 
     input_fields = [
@@ -386,18 +409,7 @@ def persistence_plan(
         write=write,
         authenticated=op.access.authenticated,
         policies=[[item.ref for item in group] for group in op.access.requirements()],
-        scope=[]
-        if op.scope is None
-        else [
-            ScopePlan(
-                any_of=item.any_of is True,
-                through=path,
-                field=item.target.field,
-                policy=item.source.policy.ref,
-                name=item.source.name,
-            )
-            for item, path in zip(op.scope.bindings, scope_paths, strict=True)
-        ],
+        scope=scope,
         checks=[
             CheckPlan(rule=rule_plan(ir, item.rule), failure=failure(item.failure.ref))
             for item in op.checks

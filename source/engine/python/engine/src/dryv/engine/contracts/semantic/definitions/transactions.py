@@ -6,12 +6,15 @@ from typing import Literal, TypeAlias
 
 from pydantic import Field, ValidationInfo, field_validator, model_validator
 
+from dryv.engine.contracts.semantic.behavior.operations import OperationScope
+from dryv.engine.contracts.semantic.behavior.persistence import GeneratedAssignment
 from dryv.engine.contracts.semantic.foundation.common import (
     CanonicalValue,
     ContractModel,
     SemanticMetadata,
 )
 from dryv.engine.contracts.semantic.foundation.refs import (
+    EventRef,
     ExpressionRef,
     FailureRef,
     FeatureRef,
@@ -63,9 +66,35 @@ class TransactionValue(ContractModel):
         return self
 
 
+class TransactionSelector(ContractModel):
+    """A field of a data step's record that must equal a value."""
+
+    field: str = Field(min_length=1)
+    value: TransactionValue
+
+
+class TransactionAssignment(ContractModel):
+    field: str = Field(min_length=1)
+    value: TransactionValue | GeneratedAssignment
+
+
+DATA_STEPS = frozenset({"get", "create", "update", "delete"})
+
+
 class TransactionStep(ContractModel):
     name: str = Field(min_length=1, pattern=r"^[A-Za-z][A-Za-z0-9_]*$")
-    kind: Literal["call", "evaluate", "require", "branch", "savepoint"]
+    kind: Literal[
+        "call",
+        "evaluate",
+        "require",
+        "branch",
+        "savepoint",
+        "get",
+        "create",
+        "update",
+        "delete",
+        "emit",
+    ]
     operation: OperationRef | None = None
     rule: ExpressionRef | None = None
     failure: FailureRef | None = None
@@ -74,6 +103,13 @@ class TransactionStep(ContractModel):
     steps: list[TransactionStep] = Field(default_factory=list)
     otherwise: list[TransactionStep] = Field(default_factory=list)
     recover: list[FailureRef] = Field(default_factory=list)
+    # Data steps: the record worked on, how it is found, what is stored, whose records may be
+    # reached, and (as `failure`) the answer when there is no such record.
+    target: SchemaRef | None = None
+    select: list[TransactionSelector] = Field(default_factory=list)
+    set: list[TransactionAssignment] = Field(default_factory=list)
+    scope: OperationScope | None = None
+    event: EventRef | None = None
 
     @model_validator(mode="after")
     def shape(self) -> TransactionStep:
@@ -81,8 +117,25 @@ class TransactionStep(ContractModel):
             raise ValueError("call requires operation")
         if (self.kind in {"evaluate", "require", "branch"}) != (self.rule is not None):
             raise ValueError("expression step requires rule")
-        if (self.kind == "require") != (self.failure is not None):
+        data = self.kind in DATA_STEPS
+        if self.kind == "require" and self.failure is None:
             raise ValueError("require needs a typed failure")
+        if not data and self.kind != "require" and self.failure is not None:
+            raise ValueError("only require and data steps name a failure")
+        if data != (self.target is not None):
+            raise ValueError("a data step names the record it works on")
+        if (self.kind in {"get", "update", "delete"}) != bool(self.select):
+            raise ValueError("get, update and delete find one record; other steps find none")
+        if (self.kind in {"get", "update", "delete"}) and self.failure is None:
+            raise ValueError("a step that finds a record names the failure for none")
+        if (self.kind in {"create", "update"}) != bool(self.set):
+            raise ValueError("only create and update store fields")
+        if not data and self.scope is not None:
+            raise ValueError("only data steps carry a scope")
+        if data and (self.input.kind != "object" or self.input.fields):
+            raise ValueError("a data step binds its values in select and set")
+        if (self.kind == "emit") != (self.event is not None):
+            raise ValueError("emit names its event")
         if (self.kind == "evaluate") != (self.output is not None):
             raise ValueError("evaluate requires an output type")
         if self.kind not in {"branch", "savepoint"} and self.steps:

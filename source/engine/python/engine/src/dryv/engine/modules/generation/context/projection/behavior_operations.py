@@ -9,6 +9,7 @@ from dryv.engine.contracts.semantic.foundation.refs import (
     PolicyRef,
 )
 from dryv.engine.modules.generation.context.models import ContextTypeRef
+from dryv.engine.modules.generation.persistence.data_steps import uses_data_steps
 from dryv.engine.modules.generation.persistence.planning import persistence_plan
 from dryv.engine.modules.generation.planning.models import SubjectIdentity
 from dryv.engine.modules.semantic.operations import (
@@ -128,6 +129,11 @@ class BehaviorOperationProjector(OperationScopeProjector):
                             and not self.session.pack_document.capabilities.transaction_queries
                         ):
                             raise ValueError("pack must declare transaction_queries support")
+                        if (
+                            uses_data_steps(plan)
+                            and not self.session.pack_document.capabilities.transaction_data_steps
+                        ):
+                            raise ValueError("pack must declare transaction_data_steps support")
                         if self.session.pack_document.capabilities.backend is not None:
                             from dryv.engine.modules.generation.persistence.capabilities import (
                                 validate_backend_operation,

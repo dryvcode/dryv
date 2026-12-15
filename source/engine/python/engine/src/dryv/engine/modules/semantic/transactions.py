@@ -5,6 +5,7 @@ from __future__ import annotations
 from dryv.engine.contracts.semantic import DryvIR, Operation
 from dryv.engine.contracts.semantic.definitions.schemas import FieldShape, SchemaField
 from dryv.engine.contracts.semantic.definitions.transactions import (
+    DATA_STEPS,
     TransactionIsolation,
     TransactionQuery,
     TransactionStep,
@@ -12,7 +13,14 @@ from dryv.engine.contracts.semantic.definitions.transactions import (
 )
 from dryv.engine.modules.semantic.execution import children, resolve_path, shape
 from dryv.engine.modules.semantic.operations import operation_input_fields
-from dryv.engine.modules.semantic.schemas import effective_storage_store
+from dryv.engine.modules.semantic.query_paths import is_query_entity
+from dryv.engine.modules.semantic.schemas import (
+    effective_fields,
+    effective_storage_store,
+    soft_delete_marker,
+)
+from dryv.engine.modules.semantic.storage_hooks import hooks_for
+from dryv.engine.modules.semantic.system_columns import system_fill
 
 
 def value_shape(
@@ -75,6 +83,125 @@ def validate_value(
             raise ValueError("transaction binding types or usage differ")
 
 
+def data_steps(steps: list[TransactionStep]) -> list[TransactionStep]:
+    """Every data and emit step, in every scope."""
+
+    result: list[TransactionStep] = []
+    for step in steps:
+        if step.kind in DATA_STEPS or step.kind == "emit":
+            result.append(step)
+        result += data_steps(step.steps) + data_steps(step.otherwise)
+    return result
+
+
+def validate_data_step(
+    ir: DryvIR, query: TransactionQuery, step: TransactionStep, available: dict[str, FieldShape]
+) -> None:
+    """The fields a data step finds and stores exist, fit their values and name one record."""
+
+    from dryv.engine.modules.semantic.validation.definitions.schema_storage import (
+        effective_primary_key,
+        effective_storage_indexes,
+    )
+
+    assert step.target is not None
+    name = step.target.ref.removeprefix("#/schemas/")
+    if not is_query_entity(ir, name):
+        raise ValueError("a data step works on a stored entity")
+    if effective_storage_store(ir, name) != query.store.ref.removeprefix("#/stores/"):
+        raise ValueError("transaction data steps cannot cross stores")
+    if query.read_only and step.kind != "get":
+        raise ValueError("read-only transaction cannot write")
+    if hooks_for(ir, name):
+        raise ValueError("data steps on schemas with storage hooks are not supported")
+    fields = dict(effective_fields(ir, name))
+    marker = soft_delete_marker(ir, name)
+
+    def bind(field: str, value: TransactionValue, *, selector: bool) -> None:
+        target = fields[field]
+        if value.kind == "object":
+            raise ValueError("data step fields take a single value")
+        validate_value(
+            ir, query, value, FieldShape.model_validate(target.model_dump(by_alias=True)), available
+        )
+        if selector:
+            source = None if value.kind == "literal" else value_shape(ir, query, value, available)
+            if (source is None and value.value is not None and value.value.root is None) or (
+                source is not None and (source.optional or source.nullable)
+            ):
+                raise ValueError("selector values must be required and non-null")
+
+    for selected, bindings in ((True, step.select), (False, step.set)):
+        seen: set[str] = set()
+        for item in bindings:
+            target = fields.get(item.field)
+            if target is None or item.field in seen:
+                raise ValueError("data step fields must be unique fields of the record")
+            seen.add(item.field)
+            if (
+                target.kind != "property"
+                or target.related
+                or (target.array is not None and selected)
+            ):
+                raise ValueError("data steps require persisted property fields")
+            if not selected and target.generated is not None:
+                raise ValueError("generated columns cannot be assigned")
+            value = item.value
+            if isinstance(value, TransactionValue):
+                if (
+                    not selected
+                    and value.kind in {"input", "step"}
+                    and target.mutation in {"system", "context", "transition"}
+                ):
+                    raise ValueError("caller values cannot assign a managed field")
+                bind(item.field, value, selector=selected)
+            elif (
+                (value.kind == "now" and (target.ref or "").startswith("#/properties/temporal/"))
+                or (
+                    value.kind == "uuid"
+                    and getattr(
+                        ir.properties.primitives.get(
+                            (target.ref or "").removeprefix("#/properties/primitives/")
+                        ),
+                        "format",
+                        None,
+                    )
+                    == "uuid"
+                )
+                or (value.kind == "default" and target.default is not None)
+            ):
+                pass
+            else:
+                raise ValueError("generated value does not fit its field")
+            if not selected:
+                if step.kind == "update" and target.mutation == "create-only":
+                    raise ValueError("updates cannot change create-only fields")
+                if step.kind == "update" and item.field == marker:
+                    raise ValueError("only a delete writes the deletion marker")
+    if step.kind == "create":
+        assigned = {item.field for item in step.set}
+        if any(
+            key not in assigned
+            and item.generated is None
+            and not item.optional
+            and not item.nullable
+            and item.default is None
+            and system_fill(ir, item) is None
+            for key, item in fields.items()
+        ):
+            raise ValueError("create must assign every required field without an authored default")
+        return
+    selected_fields = {item.field for item in step.select}
+    keys = [set(effective_primary_key(ir, name) or ())]
+    keys += [
+        set(index.fields)
+        for index in effective_storage_indexes(ir, name)
+        if index.unique and index.where is None
+    ]
+    if not any(key and key <= selected_fields for key in keys):
+        raise ValueError("a data step must find its record by a unique key")
+
+
 def transaction_operations(query: TransactionQuery) -> list[str]:
     result: list[str] = []
 
@@ -113,7 +240,23 @@ def validate_transaction(
             if step.name in names:
                 raise ValueError("transaction step names must be unique across scopes")
             names.add(step.name)
-            if step.kind == "call":
+            if step.kind in DATA_STEPS:
+                validate_data_step(ir, query, step, available)
+                if step.kind != "delete":
+                    assert step.target is not None
+                    available[step.name] = shape(ir, step.target.ref)
+                if step.failure and step.failure.ref.removeprefix("#/failures/") not in ir.failures:
+                    raise ValueError("transaction failure does not resolve")
+            elif step.kind == "emit":
+                assert step.event is not None
+                event = ir.events.get(step.event.ref.removeprefix("#/events/"))
+                if event is None or query.read_only:
+                    raise ValueError("emit needs a declared event and a read-write transaction")
+                if event.payload is not None:
+                    validate_value(ir, query, step.input, shape(ir, event.payload.ref), available)
+                elif step.input.kind != "object" or step.input.fields:
+                    raise ValueError("this event carries no payload")
+            elif step.kind == "call":
                 assert step.operation is not None
                 ref = step.operation.ref
                 if ref in active:

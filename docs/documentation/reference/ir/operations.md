@@ -194,6 +194,38 @@ A key can be used for a new request after expiry.
 
 Framework middleware, guards, queue products, transaction libraries, cache providers, controller classes, decorators, and similar implementation details remain pack concerns.
 
+### Transaction data steps
+
+A transaction query can read and change records itself. All its steps succeed or fail together,
+and its events are published only after the commit.
+
+```yaml
+steps:
+  - name: invite
+    kind: get
+    target: { $ref: "#/schemas/Invitation" }
+    select: [{ field: token, value: { kind: input, path: [token] } }]
+    scope: { bindings: [...] }
+    failure: { $ref: "#/failures/InviteNotFound" }
+    input: { kind: object }
+  - name: join
+    kind: create
+    target: { $ref: "#/schemas/Membership" }
+    set: [{ field: role, value: { kind: step, step: invite, path: [role] } }]
+    input: { kind: object }
+  - name: joined
+    kind: emit
+    event: { $ref: "#/events/Joined" }
+    input: { kind: step, step: join }
+```
+
+`get`, `update` and `delete` find one record by a unique key and name the failure for none.
+`delete` marks the record when its schema declares soft delete. Each step carries its own `scope`
+and passes the ownership, field permission and unique-rule checks of an ordinary operation; only
+the operation's `across` crosses owners. A step's record can feed a later step. The operation
+declares every failure and event a step names. Schemas with storage hooks are not supported yet.
+A pack declares `capabilities.transaction_data_steps` to run them.
+
 ### Trusted record scope
 
 An Operation may declare trusted constraints for selecting persisted records. Each binding names a persisted field directly and a value provided by a Policy attached to that Operation:

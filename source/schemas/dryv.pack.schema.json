@@ -1816,6 +1816,11 @@
           "title": "Transaction Queries",
           "type": "boolean"
         },
+        "transaction_data_steps": {
+          "default": false,
+          "title": "Transaction Data Steps",
+          "type": "boolean"
+        },
         "security": {
           "description": "Security meanings of an Operation that the pack's output enforces.",
           "items": {

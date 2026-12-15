@@ -75,6 +75,7 @@ class PackCapabilities(ContractModel):
     references: bool = False
     partitioning: bool = False
     transaction_queries: bool = False
+    transaction_data_steps: bool = False
     security: list[SecurityRule] = Field(default_factory=list)
 
 

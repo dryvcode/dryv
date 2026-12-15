@@ -25,7 +25,6 @@ from dryv.engine.modules.semantic.schemas import (
     effective_owners,
     owner_path,
 )
-from dryv.engine.modules.semantic.transactions import transaction_operations
 from dryv.engine.modules.semantic.validation.common import (
     _child,
     _error,
@@ -86,16 +85,7 @@ def validate_ownership(ir: DryvIR, operation: Operation, path: str) -> list[Runt
     entered: set[str] = set()
     if operation.query is not None:
         query = ir.queries.get(operation.query.query.ref.removeprefix("#/queries/"))
-        if isinstance(query, TransactionQuery):
-            for called in transaction_operations(query):
-                child = ir.operations.get(called.removeprefix("#/operations/"))
-                if child is not None and _owned_targets(ir, child):
-                    report(
-                        "ir.operation.owned_transaction_unsupported",
-                        f"transaction calls {called}, which works on owned records",
-                        "query",
-                    )
-        elif query is not None:
+        if query is not None and not isinstance(query, TransactionQuery):
             root = query.root.ref.removeprefix("#/schemas/")
             entered = set(_entered_owned(ir, query))
     mutation = operation.mutation
@@ -245,22 +235,6 @@ def _declared_records(ir: DryvIR, operation: Operation) -> set[str]:
             name = schema.projection.source.ref.removeprefix("#/schemas/")
         names.add(name)
     return names
-
-
-def _owned_targets(ir: DryvIR, operation: Operation) -> bool:
-    names: set[str] = set()
-    if operation.query is not None:
-        query = ir.queries.get(operation.query.query.ref.removeprefix("#/queries/"))
-        if isinstance(query, Query):
-            names |= {query.root.ref.removeprefix("#/schemas/"), *_entered_owned(ir, query)}
-        elif query is not None:
-            for called in transaction_operations(query):
-                child = ir.operations.get(called.removeprefix("#/operations/"))
-                if child is not None and child is not operation and _owned_targets(ir, child):
-                    return True
-    if operation.mutation is not None:
-        names.add(operation.mutation.target.ref.removeprefix("#/schemas/"))
-    return any(effective_owners(ir, name) for name in names)
 
 
 def validate_owner_declarations(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
