@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from functools import lru_cache
+from typing import Never
 
 from dryv.engine.contracts.generation.templates import (
     ContextRequirementSet,
@@ -120,8 +121,23 @@ class Scope:
     macros: dict[str, Macro] = field(default_factory=dict)
     namespaces: set[str] = field(default_factory=set)
 
+    # Track only direct argument/field/loop provenance. A global having the
+    # same path as a child is not evidence of descent on the next invocation.
+    origins: dict[str, frozenset[tuple[str, str]]] = field(default_factory=dict)
+
+    def origins_of(self, node: nodes.Node) -> frozenset[tuple[str, str]]:
+        while isinstance(node, nodes.Getattr):
+            node = node.node
+        return (
+            self.origins.get(node.name, frozenset())
+            if isinstance(node, nodes.Name)
+            else frozenset()
+        )
+
     def child(self) -> Scope:
-        return Scope(dict(self.aliases), dict(self.macros), set(self.namespaces))
+        return Scope(
+            dict(self.aliases), dict(self.macros), set(self.namespaces), dict(self.origins)
+        )
 
 
 class JinjaAnalyzer:
@@ -133,10 +149,10 @@ class JinjaAnalyzer:
         self.subtrees: dict[str, str] = {}
         self.dependencies: set[str] = set()
         self.stack: list[str] = []
-        self.macro_stack: list[tuple[str, str]] = []
+        self.macro_stack: dict[tuple[str, str], tuple[str, ...]] = {}
         self.diagnostics: list[TemplateDiagnostic] = []
 
-    def fail(self, source: str, node: nodes.Node, message: str) -> None:
+    def fail(self, source: str, node: nodes.Node, message: str) -> Never:
         raise ValueError(f"{source}:{node.lineno}: {message}")
 
     def tree(self, source: str) -> nodes.Template:
@@ -189,11 +205,9 @@ class JinjaAnalyzer:
                         for path in self.expr(keyword.value, scope, source)
                     )
                 self.fail(source, node, f"undeclared or opaque helper: {name}")
-                return ()
             key = (macro.source, macro.node.name)
-            if key in self.macro_stack:
-                self.fail(source, node, "recursive macro demand cannot be bounded statically")
             child = scope.child()
+            child.origins.clear()
             for index, parameter in enumerate(macro.node.args):
                 argument = (
                     node.args[index]
@@ -206,11 +220,29 @@ class JinjaAnalyzer:
                         self.fail(source, node, "missing macro argument")
                     argument = macro.node.defaults[default_index]
                 child.aliases[parameter.name] = self.expr(argument, scope, source)
+                child.origins[parameter.name] = scope.origins_of(argument) | {key}
             if node.dyn_args is not None or node.dyn_kwargs is not None:
                 self.fail(source, node, "dynamic macro arguments are unsupported")
-            self.macro_stack.append(key)
+            # A unary macro may walk a nested value. At a back edge request the
+            # child's local subtree, never a broader root or an unrelated object.
+            params = macro.node.args
+            paths = child.aliases[params[0].name] if len(params) == 1 else ()
+            if key in self.macro_stack:
+                parent = self.macro_stack[key]
+                if (
+                    len(parent) != 1
+                    or len(paths) != 1
+                    or not paths[0].startswith(parent[0] + ".")
+                    or len(node.args) != 1
+                    or node.kwargs
+                    or key not in scope.origins_of(node.args[0])
+                ):
+                    self.fail(source, node, "recursive macro demand cannot be bounded statically")
+                self.subtrees[paths[0]] = "recursive macro on a nested value"
+                return ()
+            self.macro_stack[key] = paths
             self.walk(macro.node.body, child, macro.source)
-            self.macro_stack.pop()
+            del self.macro_stack[key]
             return ()
         if isinstance(node, nodes.Filter):
             if node.name not in _FILTERS:
@@ -221,7 +253,6 @@ class JinjaAnalyzer:
                 self.use(self.expr(keyword.value, scope, source))
             if node.node is None:
                 self.fail(source, node, "filter blocks are unsupported")
-                return ()
             paths = self.expr(node.node, scope, source)
             self.use(paths)
             return ()
@@ -242,7 +273,6 @@ class JinjaAnalyzer:
     def literal_source(self, node: nodes.Node, source: str) -> str:
         if not isinstance(node, nodes.Const) or not isinstance(node.value, str):
             self.fail(source, node, "template dependency must be a literal supplied resource")
-            return ""
         return node.value
 
     def resource(self, source: str, scope: Scope) -> None:
@@ -274,6 +304,7 @@ class JinjaAnalyzer:
                     self.fail(source, node, "only named alias assignments are supported")
                 else:
                     paths = self.expr(node.node, scope, source)
+                    scope.origins.pop(node.target.name, None)
                     if self.is_namespace_call(node.node):
                         self.use(paths)
                         scope.namespaces.add(node.target.name)
@@ -286,6 +317,7 @@ class JinjaAnalyzer:
                     if not isinstance(target, nodes.Name):
                         self.fail(source, target, "with aliases must be named")
                     else:
+                        child.origins.pop(target.name, None)
                         child.aliases[target.name] = self.expr(value, scope, source)
                 self.walk(node.body, child, source)
             elif isinstance(node, nodes.For):
@@ -295,6 +327,7 @@ class JinjaAnalyzer:
                     paths = self.expr(node.iter, scope, source)
                     self.use(paths)
                     child = scope.child()
+                    child.origins[node.target.name] = scope.origins_of(node.iter)
                     child.aliases[node.target.name] = tuple(p + "[]" for p in paths)
                     child.aliases["loop"] = ()
                     if node.test is not None:
@@ -312,6 +345,8 @@ class JinjaAnalyzer:
                     self.walk(branch_body, child, source)
                     scopes.append(child)
                 for key in set().union(*(set(s.aliases) for s in scopes)):
+                    if any(key not in branch.origins for branch in scopes):
+                        scope.origins.pop(key, None)
                     scope.aliases[key] = tuple(
                         sorted(
                             {

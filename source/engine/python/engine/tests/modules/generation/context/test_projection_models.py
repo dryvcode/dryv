@@ -192,3 +192,14 @@ def test_projection_state_memoizes_and_bounds_recursive_resolution() -> None:
         assert exc.code == "context.resolution.bounded"
     else:
         raise AssertionError("recursive projection should be bounded")
+
+
+def test_recursive_value_subtree_follows_concrete_child_variants() -> None:
+    request = RequestedField(
+        name="values", collection=False, requested=True, subtree=True, children=()
+    )
+    for _ in range(3):
+        fields = requested_children(request, ContextTypeRef("array-type"))
+        request = next(child for child in fields if child.name == "items")
+    leaf = requested_children(request, ContextTypeRef("primitive-type"))
+    assert {field.name for field in leaf} == {"kind", "name"}

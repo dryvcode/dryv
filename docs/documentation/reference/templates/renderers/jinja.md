@@ -30,3 +30,17 @@ servers:
 ## Engine snapshot generation
 
 The Engine asks for `analysis` and `render` with explicit supplied-resource snapshots. Analysis reports requested context paths; rendering uses the supplied closure and strict context rather than workspace files. Static includes are resolved only within that closure; unresolved or unsupported dynamic dependencies fail explicitly.
+
+## Nested values
+
+A one-argument macro may visit a field or loop item inside its argument. Analysis
+requests the local subtree at the recursive call. The Engine follows each concrete
+nested type and stops at declaration references. The analyzer rejects calls that
+reuse the same value, capture an unrelated root or apply a dynamic transformation.
+
+```jinja
+{% macro describe(t) %}
+  {{ t.kind }}
+  {% if t.kind == 'array' %}{{ describe(t.items) }}{% endif %}
+{% endmacro %}
+```

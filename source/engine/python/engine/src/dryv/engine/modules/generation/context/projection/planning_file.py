@@ -27,6 +27,22 @@ if TYPE_CHECKING:
     from .planning import PlanningContextProjector
 
 
+def _symbol_shared(planning: PlanningContextProjector, source: PlannedFileArtifact) -> bool:
+    symbol = _primary_symbol(source.symbols)
+    if symbol is None:
+        return False
+    counts = planning.session.symbol_counts.get(source.pack)
+    if counts is None:
+        counts = Counter(
+            name
+            for artifact in planning.session.plan.artifacts
+            if artifact.pack == source.pack
+            and (name := _primary_symbol(artifact.symbols)) is not None
+        )
+        planning.session.symbol_counts[source.pack] = counts
+    return counts[symbol] > 1
+
+
 def _name_shared(planning: PlanningContextProjector, source: PlannedFileArtifact) -> bool:
     if source.template_key is None or len(source.represented_subjects) != 1:
         return False
@@ -86,6 +102,10 @@ def project_file(
                     "symbols",
                     self._project_symbols(source.symbols, child),
                 )
+            )
+        elif child.name == "symbol_shared":
+            fields.append(
+                ProjectedField("symbol_shared", ProjectedScalar(_symbol_shared(self, source)))
             )
         elif child.name == "name_shared":
             fields.append(

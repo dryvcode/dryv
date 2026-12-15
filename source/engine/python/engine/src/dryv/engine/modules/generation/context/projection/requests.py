@@ -198,7 +198,13 @@ def _expanded_fields(
     result: list[RequestedField] = []
     for definition in context_fields(context_type):
         children: tuple[RequestedField, ...] = ()
-        if definition.targets and definition.reference_boundary != "full-context":
+        # A recursive type is a finite value tree. Defer each child to its
+        # concrete variant, without following references to other declarations.
+        recursive = definition.reference_boundary != "full-context" and any(
+            CONTEXT_TYPE_BY_KEY[target.key].kind == "recursive-root"
+            for target in definition.targets
+        )
+        if definition.targets and not recursive and definition.reference_boundary != "full-context":
             nested: list[RequestedField] = []
             for target in definition.targets:
                 for child in _expanded_fields(target, seen=next_seen):
@@ -214,7 +220,7 @@ def _expanded_fields(
                 name=definition.name,
                 collection=definition.cardinality == "collection",
                 requested=True,
-                subtree=False,
+                subtree=recursive,
                 children=children,
             )
         )

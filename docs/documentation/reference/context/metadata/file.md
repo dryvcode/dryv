@@ -50,6 +50,7 @@ The file context does not invent language-specific module specifiers. A TypeScri
 | ------------------ | -------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `file.symbol`      | `string\|null`       | Exact resolved value of this template invocation's `output.symbol`.                                                          |
 | `file.symbols`     | `map<string,string>` | Exact resolved named values from `output.symbols`; empty when none.                                                          |
+| `file.symbol_shared` | `boolean` | Another file in this pack declares the same primary output symbol, even without an import between them. |
 | `file.name_shared` | `boolean`            | Another subject of the same template has this subject's local name, so a type named after it needs its group to stay unique. |
 
 These values are planner authority.

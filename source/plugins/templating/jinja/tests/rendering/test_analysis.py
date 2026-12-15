@@ -151,3 +151,31 @@ def test_snapshot_tojson_serializes_canonical_nested_examples() -> None:
     output = environment(s).get_template(s.root).render(context)
     assert json.loads(output) == examples
     assert "<shop>" not in output
+
+
+def test_recursive_macro_requests_only_the_nested_value() -> None:
+    template = snapshot(
+        "{% macro visit(t) %}{{ t.kind }}{% for f in t.fields %}"
+        "{{ visit(f.type) }}{% endfor %}{% endmacro %}{{ visit(schema.root) }}"
+    )
+    result = analyze_snapshot(template)
+    assert [d.path for d in result.requirements.subtree] == ["schema.root.fields[].type"]
+    assert (
+        environment(template)
+        .get_template(template.root)
+        .render(
+            schema={
+                "root": {"kind": "object", "fields": [{"type": {"kind": "leaf", "fields": []}}]}
+            }
+        )
+        == "objectleaf"
+    )
+
+
+@pytest.mark.parametrize("argument", ["t", "schema.fields", "other.child", "t.child|first", "42"])
+def test_recursive_macro_requires_static_descent_from_its_argument(argument: str) -> None:
+    template = snapshot(
+        "{% macro visit(t) %}{{ visit(" + argument + ") }}{% endmacro %}{{ visit(schema) }}"
+    )
+    with pytest.raises(ValueError, match="recursive macro"):
+        analyze_snapshot(template)

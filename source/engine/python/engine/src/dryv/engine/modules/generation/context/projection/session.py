@@ -36,6 +36,7 @@ class ProjectionSession:
     state: ProjectionState
     shared_projections: ProjectionCache = field(default_factory=ProjectionCache)
     """Schema projections shared by the artifacts of one generation."""
+    symbol_counts: dict[str, Counter[str]] = field(default_factory=dict)
     local_names: dict[tuple[str, str], Counter[str]] = field(default_factory=dict)
     """Subjects per local name, for each pack activation and template."""
 
@@ -62,6 +63,7 @@ class _SharedInputs:
     semantic: dict[str, SemanticIndexes]
     pack_documents: dict[str, DryvPack]
     projections: ProjectionCache = field(default_factory=ProjectionCache)
+    symbol_counts: dict[str, Counter[str]] = field(default_factory=dict)
     local_names: dict[tuple[str, str], Counter[str]] = field(default_factory=dict)
 
 
@@ -151,4 +153,5 @@ def create_projection_session(
         state=ProjectionState(),
         shared_projections=shared.projections,
         local_names=shared.local_names,
+        symbol_counts=shared.symbol_counts,
     )
