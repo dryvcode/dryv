@@ -372,6 +372,13 @@ function qualitySteps(kind: "lint" | "typecheck" | "test"): Step[] {
       cwd: root,
       args: ["bun", "source/sdk/checks/runtime.ts"],
     },
+  ];
+}
+
+// Both suites own a temporary Engine at the default address. A concurrent
+// generate can connect to the other suite's Engine just before it exits.
+function packTestSteps(): Step[] {
+  return [
     {
       name: "Rust RPC packs",
       cwd: root,
@@ -442,6 +449,9 @@ async function check(): Promise<boolean> {
       ],
     },
   ];
+  // Compiler and parity tests import the built author package, including
+  // after a worktree switch where dist can still reflect another branch.
+  const built = await group("typecheck and build (serial)", builds, 1);
   const parallel = await stages([
     ["format:check", formatSteps(false)],
     ["lint", qualitySteps("lint")],
@@ -455,7 +465,7 @@ async function check(): Promise<boolean> {
       ),
     ],
     ["test", [...qualitySteps("test"), ...consumerChecks]],
-    ["typecheck and build (serial)", builds, 1],
+    ["pack tests (shared Engine port)", packTestSteps(), 1],
     ["package smoke", smoke],
     ["docs", docs],
     [
@@ -477,7 +487,7 @@ async function check(): Promise<boolean> {
       qualitySteps("typecheck").filter((step) => step.name === EXAMPLE_TYPES),
     ],
   ]);
-  return parallel && examplesTyped;
+  return built && parallel && examplesTyped;
 }
 
 async function examples(): Promise<boolean> {
@@ -1083,7 +1093,14 @@ Contributor quality commands continue to require Bun and uv.`);
   }
   if (command === "format" || command === "format:check")
     return (await group(command, formatSteps(command === "format"))) ? 0 : 1;
-  if (command === "lint" || command === "typecheck" || command === "test")
+  if (command === "test") {
+    const passed = await stages([
+      ["test", qualitySteps("test")],
+      ["pack tests (shared Engine port)", packTestSteps(), 1],
+    ]);
+    return passed ? 0 : 1;
+  }
+  if (command === "lint" || command === "typecheck")
     return (await group(command, qualitySteps(command))) ? 0 : 1;
   if (command === "setup-python")
     return (await group(
