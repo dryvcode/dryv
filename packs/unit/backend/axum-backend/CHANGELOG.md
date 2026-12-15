@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.21
+
+- Refuse blank trusted rate keys and multiple Origin headers on cookie mutations that require an origin check.
+- Let a guard set a request-specific `Retry-After` delay on a 429 from either a trusted key or a parsed input key.
+
 ## 0.1.20
 
 - Audited HTTP routes require a sink for five metadata fields, including a verified actor when available and a generated request ID.

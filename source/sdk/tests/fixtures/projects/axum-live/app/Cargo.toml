@@ -9,5 +9,7 @@ live_api = { path = "../generated" }
 async-trait = "0.1"
 axum = "0.8"
 futures-util = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 tokio = { version = "1", features = ["rt", "macros"] }
 tower = { version = "0.5", features = ["util"] }
