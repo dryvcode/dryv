@@ -27,3 +27,7 @@ Successful responses decode JSON into the generated output type. Non-2xx respons
 **Provides:** `operation.client`, `schema.types`, `property.enum.types`.
 
 The pack owns `go.mod`; use `module_path` to set its module path and `package_name` for the Go package identifier.
+
+An operation sharing a primary symbol with a model uses the `Call` suffix, even if the operation never references that model. For example, the function `SearchCall` and the type `Search` can share a package.
+
+With a local Engine running, run `bun source/sdk/tests/integration/pack-outputs.ts` from the repository root to verify the generated fixture. The suite also uses Go and Python.

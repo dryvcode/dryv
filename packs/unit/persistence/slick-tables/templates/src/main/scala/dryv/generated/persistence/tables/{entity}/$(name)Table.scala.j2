@@ -13,7 +13,7 @@ import {{ pack.inputs.root_package }}.DryvProfile
 
 {%- macro support_for(link) -%}
 {%- for dependency in file.dependencies -%}
-{%- if dependency.target.id == link.id and not dependency.is_self -%}{{ dependency.symbols.support }}{%- endif -%}
+{%- if dependency.target.id == link.id and not dependency.is_self -%}{{ dependency.symbol }}{%- endif -%}
 {%- endfor -%}
 {%- endmacro -%}
 
@@ -97,7 +97,7 @@ import {{ pack.inputs.root_package }}.DryvProfile
 {%- set support = support_for(field.relation.target.schema) | trim -%}
 {%- if support and support not in supports.items -%}{%- set supports.items = supports.items + [support] -%}{%- endif -%}
 {%- endif -%}
-{%- endfor -%}
+{%- endfor %}
 
 trait {{ file.symbols.support }}:
   self: DryvProfile{% for support in supports.items %} & {{ support }}{% endfor %} =>

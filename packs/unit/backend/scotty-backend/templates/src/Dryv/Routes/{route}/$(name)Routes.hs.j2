@@ -213,8 +213,8 @@ instance FromJSON {{ operation.name.pascal }}Input where
   parseJSON = withObject "{{ operation.name.pascal }}Input" $ \o ->
     {{ operation.name.pascal }}Input
 {%- for field in operation.input.fields %}
-      <$> o .{% if field.optional %}:?{% else %}:{% endif %} {{ field.name.raw | tojson }}
-
+      {% if loop.first %}<$>{% else %}<*>{% endif %} o .{% if field.optional %}:?{% else %}:{% endif %} {{ field.name.raw | tojson }}
+{%- endfor %}
 {%- endif %}
 {%- endfor %}
 data {{ file.symbols.service }} = {{ file.symbols.service }}
@@ -242,7 +242,7 @@ data {{ file.symbols.service }} = {{ file.symbols.service }}
     {{ operation.name.camel }}Input <- (jsonData :: ActionM ({{ hs_type(operation.input.value) }}))
 {%- elif whole_binding(http, 'query') %}
 {%- for field in operation.input.value.schema.fields %}
-{{ parse_schema_values(operation, field, 'queryValues', field.name.raw) }}
+    {{ parse_schema_values(operation, field, 'queryValues', field.name.raw) | trim | replace('\n  ', '\n') | replace('\n', '\n    ') }}
 {%- endfor %}
     let {{ operation.name.camel }}Input =
           {{ hs_type(operation.input.value) }}
@@ -251,7 +251,7 @@ data {{ file.symbols.service }} = {{ file.symbols.service }}
 {%- endfor %}
 {%- elif whole_binding(http, 'form') %}
 {%- for field in operation.input.value.schema.fields %}
-{{ parse_schema_values(operation, field, 'formValues', field.name.raw) }}
+    {{ parse_schema_values(operation, field, 'formValues', field.name.raw) | trim | replace('\n  ', '\n') | replace('\n', '\n    ') }}
 {%- endfor %}
     let {{ operation.name.camel }}Input =
           {{ hs_type(operation.input.value) }}
@@ -260,7 +260,7 @@ data {{ file.symbols.service }} = {{ file.symbols.service }}
 {%- endfor %}
 {%- else %}
 {%- for field in operation.input.value.schema.fields %}
-{{ parse_bound_field(operation, field) }}
+    {{ parse_bound_field(operation, field) | trim | replace('\n  ', '\n') | replace('\n', '\n    ') }}
 {%- endfor %}
     let {{ operation.name.camel }}Input =
           {{ hs_type(operation.input.value) }}
@@ -273,7 +273,7 @@ data {{ file.symbols.service }} = {{ file.symbols.service }}
     {{ operation.name.camel }}Input <- (jsonData :: ActionM {{ operation.name.pascal }}Input)
 {%- elif whole_binding(http, 'query') %}
 {%- for field in operation.input.fields %}
-{{ parse_operation_values(operation, field, 'queryValues', field.name.raw) }}
+    {{ parse_operation_values(operation, field, 'queryValues', field.name.raw) | trim | replace('\n  ', '\n') | replace('\n', '\n    ') }}
 {%- endfor %}
     let {{ operation.name.camel }}Input =
           {{ operation.name.pascal }}Input
@@ -282,7 +282,7 @@ data {{ file.symbols.service }} = {{ file.symbols.service }}
 {%- endfor %}
 {%- elif whole_binding(http, 'form') %}
 {%- for field in operation.input.fields %}
-{{ parse_operation_values(operation, field, 'formValues', field.name.raw) }}
+    {{ parse_operation_values(operation, field, 'formValues', field.name.raw) | trim | replace('\n  ', '\n') | replace('\n', '\n    ') }}
 {%- endfor %}
     let {{ operation.name.camel }}Input =
           {{ operation.name.pascal }}Input
@@ -291,7 +291,7 @@ data {{ file.symbols.service }} = {{ file.symbols.service }}
 {%- endfor %}
 {%- else %}
 {%- for field in operation.input.fields %}
-{{ parse_bound_operation_field(operation, field) }}
+    {{ parse_bound_operation_field(operation, field) | trim | replace('\n  ', '\n') | replace('\n', '\n    ') }}
 {%- endfor %}
     let {{ operation.name.camel }}Input =
           {{ operation.name.pascal }}Input

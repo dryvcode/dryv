@@ -25,7 +25,7 @@ module {{ pack.inputs.module_name }}
 {%- elif value.is.temporal and (value.is.date_time or value.is.instant or value.is.zoned_date_time) -%}:datetime
 {%- else -%}:string
 {%- endif -%}
-{%- endmacro -%}
+{%- endmacro %}
 
   class {{ file.symbol }} < ActiveRecord::Base
     self.table_name = "{% if schema.facets.storage and schema.facets.storage.namespace %}{{ schema.facets.storage.namespace }}.{% endif %}{% if schema.facets.storage and schema.facets.storage.name %}{{ schema.facets.storage.name }}{% else %}{{ schema.name.snake }}{% endif %}"

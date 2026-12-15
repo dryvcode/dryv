@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- Generate the Cabal library and model index. Decode multi-field models with applicative arguments.
+
 ## 0.1.3
 
 - Module names come from the pack path; the own file has no relative path, so these templates did not render.

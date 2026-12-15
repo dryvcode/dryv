@@ -1,0 +1,87 @@
+version: dryv.ir/v1alpha1
+key: pack-outputs
+info: { title: Catalog, version: "1" }
+stores:
+  main: {}
+groups:
+  catalog:
+    facets:
+      storage:
+        namespace: catalog
+        store: { $ref: "#/stores/main" }
+features:
+  catalog.Discovery:
+    group: { $ref: "#/groups/catalog" }
+applications:
+  catalog.Api:
+    groups:
+      - { $ref: "#/groups/catalog" }
+properties:
+  primitives:
+    catalog.Text:
+      group: { $ref: "#/groups/catalog" }
+      type: string
+      kind: text
+    catalog.Number:
+      group: { $ref: "#/groups/catalog" }
+      type: number
+      kind: integer
+  records:
+    catalog.Matrix:
+      group: { $ref: "#/groups/catalog" }
+      keys: { kind: primitive, name: string }
+      values:
+        kind: array
+        items:
+          kind: array
+          items:
+            kind: array
+            items: { kind: primitive, name: string }
+schemas:
+  catalog.Item:
+    group: { $ref: "#/groups/catalog" }
+    role: entity
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/catalog.Number" }
+      title: { kind: property, $ref: "#/properties/primitives/catalog.Text" }
+    facets:
+      storage:
+        name: items
+        primary_key: [id]
+  # This model and the HTTP operation share a name without importing one another.
+  catalog.Search:
+    group: { $ref: "#/groups/catalog" }
+    fields:
+      label: { kind: property, $ref: "#/properties/primitives/catalog.Text" }
+      matrix: { kind: property, $ref: "#/properties/records/catalog.Matrix" }
+operations:
+  catalog.Search:
+    group: { $ref: "#/groups/catalog" }
+    feature: { $ref: "#/features/catalog.Discovery" }
+    input:
+      fields:
+        - name: q
+          value: { $ref: "#/properties/primitives/catalog.Text" }
+        - name: limit
+          value: { $ref: "#/properties/primitives/catalog.Number" }
+    output:
+      value: { $ref: "#/schemas/catalog.Item" }
+    facets:
+      http:
+        method: GET
+        path: /search
+        inputs:
+          - port:
+              {
+                $ref: "#/operations/catalog.Search",
+                direction: input,
+                field: q,
+              }
+            source: { kind: query, name: q }
+          - port:
+              {
+                $ref: "#/operations/catalog.Search",
+                direction: input,
+                field: limit,
+              }
+            source: { kind: query, name: limit }

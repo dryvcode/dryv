@@ -16,4 +16,6 @@ Database indexes, unique constraints, FK constraints/actions, defaults and check
 
 **Provides:** `schema.persistence`.
 
-Verification is deferred while the Dryv Engine is under maintenance.
+Select the target store on the pack activation, for example `store: { $ref: "#/stores/main" }`.
+
+With a local Engine running, run `bun source/sdk/tests/integration/pack-outputs.ts` from the repository root to verify the generated fixture. The suite also uses Go and Python.

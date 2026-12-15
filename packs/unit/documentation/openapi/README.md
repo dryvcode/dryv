@@ -19,4 +19,4 @@ Generated OpenAPI/JSON Schema are output artifacts only. They never become Dryv 
 
 **Known limitations:** failure links currently do not expose a full failure payload schema in operation context, so failure responses carry status/description/representation but no invented payload schema. Auth/security schemes are also deferred until the Runtime IR exposes an explicit portable security contract.
 
-Verification is deferred while the Dryv Engine is under maintenance.
+With a local Engine running, run `bun source/sdk/tests/integration/pack-outputs.ts` from the repository root to verify the generated fixture. The suite also uses Go and Python.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5
+
+- Render nested arrays and composite fields through bounded Jinja context requests.
+
 ## 0.1.4
 
 - The OpenAPI document no longer calls `list.append`, which template analysis rejects.

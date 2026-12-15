@@ -5,7 +5,7 @@ source: templates
 
 info:
   title: SQLAlchemy Models
-  version: 0.1.2
+  version: 0.1.3
   description: Generates SQLAlchemy 2.1 declarative models from persistent Dryv schemas.
 
   purpose: persistence
@@ -13,6 +13,8 @@ info:
   languages: [python]
   frameworks: [sqlalchemy]
   tags: [entities, database, orm, python]
+
+capabilities: { persistence: true, stores: true }
 
 plugins:
   - name: jinja
@@ -25,12 +27,6 @@ selections:
       all: { role: entity }
     scope: each
 
-  all-entities:
-    subject: schema
-    filter:
-      all: { role: entity }
-    scope: all
-
 templates:
   entity:
     $ref: "#/selections/entities"
@@ -41,7 +37,6 @@ templates:
       - $ref: "#/templates/entity"
 
   models-index:
-    $ref: "#/selections/all-entities"
     exports:
       - $ref: "#/templates/entity"
 

@@ -5,7 +5,7 @@ source: templates
 
 info:
   title: Fluent Models
-  version: 0.1.2
+  version: 0.1.3
   description: Generates Swift 6.4 Vapor Fluent models and migrations from persistent Dryv schemas.
 
   purpose: persistence
@@ -13,6 +13,8 @@ info:
   languages: [swift]
   frameworks: [vapor-fluent]
   tags: [entities, database, orm, swift]
+
+capabilities: { persistence: true, stores: true }
 
 plugins:
   - name: jinja
@@ -30,6 +32,7 @@ templates:
     $ref: "#/selections/entities"
     output:
       name: $(group.name.pascal)$(subject.name.pascal)
+      symbol: $(group.name.pascal)$(subject.name.pascal)Entity
       symbols:
         entity: $(group.name.pascal)$(subject.name.pascal)Entity
         migration: Create$(group.name.pascal)$(subject.name.pascal)

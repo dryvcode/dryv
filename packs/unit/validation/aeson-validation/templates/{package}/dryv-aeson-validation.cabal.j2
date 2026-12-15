@@ -1,0 +1,18 @@
+cabal-version: 3.0
+name: dryv-aeson-validation
+version: 0.1.0.0
+build-type: Simple
+
+library
+  hs-source-dirs: src
+  exposed-modules:
+{% for item in file.exports %}
+    {{ item.path.pack | replace('src/', '') | replace('/', '.') | replace('.hs', '') }}
+{% endfor %}
+  build-depends:
+      base >= 4.14 && < 5
+    , aeson >= 2 && < 3
+    , regex-tdfa >= 1.3 && < 2
+    , scientific >= 0.3 && < 1
+    , text >= 1.2 && < 3
+  default-language: Haskell2010

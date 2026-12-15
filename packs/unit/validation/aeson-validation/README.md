@@ -10,4 +10,4 @@ Generated `validate...` functions cover nested schemas, collection cardinality, 
 
 **Provides:** `schema.validation`, `schema.types`, `property.enum.types`.
 
-Verification is deferred while the Dryv Engine is under maintenance.
+With a local Engine running, run `bun source/sdk/tests/integration/pack-outputs.ts` from the repository root to verify the generated fixture. The suite also uses Go and Python.

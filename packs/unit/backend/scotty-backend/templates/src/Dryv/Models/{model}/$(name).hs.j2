@@ -5,6 +5,7 @@ module {{ file.path.pack | replace('src/', '') | replace('/', '.') | replace('.h
   , validate{{ file.symbol }}
   ) where
 
+import Prelude hiding (id)
 import Data.Aeson (FromJSON(..), ToJSON(..), Value, object, withObject, (.:), (.:?), (.=))
 import Data.Int (Int64)
 import Data.Maybe (catMaybes)
@@ -141,7 +142,7 @@ instance FromJSON {{ file.symbol }} where
   parseJSON = withObject "{{ file.symbol }}" $ \o ->
     {{ file.symbol }}
 {%- for field in schema.fields %}
-      <$> o .{% if field.optional %}:?{% else %}:{% endif %} {{ field.name.raw | tojson }}
+      {% if loop.first %}<$>{% else %}<*>{% endif %} o .{% if field.optional %}:?{% else %}:{% endif %} {{ field.name.raw | tojson }}
 {%- endfor %}
 
 instance ToJSON {{ file.symbol }} where

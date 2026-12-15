@@ -5,7 +5,7 @@ source: templates
 
 info:
   title: Haskell Aeson Validation
-  version: 0.1.3
+  version: 0.1.4
   description: Generates Haskell Aeson models, canonical enum wrappers and validation functions.
 
   purpose: validation

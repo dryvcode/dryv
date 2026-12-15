@@ -27,7 +27,7 @@ package {{ pack.inputs.package_name }}
 
 {#- A Go package is one namespace: keep the function apart from a type of the same name. #}
 {%- set base_name = (operation.group.name.pascal if file.name_shared else "") ~ file.symbol %}
-{%- set clash = namespace(found=false) %}
+{%- set clash = namespace(found=file.symbol_shared and not file.name_shared) %}
 {%- for dependency in file.dependencies %}{% if dependency.symbol == base_name %}{% set clash.found = true %}{% endif %}{% endfor %}
 {%- set function_name = base_name ~ ("Call" if clash.found else "") %}
 import "context"
