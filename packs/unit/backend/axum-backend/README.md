@@ -100,6 +100,18 @@ available to check concurrent retries, conflicts, expiry, interruption and owner
 
 A transaction query runs all its steps in one database transaction, at repeatable read unless it
 asks for serializable. Each step applies its own record scope; a step that finds no record the
-caller may reach rolls everything back. Events reach the publisher given to
-`DatabaseService::with_events` only after the commit, and an operation that emits refuses to run
-without one. A publisher failure cannot undo the commit. Savepoints are not supported.
+caller may reach rolls everything back. Savepoints are not supported.
+
+## Events
+
+Generated repositories raise the events of an operation and of its transaction steps to the
+publisher given to `DatabaseService::with_events`, only after the commit. An operation that raises
+events refuses to run without one, and one whose declared payload has no binding rolls back. The
+publisher runs or forwards the reactions.
+
+- `at-most-once` events are offered once.
+- `at-least-once` events are saved in the same transaction and removed once the publisher succeeds.
+  Install the SQL in `persistence::EVENT_TABLE` and call `DatabaseService::deliver_pending`
+  repeatedly to retry. Reactions must tolerate duplicates.
+
+Handwritten services raise their own events, so the pack warns for them.

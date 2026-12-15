@@ -27,10 +27,25 @@ from dryv.engine.modules.semantic.transactions import (
 )
 
 
+def _raised(steps: list[TransactionStepPlan]) -> set[str]:
+    """The events the steps raise themselves, which the operation must not raise again."""
+
+    found: set[str] = set()
+    for step in steps:
+        if step.definition.kind == "emit" and step.definition.event is not None:
+            found.add(step.definition.event.ref)
+        if step.operation is not None:
+            found.update(item.event for item in step.operation.emissions)
+            if step.operation.atomic is not None:
+                found |= _raised(step.operation.atomic.steps)
+        found |= _raised(step.steps) | _raised(step.otherwise)
+    return found
+
+
 def transaction_plan(
     ir: DryvIR, name: str, op: Operation, query: TransactionQuery, active: frozenset[str]
 ) -> PersistencePlan:
-    from .planning import failure_plan, persistence_plan, schema_closure
+    from .planning import emission_plans, failure_plan, persistence_plan, schema_closure
 
     validate_transaction_operation(ir, name, op, query)
 
@@ -138,6 +153,7 @@ def transaction_plan(
         features.append("audit")
     input_name = query.input.ref.removeprefix("#/schemas/")
     return PersistencePlan(
+        emissions=[item for item in emission_plans(ir, op) if item.event not in _raised(lowered)],
         idempotency=op.execution.idempotency,
         retry_attempts=1 if op.execution.retry is None else op.execution.retry.max_attempts,
         retry_backoff=0

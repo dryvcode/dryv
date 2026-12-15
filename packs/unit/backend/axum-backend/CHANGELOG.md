@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.12
+
+- Repository operations raise their events (`capabilities.security: event-delivery`). `EventPublisher::publish` now returns a result. `at-least-once` events are kept in `persistence::EVENT_TABLE` and retried by `DatabaseService::deliver_pending`.
+
 ## 0.1.11
 
 - Repository operations run transaction steps in one database transaction, each under its own record scope; any failure rolls all of them back. Events are published to `DatabaseService::with_events` after the commit. Savepoints are not supported and refuse the request.

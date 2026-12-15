@@ -140,7 +140,13 @@ SECURITY_RULES: dict[SecurityRule, Callable[[Operation, Declarations], bool]] = 
         or any(port.stream for port in (operation.input.fields or [] if operation.input else []))
     ),
     # A pack that publishes nothing would silently drop the event and its delivery guarantee.
-    "event-delivery": lambda operation, _: bool(operation.emits),
+    "event-delivery": lambda operation, _: (
+        bool(operation.emits) and (operation.query is not None or operation.mutation is not None)
+    ),
+    # A handwritten service raises its own events; no generated code can promise it does.
+    "handwritten-events": lambda operation, _: (
+        bool(operation.emits) and operation.query is None and operation.mutation is None
+    ),
     "audit": lambda operation, _: (
         operation.execution.audit is not None and operation.execution.audit.required
     ),

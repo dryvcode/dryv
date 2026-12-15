@@ -11,7 +11,7 @@ mod wire;
 mod write;
 
 use crate::ApiError;
-pub use events::EventPublisher;
+pub use events::{DeliveryError, EventPublisher, EVENT_TABLE};
 pub use plan::Failure;
 use sea_orm::sea_query::{Alias, Condition, Expr, ExprTrait, Query};
 use sea_orm::DatabaseConnection;
@@ -38,10 +38,17 @@ impl<P: PolicyEvaluator> DatabaseService<P> {
         }
     }
 
-    /// Operations whose transactions emit events refuse to run without a publisher.
+    /// Operations that raise events refuse to run without a publisher.
     pub fn with_events(mut self, events: Arc<dyn EventPublisher>) -> Self {
         self.events = Some(events);
         self
+    }
+
+    /// Offer at-least-once events that were not delivered yet. The application calls this
+    /// repeatedly; nothing is retried without it.
+    pub async fn deliver_pending(&self, limit: u32) -> Result<u32, ApiError> {
+        let publisher = self.events.as_deref().ok_or_else(ApiError::internal)?;
+        events::deliver_pending(&self.database, publisher, limit).await
     }
 
     pub async fn execute<I: serde::Serialize, O: serde::de::DeserializeOwned>(
@@ -137,6 +144,10 @@ impl<P: PolicyEvaluator> DatabaseService<P> {
         } else {
             Err(ApiError::internal())
         };
+        let result = result.and_then(|value| {
+            emitted.extend(events::raised(&plan.emissions, &input, &value, &trusted)?);
+            Ok(value)
+        });
         match result {
             Ok(value) => {
                 // Decode before commit too: a mismatched result contract rolls the write back.
@@ -145,13 +156,16 @@ impl<P: PolicyEvaluator> DatabaseService<P> {
                 if let Some(receipt) = receipt {
                     receipt.finish(&transaction, answer).await?;
                 }
+                for item in &emitted {
+                    item.keep(&transaction).await?;
+                }
                 transaction
                     .commit()
                     .await
                     .map_err(|error| database::error_for(&plan, error))?;
-                if let Some(events) = &self.events {
+                if let Some(publisher) = &self.events {
                     for item in emitted {
-                        events.publish(&item.event, item.payload).await;
+                        item.send(&self.database, publisher.as_ref()).await;
                     }
                 }
                 Ok(output)

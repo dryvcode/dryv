@@ -1836,6 +1836,7 @@
               "soft-delete",
               "replay-protection",
               "event-delivery",
+              "handwritten-events",
               "audit"
             ],
             "type": "string"

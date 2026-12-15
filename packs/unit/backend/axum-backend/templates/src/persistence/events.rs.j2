@@ -1,13 +1,183 @@
-use super::Wire;
+use super::{
+    plan::{Delivery, Emission, EmissionValue},
+    trusted_value, Row, Trusted, Wire,
+};
+use crate::ApiError;
+use sea_orm::{ConnectionTrait, DatabaseConnection, DbBackend, Statement, TransactionTrait};
 
-/// Receives the events of a committed transaction, once each and in step order. A rolled-back
-/// transaction publishes nothing; delivery after the commit is the application's to guarantee.
+/// The application installs this table in the same database to raise at-least-once events.
+pub const EVENT_TABLE: &str = "CREATE TABLE dryv_events (
+    id uuid PRIMARY KEY,
+    event text NOT NULL,
+    payload jsonb NOT NULL,
+    due_at timestamptz NOT NULL DEFAULT now()
+)";
+
+/// The event was not delivered. An at-least-once event is kept and offered again.
+#[derive(Debug)]
+pub struct DeliveryError;
+
+/// Receives the events of committed changes and runs or forwards their reactions. An
+/// at-least-once event can arrive more than once, so reactions must tolerate that.
 #[async_trait::async_trait]
 pub trait EventPublisher: Send + Sync {
-    async fn publish(&self, event: &str, payload: Wire);
+    async fn publish(&self, event: &str, payload: Wire) -> Result<(), DeliveryError>;
 }
 
 pub(super) struct Emitted {
+    pub id: uuid::Uuid,
     pub event: String,
+    pub delivery: Delivery,
     pub payload: Wire,
+}
+
+impl Emitted {
+    pub(super) fn new(event: &str, delivery: Delivery, payload: Wire) -> Self {
+        Self {
+            id: uuid::Uuid::new_v4(),
+            event: event.to_owned(),
+            delivery,
+            payload,
+        }
+    }
+
+    /// Save an at-least-once event with the change that raised it.
+    pub(super) async fn keep(&self, tx: &impl ConnectionTrait) -> Result<(), ApiError> {
+        if self.delivery == Delivery::AtMostOnce {
+            return Ok(());
+        }
+        let payload = serde_json::to_string(&self.payload).map_err(|_| ApiError::internal())?;
+        tx.execute_raw(Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            "INSERT INTO dryv_events (id, event, payload) VALUES ($1, $2, $3::text::jsonb)",
+            [
+                self.id.into(),
+                self.event.clone().into(),
+                payload.into(),
+            ],
+        ))
+        .await
+        .map_err(|_| ApiError::internal())?;
+        Ok(())
+    }
+
+    /// Offer a committed event. A failure here never fails the committed operation.
+    pub(super) async fn send(self, database: &DatabaseConnection, publisher: &dyn EventPublisher) {
+        let delivered = publisher.publish(&self.event, self.payload).await.is_ok();
+        if !delivered {
+            tracing::warn!(event = %self.event, "Event delivery failed");
+        } else if self.delivery == Delivery::AtLeastOnce
+            && forget(database, self.id).await.is_err()
+        {
+            tracing::warn!(event = %self.event, "A delivered event will be offered again");
+        }
+    }
+}
+
+async fn forget(database: &impl ConnectionTrait, id: uuid::Uuid) -> Result<(), ApiError> {
+    database
+        .execute_raw(Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            "DELETE FROM dryv_events WHERE id = $1",
+            [id.into()],
+        ))
+        .await
+        .map_err(|_| ApiError::internal())?;
+    Ok(())
+}
+
+/// Offer kept events again, oldest first, and return how many were delivered.
+pub(super) async fn deliver_pending(
+    database: &DatabaseConnection,
+    publisher: &dyn EventPublisher,
+    limit: u32,
+) -> Result<u32, ApiError> {
+    let failed = |_| ApiError::internal();
+    let tx = database.begin().await.map_err(failed)?;
+    let rows = tx
+        .query_all_raw(Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            "SELECT id, event, payload::text AS payload FROM dryv_events
+             ORDER BY due_at LIMIT $1 FOR UPDATE SKIP LOCKED",
+            [i64::from(limit).into()],
+        ))
+        .await
+        .map_err(failed)?;
+    let mut delivered = 0;
+    for row in rows {
+        let id: uuid::Uuid = row.try_get("", "id").map_err(failed)?;
+        let event: String = row.try_get("", "event").map_err(failed)?;
+        let payload: String = row.try_get("", "payload").map_err(failed)?;
+        let payload = serde_json::from_str(&payload).map_err(|_| ApiError::internal())?;
+        if publisher.publish(&event, payload).await.is_ok() {
+            forget(&tx, id).await?;
+            delivered += 1;
+        } else {
+            // Move it behind the others so one failing event cannot hold them back.
+            tx.execute_raw(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                "UPDATE dryv_events SET due_at = clock_timestamp() WHERE id = $1",
+                [id.into()],
+            ))
+            .await
+            .map_err(failed)?;
+        }
+    }
+    tx.commit().await.map_err(failed)?;
+    Ok(delivered)
+}
+
+fn payload(
+    value: &EmissionValue,
+    input: &Row,
+    output: &Wire,
+    trusted: &Trusted,
+) -> Result<Option<Wire>, ApiError> {
+    Ok(match value.kind.as_str() {
+        "input" => Wire::Object(input.clone()).path(&value.path).cloned(),
+        "output" => output.path(&value.path).cloned(),
+        "policy" => {
+            let policy = value.policy.as_ref().ok_or_else(ApiError::internal)?;
+            let name = value.name.as_deref().ok_or_else(ApiError::internal)?;
+            trusted_value(trusted, &policy.id, name)?
+                .path(&value.path)
+                .cloned()
+        }
+        "literal" => Some(value.value.clone()),
+        "object" => {
+            let mut row = Row::new();
+            for (name, field) in &value.fields {
+                if let Some(found) = payload(field, input, output, trusted)? {
+                    row.insert(name.clone(), found);
+                }
+            }
+            Some(Wire::Object(row))
+        }
+        _ => return Err(ApiError::internal()),
+    })
+}
+
+/// The events a successful operation raises outside transaction steps.
+pub(super) fn raised(
+    emissions: &[Emission],
+    input: &Row,
+    output: &Wire,
+    trusted: &Trusted,
+) -> Result<Vec<Emitted>, ApiError> {
+    emissions
+        .iter()
+        .map(|emission| {
+            let value = match &emission.payload {
+                Some(source) => {
+                    payload(source, input, output, trusted)?.ok_or_else(ApiError::internal)?
+                }
+                None if emission.has_payload => {
+                    tracing::error!(event = %emission.event, "The event payload is not bound");
+                    return Err(ApiError::internal());
+                }
+                None => Wire::Null,
+            };
+            Ok(Emitted::new(&emission.event, emission.delivery, value))
+        })
+        .collect()
 }

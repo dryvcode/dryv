@@ -121,17 +121,23 @@ impl Run<'_> {
                         return Err(ApiError::denied());
                     }
                     super::check_input(plan, &row)?;
-                    Some(self.operation(plan, &row).await?)
+                    let output = self.operation(plan, &row).await?;
+                    self.events.extend(super::events::raised(
+                        &plan.emissions,
+                        &row,
+                        &output,
+                        self.trusted,
+                    )?);
+                    Some(output)
                 }
                 "emit" => {
                     let event = definition.event.as_ref().ok_or_else(ApiError::internal)?;
                     let payload = self
                         .value(&definition.input, input, results)?
                         .ok_or_else(ApiError::internal)?;
-                    self.events.push(Emitted {
-                        event: event.id.clone(),
-                        payload,
-                    });
+                    let delivery = step.delivery.ok_or_else(ApiError::internal)?;
+                    self.events
+                        .push(Emitted::new(&event.id, delivery, payload));
                     None
                 }
                 "require" | "evaluate" | "branch" => {

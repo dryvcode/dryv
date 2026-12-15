@@ -212,12 +212,39 @@ pub struct Definition {
     pub set: Vec<FieldValue>,
     pub event: Option<Reference>,
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Delivery {
+    #[serde(rename = "at-least-once")]
+    AtLeastOnce,
+    #[serde(rename = "at-most-once")]
+    AtMostOnce,
+}
+#[derive(Clone, Debug, Deserialize)]
+pub struct EmissionValue {
+    pub kind: String,
+    #[serde(default)]
+    pub path: Vec<String>,
+    pub policy: Option<Reference>,
+    pub name: Option<String>,
+    #[serde(default)]
+    pub value: Wire,
+    #[serde(default)]
+    pub fields: BTreeMap<String, EmissionValue>,
+}
+#[derive(Clone, Debug, Deserialize)]
+pub struct Emission {
+    pub event: String,
+    pub delivery: Delivery,
+    pub has_payload: bool,
+    pub payload: Option<EmissionValue>,
+}
 #[derive(Clone, Debug, Deserialize)]
 pub struct TransactionStep {
     pub definition: Definition,
     pub operation: Option<Box<Plan>>,
     pub rule: Option<Rule>,
     pub failure: Option<Failure>,
+    pub delivery: Option<Delivery>,
     pub steps: Vec<TransactionStep>,
     pub otherwise: Vec<TransactionStep>,
 }
@@ -237,6 +264,8 @@ pub struct Plan {
     pub read: Option<Read>,
     pub write: Option<Write>,
     pub atomic: Option<Atomic>,
+    #[serde(default)]
+    pub emissions: Vec<Emission>,
     pub authenticated: bool,
     pub policies: Vec<Vec<String>>,
     pub scope: Vec<Scope>,
@@ -275,7 +304,7 @@ impl Plan {
 
     /// Whether running this plan publishes events.
     pub fn emits(&self) -> bool {
-        self.all_steps().into_iter().any(|step| {
+        !self.emissions.is_empty() || self.all_steps().into_iter().any(|step| {
             step.definition.kind == "emit"
                 || step.operation.as_ref().is_some_and(|plan| plan.emits())
         })
