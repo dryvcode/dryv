@@ -31,11 +31,19 @@ class ConsumedOperationState:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class ApplicationRelayState:
+    application: DeclRef
+    operation: DeclRef
+    policies: tuple[DeclRef, ...]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ApplicationState:
     execution: ApplicationExecutionState | None = None
     stores: tuple[StoreAccessState, ...] = ()
     provides: tuple[DeclRef, ...] = ()
     consumes: tuple[ConsumedOperationState, ...] = ()
+    relays: tuple[ApplicationRelayState, ...] | None = None
     group: DeclRef | None = None
     tags: tuple[str, ...] | None = None
     explanations: tuple[ExplanationState, ...] | None = None

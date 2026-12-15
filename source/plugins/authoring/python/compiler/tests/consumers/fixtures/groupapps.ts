@@ -3,6 +3,7 @@ import {
   dryv,
   field,
   operation,
+  policy,
   property,
   schema,
   storage,
@@ -33,7 +34,9 @@ const reporting = application()
   .groups(data)
   .consumes(api, operations.Echo)
   .surfaces(surfaces.Web);
-experience.applications({ Api: api, Reporting: reporting });
+const permissions = data.policies({ Permit: policy().custom().role("authorization") });
+const gateway = application().groups(data).relays(api, [operations.Echo], {policies: [permissions.Permit]});
+experience.applications({ Api: api, Reporting: reporting, Gateway: gateway });
 export default dryv
   .app({ name: "groupapps" })
   .groups(experience, data)

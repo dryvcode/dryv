@@ -39,6 +39,7 @@ from dryv.author.contracts import (
     StoreReferenceState,
     StoreState,
 )
+from dryv.author.contracts.composition.application import ApplicationRelayState
 from dryv.author.modules.behavior.behavior import UnknownProperties
 from dryv.author.modules.behavior.failure_profile import FailureProfile
 from dryv.author.modules.foundation.core import (
@@ -439,6 +440,7 @@ class ApplicationDeclaration(Declaration, MetadataMixin):
         self._execution: ApplicationExecutionState | None = None
         self._store_access: list[StoreAccessState] = []
         self._provides: list[DeclRef] = []
+        self._relays: list[ApplicationRelayState] = []
         self._consumes: list[ConsumedOperationState] = []
         self._policies: tuple[DeclRef, ...] = ()
         self._exposures: ScopeFacetsState | None = None
@@ -470,6 +472,24 @@ class ApplicationDeclaration(Declaration, MetadataMixin):
     def provides(self, *operations: Ref) -> Self:
         self._provides.extend(
             as_decl_ref(op, frozenset({"operation"}), "provided operation") for op in operations
+        )
+        return self
+
+    def relays(
+        self, provider: ApplicationDeclaration, *operations: Ref, policies: Sequence[Ref]
+    ) -> Self:
+        if not operations or not policies or provider is self:
+            raise AuthoringError("A relay needs another application, operations and policies")
+        required = tuple(
+            as_decl_ref(item, frozenset({"policy"}), "relay policy") for item in policies
+        )
+        self._relays.extend(
+            ApplicationRelayState(
+                application=provider.ref(),
+                operation=as_decl_ref(op, frozenset({"operation"}), "relayed operation"),
+                policies=required,
+            )
+            for op in operations
         )
         return self
 
@@ -559,6 +579,7 @@ class ApplicationDeclaration(Declaration, MetadataMixin):
             execution=self._execution,
             provides=tuple(self._provides),
             consumes=tuple(self._consumes),
+            relays=tuple(self._relays) or None,
             group=self._owner_group(),
             tags=self._metadata_tags(),
             explanations=self._metadata_explanations(),

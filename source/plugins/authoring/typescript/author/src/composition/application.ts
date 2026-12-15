@@ -38,6 +38,7 @@ export class ApplicationDeclaration extends ExecutionScope<"application"> {
   private _description?: string;
   private _storeAccess: { store: string; read: boolean; write: boolean }[] = [];
   private _provides: OperationRef[] = [];
+  private _relays: ApplicationState["relays"];
   private _consumes: ConsumedOperationState[] = [];
   private _groups: DeclarationRef<"group">[] = [];
   private _policies: PolicyRef[] = [];
@@ -111,6 +112,28 @@ export class ApplicationDeclaration extends ExecutionScope<"application"> {
 
   provides(...values: readonly OperationRef[]): this {
     this._provides.push(...values);
+    return this;
+  }
+
+  /** Forward only these operations. Provider checks still apply. */
+  relays(
+    provider: ApplicationDeclaration,
+    operations: readonly OperationRef[],
+    options: { readonly policies: readonly PolicyRef[] },
+  ): this {
+    if (provider === this || !operations.length || !options.policies.length)
+      throw new TypeError(
+        "A relay needs another application, operations and policies",
+      );
+    const policies = options.policies.map((item) => item.ref());
+    this._relays = [
+      ...(this._relays ?? []),
+      ...operations.map((operation) => ({
+        application: provider.ref(),
+        operation: operation.ref(),
+        policies,
+      })),
+    ];
     return this;
   }
 
@@ -204,6 +227,7 @@ export class ApplicationDeclaration extends ExecutionScope<"application"> {
       ...(this._execution === undefined ? {} : { execution: this._execution }),
       provides: this._provides.map((value) => value.ref()),
       consumes: [...this._consumes],
+      ...(this._relays ? { relays: [...this._relays] } : {}),
       policies: this._policies.map((value) => value.ref()),
       ...(this._scopeFacets === undefined ? {} : { facets: this._scopeFacets }),
       surfaces: this._surfaces.map((value) => value.ref()),

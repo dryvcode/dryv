@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Literal, Protocol, Self, TypeVar, cast
 
@@ -150,6 +150,12 @@ class App:
         raise NotImplementedError
 
     def provides(self, *operations: ProvidedOperation) -> Self:
+        raise NotImplementedError
+
+    def relays(
+        self, provider: App, *operations: ProvidedOperation, policies: Sequence[Policy[ContextType]]
+    ) -> Self:
+        """Forward only these operations, requiring these policies before the provider checks."""
         raise NotImplementedError
 
     def consumes(self, provider: App, *operations: ProvidedOperation) -> Self:
@@ -332,6 +338,27 @@ class _App(AppDeclaration, App):
         if isinstance(name, str):
             raise AuthoringError("Store access requires an authored store reference")
         self.pending_access.append((name, read, write))
+        return self
+
+    def relays(
+        self,
+        provider: ApplicationDeclaration | App,
+        *operations: Ref | ProvidedOperation,
+        policies: Sequence[Ref | Policy[ContextType]],
+    ) -> Self:
+        if not isinstance(provider, _App):
+            raise AuthoringError("Relay requires an authored application")
+        refs: list[Ref] = []
+        for operation in operations:
+            if isinstance(operation, Ref) or operation.ref is None:
+                raise AuthoringError("Relay requires registered operation handles")
+            refs.append(operation.ref)
+        required: list[Ref] = []
+        for policy in policies:
+            if isinstance(policy, Ref):
+                raise AuthoringError("Relay requires typed policy handles")
+            required.append(policy.ref)
+        super().relays(provider, *refs, policies=required)
         return self
 
     def consumes(

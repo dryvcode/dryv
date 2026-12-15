@@ -103,6 +103,11 @@ def test_group_applications_match_independently_authored_typescript(tmp_path: Pa
     from capability_examples.groupapps import app
 
     actual = compile_ir(app.snapshot())
+    relays = actual.applications["experience.Gateway"].relays
+    assert relays is not None and len(relays) == 1
+    assert relays[0].application.ref == "#/applications/experience.Api"
+    assert relays[0].operation.ref == "#/operations/data.Echo"
+    assert relays[0].policies[0].ref == "#/policies/data.Permit"
     expected = typescript_example(tmp_path, "groupapps")
     assert semantic_ir_digest(actual) == semantic_ir_digest(expected)
     assert semantic_ir_digest(actual) == semantic_ir_digest(compile_ir(app.snapshot()))

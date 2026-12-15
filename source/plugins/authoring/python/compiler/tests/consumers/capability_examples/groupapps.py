@@ -32,4 +32,11 @@ Reporting = (
     .consumes(Api, Echo)
     .surfaces(Web)
 )
+Permit = data.policy("Permit", custom=True).role(dryv.PolicyRole.AUTHORIZATION)
+Gateway = (
+    experience.application("Gateway")
+    .groups(data)
+    .stores(Database)
+    .relays(Api, Echo, policies=[Permit])
+)
 app = dryv.App("groupapps").groups(experience, data).stores(Database)

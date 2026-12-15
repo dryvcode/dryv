@@ -69,6 +69,7 @@ from dryv.author.contracts.behavior.workflow import (
 from dryv.author.contracts.composition.application import (
     ApplicationDestinationState,
     ApplicationExecutionState,
+    ApplicationRelayState,
     ApplicationState,
     ApplicationTransitionState,
     ConsumedOperationState,
@@ -450,6 +451,7 @@ SNAPSHOT_CONTRACTS: tuple[type[object], ...] = (
     ThemeState,
     ApplicationDestinationState,
     ApplicationTransitionState,
+    ApplicationRelayState,
     ConsumedOperationState,
     ApplicationState,
     ApplicationExecutionState,

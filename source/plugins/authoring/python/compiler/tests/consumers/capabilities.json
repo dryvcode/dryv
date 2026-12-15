@@ -4886,6 +4886,16 @@
     "source": "composition/application.ts",
     "status": "implemented"
   },
+  "typescript:ApplicationDeclaration.relays": {
+    "capability": "composition.application",
+    "domain": "composition",
+    "evidence": [
+      "tests/ownership/test_group_applications.py::test_group_applications_match_independently_authored_typescript"
+    ],
+    "prototype": "App.relays",
+    "source": "composition/application.ts",
+    "status": "implemented"
+  },
   "typescript:ApplicationDeclaration.surfaces": {
     "capability": "composition.application",
     "domain": "composition",

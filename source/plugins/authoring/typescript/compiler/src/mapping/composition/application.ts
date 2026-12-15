@@ -30,6 +30,20 @@ export function compileApplication(
     }));
   if (value.provides.length > 0)
     result.provides = sortedRefs(value.provides, "operation", resolver);
+  if (value.relays)
+    result.relays = value.relays
+      .map((relay) => ({
+        application: {
+          $ref: resolver.pointer(relay.application, "application"),
+        },
+        operation: { $ref: resolver.pointer(relay.operation, "operation") },
+        policies: relay.policies.map((item) => ({
+          $ref: resolver.pointer(item, "policy"),
+        })),
+      }))
+      .sort((left, right) =>
+        left.operation.$ref.localeCompare(right.operation.$ref),
+      );
   if (value.consumes.length > 0)
     result.consumes = value.consumes
       .map((connection) => ({

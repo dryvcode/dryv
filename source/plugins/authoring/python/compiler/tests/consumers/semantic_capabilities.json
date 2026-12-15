@@ -1498,28 +1498,32 @@
       "python:ApplicationDeclaration.provides",
       "typescript:AppDeclaration.info",
       "typescript:ApplicationDeclaration.consumes",
-      "typescript:ApplicationDeclaration.provides"
+      "typescript:ApplicationDeclaration.provides",
+      "typescript:ApplicationDeclaration.relays"
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
+      "tests/integration/test_coordinated.py",
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript",
-      "tests/integration/test_coordinated.py"
+      "tests/ownership/test_group_applications.py::test_group_applications_match_independently_authored_typescript"
     ],
     "examples": [
-      "tests/schemas/test_value_parity.py",
-      "tests/behavior/test_operation_parity.py",
-      "tests/behavior/test_workflow_parity.py",
-      "tests/behavior/test_theme_parity.py",
-      "tests/integration/test_subprocess_parity.py",
       "tests/behavior/test_interface_parity.py",
+      "tests/behavior/test_operation_parity.py",
+      "tests/behavior/test_theme_parity.py",
+      "tests/behavior/test_workflow_parity.py",
+      "tests/integration/test_coordinated.py",
+      "tests/integration/test_subprocess_parity.py",
       "tests/ownership/test_declaration_parity.py",
+      "tests/ownership/test_group_applications.py",
       "tests/schemas/test_schema_parity.py",
-      "tests/integration/test_coordinated.py"
+      "tests/schemas/test_value_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
       "App.consumes",
       "App.provides",
+      "App.relays",
       "Typed declaration metadata; Explanation; App.info"
     ],
     "status": "partial",
@@ -1584,6 +1588,7 @@
       "typescript:ApplicationDeclaration.groups",
       "typescript:ApplicationDeclaration.policies",
       "typescript:ApplicationDeclaration.provides",
+      "typescript:ApplicationDeclaration.relays",
       "typescript:ApplicationDeclaration.surfaces",
       "typescript:ApplicationDeclaration.tags",
       "typescript:ApplicationDeclaration.theme",

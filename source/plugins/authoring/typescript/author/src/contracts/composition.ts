@@ -33,6 +33,9 @@ export interface ApplicationState extends SemanticMetadataState {
   }[];
   readonly provides: readonly DeclarationRef<"operation">[];
   readonly consumes: readonly ConsumedOperationState[];
+  readonly relays?: readonly (ConsumedOperationState & {
+    readonly policies: readonly DeclarationRef<"policy">[];
+  })[];
   readonly groups: readonly DeclarationRef<"group">[];
   readonly policies: readonly DeclarationRef<"policy">[];
   readonly facets?: ScopeFacetsState;
