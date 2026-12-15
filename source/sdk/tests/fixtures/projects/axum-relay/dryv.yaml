@@ -1,0 +1,35 @@
+version: dryv/v1alpha1
+sources:
+  authoring:
+    main: { type: ir, path: dryv.ir.yaml }
+  packs:
+    local: { path: packs }
+destinations:
+  backend: { path: generated }
+  provider: { path: provider }
+authoring:
+  source: { $ref: "#/sources/authoring/main" }
+packs:
+  backend:
+    source: { $ref: "#/sources/packs/local", path: axum }
+    destination: { $ref: "#/destinations/backend" }
+    inputs:
+      crate_name: relay_api
+    operations: provided
+  worker:
+    source: { $ref: "#/sources/packs/local", path: axum }
+    destination: { $ref: "#/destinations/provider" }
+    inputs:
+      crate_name: worker_api
+    operations: provided
+applications:
+  provider:
+    authoring: { $ref: "#/sources/authoring/main" }
+    application: { $ref: "#/applications/provider" }
+    packs: [{ $ref: "#/packs/worker" }]
+  gateway:
+    authoring: { $ref: "#/sources/authoring/main" }
+    application: { $ref: "#/applications/gateway" }
+    packs: [{ $ref: "#/packs/backend" }]
+build:
+  selection: { apps: [gateway, provider] }

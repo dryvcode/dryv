@@ -1,0 +1,13 @@
+[package]
+name = "test-axum-relay"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dev-dependencies]
+relay_api = { path = "../generated" }
+async-trait = "0.1"
+axum = "0.8"
+tokio = { version = "1", features = ["rt", "macros"] }
+worker_api = { path = "../provider" }
+tower = { version = "0.5", features = ["util"] }

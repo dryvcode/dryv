@@ -1,0 +1,95 @@
+version: dryv.ir/v1alpha1
+key: relay
+info: { title: Relay, version: "1" }
+groups:
+  edge: {}
+  worker: {}
+features:
+  worker.Jobs:
+    group: { $ref: "#/groups/worker" }
+applications:
+  provider:
+    groups: [{ $ref: "#/groups/worker" }]
+    provides:
+      - { $ref: "#/operations/worker.Submit" }
+      - { $ref: "#/operations/worker.Private" }
+  gateway:
+    groups: [{ $ref: "#/groups/edge" }]
+    relays:
+      - application: { $ref: "#/applications/provider" }
+        operation: { $ref: "#/operations/worker.Submit" }
+        policies:
+          - { $ref: "#/policies/edge.Device" }
+          - { $ref: "#/policies/edge.Member" }
+properties:
+  primitives:
+    worker.Text:
+      group: { $ref: "#/groups/worker" }
+      type: string
+      kind: text
+schemas:
+  worker.Draft:
+    group: { $ref: "#/groups/worker" }
+    fields:
+      digest: { kind: property, $ref: "#/properties/primitives/worker.Text" }
+      description:
+        { kind: property, $ref: "#/properties/primitives/worker.Text" }
+policies:
+  edge.Device:
+    group: { $ref: "#/groups/edge" }
+    role: authorization
+    custom: true
+  edge.Member:
+    group: { $ref: "#/groups/edge" }
+    role: authorization
+    custom: true
+  worker.SignedIn:
+    group: { $ref: "#/groups/worker" }
+    role: authentication
+    custom: true
+  worker.Operator:
+    group: { $ref: "#/groups/worker" }
+    role: authorization
+    custom: true
+  worker.Admin:
+    group: { $ref: "#/groups/worker" }
+    role: authorization
+    custom: true
+operations:
+  worker.Submit:
+    group: { $ref: "#/groups/worker" }
+    feature: { $ref: "#/features/worker.Jobs" }
+    tags: [publish, reviewed]
+    access:
+      authenticated: true
+      policies:
+        - { $ref: "#/policies/worker.SignedIn" }
+        - either:
+            - { $ref: "#/policies/worker.Operator" }
+            - { $ref: "#/policies/worker.Admin" }
+    input:
+      schema: { $ref: "#/schemas/worker.Draft" }
+    output:
+      value: { $ref: "#/properties/primitives/worker.Text" }
+    execution:
+      approval:
+        - {
+            $ref: "#/operations/worker.Submit",
+            direction: input,
+            path: [digest],
+          }
+    facets:
+      http:
+        method: POST
+        path: /private/submit
+        inputs:
+          - port: { $ref: "#/operations/worker.Submit", direction: input }
+            source: { kind: body }
+  worker.Private:
+    group: { $ref: "#/groups/worker" }
+    feature: { $ref: "#/features/worker.Jobs" }
+    facets:
+      http:
+        method: GET
+        path: /private
+        inputs: []

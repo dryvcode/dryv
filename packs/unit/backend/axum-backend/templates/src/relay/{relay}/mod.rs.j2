@@ -1,0 +1,157 @@
+{%- macro rust_string(value) -%}"{{ value | replace('\\', '\\\\') | replace('"', '\\"') | replace('\n', '\\n') | replace('\r', '\\r') | replace('\t', '\\t') }}"{%- endmacro -%}
+{%- macro symbol_for(link) -%}
+{%- for dependency in file.dependencies -%}
+{%- if dependency.target.id == link.id -%}crate::models::{{ dependency.symbol }}{%- endif -%}
+{%- endfor -%}
+{%- endmacro -%}
+{%- macro rust_type(value) -%}
+{%- if value.is.schema -%}{{ symbol_for(value.schema) or 'compile_error!("missing relay schema: include its contract group")' }}
+{%- elif value.is.enum -%}{{ symbol_for(value.property.enum) or 'compile_error!("missing relay enum: include its contract group")' }}
+{%- elif value.is.file -%}crate::http::Upload
+{%- elif value.is.boolean -%}bool
+{%- elif value.is.integer -%}i64
+{%- elif value.is.number -%}f64
+{%- elif value.is.string or value.is.temporal -%}String
+{%- elif value.is.record and value.property.record.values.kind == 'primitive' -%}std::collections::HashMap<String, {% if value.property.record.values.name == 'boolean' %}bool{% elif value.property.record.values.name == 'number' %}f64{% else %}String{% endif %}>
+{%- else -%}compile_error!("unsupported relay value type")
+{%- endif -%}
+{%- endmacro -%}
+{%- macro name(op) -%}{{ op.group.name.snake }}_{{ op.name.snake }}{%- endmacro -%}
+{%- macro typed(op) -%}{{ op.group.name.pascal }}{{ op.name.pascal }}{%- endmacro -%}
+{%- macro input_type(op) -%}
+{%- if not op.input -%}()
+{%- elif op.input.kind == 'schema' -%}{{ rust_type(op.input.value) }}
+{%- else -%}{{ typed(op) }}Input{%- endif -%}
+{%- endmacro -%}
+{%- macro output_type(op) -%}
+{%- if not op.output -%}()
+{%- elif op.output.stream -%}futures_util::stream::BoxStream<'static, Result<{{ rust_type(op.output.value) }}, ApiError>>
+{%- elif op.output.array is not none -%}Vec<{{ rust_type(op.output.value) }}>
+{%- else -%}{{ rust_type(op.output.value) }}{%- endif -%}
+{%- endmacro -%}
+{%- if operations -%}
+//! Explicit application relays. No provider URL, request headers or mutable destination cross this boundary.
+use axum::http::request::Parts;
+
+use crate::{ApiError, security::Caller};
+
+/// The gateway derives these opaque identities from a verified session and a trusted target registry.
+/// The provider independently authenticates the peer and resolves the same identities.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Identity {
+    pub caller: String,
+    pub tenant: String,
+    pub target: String,
+}
+
+pub struct Route {
+    pub application: &'static str,
+    pub operation: &'static str,
+    pub tags: &'static [&'static str],
+    pub gateway_policies: &'static [&'static str],
+    pub provider_policies: &'static [&'static [&'static str]],
+    pub approval: &'static [&'static [&'static str]],
+}
+
+/// Only a generated relay may construct this call. Its input and identities remain immutable.
+pub struct Call<T> {
+    route: &'static Route,
+    identity: Identity,
+    input: T,
+}
+
+impl<T> Call<T> {
+    pub fn route(&self) -> &'static Route { self.route }
+    pub fn identity(&self) -> &Identity { &self.identity }
+    pub fn input(&self) -> &T { &self.input }
+    pub fn into_input(self) -> T { self.input }
+}
+
+{% for op in operations %}
+{%- if op.input and op.input.kind == 'fields' %}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct {{ typed(op) }}Input {
+{% for field in op.input.fields %}
+    #[serde(rename = {{ rust_string(field.name.raw) }}{% if field.optional %}, default, skip_serializing_if = "Option::is_none"{% if field.nullable %}, deserialize_with = "crate::present_nullable"{% endif %}{% endif %})]
+    pub {% if field.name.snake in ['self', 'super', 'crate'] %}{{ field.name.snake }}_{% else %}r#{{ field.name.snake }}{% endif %}: {% if field.optional %}Option<{% endif %}{% if field.nullable %}Option<{% endif %}{% if field.array is not none %}Vec<{% endif %}{{ rust_type(field.value) }}{% if field.array is not none %}>{% endif %}{% if field.nullable %}>{% endif %}{% if field.optional %}>{% endif %},
+{% endfor %}}
+{% endif %}
+{% endfor %}
+#[async_trait::async_trait]
+pub trait Gateway: Send + Sync {
+    /// Authenticate the session. Never trust caller, tenant or target headers from the request.
+    async fn authenticate(&self, route: &'static Route, request: &Parts) -> Result<Identity, ApiError>;
+{% for op in operations %}
+    async fn permit_{{ name(op) }}(&self, policy: &'static str, call: &Call<{{ input_type(op) }}>) -> Result<(), ApiError>;
+{% endfor %}}
+
+/// Implement these checks at the provider. A gateway grant never substitutes for provider authorization.
+#[async_trait::async_trait]
+pub trait Provider: Send + Sync {
+    /// The provider selected by trusted configuration. No request field chooses an endpoint.
+    fn application(&self) -> &'static str;
+{% for op in operations %}
+    /// Verify the provider session, target, record scope and limits independently of the gateway.
+    async fn verify_{{ name(op) }}(&self, call: &Call<{{ input_type(op) }}>) -> Result<Identity, ApiError>;
+{% if op.access.policies %}
+    async fn permit_{{ name(op) }}(&self, policy: &'static str, call: &Call<{{ input_type(op) }}>) -> Result<(), ApiError>;
+{% endif %}
+{% if op.execution.approval %}
+    /// Atomically consume an unexpired decision for this caller, tenant, target, operation and selected inputs.
+    async fn consume_{{ name(op) }}_approval(&self, call: &Call<{{ input_type(op) }}>) -> Result<(), ApiError>;
+{% endif %}
+    async fn execute_{{ name(op) }}(&self, call: Call<{{ input_type(op) }}>) -> Result<{{ output_type(op) }}, ApiError>;
+{% endfor %}}
+
+{% for op in operations %}
+pub async fn {{ name(op) }}(
+    gateway: &dyn Gateway,
+    provider: &dyn Provider,
+    mut request: Parts,
+    input: {{ input_type(op) }},
+) -> Result<{{ output_type(op) }}, ApiError> {
+    static ROUTE: Route = Route {
+        application: {{ rust_string(op.relay.application.id) }},
+        operation: {{ rust_string(op.id) }},
+        tags: &[{% for tag in op.tags %}{{ rust_string(tag) }}, {% endfor %}],
+        gateway_policies: &[{% for policy in op.relay.policies %}{{ rust_string(policy.id) }}, {% endfor %}],
+        provider_policies: &[{% for group in op.access.policies %}&[{% for policy in group.any_of %}{{ rust_string(policy.id) }}, {% endfor %}], {% endfor %}],
+        approval: &[{% for key in op.execution.approval %}&[{% if key.field is not none %}{{ rust_string(key.field.raw) }}, {% endif %}{% for field in key.path %}{{ rust_string(field.raw) }}, {% endfor %}], {% endfor %}],
+    };
+    request.extensions.remove::<Caller>();
+    let identity = gateway.authenticate(&ROUTE, &request).await?;
+    if [&identity.caller, &identity.tenant, &identity.target].iter().any(|s| s.trim().is_empty()) {
+        return Err(ApiError::denied());
+    }
+    let call = Call { route: &ROUTE, identity, input };
+    for &policy in ROUTE.gateway_policies {
+        gateway.permit_{{ name(op) }}(policy, &call).await?;
+    }
+    if provider.application() != ROUTE.application {
+        return Err(ApiError::denied());
+    }
+    if provider.verify_{{ name(op) }}(&call).await? != call.identity {
+        return Err(ApiError::denied());
+    }
+{% if op.access.policies %}
+    for group in ROUTE.provider_policies {
+        let mut granted = false;
+        for &policy in *group {
+            if provider.permit_{{ name(op) }}(policy, &call).await.is_ok() {
+                granted = true;
+                break;
+            }
+        }
+        if !granted {
+            return Err(ApiError::denied());
+        }
+    }
+{% endif %}
+{% if op.execution.approval %}
+    provider.consume_{{ name(op) }}_approval(&call).await?;
+{% endif %}
+    provider.execute_{{ name(op) }}(call).await
+}
+{% endfor %}
+{%- endif %}
