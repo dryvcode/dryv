@@ -1,0 +1,150 @@
+version: dryv.ir/v1alpha1
+key: workflow
+info: { title: Workflow, version: "1" }
+groups:
+  demo: {}
+stores:
+  control:
+    execution: { namespace: control_runs }
+applications:
+  demo.Api:
+    groups: [{ $ref: "#/groups/demo" }]
+    stores:
+      - store: { $ref: "#/stores/control" }
+        write: true
+    execution:
+      store: { $ref: "#/stores/control" }
+      workflows: [{ $ref: "#/workflows/demo.Publish" }]
+properties:
+  primitives:
+    demo.ReleaseId:
+      group: { $ref: "#/groups/demo" }
+      type: string
+      kind: text
+    demo.Approver:
+      group: { $ref: "#/groups/demo" }
+      type: string
+      kind: text
+    demo.Digest:
+      group: { $ref: "#/groups/demo" }
+      type: string
+      kind: text
+policies:
+  demo.Publisher:
+    group: { $ref: "#/groups/demo" }
+    role: authorization
+    custom: true
+schemas:
+  demo.Decision:
+    group: { $ref: "#/groups/demo" }
+    fields:
+      release:
+        { kind: property, $ref: "#/properties/primitives/demo.ReleaseId" }
+      approver:
+        { kind: property, $ref: "#/properties/primitives/demo.Approver" }
+      digest: { kind: property, $ref: "#/properties/primitives/demo.Digest" }
+events:
+  demo.Approved:
+    group: { $ref: "#/groups/demo" }
+    delivery: at-least-once
+    payload: { $ref: "#/schemas/demo.Decision" }
+operations:
+  demo.Reserve: &action
+    group: { $ref: "#/groups/demo" }
+    access:
+      authenticated: true
+      policies: [{ $ref: "#/policies/demo.Publisher" }]
+    input:
+      fields:
+        - name: release
+          value: { $ref: "#/properties/primitives/demo.ReleaseId" }
+        - name: digest
+          value: { $ref: "#/properties/primitives/demo.Digest" }
+  demo.Release: *action
+  demo.Stage: *action
+  demo.Unstage: *action
+  demo.Activate:
+    group: { $ref: "#/groups/demo" }
+    access:
+      authenticated: true
+      policies: [{ $ref: "#/policies/demo.Publisher" }]
+    input:
+      schema: { $ref: "#/schemas/demo.Decision" }
+  demo.Rollback: *action
+  demo.Notify: *action
+  demo.Finish: *action
+workflows:
+  demo.Publish:
+    group: { $ref: "#/groups/demo" }
+    on_failure: compensate
+    on_cancel: compensate
+    inputs:
+      - name: release
+        value: { $ref: "#/properties/primitives/demo.ReleaseId" }
+      - name: digest
+        value: { $ref: "#/properties/primitives/demo.Digest" }
+    start: &reserve { $ref: "#/workflows/demo.Publish", step: reserve }
+    steps:
+      reserve:
+        kind: operation
+        operation: { $ref: "#/operations/demo.Reserve" }
+        inputs: &arguments
+          - target: 0
+            source: &release
+              kind: workflow-input
+              port:
+                { $ref: "#/workflows/demo.Publish", direction: input, index: 0 }
+          - target: 1
+            source: &digest
+              kind: workflow-input
+              port:
+                { $ref: "#/workflows/demo.Publish", direction: input, index: 1 }
+        compensation:
+          operation: { $ref: "#/operations/demo.Release" }
+          inputs: *arguments
+      stage:
+        kind: operation
+        operation: { $ref: "#/operations/demo.Stage" }
+        inputs: *arguments
+        compensation:
+          operation: { $ref: "#/operations/demo.Unstage" }
+          inputs: *arguments
+      review:
+        kind: wait
+        event: { $ref: "#/events/demo.Approved" }
+        timeout: { seconds: 60 }
+        correlation:
+          - event_path: [release]
+            source: *release
+          - event_path: [digest]
+            source: *digest
+      activate:
+        kind: operation
+        operation: { $ref: "#/operations/demo.Activate" }
+        inputs:
+          - target: 0
+            source:
+              kind: event-payload
+              step: { $ref: "#/workflows/demo.Publish", step: review }
+        compensation:
+          operation: { $ref: "#/operations/demo.Rollback" }
+          inputs: *arguments
+      notify:
+        kind: operation
+        operation: { $ref: "#/operations/demo.Notify" }
+        inputs: *arguments
+      finish:
+        kind: operation
+        operation: { $ref: "#/operations/demo.Finish" }
+        inputs: *arguments
+    transitions:
+      - from: *reserve
+        to: &stage { $ref: "#/workflows/demo.Publish", step: stage }
+      - from: *stage
+        to: &review { $ref: "#/workflows/demo.Publish", step: review }
+      - from: *review
+        to: &activate { $ref: "#/workflows/demo.Publish", step: activate }
+      - from: *activate
+        to: &notify { $ref: "#/workflows/demo.Publish", step: notify }
+      - from: *notify
+        to: { $ref: "#/workflows/demo.Publish", step: finish }

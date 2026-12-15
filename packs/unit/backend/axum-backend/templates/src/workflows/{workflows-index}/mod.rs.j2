@@ -1,0 +1,9 @@
+{%- if file.exports -%}
+mod engine;
+mod host;
+pub use engine::Runner;
+pub use host::*;
+{%- for export in file.exports %}
+pub mod {{ export.path.relative | replace('.rs', '') | replace('./', '') }};
+{%- endfor %}
+{%- endif %}

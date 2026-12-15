@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.18
+
+- Generate a typed host adapter for selected sequential workflows with one correlated wait. Persist the matched event, undo completed calls in reverse order and park uncertain effects.
+
 ## 0.1.17
 
 - Scheduled background jobs take a trusted host tick and a system guard. Queue the latest due daily or elapsed occurrence once, even across concurrent ticks and process restarts.
