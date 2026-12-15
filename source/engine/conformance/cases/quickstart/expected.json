@@ -11,6 +11,7 @@
       "generated/account.txt",
       "generated/user.txt"
     ],
-    "digest": "sha256:8330a652a7aacd97c6ce9be17e44712048ad82a48d028f8fe304e7021cc56880"
+    "digest": "sha256:8330a652a7aacd97c6ce9be17e44712048ad82a48d028f8fe304e7021cc56880",
+    "pathsDigest": null
   }
 }

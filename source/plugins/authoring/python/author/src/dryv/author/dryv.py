@@ -173,12 +173,12 @@ from dryv.author.modules.persistence.reads import related as related
 from dryv.author.modules.persistence.reads import reverse as reverse
 from dryv.author.modules.persistence.reads import shape as shape
 from dryv.author.modules.persistence.storage import Owner as Owner
-from dryv.author.modules.persistence.storage import Unique as Unique
 from dryv.author.modules.persistence.storage import Relation as Relation
 from dryv.author.modules.persistence.storage import Resolver as Resolver
 from dryv.author.modules.persistence.storage import SchemaFacets as SchemaFacets
 from dryv.author.modules.persistence.storage import Storage as Storage
 from dryv.author.modules.persistence.storage import Storage as storage
+from dryv.author.modules.persistence.storage import Unique as Unique
 from dryv.author.modules.persistence.storage import relation as relation
 from dryv.author.modules.persistence.stores import GroupFacets as GroupFacets
 from dryv.author.modules.persistence.stores import StorageScope as StorageScope
@@ -294,7 +294,6 @@ __all__ = [
     "Order",
     "OutputPort",
     "Owner",
-    "Unique",
     "Parameter",
     "ParameterBinding",
     "Parameters",
@@ -352,6 +351,7 @@ __all__ = [
     "TransactionHandle",
     "Type",
     "TypeParameter",
+    "Unique",
     "Value",
     "ValueOutput",
     "Variant",
@@ -375,7 +375,6 @@ __all__ = [
     "database_failure",
     "default_assignment",
     "either",
-    "trusted",
     "event_stream",
     "expression",
     "failure_profile",
@@ -413,5 +412,6 @@ __all__ = [
     "storage",
     "store",
     "text",
+    "trusted",
     "xml",
 ]

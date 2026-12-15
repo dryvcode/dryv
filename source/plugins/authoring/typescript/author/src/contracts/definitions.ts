@@ -100,7 +100,11 @@ export const STRING_FORMATS = [
 ] as const;
 export type StringFormatState = (typeof STRING_FORMATS)[number];
 export type NumberKindState =
-  "number" | "integer" | "decimal" | "float" | "double";
+  | "number"
+  | "integer"
+  | "decimal"
+  | "float"
+  | "double";
 export type TemporalKindState =
   | "date"
   | "time"
@@ -120,7 +124,8 @@ export interface PropertyDeprecationState {
 }
 
 export interface PropertyDefinitionMetadataState
-  extends DefinitionMetadataState, SemanticMetadataState {
+  extends DefinitionMetadataState,
+    SemanticMetadataState {
   readonly deprecated?: PropertyDeprecationState;
   readonly removed: boolean;
 }
@@ -158,7 +163,9 @@ export interface BooleanPropertyState extends PropertyDefinitionMetadataState {
 }
 
 export type PrimitivePropertyState =
-  StringPropertyState | NumberPropertyState | BooleanPropertyState;
+  | StringPropertyState
+  | NumberPropertyState
+  | BooleanPropertyState;
 
 export interface TemporalPropertyState extends PropertyDefinitionMetadataState {
   readonly identity: symbol;
@@ -192,7 +199,8 @@ export interface CompositeFieldState extends SemanticMetadataState {
   readonly array?: { readonly min?: number; readonly max?: number };
 }
 
-export interface CompositePropertyState extends PropertyDefinitionMetadataState {
+export interface CompositePropertyState
+  extends PropertyDefinitionMetadataState {
   readonly identity: symbol;
   readonly kind: "composite";
   readonly fields: Readonly<Record<string, CompositeFieldState>>;
@@ -225,7 +233,8 @@ export interface TuplePropertyState extends PropertyDefinitionMetadataState {
   readonly items: readonly TypeExpressionState[];
 }
 
-export interface GenericDefinitionPropertyState extends PropertyDefinitionMetadataState {
+export interface GenericDefinitionPropertyState
+  extends PropertyDefinitionMetadataState {
   readonly identity: symbol;
   readonly kind: "generic";
   readonly genericKind: "definition";
@@ -233,7 +242,8 @@ export interface GenericDefinitionPropertyState extends PropertyDefinitionMetada
   readonly value: TypeExpressionState;
 }
 
-export interface GenericApplicationPropertyState extends PropertyDefinitionMetadataState {
+export interface GenericApplicationPropertyState
+  extends PropertyDefinitionMetadataState {
   readonly identity: symbol;
   readonly kind: "generic";
   readonly genericKind: "application";
@@ -242,7 +252,8 @@ export interface GenericApplicationPropertyState extends PropertyDefinitionMetad
 }
 
 export type GenericPropertyState =
-  GenericDefinitionPropertyState | GenericApplicationPropertyState;
+  | GenericDefinitionPropertyState
+  | GenericApplicationPropertyState;
 
 export interface SchemaFieldRefState {
   readonly schema: DeclarationRef<"schema">;
@@ -251,7 +262,10 @@ export interface SchemaFieldRefState {
 
 /** Absent means editable. context: set from the request context. transition: changed only by state transitions. */
 export type FieldMutationState =
-  "create-only" | "system" | "context" | "transition";
+  | "create-only"
+  | "system"
+  | "context"
+  | "transition";
 /** default: selected unless narrowed. optional: selectable on request. never: never selectable. */
 export type FieldSelectState = "default" | "optional" | "never";
 
@@ -293,10 +307,16 @@ export interface FieldPolicyState {
 }
 
 export type RelationCardinalityState =
-  "one-to-one" | "one-to-many" | "many-to-one" | "many-to-many";
+  | "one-to-one"
+  | "one-to-many"
+  | "many-to-one"
+  | "many-to-many";
 
 export type RelationLifecycleState =
-  "restrict" | "cascade" | "detach" | "reset";
+  | "restrict"
+  | "cascade"
+  | "detach"
+  | "reset";
 
 export interface FieldRelationState {
   readonly description?: string;
@@ -355,7 +375,11 @@ export interface ProjectionSelectionState {
 }
 
 export type ProjectionPurposeState =
-  "read" | "create" | "edit" | "query" | "custom";
+  | "read"
+  | "create"
+  | "edit"
+  | "query"
+  | "custom";
 
 /** Author-only selectors; compiler expands these to canonical projection fields. */
 export interface ProjectionState {
@@ -527,7 +551,8 @@ export interface StorageViewState {
 }
 
 export interface SchemaState
-  extends DefinitionMetadataState, SemanticMetadataState {
+  extends DefinitionMetadataState,
+    SemanticMetadataState {
   readonly identity: symbol;
   readonly kind: "schema";
   readonly unknownProperties?: "reject" | "strip" | "keep";

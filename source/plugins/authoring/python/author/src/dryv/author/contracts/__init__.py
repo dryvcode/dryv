@@ -70,9 +70,9 @@ from dryv.author.contracts.behavior.operation import (
     QueryPolicyBindingState as QueryPolicyBindingState,
 )
 from dryv.author.contracts.behavior.operation import RateLimitState as RateLimitState
-from dryv.author.contracts.behavior.operation import TrustedKeyState as TrustedKeyState
 from dryv.author.contracts.behavior.operation import RequiredState as RequiredState
 from dryv.author.contracts.behavior.operation import RetryState as RetryState
+from dryv.author.contracts.behavior.operation import TrustedKeyState as TrustedKeyState
 from dryv.author.contracts.behavior.operation import ValuePortState as ValuePortState
 from dryv.author.contracts.behavior.policy import PolicyContextState as PolicyContextState
 from dryv.author.contracts.behavior.policy import PolicyState as PolicyState
@@ -318,8 +318,8 @@ from dryv.author.contracts.schema.projection import ProjectionUsageState as Proj
 from dryv.author.contracts.schema.projection import SchemaFacetsState as SchemaFacetsState
 from dryv.author.contracts.schema.schema import SchemaInvariantState as SchemaInvariantState
 from dryv.author.contracts.schema.schema import SchemaOwnerState as SchemaOwnerState
-from dryv.author.contracts.schema.schema import SchemaUniqueState as SchemaUniqueState
 from dryv.author.contracts.schema.schema import SchemaState as SchemaState
+from dryv.author.contracts.schema.schema import SchemaUniqueState as SchemaUniqueState
 from dryv.author.contracts.snapshot import AuthorState as AuthorState
 from dryv.author.contracts.snapshot import DeclarationState as DeclarationState
 from dryv.author.contracts.snapshot import InfoState as InfoState

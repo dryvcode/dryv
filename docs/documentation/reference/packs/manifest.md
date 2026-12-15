@@ -158,19 +158,19 @@ A pack declares which security meanings of an Operation its output enforces.
 capabilities: { security: [authentication, policies] }
 ```
 
-| Name                | The Operation declares  |
-| ------------------- | ----------------------- |
-| `authentication`    | `access.authenticated`  |
-| `policies`          | `access.policies`       |
-| `record-scope`      | `scope`                 |
-| `rate-limit`        | `execution.rate_limits` |
-| `rate-limit-keys`   | each limit's `key`      |
-| `unknown-properties` | `input.unknown_properties` |
+| Name                 | The Operation declares        |
+| -------------------- | ----------------------------- |
+| `authentication`     | `access.authenticated`        |
+| `policies`           | `access.policies`             |
+| `record-scope`       | `scope`                       |
+| `rate-limit`         | `execution.rate_limits`       |
+| `rate-limit-keys`    | each limit's `key`            |
+| `unknown-properties` | `input.unknown_properties`    |
 | `query-absent-empty` | a parameter's `absent: empty` |
-| `unique-rules`       | a schema's `unique`          |
-| `soft-delete`        | a schema's `soft_delete`     |
-| `replay-protection` | `execution.idempotency` |
-| `audit`             | `execution.audit`       |
+| `unique-rules`       | a schema's `unique`           |
+| `soft-delete`        | a schema's `soft_delete`      |
+| `replay-protection`  | `execution.idempotency`       |
+| `audit`              | `execution.audit`             |
 
 Planning still succeeds when a rule is not declared, with one `planner.pack.security_unhandled` warning for each Operation, pack and rule. A pack that declares nothing handles nothing. A pack is checked when it has a selection with subject `operation`, `view`, `view.part`, `workflow` or `surface`, unless its `info.purpose` is `documentation`, `types`, `validation` or `testing`.
 

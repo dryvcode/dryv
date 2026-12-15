@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-from dryv.engine.modules.semantic.invariant_forms import null_condition
-from dryv.engine.contracts.semantic.definitions.schemas import SchemaUnique
 from dryv.engine.contracts.semantic import (
     DryvIR,
     NumberProperty,
     ReferenceTypeExpression,
     TypeExpression,
 )
-from dryv.engine.modules.semantic.invariant_forms import spatial_calculation
+from dryv.engine.contracts.semantic.definitions.schemas import SchemaUnique
+from dryv.engine.modules.semantic.invariant_forms import null_condition, spatial_calculation
 from dryv.engine.modules.semantic.schemas import (
     effective_field,
     effective_fields,

@@ -101,4 +101,5 @@ export interface ReadQueryState {
 }
 
 export type QueryState =
-  ReadQueryState | import("./transactions").TransactionQueryState;
+  | ReadQueryState
+  | import("./transactions").TransactionQueryState;

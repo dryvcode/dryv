@@ -14,9 +14,8 @@ from dryv.engine.contracts.generation.migrations import (
 from dryv.engine.contracts.generation.migrations.checks import CheckNode, CheckSnapshot
 from dryv.engine.contracts.semantic import BooleanProperty, DryvIR, NumberProperty, StringProperty
 from dryv.engine.contracts.semantic.foundation.common import CanonicalValue
-from dryv.engine.modules.semantic.invariant_forms import null_condition, spatial_calculation
+from dryv.engine.modules.semantic.invariant_forms import spatial_calculation
 from dryv.engine.modules.semantic.schemas import (
-    soft_delete_marker,
     effective_fields,
     effective_invariants,
     effective_storage_namespace,
@@ -34,6 +33,7 @@ from dryv.engine.modules.semantic.validation.definitions.schema_storage import (
 )
 
 from .checks import check_rule, literal, normalize_rule
+from .predicates import index_predicate
 from .snapshot_names import constraint_name as constraint_name
 from .snapshot_names import content_digest as content_digest
 from .snapshot_references import composite_references
@@ -329,7 +329,6 @@ def storage_snapshot(ir: DryvIR, store: str) -> StorageSnapshot:
                 )
         indexes = []
         for index in effective_storage_indexes(ir, name):
-            predicate = None
             identity = f"{name}:{','.join(index.fields)}:{index.unique}"
             if index.nulls_not_distinct:
                 identity += ":nulls-not-distinct"
@@ -344,27 +343,13 @@ def storage_snapshot(ir: DryvIR, store: str) -> StorageSnapshot:
             if index.unique and index.method is not None:
                 unsupported.append(f"{name}: unique indexes require btree in PostgreSQL")
                 continue
-            if index.where is not None:
-                condition = null_condition(ir, index.where)
-                if condition is None:
-                    unsupported.append(
-                        f"{name}: partial index {index.name or index.fields} requires a reviewed predicate mapping"
-                    )
-                    continue
-                predicate_field, is_null = condition
-                predicate = NullPredicateSnapshot(field=predicate_field, is_null=is_null)
-                identity += f":{predicate_field}:{is_null}"
-            marker = soft_delete_marker(ir, name) if index.unique else None
-            if marker is not None and predicate != NullPredicateSnapshot(
-                field=marker, is_null=True
-            ):
-                if predicate is not None:
-                    unsupported.append(
-                        f"{name}: a unique rule cannot combine its condition with soft delete"
-                    )
-                    continue
-                predicate = NullPredicateSnapshot(field=marker, is_null=True)
-                identity += f":{marker}:True"
+            try:
+                predicate = index_predicate(ir, name, index)
+            except ValueError as error:
+                unsupported.append(str(error))
+                continue
+            if predicate is not None:
+                identity += f":{predicate.field}:{predicate.is_null}"
             if index.description is not None:
                 comments.append(
                     StorageComment(

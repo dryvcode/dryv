@@ -42,9 +42,9 @@ from dryv.author.contracts.behavior.operation import (
     QueryInputBindingState,
     QueryPolicyBindingState,
     RateLimitState,
-    TrustedKeyState,
     RequiredState,
     RetryState,
+    TrustedKeyState,
     ValuePortState,
 )
 from dryv.author.contracts.behavior.policy import PolicyContextState, PolicyState
@@ -235,8 +235,8 @@ from dryv.author.contracts.schema.projection import (
 from dryv.author.contracts.schema.schema import (
     SchemaInvariantState,
     SchemaOwnerState,
-    SchemaUniqueState,
     SchemaState,
+    SchemaUniqueState,
 )
 from dryv.author.contracts.snapshot import (
     AuthorState,

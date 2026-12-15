@@ -14,7 +14,6 @@ from dryv.engine.contracts.semantic.foundation.common import (
     SemanticMetadata,
 )
 from dryv.engine.contracts.semantic.foundation.refs import (
-    FailureRef,
     ApplicationRef,
     ExpressionRef,
     FeatureRef,
@@ -37,6 +36,7 @@ from .hooks import StorageHook
 from .partitioning import PostgresPartitioning
 from .queries import QueryResultSource
 from .schema_invariants import SchemaInvariant as SchemaInvariant
+from .schema_owner import SchemaOwner as SchemaOwner
 from .schema_storage import (
     IndexMethod as IndexMethod,
 )
@@ -47,6 +47,7 @@ from .schema_storage import (
     SchemaStorageIndex as SchemaStorageIndex,
 )
 from .schema_storage import check_renames
+from .schema_unique import SchemaUnique as SchemaUnique
 
 FieldKind: TypeAlias = Literal["property", "schema", "unknown", "dynamic", "geometry"]
 GeometryShape: TypeAlias = Literal[
@@ -418,29 +419,6 @@ class StorageView(ContractModel):
     query: QueryRef
     namespace: str | None = Field(default=None, pattern=r"^[A-Za-z][A-Za-z0-9_]*$")
     materialized: Literal[True] | None = None
-
-
-class SchemaOwner(ContractModel):
-    """The field saying who a record belongs to, and the policy value that must match it."""
-
-    field: str = Field(min_length=1)
-    # Absent when `field` is a relation to an owned schema, which says whose the record is.
-    policy: PolicyRef | None = None
-    name: str | None = Field(default=None, min_length=1)
-
-    @model_validator(mode="after")
-    def validate_source(self) -> SchemaOwner:
-        if (self.policy is None) != (self.name is None):
-            raise ValueError("an owner policy and value name are declared together")
-        return self
-
-
-class SchemaUnique(ContractModel):
-    """No two records share these fields, among those the condition covers."""
-
-    fields: list[str] = Field(min_length=1)
-    when: ExpressionRef | None = None
-    failure: FailureRef
 
 
 class Schema(SemanticMetadata):

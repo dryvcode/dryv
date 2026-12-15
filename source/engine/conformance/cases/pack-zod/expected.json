@@ -14,6 +14,7 @@
       "out/src/enums/role.schema.ts",
       "out/src/index.ts"
     ],
-    "digest": "sha256:ce8e4ef5a0ca048582d54c7e67779236a20bee25edb85183b1ca7c98da71add9"
+    "digest": "sha256:ce8e4ef5a0ca048582d54c7e67779236a20bee25edb85183b1ca7c98da71add9",
+    "pathsDigest": null
   }
 }

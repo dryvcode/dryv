@@ -65,6 +65,11 @@
         "severity": "warning",
         "code": "planner.pack.security_unhandled",
         "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
       }
     ],
     "artifactCount": 13,
@@ -83,6 +88,7 @@
       "app/gen/routers/__init__.py",
       "app/gen/routers/core_user_management.py"
     ],
-    "digest": "sha256:ee2c4e912b7bb79e18edf4716d31f9f6e545be528001e530ae3fd6472b099aad"
+    "digest": "sha256:ee2c4e912b7bb79e18edf4716d31f9f6e545be528001e530ae3fd6472b099aad",
+    "pathsDigest": null
   }
 }

@@ -20,6 +20,11 @@ These ownership and semantics matrices are checked against the current Python fa
 | ---------------------- | -------------------------- | ------------------------------------------------------------------------------------------- |
 | `Feature`              | Author / feature ownership | Returned by Group.feature; explicit owned registration and failure defaults; feature parity |
 
+| Behaviour and schema declarations | Canonical destination                 | Checks and evidence                                       |
+| --------------------------------- | ------------------------------------- | --------------------------------------------------------- |
+| `trusted`                         | Rate limit key naming a runtime value | Name shape checked at declaration; rate limit parity      |
+| `Unique`                          | `Schema.unique`                       | Fields belong to the declaring schema; unique rule parity |
+
 Every facade export is listed below; a regression test enforces coverage. New methods must
 update the owning row and relevant evidence. `.raw` objects and inherited SDK infrastructure
 remain adapter internals; the strict public app contract exposes the reviewed store interfaces.

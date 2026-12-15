@@ -101,22 +101,25 @@ export function compileQuery(
       direction: item.direction,
     }));
   const predicates = (items: readonly QueryPredicateState[]): JsonObject[] =>
-    items.map((item): JsonObject =>
-      item.kind === "null"
-        ? {
-            kind: item.kind,
-            column: column(item.column),
-            is_null: item.isNull,
-          }
-        : {
-            kind: item.kind,
-            column: column(item.column),
-            operator: item.operator,
-            ...(item.parameter === undefined
-              ? {}
-              : { parameter: item.parameter }),
-            ...(item.constant === undefined ? {} : { constant: item.constant }),
-          },
+    items.map(
+      (item): JsonObject =>
+        item.kind === "null"
+          ? {
+              kind: item.kind,
+              column: column(item.column),
+              is_null: item.isNull,
+            }
+          : {
+              kind: item.kind,
+              column: column(item.column),
+              operator: item.operator,
+              ...(item.parameter === undefined
+                ? {}
+                : { parameter: item.parameter }),
+              ...(item.constant === undefined
+                ? {}
+                : { constant: item.constant }),
+            },
     );
   function selections(
     values: Readonly<Record<string, QuerySelectionState>>,

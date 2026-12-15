@@ -14,17 +14,17 @@ from dryv.author.contracts import (
     DurationState,
     HttpFailureState,
     RateLimitState,
-    TrustedKeyState,
     RetryState,
     StoreAccessState,
     StoreReferenceState,
     StoreState,
+    TrustedKeyState,
 )
 from dryv.author.contracts.foundation.metadata import KindChoice
 from dryv.author.modules.behavior.behavior import (
     DurationInput,
-    _duration,
     UnknownProperties,
+    _duration,
     add_rate_limit,
     rate_limit_state,
     retry_state,

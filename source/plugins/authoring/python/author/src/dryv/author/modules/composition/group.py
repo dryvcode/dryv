@@ -18,8 +18,8 @@ from dryv.author.contracts.foundation.vocabulary import (
 )
 from dryv.author.modules.behavior.behavior import (
     DurationInput,
-    _duration,
     UnknownProperties,
+    _duration,
     add_rate_limit,
     rate_limit_state,
     retry_state,

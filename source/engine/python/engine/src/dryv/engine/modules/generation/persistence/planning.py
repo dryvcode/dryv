@@ -6,7 +6,6 @@ from dryv.engine.contracts.generation.context.persistence import (
     ColumnPlan,
     DatabaseFailurePlan,
     FailurePlan,
-    JoinPairPlan,
     KeysetPlan,
     OrderPlan,
     PagePlan,
@@ -29,92 +28,22 @@ from dryv.engine.contracts.semantic.definitions.queries import (
     QueryExpressionSelection,
     QueryFieldSelection,
     QueryPredicate,
-    QueryRelation,
     QuerySelection,
 )
 from dryv.engine.contracts.semantic.foundation.common import CanonicalValue
 from dryv.engine.modules.semantic.operations import operation_input_fields
 from dryv.engine.modules.semantic.query_paths import resolve_query_path
-from dryv.engine.modules.semantic.validation.definitions.schema_storage import (
-    effective_uniques,
-)
 from dryv.engine.modules.semantic.schemas import (
-    soft_delete_marker,
-    effective_field,
     effective_fields,
     effective_storage_store,
-)
-from dryv.engine.modules.semantic.validation.definitions.schema_storage import (
-    effective_primary_key,
-    effective_storage_constraints,
+    soft_delete_marker,
 )
 
 from .assignments import source_plan, system_fills
+from .guarantees import order_plans, unique_failures
+from .paths import path_plan
 from .rules import rule_plan
 from .schemas import field_plan, schema_plan
-
-
-def path_plan(ir: DryvIR, root: str, path: list[QueryRelation]) -> list[PathStepPlan]:
-    steps: list[PathStepPlan] = []
-    current = root
-    for step in path:
-        owner = step.field.ref.removeprefix("#/schemas/")
-        field = effective_field(ir, owner, step.field.field)
-        assert field is not None and field.relation is not None
-        relation = field.relation
-        target = relation.target.ref.removeprefix("#/schemas/")
-        reverse = step.direction == "reverse"
-        destination = owner if reverse else target
-        owner_fields = dict(effective_fields(ir, owner))
-        pairs: set[tuple[str, str]] = set()
-        for constraint in effective_storage_constraints(ir, owner):
-            if (
-                constraint.kind == "same-as"
-                and constraint.field == step.field.field
-                and target == owner
-            ):
-                candidates = [(name, name) for name in constraint.match]
-            elif (
-                constraint.kind == "references"
-                and constraint.target is not None
-                and constraint.target.ref == relation.target.ref
-                and step.field.field in constraint.fields
-                and constraint.target_fields[constraint.fields.index(step.field.field)]
-                == relation.target.field
-            ):
-                candidates = [
-                    (left, right)
-                    for left, right in zip(constraint.fields, constraint.target_fields, strict=True)
-                    if left != step.field.field
-                ]
-            else:
-                continue
-            if all(
-                not owner_fields[left].optional and not owner_fields[left].nullable
-                for left, _ in candidates
-            ):
-                pairs.update(candidates)
-        steps.append(
-            PathStepPlan(
-                matches=[
-                    JoinPairPlan(
-                        source_field=right if reverse else left,
-                        target_field=left if reverse else right,
-                    )
-                    for left, right in sorted(pairs)
-                ],
-                source=f"#/schemas/{current}",
-                target=f"#/schemas/{destination}",
-                source_field=relation.target.field if reverse else step.field.field,
-                target_field=step.field.field if reverse else relation.target.field,
-                many=reverse and relation.cardinality == "many-to-one",
-                nullable=reverse
-                or relation.enforcement == "reference"
-                or bool(field.nullable or field.optional),
-            )
-        )
-        current = destination
-    return steps
 
 
 def column_plan(ir: DryvIR, root: str, column: QueryColumn) -> ColumnPlan:
@@ -241,20 +170,7 @@ def persistence_plan(
                 ]
             ),
             select=selections(ir, root, query.select),
-            order=[
-                OrderPlan(column=column_plan(ir, root, item.column), direction=item.direction)
-                for item in query.order
-            ]
-            + (
-                [
-                    OrderPlan(column=ColumnPlan(path=[], field=column), direction="asc")
-                    for column in effective_primary_key(ir, root) or ()
-                    if column
-                    not in {item.column.field.field for item in query.order if not item.column.path}
-                ]
-                if query.keyset is not None
-                else []
-            ),
+            order=order_plans(ir, root, query),
             many=query.cardinality == "many",
             page=None
             if query.page is None
@@ -495,17 +411,5 @@ def persistence_plan(
             )
             for item in op.database_failures
         ]
-        + [
-            DatabaseFailurePlan(
-                kind="unique",
-                failure=failure(rule.failure.ref),
-                field=None,
-                constraint=constraint,
-            )
-            for constraint, rule in (
-                effective_uniques(ir, op.mutation.target.ref.removeprefix("#/schemas/"))
-                if op.mutation is not None and op.mutation.kind in {"create", "update"}
-                else ()
-            )
-        ],
+        + unique_failures(ir, op, failure),
     )

@@ -97,7 +97,6 @@ from .dryv import OperationRole as OperationRole
 from .dryv import Order as Order
 from .dryv import OutputPort as OutputPort
 from .dryv import Owner as Owner
-from .dryv import Unique as Unique
 from .dryv import Parameter as Parameter
 from .dryv import Parameters as Parameters
 from .dryv import Part as Part
@@ -149,6 +148,7 @@ from .dryv import Transaction as Transaction
 from .dryv import TransactionHandle as TransactionHandle
 from .dryv import Type as Type
 from .dryv import TypeParameter as TypeParameter
+from .dryv import Unique as Unique
 from .dryv import Value as Value
 from .dryv import ValueOutput as ValueOutput
 from .dryv import View as View
@@ -170,7 +170,6 @@ from .dryv import current_instant as current_instant
 from .dryv import database_failure as database_failure
 from .dryv import default_assignment as default_assignment
 from .dryv import either as either
-from .dryv import trusted as trusted
 from .dryv import event_stream as event_stream
 from .dryv import expression as expression
 from .dryv import failure_profile as failure_profile
@@ -199,6 +198,7 @@ from .dryv import reverse as reverse
 from .dryv import shape as shape
 from .dryv import slot as slot
 from .dryv import text as text
+from .dryv import trusted as trusted
 from .dryv import xml as xml
 
 __all__ = [
@@ -289,7 +289,6 @@ __all__ = [
     "Order",
     "OutputPort",
     "Owner",
-    "Unique",
     "Parameter",
     "ParameterBinding",
     "Parameters",
@@ -347,6 +346,7 @@ __all__ = [
     "TransactionHandle",
     "Type",
     "TypeParameter",
+    "Unique",
     "Value",
     "ValueOutput",
     "Variant",
@@ -371,7 +371,6 @@ __all__ = [
     "default_assignment",
     "dryv",
     "either",
-    "trusted",
     "event_stream",
     "expression",
     "failure_profile",
@@ -400,5 +399,6 @@ __all__ = [
     "shape",
     "slot",
     "text",
+    "trusted",
     "xml",
 ]

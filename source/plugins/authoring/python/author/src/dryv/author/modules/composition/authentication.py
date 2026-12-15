@@ -31,8 +31,7 @@ from dryv.author.contracts import (
     SchemaOwnerState,
     SchemaState,
 )
-from dryv.author.modules.behavior.behavior import UnknownProperties
-from dryv.author.modules.behavior.behavior import OperationDeclaration
+from dryv.author.modules.behavior.behavior import OperationDeclaration, UnknownProperties
 from dryv.author.modules.behavior.failure_profile import merge_failure_mappings
 from dryv.author.modules.foundation.core import AuthoringError
 

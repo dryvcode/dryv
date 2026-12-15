@@ -21,6 +21,7 @@
       "swagger-out/src/index.ts",
       "swagger-out/src/validators/satisfies.ts"
     ],
-    "digest": "sha256:3f3f6fe22359e088b7452f015e0ade10682fca73b86abbc70894e6740ea8a66e"
+    "digest": "sha256:3f3f6fe22359e088b7452f015e0ade10682fca73b86abbc70894e6740ea8a66e",
+    "pathsDigest": null
   }
 }

@@ -12,7 +12,7 @@ from dryv.engine.contracts.semantic import DryvIR
 from dryv.engine.contracts.semantic.definitions.queries import QueryRelation
 from dryv.engine.contracts.semantic.foundation.refs import SchemaFieldRef
 from dryv.engine.modules.generation.migrations import storage_snapshot
-from dryv.engine.modules.generation.persistence.planning import path_plan
+from dryv.engine.modules.generation.persistence.paths import path_plan
 from dryv.engine.modules.semantic.validation import validate_runtime_ir
 from dryv.engine.modules.semantic.validation.definitions.schema_storage import (
     effective_storage_indexes,

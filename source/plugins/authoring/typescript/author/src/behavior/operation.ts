@@ -479,7 +479,8 @@ export class OperationDeclaration<
       | { readonly client: true },
     options: {
       readonly boundary:
-        "caller" | { readonly policy: PolicyRef; readonly name: string };
+        | "caller"
+        | { readonly policy: PolicyRef; readonly name: string };
       readonly retention: DurationInput;
     },
   ): this {

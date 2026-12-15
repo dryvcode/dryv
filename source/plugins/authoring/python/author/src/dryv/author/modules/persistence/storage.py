@@ -15,13 +15,12 @@ from dryv.author.contracts import (
     SchemaFieldRefState,
     SchemaFieldState,
     SchemaOwnerState,
-    SchemaUniqueState,
     SchemaState,
+    SchemaUniqueState,
     StorageConstraintState,
     StorageViewState,
 )
-from dryv.author.modules.behavior.handles import Failure
-from dryv.author.modules.behavior.handles import Expression, PolicyValue, ReadHandle
+from dryv.author.modules.behavior.handles import Expression, Failure, PolicyValue, ReadHandle
 from dryv.author.modules.behavior.operations import Operation
 from dryv.author.modules.foundation.contexts import Context
 from dryv.author.modules.foundation.core import AuthoringError, as_decl_ref, require_text

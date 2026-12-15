@@ -65,6 +65,11 @@
         "severity": "warning",
         "code": "planner.pack.security_unhandled",
         "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
       }
     ],
     "artifactCount": 17,
@@ -87,6 +92,7 @@
       "out/pubspec.yaml",
       "out/test/widget_test.dart"
     ],
-    "digest": "sha256:708c402246e0696c84370992099d7f73817dc63bdc4d04c55690f67d32c5d725"
+    "digest": "sha256:708c402246e0696c84370992099d7f73817dc63bdc4d04c55690f67d32c5d725",
+    "pathsDigest": null
   }
 }

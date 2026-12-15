@@ -23,6 +23,7 @@
       "out/lib/src/transport.dart",
       "out/pubspec.yaml"
     ],
-    "digest": "sha256:bd7b8e45cddbe44885ffb92a8fdd407f002433282623c82294a9a44ea6b1a039"
+    "digest": "sha256:bd7b8e45cddbe44885ffb92a8fdd407f002433282623c82294a9a44ea6b1a039",
+    "pathsDigest": null
   }
 }

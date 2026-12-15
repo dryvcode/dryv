@@ -20,7 +20,6 @@ from .behavior.operations import (
     PolicyContext,
     PolicyProvidedValueRef,
     RateLimit,
-    TrustedKey,
     Retry,
     Transaction,
 )
@@ -406,7 +405,6 @@ __all__ = [
     "QueryOperator",
     "RangeConstraint",
     "RateLimit",
-    "TrustedKey",
     "RecordProperty",
     "RecordPropertyRef",
     "RecordTypeExpression",

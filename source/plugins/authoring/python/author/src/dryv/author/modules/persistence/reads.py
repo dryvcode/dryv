@@ -22,7 +22,6 @@ from dryv.author.modules.persistence.query import (
     Arguments,
     Order,
     Parameter,
-    ParameterInfo,
     Parameters,
     Predicate,
     Row,
