@@ -120,3 +120,5 @@ class FileContext(ContextModel):
         )
     )
     exports: list[GeneratedArtifactReferenceContext]
+    name_shared: bool = False
+    """Another subject of the same template has this subject's local name."""

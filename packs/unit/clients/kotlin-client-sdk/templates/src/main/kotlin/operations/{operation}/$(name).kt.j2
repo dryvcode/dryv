@@ -87,10 +87,12 @@ import {{ pack.inputs.package_name }}.models.{{ dependency.symbol }}
 {{ '\n' }}
 
 
+{#- Operations of two groups may share a local name; only those carry the group in the input type. -#}
+{%- set input_name = (operation.group.name.pascal if file.name_shared else "") ~ operation.name.pascal ~ "Input" -%}
 {%- set http = operation.facets.http -%}
 {%- if operation.input and operation.input.kind != 'schema' %}
 @Serializable
-data class {{ operation.name.pascal }}Input(
+data class {{ input_name }}(
 {%- for field in operation.input.fields %}
     @SerialName({{ field.name.raw | tojson }})
     val {{ kotlin_ident(field.name.camel) }}: {{ operation_field_type(field) }}{% if field.optional %} = null{% endif %}{% if not loop.last %},{% endif %}
@@ -100,7 +102,7 @@ data class {{ operation.name.pascal }}Input(
 {%- endif %}
 suspend fun {{ kotlin_ident(file.symbol) }}(
     client: DryvClient{% if operation.input %},
-    input: {% if operation.input.kind == 'schema' %}{{ base_type(operation.input.value) }}{% else %}{{ operation.name.pascal }}Input{% endif %}{% endif %}
+    input: {% if operation.input.kind == 'schema' %}{{ base_type(operation.input.value) }}{% else %}{{ input_name }}{% endif %}{% endif %}
 ): {% if operation.output %}{{ base_type(operation.output.value) }}{% else %}Unit{% endif %} {
 {%- if http.input_groups.multipart %}
     throw DryvApiException(

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
 
 from dryv.engine.contracts.engine import EngineProject
@@ -35,6 +36,8 @@ class ProjectionSession:
     state: ProjectionState
     shared_projections: ProjectionCache = field(default_factory=ProjectionCache)
     """Schema projections shared by the artifacts of one generation."""
+    local_names: dict[tuple[str, str], Counter[str]] = field(default_factory=dict)
+    """Subjects per local name, for each pack activation and template."""
 
 
 def _planned_pack(plan: GenerationPlan, artifact: PlannedFileArtifact) -> PlannedPack:
@@ -59,6 +62,7 @@ class _SharedInputs:
     semantic: dict[str, SemanticIndexes]
     pack_documents: dict[str, DryvPack]
     projections: ProjectionCache = field(default_factory=ProjectionCache)
+    local_names: dict[tuple[str, str], Counter[str]] = field(default_factory=dict)
 
 
 # The last generation's inputs. Keyed by object identity: a new project or plan reloads.
@@ -146,4 +150,5 @@ def create_projection_session(
         semantic=shared.semantic[source_name],
         state=ProjectionState(),
         shared_projections=shared.projections,
+        local_names=shared.local_names,
     )

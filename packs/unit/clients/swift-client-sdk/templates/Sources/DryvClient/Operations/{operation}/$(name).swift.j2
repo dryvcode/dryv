@@ -68,9 +68,11 @@ import FoundationNetworking
 {{ '\n' }}
 
 
+{#- Operations of two groups may share a local name; only those carry the group in the input type. -#}
+{%- set input_name = (operation.group.name.pascal if file.name_shared else "") ~ operation.name.pascal ~ "Input" -%}
 {%- set http = operation.facets.http -%}
 {%- if operation.input and operation.input.kind != 'schema' %}
-public struct {{ operation.name.pascal }}Input: Codable, Sendable {
+public struct {{ input_name }}: Codable, Sendable {
 {%- for field in operation.input.fields %}
     public var {{ swift_ident(field.name.camel) }}: {{ field_type(field) }}
 {%- endfor %}
@@ -89,7 +91,7 @@ public struct {{ operation.name.pascal }}Input: Codable, Sendable {
 {%- endif %}
 public func {{ swift_ident(file.symbol) }}(
     client: DryvClient{% if operation.input %},
-    input: {% if operation.input.kind == 'schema' %}{{ base_type(operation.input.value) }}{% else %}{{ operation.name.pascal }}Input{% endif %}{% endif %}
+    input: {% if operation.input.kind == 'schema' %}{{ base_type(operation.input.value) }}{% else %}{{ input_name }}{% endif %}{% endif %}
 ) async throws{% if operation.output %} -> {{ base_type(operation.output.value) }}{% endif %} {
 {%- if http.input_groups.multipart %}
     throw DryvAPIError(status: 501, message: "Multipart bindings require an explicit Swift semantic mapping.")

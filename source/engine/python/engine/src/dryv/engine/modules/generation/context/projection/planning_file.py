@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+from collections import Counter
 from typing import TYPE_CHECKING
 
 from dryv.engine.modules.generation.context.models import ContextTypeRef
+from dryv.engine.modules.generation.planning.models import PlannedFileArtifact, SubjectIdentity
+from dryv.engine.modules.generation.planning.selection import reference_name
 
 from .models import (
     ProjectedCollection,
@@ -22,6 +25,27 @@ from .session_error import ContextProjectionError
 
 if TYPE_CHECKING:
     from .planning import PlanningContextProjector
+
+
+def _name_shared(planning: PlanningContextProjector, source: PlannedFileArtifact) -> bool:
+    if source.template_key is None or len(source.represented_subjects) != 1:
+        return False
+
+    def local_name(subject: SubjectIdentity) -> str:
+        return planning.names.value(reference_name(subject.ref), "pascal")
+
+    key = (source.pack, source.template_key)
+    counts = planning.session.local_names.get(key)
+    if counts is None:
+        subjects = {
+            invocation.represented_subjects[0]
+            for invocation in planning.session.plan.invocations
+            if (invocation.pack, invocation.template_key) == key
+            and len(invocation.represented_subjects) == 1
+        }
+        counts = Counter(local_name(subject) for subject in subjects)
+        planning.session.local_names[key] = counts
+    return counts[local_name(source.represented_subjects[0])] > 1
 
 
 def project_file(
@@ -62,6 +86,10 @@ def project_file(
                     "symbols",
                     self._project_symbols(source.symbols, child),
                 )
+            )
+        elif child.name == "name_shared":
+            fields.append(
+                ProjectedField("name_shared", ProjectedScalar(_name_shared(self, source)))
             )
         elif child.name == "dependencies":
             fields.append(
