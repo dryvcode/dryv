@@ -249,6 +249,7 @@ class RateLimit(ContractModel):
 
 class Cache(ContractModel):
     ttl: Duration
+    shared: bool = Field(default=False, strict=True)
 
 
 class Transaction(ContractModel):
@@ -274,7 +275,7 @@ AuditField: TypeAlias = Literal["operation", "time", "actor", "outcome", "reques
 class Audit(ContractModel):
     """Record only the fixed audit metadata. A request never supplies the actor or ID."""
 
-    required: bool = True
+    required: bool = Field(default=True, strict=True)
 
 
 ExecutionMode: TypeAlias = Literal["sync", "async"]

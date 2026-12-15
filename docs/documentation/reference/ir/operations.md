@@ -608,15 +608,45 @@ For the provider `worker` and its registered operation `Run`, Python uses `api.r
 `operation.audit()`. A required operation must stop if the adapter cannot accept
 the entry. Record exactly five fields.
 
-| Field | Meaning |
-| --- | --- |
-| `operation` | Declared operation identity |
-| `time` | Trusted time of the attempt |
-| `actor` | Verified principal, absent when none has been established |
-| `outcome` | A bounded outcome category, including rejection or failure |
-| `request_id` | An opaque identifier generated for this attempt |
+| Field        | Meaning                                                    |
+| ------------ | ---------------------------------------------------------- |
+| `operation`  | Declared operation identity                                |
+| `time`       | Trusted time of the attempt                                |
+| `actor`      | Verified principal, absent when none has been established  |
+| `outcome`    | A bounded outcome category, including rejection or failure |
+| `request_id` | An opaque identifier generated for this attempt            |
 
 Every attempt, including a cache hit, must pass the audit boundary. Never copy a
 client-supplied identity, correlation header, request, response, error message,
 target, secret or field value into the entry. The template context exposes the
 allowlist as `operation.execution.audit.fields`. Unsupported packs warn.
+
+## Cache isolation and invalidation
+
+A synchronous read with a finite output can declare a positive TTL in seconds.
+`execution.cache.shared` defaults to false. Partition private entries by verified
+caller, current ownership scope, operation and input. If identity or scope is
+unavailable, bypass the cache or deny the request. Recheck access before reuse.
+A cache hit cannot bypass a rate limit, audit or policy decision.
+
+Only explicitly public reads may opt into sharing. Authentication, policies, record
+scope and sensitive values rule out shared caching. Never store an error, stream,
+job handle or replay-protected result as a reusable read.
+
+```python
+personal.cache(ttl=30)
+catalog.cache(ttl=10, shared=True)
+publish.audit().invalidates(personal, catalog)
+```
+
+```ts
+personal.cache({ ttl: 30 });
+catalog.cache({ ttl: 10, shared: true });
+publish.audit().invalidates(personal, catalog);
+```
+
+Declared writes invalidate cached reads of the same store, including joins and
+cascades. The planner also clears reads when it cannot prove the stores are
+separate. Handwritten changes declare their targets in `execution.invalidates`.
+A committed change clears all affected entries across callers and pages. A
+concurrent reader must never repopulate the cache from the previous state.

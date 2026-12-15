@@ -72,6 +72,7 @@ SecurityRule: TypeAlias = Literal[
     "handwritten-events",
     "live-delivery",
     "audit",
+    "cache-isolation",
 ]
 """Security meanings an Operation can declare and a pack can say it enforces."""
 

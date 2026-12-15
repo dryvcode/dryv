@@ -36,6 +36,7 @@ from dryv.engine.contracts.semantic.definitions.queries import (
     QuerySelection,
 )
 from dryv.engine.contracts.semantic.foundation.common import CanonicalValue
+from dryv.engine.modules.semantic.cache import invalidated_reads
 from dryv.engine.modules.semantic.operations import operation_input_fields
 from dryv.engine.modules.semantic.query_paths import resolve_query_path
 from dryv.engine.modules.semantic.schemas import (
@@ -437,7 +438,8 @@ def persistence_plan(
         transaction=custom is not None
         or (op.execution.transaction is not None and op.execution.transaction.required),
         cache_seconds=None if op.execution.cache is None else op.execution.cache.ttl.seconds,
-        invalidates=[item.ref for item in op.execution.invalidates],
+        cache_shared=bool(op.execution.cache and op.execution.cache.shared),
+        invalidates=invalidated_reads(ir, op),
         operation=f"#/operations/{name}",
         schemas=[schema_plan(ir, ref.removeprefix("#/schemas/")) for ref in sorted(required)],
         input=input_ref,

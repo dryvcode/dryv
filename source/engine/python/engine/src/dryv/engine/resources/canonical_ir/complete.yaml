@@ -436,6 +436,7 @@ operations:
           window:
             seconds: 60
       cache:
+        shared: false
         ttl:
           seconds: 30
     facets:

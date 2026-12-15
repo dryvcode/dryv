@@ -159,6 +159,7 @@ class OperationIdempotencyContext(ContextModel):
 
 class OperationCacheContext(ContextModel):
     ttl: SecondsContext
+    shared: bool
 
 
 class OperationJobContext(ContextModel):

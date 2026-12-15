@@ -19,6 +19,7 @@ from dryv.engine.modules.generation.execution.values import ValueSchemas
 from dryv.engine.modules.generation.persistence.data_steps import data_step_plan
 from dryv.engine.modules.generation.persistence.rules import rule_plan
 from dryv.engine.modules.generation.persistence.schemas import field_plan, schema_plan
+from dryv.engine.modules.semantic.cache import invalidated_reads
 from dryv.engine.modules.semantic.operations import operation_input_fields
 from dryv.engine.modules.semantic.schemas import effective_fields
 from dryv.engine.modules.semantic.transactions import (
@@ -129,7 +130,7 @@ def transaction_plan(
         input_schema=schemas.close(schemas.reference(query.input.ref)),
         output_schema=schemas.close(schemas.reference(query.output.ref)),
     )
-    invalidates: set[str] = set(item.ref for item in op.execution.invalidates)
+    invalidates: set[str] = set(invalidated_reads(ir, op))
 
     def effects(steps: list[TransactionStepPlan]) -> bool:
         emitted = False
@@ -137,8 +138,11 @@ def transaction_plan(
             if step.definition.kind == "emit":
                 emitted = True
             if step.operation:
+                invalidates.update(step.operation.invalidates)
                 emitted = emitted or "events" in step.operation.required_runtime_features
-            emitted = effects(step.steps) or effects(step.otherwise) or emitted
+            nested = effects(step.steps)
+            alternate = effects(step.otherwise)
+            emitted = nested or alternate or emitted
         return emitted
 
     has_events = effects(lowered) or bool(op.emits)
@@ -182,5 +186,6 @@ def transaction_plan(
         transaction=True,
         invalidates=sorted(invalidates),
         required_runtime_features=features,
-        cache_seconds=None,
+        cache_seconds=None if op.execution.cache is None else op.execution.cache.ttl.seconds,
+        cache_shared=bool(op.execution.cache and op.execution.cache.shared),
     )

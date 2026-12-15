@@ -15,6 +15,8 @@ from dryv.engine.modules.semantic.schemas import effective_field
 from dryv.engine.modules.semantic.validation.common import _child, _error
 from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 
+from .cache import validate_cache
+
 
 def _scalar(ir: DryvIR, ref: str | None) -> bool:
     if not ref:
@@ -87,7 +89,7 @@ def _safe_read(ir: DryvIR, operation: Operation) -> bool:
 def validate_execution(
     ir: DryvIR, operation: Operation, name: str, path: str
 ) -> list[RuntimeIRDiagnostic]:
-    diagnostics: list[RuntimeIRDiagnostic] = []
+    diagnostics = validate_cache(ir, operation, path, read_only=_safe_read(ir, operation))
     seen: set[tuple[object, ...]] = set()
     for index, limit in enumerate(operation.execution.rate_limits):
         key = limit.key

@@ -297,6 +297,7 @@ class PersistencePlan(ContractModel):
     required_runtime_features: list[RuntimeFeature] = Field(default_factory=list)
     transaction: bool = False
     cache_seconds: int | None = None
+    cache_shared: bool = False
     invalidates: list[str] = Field(default_factory=list)
 
 

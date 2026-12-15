@@ -18,6 +18,7 @@ from dryv.engine.contracts.semantic.behavior.operations import (
 )
 from dryv.engine.contracts.semantic.foundation.refs import OperationPortRef
 from dryv.engine.modules.generation.context.models import ContextTypeRef
+from dryv.engine.modules.semantic.cache import invalidated_reads
 from dryv.engine.modules.semantic.operations import operation_port_value
 
 from .behavior_base import _object, _optional
@@ -125,10 +126,8 @@ class BehaviorOperationExecutionProjector(BehaviorEventProjector):
                         "invalidates",
                         ProjectedCollection(
                             tuple(
-                                project_semantic_link(
-                                    semantic_link_source(item.ref), child, self.names
-                                )
-                                for item in execution.invalidates
+                                project_semantic_link(semantic_link_source(ref), child, self.names)
+                                for ref in invalidated_reads(self.session.ir, source)
                             )
                         ),
                     )
@@ -177,8 +176,9 @@ class BehaviorOperationExecutionProjector(BehaviorEventProjector):
         return _object(
             [
                 ProjectedField("ttl", self._seconds(source.ttl.seconds, child))
-                for child in requested_children(request, ContextTypeRef("operation-cache"))
                 if child.name == "ttl"
+                else ProjectedField("shared", ProjectedScalar(source.shared))
+                for child in requested_children(request, ContextTypeRef("operation-cache"))
             ]
         )
 

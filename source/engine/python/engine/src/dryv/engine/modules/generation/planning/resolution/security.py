@@ -155,6 +155,9 @@ SECURITY_RULES: dict[SecurityRule, Callable[[Operation, Declarations], bool]] = 
     "handwritten-events": lambda operation, _: (
         bool(operation.emits) and operation.query is None and operation.mutation is None
     ),
+    "cache-isolation": lambda operation, _: (
+        operation.execution.cache is not None or bool(operation.execution.invalidates)
+    ),
     "audit": lambda operation, _: (
         operation.execution.audit is not None and operation.execution.audit.required
     ),
