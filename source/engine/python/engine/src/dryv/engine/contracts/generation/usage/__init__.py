@@ -25,6 +25,14 @@ from .packs import (
     PackSourceRef,
     UsageReference,
 )
+from .skills import (
+    LocalSkillReference,
+    ProjectSkills,
+    SkillDeclarations,
+    ToolReference,
+    Toolset,
+    VersionedReference,
+)
 from .sources import (
     AuthorSource,
     GitPackSource,
@@ -51,15 +59,21 @@ __all__ = [
     "IRDestinationRef",
     "IRSource",
     "LocalPackSource",
+    "LocalSkillReference",
     "PackActivation",
     "PackActivationSource",
     "PackSource",
     "PackSourceRef",
     "ProjectServers",
+    "ProjectSkills",
     "ProjectTemplateServer",
+    "SkillDeclarations",
+    "ToolReference",
+    "Toolset",
     "UsageReference",
     "UsageSource",
     "UsageSources",
     "UsageValue",
+    "VersionedReference",
     "WorkspaceSettings",
 ]

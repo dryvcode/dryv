@@ -4,6 +4,8 @@ import asyncio
 from collections.abc import Awaitable, Callable
 from time import perf_counter
 
+import yaml
+
 from dryv.engine.contracts.engine import (
     BinaryFile,
     ContextCatalog,
@@ -26,7 +28,7 @@ from dryv.engine.contracts.engine import (
     ValidateRequest,
     ValidationResult,
 )
-from dryv.engine.contracts.generation.usage import DryvUsage, IRSource
+from dryv.engine.contracts.generation.usage import DryvUsage, IRSource, SkillDeclarations
 from dryv.engine.contracts.semantic import DryvIR
 from dryv.engine.modules.authoring.developer_runtime import AuthorDeveloperRuntimeMixin
 from dryv.engine.modules.execution.environment import prepare_project
@@ -58,6 +60,7 @@ from dryv.engine.modules.semantic.loading import (
     LoaderError,
     load_project_entrypoint,
     load_workspace_document,
+    read_workspace_text,
 )
 from dryv.engine.modules.semantic.validation import validate_runtime_ir
 from dryv.engine.work_counters import work_counted
@@ -140,6 +143,20 @@ class DryvEngine(
                     )
                 ],
             )
+
+        if entrypoint.skills is not None and entrypoint.skills.file is not None:
+            try:
+                SkillDeclarations.model_validate(
+                    yaml.safe_load(
+                        read_workspace_text(request.project.workspace, entrypoint.skills.file)
+                    )
+                )
+            except (LoaderError, ValueError, yaml.YAMLError) as exc:
+                return ValidationResult(
+                    request_id=request.request_id,
+                    valid=False,
+                    diagnostics=[_diagnostic("usage.skills.invalid", str(exc), source="usage")],
+                )
 
         valid = True
         diagnostics: list[Diagnostic] = []

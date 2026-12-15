@@ -85,9 +85,23 @@ class LockedAuthoringSource(ContractModel):
     )
 
 
+class LockedSkill(ContractModel):
+    """The exact portable release a declared skill resolved to."""
+
+    version: str = Field(min_length=1)
+    digest: Digest = Field(pattern=r"^sha256:[A-Fa-f0-9]{64}$")
+    requires: list[str] = Field(default_factory=list)
+
+
+class LockedToolset(ContractModel):
+    version: str = Field(min_length=1)
+
+
 class DryvLock(ContractModel):
     version: str = "dryv.lock/v1alpha1"
     root: DryvLockRoot
     environment: EnvironmentLock | None = None
     authoring: dict[str, LockedAuthoringSource] = Field(default_factory=dict)
     packs: dict[str, LockedPack] = Field(default_factory=dict)
+    skills: dict[str, LockedSkill] = Field(default_factory=dict)
+    toolsets: dict[str, LockedToolset] = Field(default_factory=dict)

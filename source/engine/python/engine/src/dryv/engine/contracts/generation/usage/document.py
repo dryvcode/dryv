@@ -15,6 +15,7 @@ from dryv.engine.contracts.semantic.foundation.refs import ApplicationRef
 
 from .build import BuildSettings, DestinationSet, IRDestinationRef
 from .packs import AuthoringSourceRef, PackActivation, PackActivationRef, PackActivationSource
+from .skills import ProjectSkills
 from .sources import UsageSource, UsageSources
 
 
@@ -159,6 +160,7 @@ class DryvUsage(ContractModel):
     applications: dict[str, ApplicationActivation] = Field(default_factory=dict)
     packs: dict[str, PackActivation] = Field(default_factory=dict)
     build: BuildSettings = Field(default_factory=BuildSettings)
+    skills: ProjectSkills | None = None
 
     @field_validator("ignore")
     @classmethod

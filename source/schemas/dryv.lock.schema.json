@@ -10,6 +10,18 @@
     "root"
   ],
   "properties": {
+    "skills": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/skillLock"
+      }
+    },
+    "toolsets": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/toolsetLock"
+      }
+    },
     "version": {
       "const": "dryv.lock/v1alpha1"
     },
@@ -30,6 +42,43 @@
     }
   },
   "$defs": {
+    "skillLock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "requires": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "version",
+        "digest"
+      ]
+    },
+    "toolsetLock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "version"
+      ]
+    },
     "key": {
       "type": "string",
       "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"

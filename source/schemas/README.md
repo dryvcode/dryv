@@ -27,6 +27,16 @@ names, never credential values. Persistence activations select a store and desti
 `checkpoints` chooses local (default) or repository storage, a relative location and extra tracked
 paths. `migrations` selects a SQL pack and project-relative immutable release directory.
 
+`skills` selects skills and toolsets, either inline as `use` and `toolsets` or as `file`, one
+project-relative document holding those two keys. Validation checks the shape of that document.
+Installing, activating and permitting a skill stay with the client.
+
+```yaml
+skills:
+  use:
+    review: { id: dryv/contract-review, version: "^1.2.0" }
+```
+
 ## Template packs
 
 Use `dryv.pack.schema.json` for `dryv.pack/v1alpha1`. Packs declare renderer plugins, semantic
@@ -48,7 +58,7 @@ the root project, with no machine-specific checkout paths.
 ## Lock documents
 
 `dryv.lock.schema.json` describes resolution choices, source revisions/digests, observed tool facts
-and native dependency evidence. It records non-secret environment prerequisite names, never their
+native dependency evidence and the exact skill and toolset releases. It records non-secret environment prerequisite names, never their
 values. It does not replace an ecosystem lock file or an approved generation checkpoint.
 
 ## Examples and maintenance
