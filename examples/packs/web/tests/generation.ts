@@ -75,7 +75,8 @@ try {
   const again = generate(project);
   expect(again.code === 0, "a second generate succeeds", again.output);
   expect(
-    again.output.includes("install (web)") && again.output.includes("typecheck (web)"),
+    again.output.includes("install (web)") &&
+      again.output.includes("typecheck (web)"),
     "the final actions ran",
     again.output,
   );
