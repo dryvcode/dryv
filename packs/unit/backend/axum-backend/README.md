@@ -177,3 +177,42 @@ operations. The pack deliberately leaves its general approval warning enabled.
 
 Run `bun source/sdk/tests/integration/axum-relay.ts` to generate a two-application fixture and
 exercise its denial cases. The fixture uses an in-process provider and a single stored decision.
+
+## Background jobs
+
+Open `jobs::Jobs::open(directory)` once at startup. Pass the shared `Arc<Jobs>` after the
+guard to each generated router that accepts jobs. An authorized HTTP submission receives
+`202 Accepted` and `{ "job": "<id>" }` only after the queued input is on disk. The submission
+handler never invokes the operation synchronously. Use the queue's `run_next` in a trusted
+worker. The worker receives the typed input and a `Work` handle. It must check current
+permissions before performing side effects.
+
+```rust
+jobs.tasks_export_files.run_next(|work, input| async move {
+    authorize_export(work.submitter()).await?;
+    if work.cancelled().await? {
+        return Err(ApiError::denied());
+    }
+    work.progress(0, Some(1)).await?;
+    export(input).await
+}).await?;
+```
+
+Pass `Submitter::account(&caller)?` from a verified session to `inspect`, `result` and
+`cancel`. A job ID alone grants no access. The same text used as a system identity is a
+different submitter. A trusted scheduler calls the generated `schedule_*` method with its
+configured identity. No schedule runner or public inspection path is inferred.
+
+Progress exposes counts only. Cancellation stops queued work immediately. A running worker
+checks `cancelled()` cooperatively. A successful side effect stays successful even if a
+cancellation request arrived concurrently. The queue keeps terminal outcomes, resumes
+queued items on restart and marks previously running work interrupted for manual review.
+A job requiring approval, replay protection or cookie changes cannot use ordinary HTTP
+submission and is refused.
+
+This implementation uses a local, exclusively locked directory and Rust 1.89 or newer.
+Supply a private directory on a durable filesystem supporting file locks and atomic rename.
+Queued inputs and completed results are stored there in plain text. Each mutation rewrites
+one operation's snapshot. Budget disk space for retained outcomes. The queue is intended
+for one process and a bounded workload. Run `bun source/sdk/tests/integration/axum-jobs.ts`
+to exercise HTTP admission and recovery across a worker process exit.

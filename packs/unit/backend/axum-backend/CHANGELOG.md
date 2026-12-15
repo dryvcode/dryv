@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.16
+
+- Queue typed background jobs durably, return a handle with HTTP 202, and restrict inspection, results and cancellation to the submitting identity. On restart, resume queued work and mark abandoned running work interrupted.
+
 ## 0.1.15
 
 - Generate typed entry points for named application relays. Check the gateway and provider independently, require the same caller, tenant and target, and preserve the provider's approval requirement. Relays never register a local HTTP handler.

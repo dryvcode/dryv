@@ -1,0 +1,72 @@
+version: dryv.ir/v1alpha1
+key: jobs
+info: { title: Jobs, version: "1" }
+groups:
+  tasks: {}
+features:
+  tasks.Export:
+    group: { $ref: "#/groups/tasks" }
+applications:
+  tasks.Api:
+    groups: [{ $ref: "#/groups/tasks" }]
+properties:
+  primitives:
+    tasks.Text:
+      group: { $ref: "#/groups/tasks" }
+      type: string
+      kind: text
+    tasks.Count:
+      group: { $ref: "#/groups/tasks" }
+      type: number
+      kind: integer
+schemas:
+  tasks.Document:
+    group: { $ref: "#/groups/tasks" }
+    fields:
+      title: { kind: property, $ref: "#/properties/primitives/tasks.Text" }
+policies:
+  tasks.Member:
+    group: { $ref: "#/groups/tasks" }
+    role: authorization
+    custom: true
+operations:
+  tasks.ExportFiles:
+    group: { $ref: "#/groups/tasks" }
+    feature: { $ref: "#/features/tasks.Export" }
+    access:
+      authenticated: true
+      policies: [{ $ref: "#/policies/tasks.Member" }]
+    input:
+      fields:
+        - name: secret
+          value: { $ref: "#/properties/primitives/tasks.Text" }
+    output:
+      value: { $ref: "#/schemas/tasks.Document" }
+      array: {}
+    execution:
+      mode: async
+      job: {}
+    facets:
+      http:
+        method: POST
+        path: /exports
+        inputs:
+          - port:
+              {
+                $ref: "#/operations/tasks.ExportFiles",
+                direction: input,
+                field: secret,
+              }
+            source: { kind: body }
+  tasks.Reconcile:
+    group: { $ref: "#/groups/tasks" }
+    feature: { $ref: "#/features/tasks.Export" }
+    output:
+      value: { $ref: "#/properties/primitives/tasks.Count" }
+    execution:
+      mode: async
+      job: {}
+    facets:
+      schedule:
+        schedule:
+          { kind: daily, hour: 2, minute: 30, time_zone: Africa/Nairobi }
