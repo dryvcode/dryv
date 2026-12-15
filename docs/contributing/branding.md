@@ -1,5 +1,7 @@
 # Trademarks
 
+Use the lowercase **dryv** wordmark. The [branding guide](../../assets/branding/README.md#editor-icons) shows the centered cup folders and solid gold author and pack symbols. Reserve these compact icons for file and folder contexts. Use the standard tilde mark for the project logo and favicon.
+
 The names **Dryv** and **Dryvcode** and the logos, icons and badge in `assets/branding/` are trademarks of Alidantech Org. They are kept in this repository so the project can show its own identity, but they are **not** licensed under the Apache License 2.0 that covers the rest of the repository (section 6 of that license grants no trademark rights).
 
 You may:
