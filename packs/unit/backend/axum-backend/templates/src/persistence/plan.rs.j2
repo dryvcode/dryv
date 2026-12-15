@@ -178,6 +178,56 @@ pub struct DatabaseFailure {
     pub constraint: Option<String>,
 }
 #[derive(Clone, Debug, Deserialize)]
+pub struct Reference {
+    #[serde(rename = "$ref")]
+    pub id: String,
+}
+/// Where a transaction step takes a value from.
+#[derive(Clone, Debug, Deserialize)]
+pub struct Value {
+    pub kind: String,
+    #[serde(default)]
+    pub path: Vec<String>,
+    pub step: Option<String>,
+    pub policy: Option<Reference>,
+    pub name: Option<String>,
+    #[serde(default)]
+    pub value: Wire,
+    #[serde(default)]
+    pub fields: BTreeMap<String, Value>,
+}
+#[derive(Clone, Debug, Deserialize)]
+pub struct FieldValue {
+    pub field: String,
+    pub value: Value,
+}
+#[derive(Clone, Debug, Deserialize)]
+pub struct Definition {
+    pub name: String,
+    pub kind: String,
+    pub input: Value,
+    #[serde(default)]
+    pub select: Vec<FieldValue>,
+    #[serde(default)]
+    pub set: Vec<FieldValue>,
+    pub event: Option<Reference>,
+}
+#[derive(Clone, Debug, Deserialize)]
+pub struct TransactionStep {
+    pub definition: Definition,
+    pub operation: Option<Box<Plan>>,
+    pub rule: Option<Rule>,
+    pub failure: Option<Failure>,
+    pub steps: Vec<TransactionStep>,
+    pub otherwise: Vec<TransactionStep>,
+}
+#[derive(Clone, Debug, Deserialize)]
+pub struct Atomic {
+    pub isolation: Option<String>,
+    pub steps: Vec<TransactionStep>,
+    pub result: Value,
+}
+#[derive(Clone, Debug, Deserialize)]
 pub struct Plan {
     pub idempotency: Option<super::replay::Replay>,
     pub operation: String,
@@ -186,6 +236,7 @@ pub struct Plan {
     pub input_fields: Vec<Field>,
     pub read: Option<Read>,
     pub write: Option<Write>,
+    pub atomic: Option<Atomic>,
     pub authenticated: bool,
     pub policies: Vec<Vec<String>>,
     pub scope: Vec<Scope>,
@@ -209,6 +260,39 @@ impl Plan {
             }
         }
         Ok(plan)
+    }
+
+    /// The scope bindings of this plan and of every step it runs.
+    pub fn scopes(&self) -> Vec<&Scope> {
+        let mut found: Vec<&Scope> = self.scope.iter().collect();
+        for step in self.all_steps() {
+            if let Some(plan) = &step.operation {
+                found.extend(plan.scopes());
+            }
+        }
+        found
+    }
+
+    /// Whether running this plan publishes events.
+    pub fn emits(&self) -> bool {
+        self.all_steps().into_iter().any(|step| {
+            step.definition.kind == "emit"
+                || step.operation.as_ref().is_some_and(|plan| plan.emits())
+        })
+    }
+
+    fn all_steps(&self) -> Vec<&TransactionStep> {
+        let mut pending: Vec<&TransactionStep> = self
+            .atomic
+            .iter()
+            .flat_map(|atomic| &atomic.steps)
+            .collect();
+        let mut found = Vec::new();
+        while let Some(step) = pending.pop() {
+            pending.extend(step.steps.iter().chain(&step.otherwise));
+            found.push(step);
+        }
+        found
     }
 
     pub fn schema(&self, id: &str) -> Result<&Schema, crate::ApiError> {

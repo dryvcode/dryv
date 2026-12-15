@@ -166,9 +166,14 @@ pub(super) async fn reserve(
     plan: &Plan,
     receipt: Option<&Receipt>,
 ) -> Result<(DatabaseTransaction, Option<serde_json::Value>), ApiError> {
+    // Repeatable read covers every weaker requirement a transaction can state.
+    let isolation = match plan.atomic.as_ref().and_then(|atomic| atomic.isolation.as_deref()) {
+        Some("serializable") => IsolationLevel::Serializable,
+        _ => IsolationLevel::RepeatableRead,
+    };
     for _ in 0..3 {
         let tx = database
-            .begin_with_config(Some(IsolationLevel::RepeatableRead), None)
+            .begin_with_config(Some(isolation), None)
             .await
             .map_err(|error| database::error_for(plan, error))?;
         let Some(receipt) = receipt else {

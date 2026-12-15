@@ -18,7 +18,7 @@ from dryv.engine.contracts.semantic.definitions.transactions import (
 from dryv.engine.modules.generation.execution.values import ValueSchemas
 from dryv.engine.modules.generation.persistence.data_steps import data_step_plan
 from dryv.engine.modules.generation.persistence.rules import rule_plan
-from dryv.engine.modules.generation.persistence.schemas import field_plan
+from dryv.engine.modules.generation.persistence.schemas import field_plan, schema_plan
 from dryv.engine.modules.semantic.operations import operation_input_fields
 from dryv.engine.modules.semantic.schemas import effective_fields
 from dryv.engine.modules.semantic.transactions import (
@@ -30,7 +30,7 @@ from dryv.engine.modules.semantic.transactions import (
 def transaction_plan(
     ir: DryvIR, name: str, op: Operation, query: TransactionQuery, active: frozenset[str]
 ) -> PersistencePlan:
-    from .planning import failure_plan, persistence_plan
+    from .planning import failure_plan, persistence_plan, schema_closure
 
     validate_transaction_operation(ir, name, op, query)
 
@@ -133,6 +133,7 @@ def transaction_plan(
         features.append("async")
     if op.execution.audit and op.execution.audit.required:
         features.append("audit")
+    input_name = query.input.ref.removeprefix("#/schemas/")
     return PersistencePlan(
         idempotency=op.execution.idempotency,
         retry_attempts=1 if op.execution.retry is None else op.execution.retry.max_attempts,
@@ -143,11 +144,13 @@ def transaction_plan(
         operation=f"#/operations/{name}",
         store=atomic.store,
         atomic=atomic,
-        schemas=[],
+        schemas=[
+            schema_plan(ir, ref.removeprefix("#/schemas/"))
+            for ref in sorted(schema_closure(ir, {query.input.ref}))
+        ],
         input=query.input.ref,
         input_fields=[
-            field_plan(ir, key, value)
-            for key, value in effective_fields(ir, query.input.ref.removeprefix("#/schemas/"))
+            field_plan(ir, key, value) for key, value in effective_fields(ir, input_name)
         ],
         authenticated=op.access.authenticated,
         policies=[[item.ref for item in group] for group in op.access.requirements()],

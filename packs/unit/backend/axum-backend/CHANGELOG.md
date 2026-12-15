@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.11
+
+- Repository operations run transaction steps in one database transaction, each under its own record scope; any failure rolls all of them back. Events are published to `DatabaseService::with_events` after the commit. Savepoints are not supported and refuse the request.
+
 ## 0.1.10
 
 - Repository reads page by keyset in any declared order with an opaque cursor; a cursor from another request is refused.

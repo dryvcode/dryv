@@ -1,0 +1,186 @@
+//! A transaction's steps, run in one database transaction. Any failure rolls all of them back.
+use super::{
+    events::Emitted,
+    plan::{Atomic, FieldValue, Plan, TransactionStep, Value},
+    read, trusted_value, validation, write, Caller, Row, Trusted, Wire,
+};
+use crate::ApiError;
+use sea_orm::DatabaseTransaction;
+use std::collections::BTreeMap;
+
+pub(super) struct Run<'a> {
+    pub tx: &'a DatabaseTransaction,
+    pub caller: Option<&'a Caller>,
+    pub trusted: &'a Trusted,
+    pub events: Vec<Emitted>,
+}
+
+type Results = BTreeMap<String, Wire>;
+
+impl Run<'_> {
+    pub(super) async fn execute(
+        &mut self,
+        atomic: &Atomic,
+        input: &Row,
+    ) -> Result<Wire, ApiError> {
+        let mut results = Results::new();
+        self.steps(&atomic.steps, input, &mut results).await?;
+        self.value(&atomic.result, input, &results)?
+            .ok_or_else(ApiError::internal)
+    }
+
+    /// An absent optional value is `None`.
+    fn value(
+        &self,
+        value: &Value,
+        input: &Row,
+        results: &Results,
+    ) -> Result<Option<Wire>, ApiError> {
+        let at = |base: Option<&Wire>| base.and_then(|item| item.path(&value.path)).cloned();
+        Ok(match value.kind.as_str() {
+            "input" => at(Some(&Wire::Object(input.clone()))),
+            "step" => at(value.step.as_ref().and_then(|step| results.get(step))),
+            "policy" => {
+                let (Some(policy), Some(name)) = (&value.policy, &value.name) else {
+                    return Err(ApiError::internal());
+                };
+                at(Some(trusted_value(self.trusted, &policy.id, name)?))
+            }
+            "literal" => Some(value.value.clone()),
+            "object" => {
+                let mut object = Row::new();
+                for (name, item) in &value.fields {
+                    if let Some(item) = self.value(item, input, results)? {
+                        object.insert(name.clone(), item);
+                    }
+                }
+                Some(Wire::Object(object))
+            }
+            _ => return Err(ApiError::internal()),
+        })
+    }
+
+    fn object(&self, value: &Value, input: &Row, results: &Results) -> Result<Row, ApiError> {
+        match self.value(value, input, results)? {
+            Some(Wire::Object(object)) => Ok(object),
+            _ => Err(ApiError::internal()),
+        }
+    }
+
+    /// The values a data step finds and stores, keyed as its plan reads them.
+    fn row(
+        &self,
+        step: &TransactionStep,
+        input: &Row,
+        results: &Results,
+    ) -> Result<Row, ApiError> {
+        let mut row = Row::new();
+        let mut bind = |side: &str, item: &FieldValue| -> Result<bool, ApiError> {
+            // A generated value is made by the write itself.
+            if matches!(item.value.kind.as_str(), "uuid" | "now" | "default") {
+                return Ok(true);
+            }
+            let Some(value) = self.value(&item.value, input, results)? else {
+                return Ok(false);
+            };
+            let found = !value.is_null();
+            row.insert(format!("{side}.{}", item.field), value);
+            Ok(found)
+        };
+        for item in &step.definition.select {
+            // Without its key a step must not reach any record.
+            if !bind("select", item)? {
+                return Err(ApiError::denied());
+            }
+        }
+        for item in &step.definition.set {
+            bind("set", item)?;
+        }
+        Ok(row)
+    }
+
+    #[async_recursion::async_recursion]
+    async fn steps(
+        &mut self,
+        steps: &[TransactionStep],
+        input: &Row,
+        results: &mut Results,
+    ) -> Result<(), ApiError> {
+        for step in steps {
+            let definition = &step.definition;
+            let output = match definition.kind.as_str() {
+                "get" | "create" | "update" | "delete" => {
+                    let plan = step.operation.as_deref().ok_or_else(ApiError::internal)?;
+                    let row = self.row(step, input, results)?;
+                    Some(self.operation(plan, &row).await?)
+                }
+                "call" => {
+                    let plan = step.operation.as_deref().ok_or_else(ApiError::internal)?;
+                    let row = self.object(&definition.input, input, results)?;
+                    if plan.authenticated && self.caller.is_none() {
+                        return Err(ApiError::denied());
+                    }
+                    super::check_input(plan, &row)?;
+                    Some(self.operation(plan, &row).await?)
+                }
+                "emit" => {
+                    let event = definition.event.as_ref().ok_or_else(ApiError::internal)?;
+                    let payload = self
+                        .value(&definition.input, input, results)?
+                        .ok_or_else(ApiError::internal)?;
+                    self.events.push(Emitted {
+                        event: event.id.clone(),
+                        payload,
+                    });
+                    None
+                }
+                "require" | "evaluate" | "branch" => {
+                    let rule = step.rule.as_ref().ok_or_else(ApiError::internal)?;
+                    let contexts = self.object(&definition.input, input, results)?;
+                    let value = validation::evaluate(rule, &contexts)?;
+                    match definition.kind.as_str() {
+                        "require" if !value.truth() => {
+                            return Err(step
+                                .failure
+                                .as_ref()
+                                .map(ApiError::failure)
+                                .unwrap_or_else(ApiError::internal));
+                        }
+                        "require" => None,
+                        "evaluate" => Some(value),
+                        _ => {
+                            let taken = if value.truth() {
+                                &step.steps
+                            } else {
+                                &step.otherwise
+                            };
+                            self.steps(taken, input, &mut results.clone()).await?;
+                            None
+                        }
+                    }
+                }
+                kind => {
+                    tracing::error!(step = %definition.name, kind, "Unsupported transaction step");
+                    return Err(ApiError::internal());
+                }
+            };
+            if let Some(output) = output {
+                results.insert(definition.name.clone(), output);
+            }
+        }
+        Ok(())
+    }
+
+    /// One plan's read, write or nested steps, with its own scope.
+    async fn operation(&mut self, plan: &Plan, input: &Row) -> Result<Wire, ApiError> {
+        if let Some(read) = &plan.read {
+            read::execute(self.tx, plan, read, input, self.trusted).await
+        } else if let Some(write) = &plan.write {
+            write::execute(self.tx, plan, write, input, self.trusted).await
+        } else if let Some(atomic) = &plan.atomic {
+            self.execute(atomic, input).await
+        } else {
+            Err(ApiError::internal())
+        }
+    }
+}

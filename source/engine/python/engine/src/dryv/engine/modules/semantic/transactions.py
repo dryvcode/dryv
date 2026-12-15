@@ -19,7 +19,6 @@ from dryv.engine.modules.semantic.schemas import (
     effective_storage_store,
     soft_delete_marker,
 )
-from dryv.engine.modules.semantic.storage_hooks import hooks_for
 from dryv.engine.modules.semantic.system_columns import system_fill
 
 
@@ -99,6 +98,7 @@ def validate_data_step(
 ) -> None:
     """The fields a data step finds and stores exist, fit their values and name one record."""
 
+    from dryv.engine.modules.semantic.storage_hooks import hooks_for
     from dryv.engine.modules.semantic.validation.definitions.schema_storage import (
         effective_primary_key,
         effective_storage_indexes,
@@ -122,7 +122,13 @@ def validate_data_step(
         if value.kind == "object":
             raise ValueError("data step fields take a single value")
         validate_value(
-            ir, query, value, FieldShape.model_validate(target.model_dump(by_alias=True)), available
+            ir,
+            query,
+            value,
+            FieldShape.model_validate(
+                target.model_dump(by_alias=True, include=set(FieldShape.model_fields))
+            ),
+            available,
         )
         if selector:
             source = None if value.kind == "literal" else value_shape(ir, query, value, available)

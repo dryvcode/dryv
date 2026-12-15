@@ -50,7 +50,10 @@ impl Wire {
     pub fn path(&self, segments: &[String]) -> Option<&Self> {
         let mut value = self;
         for segment in segments {
-            value = value.object().ok()?.get(segment)?;
+            value = match value {
+                Self::Array(items) => items.get(segment.parse::<usize>().ok()?)?,
+                _ => value.object().ok()?.get(segment)?,
+            };
         }
         Some(value)
     }

@@ -1,0 +1,13 @@
+use super::Wire;
+
+/// Receives the events of a committed transaction, once each and in step order. A rolled-back
+/// transaction publishes nothing; delivery after the commit is the application's to guarantee.
+#[async_trait::async_trait]
+pub trait EventPublisher: Send + Sync {
+    async fn publish(&self, event: &str, payload: Wire);
+}
+
+pub(super) struct Emitted {
+    pub event: String,
+    pub payload: Wire,
+}

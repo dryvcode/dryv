@@ -95,3 +95,11 @@ Handwritten services receive the client key and must implement replay themselves
 continues to warn because it cannot guarantee their behavior. Run
 `bun source/sdk/tests/integration/axum-replay.ts` from the repository root with Cargo and Docker
 available to check concurrent retries, conflicts, expiry, interruption and ownership.
+
+## Transactions
+
+A transaction query runs all its steps in one database transaction, at repeatable read unless it
+asks for serializable. Each step applies its own record scope; a step that finds no record the
+caller may reach rolls everything back. Events reach the publisher given to
+`DatabaseService::with_events` only after the commit, and an operation that emits refuses to run
+without one. A publisher failure cannot undo the commit. Savepoints are not supported.

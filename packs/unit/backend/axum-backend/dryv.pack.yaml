@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Axum Backend
-  version: 0.1.10
+  version: 0.1.11
   description: Generates serde models, semantic service traits and Axum routers for HTTP operations.
 
   purpose: backend
@@ -18,6 +18,8 @@ info:
   tags: [backend, rest, http, rust]
 
 capabilities:
+  transaction_queries: true
+  transaction_data_steps: true
   security:
     [
       authentication,
