@@ -10,7 +10,7 @@ Events are defined once and referenced by other semantic systems.
 
 An Event may define:
 
-- optional `group`;
+- required `group` and an optional `feature` of that Group;
 - optional description/semantic metadata;
 - optional direct payload value;
 - zero or more typed listeners.

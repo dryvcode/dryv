@@ -10,7 +10,7 @@ Operation identity exists independently of transport. HTTP, schedules, WebSocket
 
 An Operation may define:
 
-- optional `group`;
+- required `group` and an optional `feature` of that Group;
 - optional semantic `role`;
 - one `input`: named `fields`, or one `schema`;
 - one `output`;

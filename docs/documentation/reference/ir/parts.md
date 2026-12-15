@@ -27,7 +27,6 @@ source:
   port:
     $ref: "#/operations/orders.GetOrder"
     direction: output
-    index: 0
   select:
     - [id]
     - [status]
@@ -44,7 +43,6 @@ source:
   port:
     $ref: "#/operations/orders.GetOrder"
     direction: output
-    index: 0
 context:
   - target:
       $ref: "#/operations/orders.GetOrder"
@@ -72,7 +70,6 @@ target:
   port:
     $ref: "#/operations/orders.UpdateOrder"
     direction: input
-    index: 0
   collect:
     - [notes]
   context:
@@ -111,7 +108,7 @@ context:
   - target:
       $ref: "#/operations/orders.CancelOrder"
       direction: input
-      index: 0
+      field: orderId
     source:
       $ref: "#/views/orders.OrderDetails"
       context: orderId

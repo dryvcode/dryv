@@ -34,7 +34,7 @@ themes:
 
 The closed token kinds are `color`, `dimension`, `font-family`, `font-weight`, `duration`, `cubic-bezier`, `number`, and `shadow`. An alias names another token and must retain the same kind. Dimensions use `px` or `rem`; durations are non-negative milliseconds; colors use six- or eight-digit hexadecimal notation.
 
-The closed roles are `content.primary`, `content.inverse`, `surface.background`, `surface.elevated`, `action.primary`, `action.danger`, `border.default`, and `focus.indicator`. Runtime resolves aliases, rejects cycles and missing targets, and verifies that each role has the required token kind.
+The closed roles are `content.primary`, `content.inverse`, `content.muted`, `surface.background`, `surface.elevated`, `surface.sunken`, `surface.glass`, `surface.glassStrong`, `border.default`, `border.glass`, `focus.indicator`, `action.primary`, `action.danger`, `action.accent`, and `status.success`. Runtime resolves aliases, rejects cycles and missing targets, and verifies that each role has the required token kind.
 
 ## Modes
 

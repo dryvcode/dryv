@@ -10,7 +10,7 @@ Workflow meaning remains declarative and implementation-neutral. Queue engines, 
 
 A Workflow may define:
 
-- optional `group` and semantic metadata;
+- required `group` and an optional `feature` of that Group and semantic metadata;
 - ordered direct input value ports;
 - ordered direct output value ports;
 - explicit output bindings;

@@ -76,7 +76,11 @@ When restructuring, compile before and after and compare the two outputs. Only i
 
 ## 6. Common mistakes
 
-- Binding a whole input to the body and expecting its fields to be covered: bind each field.
+- Binding an input and expecting the wrong coverage. Whole-input binding and field binding are separate cases:
+  - An input declared as one schema may bind the entire body once.
+  - Named inline inputs bind each required field; a whole-input binding does not cover them (`ir.http.required_input_unbound`).
+  - For a path and body split, bind the fields individually.
+  - A whole binding that overlaps field bindings is rejected even when their physical destinations differ (`ir.facet.input_port_overlap`).
 - Leaving a declared failure without an HTTP status.
 - Declaring an operation but leaving it out of `.provides(...)`.
 - Using a condition that is always true to stand in for a rule you have not written.

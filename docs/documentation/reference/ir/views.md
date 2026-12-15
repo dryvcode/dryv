@@ -34,7 +34,6 @@ views:
           port:
             $ref: "#/operations/orders.GetOrder"
             direction: output
-            index: 0
 
     presentations:
       web:

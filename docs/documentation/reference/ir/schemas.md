@@ -238,7 +238,6 @@ countryId:
       output:
         $ref: "#/operations/countries.ListCountries"
         direction: output
-        index: 0
 ```
 
 Purpose is one of:
@@ -254,7 +253,7 @@ inputs:
   - target:
       $ref: "#/operations/countries.ResolveCountry"
       direction: input
-      index: 0
+      field: code
     source:
       kind: field
       value:
@@ -263,7 +262,7 @@ inputs:
   - target:
       $ref: "#/operations/countries.ResolveCountry"
       direction: input
-      index: 1
+      field: tenantId
     source:
       kind: value
 ```
