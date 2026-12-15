@@ -186,7 +186,9 @@ waitForCreated:
     $ref: "#/events/users.UserCreated"
 ```
 
-This is different from an Event listener.
+A durable wait must also declare `correlation`. Each distinct event field must match a present scalar of the same type. Supply the key from a workflow input or a step completed on every path to this wait. A wait cannot match an event against its own payload. Nested workflows inherit the execution requirement.
+
+For example, a publication waiting for approval can match the release identifier and the digest supplied when publication started. An approval of a different digest cannot satisfy this wait.
 
 ```text
 Event.listeners

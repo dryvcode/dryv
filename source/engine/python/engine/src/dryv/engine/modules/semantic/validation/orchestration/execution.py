@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from dryv.engine.contracts.semantic import DryvIR
-from dryv.engine.contracts.semantic.behavior.workflows import ForkStep, JoinStep, WaitStep
+from dryv.engine.contracts.semantic.behavior.workflows import JoinStep, WaitStep
 from dryv.engine.modules.semantic.execution import (
+    execution_workflows,
     resolve_path,
     shape,
     validate_calls,
@@ -39,10 +40,19 @@ def validate_execution(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
                     "ir.execution.emission_invalid", str(error), f"#/operations/{name}/emissions"
                 )
             )
+    durable: set[str] = set()
+    for app in ir.applications.values():
+        if app.execution is None:
+            continue
+        try:
+            durable.update(execution_workflows(ir, (item.ref for item in app.execution.workflows)))
+        except ValueError:
+            # Direct and nested missing references have their own path-specific diagnostics.
+            continue
     for name, workflow in ir.workflows.items():
         try:
-            if any(isinstance(step, (ForkStep, JoinStep)) for step in workflow.steps.values()):
-                validate_structure(f"#/workflows/{name}", workflow)
+            ref = f"#/workflows/{name}"
+            validate_structure(ref, workflow, durable=ref in durable)
             for step_name, step in workflow.steps.items():
                 compensation = getattr(step, "compensation", None)
                 if compensation is not None:

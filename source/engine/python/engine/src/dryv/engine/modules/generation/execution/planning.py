@@ -12,9 +12,10 @@ from dryv.engine.contracts.generation.execution import (
     WorkflowExecutionPlan,
 )
 from dryv.engine.contracts.semantic import DryvIR
-from dryv.engine.contracts.semantic.behavior.workflows import WaitStep, WorkflowStep
+from dryv.engine.contracts.semantic.behavior.workflows import WaitStep
 from dryv.engine.modules.generation.persistence.planning import persistence_plan
 from dryv.engine.modules.semantic.execution import (
+    execution_workflows,
     shape,
     validate_calls,
     validate_payload,
@@ -34,22 +35,15 @@ def execution_plan(ir: DryvIR, application: str) -> ExecutionPlan:
     if coordinator not in ir.stores or ir.stores[coordinator].execution is None:
         raise ValueError("coordinator store must declare execution infrastructure")
     allowed = {item.ref for item in app.provides}
-    workflows = {item.ref for item in app.execution.workflows}
-    pending = list(workflows)
-    while pending:
-        ref = pending.pop()
+    workflows = execution_workflows(ir, (item.ref for item in app.execution.workflows))
+    for ref in sorted(workflows):
         name = ref.removeprefix("#/workflows/")
-        if name not in ir.workflows:
-            raise ValueError(f"unknown execution workflow {ref}")
         for step in ir.workflows[name].steps.values():
             compensation = getattr(step, "compensation", None)
             if compensation is not None:
                 allowed.add(compensation.operation.ref)
             if step.kind == "operation":
                 allowed.add(step.operation.ref)
-            if isinstance(step, WorkflowStep) and step.workflow.ref not in workflows:
-                workflows.add(step.workflow.ref)
-                pending.append(step.workflow.ref)
     from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
     from dryv.engine.modules.semantic.transactions import transaction_operations
 
@@ -153,10 +147,7 @@ def execution_plan(ir: DryvIR, application: str) -> ExecutionPlan:
     wf_plans: dict[str, WorkflowExecutionPlan] = {}
     for ref in sorted(workflows):
         workflow_definition = ir.workflows[ref.removeprefix("#/workflows/")]
-        validate_structure(ref, workflow_definition)
-        for step in workflow_definition.steps.values():
-            if isinstance(step, WaitStep) and not step.correlation:
-                raise ValueError(f"{ref}: durable waits require explicit correlation")
+        validate_structure(ref, workflow_definition, durable=True)
         wf_plans[ref] = WorkflowExecutionPlan(
             definition=workflow_definition,
             input_schemas=[

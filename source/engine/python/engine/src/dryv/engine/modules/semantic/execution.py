@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 from dryv.engine.contracts.semantic import DryvIR, Operation
 from dryv.engine.contracts.semantic.behavior.execution import ExecutionValue
 from dryv.engine.contracts.semantic.behavior.workflows import (
     ForkStep,
     JoinStep,
+    WaitStep,
     Workflow,
     WorkflowStep,
 )
@@ -150,14 +153,67 @@ def validate_calls(ir: DryvIR) -> None:
         visit(name)
 
 
-def validate_structure(ref: str, workflow: object) -> None:
+def execution_workflows(ir: DryvIR, roots: Iterable[str]) -> set[str]:
+    """Nested calls share the coordinator and its durability requirements."""
+    reachable = set(roots)
+    pending = list(reachable)
+    while pending:
+        ref = pending.pop()
+        workflow = ir.workflows.get(ref.removeprefix("#/workflows/"))
+        if workflow is None:
+            raise ValueError(f"unknown execution workflow {ref}")
+        for step in workflow.steps.values():
+            if isinstance(step, WorkflowStep) and step.workflow.ref not in reachable:
+                reachable.add(step.workflow.ref)
+                pending.append(step.workflow.ref)
+    return reachable
+
+
+def _reachable(start: str, edges: dict[str, list[str]], *, skip: str) -> set[str]:
+    seen: set[str] = set()
+    pending = [start]
+    while pending:
+        node = pending.pop()
+        if node != skip and node not in seen:
+            seen.add(node)
+            pending.extend(edges.get(node, []))
+    return seen
+
+
+def _validate_wait(
+    ref: str, start: str, name: str, step: WaitStep, edges: dict[str, list[str]], durable: bool
+) -> None:
+    if durable and not step.correlation:
+        raise ValueError(f"{ref}: durable waits require explicit correlation")
+    paths: set[tuple[str, ...]] = set()
+    for key in step.correlation:
+        path = tuple(key.event_path)
+        if path in paths:
+            raise ValueError(f"{ref}: duplicate wait correlation field")
+        paths.add(path)
+        if key.source.kind == "workflow-input":
+            continue
+        producer = key.source.step
+        # If any path bypasses the producer the key may be absent at registration.
+        if (
+            producer.ref != ref
+            or producer.step == name
+            or producer.step not in _reachable(start, edges, skip=name)
+            or name in _reachable(start, edges, skip=producer.step)
+        ):
+            raise ValueError(f"{ref}: correlation key must be available before wait {name}")
+
+
+def validate_structure(ref: str, workflow: object, *, durable: bool = False) -> None:
     if not isinstance(workflow, Workflow):
         raise ValueError("expected canonical workflow")
     edges: dict[str, list[str]] = {}
     for edge in workflow.transitions:
         edges.setdefault(edge.from_ref.step, []).append(edge.to.step)
     for name, step in workflow.steps.items():
-        if isinstance(step, ForkStep):
+        if isinstance(step, WaitStep):
+            _validate_wait(ref, workflow.start.step, name, step, edges, durable)
+        elif isinstance(step, ForkStep):
             join = workflow.steps.get(step.join.step)
             if (
                 step.join.ref != ref

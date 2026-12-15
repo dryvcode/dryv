@@ -28,6 +28,54 @@ def test_execution_plan_is_deterministic_and_explicit(execution_ir: DryvIR) -> N
     assert first.events["#/events/Created"].payload.definitions
 
 
+def test_wait_never_matches_its_own_payload(execution_ir: DryvIR) -> None:
+    workflow = execution_ir.workflows["Wait"]
+    wait = workflow.steps["wait"]
+    assert wait.kind == "wait"
+    source = workflow.output_bindings[0].source.model_copy(update={"path": ["value"]})
+    wait.correlation[0] = wait.correlation[0].model_copy(update={"source": source})
+    assert not validate_runtime_ir(execution_ir).valid
+    with pytest.raises(ValueError, match="available before"):
+        execution_plan(execution_ir, "Proof")
+
+
+def test_wait_needs_a_producer_on_every_incoming_path(execution_ir: DryvIR) -> None:
+    flow = execution_ir.workflows["ExternalComp"]
+    first, wait = flow.steps["first"], flow.steps["wait"]
+    assert first.kind == "operation" and first.compensation is not None and wait.kind == "wait"
+    source = first.compensation.inputs[0].source.model_copy(update={"path": ["value"]})
+    wait.correlation[0] = wait.correlation[0].model_copy(update={"source": source})
+    assert validate_runtime_ir(execution_ir).valid
+    execution_plan(execution_ir, "Proof")
+    # Another branch reaches the wait directly, skipping the step that supplies its key.
+    flow.steps["begin"] = first.model_copy(update={"compensation": None})
+    start = flow.start.model_copy(update={"step": "begin"})
+    edge = flow.transitions[0]
+    flow.transitions.extend(
+        [
+            edge.model_copy(update={"from_ref": start, "to": flow.start}),
+            edge.model_copy(update={"from_ref": start}),
+        ]
+    )
+    execution_ir.workflows["ExternalComp"] = flow.model_copy(update={"start": start})
+    assert not validate_runtime_ir(execution_ir).valid
+    with pytest.raises(ValueError, match="available before"):
+        execution_plan(execution_ir, "Proof")
+
+
+def test_wait_rejects_duplicate_keys_and_durable_wait_requires_one(execution_ir: DryvIR) -> None:
+    wait = execution_ir.workflows["Wait"].steps["wait"]
+    assert wait.kind == "wait"
+    wait.correlation.append(wait.correlation[0])
+    assert not validate_runtime_ir(execution_ir).valid
+    with pytest.raises(ValueError, match="duplicate"):
+        execution_plan(execution_ir, "Proof")
+    wait.correlation.clear()
+    assert not validate_runtime_ir(execution_ir).valid
+    with pytest.raises(ValueError, match="explicit correlation"):
+        execution_plan(execution_ir, "Proof")
+
+
 def test_payload_event_needs_explicit_mapping(execution_ir: DryvIR) -> None:
     execution_ir.operations["Create"] = execution_ir.operations["Create"].model_copy(
         update={"emissions": []}
