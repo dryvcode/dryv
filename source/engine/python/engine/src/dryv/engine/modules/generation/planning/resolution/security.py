@@ -32,6 +32,16 @@ def _schema_choice(declared: OperationInput, schemas: dict[str, Schema]) -> str 
     return None if schema is None else schema.unknown_properties
 
 
+def _has_unique(reference: str, schemas: dict[str, Schema]) -> bool:
+    seen: set[str] = set()
+    while reference not in seen and (schema := schemas.get(reference)) is not None:
+        seen.add(reference)
+        if schema.unique:
+            return True
+        reference = "" if schema.extends is None else schema.extends.ref
+    return False
+
+
 def _parameters(
     operation: Operation, queries: dict[str, Query | TransactionQuery]
 ) -> Iterator[QueryParameter]:
@@ -95,6 +105,11 @@ SECURITY_RULES: dict[SecurityRule, Callable[[Operation, Declarations], bool]] = 
     ),
     "query-absent-empty": lambda operation, declared: any(
         parameter.absent == "empty" for parameter in _parameters(operation, declared.queries)
+    ),
+    "unique-rules": lambda operation, declared: (
+        operation.mutation is not None
+        and operation.mutation.kind in {"create", "update"}
+        and _has_unique(operation.mutation.target.ref, declared.schemas)
     ),
     "replay-protection": lambda operation, _: operation.execution.idempotency is not None,
     "audit": lambda operation, _: (

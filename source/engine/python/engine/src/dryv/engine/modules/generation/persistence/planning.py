@@ -35,6 +35,9 @@ from dryv.engine.contracts.semantic.definitions.queries import (
 from dryv.engine.contracts.semantic.foundation.common import CanonicalValue
 from dryv.engine.modules.semantic.operations import operation_input_fields
 from dryv.engine.modules.semantic.query_paths import resolve_query_path
+from dryv.engine.modules.semantic.validation.definitions.schema_storage import (
+    effective_uniques,
+)
 from dryv.engine.modules.semantic.schemas import (
     effective_field,
     effective_fields,
@@ -477,5 +480,18 @@ def persistence_plan(
                 constraint=item.constraint,
             )
             for item in op.database_failures
+        ]
+        + [
+            DatabaseFailurePlan(
+                kind="unique",
+                failure=failure(rule.failure.ref),
+                field=None,
+                constraint=constraint,
+            )
+            for constraint, rule in (
+                effective_uniques(ir, op.mutation.target.ref.removeprefix("#/schemas/"))
+                if op.mutation is not None and op.mutation.kind in {"create", "update"}
+                else ()
+            )
         ],
     )

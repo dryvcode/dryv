@@ -7699,7 +7699,8 @@
     "covered_variants": [
       "typescript:OperationDeclaration.across",
       "typescript:SchemaDeclaration.ownedBy",
-      "typescript:SchemaDeclaration.unknownProperties"
+      "typescript:SchemaDeclaration.unknownProperties",
+      "typescript:SchemaDeclaration.unique"
     ],
     "defaults": "Cross-owner access requires an explicit authorization policy.",
     "evidence": [
@@ -7713,7 +7714,8 @@
     "variants": [
       "typescript:OperationDeclaration.across",
       "typescript:SchemaDeclaration.ownedBy",
-      "typescript:SchemaDeclaration.unknownProperties"
+      "typescript:SchemaDeclaration.unknownProperties",
+      "typescript:SchemaDeclaration.unique"
     ]
   },
   "schemas.field": {

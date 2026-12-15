@@ -395,6 +395,15 @@ export function compileSchema(
   if (value.unknownProperties !== undefined) {
     result.unknown_properties = value.unknownProperties;
   }
+  if (value.unique !== undefined) {
+    result.unique = value.unique.map(({ fields, failure, when }) => ({
+      fields: [...fields],
+      failure: ref(resolver.pointer(failure, "failure")),
+      ...(when === undefined
+        ? {}
+        : { when: ref(resolver.pointer(when, "expression")) }),
+    }));
+  }
   if (value.owner !== undefined) {
     result.owner = value.owner.map(({ field, policy, name }) =>
       policy === undefined || name === undefined

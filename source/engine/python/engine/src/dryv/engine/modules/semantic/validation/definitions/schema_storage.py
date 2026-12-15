@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from hashlib import sha256
+
 from dryv.engine.contracts.semantic import (
     DryvIR,
     SchemaStorage,
@@ -7,6 +9,7 @@ from dryv.engine.contracts.semantic import (
     SchemaStorageIndex,
 )
 from dryv.engine.contracts.semantic.definitions.partitioning import PostgresPartitioning
+from dryv.engine.contracts.semantic.definitions.schemas import SchemaUnique
 from dryv.engine.modules.semantic.validation.common import (
     _child,
     _effective_field_names,
@@ -56,6 +59,31 @@ def effective_primary_key(ir: DryvIR, schema_name: str) -> tuple[str, ...] | Non
     return None
 
 
+def effective_uniques(ir: DryvIR, schema_name: str) -> tuple[tuple[str, SchemaUnique], ...]:
+    """Each unique rule of a schema and its ancestors, with the name its enforcement carries."""
+
+    rules: list[SchemaUnique] = []
+    name: str | None = schema_name
+    seen: set[str] = set()
+    while name is not None and name not in seen and name in ir.schemas:
+        seen.add(name)
+        schema = ir.schemas[name]
+        rules = [*(schema.unique or []), *rules]
+        name = None if schema.extends is None else _registry_name(schema.extends.ref, "schemas")
+    return tuple((_unique_name(schema_name, rule), rule) for rule in rules)
+
+
+def _unique_name(schema_name: str, rule: SchemaUnique) -> str:
+    parts = [schema_name.replace(".", "_"), *rule.fields]
+    if rule.when is not None:
+        parts.append(rule.when.ref.rsplit("/", 1)[-1].replace(".", "_"))
+    name = "_".join([*parts, "unique"]).lower()
+    # PostgreSQL truncates longer identifiers, which would break matching a failure to its rule.
+    if len(name) <= 63:
+        return name
+    return f"{name[:54]}_{sha256(name.encode()).hexdigest()[:8]}"
+
+
 def effective_storage_indexes(
     ir: DryvIR,
     schema_name: str,
@@ -66,6 +94,12 @@ def effective_storage_indexes(
     local = _local_storage(ir, schema_name)
     if local is not None:
         indexes.extend(local.indexes or [])
+    schema = ir.schemas.get(schema_name)
+    if schema is not None and not schema.abstract:
+        indexes.extend(
+            SchemaStorageIndex(fields=rule.fields, unique=True, where=rule.when, name=name)
+            for name, rule in effective_uniques(ir, schema_name)
+        )
     return tuple(indexes)
 
 

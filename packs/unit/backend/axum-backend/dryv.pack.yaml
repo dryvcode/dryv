@@ -26,6 +26,7 @@ capabilities:
       rate-limit,
       rate-limit-keys,
       query-absent-empty,
+      unique-rules,
       record-scope-alternatives,
       record-scope-relation,
     ]

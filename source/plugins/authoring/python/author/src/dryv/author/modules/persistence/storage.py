@@ -15,10 +15,12 @@ from dryv.author.contracts import (
     SchemaFieldRefState,
     SchemaFieldState,
     SchemaOwnerState,
+    SchemaUniqueState,
     SchemaState,
     StorageConstraintState,
     StorageViewState,
 )
+from dryv.author.modules.behavior.handles import Failure
 from dryv.author.modules.behavior.handles import Expression, PolicyValue, ReadHandle
 from dryv.author.modules.behavior.operations import Operation
 from dryv.author.modules.foundation.contexts import Context
@@ -395,6 +397,24 @@ class Owner:
     value: PolicyValue[object] | None = None
 
 
+@dataclass(frozen=True, init=False)
+class Unique:
+    """No two records share these fields; a repeat fails with the named failure."""
+
+    fields: tuple[FieldInfo, ...]
+    failure: Failure
+    when: Expression[Context] | None
+
+    def __init__(
+        self, *fields: FieldInfo, failure: Failure, when: Expression[Context] | None = None
+    ) -> None:
+        if not fields:
+            raise AuthoringError("A unique rule names at least one field")
+        object.__setattr__(self, "fields", fields)
+        object.__setattr__(self, "failure", failure)
+        object.__setattr__(self, "when", when)
+
+
 @dataclass(frozen=True, kw_only=True)
 class SchemaFacets:
     """Schema attachments; storage lowers to facets, views to canonical Schema.views."""
@@ -404,6 +424,7 @@ class SchemaFacets:
     # A pair means exactly one of the two fields is set on each record.
     owner: Owner | tuple[Owner, Owner] | None = None
     unknown_properties: Literal["reject", "strip", "keep"] | None = None
+    unique: tuple[Unique, ...] = ()
 
 
 def lower_schema(
@@ -459,6 +480,20 @@ def lower_schema(
                 )
             )
         owned = tuple(entries)
+    rules: list[SchemaUniqueState] = []
+    for rule in facets.unique:
+        names = tuple(item.reference().field for item in rule.fields)
+        if not set(names) <= fields.keys():
+            raise AuthoringError("Unique fields must belong to the schema declaring the rule")
+        rules.append(
+            SchemaUniqueState(
+                fields=names,
+                when=None
+                if rule.when is None
+                else as_decl_ref(rule.when.ref, frozenset({"expression"}), "unique condition"),
+                failure=as_decl_ref(rule.failure.ref, frozenset({"failure"}), "unique failure"),
+            )
+        )
     relations = schema.relations() if "relations" in vars(schema) else ()
     for item in relations:
         if item.source.owner is not schema:
@@ -486,6 +521,8 @@ def lower_schema(
     return replace(
         state,
         owner=owned,
+        unique=tuple(rules) or None,
+        unknown_properties=facets.unknown_properties,
         fields=fields,
         facets=None if storage is None else SchemaFacetsState(storage=storage_state),
         views=views or None,

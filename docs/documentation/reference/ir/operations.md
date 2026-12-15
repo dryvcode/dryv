@@ -352,6 +352,17 @@ app.unknown_properties("reject")
 parent = Parameter(Id, optional=True, absent="empty")
 ```
 
+## Unique rules
+
+A schema's `unique` lists rules that hold wherever the data is kept. Each names its fields, the
+failure a caller sees, and optionally `when`, an expression that says one stored field is or is not
+empty. A persistence pack enforces the rule; an operation that creates or updates the schema must
+declare the failure.
+
+```python
+return SchemaFacets(unique=(Unique(cls.organization, cls.email, when=Pending, failure=AlreadyInvited),))
+```
+
 ## Rate limits
 
 `execution.rate_limits` is a list. Each entry has a count, a window and a key, and every entry must

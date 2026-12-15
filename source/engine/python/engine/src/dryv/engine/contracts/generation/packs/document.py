@@ -57,6 +57,7 @@ SecurityRule: TypeAlias = Literal[
     "rate-limit-keys",
     "unknown-properties",
     "query-absent-empty",
+    "unique-rules",
     "replay-protection",
     "audit",
 ]

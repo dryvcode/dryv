@@ -539,6 +539,11 @@ export interface SchemaState
     readonly policy?: DeclarationRef<"policy">;
     readonly name?: string;
   }[];
+  readonly unique?: readonly {
+    readonly fields: readonly string[];
+    readonly failure: DeclarationRef<"failure">;
+    readonly when?: DeclarationRef<"expression">;
+  }[];
   readonly projection?: ProjectionState;
   readonly views?: Readonly<Record<string, StorageViewState>>;
   readonly fromQuery?: {

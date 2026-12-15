@@ -167,6 +167,7 @@ capabilities: { security: [authentication, policies] }
 | `rate-limit-keys`   | each limit's `key`      |
 | `unknown-properties` | `input.unknown_properties` |
 | `query-absent-empty` | a parameter's `absent: empty` |
+| `unique-rules`       | a schema's `unique`          |
 | `replay-protection` | `execution.idempotency` |
 | `audit`             | `execution.audit`       |
 

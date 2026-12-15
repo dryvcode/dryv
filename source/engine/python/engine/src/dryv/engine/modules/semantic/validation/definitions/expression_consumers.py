@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dryv.engine.modules.semantic.invariant_forms import null_condition
+from dryv.engine.contracts.semantic.definitions.schemas import SchemaUnique
 from dryv.engine.contracts.semantic import (
     DryvIR,
     NumberProperty,
@@ -102,6 +104,8 @@ def _validate_expression_consumers(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
                         path,
                     )
                 )
+        for index, rule in enumerate(schema.unique or []):
+            diagnostics.extend(_validate_unique(ir, name, rule, str(index)))
         for index, storage_index in enumerate(
             [] if storage is None or storage.indexes is None else storage.indexes
         ):
@@ -230,3 +234,23 @@ def _validate_expression_consumers(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
                 )
             )
     return diagnostics
+
+
+def _validate_unique(
+    ir: DryvIR, name: str, rule: SchemaUnique, index: str
+) -> list[RuntimeIRDiagnostic]:
+    path = _child("#/schemas", name, "unique", index)
+    fields = {field for field, _ in effective_fields(ir, name)}
+    problems: list[str] = []
+    if missing := sorted(set(rule.fields) - fields):
+        problems.append(f"unique fields do not resolve: {', '.join(missing)}")
+    if rule.failure.ref.removeprefix("#/failures/") not in ir.failures:
+        problems.append("a unique rule names a declared failure")
+    if rule.when is not None:
+        condition = null_condition(ir, rule.when)
+        if condition is None or condition[0] not in fields:
+            problems.append(
+                "a unique condition is one test that a stored field is or is not empty; "
+                "keep a time-dependent state in a field and check it in the write"
+            )
+    return [_error("ir.schema.unique_invalid", message, path) for message in problems]

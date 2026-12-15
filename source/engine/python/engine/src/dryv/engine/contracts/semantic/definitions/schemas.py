@@ -14,6 +14,7 @@ from dryv.engine.contracts.semantic.foundation.common import (
     SemanticMetadata,
 )
 from dryv.engine.contracts.semantic.foundation.refs import (
+    FailureRef,
     ApplicationRef,
     ExpressionRef,
     FeatureRef,
@@ -434,6 +435,14 @@ class SchemaOwner(ContractModel):
         return self
 
 
+class SchemaUnique(ContractModel):
+    """No two records share these fields, among those the condition covers."""
+
+    fields: list[str] = Field(min_length=1)
+    when: ExpressionRef | None = None
+    failure: FailureRef
+
+
 class Schema(SemanticMetadata):
     group: GroupRef
     role: SchemaRole | None = None
@@ -454,6 +463,7 @@ class Schema(SemanticMetadata):
     # Replaces the operation's choice wherever this schema is the input.
     unknown_properties: Literal["reject", "strip", "keep"] | None = None
     invariants: list[SchemaInvariant] | None = None
+    unique: list[SchemaUnique] | None = Field(default=None, min_length=1)
     examples: list[CanonicalValue] | None = None
 
     @model_validator(mode="after")

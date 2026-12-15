@@ -33,7 +33,11 @@ from dryv.engine.modules.semantic.validation.common.expressions import infer_exp
 from dryv.engine.modules.semantic.validation.common.values import _matches
 from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 
-from .schema_storage import effective_primary_key, effective_storage_indexes
+from .schema_storage import (
+    effective_primary_key,
+    effective_storage_indexes,
+    effective_uniques,
+)
 
 
 def _literal_fits(ir: DryvIR, target: SchemaField, value: CanonicalValue) -> bool:
@@ -274,6 +278,14 @@ def validate_persistence(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
                     is None
                 ):
                     raise ValueError("database failure mapping field does not resolve")
+            if op.mutation is not None and op.mutation.kind in {"create", "update"}:
+                target = op.mutation.target.ref.removeprefix("#/schemas/")
+                for _, rule in effective_uniques(ir, target):
+                    if rule.failure.ref not in declared:
+                        raise ValueError(
+                            f"writing {target!r} can break a unique rule, so the operation "
+                            f"must declare {rule.failure.ref!r}"
+                        )
             contexts: dict[str, TypeExpression] = {}
             if op.input is not None and op.input.schema_ is not None:
                 contexts["input"] = TypeExpression(

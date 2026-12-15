@@ -1,6 +1,7 @@
 import type { SchemaRoleState } from "#/contracts/index";
-import type { PolicyRef } from "#/foundation/ref";
+import type { FailureRef, PolicyRef } from "#/foundation/ref";
 import type {
+  DeclarationRef,
   CanonicalValue,
   ExplanationKindState,
   ExplanationState,
@@ -70,6 +71,7 @@ export class SchemaDeclaration<
   private _role?: SchemaRoleState;
   private _abstract = false;
   private _owner: NonNullable<SchemaState["owner"]>[number][] = [];
+  private _unique: NonNullable<SchemaState["unique"]>[number][] = [];
   private _unknownProperties?: "reject" | "strip" | "keep";
   private _extends?: SchemaRef<SchemaFieldMap>;
   private _projection?: ProjectionDeclaration<
@@ -199,6 +201,22 @@ export class SchemaDeclaration<
         ? { field }
         : { field, policy: value.policy.ref(), name: value.name },
     );
+    return this;
+  }
+
+  /** No two records share these fields; `when` limits the rule to records it covers. */
+  unique(
+    fields: readonly string[],
+    rule: {
+      readonly failure: FailureRef;
+      readonly when?: DeclarationRef<"expression">;
+    },
+  ): this {
+    this._unique.push({
+      fields: [...fields],
+      failure: rule.failure.ref(),
+      ...(rule.when === undefined ? {} : { when: rule.when }),
+    });
     return this;
   }
 
@@ -367,6 +385,7 @@ export class SchemaDeclaration<
       ...(this._abstract ? { abstract: true } : {}),
       ...(this._extends === undefined ? {} : { extends: this._extends.ref() }),
       ...(this._owner.length ? { owner: this._owner } : {}),
+      ...(this._unique.length ? { unique: this._unique } : {}),
       ...(this._unknownProperties === undefined
         ? {}
         : { unknownProperties: this._unknownProperties }),

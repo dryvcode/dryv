@@ -173,6 +173,7 @@ from dryv.author.modules.persistence.reads import related as related
 from dryv.author.modules.persistence.reads import reverse as reverse
 from dryv.author.modules.persistence.reads import shape as shape
 from dryv.author.modules.persistence.storage import Owner as Owner
+from dryv.author.modules.persistence.storage import Unique as Unique
 from dryv.author.modules.persistence.storage import Relation as Relation
 from dryv.author.modules.persistence.storage import Resolver as Resolver
 from dryv.author.modules.persistence.storage import SchemaFacets as SchemaFacets
@@ -293,6 +294,7 @@ __all__ = [
     "Order",
     "OutputPort",
     "Owner",
+    "Unique",
     "Parameter",
     "ParameterBinding",
     "Parameters",
