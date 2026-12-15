@@ -276,7 +276,7 @@ def _validate_behavior(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
                     path=_child(path, "emits", str(index)),
                 )
             )
-        for index, policy_ref in enumerate(operation.access.policies):
+        for index, policy_ref in enumerate(operation.access.policy_refs()):
             diagnostics.extend(
                 _require(
                     policy_ref,

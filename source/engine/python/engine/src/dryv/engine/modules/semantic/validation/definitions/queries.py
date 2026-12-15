@@ -250,7 +250,7 @@ def _validate_operation_query(ir: DryvIR, name: str, operation: Operation) -> No
         raise ValueError("a named read can only implement a read operation")
     if binding.parameters.keys() != query.parameters.keys():
         raise ValueError("operation must bind every query parameter exactly once")
-    policies = {policy.ref for policy in operation.access.policies}
+    policies = set(operation.access.required())
     query_root = query.root.ref.removeprefix("#/schemas/")
     for clause in [*(item.column for item in query.where), *(item.column for item in query.order)]:
         _validate_column_policy(ir, query_root, clause, policies)

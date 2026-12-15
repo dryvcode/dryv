@@ -27,9 +27,14 @@ class ValuePortState:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class PolicyEitherState:
+    either: tuple[DeclRef, ...]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class AccessState:
     authenticated: bool = False
-    policies: tuple[DeclRef, ...] = ()
+    policies: tuple[DeclRef | PolicyEitherState, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

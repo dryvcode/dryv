@@ -137,7 +137,7 @@ def transaction_plan(
             for key, value in effective_fields(ir, query.input.ref.removeprefix("#/schemas/"))
         ],
         authenticated=op.access.authenticated,
-        policies=[item.ref for item in op.access.policies],
+        policies=[[item.ref for item in group] for group in op.access.requirements()],
         scope=[],
         checks=[
             CheckPlan(rule=rule_plan(ir, item.rule), failure=failure(item.failure.ref))

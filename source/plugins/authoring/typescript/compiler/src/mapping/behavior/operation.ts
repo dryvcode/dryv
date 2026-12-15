@@ -134,7 +134,13 @@ export function compileOperation(
     access: {
       authenticated: value.access.authenticated,
       policies: value.access.policies.map((item) =>
-        ref(resolver.pointer(item, "policy")),
+        "either" in item
+          ? {
+              either: item.either.map((member) =>
+                ref(resolver.pointer(member, "policy")),
+              ),
+            }
+          : ref(resolver.pointer(item, "policy")),
       ),
     },
     ...(value.scope === undefined

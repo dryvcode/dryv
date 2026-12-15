@@ -195,6 +195,32 @@ def test_operation_scope_policy_must_be_attached_to_operation() -> None:
     assert "ir.operation.scope_policy_not_attached" in _diagnostic_codes(data)
 
 
+def test_operation_scope_cannot_rely_on_a_member_of_an_either_group() -> None:
+    data = _base()
+    data["policies"]["orders.Support"] = {"group": {"$ref": "#/groups/orders"}, "custom": True}
+    data["operations"]["orders.FindOrders"]["access"]["policies"] = [
+        {
+            "either": [
+                {"$ref": "#/policies/orders.CurrentTenant"},
+                {"$ref": "#/policies/orders.Support"},
+            ]
+        }
+    ]
+
+    assert "ir.operation.scope_policy_not_attached" in _diagnostic_codes(data)
+
+
+def test_operation_scope_cannot_rely_on_an_included_policy() -> None:
+    data = _base()
+    data["policies"]["orders.Support"] = {
+        "group": {"$ref": "#/groups/orders"},
+        "custom": True,
+        "includes": [{"$ref": "#/policies/orders.CurrentTenant"}],
+    }
+
+    assert "ir.operation.scope_policy_not_attached" in _diagnostic_codes(data)
+
+
 def test_operation_scope_policy_must_provide_named_value() -> None:
     data = _base()
     data["operations"]["orders.FindOrders"]["scope"]["bindings"][0]["source"]["name"] = "missing"

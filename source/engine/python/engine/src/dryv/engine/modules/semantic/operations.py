@@ -140,9 +140,7 @@ def guaranteed_policies(ir: DryvIR, operation: Operation) -> frozenset[str]:
     provides may be relied on.
     """
 
-    return frozenset(
-        item.ref for item in operation.access.policies if not policy_includers(ir, item.ref)
-    )
+    return frozenset(ref for ref in operation.access.required() if not policy_includers(ir, ref))
 
 
 def workflow_step_inputs(operation: Operation) -> list[ValuePort]:

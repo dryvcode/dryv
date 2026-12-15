@@ -246,10 +246,9 @@ def validate_transaction_operation(
         raise ValueError("transaction scope belongs to each called operation")
     if op.execution.cache is not None:
         raise ValueError("transaction query results cannot use shared result caching")
-    required = {item.ref for item in op.access.policies}
     for called in transaction_operations(query):
         child = ir.operations[called.removeprefix("#/operations/")]
-        if not {item.ref for item in child.access.policies} <= required:
+        if not op.access.covers(child.access):
             raise ValueError("transaction operation must require policies needed by its calls")
     validate_transaction(ir, query, frozenset({f"#/operations/{name}"}))
     transaction_isolation(ir, query)

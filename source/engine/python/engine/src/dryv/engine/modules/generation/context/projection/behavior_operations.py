@@ -6,7 +6,7 @@ from dryv.engine.contracts.semantic.behavior.operations import (
     OperationScopeBinding,
 )
 from dryv.engine.contracts.semantic.behavior.ports import ValuePort
-from dryv.engine.contracts.semantic.foundation.refs import SchemaRef, ValueRef
+from dryv.engine.contracts.semantic.foundation.refs import PolicyRef, SchemaRef, ValueRef
 from dryv.engine.modules.generation.context.models import ContextTypeRef
 from dryv.engine.modules.generation.persistence.planning import persistence_plan
 from dryv.engine.modules.generation.planning.models import SubjectIdentity
@@ -467,6 +467,27 @@ class BehaviorOperationProjector(BehaviorOperationExecutionProjector):
             items.append(_object(item_fields))
         return ProjectedCollection(tuple(items))
 
+    def _project_requirement(
+        self, group: list[PolicyRef], request: RequestedField
+    ) -> ProjectedObject:
+        return _object(
+            [
+                ProjectedField(
+                    "any_of",
+                    ProjectedCollection(
+                        tuple(
+                            project_semantic_link(semantic_link_source(item.ref), child, self.names)
+                            for item in group
+                        )
+                    ),
+                )
+                for child in requested_children(
+                    request, ContextTypeRef("operation-policy-requirement")
+                )
+                if child.name == "any_of"
+            ]
+        )
+
     def _project_failure_field(
         self, source: OperationFailureField, request: RequestedField
     ) -> ProjectedObject:
@@ -500,10 +521,8 @@ class BehaviorOperationProjector(BehaviorOperationExecutionProjector):
                         "policies",
                         ProjectedCollection(
                             tuple(
-                                project_semantic_link(
-                                    semantic_link_source(item.ref), child, self.names
-                                )
-                                for item in source.access.policies
+                                self._project_requirement(group, child)
+                                for group in source.access.requirements()
                             )
                         ),
                     )

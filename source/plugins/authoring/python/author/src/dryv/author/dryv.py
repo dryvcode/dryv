@@ -34,6 +34,7 @@ from dryv.author.modules.behavior.handles import Policy as Policy
 from dryv.author.modules.behavior.handles import PolicyValue as PolicyValue
 from dryv.author.modules.behavior.handles import ReadHandle as ReadHandle
 from dryv.author.modules.behavior.handles import TransactionHandle as TransactionHandle
+from dryv.author.modules.behavior.handles import either as either
 from dryv.author.modules.behavior.operations import ArrayOutput as ArrayOutput
 from dryv.author.modules.behavior.operations import InputField as InputField
 from dryv.author.modules.behavior.operations import InputPort as InputPort
@@ -368,6 +369,7 @@ __all__ = [
     "current_instant",
     "database_failure",
     "default_assignment",
+    "either",
     "event_stream",
     "expression",
     "failure_profile",

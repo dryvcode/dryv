@@ -155,7 +155,7 @@ pub struct Plan {
     pub read: Option<Read>,
     pub write: Option<Write>,
     pub authenticated: bool,
-    pub policies: Vec<String>,
+    pub policies: Vec<Vec<String>>,
     pub scope: Vec<Scope>,
     pub checks: Vec<Check>,
     pub failures: Vec<DatabaseFailure>,

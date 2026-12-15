@@ -71,6 +71,19 @@ class Policy(BehaviorMetadata, Generic[C]):
 
 
 @dataclass(frozen=True)
+class EitherPolicy:
+    policies: tuple[Policy[Context], ...]
+
+
+def either(*policies: Policy[Context]) -> EitherPolicy:
+    """Passing any one of these policies is enough."""
+
+    if len({id(item) for item in policies}) < 2:
+        raise AuthoringError("either needs at least two different policies")
+    return EitherPolicy(policies)
+
+
+@dataclass(frozen=True)
 class PolicyValue(Generic[T]):
     policy: Policy[Context]
     slot: ScalarSlot[T]

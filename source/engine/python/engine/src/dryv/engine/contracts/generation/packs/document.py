@@ -48,6 +48,7 @@ SecurityRule: TypeAlias = Literal[
     "authentication",
     "policies",
     "policy-decisions",
+    "policy-groups",
     "policy-inclusion",
     "record-scope",
     "rate-limit",

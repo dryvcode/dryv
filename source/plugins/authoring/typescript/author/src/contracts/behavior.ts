@@ -80,9 +80,14 @@ export interface DurationState {
   readonly seconds: number;
 }
 
+export interface PolicyEitherState {
+  readonly either: readonly DeclarationRef<"policy">[];
+}
+
 export interface AccessState {
   readonly authenticated: boolean;
-  readonly policies: readonly DeclarationRef<"policy">[];
+  /** Every entry must pass; an `either` entry passes if one member does. */
+  readonly policies: readonly (DeclarationRef<"policy"> | PolicyEitherState)[];
 }
 
 export interface RateLimitState {

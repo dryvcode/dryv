@@ -158,7 +158,9 @@ def _validate_policy_decisions(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
             for item in operation_input_fields(ir, operation)
             if item.value is not None
         }
-        pending = list(_required_policies(ir, (item.ref for item in operation.access.policies)))
+        pending = list(
+            _required_policies(ir, (item.ref for item in operation.access.policy_refs()))
+        )
         seen: set[str] = set()
         while pending:
             reference = pending.pop()
@@ -188,7 +190,7 @@ def _validate_policy_decisions(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
                             path,
                         )
                     )
-            nested = _required_policies(ir, (item.ref for item in decider.access.policies))
+            nested = _required_policies(ir, (item.ref for item in decider.access.policy_refs()))
             if reference in nested:
                 diagnostics.append(
                     _error(

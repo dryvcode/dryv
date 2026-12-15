@@ -249,7 +249,8 @@ class PersistencePlan(ContractModel):
     read: ReadPlan | None = None
     write: WritePlan | None = None
     authenticated: bool
-    policies: list[str]
+    # Every entry must pass; one policy of an entry is enough.
+    policies: list[list[str]]
     scope: list[ScopePlan]
     checks: list[CheckPlan]
     failures: list[DatabaseFailurePlan]

@@ -41,11 +41,27 @@ impl<P: PolicyEvaluator> DatabaseService<P> {
             return Err(ApiError::denied());
         }
         let mut trusted = Trusted::new();
-        for policy in &plan.policies {
-            trusted.insert(
-                policy.clone(),
-                crate::policies::evaluate(self.policies.as_ref(), policy, caller.as_ref()).await?,
-            );
+        for any_of in &plan.policies {
+            let mut passed = None;
+            let mut refused = ApiError::denied();
+            for policy in any_of {
+                match crate::policies::evaluate(self.policies.as_ref(), policy, caller.as_ref())
+                    .await
+                {
+                    Ok(context) => {
+                        passed = Some((policy, context));
+                        break;
+                    }
+                    Err(error) => refused = error,
+                }
+            }
+            let Some((policy, context)) = passed else {
+                return Err(refused);
+            };
+            // Only a policy required on its own supplies trusted values.
+            if any_of.len() == 1 {
+                trusted.insert(policy.clone(), context);
+            }
         }
         let mut input: Row =
             serde_json::from_value(serde_json::to_value(input).map_err(|_| ApiError::internal())?)

@@ -338,3 +338,13 @@ and values provided by a policy that another includes cannot be relied on.
 Viewer = group.policy("Viewer", custom=True)
 Admin = group.policy("Admin", requires=Caller, decides=CheckRole, includes=(Viewer,))
 ```
+
+## Either-of policy groups
+
+Every entry of `access.policies` must pass. An entry may be `either`, which passes when one of its
+policies does; groups do not nest. Nothing a member of a group provides can be relied on, and neither
+can values of a policy that another one includes. Templates see every entry as `any_of`.
+
+```python
+operation.requires(Verified, either(Author, Admin))
+```

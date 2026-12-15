@@ -162,7 +162,7 @@ function inheritPolicies(
       const access = value.access as JsonObject;
       const policies = new Map(
         [...inherited, ...(access.policies as JsonObject[])].map((policy) => [
-          String(policy.$ref),
+          JSON.stringify(policy),
           policy,
         ]),
       );

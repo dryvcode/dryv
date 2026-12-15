@@ -20,6 +20,7 @@ from dryv.author.contracts.foundation.vocabulary import OperationRole, Participa
 from dryv.author.modules.behavior.behavior import OperationDeclaration as _OperationDeclaration
 from dryv.author.modules.behavior.behavior import scope_binding
 from dryv.author.modules.behavior.handles import (
+    EitherPolicy,
     Expression,
     Failure,
     Policy,
@@ -526,8 +527,15 @@ class Operation(Generic[P, Q]):
             self.raw.query(query.ref)
         return self
 
-    def requires(self, *policies: Policy[Context]) -> Self:
-        self.raw.requires(*(item.ref for item in policies))
+    def requires(self, *policies: Policy[Context] | EitherPolicy) -> Self:
+        self.raw.requires(
+            *(
+                tuple(member.ref for member in item.policies)
+                if isinstance(item, EitherPolicy)
+                else item.ref
+                for item in policies
+            )
+        )
         return self
 
     def failure_field(self, failure: Failure, field: InputField[T]) -> Self:

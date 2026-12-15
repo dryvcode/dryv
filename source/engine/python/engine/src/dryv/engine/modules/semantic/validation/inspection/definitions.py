@@ -295,7 +295,7 @@ def _inspect_definitions(
             )
         _append_refs(dependencies, operation_ref, operation.failures, "failure")
         _append_refs(dependencies, operation_ref, operation.emits, "event")
-        _append_refs(dependencies, operation_ref, operation.access.policies, "policy")
+        _append_refs(dependencies, operation_ref, operation.access.policy_refs(), "policy")
         _append_refs(
             dependencies,
             operation_ref,

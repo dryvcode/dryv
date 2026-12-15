@@ -30,8 +30,8 @@ pub struct RateLimit {
 pub struct Requirements {
     pub operation: &'static str,
     pub authenticated: bool,
-    /// Every listed policy must allow the request.
-    pub policies: &'static [&'static str],
+    /// Every entry must allow the request; one policy of an entry is enough.
+    pub policies: &'static [&'static [&'static str]],
     pub rate_limit: Option<RateLimit>,
     /// Statuses the operation gives its declared failures.
     pub(crate) failures: &'static [(&'static str, u16)],
@@ -76,8 +76,20 @@ async fn check(
     if let Some(limit) = requirements.rate_limit {
         guard.limit(limit, caller.as_ref(), requirements, request).await?;
     }
-    for policy in requirements.policies {
-        guard.authorize(policy, caller.as_ref(), requirements, request).await?;
+    for any_of in requirements.policies {
+        let mut refused = None;
+        for policy in any_of.iter() {
+            match guard.authorize(policy, caller.as_ref(), requirements, request).await {
+                Ok(()) => {
+                    refused = None;
+                    break;
+                }
+                Err(error) => refused = Some(error),
+            }
+        }
+        if let Some(error) = refused {
+            return Err(error);
+        }
     }
     Ok(caller)
 }

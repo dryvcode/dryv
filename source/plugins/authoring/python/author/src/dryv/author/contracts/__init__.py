@@ -58,6 +58,7 @@ from dryv.author.contracts.behavior.operation import (
 )
 from dryv.author.contracts.behavior.operation import OperationScopeState as OperationScopeState
 from dryv.author.contracts.behavior.operation import OperationState as OperationState
+from dryv.author.contracts.behavior.operation import PolicyEitherState as PolicyEitherState
 from dryv.author.contracts.behavior.operation import (
     PolicyProvidedValueState as PolicyProvidedValueState,
 )

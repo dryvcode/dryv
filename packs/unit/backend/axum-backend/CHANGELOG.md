@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7
+
+- Policies are entries that all must pass, each passing when one of its policies does (`capabilities.security: policy-groups`). `Requirements.policies` is now a slice of slices.
+
 ## 0.1.6
 
 - Routers enforce `authentication`, `policies` and `rate-limit` through a `Guard` the application implements. A router with a guarded operation takes it as a second argument.

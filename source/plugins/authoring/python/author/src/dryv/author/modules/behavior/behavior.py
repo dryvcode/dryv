@@ -42,6 +42,7 @@ from dryv.author.contracts import (
     OperationScopeState,
     OperationState,
     PolicyContextState,
+    PolicyEitherState,
     PolicyProvidedValueState,
     PolicyRole,
     PolicyState,
@@ -544,7 +545,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         self._emissions: tuple[EventEmissionState, ...] = ()
         self._emits: tuple[DeclRef, ...] = ()
         self._authenticated: bool | None = None
-        self._policies: tuple[DeclRef, ...] = ()
+        self._policies: tuple[DeclRef | PolicyEitherState, ...] = ()
         self._scope: OperationScopeState | None = None
         self._mode: Literal["sync", "async"] = "sync"
         self._timeout: DurationState | None = None
@@ -670,8 +671,16 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         self._authenticated = value
         return self
 
-    def requires(self, *values: Ref) -> OperationDeclaration:
-        self._policies = tuple(as_decl_ref(v, _POLICY, "operation policy") for v in values)
+    def requires(self, *values: Ref | tuple[Ref, ...]) -> OperationDeclaration:
+        """Every value must pass; a tuple of policies passes when one of them does."""
+        self._policies = tuple(
+            PolicyEitherState(
+                either=tuple(as_decl_ref(v, _POLICY, "operation policy") for v in value)
+            )
+            if isinstance(value, tuple)
+            else as_decl_ref(value, _POLICY, "operation policy")
+            for value in values
+        )
         return self
 
     def scope(self, *bindings: OperationScopeBindingState) -> OperationDeclaration:

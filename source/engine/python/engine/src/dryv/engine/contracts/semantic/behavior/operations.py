@@ -109,14 +109,59 @@ class Event(SemanticMetadata):
         return self
 
 
+class PolicyEither(ContractModel):
+    """Passing any one of these policies is enough."""
+
+    either: list[PolicyRef] = Field(min_length=2)
+
+    @model_validator(mode="after")
+    def normalize_members(self) -> PolicyEither:
+        unique = {item.ref: item for item in self.either}
+        if len(unique) != len(self.either):
+            raise ValueError("either lists each policy once")
+        object.__setattr__(self, "either", [unique[ref] for ref in sorted(unique)])
+        return self
+
+
 class Access(ContractModel):
     authenticated: bool = False
-    policies: list[PolicyRef] = Field(default_factory=list)
+    # Every entry must pass.
+    policies: list[PolicyRef | PolicyEither] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def normalize_policies(self) -> Access:
-        object.__setattr__(self, "policies", sorted(self.policies, key=lambda item: item.ref))
+        object.__setattr__(self, "policies", sorted(self.policies, key=_policy_order))
         return self
+
+    def requirements(self) -> list[list[PolicyRef]]:
+        """Each entry as the policies of which one must pass."""
+
+        return [item.either if isinstance(item, PolicyEither) else [item] for item in self.policies]
+
+    def policy_refs(self) -> list[PolicyRef]:
+        """Every policy an evaluation of this access may run."""
+
+        return [ref for group in self.requirements() for ref in group]
+
+    def required(self) -> frozenset[str]:
+        """Policies that must pass themselves; a member of an either group need not."""
+
+        return frozenset(group[0].ref for group in self.requirements() if len(group) == 1)
+
+    def covers(self, other: Access) -> bool:
+        """Whether a caller passing this access also satisfies the other's policies."""
+
+        mine = [{item.ref for item in group} for group in self.requirements()]
+        return all(
+            any(group <= {item.ref for item in wanted} for group in mine)
+            for wanted in other.requirements()
+        )
+
+
+def _policy_order(item: PolicyRef | PolicyEither) -> tuple[int, str]:
+    if isinstance(item, PolicyEither):
+        return (1, ",".join(ref.ref for ref in item.either))
+    return (0, item.ref)
 
 
 class OperationScopeBinding(ContractModel):

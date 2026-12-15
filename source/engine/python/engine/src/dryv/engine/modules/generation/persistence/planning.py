@@ -425,8 +425,7 @@ def persistence_plan(
             if (
                 hook.timing != "after-commit"
                 and hook.coverage == "managed-writes"
-                and not {policy.ref for policy in ir.operations[hook_name].access.policies}
-                <= {policy.ref for policy in op.access.policies}
+                and not op.access.covers(ir.operations[hook_name].access)
             ):
                 raise ValueError(
                     "operation must require policies needed by synchronous managed hooks"
@@ -468,7 +467,7 @@ def persistence_plan(
         read=read,
         write=write,
         authenticated=op.access.authenticated,
-        policies=[item.ref for item in op.access.policies],
+        policies=[[item.ref for item in group] for group in op.access.requirements()],
         scope=[]
         if op.scope is None
         else [

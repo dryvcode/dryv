@@ -16,6 +16,7 @@ from dryv.author.contracts import (
     DeclRef,
     HttpFailureState,
     OperationState,
+    PolicyEitherState,
     QueryState,
     RateLimitState,
 )
@@ -159,7 +160,7 @@ def resolve_settings(
         shared = _agreed(
             [(s.name, frozenset(s.policies)) for s in composed if s.policies], "policy", name
         )
-        policies = [
+        policies: list[DeclRef | PolicyEitherState] = [
             *(next(s.policies for s in composed if s.policies) if shared else ()),
             *(ref for scope in reversed(narrower) for ref in scope._scope_policies),
             *item.state.access.policies,

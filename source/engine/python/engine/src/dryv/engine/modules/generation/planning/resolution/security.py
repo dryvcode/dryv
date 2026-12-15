@@ -20,7 +20,7 @@ def _included(policies: Policies) -> set[str]:
 def _evaluated(operation: Operation, policies: Policies) -> Iterator[Policy]:
     """The operation's policies and, because passing one passes these, whatever includes them."""
 
-    pending = [item.ref for item in operation.access.policies]
+    pending = [item.ref for item in operation.access.policy_refs()]
     seen: set[str] = set()
     while pending:
         reference = pending.pop()
@@ -42,8 +42,11 @@ SECURITY_RULES: dict[SecurityRule, Callable[[Operation, Policies], bool]] = {
     "policy-decisions": lambda operation, policies: any(
         policy.decides is not None for policy in _evaluated(operation, policies)
     ),
+    "policy-groups": lambda operation, _: any(
+        len(group) > 1 for group in operation.access.requirements()
+    ),
     "policy-inclusion": lambda operation, policies: any(
-        item.ref in _included(policies) for item in operation.access.policies
+        item.ref in _included(policies) for item in operation.access.policy_refs()
     ),
     "record-scope": lambda operation, _: operation.scope is not None,
     "rate-limit": lambda operation, _: operation.execution.rate_limit is not None,

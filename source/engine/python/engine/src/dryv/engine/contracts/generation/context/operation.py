@@ -79,9 +79,15 @@ class RetryContext(ContextModel):
     backoff: SecondsContext | None
 
 
+class OperationPolicyRequirementContext(ContextModel):
+    """Passing one of `any_of` satisfies this requirement; it has one entry unless authored so."""
+
+    any_of: list[SemanticLinkContext]
+
+
 class OperationAccessContext(ContextModel):
     authenticated: bool
-    policies: list[SemanticLinkContext]
+    policies: list[OperationPolicyRequirementContext]
 
 
 class OperationScopeTargetContext(ContextModel):

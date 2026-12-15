@@ -161,7 +161,7 @@ def _validate_mutation(ir: DryvIR, name: str, op: Operation) -> None:
                 )
             if target.policy is not None:
                 required_policy = target.policy.read if selector else target.policy.write
-                if required_policy is not None and required_policy not in op.access.policies:
+                if required_policy is not None and required_policy.ref not in op.access.required():
                     raise ValueError("operation must require the mutation field's policy")
             validate_assignment(ir, name, op, target, item.value, selector=selector)
             if (

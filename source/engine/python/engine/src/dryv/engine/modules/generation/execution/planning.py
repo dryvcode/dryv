@@ -148,7 +148,7 @@ def execution_plan(ir: DryvIR, application: str) -> ExecutionPlan:
             if op.execution.idempotency is None
             else op.execution.idempotency.key.field,
             authenticated=op.access.authenticated,
-            policies=[item.ref for item in op.access.policies],
+            policies=[[item.ref for item in group] for group in op.access.requirements()],
             emitted_events=[item.ref for item in op.emits],
             external=persistence is None,
         )

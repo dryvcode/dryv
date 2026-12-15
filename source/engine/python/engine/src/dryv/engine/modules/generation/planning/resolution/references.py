@@ -272,7 +272,7 @@ def _operation_refs(
         _add_reference(target, failure)
     for event in operation.emits:
         _add_reference(target, event)
-    for policy in operation.access.policies:
+    for policy in operation.access.policy_refs():
         _add_reference(target, policy)
     for invalidated in operation.execution.invalidates:
         _add_reference(target, invalidated)

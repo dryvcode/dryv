@@ -31,7 +31,8 @@ class OperationExecutionPlan(ContractModel):
     idempotency: str | None = None
     timeout: int | None = None
     authenticated: bool = False
-    policies: list[str] = Field(default_factory=list)
+    # Every entry must pass; one policy of an entry is enough.
+    policies: list[list[str]] = Field(default_factory=list)
     emitted_events: list[str] = Field(default_factory=list)
     external: bool = False
 

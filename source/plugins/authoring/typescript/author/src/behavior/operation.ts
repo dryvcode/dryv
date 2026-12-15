@@ -68,6 +68,17 @@ import {
 } from "#/foundation/ref";
 import type { FacetDeclaration } from "#/interfaces/facet";
 
+export interface EitherPolicies {
+  readonly either: readonly PolicyRef[];
+}
+
+/** Passing any one of these policies is enough. */
+export function either(
+  ...policies: readonly [PolicyRef, PolicyRef, ...PolicyRef[]]
+): EitherPolicies {
+  return { either: policies };
+}
+
 export interface OperationFacetsInput {
   readonly http?: FacetDeclaration;
   readonly websocket?: FacetDeclaration;
@@ -147,7 +158,7 @@ export class OperationDeclaration<
   private _emits: EventRef[] = [];
   private _emissions: import("#/contracts/index").EventEmissionState[] = [];
   private _authenticated = false;
-  private _policies: PolicyRef[] = [];
+  private _policies: (PolicyRef | EitherPolicies)[] = [];
   private _scope?: readonly OperationScopeBindingState[];
   private _mode: ExecutionMode = "sync";
   private _timeout?: import("#/contracts/index").DurationState;
@@ -347,7 +358,7 @@ export class OperationDeclaration<
     return this;
   }
 
-  requires(...values: readonly PolicyRef[]): this {
+  requires(...values: readonly (PolicyRef | EitherPolicies)[]): this {
     this._policies = [...values];
     return this;
   }
@@ -477,7 +488,11 @@ export class OperationDeclaration<
   override toState(): OperationState {
     const access: AccessState = {
       authenticated: this._authenticated,
-      policies: this._policies.map((value) => value.ref()),
+      policies: this._policies.map((value) =>
+        "either" in value
+          ? { either: value.either.map((item) => item.ref()) }
+          : value.ref(),
+      ),
     };
     const execution: ExecutionState = {
       mode: this._mode,

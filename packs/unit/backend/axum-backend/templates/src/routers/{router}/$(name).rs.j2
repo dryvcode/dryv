@@ -196,7 +196,7 @@ struct {{ operation.name.pascal }}Form {
 static {{ operation.name.snake | upper }}_REQUIREMENTS: crate::security::Requirements = crate::security::Requirements {
     operation: {{ rust_string(operation.id) }},
     authenticated: {% if operation.access.authenticated %}true{% else %}false{% endif %},
-    policies: &[{% for policy in operation.access.policies %}{{ rust_string(policy.id) }}{% if not loop.last %}, {% endif %}{% endfor %}],
+    policies: &[{% for requirement in operation.access.policies %}&[{% for policy in requirement.any_of %}{{ rust_string(policy.id) }}{% if not loop.last %}, {% endif %}{% endfor %}]{% if not loop.last %}, {% endif %}{% endfor %}],
 {%- if operation.execution.rate_limit is none %}
     rate_limit: None,
 {%- elif operation.execution.rate_limit.window.seconds is none %}
