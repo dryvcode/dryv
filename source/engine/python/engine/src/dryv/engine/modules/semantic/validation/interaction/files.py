@@ -26,11 +26,13 @@ def _is_file(ir: DryvIR, ref: str | None) -> bool:
     return name is not None and isinstance(ir.properties.primitives.get(name), FileProperty)
 
 
-def _holds_file(ir: DryvIR, ref: str | None) -> bool:
+def _holds_file(ir: DryvIR, ref: str | None, seen: frozenset[str] = frozenset()) -> bool:
     name = None if ref is None else _registry_name(ref, "schemas")
     if name is None or name not in ir.schemas:
         return _is_file(ir, ref)
-    return any(_is_file(ir, field.ref) for _, field in effective_fields(ir, name))
+    if name in seen:
+        return False
+    return any(_holds_file(ir, field.ref, seen | {name}) for _, field in effective_fields(ir, name))
 
 
 def validate_files(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
@@ -92,7 +94,18 @@ def validate_files(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
         for index, binding in enumerate(http.inputs):
             source = binding.source
             location = _child(path, "inputs", str(index), "source")
+            part = fields.get(binding.port.field or "")
             if isinstance(source, MultipartInput):
+                if part is None or (
+                    part.name in files and (part.value is None or not _is_file(ir, part.value.ref))
+                ):
+                    diagnostics.append(
+                        _error(
+                            "ir.http.multipart_field_invalid",
+                            "bind each multipart part to one input field, with file inputs bound directly",
+                            location,
+                        )
+                    )
                 if source.name in parts or not re.fullmatch(r'[^"\\\x00-\x1f\x7f]+', source.name):
                     diagnostics.append(
                         _error(
@@ -103,23 +116,26 @@ def validate_files(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
                     )
                 parts.add(source.name)
             if isinstance(source, BodyInput) and source.representation.kind == "bytes":
-                part = fields.get(binding.port.field or "")
                 if (
                     len(body) != 1
                     or part is None
+                    or part.optional
                     or (
                         not part.stream
                         and (
                             part.value is None
                             or not _is_file(ir, part.value.ref)
-                            or (part.field is not None and part.field.array is not None)
+                            or (
+                                part.field is not None
+                                and (part.field.array is not None or part.field.nullable)
+                            )
                         )
                     )
                 ):
                     diagnostics.append(
                         _error(
                             "ir.http.bytes_body_invalid",
-                            "a bytes body needs one file or streamed input",
+                            "a bytes body needs one required file or streamed input",
                             location,
                         )
                     )

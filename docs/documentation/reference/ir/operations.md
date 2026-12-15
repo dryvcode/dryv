@@ -317,7 +317,7 @@ HTTP path/query/header/cookie/body/form/multipart semantics are transport mappin
 
 A `GET` or `HEAD` request has no body, so `body`, `multipart` and `form` bindings are rejected. The Python author can place a whole input, recording one explicit binding per field. What is written wins, then a name in the address, then the method: query for `get`, `head` and `delete`, JSON body for the rest.
 
-A request uses one body encoding. Send a single file as a bytes body, or send files and metadata together as multipart. A streamed bytes input also occupies the whole body. Each multipart name must be unique in the request and free of double quotes, backslashes and control characters.
+A request uses one body encoding. Send a single required file as a bytes body, or send files and metadata together as multipart with each file bound directly to its own field. A streamed bytes input also occupies the whole body. Each multipart name must be unique in the request and free of double quotes, backslashes and control characters.
 
 ```python
 Http.patch("/reports/{report_id}").place(operation.input, query=[Change.dry_run])

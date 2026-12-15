@@ -245,5 +245,20 @@ def test_a_raw_file_has_the_body_to_itself() -> None:
     del inputs[0]
     del operation["input"]["fields"][0]
     assert _codes(raw) == []
+    operation["input"]["fields"][0]["optional"] = True
+    assert "ir.http.bytes_body_invalid" in _codes(raw)
+    del operation["input"]["fields"][0]["optional"]
     operation["input"]["fields"][0]["value"]["$ref"] = _prop("Tag")
     assert "ir.http.bytes_body_invalid" in _codes(raw)
+
+
+def test_multipart_must_bind_file_fields_directly() -> None:
+    raw = _upload()
+    operation = raw["operations"]["files.Fetch"]
+    raw["schemas"]["files.Draft"] = {
+        "group": _G,
+        "fields": {"file": {"kind": "property", "$ref": _prop("Upload")}},
+    }
+    operation["input"]["fields"][1]["value"]["$ref"] = "#/schemas/files.Draft"
+    operation["facets"]["http"]["inputs"][1]["source"] = {"kind": "multipart", "name": "content"}
+    assert "ir.http.multipart_field_invalid" in _codes(raw)
