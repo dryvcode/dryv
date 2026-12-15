@@ -6,7 +6,7 @@ describe("group semantic scope", () => {
   test("authors parent, description, policies, and declared HTTP root", () => {
     const shared = dryv.group({ name: "shared" });
     const sharedPolicies = shared.policies({
-      Authenticated: policy({ description: "Authenticated user" }),
+      Authenticated: policy({ description: "Authenticated user" }).custom(),
     });
     const core = dryv.group({ name: "core" });
     const users = dryv

@@ -16,7 +16,7 @@ describe("policy authoring", () => {
     users.policies({
       Authenticated: policy({
         description: "Establishes an authenticated user",
-      }),
+      }).custom(),
     });
 
     const state = dryv.app({ name: "app" }).groups(users).snapshot();
@@ -39,8 +39,8 @@ describe("policy authoring", () => {
       User: schema({ id: field(properties.Id) }),
     });
     users.policies({
-      RequiresUser: policy().requires({ user: schemas.User }),
-      ProvidesId: policy().provides({ id: properties.Id }),
+      RequiresUser: policy().custom().requires({ user: schemas.User }),
+      ProvidesId: policy().custom().provides({ id: properties.Id }),
     });
 
     const state = dryv.app({ name: "app" }).groups(shared, users).snapshot();

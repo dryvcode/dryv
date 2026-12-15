@@ -29,8 +29,8 @@ describe("schema hardening", () => {
       Text: property.string(),
     });
     const policies = users.policies({
-      ReadName: policy(),
-      WriteName: policy(),
+      ReadName: policy().custom(),
+      WriteName: policy().custom(),
     });
     const models = users.schemas({
       User: schema({
@@ -145,7 +145,7 @@ describe("schema hardening", () => {
   test("projection rejects protected fields without required policies", () => {
     const users = dryv.group({ name: "users" });
     const values = users.properties({ Text: property.string() });
-    const policies = users.policies({ ReadName: policy() });
+    const policies = users.policies({ ReadName: policy().custom() });
     const models = users.schemas({
       User: schema({
         name: field(values.Text).policy({ read: policies.ReadName }),

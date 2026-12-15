@@ -52,6 +52,7 @@ function fullState() {
 
   const policies = core.policies({
     CanRead: policy()
+      .custom()
       .tags("authorization")
       .explain("security", "Controls read access"),
   });

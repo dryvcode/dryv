@@ -38,7 +38,7 @@ const models = domain.schemas({
   Request: schema({ id: field(props.Text) }),
 });
 const policies = domain.policies({
-  Actor: policy().provides({ user_id: props.Text }),
+  Actor: policy().custom().provides({ user_id: props.Text }),
 });
 const failures = domain.failures({ Forbidden: failure("forbidden") });
 const rules = domain.expressions({

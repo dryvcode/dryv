@@ -253,14 +253,14 @@ describe("expressions and semantic scopes", () => {
 
   test("preserves only declared group and application scope", () => {
     const root = dryv.group({ name: "root" });
-    const rootPolicies = root.policies({ RootAccess: policy() });
+    const rootPolicies = root.policies({ RootAccess: policy().custom() });
     root.policies(rootPolicies.RootAccess).facets({ http: { root: "/root" } });
 
     const child = dryv
       .group({ name: "child" })
       .parent(root)
       .facets({ http: { root: "/child" } });
-    const childPolicies = child.policies({ ChildAccess: policy() });
+    const childPolicies = child.policies({ ChildAccess: policy().custom() });
     child.policies(childPolicies.ChildAccess);
 
     const app = dryv

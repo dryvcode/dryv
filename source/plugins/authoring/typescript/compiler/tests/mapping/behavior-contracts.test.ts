@@ -48,7 +48,9 @@ function records() {
     NotFound: failure("not_found"),
   });
   const policies = core.policies({
-    CurrentTenant: policy().provides({ id: values.Id, name: values.Text }),
+    CurrentTenant: policy()
+      .custom()
+      .provides({ id: values.Id, name: values.Text }),
   });
 
   const loaded = event().payload(schemas.User);
@@ -317,6 +319,7 @@ describe("finalized behavior mapping", () => {
         user: { $ref: "#/schemas/core.User" },
         userId: { $ref: "#/properties/primitives/core.Id" },
       },
+      part_order: ["details", "edit", "refresh", "reload"],
       parts: {
         details: {
           kind: "present",

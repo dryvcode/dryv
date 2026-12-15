@@ -15,7 +15,7 @@ describe("TypeScript Author app root", () => {
 
   test("authors the canonical application semantic scope", () => {
     const shared = author.dryv.group({ name: "shared" });
-    const policies = shared.policies({ Available: author.policy() });
+    const policies = shared.policies({ Available: author.policy().custom() });
 
     const ui = author.dryv.group({ name: "ui" });
     const features = ui.features({ Core: author.feature() });

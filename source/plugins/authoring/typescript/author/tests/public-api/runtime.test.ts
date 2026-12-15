@@ -45,7 +45,7 @@ describe("TypeScript Author hardened authoring", () => {
     const ids = users.properties({ Id: property.string.uuid() });
     const models = users.schemas({ User: schema({ id: field(ids.Id) }) });
     const policies = users.policies({
-      CurrentUser: policy().provides({ id: ids.Id }),
+      CurrentUser: policy().custom().provides({ id: ids.Id }),
     });
     const state = operation()
       .requires(policies.CurrentUser)
@@ -290,7 +290,10 @@ describe("TypeScript Author hardened authoring", () => {
       .explain("info", "Shared scope");
     const values = shared.properties({ Id: property.string.uuid() });
     const policies = shared.policies({
-      CanRead: policy().tags("authorization").explain("security", "Read guard"),
+      CanRead: policy()
+        .custom()
+        .tags("authorization")
+        .explain("security", "Read guard"),
     });
     shared.schemas({
       User: schema({ id: field(values.Id) })
