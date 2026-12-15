@@ -32,6 +32,8 @@
 {%- if operations -%}
 //! Submitter-owned durable runs. Keep this directory private to one trusted worker process.
 mod queue;
+mod schedule;
+pub use schedule::{Schedule, ScheduleGuard, Tick};
 pub use queue::{Job, JobId, Progress, Queue, State, Submitter, Work};
 
 use std::path::Path;
@@ -68,13 +70,20 @@ impl Jobs {
 
 {% for op in operations %}
 {% if not op.execution.approval and not op.execution.idempotency.key and not op.execution.idempotency.client %}
-{% if op.facets.schedule is not none %}
-    /// Trusted scheduler entry point. The scheduler supplies its own identity.
-    pub async fn schedule_{{ name(op) }}(&self, system: &str, input: {{ input_type(op) }}) -> Result<JobId, ApiError> {
-        self.{{ name(op) }}.submit(Submitter::system(system)?, input).await
+{% if op.facets.schedule is not none and op.facets.schedule.identity == 'system' and not op.execution.rate_limits %}
+{% set clock = op.facets.schedule.schedule %}
+    /// Tick this operation from trusted scheduler code. Commit a due occurrence at most once.
+    pub async fn schedule_{{ name(op) }}(&self, guard: &dyn ScheduleGuard, tick: Tick, input: {{ input_type(op) }}) -> Result<Option<JobId>, ApiError> {
+        static SCHEDULE: Schedule = Schedule {
+            operation: {{ rust_string(op.id) }},
+            across: &[{% for schema in op.across %}{{ rust_string(schema.id) }}, {% endfor %}],
+            policies: &[{% for group in op.access.policies %}&[{% for policy in group.any_of %}{{ rust_string(policy.id) }}, {% endfor %}], {% endfor %}],
+            cadence: {% if clock.kind == 'daily' %}schedule::Cadence::Daily { hour: {{ clock.hour }}, minute: {{ clock.minute }}, zone: {{ rust_string(clock.time_zone) }} }{% elif clock.kind == 'interval' and clock.every.seconds is not none %}schedule::Cadence::Interval({{ clock.every.seconds }}){% else %}compile_error!("unsupported schedule cadence"){% endif %},
+        };
+        SCHEDULE.tick(&self.{{ name(op) }}, guard, tick, input).await
     }
 {% endif %}
-{% if op.access.authenticated %}
+{% if op.access.authenticated and (op.facets.schedule is none or op.facets.http is not none or op.facets.rpc is not none or op.facets.websocket is not none) %}
     /// Submit after authenticating and authorizing this caller. Do not accept a subject from the body.
     pub async fn submit_{{ name(op) }}(&self, caller: &crate::security::Caller, input: {{ input_type(op) }}) -> Result<JobId, ApiError> {
         self.{{ name(op) }}.submit(Submitter::account(caller)?, input).await

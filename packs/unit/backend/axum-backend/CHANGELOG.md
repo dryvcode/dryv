@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.17
+
+- Scheduled background jobs take a trusted host tick and a system guard. Queue the latest due daily or elapsed occurrence once, even across concurrent ticks and process restarts.
+
 ## 0.1.16
 
 - Queue typed background jobs durably, return a handle with HTTP 202, and restrict inspection, results and cancellation to the submitting identity. On restart, resume queued work and mark abandoned running work interrupted.

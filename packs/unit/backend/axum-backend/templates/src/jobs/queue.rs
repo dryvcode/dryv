@@ -119,9 +119,23 @@ impl<I, O> Entry<I, O> {
 struct Snapshot<I, O> {
     operation: String,
     entries: VecDeque<Entry<I, O>>,
+    #[serde(default)]
+    last_due: Option<i64>,
 }
 
 impl<I, O> Snapshot<I, O> {
+    fn enqueue(&mut self, submitter: Submitter, input: I) -> JobId {
+        let id = JobId(Uuid::new_v4().to_string());
+        self.entries.push_back(Entry {
+            id: id.clone(),
+            owner: submitter.0,
+            progress: Progress::default(),
+            cancel: false,
+            run: Run::Queued(input),
+        });
+        id
+    }
+
     fn for_owner(
         &mut self,
         id: &JobId,
@@ -207,6 +221,7 @@ where
             Err(error) if error.kind() == io::ErrorKind::NotFound => Snapshot {
                 operation: operation.into(),
                 entries: VecDeque::new(),
+                last_due: None,
             },
             Err(error) => return Err(fail(error)),
         };
@@ -231,30 +246,54 @@ where
         &self,
         f: impl FnOnce(&mut Snapshot<I, O>) -> Result<R, ApiError> + Send + 'static,
     ) -> Result<R, ApiError> {
+        self.change_when(|_| true, f)
+            .await?
+            .ok_or_else(ApiError::internal)
+    }
+
+    async fn change_when<R: Send + 'static>(
+        &self,
+        predicate: impl FnOnce(&Snapshot<I, O>) -> bool + Send + 'static,
+        f: impl FnOnce(&mut Snapshot<I, O>) -> Result<R, ApiError> + Send + 'static,
+    ) -> Result<Option<R>, ApiError> {
         let store = self.0.clone();
         tokio::task::spawn_blocking(move || {
             let mut store = store.lock().map_err(|_| ApiError::internal())?;
-            let mut data = store.data.clone().ok_or_else(ApiError::internal)?;
+            let data = store.data.as_ref().ok_or_else(ApiError::internal)?;
+            if !predicate(data) {
+                return Ok(None);
+            }
+            let mut data = data.clone();
             let result = f(&mut data)?;
             store.commit(data)?;
-            Ok(result)
+            Ok(Some(result))
         })
         .await
         .map_err(|_| ApiError::internal())?
     }
 
     pub(super) async fn submit(&self, submitter: Submitter, input: I) -> Result<JobId, ApiError> {
-        self.change(move |data| {
-            let id = JobId(Uuid::new_v4().to_string());
-            data.entries.push_back(Entry {
-                id: id.clone(),
-                owner: submitter.0,
-                progress: Progress::default(),
-                cancel: false,
-                run: Run::Queued(input),
-            });
-            Ok(id)
-        })
+        self.change(move |data| Ok(data.enqueue(submitter, input)))
+            .await
+    }
+
+    pub(super) async fn submit_scheduled(
+        &self,
+        system: Submitter,
+        due: i64,
+        input: I,
+    ) -> Result<Option<JobId>, ApiError> {
+        if !system.is_system() {
+            return Err(ApiError::denied());
+        }
+        // The watermark and queued work share one lock and durable snapshot.
+        self.change_when(
+            move |data| data.last_due.is_none_or(|last| last < due),
+            move |data| {
+                data.last_due = Some(due);
+                Ok(data.enqueue(system, input))
+            },
+        )
         .await
     }
 
@@ -308,34 +347,26 @@ where
         F: FnOnce(Work<I, O>, I) -> Fut,
         Fut: Future<Output = Result<O, ApiError>>,
     {
-        let queue = self.0.clone();
-        let next = tokio::task::spawn_blocking(move || -> Result<_, ApiError> {
-            let mut store = queue.lock().map_err(|_| ApiError::internal())?;
-            let data = store.data.as_ref().ok_or_else(ApiError::internal)?;
-            if !data
-                .entries
-                .iter()
-                .any(|job| matches!(job.run, Run::Queued(_)))
-            {
-                return Ok(None);
-            }
-            let mut data = data.clone();
-            let Some(job) = data
-                .entries
-                .iter_mut()
-                .find(|job| matches!(job.run, Run::Queued(_)))
-            else {
-                return Ok(None);
-            };
-            let Run::Queued(input) = std::mem::replace(&mut job.run, Run::Running) else {
-                return Err(ApiError::internal());
-            };
-            let next = (job.id.clone(), Submitter(job.owner.clone()), input);
-            store.commit(data)?;
-            Ok(Some(next))
-        })
-        .await
-        .map_err(|_| ApiError::internal())??;
+        let next = self
+            .change_when(
+                |data| {
+                    data.entries
+                        .iter()
+                        .any(|job| matches!(job.run, Run::Queued(_)))
+                },
+                |data| {
+                    let job = data
+                        .entries
+                        .iter_mut()
+                        .find(|job| matches!(job.run, Run::Queued(_)))
+                        .ok_or_else(ApiError::internal)?;
+                    let Run::Queued(input) = std::mem::replace(&mut job.run, Run::Running) else {
+                        return Err(ApiError::internal());
+                    };
+                    Ok((job.id.clone(), Submitter(job.owner.clone()), input))
+                },
+            )
+            .await?;
         let Some((id, submitter, input)) = next else {
             return Ok(None);
         };
