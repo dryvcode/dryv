@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Swift Client SDK
-  version: 0.1.4
+  version: 0.1.5
   description: Generates a Swift 6 URLSession client SDK with Codable models and typed async operations.
 
   purpose: clients
@@ -36,6 +36,10 @@ selections:
     subject: schema
     scope: each
 
+  failures:
+    subject: failure
+    scope: each
+
   operations:
     subject: operation
     filter:
@@ -58,12 +62,22 @@ templates:
       - $ref: "#/templates/enum"
       - $ref: "#/templates/model"
 
+  failure:
+    $ref: "#/selections/failures"
+    output:
+      name: $(group.name.pascal)$(subject.name.pascal)Failure
+      symbol: $(group.name.pascal)$(subject.name.pascal)Failure
+    imports:
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/enum"
+
   operation:
     $ref: "#/selections/operations"
     output:
       name: $(group.name.pascal)$(subject.name.pascal)
       symbol: $(group.name.camel)$(subject.name.pascal)
     imports:
+      - $ref: "#/templates/failure"
       - $ref: "#/templates/model"
       - $ref: "#/templates/enum"
 

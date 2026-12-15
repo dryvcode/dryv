@@ -35,3 +35,8 @@ clients. It defaults to `false` for distributable client packages.
 Response contracts include named composite objects, keyed scalar/reference maps and GeoJSON geometry fields. Map values that need further structure should use named schema, composite or record references; inline structural record expressions require an explicit mapping and are represented as `never` rather than silently widened. Localized text remains an ordinary reusable project schema; the client imposes no fallback policy. Array outputs preserve their element model type. Imports use generated package addresses, including the transport, so emitted code contains no parent-relative imports.
 
 Set `camel_case_fields: true` when the API serializes model and composite fields in camelCase. The default preserves authored names. Set `extra_export` to a module specifier to re-export a consumer-maintained module from the package entry point. The consumer supplies that module. `requestBinary` returns the response stream and `requestBlob` buffers it. Both honor the configured fetch redirect policy.
+
+## Declared failures
+
+An operation that declares failures gets a tagged union over them, told apart by the error body's
+`code`, with the payload typed. Read it with `<operation>Failure(result.error)`; other errors give nothing.

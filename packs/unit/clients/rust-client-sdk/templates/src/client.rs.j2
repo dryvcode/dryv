@@ -100,7 +100,7 @@ impl Client {
 
 pub(crate) fn replace_path(path: &str, name: &str, value: impl Display) -> String {
     let encoded: String = url::form_urlencoded::byte_serialize(value.to_string().as_bytes()).collect();
-    path.replace(&format!("{{{name}}}"), &encoded)
+    path.replace(&format!("{% raw %}{{{name}}}{% endraw %}"), &encoded)
 }
 
 pub(crate) fn append_query<T>(path: &str, value: &T) -> Result<String, ApiError>

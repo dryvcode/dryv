@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- Each operation has a tagged union of its declared failures, with typed payloads.
+- Fixed a template syntax error that stopped `src/client.rs` from rendering.
+
 ## 0.1.2
 
 - Records with primitive values are typed maps instead of untyped JSON.

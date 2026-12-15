@@ -51,7 +51,7 @@ use crate::{
     ApiError, Client,
     client::{add_cookie, add_header, append_query, replace_path},
 };
-{%- for dependency in file.dependencies %}{% if dependency.symbol and not dependency.is_self %}
+{%- for dependency in file.dependencies %}{% if dependency.symbol and not dependency.is_self and dependency.template != 'failure' %}
 use crate::models::{{ dependency.symbol }};
 {%- endif %}{% endfor %}
 
@@ -157,3 +157,29 @@ pub async fn {{ file.symbol }}(
 {%- endif %}
 {%- endif %}
 }
+{%- set failures_name = operation.group.name.pascal ~ operation.name.pascal ~ 'Failures' %}
+{%- set declared = namespace(any=false) %}
+{%- for dependency in file.dependencies if dependency.template == 'failure' %}{% set declared.any = true %}{%- endfor %}
+{%- if declared.any %}
+
+/// The failures this operation declares.
+#[derive(Clone, Debug)]
+pub enum {{ failures_name }} {
+{%- for dependency in file.dependencies if dependency.template == 'failure' %}
+    Declared{{ dependency.symbol }}(crate::failures::{{ dependency.symbol }}),{%- endfor %}
+}
+
+impl {{ failures_name }} {
+    /// Returns `None` when the error is not one of the declared failures.
+    pub fn from_error(error: &ApiError) -> Option<Self> {
+        let body = error.payload.as_ref()?;
+        match body.get("code")?.as_str()? {
+{%- for dependency in file.dependencies if dependency.template == 'failure' %}
+            crate::failures::{{ dependency.symbol }}::CODE => Some(Self::Declared{{ dependency.symbol }}(
+                crate::failures::{{ dependency.symbol }}::from_body(body),
+            )),{%- endfor %}
+            _ => None,
+        }
+    }
+}
+{%- endif %}

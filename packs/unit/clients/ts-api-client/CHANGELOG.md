@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.8
+
+- Each operation has a tagged union of its declared failures, with typed payloads.
+
 ## 0.1.3
 
 - Allow callers to configure fetch credential mode for cookie-authenticated APIs.

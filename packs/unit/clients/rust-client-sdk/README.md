@@ -13,3 +13,8 @@ The pack preserves canonical enum wire values with custom serde implementations 
 **Provides:** `operation.client`, `schema.types`, `property.enum.types`.
 
 Verification is deferred while the Dryv Engine is under maintenance.
+
+## Declared failures
+
+An operation that declares failures gets a tagged union over them, told apart by the error body's
+`code`, with the payload typed. Read it with `<Group><Operation>Failures::from_error(&error)`; other errors give nothing.

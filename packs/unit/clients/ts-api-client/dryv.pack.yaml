@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: TypeScript API Client
-  version: 0.1.7
+  version: 0.1.8
   description: Generates a framework-free TypeScript client package — models, enums and one typed fetch call per HTTP operation.
   purpose: clients
   summary: A framework-free TypeScript API client over fetch, with typed models and one call per operation.
@@ -42,6 +42,10 @@ selections:
 
   models:
     subject: schema
+    scope: each
+
+  failures:
+    subject: failure
     scope: each
 
   operations:
@@ -86,6 +90,15 @@ templates:
       - $ref: "#/templates/composite"
       - $ref: "#/templates/model"
 
+  failure:
+    $ref: "#/selections/failures"
+    output:
+      name: $(group.name.kebab)-$(subject.name.kebab)
+      symbol: $(group.name.pascal)$(subject.name.pascal)Failure
+    imports:
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/enum"
+
   operation:
     $ref: "#/selections/operations"
     output:
@@ -94,6 +107,7 @@ templates:
         - $(group.name.kebab)
       symbol: $(subject.name.camel)
     imports:
+      - $ref: "#/templates/failure"
       - $ref: "#/templates/model"
       - $ref: "#/templates/enum"
       - $ref: "#/templates/record"
@@ -102,6 +116,7 @@ templates:
   index:
     exports:
       - $ref: "#/templates/operation"
+      - $ref: "#/templates/failure"
       - $ref: "#/templates/model"
       - $ref: "#/templates/enum"
       - $ref: "#/templates/record"

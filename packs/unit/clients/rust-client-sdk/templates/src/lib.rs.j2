@@ -1,7 +1,9 @@
 pub mod client;
+pub mod failures;
 pub mod models;
 pub mod operations;
 
 pub use client::{ApiError, Client};
+pub use failures::*;
 pub use models::*;
 pub use operations::*;

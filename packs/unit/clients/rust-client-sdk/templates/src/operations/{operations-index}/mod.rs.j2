@@ -1,5 +1,5 @@
 {%- for export in file.exports %}
-mod {{ export.path.relative | replace('.rs', '') | replace('./', '') }};
+pub mod {{ export.path.relative | replace('.rs', '') | replace('./', '') }};
 {%- endfor %}
 
 {%- for export in file.exports %}{% if export.symbol %}

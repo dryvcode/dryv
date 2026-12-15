@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Rust Client SDK
-  version: 0.1.2
+  version: 0.1.3
   description: Generates a typed async Rust HTTP client with reqwest, serde models, enums and one callable per HTTP operation.
 
   purpose: clients
@@ -36,6 +36,10 @@ selections:
     subject: schema
     scope: each
 
+  failures:
+    subject: failure
+    scope: each
+
   operations:
     subject: operation
     filter:
@@ -58,12 +62,22 @@ templates:
       - $ref: "#/templates/enum"
       - $ref: "#/templates/model"
 
+  failure:
+    $ref: "#/selections/failures"
+    output:
+      name: $(group.name.snake)_$(subject.name.snake)
+      symbol: $(group.name.pascal)$(subject.name.pascal)Failure
+    imports:
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/enum"
+
   operation:
     $ref: "#/selections/operations"
     output:
       name: $(group.name.snake)_$(subject.name.snake)
       symbol: $(group.name.snake)_$(subject.name.snake)
     imports:
+      - $ref: "#/templates/failure"
       - $ref: "#/templates/model"
       - $ref: "#/templates/enum"
 
@@ -71,6 +85,10 @@ templates:
     exports:
       - $ref: "#/templates/enum"
       - $ref: "#/templates/model"
+
+  failures-index:
+    exports:
+      - $ref: "#/templates/failure"
 
   operations-index:
     exports:

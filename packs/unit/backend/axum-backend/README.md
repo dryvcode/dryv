@@ -56,3 +56,5 @@ Repository plans use authored column names by default. Set `snake_case_columns: 
 your DDL uses the pack's snake-case naming variant. For example, `schemeId` then resolves
 to `scheme_id` in SQL. Query parameters, result aliases, and HTTP names retain their
 authored spelling.
+
+`ApiError.payload` holds the `DeclaredFailure` that carries it, so the error body's payload is typed.

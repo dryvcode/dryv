@@ -1,0 +1,26 @@
+{%- macro symbol_for(link) -%}
+{%- for dependency in file.dependencies %}{% if dependency.target.id == link.id %}{{ dependency.symbol }}{% endif %}{% endfor -%}
+{%- endmacro -%}
+{%- macro payload_type(payload) -%}
+{%- if payload.kind == 'reference' and symbol_for(payload.target) -%}{{ symbol_for(payload.target) }}
+{%- elif payload.kind == 'primitive' -%}{% if payload.name == 'boolean' %}Bool{% elif payload.name == 'number' %}Double{% else %}String{% endif %}
+{%- else -%}DryvJSONValue{%- endif -%}
+{%- endmacro -%}
+import Foundation
+
+public struct {{ file.symbol }}: Sendable {
+    public static let code = {{ failure.code | tojson }}
+{%- if failure.payload is not none %}
+    public let payload: {{ payload_type(failure.payload) }}?
+{%- endif %}
+
+    init(body: [String: DryvJSONValue]) {
+{%- if failure.payload is not none %}
+        payload = body["payload"].flatMap { value in
+            (try? JSONEncoder().encode(value)).flatMap {
+                try? JSONDecoder().decode({{ payload_type(failure.payload) }}.self, from: $0)
+            }
+        }
+{%- endif %}
+    }
+}

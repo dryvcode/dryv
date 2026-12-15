@@ -10,7 +10,7 @@ pub struct ApiError {
     pub code: String,
     pub message: String,
     pub issues: Vec<Issue>,
-    pub payload: Option<serde_json::Value>,
+    pub payload: Option<Box<crate::failures::DeclaredFailure>>,
     /// Identity of the declared failure behind this error; the router maps it to the authored status.
     pub declared: Option<&'static str>,
 }
@@ -45,7 +45,7 @@ struct ApiErrorBody<'a> {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     issues: &'a Vec<Issue>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    payload: &'a Option<serde_json::Value>,
+    payload: &'a Option<Box<crate::failures::DeclaredFailure>>,
 }
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {

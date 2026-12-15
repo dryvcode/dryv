@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5
+
+- Each operation has a tagged union of its declared failures, with typed payloads.
+
 ## 0.1.4
 
 - Records with primitive values are typed maps instead of untyped JSON.

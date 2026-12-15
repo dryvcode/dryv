@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- `ApiError.payload` holds the typed `DeclaredFailure` instead of untyped JSON.
+
 ## 0.1.3
 
 - Records with primitive values are typed maps instead of untyped JSON.

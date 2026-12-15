@@ -9,3 +9,8 @@ Required nullable schema fields remain required during kotlinx.serialization dec
 **Provides:** `operation.client`, `schema.types`, `property.enum.types`.
 
 An Android reference project exercises SDK compilation and generated serialization round trips alongside a Compose Android consumer. The JVM toolchain is configurable through `jvm_version`; emitted Java and Kotlin bytecode both target Java 17 for Android compatibility. Standalone builds use Maven Central; Android composition declares the same plugin versions at its root.
+
+## Declared failures
+
+An operation that declares failures gets a tagged union over them, told apart by the error body's
+`code`, with the payload typed. Read it with `<Group><Operation>Failures.from(exception)`; other errors give nothing.
