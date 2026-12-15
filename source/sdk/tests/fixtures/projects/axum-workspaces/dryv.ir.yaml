@@ -1,0 +1,595 @@
+version: dryv.ir/v1alpha1
+key: workspaces
+info: { title: Workspaces, version: "1" }
+stores:
+  main: {}
+groups:
+  organization:
+    facets:
+      storage:
+        namespace: organization
+        store: { $ref: "#/stores/main" }
+features:
+  organization.Workspaces:
+    group: { $ref: "#/groups/organization" }
+applications:
+  organization.Api:
+    groups:
+      - { $ref: "#/groups/organization" }
+    destinations: {}
+    transitions: {}
+properties:
+  primitives:
+    organization.Id:
+      group: { $ref: "#/groups/organization" }
+      type: string
+      kind: format
+      format: uuid
+    organization.Name:
+      group: { $ref: "#/groups/organization" }
+      type: string
+      kind: text
+    organization.Version:
+      group: { $ref: "#/groups/organization" }
+      type: number
+      kind: integer
+  temporal:
+    organization.Instant:
+      group: { $ref: "#/groups/organization" }
+      kind: instant
+      precision: microsecond
+  enums:
+    organization.Kind:
+      group: { $ref: "#/groups/organization" }
+      values:
+        team: { value: team }
+        personal: { value: personal }
+    organization.Role:
+      group: { $ref: "#/groups/organization" }
+      values:
+        owner: { value: owner }
+        admin: { value: admin }
+        member: { value: member }
+        viewer: { value: viewer }
+policies:
+  organization.CurrentWorkspace:
+    group: { $ref: "#/groups/organization" }
+    role: authorization
+    context:
+      provides:
+        organization_id: { $ref: "#/properties/primitives/organization.Id" }
+  organization.SignedIn:
+    group: { $ref: "#/groups/organization" }
+    role: authentication
+    context:
+      provides:
+        account_id: { $ref: "#/properties/primitives/organization.Id" }
+  organization.Verified:
+    group: { $ref: "#/groups/organization" }
+    role: authorization
+    custom: true
+  organization.Viewer:
+    group: { $ref: "#/groups/organization" }
+    role: authorization
+    custom: true
+  organization.Admin:
+    group: { $ref: "#/groups/organization" }
+    role: authorization
+    custom: true
+  organization.Owner:
+    group: { $ref: "#/groups/organization" }
+    role: authorization
+    custom: true
+  organization.Fresh:
+    group: { $ref: "#/groups/organization" }
+    role: authorization
+    custom: true
+failures:
+  organization.NotFound:
+    group: { $ref: "#/groups/organization" }
+    code: NOT_FOUND
+  organization.VersionConflict:
+    group: { $ref: "#/groups/organization" }
+    code: VERSION_CONFLICT
+schemas:
+  organization.Organization:
+    group: { $ref: "#/groups/organization" }
+    role: entity
+    fields:
+      id: { $ref: "#/properties/primitives/organization.Id", kind: property }
+      created_at:
+        { $ref: "#/properties/temporal/organization.Instant", kind: property }
+      name:
+        { $ref: "#/properties/primitives/organization.Name", kind: property }
+      kind: { $ref: "#/properties/enums/organization.Kind", kind: property }
+      personal_account_id:
+        {
+          $ref: "#/properties/primitives/organization.Id",
+          kind: property,
+          nullable: true,
+        }
+      updated_at:
+        { $ref: "#/properties/temporal/organization.Instant", kind: property }
+      version:
+        { $ref: "#/properties/primitives/organization.Version", kind: property }
+      deleted_at:
+        {
+          $ref: "#/properties/temporal/organization.Instant",
+          kind: property,
+          nullable: true,
+        }
+    facets:
+      storage:
+        name: organizations
+        primary_key:
+          - id
+        indexes:
+          - name: personal_account
+            fields:
+              - personal_account_id
+            unique: true
+  organization.Membership:
+    group: { $ref: "#/groups/organization" }
+    role: entity
+    fields:
+      id: { $ref: "#/properties/primitives/organization.Id", kind: property }
+      created_at:
+        { $ref: "#/properties/temporal/organization.Instant", kind: property }
+      organization_id:
+        $ref: "#/properties/primitives/organization.Id"
+        kind: property
+        relation:
+          target: { $ref: "#/schemas/organization.Organization", field: id }
+          cardinality: many-to-one
+          on_delete: cascade
+      account_id:
+        { $ref: "#/properties/primitives/organization.Id", kind: property }
+      role: { $ref: "#/properties/enums/organization.Role", kind: property }
+      deleted_at:
+        {
+          $ref: "#/properties/temporal/organization.Instant",
+          kind: property,
+          nullable: true,
+        }
+    facets:
+      storage:
+        name: memberships
+        primary_key:
+          - id
+        indexes:
+          - fields:
+              - organization_id
+              - account_id
+            name: member_lookup
+            unique: true
+    soft_delete: deleted_at
+  organization.NewOrganization:
+    group: { $ref: "#/groups/organization" }
+    fields:
+      name:
+        { $ref: "#/properties/primitives/organization.Name", kind: property }
+  organization.WorkspaceView:
+    group: { $ref: "#/groups/organization" }
+    projection:
+      source: { $ref: "#/schemas/organization.Organization" }
+      purpose: read
+      fields:
+        id: { from: id }
+        name: { from: name }
+        kind: { from: kind }
+        version: { from: version }
+  organization.Workspaces:
+    group: { $ref: "#/groups/organization" }
+    from_query:
+      query: { $ref: "#/queries/organization.All" }
+  organization.Workspace:
+    group: { $ref: "#/groups/organization" }
+    from_query:
+      query: { $ref: "#/queries/organization.One" }
+queries:
+  organization.All:
+    group: { $ref: "#/groups/organization" }
+    root: { $ref: "#/schemas/organization.Membership" }
+    select:
+      id:
+        kind: field
+        column:
+          path:
+            - field:
+                {
+                  $ref: "#/schemas/organization.Membership",
+                  field: organization_id,
+                }
+              direction: forward
+          field: { $ref: "#/schemas/organization.Organization", field: id }
+      name:
+        kind: field
+        column:
+          path:
+            - field:
+                {
+                  $ref: "#/schemas/organization.Membership",
+                  field: organization_id,
+                }
+              direction: forward
+          field: { $ref: "#/schemas/organization.Organization", field: name }
+      kind:
+        kind: field
+        column:
+          path:
+            - field:
+                {
+                  $ref: "#/schemas/organization.Membership",
+                  field: organization_id,
+                }
+              direction: forward
+          field: { $ref: "#/schemas/organization.Organization", field: kind }
+      version:
+        kind: field
+        column:
+          path:
+            - field:
+                {
+                  $ref: "#/schemas/organization.Membership",
+                  field: organization_id,
+                }
+              direction: forward
+          field: { $ref: "#/schemas/organization.Organization", field: version }
+      role:
+        kind: field
+        column:
+          field: { $ref: "#/schemas/organization.Membership", field: role }
+    cardinality: many
+  organization.One:
+    group: { $ref: "#/groups/organization" }
+    root: { $ref: "#/schemas/organization.Organization" }
+    select:
+      id:
+        kind: field
+        column:
+          field: { $ref: "#/schemas/organization.Organization", field: id }
+      name:
+        kind: field
+        column:
+          field: { $ref: "#/schemas/organization.Organization", field: name }
+      kind:
+        kind: field
+        column:
+          field: { $ref: "#/schemas/organization.Organization", field: kind }
+      version:
+        kind: field
+        column:
+          field: { $ref: "#/schemas/organization.Organization", field: version }
+    cardinality: zero-or-one
+    parameters:
+      id:
+        value: { $ref: "#/properties/primitives/organization.Id" }
+    where:
+      - kind: comparison
+        column:
+          field: { $ref: "#/schemas/organization.Organization", field: id }
+        operator: equal
+        parameter: id
+  organization.Create:
+    group: { $ref: "#/groups/organization" }
+    kind: transaction
+    store: { $ref: "#/stores/main" }
+    input: { $ref: "#/schemas/organization.NewOrganization" }
+    output: { $ref: "#/schemas/organization.WorkspaceView" }
+    steps:
+      - kind: create
+        name: created
+        target: { $ref: "#/schemas/organization.Organization" }
+        input: { kind: object }
+        set:
+          - field: id
+            value: { kind: uuid }
+          - field: created_at
+            value: { kind: now }
+          - field: name
+            value:
+              kind: input
+              path:
+                - name
+          - field: kind
+            value: { kind: literal, value: team }
+          - field: updated_at
+            value: { kind: now }
+          - field: version
+            value: { kind: literal, value: 1 }
+      - kind: create
+        name: joined
+        target: { $ref: "#/schemas/organization.Membership" }
+        input: { kind: object }
+        set:
+          - field: id
+            value: { kind: uuid }
+          - field: created_at
+            value: { kind: now }
+          - field: organization_id
+            value:
+              kind: step
+              step: created
+              path:
+                - id
+          - field: account_id
+            value:
+              kind: policy
+              policy: { $ref: "#/policies/organization.SignedIn" }
+              name: account_id
+          - field: role
+            value: { kind: literal, value: owner }
+    result:
+      kind: object
+      fields:
+        id:
+          kind: step
+          step: created
+          path:
+            - id
+        name:
+          kind: step
+          step: created
+          path:
+            - name
+        kind:
+          kind: step
+          step: created
+          path:
+            - kind
+        version:
+          kind: step
+          step: created
+          path:
+            - version
+operations:
+  organization.CreateOrganization:
+    group: { $ref: "#/groups/organization" }
+    role: create
+    feature: { $ref: "#/features/organization.Workspaces" }
+    access:
+      authenticated: true
+      policies:
+        - { $ref: "#/policies/organization.SignedIn" }
+        - { $ref: "#/policies/organization.Verified" }
+    facets:
+      http:
+        method: POST
+        path: /organizations
+        inputs:
+          - port:
+              {
+                $ref: "#/operations/organization.CreateOrganization",
+                direction: input,
+              }
+            source: { kind: body }
+    output:
+      value: { $ref: "#/schemas/organization.WorkspaceView" }
+    input:
+      schema: { $ref: "#/schemas/organization.NewOrganization" }
+    query:
+      query: { $ref: "#/queries/organization.Create" }
+  organization.ListWorkspaces:
+    group: { $ref: "#/groups/organization" }
+    role: list
+    feature: { $ref: "#/features/organization.Workspaces" }
+    access:
+      authenticated: true
+      policies:
+        - { $ref: "#/policies/organization.SignedIn" }
+    facets:
+      http:
+        method: GET
+        path: /organizations
+        inputs: []
+    output:
+      value: { $ref: "#/schemas/organization.Workspaces" }
+      array: {}
+    scope:
+      bindings:
+        - target:
+            { $ref: "#/schemas/organization.Membership", field: account_id }
+          source:
+            policy: { $ref: "#/policies/organization.SignedIn" }
+            name: account_id
+    query:
+      query: { $ref: "#/queries/organization.All" }
+  organization.GetOrganization:
+    group: { $ref: "#/groups/organization" }
+    role: detail
+    feature: { $ref: "#/features/organization.Workspaces" }
+    access:
+      authenticated: true
+      policies:
+        - { $ref: "#/policies/organization.SignedIn" }
+        - { $ref: "#/policies/organization.Viewer" }
+        - { $ref: "#/policies/organization.CurrentWorkspace" }
+    facets:
+      http:
+        method: GET
+        path: /organizations/{id}
+        inputs:
+          - port:
+              {
+                $ref: "#/operations/organization.GetOrganization",
+                direction: input,
+                field: id,
+              }
+            source: { kind: path, name: id }
+        failures:
+          - failure: { $ref: "#/failures/organization.NotFound" }
+            status: 404
+    input:
+      fields:
+        - name: id
+          value: { $ref: "#/properties/primitives/organization.Id" }
+    output:
+      value: { $ref: "#/schemas/organization.Workspace" }
+    scope:
+      bindings:
+        - target: { $ref: "#/schemas/organization.Organization", field: id }
+          source:
+            policy: { $ref: "#/policies/organization.CurrentWorkspace" }
+            name: organization_id
+    failures:
+      - { $ref: "#/failures/organization.NotFound" }
+    query:
+      query: { $ref: "#/queries/organization.One" }
+      missing: { $ref: "#/failures/organization.NotFound" }
+      parameters:
+        id:
+          kind: input
+          port:
+            {
+              $ref: "#/operations/organization.GetOrganization",
+              direction: input,
+              field: id,
+            }
+  organization.RenameOrganization:
+    group: { $ref: "#/groups/organization" }
+    role: update
+    feature: { $ref: "#/features/organization.Workspaces" }
+    access:
+      authenticated: true
+      policies:
+        - { $ref: "#/policies/organization.SignedIn" }
+        - { $ref: "#/policies/organization.Admin" }
+        - { $ref: "#/policies/organization.CurrentWorkspace" }
+    facets:
+      http:
+        method: PATCH
+        path: /organizations/{id}
+        inputs:
+          - port:
+              {
+                $ref: "#/operations/organization.RenameOrganization",
+                direction: input,
+                field: id,
+              }
+            source: { kind: path, name: id }
+          - port:
+              {
+                $ref: "#/operations/organization.RenameOrganization",
+                direction: input,
+                field: name,
+              }
+            source: { kind: body }
+          - port:
+              {
+                $ref: "#/operations/organization.RenameOrganization",
+                direction: input,
+                field: version,
+              }
+            source: { kind: body }
+        failures:
+          - failure: { $ref: "#/failures/organization.VersionConflict" }
+            status: 409
+    input:
+      fields:
+        - name: id
+          value: { $ref: "#/properties/primitives/organization.Id" }
+        - name: name
+          value: { $ref: "#/properties/primitives/organization.Name" }
+        - name: version
+          value: { $ref: "#/properties/primitives/organization.Version" }
+    scope:
+      bindings:
+        - target: { $ref: "#/schemas/organization.Organization", field: id }
+          source:
+            policy: { $ref: "#/policies/organization.CurrentWorkspace" }
+            name: organization_id
+    failures:
+      - { $ref: "#/failures/organization.VersionConflict" }
+    mutation:
+      kind: update
+      target: { $ref: "#/schemas/organization.Organization" }
+      missing: { $ref: "#/failures/organization.VersionConflict" }
+      select:
+        - field: { $ref: "#/schemas/organization.Organization", field: id }
+          value:
+            kind: input
+            port:
+              {
+                $ref: "#/operations/organization.RenameOrganization",
+                direction: input,
+                field: id,
+              }
+        - field: { $ref: "#/schemas/organization.Organization", field: version }
+          value:
+            kind: input
+            port:
+              {
+                $ref: "#/operations/organization.RenameOrganization",
+                direction: input,
+                field: version,
+              }
+      set:
+        - field: { $ref: "#/schemas/organization.Organization", field: name }
+          value:
+            kind: input
+            port:
+              {
+                $ref: "#/operations/organization.RenameOrganization",
+                direction: input,
+                field: name,
+              }
+        - field: { $ref: "#/schemas/organization.Organization", field: version }
+          value: { kind: increment }
+        - field:
+            { $ref: "#/schemas/organization.Organization", field: updated_at }
+          value: { kind: now }
+      returning: { $ref: "#/schemas/organization.WorkspaceView" }
+    output:
+      value: { $ref: "#/schemas/organization.WorkspaceView" }
+  organization.DeleteOrganization:
+    group: { $ref: "#/groups/organization" }
+    role: delete
+    feature: { $ref: "#/features/organization.Workspaces" }
+    access:
+      authenticated: true
+      policies:
+        - { $ref: "#/policies/organization.SignedIn" }
+        - { $ref: "#/policies/organization.Owner" }
+        - { $ref: "#/policies/organization.Fresh" }
+        - { $ref: "#/policies/organization.CurrentWorkspace" }
+    facets:
+      http:
+        method: DELETE
+        path: /organizations/{id}
+        inputs:
+          - port:
+              {
+                $ref: "#/operations/organization.DeleteOrganization",
+                direction: input,
+                field: id,
+              }
+            source: { kind: path, name: id }
+        failures:
+          - failure: { $ref: "#/failures/organization.NotFound" }
+            status: 404
+    input:
+      fields:
+        - name: id
+          value: { $ref: "#/properties/primitives/organization.Id" }
+    scope:
+      bindings:
+        - target: { $ref: "#/schemas/organization.Organization", field: id }
+          source:
+            policy: { $ref: "#/policies/organization.CurrentWorkspace" }
+            name: organization_id
+    failures:
+      - { $ref: "#/failures/organization.NotFound" }
+    mutation:
+      kind: delete
+      target: { $ref: "#/schemas/organization.Organization" }
+      missing: { $ref: "#/failures/organization.NotFound" }
+      select:
+        - field: { $ref: "#/schemas/organization.Organization", field: id }
+          value:
+            kind: input
+            port:
+              {
+                $ref: "#/operations/organization.DeleteOrganization",
+                direction: input,
+                field: id,
+              }
