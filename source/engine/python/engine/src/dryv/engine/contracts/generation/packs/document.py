@@ -62,6 +62,7 @@ SecurityRule: TypeAlias = Literal[
     "replay-protection",
     "response-exclusion",
     "credentials",
+    "streams",
     "audit",
 ]
 """Security meanings an Operation can declare and a pack can say it enforces."""

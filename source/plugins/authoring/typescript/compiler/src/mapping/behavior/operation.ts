@@ -116,6 +116,7 @@ export function compileOperation(
                     name: item.name,
                     value: valueRef(item.value, resolver),
                     ...(item.sensitive ? { sensitive: true } : {}),
+                    ...(item.stream ? { stream: true } : {}),
                   })),
                 }),
           },
@@ -126,6 +127,7 @@ export function compileOperation(
           output: {
             value: valueRef(value.output.value, resolver),
             ...(value.output.array ? { array: {} } : {}),
+            ...(value.output.stream ? { stream: true } : {}),
           },
         }),
     failures: value.failures.map((item) =>

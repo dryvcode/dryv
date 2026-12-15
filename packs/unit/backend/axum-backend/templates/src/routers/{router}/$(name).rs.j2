@@ -90,8 +90,16 @@
 {%- endif -%}
 {%- endmacro -%}
 
+{%- macro streams_in(operation) -%}
+{%- if operation.input %}{% for field in operation.input.fields %}{% if field.stream %}x{% endif %}{% endfor %}{% endif -%}
+{%- endmacro -%}
+
 {%- macro service_result(operation) -%}
+{%- if operation.output and operation.output.stream -%}
+Result<futures_util::stream::BoxStream<'static, Result<{{ rust_type(operation.output.value) }}, ApiError>>, ApiError>
+{%- else -%}
 Result<{% if operation.output %}{% if operation.output.array is not none %}Vec<{% endif %}{{ rust_type(operation.output.value) }}{% if operation.output.array is not none %}>{% endif %}{% else %}(){% endif %}, ApiError>
+{%- endif -%}
 {%- endmacro -%}
 
 {%- macro service_args(operation, http) -%}
@@ -272,6 +280,13 @@ pub fn {{ file.symbols.router }}(
 
 {%- for operation in operations %}
 {%- set http = operation.facets.http %}
+{%- if streams_in(operation) %}
+
+// A request stream needs a handwritten handler; the generated route refuses.
+async fn {{ rust_ident(operation.name.snake) }}() -> ApiError {
+    ApiError::not_implemented("request streams need a handwritten handler")
+}
+{%- else %}
 
 async fn {{ rust_ident(operation.name.snake) }}(
     State(service): State<Arc<dyn {{ file.symbols.service }}>>,
@@ -388,7 +403,20 @@ async fn {{ rust_ident(operation.name.snake) }}(
     }
 {%- endif %}
 {%- endif %}
-{%- if sends_output(operation) %}
+{%- if operation.output and operation.output.stream %}
+{%- set kind = http.outputs[0].representations[0] %}
+    let body = axum::body::Body::from_stream(futures_util::StreamExt::map(output, |item| {
+        let item = item.map_err(|_| std::io::Error::other("stream failed"))?;
+{%- if kind.is.bytes or kind.is.text %}
+        Ok::<_, std::io::Error>(item)
+{%- else %}
+        let json = serde_json::to_string(&item).map_err(std::io::Error::other)?;
+        Ok::<_, std::io::Error>(format!("{% if kind.is.event_stream %}data: {% elif kind.is.json_seq %}\u{1e}{% endif %}{}\n{% if kind.is.event_stream %}\n{% endif %}", json))
+{%- endif %}
+    }));
+    let content_type = "{% if kind.media_type %}{{ kind.media_type }}{% elif kind.is.event_stream %}text/event-stream{% elif kind.is.json_lines %}application/jsonl{% elif kind.is.json_seq %}application/json-seq{% elif kind.is.text %}text/plain{% else %}application/octet-stream{% endif %}";
+    Ok((status, {% if http.clear %}cookies, {% endif %}[(axum::http::header::CONTENT_TYPE, content_type)], body).into_response())
+{%- elif sends_output(operation) %}
 {%- if excluded(http) %}
     let mut output = serde_json::to_value(output).map_err(|_| ApiError::internal())?;
 {%- if operation.output.array is not none %}
@@ -410,6 +438,7 @@ async fn {{ rust_ident(operation.name.snake) }}(
 {%- endif %}
 {%- endif %}
 }
+{%- endif %}
 {%- endfor %}
 
 {% if pack.inputs.repositories %}
@@ -417,7 +446,7 @@ async fn {{ rust_ident(operation.name.snake) }}(
 impl<P: crate::persistence::PolicyEvaluator> {{ file.symbols.service }} for crate::persistence::DatabaseService<P> {
 {% for operation in operations %}
     async fn {{ rust_ident(operation.name.snake) }}(&self{{ service_params(operation) }}) -> {{ service_result(operation) }} {
-{% if operation.persistence is not none %}
+{% if operation.persistence is not none and not (operation.output and operation.output.stream) %}
         const PLAN: &str = {{ plan_for(operation) }};
 {% if operation.input and operation.input.kind == 'schema' %}
         {% if operation.execution.idempotency.client %}self.execute_with_key(PLAN, input, caller, Some(&dryv_replay_key)).await{% else %}self.execute(PLAN, input, caller).await{% endif %}

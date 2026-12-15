@@ -17,3 +17,5 @@ class ValuePort(ContractModel):
     optional: Literal[True] | None = None
     # A secret such as a password or token. Only Operation inputs read it.
     sensitive: Literal[True] | None = None
+    # The values arrive over time. Only Operation inputs read it.
+    stream: Literal[True] | None = None

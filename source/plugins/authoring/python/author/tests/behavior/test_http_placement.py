@@ -33,3 +33,22 @@ def test_a_child_scope_joins_paths_and_its_statuses_win() -> None:
     child = base.child("/auth", statuses=(dryv.map_failure(missing, status.GONE),))
     assert child.root == "/v1/auth"
     assert [item.raw.status for item in child.statuses] == [410]
+
+
+def test_streams_mark_the_named_input_and_the_output() -> None:
+    group = dryv.Group("streaming")
+    text = group.property("Text", dryv.Property.string())
+
+    class Keys(dryv.Input):
+        session = dryv.Field(text)
+        keys = dryv.Field(text)
+
+    operation = group.operation("Terminal", dryv.Operation(input=Keys, output=text))
+    operation.streams(operation.input.field(Keys.keys), operation.output)
+    state = next(
+        item.state
+        for item in dryv.App("streaming").groups(group).snapshot().declarations
+        if item.name == "Terminal"
+    )
+    assert isinstance(state, OperationState) and state.output_stream
+    assert [port.stream for port in state.inputs] == [None, True]

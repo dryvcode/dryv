@@ -239,6 +239,8 @@ class BehaviorOperationProjector(OperationScopeProjector):
                 fields.append(ProjectedField("optional", ProjectedScalar(item.optional)))
             elif child.name == "sensitive":
                 fields.append(ProjectedField("sensitive", ProjectedScalar(item.sensitive)))
+            elif child.name == "stream":
+                fields.append(ProjectedField("stream", ProjectedScalar(item.stream)))
             elif child.name == "nullable":
                 nullable = item.field is not None and item.field.nullable is True
                 fields.append(ProjectedField("nullable", ProjectedScalar(nullable)))
@@ -265,6 +267,8 @@ class BehaviorOperationProjector(OperationScopeProjector):
                     child.name,
                     self.semantic.project_value_ref(output.value, child)
                     if child.name == "value"
+                    else ProjectedScalar(output.stream is True)
+                    if child.name == "stream"
                     else ProjectedNull()
                     if output.array is None
                     else self.semantic.project_array_bounds(output.array, child),

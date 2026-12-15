@@ -134,6 +134,11 @@ SECURITY_RULES: dict[SecurityRule, Callable[[Operation, Declarations], bool]] = 
     "credentials": lambda operation, _: (
         (http := operation.facets.http) is not None and bool(http.auth or http.issue or http.clear)
     ),
+    # Not a security rule, but a pack that answers once would silently change the meaning.
+    "streams": lambda operation, _: (
+        (operation.output is not None and operation.output.stream is True)
+        or any(port.stream for port in (operation.input.fields or [] if operation.input else []))
+    ),
     "audit": lambda operation, _: (
         operation.execution.audit is not None and operation.execution.audit.required
     ),

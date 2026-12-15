@@ -295,6 +295,15 @@ Api = HttpScope("/v1", auth=(Session, Bearer()))
 facet.issue(Session, SignInResult.session_token)
 ```
 
+#### Streams
+
+A named input field or the output may carry `stream: true`: the values arrive over time. JSON-RPC and WebSocket carry both directions. Over HTTP a streamed output names `event-stream`, `json-lines`, `json-seq`, `bytes` or `text`, and a streamed input is a body of one of those except `event-stream`. A stream is not an array, not scheduled and not replayed. A pack that answers once warns unless it declares `streams`.
+
+```python
+tail.streams(tail.output)
+terminal.streams(terminal.input.field(Terminal.keys), terminal.output)
+```
+
 ### Schedule
 
 A schedule that invokes a semantic capability is Operation-owned:

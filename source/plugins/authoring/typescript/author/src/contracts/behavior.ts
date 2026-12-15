@@ -154,6 +154,7 @@ export type OperationInputState =
         readonly name: string;
         readonly value: ValueRefState;
         readonly sensitive?: true;
+        readonly stream?: true;
       }[];
     }
   | { readonly kind: "schema"; readonly schema: DeclarationRef<"schema"> };
@@ -161,6 +162,7 @@ export type OperationInputState =
 export interface OperationOutputState {
   readonly value: ValueRefState;
   readonly array?: true;
+  readonly stream?: true;
 }
 
 export type OperationQuerySourceState =

@@ -310,6 +310,8 @@ class OperationOutput(ContractModel):
 
     value: ValueRef
     array: FieldArray | None = None
+    # The results arrive over time.
+    stream: Literal[True] | None = None
 
 
 class QueryInputBinding(ContractModel):

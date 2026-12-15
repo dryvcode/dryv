@@ -150,6 +150,16 @@ export class OperationDeclaration<
   private readonly _sensitive = new Set<string>();
   private _output?: ValueRef;
   private _outputArray = false;
+  private readonly _streamed: OperationPortRef<unknown, "input" | "output">[] =
+    [];
+
+  /** The named inputs, or the output, are sequences that arrive over time. */
+  streams(
+    ...ports: readonly OperationPortRef<unknown, "input" | "output">[]
+  ): this {
+    this._streamed.push(...ports);
+    return this;
+  }
   private _query?: OperationQueryState;
   private _mutation?: MutationState;
   private _checks: OperationCheckState[] = [];
@@ -652,13 +662,23 @@ export class OperationDeclaration<
       ...(this._role === undefined ? {} : { role: this._role }),
       ...(this._input === undefined
         ? {}
-        : { input: sensitiveFields(this._input, this._sensitive) }),
+        : {
+            input: streamedFields(
+              sensitiveFields(this._input, this._sensitive),
+              this._streamed,
+            ),
+          }),
       ...(this._output === undefined
         ? {}
         : {
             output: {
               value: this._output.ref() as ValueRefState,
               ...(this._outputArray ? { array: true } : {}),
+              ...(this._streamed.some(
+                (port) => port.toState().direction === "output",
+              )
+                ? { stream: true }
+                : {}),
             },
           }),
       failures: [...failures.values()],
@@ -724,6 +744,28 @@ type InputFieldValue<T, K extends PropertyKey> =
 
 function isValueRef(value: unknown): value is ValueRef {
   return typeof (value as { ref?: unknown } | null)?.ref === "function";
+}
+
+function streamedFields<T extends OperationInputState>(
+  input: T,
+  ports: readonly OperationPortRef<unknown, "input" | "output">[],
+): OperationInputState {
+  const names = new Set(
+    ports
+      .map((port) => port.toState())
+      .filter((port) => port.direction === "input")
+      .map((port) => port.field),
+  );
+  if (names.size === 0) return input;
+  if (input.kind === "schema") {
+    throw new TypeError("Only a named input can be a stream");
+  }
+  return {
+    ...input,
+    fields: input.fields.map((field) =>
+      names.has(field.name) ? { ...field, stream: true } : field,
+    ),
+  };
 }
 
 function sensitiveFields(

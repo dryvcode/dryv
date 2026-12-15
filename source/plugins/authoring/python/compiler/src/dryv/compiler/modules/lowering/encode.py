@@ -222,6 +222,8 @@ class Encoder:
                     entry["optional"] = True
                 if port.sensitive:
                     entry["sensitive"] = True
+                if port.stream:
+                    entry["stream"] = True
                 input_fields.append(entry)
             inputs = {"fields": input_fields}
         output: JsonValue = None
@@ -229,6 +231,8 @@ class Encoder:
             output = {"value": self.encode(value.outputs[0].value)}
             if value.output_array:
                 output["array"] = {}
+            if value.output_stream:
+                output["stream"] = True
         result = self._object(value)
         if value.scope is not None:
             bindings = sorted(

@@ -25,6 +25,7 @@ class ValuePortState:
     name: str | None = None
     optional: Literal[True] | None = None
     sensitive: Literal[True] | None = None
+    stream: Literal[True] | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -205,6 +206,7 @@ class OperationState:
     role: str | None = None
     inputs: tuple[ValuePortState, ...] = ()
     outputs: tuple[ValuePortState, ...] = ()
+    output_stream: bool = False
     failures: tuple[DeclRef, ...] = ()
     failure_fields: tuple[OperationFailureFieldState, ...] | None = None
     emissions: tuple[EventEmissionState, ...] | None = None

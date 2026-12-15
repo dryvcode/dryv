@@ -33,6 +33,7 @@ class InputField:
     field: SchemaField | None = None
     optional: bool = False
     sensitive: bool = False
+    stream: bool = False
 
 
 def _field_value(field: SchemaField) -> ValueRef | None:
@@ -72,6 +73,7 @@ def operation_input_fields(ir: DryvIR, operation: Operation) -> tuple[InputField
                 value=port.value,
                 optional=port.optional is True,
                 sensitive=port.sensitive is True,
+                stream=port.stream is True,
             )
             for port in declared.fields
         )

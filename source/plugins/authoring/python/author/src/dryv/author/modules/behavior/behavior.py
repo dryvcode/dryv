@@ -624,6 +624,8 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         self._role: OperationRole | None = None
         self._inputs: tuple[ValuePortState, ...] = ()
         self._outputs: tuple[ValuePortState, ...] = ()
+        self._input_streams: set[str | int] = set()
+        self._output_stream = False
         self._output_array: Literal[True] | None = None
         self._query: OperationQueryState | None = None
         self._mutation: MutationState | None = None
@@ -853,6 +855,21 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         self._audit = RequiredState(required)
         return self
 
+    def streams(self, *ports: OperationPortRefState) -> OperationDeclaration:
+        """The named inputs, or the output, are sequences that arrive over time."""
+        for port in ports:
+            if port.operation != self.ref():
+                raise AuthoringError("A streamed port belongs to a different operation")
+            if port.direction == "output":
+                self._output_stream = True
+            elif port.field is not None:
+                self._input_streams.add(port.field)
+            elif port.index is not None:
+                self._input_streams.add(port.index)
+            else:
+                raise AuthoringError("Only a named input or the output can be a stream")
+        return self
+
     def invalidates(self, *values: Ref) -> OperationDeclaration:
         self._invalidates = tuple(
             as_decl_ref(v, frozenset({"operation"}), "invalidated operation") for v in values
@@ -943,8 +960,14 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
             explanations=self._metadata_explanations(),
             description=self._description,
             role=self._role,
-            inputs=self._inputs,
+            inputs=tuple(
+                replace(port, stream=True)
+                if port.name in self._input_streams or index in self._input_streams
+                else port
+                for index, port in enumerate(self._inputs)
+            ),
             outputs=self._outputs,
+            output_stream=self._output_stream,
             failures=failures,
             failure_fields=tuple(self._failure_fields) or None,
             emits=self._emits,

@@ -140,6 +140,7 @@ class InputFieldContext(ContextModel):
     optional: bool
     nullable: bool
     sensitive: bool
+    stream: bool
     array: ArrayBoundsContext | None
 
 
@@ -156,6 +157,7 @@ class OperationInputContext(ContextModel):
 class OperationOutputContext(ContextModel):
     value: SemanticValueContext
     array: ArrayBoundsContext | None
+    stream: bool
 
 
 class OperationPortLinkContext(ContextModel):

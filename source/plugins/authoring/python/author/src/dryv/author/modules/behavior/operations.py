@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Generic, Literal, Protocol, Self, TypeVar, cast, overload
+from typing import TYPE_CHECKING, Any, Generic, Literal, Protocol, Self, TypeVar, cast, overload
 
 from dryv.author.contracts import (
     IdempotencyState,
@@ -696,6 +696,13 @@ class Operation(Generic[P, Q]):
     def unknown_properties(self, policy: UnknownProperties) -> Self:
         """What to do with input properties the contract does not declare."""
         self.raw.unknown_properties(policy)
+        return self
+
+    def streams(
+        self, *ports: InputField[Any] | OutputPort[Any] | ValueOutput[Any] | ArrayOutput[Any]
+    ) -> Self:
+        """The named inputs, or the output, are sequences that arrive over time."""
+        self.raw.streams(*(x.port if isinstance(x, InputField) else x.ref for x in ports))
         return self
 
     def invalidates(self, *values: _OperationTarget) -> Self:
