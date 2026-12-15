@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- Records with primitive values are typed maps instead of untyped JSON.
+
 ## 0.1.2
 
 - Routers give declared failures the HTTP status their operation maps, with and without repositories.

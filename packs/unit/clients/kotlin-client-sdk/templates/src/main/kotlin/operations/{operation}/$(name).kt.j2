@@ -42,6 +42,7 @@ import {{ pack.inputs.package_name }}.models.{{ dependency.symbol }}
 {%- elif value.is.decimal or value.is.money -%}String
 {%- elif value.is.number -%}Double
 {%- elif value.is.uuid or value.is.string or value.is.temporal -%}String
+{%- elif value.is.record and value.property.record.values.kind == 'primitive' -%}Map<String, {% if value.property.record.values.name == 'boolean' %}Boolean{% elif value.property.record.values.name == 'number' %}Double{% else %}String{% endif %}>
 {%- elif value.is.record -%}JsonObject
 {%- else -%}JsonElement
 {%- endif -%}

@@ -24,7 +24,7 @@ The generated boundary is intentionally split:
 
 Successful output mappings preserve their declared HTTP status. Handwritten services return `Result<T, ApiError>` and report a declared failure as `Err(DeclaredFailure::WorkspacesNameTaken.into())`; the router gives it the status the operation maps with `map_failure`. A declared failure without a mapping stays 500.
 
-Rust types stay pack-owned mappings. Primitive values use `String`, `bool`, `i64`, `f64`; records use `HashMap<String, serde_json::Value>`; unknown/dynamic and currently unsupported generic/composite forms use `serde_json::Value`. Optional/nullable fields use `Option<T>`; serde alone cannot distinguish a missing required-nullable property from an explicitly null property, so that limitation remains visible rather than becoming new Runtime IR meaning.
+Rust types stay pack-owned mappings. Primitive values use `String`, `bool`, `i64`, `f64`; records of primitives use typed `HashMap<String, T>` and other records `HashMap<String, serde_json::Value>`; unknown/dynamic and currently unsupported generic/composite forms use `serde_json::Value`. Optional/nullable fields use `Option<T>`; serde alone cannot distinguish a missing required-nullable property from an explicitly null property, so that limitation remains visible rather than becoming new Runtime IR meaning.
 
 Enums use custom serde implementations so string, numeric and boolean canonical enum values can all round-trip instead of assuming Rust variant names are wire values. Rust keywords are escaped or suffixed only in generated identifiers; serde keeps semantic field names on the wire.
 

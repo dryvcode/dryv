@@ -24,6 +24,7 @@
 {%- elif value.is.boolean -%}bool
 {%- elif value.is.integer -%}i64
 {%- elif value.is.number -%}f64
+{%- elif value.is.record and value.property.record.values.kind == 'primitive' -%}std::collections::HashMap<String, {% if value.property.record.values.name == 'boolean' %}bool{% elif value.property.record.values.name == 'number' %}f64{% else %}String{% endif %}>
 {%- elif value.is.record -%}std::collections::HashMap<String, serde_json::Value>
 {%- elif value.is.string or value.is.temporal -%}String
 {%- else -%}serde_json::Value

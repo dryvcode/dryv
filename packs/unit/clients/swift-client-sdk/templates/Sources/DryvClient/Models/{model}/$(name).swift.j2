@@ -19,6 +19,7 @@ import Foundation
 {%- elif value.is.decimal or value.is.money -%}Decimal
 {%- elif value.is.number -%}Double
 {%- elif value.is.uuid -%}UUID
+{%- elif value.is.record and value.property.record.values.kind == 'primitive' -%}[String: {% if value.property.record.values.name == 'boolean' %}Bool{% elif value.property.record.values.name == 'number' %}Double{% else %}String{% endif %}]
 {%- elif value.is.record -%}[String: DryvJSONValue]
 {%- elif value.is.string or value.is.temporal -%}String
 {%- else -%}DryvJSONValue
