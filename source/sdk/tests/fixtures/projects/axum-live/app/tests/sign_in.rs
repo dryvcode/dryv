@@ -7,7 +7,7 @@ use axum::{
 };
 use live_api::{
     failures::DeclaredFailure,
-    models::AppSignedIn,
+    models::{AppRedirect, AppSignedIn},
     routers::{build_app_session_router, AppSessionService},
     security::{Caller, Guard, RateKey, RateLimit, Requirements},
     ApiError,
@@ -36,6 +36,7 @@ enum Key {
 
 #[derive(Default)]
 struct Login {
+    destination: Option<&'static str>,
     unavailable: Option<RateKey>,
     time: AtomicU64,
     hits: Mutex<HashMap<Key, VecDeque<u64>>>,
@@ -139,12 +140,34 @@ impl Guard for Login {
 
 #[async_trait::async_trait]
 impl AppSessionService for Login {
+    async fn begin_login(&self) -> Result<AppRedirect, ApiError> {
+        Ok(AppRedirect {
+            redirect_to: "https://provider.example/start".into(),
+            session_token: None,
+        })
+    }
+
+    async fn finish_login(&self) -> Result<AppRedirect, ApiError> {
+        Ok(AppRedirect {
+            redirect_to: self.destination.unwrap_or("/account").into(),
+            session_token: Some(Some("test-token".into())),
+        })
+    }
+
+    async fn renew_login(&self) -> Result<AppSignedIn, ApiError> {
+        Ok(AppSignedIn {
+            session: Some("replacement".into()),
+            internal_reference: None,
+        })
+    }
+
     async fn sign_in(&self, email: String, password: String) -> Result<AppSignedIn, ApiError> {
         assert!(email.contains('@'));
         assert_eq!(password, "sample");
         self.dispatched.fetch_add(1, SeqCst);
         Ok(AppSignedIn {
             session: Some("test-token".into()),
+            internal_reference: Some("internal-only".into()),
         })
     }
     async fn sign_out(&self) -> Result<(), ApiError> {
@@ -303,6 +326,7 @@ async fn only_allowed_browser_origins_receive_session_cookies() {
     let (api, login) = app();
     let response = attempt(&api, "test@example.org", Some("192.0.2.1"), &[ORIGIN]).await;
     assert_eq!(response.status(), 200);
+    assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
     assert!(!response.headers().contains_key(header::RETRY_AFTER));
     assert_eq!(
         response.headers()[header::SET_COOKIE],
@@ -360,4 +384,71 @@ async fn malformed_input_is_counted_only_against_the_trusted_limit() {
     let counters = login.hits.lock().unwrap();
     assert_eq!(counters.len(), 1);
     assert_eq!(counters[&Key::Address("192.0.2.3".into())].len(), 1);
+}
+
+async fn redirect(api: Router, path: &str) -> Response {
+    api.oneshot(Request::get(path).body(Body::empty()).unwrap())
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn redirects_read_typed_output_fields_without_sending_a_body() {
+    let (api, _) = app();
+    let start = redirect(api.clone(), "/auth/begin").await;
+    assert_eq!(start.status(), StatusCode::SEE_OTHER);
+    assert_eq!(
+        start.headers()[header::LOCATION],
+        "https://provider.example/start"
+    );
+    assert_eq!(start.headers()[header::CACHE_CONTROL], "no-store");
+    assert!(!start.headers().contains_key(header::SET_COOKIE));
+    assert!(to_bytes(start.into_body(), 1024).await.unwrap().is_empty());
+
+    let finish = redirect(api, "/auth/finish").await;
+    assert_eq!(finish.status(), StatusCode::SEE_OTHER);
+    assert_eq!(finish.headers()[header::LOCATION], "/account");
+    assert_eq!(
+        finish.headers()[header::SET_COOKIE],
+        "session=test-token; Path=/; HttpOnly; Secure; SameSite=Lax"
+    );
+    assert!(to_bytes(finish.into_body(), 1024).await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn invalid_header_value_fails_without_issuing_a_cookie() {
+    let login = Arc::new(Login {
+        destination: Some("/account\r\nX-Injected: yes"),
+        ..Login::default()
+    });
+    let api = build_app_session_router(login.clone(), login);
+    let response = redirect(api, "/auth/finish").await;
+    assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    for name in ["location", "set-cookie", "x-injected"] {
+        assert!(!response.headers().contains_key(name));
+    }
+    let bytes = to_bytes(response.into_body(), 1024).await.unwrap();
+    let body = String::from_utf8_lossy(&bytes);
+    assert!(!body.contains("test-token"));
+    assert!(!body.contains("X-Injected"));
+}
+
+#[tokio::test]
+async fn a_cookie_alone_can_consume_the_result_when_the_status_forbids_a_body() {
+    let (api, _) = app();
+    let request = Request::post("/auth/renew")
+        .header(header::COOKIE, "session=test-token")
+        .header(header::ORIGIN, ORIGIN)
+        .body(Body::empty())
+        .unwrap();
+    let response = api.oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::NO_CONTENT);
+    assert_eq!(
+        response.headers()[header::SET_COOKIE],
+        "session=replacement; Path=/; HttpOnly; Secure; SameSite=Lax"
+    );
+    assert!(to_bytes(response.into_body(), 1024)
+        .await
+        .unwrap()
+        .is_empty());
 }

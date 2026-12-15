@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.22
+
+- Send fixed and output-derived response headers, including redirects with no response body. Reject invalid headers before returning cookies.
+- Read cookie values and omit excluded fields directly on the typed service result.
+
 ## 0.1.21
 
 - Refuse blank trusted rate keys and multiple Origin headers on cookie mutations that require an origin check.

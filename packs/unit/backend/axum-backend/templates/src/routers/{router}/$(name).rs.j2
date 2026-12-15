@@ -159,8 +159,8 @@ Result<{% if operation.output %}{% if operation.output.array is not none %}Vec<{
 {%- if operation.execution.audit.required or operation.access.authenticated or operation.access.policies or operation.execution.rate_limits or http.auth or http.issue or http.clear -%}x{%- endif -%}
 {%- endmacro -%}
 
-{#- A result that is not sent is one the facet answers without a body. -#}
-{%- macro sends_output(operation) -%}
+{#- The HTTP body, response headers and issued cookie can independently use the result. -#}
+{%- macro sends_body(operation) -%}
 {%- if operation.output -%}
 {%- if not operation.facets.http.outputs -%}x
 {%- else -%}{%- for binding in operation.facets.http.outputs %}{% if binding.representations %}x{% endif %}{% endfor -%}
@@ -168,8 +168,15 @@ Result<{% if operation.output %}{% if operation.output.array is not none %}Vec<{
 {%- endif -%}
 {%- endmacro -%}
 
-{%- macro excluded(http) -%}
-{%- for binding in http.outputs %}{% for name in binding.exclude %}{{ rust_string(name) }}, {% endfor %}{% endfor -%}
+{%- macro output_field(operation, name, cookie=false) -%}
+{%- for field in operation.output.value.schema.fields -%}
+{%- if field.name.raw == name -%}
+{{ rust_ident(field.name.snake) }}
+{%- if cookie -%}
+{%- if field.nullable -%}.as_ref().and_then(Option::as_deref){%- else -%}.as_deref(){%- endif -%}
+{%- endif -%}
+{%- endif -%}
+{%- endfor -%}
 {%- endmacro -%}
 
 use std::sync::Arc;
@@ -314,7 +321,18 @@ pub fn {{ file.symbols.router }}{% if guarded.repository %}<P: crate::persistenc
 
 {%- for operation in operations %}
 {%- set http = operation.facets.http %}
-{%- if (operation.execution.cache is not none or operation.execution.invalidates) and (not pack.inputs.repositories or operation.persistence is none) %}
+{%- set response = namespace(headers=http.issue or http.clear, reads_field=false) %}
+{%- for binding in http.outputs %}
+{%- if binding.headers %}{% set response.headers = true %}{% endif %}
+{%- for header in binding.headers %}{% if header.field %}{% set response.reads_field = true %}{% endif %}{% endfor %}
+{%- endfor %}
+{%- if response.reads_field and operation.output.array is not none %}
+
+// A per-item value cannot supply a single response header.
+async fn {{ rust_ident(operation.name.snake) }}() -> ApiError {
+    ApiError::not_implemented("Response header fields require a single output.")
+}
+{%- elif (operation.execution.cache is not none or operation.execution.invalidates) and (not pack.inputs.repositories or operation.persistence is none) %}
 
 // These reads and writes must use a repository that honors the cache contract.
 async fn {{ rust_ident(operation.name.snake) }}() -> ApiError {
@@ -331,9 +349,9 @@ async fn {{ rust_ident(operation.name.snake) }}() -> ApiError {
 async fn {{ rust_ident(operation.name.snake) }}() -> ApiError {
     ApiError::denied()
 }
-{%- elif operation.execution.job is not none and (operation.execution.idempotency.client or operation.execution.idempotency.key or http.issue or http.clear) %}
+{%- elif operation.execution.job is not none and (operation.execution.idempotency.client or operation.execution.idempotency.key or response.headers) %}
 
-// A replay or credential contract cannot be fulfilled by an unkeyed queue.
+// An unkeyed queue cannot replay a request or return completion headers on submission.
 async fn {{ rust_ident(operation.name.snake) }}() -> ApiError {
     ApiError::denied()
 }
@@ -496,27 +514,33 @@ async fn {{ rust_ident(operation.name.snake) }}(
         .filter(|key| !key.trim().is_empty() && !key.contains(',') && keys.next().is_none())
         .ok_or_else(|| ApiError::bad_request("Expected one Idempotency-Key"))?.to_owned();
 {% endif %}
-    {% if sends_output(operation) %}let output = {% endif %}{{ file.symbols.service }}::{{ rust_ident(operation.name.snake) }}(&*service, {% if operation.execution.idempotency.client %}dryv_replay_key, {% endif %}{% if pack.inputs.repositories and operation.persistence is not none %}caller.map(|axum::Extension(caller)| caller){% if operation.input %}, {% endif %}{% endif %}{{ service_args(operation, http) }}).await{% if http.failures %}
+    {% if sends_body(operation) or response.reads_field or http.issue %}let output = {% endif %}{{ file.symbols.service }}::{{ rust_ident(operation.name.snake) }}(&*service, {% if operation.execution.idempotency.client %}dryv_replay_key, {% endif %}{% if pack.inputs.repositories and operation.persistence is not none %}caller.map(|axum::Extension(caller)| caller){% if operation.input %}, {% endif %}{% endif %}{{ service_args(operation, http) }}).await{% if http.failures %}
         .map_err(|error| error.declared_status(&[{% for mapped in http.failures %}({{ rust_string(mapped.failure.id) }}, {{ mapped.status }}){% if not loop.last %}, {% endif %}{% endfor %}])){% endif %}?;
     let status = StatusCode::from_u16({{ http.status }})
         .expect("Dryv validates HTTP status codes");
-{%- if http.issue or http.clear %}
-    let mut cookies = axum::http::HeaderMap::new();
+{%- if response.headers %}
+    let mut response_headers = axum::http::HeaderMap::new();
+{%- for binding in http.outputs %}
+{%- for header in binding.headers %}
+    response_headers.insert(
+        axum::http::HeaderName::from_bytes({{ rust_string(header.name) }}.as_bytes()).map_err(|_| ApiError::internal())?,
+        axum::http::HeaderValue::from_str({% if header.field %}&output.{{ output_field(operation, header.field) }}{% else %}{{ rust_string(header.value) }}{% endif %})
+            .map_err(|_| ApiError::internal())?,
+    );
+{%- endfor %}
+{%- endfor %}
 {%- for item in http.clear %}
-    cookies.append(
+    response_headers.append(
         axum::http::header::SET_COOKIE,
         crate::security::set_cookie({{ rust_string(item.name) }}, "", Some(0), "{{ item.same_site | default('lax', true) | capitalize }}")?,
     );
 {%- endfor %}
 {%- if http.issue %}
     // No value, no cookie.
-    if let Some(value) = serde_json::to_value(&output)
-        .map_err(|_| ApiError::internal())?
-        .get({{ rust_string(http.issue.field) }})
-        .and_then(serde_json::Value::as_str)
+    if let Some(value) = output.{{ output_field(operation, http.issue.field, true) }}
         .filter(|value| !value.is_empty())
     {
-        cookies.append(
+        response_headers.append(
             axum::http::header::SET_COOKIE,
             crate::security::set_cookie(
                 {{ rust_string(http.issue.cookie.name) }},
@@ -540,26 +564,26 @@ async fn {{ rust_ident(operation.name.snake) }}(
 {%- endif %}
     }));
     let content_type = "{% if kind.media_type %}{{ kind.media_type }}{% elif kind.is.event_stream %}text/event-stream{% elif kind.is.json_lines %}application/jsonl{% elif kind.is.json_seq %}application/json-seq{% elif kind.is.text %}text/plain{% else %}application/octet-stream{% endif %}";
-    Ok((status, {% if http.clear %}cookies, {% endif %}[(axum::http::header::CONTENT_TYPE, content_type)], body).into_response())
-{%- elif sends_output(operation) %}
-{%- if excluded(http) %}
-    let mut output = serde_json::to_value(output).map_err(|_| ApiError::internal())?;
+    Ok((status, {% if response.headers %}response_headers, {% endif %}[(axum::http::header::CONTENT_TYPE, content_type)], body).into_response())
+{%- elif sends_body(operation) %}
+{%- for binding in http.outputs %}
+{%- if binding.exclude %}
+    let mut output = output;
 {%- if operation.output.array is not none %}
-    for item in output.as_array_mut().into_iter().flatten() {
+    for item in &mut output {
 {%- else %}
     {
         let item = &mut output;
 {%- endif %}
-        if let Some(object) = item.as_object_mut() {
-            for name in [{{ excluded(http) }}] {
-                object.remove(name);
-            }
-        }
+{%- for name in binding.exclude %}
+        item.{{ output_field(operation, name) }} = None;
+{%- endfor %}
     }
 {%- endif %}
-    Ok((status, {% if http.issue or http.clear %}cookies, {% endif %}axum::Json(output)).into_response())
+{%- endfor %}
+    Ok((status, {% if response.headers %}response_headers, {% endif %}axum::Json(output)).into_response())
 {%- else %}
-    Ok({% if http.issue or http.clear %}(status, cookies){% else %}status{% endif %}.into_response())
+    Ok({% if response.headers %}(status, response_headers){% else %}status{% endif %}.into_response())
 {%- endif %}
 {%- endif %}
 }

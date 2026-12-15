@@ -38,6 +38,13 @@ clients against a generated Axum server on loopback.
 
 Successful output mappings preserve their declared HTTP status. Handwritten services return `Result<T, ApiError>` and report a declared failure as `Err(DeclaredFailure::WorkspacesNameTaken.into())`; the router gives it the status the operation maps with `map_failure`. A declared failure without a mapping stays 500.
 
+The router builds response headers from fixed strings or required string fields of a single
+result. A 303 redirect can use the result for both `Location` and a session cookie while
+sending no body. A malformed header value produces a 500 without the redirect or cookie.
+The application must verify the destination against its allowed redirects. Header parsing
+alone does not authorize a destination. An array result can supply fixed headers only.
+Issued cookie fields and explicitly excluded fields are omitted from JSON responses.
+
 Rust types stay pack-owned mappings. Primitive values use `String`, `bool`, `i64`, `f64`; records of primitives use typed `HashMap<String, T>` and other records `HashMap<String, serde_json::Value>`; unknown/dynamic and currently unsupported generic/composite forms use `serde_json::Value`. Optional/nullable fields use `Option<T>`; serde alone cannot distinguish a missing required-nullable property from an explicitly null property, so that limitation remains visible rather than becoming new Runtime IR meaning.
 
 Enums use custom serde implementations so string, numeric and boolean canonical enum values can all round-trip instead of assuming Rust variant names are wire values. Rust keywords are escaped or suffixed only in generated identifiers; serde keeps semantic field names on the wire.
@@ -274,8 +281,8 @@ Progress exposes counts only. Cancellation stops queued work immediately. A runn
 checks `cancelled()` cooperatively. A successful side effect stays successful even if a
 cancellation request arrived concurrently. The queue keeps terminal outcomes, resumes
 queued items on restart and marks previously running work interrupted for manual review.
-A job requiring approval, replay protection or cookie changes cannot use ordinary HTTP
-submission and is refused.
+Jobs requiring approval, replay protection, cookie changes or completion headers are
+refused on ordinary HTTP submission. The submission response only acknowledges the job.
 
 This implementation uses a local, exclusively locked directory and Rust 1.89 or newer.
 Supply a private directory on a durable filesystem supporting file locks and atomic rename.
