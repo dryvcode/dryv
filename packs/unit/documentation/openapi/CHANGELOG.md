@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- The OpenAPI document no longer calls `list.append`, which template analysis rejects.
+
 ## 0.1.3
 
 - Removed the literal `package.name`, which the manifest contract rejects; the pack could not be planned. Generated output is unchanged.

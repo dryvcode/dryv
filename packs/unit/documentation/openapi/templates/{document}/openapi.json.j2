@@ -143,6 +143,20 @@
 {%- endif -%}
 {%- endmacro -%}
 
+{#- Input fields carry no authored default. #}
+{%- macro input_field_schema(field) -%}
+{%- if field.nullable -%}
+{
+  "anyOf": [
+    {{ core_field_schema(field) }},
+    {"type": "null"}
+  ]
+}
+{%- else -%}
+{{ core_field_schema(field) }}
+{%- endif -%}
+{%- endmacro -%}
+
 {%- macro input_schema(operation) -%}
 {%- if operation.input is none -%}
 {}
@@ -153,7 +167,7 @@
   "type": "object",
   "properties": {
 {%- for field in operation.input.fields %}
-    {{ field.name.raw | tojson }}: {{ field_schema(field) }}{% if not loop.last %},{% endif %}
+    {{ field.name.raw | tojson }}: {{ input_field_schema(field) }}{% if not loop.last %},{% endif %}
 {%- endfor %}
   },
   "required": [
@@ -178,7 +192,7 @@
   "name": {{ (binding.name or binding.port.name.raw) | tojson }},
   "in": {% if binding.is.query_object %}"query"{% else %}{{ binding.kind | tojson }}{% endif %},
   "required": {% if binding.is.path or not field.optional %}true{% else %}false{% endif %},
-  "schema": {{ field_schema(field) }}
+  "schema": {{ input_field_schema(field) }}
 {%- if (binding.is.query or binding.is.query_object) and field.array is not none %},
   "style": "form",
   "explode": true
@@ -202,7 +216,7 @@
   "name": {{ field.name.raw | tojson }},
   "in": "query",
   "required": {% if field.optional %}false{% else %}true{% endif %},
-  "schema": {{ field_schema(field) }}
+  "schema": {{ input_field_schema(field) }}
 {%- if field.array is not none %},
   "style": "form",
   "explode": true
@@ -231,7 +245,7 @@
 {%- for binding in bindings %}
 {%- for field in operation.input.fields %}
 {%- if binding.port.field is not none and field.name.raw == binding.port.field.raw %}
-    {% if not props.first %},{% endif %}{{ field.name.raw | tojson }}: {{ field_schema(field) }}{% set props.first=false %}
+    {% if not props.first %},{% endif %}{{ field.name.raw | tojson }}: {{ input_field_schema(field) }}{% set props.first=false %}
 {%- endif %}
 {%- endfor %}
 {%- endfor %}
@@ -267,7 +281,7 @@
 {%- for binding in http.input_groups.body if binding.port.field is none %}
     {% if not content.first %},{% endif %}{{ media_type(binding.representation) | trim | tojson }}: {
       "schema": {% if binding.port.field is none %}{{ input_schema(operation) }}{% else %}
-{%- for field in operation.input.fields %}{% if field.name.raw == binding.port.field.raw %}{{ field_schema(field) }}{% endif %}{% endfor %}
+{%- for field in operation.input.fields %}{% if field.name.raw == binding.port.field.raw %}{{ input_field_schema(field) }}{% endif %}{% endfor %}
       {% endif %}
     }{% set content.first=false %}
 {%- endfor %}
@@ -307,16 +321,16 @@
 {%- endif %}
     }
 {%- endif %}
-  }{% set _ = seen.values.append(binding.status) %}{% set seen.first=false %}
+  }{% set seen.values = seen.values + [binding.status] %}{% set seen.first=false %}
 {%- endfor %}
 {%- else %}
-  "200": {"description": "Success"}{% set _ = seen.values.append(200) %}{% set seen.first=false %}
+  "200": {"description": "Success"}{% set seen.values = seen.values + [200] %}{% set seen.first=false %}
 {%- endif %}
 {%- for failure in operation.facets.http.failures %}
 {%- if failure.status not in seen.values %}
   {% if not seen.first %},{% endif %}{{ failure.status | string | tojson }}: {
     "description": {{ failure.failure.name.title | tojson }}
-  }{% set _ = seen.values.append(failure.status) %}{% set seen.first=false %}
+  }{% set seen.values = seen.values + [failure.status] %}{% set seen.first=false %}
 {%- endif %}
 {%- endfor %}
 }
@@ -325,7 +339,7 @@
 {%- set unique = namespace(paths=[]) %}
 {%- for operation in operations %}
 {%- set path = operation.facets.http.path.effective %}
-{%- if path not in unique.paths %}{% set _ = unique.paths.append(path) %}{% endif %}
+{%- if path not in unique.paths %}{% set unique.paths = unique.paths + [path] %}{% endif %}
 {%- endfor %}
 {
   "openapi": "3.1.0",
