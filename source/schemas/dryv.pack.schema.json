@@ -1816,6 +1816,22 @@
           "title": "Transaction Queries",
           "type": "boolean"
         },
+        "security": {
+          "description": "Security meanings of an Operation that the pack's output enforces.",
+          "items": {
+            "enum": [
+              "authentication",
+              "policies",
+              "record-scope",
+              "rate-limit",
+              "replay-protection",
+              "audit"
+            ],
+            "type": "string"
+          },
+          "title": "Security",
+          "type": "array"
+        },
         "backend": {
           "anyOf": [
             {

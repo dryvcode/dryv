@@ -150,6 +150,25 @@ Planned and generated artifacts carry `ownership`, so the client decides with th
 
 A pack can declare actions around generation, such as formatting. A code destination can override or disable them. See [actions](../configuration/actions.md).
 
+## Security rules
+
+A pack declares which security meanings of an Operation its output enforces.
+
+```yaml
+capabilities: { security: [authentication, policies] }
+```
+
+| Name                | The Operation declares   |
+| ------------------- | ------------------------ |
+| `authentication`    | `access.authenticated`   |
+| `policies`          | `access.policies`        |
+| `record-scope`      | `scope`                  |
+| `rate-limit`        | `execution.rate_limit`   |
+| `replay-protection` | `execution.idempotency`  |
+| `audit`             | `execution.audit`        |
+
+Planning still succeeds when a rule is not declared, with one `planner.pack.security_unhandled` warning for each Operation, pack and rule. A pack that declares nothing handles nothing. A pack is checked when it has a selection with subject `operation`, `view`, `view.part`, `workflow` or `surface`, unless its `info.purpose` is `documentation`, `types`, `validation` or `testing`.
+
 ## Composition: `provides`, `needs` and `bind`
 
 Packs compose through capability **slots** ([decision 0014](../../../design/decisions/0014-pack-composition-slots.md)). A pack that produces something other packs import declares `provides`. A pack that imports it declares `needs`. The project decides who fills each need.

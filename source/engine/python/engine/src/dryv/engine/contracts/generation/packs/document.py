@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Literal, Self
+from typing import Literal, Self, TypeAlias
 
 from pydantic import Field, field_validator, model_validator
 
@@ -44,6 +44,17 @@ class PackDependencies(ContractModel):
     dev: dict[str, str] = Field(default_factory=dict)
 
 
+SecurityRule: TypeAlias = Literal[
+    "authentication",
+    "policies",
+    "record-scope",
+    "rate-limit",
+    "replay-protection",
+    "audit",
+]
+"""Security meanings an Operation can declare and a pack can say it enforces."""
+
+
 class PackCapabilities(ContractModel):
     backend: BackendCapabilities | None = None
     persistence: bool = False
@@ -51,6 +62,7 @@ class PackCapabilities(ContractModel):
     references: bool = False
     partitioning: bool = False
     transaction_queries: bool = False
+    security: list[SecurityRule] = Field(default_factory=list)
 
 
 class MigrationPackDefinition(ContractModel):
