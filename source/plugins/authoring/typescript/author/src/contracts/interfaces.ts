@@ -49,6 +49,18 @@ export interface HttpResponseHeaderState {
   readonly field?: string;
 }
 
+export interface HttpCredentialState {
+  readonly kind: "cookie" | "bearer";
+  readonly name?: string;
+  readonly maxAge?: number;
+  readonly sameSite?: "lax" | "strict" | "none";
+}
+
+export interface HttpCredentialIssueState {
+  readonly cookie: HttpCredentialState;
+  readonly field: string;
+}
+
 export interface HttpOutputState {
   readonly status: number;
   readonly representations: readonly RepresentationState[];
@@ -83,6 +95,10 @@ export interface HttpFacetState {
   readonly inputs: readonly HttpInputBindingState[];
   readonly outputs: readonly HttpOutputBindingState[];
   readonly failures: readonly HttpFailureState[];
+  readonly auth?: readonly HttpCredentialState[];
+  readonly issue?: HttpCredentialIssueState;
+  readonly clear?: readonly HttpCredentialState[];
+  readonly origin?: "any";
 }
 
 export interface WebSocketFacetState {

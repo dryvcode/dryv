@@ -21,6 +21,8 @@ from dryv.author.contracts import (
     ExecutionValueState,
     ExplanationState,
     FailureState,
+    HttpCredentialIssueState,
+    HttpCredentialState,
     HttpFacetState,
     HttpFailureState,
     HttpInputBindingState,
@@ -463,6 +465,26 @@ class HttpFacet:
         self._inputs: list[HttpInputBindingState] = []
         self._outputs: list[HttpOutputBindingState] = []
         self._failures: list[HttpFailureState] = []
+        self._auth: tuple[HttpCredentialState, ...] = ()
+        self._issue: HttpCredentialIssueState | None = None
+        self._clear: list[HttpCredentialState] = []
+        self._origin: Literal["any"] | None = None
+
+    def auth(self, *values: HttpCredentialState) -> HttpFacet:
+        self._auth = values
+        return self
+
+    def issue(self, cookie_value: HttpCredentialState, field: str) -> HttpFacet:
+        self._issue = HttpCredentialIssueState(cookie_value, require_text(field, "issued field"))
+        return self
+
+    def clear(self, cookie_value: HttpCredentialState) -> HttpFacet:
+        self._clear.append(cookie_value)
+        return self
+
+    def any_origin(self) -> HttpFacet:
+        self._origin = "any"
+        return self
 
     @property
     def method(self) -> HttpMethod:
@@ -506,6 +528,10 @@ class HttpFacet:
             inputs=tuple(self._inputs),
             outputs=tuple(self._outputs),
             failures=tuple(self._failures),
+            auth=self._auth or None,
+            issue=self._issue,
+            clear=tuple(self._clear) or None,
+            origin=self._origin,
         )
 
 

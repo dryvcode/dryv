@@ -1,11 +1,21 @@
 import type {
   FacetState,
+  HttpCredentialState,
   HttpInputState,
   RepresentationState,
 } from "@dryvcode/author";
 import type { JsonObject, JsonValue } from "#/protocol/contracts";
 import type { RegistryIndex } from "#/mapping/context/resolver";
 import { operationPortRef, ref } from "#/mapping/shared";
+
+function credential(value: HttpCredentialState): JsonObject {
+  return {
+    kind: value.kind,
+    ...(value.name === undefined ? {} : { name: value.name }),
+    ...(value.maxAge === undefined ? {} : { max_age: value.maxAge }),
+    ...(value.sameSite === undefined ? {} : { same_site: value.sameSite }),
+  };
+}
 
 function representation(value: RepresentationState): JsonObject {
   return {
@@ -71,6 +81,19 @@ export function compileFacet(
               }),
         },
       }));
+      if (exposure.auth !== undefined) {
+        result.auth = exposure.auth.map(credential);
+      }
+      if (exposure.issue !== undefined) {
+        result.issue = {
+          cookie: credential(exposure.issue.cookie),
+          field: exposure.issue.field,
+        };
+      }
+      if (exposure.clear !== undefined) {
+        result.clear = exposure.clear.map(credential);
+      }
+      if (exposure.origin !== undefined) result.origin = exposure.origin;
       result.failures = exposure.failures.map((item) => ({
         failure: ref(resolver.pointer(item.failure, "failure")),
         status: item.status,

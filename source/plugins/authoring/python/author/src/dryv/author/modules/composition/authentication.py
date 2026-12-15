@@ -335,12 +335,31 @@ def resolve_settings(
         )
 
         facets = item.state.facets
-        if facets.http is not None:
+        http_facet = facets.http
+        if http_facet is not None:
+            accepted = next(
+                (
+                    tuple(value.state for value in scope.scope_facets.http.auth)
+                    for scope in lineage
+                    if scope.scope_facets
+                    and scope.scope_facets.http
+                    and scope.scope_facets.http.auth
+                ),
+                (),
+            )
+            if accepted and http_facet.auth and not set(http_facet.auth) <= set(accepted):
+                raise AuthoringError(
+                    f"operation {name!r} may accept fewer credentials than its scope, "
+                    "never a new kind"
+                )
+            if accepted and not http_facet.auth:
+                http_facet = replace(http_facet, auth=accepted)
+                facets = replace(facets, http=http_facet)
             profiles = (
                 *(() if feature is None else feature._profiles_for(mutation is not None)),
                 *operation._failure_profiles,
             )
-            mappings = {mapping.failure: mapping for mapping in facets.http.failures}
+            mappings = {mapping.failure: mapping for mapping in http_facet.failures}
             for failure in failures:
                 if failure in mappings:
                     continue
@@ -372,7 +391,7 @@ def resolve_settings(
                         f"Operation {name} is reachable over HTTP and fails automatically with "
                         f"{names[failure.identity]}, but no scope gives that failure a status"
                     )
-            facets = replace(facets, http=replace(facets.http, failures=tuple(mappings.values())))
+            facets = replace(facets, http=replace(http_facet, failures=tuple(mappings.values())))
         settled = replace(
             item.state,
             failures=failures,

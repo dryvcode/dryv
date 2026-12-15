@@ -159,6 +159,8 @@ from dryv.author.contracts.interface.facets import (
     WebSocketFacetState,
 )
 from dryv.author.contracts.interface.http import (
+    HttpCredentialIssueState,
+    HttpCredentialState,
     HttpFacetState,
     HttpFailureState,
     HttpInputBindingState,
@@ -390,6 +392,8 @@ SNAPSHOT_CONTRACTS: tuple[type[object], ...] = (
     HttpInputState,
     HttpInputBindingState,
     HttpResponseHeaderState,
+    HttpCredentialState,
+    HttpCredentialIssueState,
     HttpOutputState,
     HttpOutputBindingState,
     HttpFailureState,

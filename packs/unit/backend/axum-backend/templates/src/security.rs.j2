@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use axum::{
     extract::{Request, State},
-    http::request::Parts,
+    http::{HeaderMap, HeaderValue, Method, header, request::Parts},
     middleware::Next,
     response::Response,
 };
@@ -35,6 +35,13 @@ pub struct RateLimit {
     pub key: RateKey,
 }
 
+/// A proof a route accepts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Proof {
+    Bearer,
+    Cookie(&'static str),
+}
+
 /// What one operation requires.
 #[derive(Debug)]
 pub struct Requirements {
@@ -44,6 +51,12 @@ pub struct Requirements {
     pub policies: &'static [&'static [&'static str]],
     /// Every limit must allow the request.
     pub rate_limits: &'static [RateLimit],
+    /// When not empty, the guard sees no other proof.
+    pub accepts: &'static [Proof],
+    /// The route issues or clears a cookie, so a browser's origin must be allowed.
+    pub sets_cookie: bool,
+    /// The route accepts requests from any origin.
+    pub any_origin: bool,
     /// Statuses the operation gives its declared failures.
     pub(crate) failures: &'static [(&'static str, u16)],
 }
@@ -51,6 +64,12 @@ pub struct Requirements {
 /// Returning an error refuses the request.
 #[async_trait::async_trait]
 pub trait Guard: Send + Sync + 'static {
+    /// Whether a browser at this origin may change something with a cookie. Refuses by default;
+    /// read the allowed origins from deployment settings.
+    fn allows_origin(&self, _origin: &str) -> bool {
+        false
+    }
+
     /// Establish the caller from the request's credentials.
     async fn authenticate(&self, request: &Parts) -> Result<Caller, ApiError>;
 
@@ -81,6 +100,73 @@ pub trait Guard: Send + Sync + 'static {
         requirements: &'static Requirements,
         request: &Parts,
     ) -> Result<(), ApiError>;
+}
+
+/// The name and value pairs of every `Cookie` header.
+fn cookies(headers: &HeaderMap) -> impl Iterator<Item = (&str, &str)> {
+    headers
+        .get_all(header::COOKIE)
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .flat_map(|value| value.split(';'))
+        .filter_map(|pair| pair.trim().split_once('='))
+}
+
+/// Removes the proofs the route does not accept, so the guard cannot rely on them.
+fn restrict(headers: &mut HeaderMap, accepts: &[Proof]) -> Result<(), ApiError> {
+    if accepts.is_empty() {
+        return Ok(());
+    }
+    if !accepts.contains(&Proof::Bearer) {
+        headers.remove(header::AUTHORIZATION);
+    }
+    let kept = cookies(headers)
+        .filter(|(name, _)| accepts.iter().any(|proof| matches!(proof, Proof::Cookie(accepted) if accepted == name)))
+        .map(|(name, value)| format!("{name}={value}"))
+        .collect::<Vec<_>>()
+        .join("; ");
+    headers.remove(header::COOKIE);
+    if !kept.is_empty() {
+        headers.insert(header::COOKIE, HeaderValue::from_str(&kept).map_err(|_| ApiError::denied())?);
+    }
+    Ok(())
+}
+
+/// A request that changes something with a cookie must come from an allowed origin.
+fn check_origin(
+    guard: &dyn Guard,
+    requirements: &Requirements,
+    request: &Parts,
+) -> Result<(), ApiError> {
+    if requirements.any_origin || matches!(request.method, Method::GET | Method::HEAD | Method::OPTIONS) {
+        return Ok(());
+    }
+    let with_cookie = cookies(&request.headers).any(|(name, _)| {
+        requirements.accepts.iter().any(|proof| matches!(proof, Proof::Cookie(accepted) if *accepted == name))
+    });
+    let origin = request.headers.get(header::ORIGIN);
+    if !with_cookie && !(requirements.sets_cookie && origin.is_some()) {
+        return Ok(());
+    }
+    match origin.and_then(|value| value.to_str().ok()) {
+        Some(origin) if guard.allows_origin(origin) => Ok(()),
+        _ => Err(ApiError::denied()),
+    }
+}
+
+/// A `Set-Cookie` value. An unsafe value is refused rather than escaped.
+pub(crate) fn set_cookie(
+    name: &str,
+    value: &str,
+    max_age: Option<u64>,
+    same_site: &str,
+) -> Result<HeaderValue, ApiError> {
+    if value.chars().any(|c| !c.is_ascii_graphic() || matches!(c, ';' | ',' | '"' | '\\')) {
+        return Err(ApiError::internal());
+    }
+    let age = max_age.map(|age| format!("; Max-Age={age}")).unwrap_or_default();
+    HeaderValue::from_str(&format!("{name}={value}; Path=/; HttpOnly; Secure; SameSite={same_site}{age}"))
+        .map_err(|_| ApiError::internal())
 }
 
 async fn check(
@@ -174,6 +260,9 @@ pub(crate) async fn enforce(
     let (mut parts, body) = request.into_parts();
     // Only the guard says who the caller is.
     parts.extensions.remove::<Caller>();
+    check_origin(guard.as_ref(), requirements, &parts)
+        .and_then(|()| restrict(&mut parts.headers, requirements.accepts))
+        .map_err(|error| error.declared_status(requirements.failures))?;
     let caller = check(guard.as_ref(), requirements, &parts)
         .await
         .map_err(|error| error.declared_status(requirements.failures))?;

@@ -131,6 +131,9 @@ SECURITY_RULES: dict[SecurityRule, Callable[[Operation, Declarations], bool]] = 
         binding.response.exclude
         for binding in (operation.facets.http.outputs if operation.facets.http else [])
     ),
+    "credentials": lambda operation, _: (
+        (http := operation.facets.http) is not None and bool(http.auth or http.issue or http.clear)
+    ),
     "audit": lambda operation, _: (
         operation.execution.audit is not None and operation.execution.audit.required
     ),

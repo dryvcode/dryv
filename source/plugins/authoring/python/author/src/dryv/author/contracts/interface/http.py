@@ -57,6 +57,20 @@ class HttpFailureState:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class HttpCredentialState:
+    kind: Literal["cookie", "bearer"]
+    name: str | None = None
+    max_age: int | None = None
+    same_site: Literal["lax", "strict", "none"] | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class HttpCredentialIssueState:
+    cookie: HttpCredentialState
+    field: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class HttpFacetState:
     method: str
     path: str
@@ -64,3 +78,7 @@ class HttpFacetState:
     inputs: tuple[HttpInputBindingState, ...] = ()
     outputs: tuple[HttpOutputBindingState, ...] = ()
     failures: tuple[HttpFailureState, ...] = ()
+    auth: tuple[HttpCredentialState, ...] | None = None
+    issue: HttpCredentialIssueState | None = None
+    clear: tuple[HttpCredentialState, ...] | None = None
+    origin: Literal["any"] | None = None

@@ -20,6 +20,9 @@ plugins:
   - name: jinja
     extensions: [.j2]
 
+capabilities:
+  security: [credentials]
+
 inputs:
   extra_export: { type: string, default: "" }
   camel_case_fields: { type: boolean, default: false }

@@ -1,4 +1,6 @@
 import type {
+  HttpCredentialIssueState,
+  HttpCredentialState,
   HttpFacetState,
   HttpFailureState,
   HttpInputState,
@@ -182,6 +184,22 @@ export function empty(status = 204): HttpOutput {
   return new HttpOutput(status, []);
 }
 
+/** An HTTP-only, secure cookie; `maxAge` is in seconds. */
+export const cookieCredential = (
+  name: string,
+  options: {
+    readonly maxAge?: number;
+    readonly sameSite?: "lax" | "strict" | "none";
+  } = {},
+): HttpCredentialState => ({
+  kind: "cookie",
+  name: requireText(name, "cookie name"),
+  sameSite: options.sameSite ?? "lax",
+  ...(options.maxAge === undefined ? {} : { maxAge: options.maxAge }),
+});
+
+export const bearerCredential = (): HttpCredentialState => ({ kind: "bearer" });
+
 export type HttpMethod =
   | "GET"
   | "POST"
@@ -205,6 +223,35 @@ export class HttpFacetDeclaration implements FacetDeclaration {
     readonly response: HttpOutput;
   }[] = [];
   private _failures: HttpFailureState[] = [];
+  private _auth: HttpCredentialState[] = [];
+  private _issue?: HttpCredentialIssueState;
+  private _clear: HttpCredentialState[] = [];
+  private _origin?: "any";
+
+  /** Accepts only these proofs. */
+  auth(...values: readonly HttpCredentialState[]): this {
+    this._auth = [...values];
+    return this;
+  }
+
+  /** The value of this output field becomes the cookie and is left out of the body. */
+  issue(value: HttpCredentialState, field: string): this {
+    this._issue = {
+      cookie: value,
+      field: requireText(field, "issued field"),
+    };
+    return this;
+  }
+
+  clear(value: HttpCredentialState): this {
+    this._clear.push(value);
+    return this;
+  }
+
+  anyOrigin(): this {
+    this._origin = "any";
+    return this;
+  }
 
   constructor(method: HttpMethod, pathValue: string) {
     this.#method = method;
@@ -264,6 +311,10 @@ export class HttpFacetDeclaration implements FacetDeclaration {
         response: response.toState(),
       })),
       failures: this._failures.map((item) => ({ ...item })),
+      ...(this._auth.length === 0 ? {} : { auth: [...this._auth] }),
+      ...(this._issue === undefined ? {} : { issue: this._issue }),
+      ...(this._clear.length === 0 ? {} : { clear: [...this._clear] }),
+      ...(this._origin === undefined ? {} : { origin: this._origin }),
     };
   }
 }

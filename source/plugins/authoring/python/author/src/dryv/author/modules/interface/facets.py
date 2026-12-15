@@ -59,6 +59,7 @@ from dryv.author.modules.behavior.operations import (
     ValueOutput,
 )
 from dryv.author.modules.foundation.core import AuthoringError
+from dryv.author.modules.interface.credentials import Credential
 from dryv.author.modules.schema.fields import Field, FieldInfo, Schema, fields_of
 
 S = TypeVar("S", bound=Schema)
@@ -400,6 +401,30 @@ class Http:
                 else:
                     raise AuthoringError(f"input {name!r} has no place for {self.raw.method}")
             self.input(port.field(cast(Field[Any], info)), source)
+        return self
+
+    def auth(self, *values: Credential) -> Http:
+        """Accepts only these proofs; they must be among those its scope accepts."""
+        self.ensure_mutable()
+        if not values:
+            raise AuthoringError("auth() names at least one credential")
+        self.raw.auth(*(item.state for item in values))
+        return self
+
+    def issue(self, cookie_value: Credential, field: Field[Any]) -> Http:
+        """The value of this output field becomes the cookie and is left out of the body."""
+        self.ensure_mutable()
+        self.raw.issue(cookie_value.state, field.reference().field)
+        return self
+
+    def clear(self, cookie_value: Credential) -> Http:
+        self.ensure_mutable()
+        self.raw.clear(cookie_value.state)
+        return self
+
+    def any_origin(self) -> Http:
+        self.ensure_mutable()
+        self.raw.any_origin()
         return self
 
     def description(self, value: str) -> Self:

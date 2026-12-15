@@ -217,6 +217,10 @@ from dryv.author.contracts.interface.facets import OperationFacetsState as Opera
 from dryv.author.contracts.interface.facets import RpcFacetState as RpcFacetState
 from dryv.author.contracts.interface.facets import ScheduleFacetState as ScheduleFacetState
 from dryv.author.contracts.interface.facets import WebSocketFacetState as WebSocketFacetState
+from dryv.author.contracts.interface.http import (
+    HttpCredentialIssueState as HttpCredentialIssueState,
+)
+from dryv.author.contracts.interface.http import HttpCredentialState as HttpCredentialState
 from dryv.author.contracts.interface.http import HttpFacetState as HttpFacetState
 from dryv.author.contracts.interface.http import HttpFailureState as HttpFailureState
 from dryv.author.contracts.interface.http import HttpInputBindingState as HttpInputBindingState

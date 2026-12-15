@@ -150,6 +150,30 @@ class HttpFailure(ContractModel):
     representation: Representation | None = None
 
 
+class HttpCredential(ContractModel):
+    """A proof a caller presents over HTTP. A cookie is always HTTP-only and secure."""
+
+    kind: Literal["cookie", "bearer"]
+    name: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]+$")
+    max_age: int | None = Field(default=None, gt=0)
+    same_site: Literal["lax", "strict", "none"] | None = None
+
+    @model_validator(mode="after")
+    def cookie_shape(self) -> HttpCredential:
+        if self.kind == "cookie" and self.name is None:
+            raise ValueError("a cookie credential has a name")
+        if self.kind == "bearer" and (self.name or self.max_age or self.same_site):
+            raise ValueError("a bearer credential has no cookie settings")
+        return self
+
+
+class HttpCredentialIssue(ContractModel):
+    """The output field whose value becomes the cookie; it is never in the response body."""
+
+    cookie: HttpCredential
+    field: str = Field(min_length=1)
+
+
 class HttpFacet(ContractModel):
     """How an Operation is reachable over HTTP."""
 
@@ -159,6 +183,12 @@ class HttpFacet(ContractModel):
     inputs: list[HttpInputBinding] = Field(default_factory=list)
     outputs: list[HttpOutputBinding] = Field(default_factory=list)
     failures: list[HttpFailure] = Field(default_factory=list)
+    # The proofs this route accepts; empty leaves it to the application.
+    auth: list[HttpCredential] = Field(default_factory=list)
+    issue: HttpCredentialIssue | None = None
+    clear: list[HttpCredential] = Field(default_factory=list)
+    # Cookie requests that change something are checked for their origin unless this is "any".
+    origin: Literal["any"] | None = None
 
 
 class WebSocketFacet(ContractModel):

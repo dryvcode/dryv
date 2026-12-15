@@ -61,6 +61,7 @@ SecurityRule: TypeAlias = Literal[
     "soft-delete",
     "replay-protection",
     "response-exclusion",
+    "credentials",
     "audit",
 ]
 """Security meanings an Operation can declare and a pack can say it enforces."""

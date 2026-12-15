@@ -31,6 +31,7 @@ capabilities:
       record-scope-alternatives,
       record-scope-relation,
       response-exclusion,
+      credentials,
     ]
 
 plugins:

@@ -24,6 +24,7 @@ from dryv.engine.modules.generation.planning.models import SubjectIdentity
 
 from .application_scope import operation_application
 from .behavior_base import _object, _optional
+from .behavior_operation_credentials import project_credential, project_issue
 from .behavior_operation_headers import project_response_headers
 from .behavior_operation_rpc import project_rpc
 from .behavior_operations import BehaviorOperationProjector
@@ -197,7 +198,14 @@ class BehaviorOperationFacetProjector(BehaviorOperationProjector):
                                     ProjectedCollection(
                                         tuple(
                                             ProjectedScalar(name)
-                                            for name in output_binding.response.exclude
+                                            for name in (
+                                                *output_binding.response.exclude,
+                                                *(
+                                                    ()
+                                                    if source.issue is None
+                                                    else (source.issue.field,)
+                                                ),
+                                            )
                                         )
                                     ),
                                 )
@@ -222,6 +230,20 @@ class BehaviorOperationFacetProjector(BehaviorOperationProjector):
                             )
                     items.append(_object(output_fields))
                 fields.append(ProjectedField("outputs", ProjectedCollection(tuple(items))))
+            elif child.name in {"auth", "clear"}:
+                values = source.auth if child.name == "auth" else source.clear
+                fields.append(
+                    ProjectedField(
+                        child.name,
+                        ProjectedCollection(
+                            tuple(project_credential(item, child) for item in values)
+                        ),
+                    )
+                )
+            elif child.name == "issue":
+                fields.append(ProjectedField("issue", project_issue(source.issue, child)))
+            elif child.name == "origin":
+                fields.append(ProjectedField("origin", _optional(source.origin)))
             elif child.name == "failures":
                 items = []
                 for failure_binding in source.failures:

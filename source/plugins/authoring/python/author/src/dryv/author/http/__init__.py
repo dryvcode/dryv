@@ -2,6 +2,9 @@
 
 from dryv.author.http import status as status
 from dryv.author.modules.composition.facets import HttpScope as Scope
+from dryv.author.modules.interface.credentials import Bearer as Bearer
+from dryv.author.modules.interface.credentials import Cookie as Cookie
+from dryv.author.modules.interface.credentials import Credential as Credential
 from dryv.author.modules.interface.facets import Http as Http
 from dryv.author.modules.interface.facets import Representation as Representation
 from dryv.author.modules.interface.facets import Response as Response
@@ -29,6 +32,9 @@ from dryv.author.modules.interface.facets import text as text
 from dryv.author.modules.interface.facets import xml as xml
 
 __all__ = [
+    "Bearer",
+    "Cookie",
+    "Credential",
     "Http",
     "Representation",
     "Response",

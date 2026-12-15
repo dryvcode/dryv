@@ -285,6 +285,16 @@ A response with no `representations` sends no body (`http.empty()`). `exclude` n
 facet.output(operation.output, respond(200, json(), exclude=(SignInResult.session_token,)))
 ```
 
+#### Credentials
+
+`auth` lists the proofs a route accepts (cookie or bearer); `issue` turns an optional output string field into an HTTP-only, secure cookie that is left out of the body; `clear` removes a cookie. Without a value nothing is issued. Cookie requests that change something are checked for their origin unless the route allows any. A pack that enforces this declares `credentials`.
+
+```python
+Session = Cookie("session", maxage=2_592_000)
+Api = HttpScope("/v1", auth=(Session, Bearer()))
+facet.issue(Session, SignInResult.session_token)
+```
+
 ### Schedule
 
 A schedule that invokes a semantic capability is Operation-owned:

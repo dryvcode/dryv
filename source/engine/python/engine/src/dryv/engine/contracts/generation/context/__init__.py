@@ -85,6 +85,8 @@ from .metadata import (
 )
 from .operation import (
     DailyScheduleContext,
+    HttpCredentialContext,
+    HttpCredentialIssueContext,
     HttpFacetContext,
     HttpFailureBindingContext,
     HttpInputBindingContext,
@@ -265,6 +267,8 @@ __all__ = [
     "GenericTypeContext",
     "GroupContext",
     "GroupedSemanticContext",
+    "HttpCredentialContext",
+    "HttpCredentialIssueContext",
     "HttpFacetContext",
     "HttpFailureBindingContext",
     "HttpInputBindingContext",

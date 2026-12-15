@@ -31,6 +31,12 @@
 {%- endif -%}
 {%- endmacro -%}
 {%- set http = operation.facets.http %}
+{#- A cookie route sends and keeps cookies unless the caller says otherwise. -#}
+{%- set cookies = namespace(any=http.issue or http.clear) %}
+{%- for item in http.auth if item.kind == 'cookie' %}{% set cookies.any = true %}{% endfor %}
+{#- A response with no representations has no body. -#}
+{%- set sent = namespace(any=operation.output and not http.outputs) %}
+{%- for binding in http.outputs if operation.output and binding.representations %}{% set sent.any = true %}{% endfor %}
 import { type ApiResult, type RequestOptions, request } from "{{ pack.inputs.package_name }}/transport";
 {%- for dependency in file.dependencies %}{% if dependency.symbol and dependency.template in ['model', 'record', 'composite'] %}
 import type { {{ dependency.symbol }} } from "{{ (dependency.path.prefixed or pack.inputs.package_name ~ "/" ~ (dependency.path.pack | replace("src/", ""))) | replace(".ts", "") }}";
@@ -50,7 +56,7 @@ export function {{ file.symbol }}(
   input: {{ input_type(operation) }},
 {%- endif %}
   options?: RequestOptions,
-): Promise<ApiResult<{% if operation.output %}{{ ts_type(operation.output.value) }}{% if operation.output.array is not none %}[]{% endif %}{% else %}void{% endif %}>> {
+): Promise<ApiResult<{% if sent.any %}{{ ts_type(operation.output.value) }}{% if operation.output.array is not none %}[]{% endif %}{% else %}void{% endif %}>> {
   return request(
     "{{ http.method }}",
     `{% for segment in http.path.segments %}{% if segment.is.parameter %}${encodeURIComponent(String({% for binding in http.input_groups.path %}{% if binding.name == segment.parameter.raw %}{{ bound(binding) }}{% endif %}{% endfor %}))}{% else %}{{ segment.literal }}{% endif %}{% endfor %}`,
@@ -72,6 +78,9 @@ export function {{ file.symbol }}(
     },
 {% if http.input_groups.header %}
     {
+{% if cookies.any %}
+      credentials: "include",
+{% endif %}
       ...options,
       headers: {
         ...options?.headers,
@@ -84,6 +93,8 @@ export function {{ file.symbol }}(
 {% endfor %}
       },
     },
+{% elif cookies.any %}
+    { credentials: "include", ...options },
 {% else %}
     options,
 {% endif %}

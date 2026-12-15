@@ -21,6 +21,9 @@ plugins:
   - name: jinja
     extensions: [.j2]
 
+capabilities:
+  security: [credentials]
+
 inputs:
   crate_name:
     type: string

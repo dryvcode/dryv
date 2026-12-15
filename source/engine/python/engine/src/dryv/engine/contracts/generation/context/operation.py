@@ -240,6 +240,18 @@ class HttpInputGroupsContext(ContextModel):
     form: list[HttpInputBindingContext]
 
 
+class HttpCredentialContext(ContextModel):
+    kind: Literal["cookie", "bearer"]
+    name: str | None
+    max_age: int | None
+    same_site: Literal["lax", "strict", "none"] | None
+
+
+class HttpCredentialIssueContext(ContextModel):
+    cookie: HttpCredentialContext
+    field: str
+
+
 class HttpFacetContext(ContextModel):
     is_: HttpMethodClassificationContext = Field(
         default_factory=HttpMethodClassificationContext,
@@ -254,6 +266,10 @@ class HttpFacetContext(ContextModel):
     input_groups: HttpInputGroupsContext
     outputs: list[HttpOutputBindingContext]
     failures: list[HttpFailureBindingContext]
+    auth: list[HttpCredentialContext]
+    issue: HttpCredentialIssueContext | None
+    clear: list[HttpCredentialContext]
+    origin: Literal["any"] | None
 
 
 class WebSocketFacetContext(ContextModel):

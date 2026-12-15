@@ -137,7 +137,8 @@ Result<{% if operation.output %}{% if operation.output.array is not none %}Vec<{
 {%- endmacro -%}
 
 {%- macro secured(operation) -%}
-{%- if operation.access.authenticated or operation.access.policies or operation.execution.rate_limits -%}x{%- endif -%}
+{%- set http = operation.facets.http -%}
+{%- if operation.access.authenticated or operation.access.policies or operation.execution.rate_limits or http.auth or http.issue or http.clear -%}x{%- endif -%}
 {%- endmacro -%}
 
 {#- A result that is not sent is one the facet answers without a body. -#}
@@ -238,6 +239,9 @@ static {{ operation.name.snake | upper }}_REQUIREMENTS: crate::security::Require
 {%- endif %}
 {%- endfor %}
     ],
+    accepts: &[{% for item in http.auth %}{% if item.kind == 'bearer' %}crate::security::Proof::Bearer{% else %}crate::security::Proof::Cookie({{ rust_string(item.name) }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}],
+    sets_cookie: {% if http.issue or http.clear %}true{% else %}false{% endif %},
+    any_origin: {% if http.origin == 'any' %}true{% else %}false{% endif %},
     failures: &[{% for mapped in http.failures %}({{ rust_string(mapped.failure.id) }}, {{ mapped.status }}){% if not loop.last %}, {% endif %}{% endfor %}],
 };
 {%- endif %}
@@ -355,6 +359,34 @@ async fn {{ rust_ident(operation.name.snake) }}(
         .map_err(|error| error.declared_status(&[{% for mapped in http.failures %}({{ rust_string(mapped.failure.id) }}, {{ mapped.status }}){% if not loop.last %}, {% endif %}{% endfor %}])){% endif %}?;
     let status = StatusCode::from_u16({{ http.status }})
         .expect("Dryv validates HTTP status codes");
+{%- if http.issue or http.clear %}
+    let mut cookies = axum::http::HeaderMap::new();
+{%- for item in http.clear %}
+    cookies.append(
+        axum::http::header::SET_COOKIE,
+        crate::security::set_cookie({{ rust_string(item.name) }}, "", Some(0), "{{ item.same_site | default('lax', true) | capitalize }}")?,
+    );
+{%- endfor %}
+{%- if http.issue %}
+    // No value, no cookie.
+    if let Some(value) = serde_json::to_value(&output)
+        .map_err(|_| ApiError::internal())?
+        .get({{ rust_string(http.issue.field) }})
+        .and_then(serde_json::Value::as_str)
+        .filter(|value| !value.is_empty())
+    {
+        cookies.append(
+            axum::http::header::SET_COOKIE,
+            crate::security::set_cookie(
+                {{ rust_string(http.issue.cookie.name) }},
+                value,
+                {% if http.issue.cookie.max_age %}Some({{ http.issue.cookie.max_age }}){% else %}None{% endif %},
+                "{{ http.issue.cookie.same_site | default('lax', true) | capitalize }}",
+            )?,
+        );
+    }
+{%- endif %}
+{%- endif %}
 {%- if sends_output(operation) %}
 {%- if excluded(http) %}
     let mut output = serde_json::to_value(output).map_err(|_| ApiError::internal())?;
@@ -371,9 +403,9 @@ async fn {{ rust_ident(operation.name.snake) }}(
         }
     }
 {%- endif %}
-    Ok((status, axum::Json(output)).into_response())
+    Ok((status, {% if http.issue or http.clear %}cookies, {% endif %}axum::Json(output)).into_response())
 {%- else %}
-    Ok(status.into_response())
+    Ok({% if http.issue or http.clear %}(status, cookies){% else %}status{% endif %}.into_response())
 {%- endif %}
 {%- endif %}
 }
