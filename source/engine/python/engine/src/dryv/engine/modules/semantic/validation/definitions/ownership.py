@@ -223,6 +223,8 @@ def _declared_records(ir: DryvIR, operation: Operation) -> set[str]:
     values: list[ValueRef | None] = []
     if operation.input is not None:
         values.append(operation.input.schema_)
+        if operation.facets.schedule is not None:
+            values.extend(item.value for item in operation.input.fields or ())
     if operation.output is not None:
         values.append(operation.output.value)
     names: set[str] = set()

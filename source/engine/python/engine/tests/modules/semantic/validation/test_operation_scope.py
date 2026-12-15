@@ -416,3 +416,25 @@ def test_live_across_requires_authorization_even_when_signed_in() -> None:
     assert "ir.event.live_unauthorized" in _diagnostic_codes(data)
     data["policies"]["orders.CurrentTenant"]["role"] = "authorization"
     assert not _diagnostic_codes(data)
+
+
+@pytest.mark.parametrize("inline", [False, True])
+def test_a_system_schedule_cannot_cross_owners_by_omitting_the_schema_scope(inline: bool) -> None:
+    data = _owned()
+    operation = data["operations"]["orders.FindOrders"]
+    operation.pop("scope")
+    if inline:
+        operation.pop("output")
+        operation["input"] = {
+            "fields": [{"name": "order", "value": {"$ref": "#/schemas/orders.Order"}}]
+        }
+    operation["facets"] = {
+        "schedule": {
+            "schedule": {"kind": "daily", "hour": 3, "minute": 0, "time_zone": "Africa/Nairobi"}
+        }
+    }
+    assert "ir.operation.owner_scope_missing" in _diagnostic_codes(data)
+    operation["across"] = [{"$ref": "#/schemas/orders.Order"}]
+    assert "ir.operation.across_requires_authorization" in _diagnostic_codes(data)
+    data["policies"]["orders.CurrentTenant"]["role"] = "authorization"
+    assert not _diagnostic_codes(data)

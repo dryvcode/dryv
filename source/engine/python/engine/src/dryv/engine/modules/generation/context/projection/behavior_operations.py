@@ -124,6 +124,20 @@ class BehaviorOperationProjector(OperationScopeProjector):
                         else project_relay(relay, child, self.names),
                     )
                 )
+            elif child.name == "across":
+                fields.append(
+                    ProjectedField(
+                        "across",
+                        ProjectedCollection(
+                            tuple(
+                                project_semantic_link(
+                                    semantic_link_source(item.ref), child, self.names
+                                )
+                                for item in source.across or ()
+                            )
+                        ),
+                    )
+                )
             elif child.name == "access":
                 fields.append(ProjectedField("access", self._project_access(source, child)))
             elif child.name == "scope":

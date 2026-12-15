@@ -387,6 +387,9 @@ class BehaviorOperationFacetProjector(BehaviorOperationResponseProjector):
     ) -> ProjectedObject:
         fields: list[ProjectedField] = []
         for child in requested_children(request, ContextTypeRef("schedule-facet")):
+            if child.name == "identity":
+                fields.append(ProjectedField("identity", ProjectedScalar("system")))
+                continue
             if child.name != "schedule":
                 continue
             schedule_fields: list[ProjectedField] = []

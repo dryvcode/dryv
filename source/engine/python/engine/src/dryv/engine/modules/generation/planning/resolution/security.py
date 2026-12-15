@@ -126,6 +126,7 @@ SECURITY_RULES: dict[SecurityRule, Callable[[Operation, Declarations], bool]] = 
         _inherited(reference, declared.schemas, "soft_delete")
         for reference in _touched(operation, declared.queries)
     ),
+    "schedules": lambda operation, _: operation.facets.schedule is not None,
     "background-jobs": lambda operation, _: operation.execution.job is not None,
     "approval": lambda operation, _: operation.execution.approval is not None,
     "replay-protection": lambda operation, _: operation.execution.idempotency is not None,

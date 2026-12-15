@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from dryv.author import dryv, either
+from dryv.author.schedule import Daily, Schedule
 from dryv.compiler.modules.lowering import compile_ir
 from dryv.engine.modules.semantic.serialization import semantic_ir_digest
 
@@ -64,8 +65,12 @@ def test_explicit_cross_owner_access(tmp_path: Path) -> None:
         def facets(cls) -> dryv.SchemaFacets:
             return dryv.SchemaFacets(owner=dryv.Owner(cls.tenant, member.field(Actor.tenant)))
 
-    g.operation("Inspect", dryv.Operation(output=Record).requires(admin).across(Record))
+    inspect = g.operation("Inspect", dryv.Operation(output=Record).requires(admin).across(Record))
+    inspect.facets(dryv.OperationFacets(schedule=Schedule(Daily(3, 0, "Africa/Nairobi"))))
     ir = compile_ir(dryv.App("records").groups(g).snapshot())
+    facet = ir.operations["records.Inspect"].facets.schedule
+    assert facet and facet.schedule.kind == "daily"
+    assert facet.schedule.time_zone == "Africa/Nairobi"
     assert semantic_ir_digest(ir) == semantic_ir_digest(typescript_example(tmp_path, "crossowner"))
 
 

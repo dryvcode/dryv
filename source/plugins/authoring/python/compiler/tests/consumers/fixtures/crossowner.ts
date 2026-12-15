@@ -1,9 +1,11 @@
 import {
+  daily,
   dryv,
   field,
   operation,
   policy,
   property,
+  schedule,
   schema,
 } from "@dryvcode/author";
 
@@ -23,6 +25,7 @@ g.operations({
   Inspect: operation()
     .output(models.Record)
     .requires(policies.Admin)
-    .across(models.Record),
+    .across(models.Record)
+    .facets({ schedule: schedule(daily(3, 0, "Africa/Nairobi")) }),
 });
 export default dryv.app({ name: "records" }).groups(g);

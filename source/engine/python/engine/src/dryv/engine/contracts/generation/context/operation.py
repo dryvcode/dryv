@@ -317,6 +317,7 @@ class ScheduleContext(RootModel[ScheduleNode]):
 
 
 class ScheduleFacetContext(ContextModel):
+    identity: Literal["system"]
     schedule: ScheduleContext
 
 
@@ -349,6 +350,7 @@ class OperationContext(OwnedSemanticContext):
     emits: list[SemanticLinkContext]
     emissions: list[OperationEmissionContext]
     access: OperationAccessContext
+    across: list[SemanticLinkContext]
     scope: OperationScopeContext | None
     execution: OperationExecutionContext
     facets: OperationFacetsContext

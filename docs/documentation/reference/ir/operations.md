@@ -385,6 +385,8 @@ facets:
       time_zone: Africa/Nairobi
 ```
 
+A daily run uses its named time zone. An interval measures elapsed time. A scheduled invocation runs as a trusted system identity, including when it submits a background job. This identity grants no automatic access to owned records. An operation working across owners lists the affected schemas in `across` and requires an authorization policy. The pack sees the system identity and the explicit schema list. A pack without schedule support warns.
+
 ### WebSocket
 
 WebSocket reachability is Operation-owned. Event emission/listening remains represented through Operation `emits` and Event `listeners`, not duplicated inside WebSocket transport configuration.

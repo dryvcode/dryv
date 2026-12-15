@@ -62,6 +62,7 @@ SecurityRule: TypeAlias = Literal[
     "replay-protection",
     "approval",
     "background-jobs",
+    "schedules",
     "relay",
     "response-exclusion",
     "credentials",
