@@ -115,3 +115,24 @@ publisher runs or forwards the reactions.
   repeatedly to retry. Reactions must tolerate duplicates.
 
 Handwritten services raise their own events, so the pack warns for them.
+
+## Live subscriptions
+
+For each event with a `live` facet, the pack generates a GET route at the declared path. Merge
+`live::build_live_router(Arc::new(feed))` into your Axum router. Implement `security::Guard` and
+`live::Live` on the feed. Each subscription supplies a fresh stream of typed occurrences from
+your publisher. Each scope method returns a trusted value from the named policy for the current
+caller. Return an error if the value is unavailable. Empty text is refused.
+
+The router checks the caller and every policy group before opening the stream and again for
+each occurrence. It closes the stream on a refusal, identity change, lost trusted context or
+source error. An unrelated occurrence is skipped. It must match all required bindings and,
+when present, one alternative binding from a granted policy. Missing and null fields never
+match. An event with `across: true` skips only the payload comparisons.
+
+The response is a server-sent event stream. Each `data` field contains the JSON payload, or
+`null` for an event without a payload. The source must supply new occurrences only. There is
+no replay on reconnect. This subscription is separate from retries to the publisher.
+
+Run `bun source/sdk/tests/integration/axum-live.ts` from a prepared checkout with Cargo to
+generate and compile an example and exercise the Axum router in memory.

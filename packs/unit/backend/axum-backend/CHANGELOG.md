@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.13
+
+- Generate typed server-sent event routes for live events. Check sign-in, policy groups and trusted scope before subscribing and before each delivery. The application supplies the live source and policy values.
+
 ## 0.1.12
 
 - Repository operations raise their events (`capabilities.security: event-delivery`). `EventPublisher::publish` now returns a result. `at-least-once` events are kept in `persistence::EVENT_TABLE` and retried by `DatabaseService::deliver_pending`.

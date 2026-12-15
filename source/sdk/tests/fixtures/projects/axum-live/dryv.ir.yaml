@@ -1,0 +1,87 @@
+version: dryv.ir/v1alpha1
+key: live
+info:
+  title: Live
+  version: "1"
+groups:
+  app: {}
+applications:
+  app.Api:
+    groups:
+      - $ref: "#/groups/app"
+    destinations: {}
+    transitions: {}
+properties:
+  primitives:
+    app.Id:
+      group: { $ref: "#/groups/app" }
+      type: string
+      kind: text
+policies:
+  app.Reader:
+    group: { $ref: "#/groups/app" }
+    role: authorization
+    context:
+      provides:
+        tenant: { $ref: "#/properties/primitives/app.Id" }
+  app.User:
+    group: { $ref: "#/groups/app" }
+    role: authentication
+    context:
+      provides:
+        id: { $ref: "#/properties/primitives/app.Id" }
+  app.Org:
+    group: { $ref: "#/groups/app" }
+    role: authentication
+    context:
+      provides:
+        id: { $ref: "#/properties/primitives/app.Id" }
+schemas:
+  app.Update:
+    group: { $ref: "#/groups/app" }
+    fields:
+      tenant:
+        kind: property
+        $ref: "#/properties/primitives/app.Id"
+      userId:
+        kind: property
+        $ref: "#/properties/primitives/app.Id"
+        nullable: true
+      orgId:
+        kind: property
+        $ref: "#/properties/primitives/app.Id"
+        nullable: true
+        optional: true
+events:
+  app.Changed:
+    group: { $ref: "#/groups/app" }
+    payload: { $ref: "#/schemas/app.Update" }
+    delivery: at-most-once
+    live:
+      path: /events/changes
+      policies:
+        - { $ref: "#/policies/app.Reader" }
+        - either:
+            - { $ref: "#/policies/app.User" }
+            - { $ref: "#/policies/app.Org" }
+      scope:
+        bindings:
+          - target: { $ref: "#/schemas/app.Update", field: tenant }
+            source: { policy: { $ref: "#/policies/app.Reader" }, name: tenant }
+          - target: { $ref: "#/schemas/app.Update", field: userId }
+            source: { policy: { $ref: "#/policies/app.User" }, name: id }
+            any_of: true
+          - target: { $ref: "#/schemas/app.Update", field: orgId }
+            source: { policy: { $ref: "#/policies/app.Org" }, name: id }
+            any_of: true
+  app.Announced:
+    group: { $ref: "#/groups/app" }
+    delivery: at-most-once
+    live:
+      path: /events/announcements
+      policies:
+        - { $ref: "#/policies/app.Reader" }
+      across: true
+  app.Internal:
+    group: { $ref: "#/groups/app" }
+    delivery: at-most-once
