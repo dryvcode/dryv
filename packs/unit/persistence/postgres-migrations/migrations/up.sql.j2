@@ -39,6 +39,8 @@ CREATE TABLE {{ quote(change.namespace) }}.{{ quote(change.partition.name) }} PA
 {% elif change.kind == 'add-column' %}
 {% for item in change.columns %}ALTER TABLE {{ quote(change.namespace) }}.{{ quote(change.table) }} ADD COLUMN {{ column(item) }};
 {% endfor %}
+{% elif change.kind == 'create-index' and change.index_full_text %}
+CREATE INDEX {{ quote(change.index_name) }} ON {{ quote(change.namespace) }}.{{ quote(change.table) }} USING gin (to_tsvector('simple'::regconfig, {% for name in change.index_columns %}coalesce({{ quote(name) }}, ''){% if not loop.last %} || ' ' || {% endif %}{% endfor %})){% if change.index_where %} WHERE {{ quote(change.index_where.field) }} IS {% if not change.index_where.is_null %}NOT {% endif %}NULL{% endif %};
 {% elif change.kind == 'create-index' %}
 CREATE {% if change.index_unique %}UNIQUE {% endif %}INDEX {{ quote(change.index_name) }} ON {{ quote(change.namespace) }}.{{ quote(change.table) }} USING {{ change.index_method }} ({{ names(change.index_columns) }}){% if change.index_nulls_not_distinct %} NULLS NOT DISTINCT{% endif %}{% if change.index_where %} WHERE {{ quote(change.index_where.field) }} IS {% if not change.index_where.is_null %}NOT {% endif %}NULL{% endif %};
 {% elif change.kind == 'add-foreign-key' %}

@@ -1,0 +1,271 @@
+version: dryv.ir/v1alpha1
+key: search
+info: {title: Search, version: '1'}
+stores:
+  main: {}
+groups:
+  catalog:
+    facets:
+      storage:
+        namespace: catalog
+        store: {$ref: '#/stores/main'}
+features:
+  catalog.Discovery:
+    group: {$ref: '#/groups/catalog'}
+applications:
+  catalog.Api:
+    groups:
+    - {$ref: '#/groups/catalog'}
+properties:
+  primitives:
+    catalog.Text:
+      group: {$ref: '#/groups/catalog'}
+      type: string
+      kind: text
+    catalog.Number:
+      group: {$ref: '#/groups/catalog'}
+      type: number
+      kind: integer
+    catalog.Flag:
+      group: {$ref: '#/groups/catalog'}
+      type: boolean
+  enums:
+    catalog.Sort:
+      group: {$ref: '#/groups/catalog'}
+      values:
+        relevance: {value: relevance}
+        popularity: {value: popularity}
+        updated: {value: updated}
+        newest: {value: newest}
+        stars: {value: stars}
+        downloads: {value: downloads}
+        name: {value: name}
+policies:
+  catalog.Member:
+    group: {$ref: '#/groups/catalog'}
+    role: authentication
+    context:
+      provides:
+        tenant: {$ref: '#/properties/primitives/catalog.Text'}
+schemas:
+  catalog.Item:
+    group: {$ref: '#/groups/catalog'}
+    role: entity
+    owner:
+    - field: tenant
+      policy: {$ref: '#/policies/catalog.Member'}
+      name: tenant
+    fields:
+      id: {kind: property, $ref: '#/properties/primitives/catalog.Number'}
+      tenant: {kind: property, $ref: '#/properties/primitives/catalog.Text'}
+      state: {kind: property, $ref: '#/properties/primitives/catalog.Text'}
+      visible: {kind: property, $ref: '#/properties/primitives/catalog.Flag'}
+      displayName: {kind: property, $ref: '#/properties/primitives/catalog.Text'}
+      bodyText: {kind: property, $ref: '#/properties/primitives/catalog.Text', nullable: true}
+      kind: {kind: property, $ref: '#/properties/primitives/catalog.Text'}
+      namespace: {kind: property, $ref: '#/properties/primitives/catalog.Text', nullable: true}
+      popular: {kind: property, $ref: '#/properties/primitives/catalog.Number'}
+      createdAt: {kind: property, $ref: '#/properties/primitives/catalog.Number'}
+      updatedAt: {kind: property, $ref: '#/properties/primitives/catalog.Number'}
+      stars: {kind: property, $ref: '#/properties/primitives/catalog.Number'}
+      downloads: {kind: property, $ref: '#/properties/primitives/catalog.Number'}
+    facets:
+      storage:
+        name: items
+        primary_key: [id]
+  catalog.Hit:
+    group: {$ref: '#/groups/catalog'}
+    from_query:
+      query: {$ref: '#/queries/catalog.Items'}
+  catalog.Bucket:
+    group: {$ref: '#/groups/catalog'}
+    fields:
+      value: {kind: property, $ref: '#/properties/primitives/catalog.Text'}
+      count: {kind: property, $ref: '#/properties/primitives/catalog.Number'}
+  catalog.Facets:
+    group: {$ref: '#/groups/catalog'}
+    fields:
+      kinds:
+        kind: schema
+        $ref: '#/schemas/catalog.Bucket'
+        array: {}
+      spaces:
+        kind: schema
+        $ref: '#/schemas/catalog.Bucket'
+        array: {}
+  catalog.Page:
+    group: {$ref: '#/groups/catalog'}
+    fields:
+      items:
+        kind: schema
+        $ref: '#/schemas/catalog.Hit'
+        array: {}
+      counts: {kind: schema, $ref: '#/schemas/catalog.Facets'}
+      after: {kind: property, $ref: '#/properties/primitives/catalog.Text', optional: true}
+      total: {kind: property, $ref: '#/properties/primitives/catalog.Number'}
+queries:
+  catalog.Items:
+    group: {$ref: '#/groups/catalog'}
+    root: {$ref: '#/schemas/catalog.Item'}
+    parameters:
+      q:
+        value: {$ref: '#/properties/primitives/catalog.Text'}
+        optional: true
+      kind:
+        value: {$ref: '#/properties/primitives/catalog.Text'}
+        optional: true
+      namespace:
+        value: {$ref: '#/properties/primitives/catalog.Text'}
+        optional: true
+      limit:
+        value: {$ref: '#/properties/primitives/catalog.Number'}
+      after:
+        value: {$ref: '#/properties/primitives/catalog.Text'}
+        optional: true
+      sort:
+        value: {$ref: '#/properties/enums/catalog.Sort'}
+    where:
+    - kind: comparison
+      column:
+        field: {$ref: '#/schemas/catalog.Item', field: state}
+      operator: equal
+      constant: published
+    - kind: comparison
+      column:
+        field: {$ref: '#/schemas/catalog.Item', field: visible}
+      operator: equal
+      constant: true
+    - kind: comparison
+      column:
+        field: {$ref: '#/schemas/catalog.Item', field: kind}
+      operator: equal
+      parameter: kind
+    - kind: comparison
+      column:
+        field: {$ref: '#/schemas/catalog.Item', field: namespace}
+      operator: equal
+      parameter: namespace
+    select:
+      id:
+        kind: field
+        column:
+          field: {$ref: '#/schemas/catalog.Item', field: id}
+      displayName:
+        kind: field
+        column:
+          field: {$ref: '#/schemas/catalog.Item', field: displayName}
+      kind:
+        kind: field
+        column:
+          field: {$ref: '#/schemas/catalog.Item', field: kind}
+    cardinality: many
+    keyset: {limit: limit, after: after, max_limit: 60}
+    full_text:
+      parameter: q
+      fields:
+      - {$ref: '#/schemas/catalog.Item', field: displayName}
+      - {$ref: '#/schemas/catalog.Item', field: bodyText}
+      facets:
+        kinds: {$ref: '#/schemas/catalog.Item', field: kind}
+        spaces: {$ref: '#/schemas/catalog.Item', field: namespace}
+      sort: sort
+      orders:
+        relevance: relevance
+        popularity:
+          column:
+            field: {$ref: '#/schemas/catalog.Item', field: popular}
+          direction: desc
+        updated:
+          column:
+            field: {$ref: '#/schemas/catalog.Item', field: updatedAt}
+          direction: desc
+        newest:
+          column:
+            field: {$ref: '#/schemas/catalog.Item', field: createdAt}
+          direction: desc
+        stars:
+          column:
+            field: {$ref: '#/schemas/catalog.Item', field: stars}
+          direction: desc
+        downloads:
+          column:
+            field: {$ref: '#/schemas/catalog.Item', field: downloads}
+          direction: desc
+        name:
+          column:
+            field: {$ref: '#/schemas/catalog.Item', field: displayName}
+          direction: asc
+operations:
+  catalog.Search:
+    group: {$ref: '#/groups/catalog'}
+    role: list
+    feature: {$ref: '#/features/catalog.Discovery'}
+    access:
+      authenticated: true
+      policies:
+      - {$ref: '#/policies/catalog.Member'}
+    input:
+      fields:
+      - name: q
+        value: {$ref: '#/properties/primitives/catalog.Text'}
+        optional: true
+      - name: kind
+        value: {$ref: '#/properties/primitives/catalog.Text'}
+        optional: true
+      - name: namespace
+        value: {$ref: '#/properties/primitives/catalog.Text'}
+        optional: true
+      - name: limit
+        value: {$ref: '#/properties/primitives/catalog.Number'}
+      - name: after
+        value: {$ref: '#/properties/primitives/catalog.Text'}
+        optional: true
+      - name: sort
+        value: {$ref: '#/properties/enums/catalog.Sort'}
+    output:
+      value: {$ref: '#/schemas/catalog.Page'}
+    scope:
+      bindings:
+      - target: {$ref: '#/schemas/catalog.Item', field: tenant}
+        source:
+          policy: {$ref: '#/policies/catalog.Member'}
+          name: tenant
+    query:
+      query: {$ref: '#/queries/catalog.Items'}
+      parameters:
+        q:
+          kind: input
+          port: {$ref: '#/operations/catalog.Search', direction: input, field: q}
+        kind:
+          kind: input
+          port: {$ref: '#/operations/catalog.Search', direction: input, field: kind}
+        namespace:
+          kind: input
+          port: {$ref: '#/operations/catalog.Search', direction: input, field: namespace}
+        limit:
+          kind: input
+          port: {$ref: '#/operations/catalog.Search', direction: input, field: limit}
+        after:
+          kind: input
+          port: {$ref: '#/operations/catalog.Search', direction: input, field: after}
+        sort:
+          kind: input
+          port: {$ref: '#/operations/catalog.Search', direction: input, field: sort}
+      envelope: {items: rows, counts: facets, after: next, total: total}
+    facets:
+      http:
+        method: GET
+        path: /search
+        inputs:
+        - port: {$ref: '#/operations/catalog.Search', direction: input, field: q}
+          source: {kind: query, name: q}
+        - port: {$ref: '#/operations/catalog.Search', direction: input, field: kind}
+          source: {kind: query, name: kind}
+        - port: {$ref: '#/operations/catalog.Search', direction: input, field: namespace}
+          source: {kind: query, name: namespace}
+        - port: {$ref: '#/operations/catalog.Search', direction: input, field: limit}
+          source: {kind: query, name: limit}
+        - port: {$ref: '#/operations/catalog.Search', direction: input, field: after}
+          source: {kind: query, name: after}
+        - port: {$ref: '#/operations/catalog.Search', direction: input, field: sort}
+          source: {kind: query, name: sort}

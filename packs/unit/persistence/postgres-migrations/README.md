@@ -178,3 +178,11 @@ store, namespace handles, personal workspace creation, published pack checks and
 foreign keys. The list includes the role. The other workspace responses contain the organization
 ID, name, kind and version. The generated repositories enforce record scope even when the
 planner warns that the pack lacks an unconditional record-scope capability.
+
+## Full-text indexes
+
+Full-text reads add a GIN index on a text vector built from the ordered root fields.
+The expression uses the simple configuration and substitutes empty text for null fields.
+Keep it identical to the expression used by Axum repositories. Run
+`bun source/sdk/tests/integration/axum-search.ts` with an Engine, Docker and Rust to
+apply the migration and inspect the plan for a selective search after adding 20,000 rows.

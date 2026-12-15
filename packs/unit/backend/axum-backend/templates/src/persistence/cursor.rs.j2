@@ -4,6 +4,7 @@
 use super::{
     database,
     plan::{Keyset, Plan, Read},
+    search::Sorting,
     wire::{Row, Trusted, Wire},
 };
 use crate::ApiError;
@@ -16,12 +17,17 @@ use sha2::{Digest, Sha256};
 pub struct Page<'a> {
     pub plan: &'a Plan,
     pub read: &'a Read,
+    pub sorting: &'a Sorting,
     pub keyset: &'a Keyset,
     pub params: &'a Row,
     pub trusted: &'a Trusted,
 }
 
 impl Page<'_> {
+    fn key_count(&self) -> usize {
+        self.sorting.columns.len() + usize::from(self.sorting.rank.is_some())
+    }
+
     fn criteria(&self) -> String {
         let filters: Row = self
             .params
@@ -37,7 +43,10 @@ impl Page<'_> {
     }
 
     fn invalid(&self) -> ApiError {
-        ApiError::validation(&self.keyset.after, "The cursor is not valid for this request.")
+        ApiError::validation(
+            &self.keyset.after,
+            "The cursor is not valid for this request.",
+        )
     }
 
     fn decode_cursor(&self) -> Result<Option<Vec<Wire>>, ApiError> {
@@ -53,7 +62,7 @@ impl Page<'_> {
             .map_err(|_| self.invalid())?;
         let (criteria, values): (String, Vec<Wire>) =
             serde_json::from_slice(&bytes).map_err(|_| self.invalid())?;
-        if criteria != self.criteria() || values.len() != self.read.order.len() {
+        if criteria != self.criteria() || values.len() != self.key_count() {
             return Err(self.invalid());
         }
         Ok(Some(values))
@@ -78,7 +87,11 @@ impl Page<'_> {
         let previous = self.decode_cursor()?;
         let mut after = Condition::any();
         let mut tied = Condition::all();
-        for (index, item) in self.read.order.iter().enumerate() {
+        let mut keys = Vec::with_capacity(self.key_count());
+        if let Some(rank) = &self.sorting.rank {
+            keys.push((rank.clone(), None, false));
+        }
+        for item in &self.sorting.columns {
             let (column, field) = database::column(
                 self.plan,
                 &self.read.root,
@@ -86,7 +99,9 @@ impl Page<'_> {
                 &item.column,
                 sequence,
             )?;
-            let ascending = item.direction == "asc";
+            keys.push((column, Some(field), item.direction == "asc"));
+        }
+        for (index, (column, field, ascending)) in keys.into_iter().enumerate() {
             query.order_by_expr_with_nulls(
                 column.clone(),
                 if ascending { Order::Asc } else { Order::Desc },
@@ -100,10 +115,19 @@ impl Page<'_> {
                 continue;
             };
             // Empty values sort last, so only ties follow one.
+            if field.is_none() && value.is_null() {
+                return Err(self.invalid());
+            }
             let equal = if value.is_null() {
                 column.clone().is_null()
             } else {
-                let bound = value.sql(&field).map_err(|_| self.invalid())?;
+                let bound = match (field, value) {
+                    (Some(field), _) => value.sql(&field).map_err(|_| self.invalid())?,
+                    (None, Wire::Number(rank)) => {
+                        rank.as_i64().ok_or_else(|| self.invalid())?.into()
+                    }
+                    _ => return Err(self.invalid()),
+                };
                 let beyond = if ascending {
                     column.clone().gt(bound.clone())
                 } else {
@@ -135,7 +159,7 @@ impl Page<'_> {
         let mut last = Vec::new();
         for row in found.into_iter().take(limit as usize) {
             if more && rows.len() as u64 + 1 == limit {
-                for index in 0..self.read.order.len() {
+                for index in 0..self.key_count() {
                     let value: Option<serde_json::Value> = row
                         .try_get("", &format!("k{index}"))
                         .map_err(|_| ApiError::internal())?;

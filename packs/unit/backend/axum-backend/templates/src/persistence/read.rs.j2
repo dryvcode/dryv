@@ -166,6 +166,10 @@ pub async fn execute(
     input: &Row,
     trusted: &Trusted,
 ) -> Result<Wire, ApiError> {
+    // An unevaluated eligibility expression could disclose records and aggregate counts.
+    if !read.rules.is_empty() {
+        return Err(ApiError::internal());
+    }
     let mut params = Row::new();
     let mut unsent = Vec::new();
     for parameter in &read.parameters {
@@ -217,18 +221,14 @@ pub async fn execute(
         &scope,
         trusted,
     )?);
+    let sorting = super::search::prepare(read, schema, &mut query, &params)?;
+    let facets = super::search::facets(conn, plan, read, &query).await?;
     let mut total = 0_i64;
-    let mut limit = 0_u64;
-    let mut offset = 0_u64;
-    if let Some(page) = &read.page {
-        let integer = |name: &str| -> Result<i64, ApiError> {
-            match params.get(name) {
-                Some(Wire::Number(value)) => value.as_i64().ok_or_else(ApiError::internal),
-                _ => Err(ApiError::validation(name, "Expected an integer.")),
-            }
-        };
-        limit = integer(&page.limit)?.clamp(1, page.max_limit as i64) as u64;
-        offset = std::cmp::max(integer(&page.offset)?, 0) as u64;
+    if read
+        .envelope
+        .as_ref()
+        .is_some_and(|members| members.values().any(|name| name == "total"))
+    {
         let mut count = query.clone();
         count
             .clear_selects()
@@ -240,6 +240,18 @@ pub async fn execute(
             .ok_or_else(ApiError::internal)?
             .try_get("", "total")
             .map_err(|_| ApiError::internal())?;
+    }
+    let mut limit = 0_u64;
+    let mut offset = 0_u64;
+    if let Some(page) = &read.page {
+        let integer = |name: &str| -> Result<i64, ApiError> {
+            match params.get(name) {
+                Some(Wire::Number(value)) => value.as_i64().ok_or_else(ApiError::internal),
+                _ => Err(ApiError::validation(name, "Expected an integer.")),
+            }
+        };
+        limit = integer(&page.limit)?.clamp(1, page.max_limit as i64) as u64;
+        offset = std::cmp::max(integer(&page.offset)?, 0) as u64;
         query.limit(limit).offset(offset);
     }
     let mut next = Wire::Null;
@@ -253,6 +265,7 @@ pub async fn execute(
             plan,
             read,
             keyset,
+            sorting: &sorting,
             params: &params,
             trusted,
         };
@@ -294,6 +307,7 @@ pub async fn execute(
                             "limit" => Wire::from(limit),
                             "offset" => Wire::from(offset),
                             "next" => next.clone(),
+                            "facets" => facets.clone(),
                             _ => Wire::Null,
                         },
                     )

@@ -85,10 +85,16 @@ pub fn filters(
     sequence: &mut usize,
 ) -> Result<(), ApiError> {
     for predicate in predicates {
-        let value = predicate.parameter.as_ref().and_then(|key| params.get(key));
-        if predicate.operator != "null" && value.is_none() {
-            continue;
-        }
+        // A fixed predicate is an eligibility rule, never an omitted request filter.
+        let value = match (&predicate.parameter, &predicate.constant) {
+            (None, None) if predicate.operator == "null" => None,
+            (None, Some(value)) if predicate.operator == "equal" => Some(value),
+            (Some(key), None) if predicate.operator != "null" => match params.get(key) {
+                Some(value) => Some(value),
+                None => continue,
+            },
+            _ => return Err(ApiError::internal()),
+        };
         let (column, field) = column(plan, root, query, &predicate.column, sequence)?;
         let condition = if predicate.operator == "null" {
             if predicate.is_null {

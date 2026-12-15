@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.19
+
+- Bind fixed read filters, refuse unevaluated expression rules and calculate ranked hits, total and facets from the same scoped rows before keyset paging.
+
 ## 0.1.18
 
 - Generate a typed host adapter for selected sequential workflows with one correlated wait. Persist the matched event, undo completed calls in reverse order and park uncertain effects.
