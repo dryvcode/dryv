@@ -112,6 +112,8 @@ pub struct Parameter {
     pub name: String,
     pub source: Source,
     pub optional: bool,
+    #[serde(default)]
+    pub match_empty: bool,
 }
 #[derive(Clone, Debug, Deserialize)]
 pub struct Page {

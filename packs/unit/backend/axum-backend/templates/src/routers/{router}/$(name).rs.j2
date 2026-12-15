@@ -117,7 +117,7 @@ Result<{% if operation.output %}{% if operation.output.array is not none %}Vec<{
 
 {#- The bound value of a rate key: a named input, or a field of the input schema, then any path. -#}
 {%- macro key_expr(operation, http, key) -%}
-{%- set segments = key.path | list -%}
+{%- set segments = key.path -%}
 {%- if key.field is none and binds_whole(http) -%}input
 {%- else -%}
 {%- if key.field is none -%}
