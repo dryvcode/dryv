@@ -272,11 +272,17 @@ class OperationEmissionContext(ContextModel):
     payload: SemanticValueContext | None
 
 
+class OperationFailureFieldContext(ContextModel):
+    failure: SemanticLinkContext
+    input: OperationPortLinkContext
+
+
 class OperationContext(OwnedSemanticContext):
     role: OperationRole | None
     input: OperationInputContext | None
     output: OperationOutputContext | None
     failures: list[SemanticLinkContext]
+    failure_fields: list[OperationFailureFieldContext]
     emits: list[SemanticLinkContext]
     emissions: list[OperationEmissionContext]
     access: OperationAccessContext

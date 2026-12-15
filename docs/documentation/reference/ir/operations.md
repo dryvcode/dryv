@@ -301,3 +301,22 @@ app.rate_limit(limit=100, window=60)
 auth.authenticated(False).rate_limit(limit=20, window=60)
 auth.feature("Session").policies(Member).authenticated(True)
 ```
+
+## Automatic failures and statuses
+
+An app names the failures that follow from what an operation is. Authoring writes them onto the
+operations they apply to: `rate_limited` where a limit applies, `unauthenticated` where sign-in is
+required, and `not_found` as the missing result of single queries, updates and deletes. Nothing is
+added for a kind the app does not name.
+
+A scope's `HttpScope` may map failures to statuses. An operation's own mapping wins, then feature
+and operation failure profiles, then the group and its parents, then the app. There are no default
+statuses: an automatic failure on an HTTP operation without one is an error.
+
+`failure_fields` names the input a failure belongs to, so that a form can show it there.
+
+```python
+app.automatic_failures(unauthenticated=SignInRequired, not_found=NotFound)
+app.facets(AppFacets(http=HttpScope("/v1", statuses=(map_failure(NotFound, 404),))))
+rename.failure_field(NameTaken, rename.input.field(Project.name))
+```

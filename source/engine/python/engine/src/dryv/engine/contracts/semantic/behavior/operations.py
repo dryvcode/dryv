@@ -269,6 +269,13 @@ class OperationEffects(ContractModel):
         return self
 
 
+class OperationFailureField(ContractModel):
+    """The input a declared failure belongs to, so that it can be shown beside it."""
+
+    failure: FailureRef
+    input: OperationPortRef
+
+
 class Operation(SemanticMetadata):
     effects: OperationEffects | None = None
     group: GroupRef
@@ -278,6 +285,7 @@ class Operation(SemanticMetadata):
     input: OperationInput | None = None
     output: OperationOutput | None = None
     failures: list[FailureRef] = Field(default_factory=list)
+    failure_fields: list[OperationFailureField] | None = None
     emits: list[EventRef] = Field(default_factory=list)
     emissions: list[EventEmission] = Field(default_factory=list)
     access: Access = Field(default_factory=Access)

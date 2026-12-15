@@ -12,7 +12,11 @@ from dryv.engine.contracts.semantic import (
     ProjectionPurpose,
     SchemaRef,
 )
-from dryv.engine.modules.semantic.operations import operation_input_field, workflow_step_inputs
+from dryv.engine.modules.semantic.operations import (
+    operation_input_field,
+    operation_port_value,
+    workflow_step_inputs,
+)
 from dryv.engine.modules.semantic.validation.common import (
     _child,
     _error,
@@ -186,6 +190,23 @@ def _validate_behavior(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
         path = _child("#/operations", name)
         diagnostics.extend(_validate_group_reference(ir, operation.group, _child(path, "group")))
         diagnostics.extend(validate_operation_scope(ir, operation, path))
+        named: set[str] = set()
+        for index, item in enumerate(operation.failure_fields or []):
+            if (
+                item.failure not in operation.failures
+                or item.failure.ref in named
+                or item.input.ref != f"#/operations/{name}"
+                or item.input.direction != "input"
+                or operation_port_value(ir, operation, item.input) is None
+            ):
+                diagnostics.append(
+                    _error(
+                        "ir.operation.failure_field_invalid",
+                        "a failure field names one declared failure and an input of its operation",
+                        _child(path, "failure_fields", str(index)),
+                    )
+                )
+            named.add(item.failure.ref)
         if operation.input is not None:
             if operation.input.schema_ is not None:
                 diagnostics.extend(

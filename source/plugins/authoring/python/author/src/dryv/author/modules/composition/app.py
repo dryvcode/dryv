@@ -11,6 +11,7 @@ from dryv.author.contracts import (
     ApplicationState,
     AuthorState,
     DeclRef,
+    HttpFailureState,
     RateLimitState,
     StoreAccessState,
     StoreReferenceState,
@@ -18,8 +19,9 @@ from dryv.author.contracts import (
 )
 from dryv.author.contracts.foundation.metadata import KindChoice
 from dryv.author.modules.behavior.behavior import DurationInput, rate_limit_state
-from dryv.author.modules.behavior.handles import Policy
+from dryv.author.modules.behavior.handles import Failure, Policy
 from dryv.author.modules.behavior.workflows import Workflow
+from dryv.author.modules.composition.authentication import AutomaticFailures
 from dryv.author.modules.composition.composition import (
     AppDeclaration,
     ApplicationDeclaration,
@@ -29,7 +31,13 @@ from dryv.author.modules.composition.facets import AppFacets
 from dryv.author.modules.composition.group import Group
 from dryv.author.modules.composition.registration import SourceGroup, user_origin
 from dryv.author.modules.foundation.contexts import Context
-from dryv.author.modules.foundation.core import AuthoringError, Declaration, OperationRef, Ref
+from dryv.author.modules.foundation.core import (
+    AuthoringError,
+    Declaration,
+    OperationRef,
+    Ref,
+    as_decl_ref,
+)
 from dryv.author.modules.foundation.metadata import explanation_kind
 from dryv.author.modules.interaction.themes import Theme
 from dryv.author.modules.interaction.views import Presentation, Surface, View
@@ -65,6 +73,16 @@ class App:
         raise NotImplementedError
 
     def rate_limit(self, *, limit: int, window: DurationInput) -> Self:
+        raise NotImplementedError
+
+    def automatic_failures(
+        self,
+        *,
+        rate_limited: Failure | None = None,
+        unauthenticated: Failure | None = None,
+        not_found: Failure | None = None,
+    ) -> Self:
+        """Name the failures that follow from what an operation is."""
         raise NotImplementedError
 
     def info(self, *, title: str, version: str = "0.1.0", description: str | None = None) -> Self:
@@ -141,6 +159,8 @@ class App:
 class _App(AppDeclaration, App):
     authentication_default: bool | None
     rate_limit_default: RateLimitState | None
+    automatic: AutomaticFailures
+    http_statuses: tuple[HttpFailureState, ...]
 
     def authenticated(self, value: bool = True) -> Self:
         if not isinstance(value, bool):
@@ -150,6 +170,23 @@ class _App(AppDeclaration, App):
 
     def rate_limit(self, *, limit: int, window: DurationInput) -> Self:
         self.rate_limit_default = rate_limit_state(limit, window)
+        return self
+
+    def automatic_failures(
+        self,
+        *,
+        rate_limited: Failure | None = None,
+        unauthenticated: Failure | None = None,
+        not_found: Failure | None = None,
+    ) -> Self:
+        self.automatic = AutomaticFailures(
+            *(
+                None
+                if value is None
+                else as_decl_ref(value.ref, frozenset({"failure"}), "automatic failure")
+                for value in (rate_limited, unauthenticated, not_found)
+            )
+        )
         return self
 
     def info(self, *, title: str, version: str = "0.1.0", description: str | None = None) -> Self:
@@ -188,6 +225,8 @@ class _App(AppDeclaration, App):
         self._info_origin = self._origin
         self.authentication_default = None
         self.rate_limit_default = None
+        self.automatic = AutomaticFailures()
+        self.http_statuses = ()
         self.authored_stores: list[Store] = []
         self.default_store: Store | None = None
         self.pending_access: list[tuple[Store | None, bool, bool]] = []
@@ -254,6 +293,9 @@ class _App(AppDeclaration, App):
         if facets is None or http_root is not None:
             raise AuthoringError("Use an authored application Facets declaration")
         super().facets(http_root=None if facets.http is None else facets.http.root)
+        self.http_statuses = (
+            () if facets.http is None else tuple(item.raw for item in facets.http.statuses)
+        )
         return self
 
     def surfaces(self, *values: Ref | Declaration | Surface) -> Self:

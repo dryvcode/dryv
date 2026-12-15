@@ -183,6 +183,11 @@ export interface OperationEffectsState {
   readonly external: boolean;
   readonly transaction: "participant" | "forbidden";
 }
+export interface OperationFailureFieldState {
+  readonly failure: DeclarationRef<"failure">;
+  readonly input: OperationPortRefState;
+}
+
 export interface OperationState extends SemanticMetadataState {
   readonly effects?: OperationEffectsState;
   readonly identity: symbol;
@@ -194,6 +199,7 @@ export interface OperationState extends SemanticMetadataState {
   readonly input?: OperationInputState;
   readonly output?: OperationOutputState;
   readonly failures: readonly DeclarationRef<"failure">[];
+  readonly failureFields?: readonly OperationFailureFieldState[];
   readonly emits: readonly DeclarationRef<"event">[];
   readonly emissions?: readonly import("#/contracts/execution").EventEmissionState[];
   readonly access: AccessState;

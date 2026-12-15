@@ -155,6 +155,12 @@ class OperationCheckState:
 
 
 @dataclass(frozen=True, slots=True)
+class OperationFailureFieldState:
+    failure: DeclRef
+    input: OperationPortRefState
+
+
+@dataclass(frozen=True, slots=True)
 class DatabaseFailureState:
     kind: DatabaseFailureKind
     failure: DeclRef
@@ -182,6 +188,7 @@ class OperationState:
     inputs: tuple[ValuePortState, ...] = ()
     outputs: tuple[ValuePortState, ...] = ()
     failures: tuple[DeclRef, ...] = ()
+    failure_fields: tuple[OperationFailureFieldState, ...] | None = None
     emissions: tuple[EventEmissionState, ...] | None = None
     emits: tuple[DeclRef, ...] = ()
     access: AccessState = AccessState()

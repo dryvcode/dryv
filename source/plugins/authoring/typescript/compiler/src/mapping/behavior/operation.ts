@@ -114,6 +114,14 @@ export function compileOperation(
     failures: value.failures.map((item) =>
       ref(resolver.pointer(item, "failure")),
     ),
+    ...(value.failureFields?.length
+      ? {
+          failure_fields: value.failureFields.map((item) => ({
+            failure: ref(resolver.pointer(item.failure, "failure")),
+            input: operationPortRef(item.input, resolver),
+          })),
+        }
+      : {}),
     emits: value.emits.map((item) => ref(resolver.pointer(item, "event"))),
     ...(value.emissions?.length
       ? {

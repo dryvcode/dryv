@@ -9,6 +9,7 @@ import type {
   OperationCheckState,
   DatabaseFailureState,
 } from "#/contracts/persistence";
+import type { OperationFailureFieldState } from "#/contracts/behavior";
 import { type DurationInput, resolveDuration } from "#/behavior/duration";
 import type {
   AccessState,
@@ -157,6 +158,7 @@ export class OperationDeclaration<
   private _cache?: { ttl: import("#/contracts/index").DurationState };
   private _transaction?: { required: boolean };
   private _retry?: RetryState;
+  private _failureFields: OperationFailureFieldState[] = [];
   private _idempotency?: {
     key: import("#/contracts/index").OperationPortRefState;
   };
@@ -422,6 +424,15 @@ export class OperationDeclaration<
     return this;
   }
 
+  /** The named input field a declared failure belongs to. */
+  failureField(failure: FailureRef, field: InputFieldName<TInput>): this {
+    this._failureFields.push({
+      failure: failure.ref(),
+      input: new OperationPort(this.ref(), "input", field).toState(),
+    });
+    return this;
+  }
+
   /** Idempotent by one named input field. */
   idempotentBy(field: InputFieldName<TInput>): this {
     this._idempotency = {
@@ -586,6 +597,9 @@ export class OperationDeclaration<
       ...(this._mutation === undefined ? {} : { mutation: this._mutation }),
       ...(this._effects === undefined ? {} : { effects: this._effects }),
       ...(this._checks.length ? { checks: this._checks } : {}),
+      ...(this._failureFields.length
+        ? { failureFields: this._failureFields }
+        : {}),
       ...(database.length ? { databaseFailures: database } : {}),
       execution,
       facets,

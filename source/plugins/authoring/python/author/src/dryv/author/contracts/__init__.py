@@ -49,6 +49,9 @@ from dryv.author.contracts.behavior.operation import MutationFieldState as Mutat
 from dryv.author.contracts.behavior.operation import MutationState as MutationState
 from dryv.author.contracts.behavior.operation import OperationCheckState as OperationCheckState
 from dryv.author.contracts.behavior.operation import OperationEffectsState as OperationEffectsState
+from dryv.author.contracts.behavior.operation import (
+    OperationFailureFieldState as OperationFailureFieldState,
+)
 from dryv.author.contracts.behavior.operation import OperationQueryState as OperationQueryState
 from dryv.author.contracts.behavior.operation import (
     OperationScopeBindingState as OperationScopeBindingState,

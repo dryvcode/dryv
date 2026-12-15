@@ -34,6 +34,7 @@ from dryv.author.contracts import (
     OperationCheckState,
     OperationEffectsState,
     OperationFacetsState,
+    OperationFailureFieldState,
     OperationListenerState,
     OperationPortRefState,
     OperationQueryState,
@@ -548,6 +549,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         self._mode: Literal["sync", "async"] = "sync"
         self._timeout: DurationState | None = None
         self._rate_limit: RateLimitState | None = None
+        self._failure_fields: list[OperationFailureFieldState] = []
         self._cache: CacheState | None = None
         self._transaction: RequiredState | None = None
         self._retry: RetryState | None = None
@@ -692,6 +694,11 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         self._timeout = _duration(value, "operation timeout")
         return self
 
+    def failure_field(self, failure: Ref, port: OperationPortRefState) -> OperationDeclaration:
+        ref = as_decl_ref(failure, frozenset({"failure"}), "field failure")
+        self._failure_fields.append(OperationFailureFieldState(ref, port))
+        return self
+
     def rate_limit(self, *, limit: int, window: DurationInput) -> OperationDeclaration:
         self._rate_limit = rate_limit_state(limit, window)
         return self
@@ -816,6 +823,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
             inputs=self._inputs,
             outputs=self._outputs,
             failures=failures,
+            failure_fields=tuple(self._failure_fields) or None,
             emits=self._emits,
             emissions=self._emissions or None,
             access=AccessState(

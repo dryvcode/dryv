@@ -530,6 +530,11 @@ class Operation(Generic[P, Q]):
         self.raw.requires(*(item.ref for item in policies))
         return self
 
+    def failure_field(self, failure: Failure, field: InputField[T]) -> Self:
+        """The input a declared failure belongs to."""
+        self.raw.failure_field(failure.ref, field.port)
+        return self
+
     def failures(self, *failures: Failure) -> Self:
         self.raw.failures(*(item.ref for item in failures))
         return self

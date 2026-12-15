@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dryv.engine.contracts.semantic.behavior.operations import (
     Operation,
+    OperationFailureField,
     OperationScopeBinding,
 )
 from dryv.engine.contracts.semantic.behavior.ports import ValuePort
@@ -59,6 +60,18 @@ class BehaviorOperationProjector(BehaviorOperationExecutionProjector):
                                     semantic_link_source(item.ref), child, self.names
                                 )
                                 for item in source.failures
+                            )
+                        ),
+                    )
+                )
+            elif child.name == "failure_fields":
+                fields.append(
+                    ProjectedField(
+                        "failure_fields",
+                        ProjectedCollection(
+                            tuple(
+                                self._project_failure_field(item, child)
+                                for item in source.failure_fields or []
                             )
                         ),
                     )
@@ -453,6 +466,22 @@ class BehaviorOperationProjector(BehaviorOperationExecutionProjector):
                     )
             items.append(_object(item_fields))
         return ProjectedCollection(tuple(items))
+
+    def _project_failure_field(
+        self, source: OperationFailureField, request: RequestedField
+    ) -> ProjectedObject:
+        fields: list[ProjectedField] = []
+        for child in requested_children(request, ContextTypeRef("operation-failure-field")):
+            if child.name == "failure":
+                link = semantic_link_source(source.failure.ref)
+                fields.append(
+                    ProjectedField("failure", project_semantic_link(link, child, self.names))
+                )
+            elif child.name == "input":
+                fields.append(
+                    ProjectedField("input", self.project_operation_port_link(source.input, child))
+                )
+        return _object(fields)
 
     def _project_access(
         self,

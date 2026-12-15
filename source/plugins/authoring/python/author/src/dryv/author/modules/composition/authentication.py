@@ -6,7 +6,7 @@ application. Policies accumulate, so a narrower scope cannot drop one.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, TypeVar
 
@@ -14,10 +14,13 @@ from dryv.author.contracts import (
     AuthorState,
     DeclarationIdentity,
     DeclRef,
+    HttpFailureState,
     OperationState,
+    QueryState,
     RateLimitState,
 )
 from dryv.author.modules.behavior.behavior import OperationDeclaration
+from dryv.author.modules.behavior.failure_profile import merge_failure_mappings
 from dryv.author.modules.foundation.core import AuthoringError
 
 if TYPE_CHECKING:
@@ -28,11 +31,20 @@ T = TypeVar("T")
 
 
 @dataclass(frozen=True)
+class AutomaticFailures:
+    rate_limited: DeclRef | None = None
+    unauthenticated: DeclRef | None = None
+    not_found: DeclRef | None = None
+
+
+@dataclass(frozen=True)
 class ApplicationDefault:
     name: str
     authenticated: bool
     policies: tuple[DeclRef, ...]
     rate_limit: RateLimitState | None
+    automatic: AutomaticFailures
+    statuses: tuple[HttpFailureState, ...]
     groups: frozenset[str]
 
 
@@ -64,6 +76,18 @@ def _agreed(candidates: Sequence[tuple[str, T]], setting: str, operation: str) -
     return candidates[0][1] if candidates else None
 
 
+def _declared(
+    applications: Sequence[ApplicationDefault],
+    select: Callable[[AutomaticFailures], DeclRef | None],
+    operation: str,
+) -> DeclRef | None:
+    return _agreed(
+        [(a.name, value) for a in applications if (value := select(a.automatic)) is not None],
+        "automatic failure",
+        operation,
+    )
+
+
 def resolve_settings(
     state: AuthorState, applications: tuple[_App, ...], groups: tuple[SourceGroup, ...]
 ) -> AuthorState:
@@ -74,6 +98,8 @@ def resolve_settings(
                 False if app.authentication_default is None else app.authentication_default,
                 app._policies,
                 app.rate_limit_default,
+                app.automatic,
+                app.http_statuses,
                 frozenset(group.group_name() for group in app.source_groups()),
             )
             for app in applications
@@ -87,6 +113,12 @@ def resolve_settings(
         for registry, _, declaration, _ in group.entries()
         if registry == "operations" and isinstance(declaration, OperationDeclaration)
     }
+    single_queries = {
+        item.identity
+        for item in state.declarations
+        if isinstance(item.state, QueryState) and item.state.cardinality != "many"
+    }
+    names = {item.identity: f"{item.group}.{item.name}" for item in state.declarations}
     resolved: dict[DeclarationIdentity, OperationState] = {}
     for item in state.declarations:
         if not isinstance(item.state, OperationState):
@@ -132,8 +164,69 @@ def resolve_settings(
             *(ref for scope in reversed(narrower) for ref in scope._scope_policies),
             *item.state.access.policies,
         ]
+
+        query, mutation = item.state.query, item.state.mutation
+        if query is not None and query.missing is None and query.query.identity in single_queries:
+            query = replace(query, missing=_declared(composed, lambda value: value.not_found, name))
+        if mutation is not None and mutation.missing is None and mutation.kind != "create":
+            mutation = replace(
+                mutation, missing=_declared(composed, lambda value: value.not_found, name)
+            )
+        automatic = (
+            None if limit is None else _declared(composed, lambda value: value.rate_limited, name),
+            _declared(composed, lambda value: value.unauthenticated, name) if requirement else None,
+            None if query is None else query.missing,
+            None if mutation is None else mutation.missing,
+        )
+        failures = tuple(
+            dict.fromkeys((*item.state.failures, *(ref for ref in automatic if ref is not None)))
+        )
+
+        facets = item.state.facets
+        if facets.http is not None:
+            profiles = (
+                *(() if feature is None else feature._profiles_for(mutation is not None)),
+                *operation._failure_profiles,
+            )
+            mappings = {mapping.failure: mapping for mapping in facets.http.failures}
+            for failure in failures:
+                if failure in mappings:
+                    continue
+                found = merge_failure_mappings(
+                    [m for p in profiles for m in p.http_mappings if m.failure == failure],
+                    (),
+                    lambda mapping: mapping.failure,
+                )
+                for scope in lineage:
+                    if not found and scope.scope_facets and scope.scope_facets.http:
+                        found = tuple(
+                            status.raw
+                            for status in scope.scope_facets.http.statuses
+                            if status.raw.failure == failure
+                        )
+                status = (
+                    found[0]
+                    if found
+                    else _agreed(
+                        [(s.name, m) for s in composed for m in s.statuses if m.failure == failure],
+                        "failure status",
+                        name,
+                    )
+                )
+                if status is not None:
+                    mappings[failure] = status
+                elif failure in automatic:
+                    raise AuthoringError(
+                        f"Operation {name} is reachable over HTTP and fails automatically with "
+                        f"{names[failure.identity]}, but no scope gives that failure a status"
+                    )
+            facets = replace(facets, http=replace(facets.http, failures=tuple(mappings.values())))
         resolved[item.identity] = replace(
             item.state,
+            failures=failures,
+            query=query,
+            mutation=mutation,
+            facets=facets,
             access=replace(
                 item.state.access,
                 authenticated=requirement,
