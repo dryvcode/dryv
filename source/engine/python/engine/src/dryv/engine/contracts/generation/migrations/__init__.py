@@ -32,6 +32,7 @@ class ColumnSnapshot(ContractModel):
     name: str
     type: Literal[
         "text",
+        "text[]",
         "uuid",
         "integer",
         "bigint",

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from decimal import Decimal, InvalidOperation
 from typing import Literal, Self
 
@@ -9,7 +10,18 @@ from pydantic import Field, model_validator
 
 from dryv.engine.contracts.semantic.foundation.common import ContractModel
 
+
+def fixed_ascii_pattern(pattern: str) -> bool:
+    """Bounded, anchored ASCII digits and hex have the same meaning in the target."""
+    matched = re.fullmatch(r"\^\[(?:0-9|0-9a-f|0-9A-F)\]\{([1-9][0-9]{0,2})\}\$", pattern)
+    return matched is not None and int(matched[1]) <= 255
+
+
 CheckOperator = Literal[
+    "matches",
+    "character-count",
+    "element-count",
+    "enum-array",
     "equal",
     "not-equal",
     "less-than",
@@ -80,6 +92,21 @@ class CheckNode(ContractModel):
                 raise ValueError("invalid literal check node")
         elif self.operator is None or self.field is not None or self.literal is not None:
             raise ValueError("invalid operation check node")
+        elif self.operator in {"character-count", "element-count"}:
+            if len(self.children) != 1 or self.children[0].kind != "field":
+                raise ValueError("counts require one field")
+        elif self.operator in {"matches", "enum-array"}:
+            if len(self.children) < 2 or self.children[0].kind != "field":
+                raise ValueError("constraint requires a field and a nonempty set of literals")
+            values = []
+            for item in self.children[1:]:
+                if item.literal is None or item.literal.kind != "string":
+                    raise ValueError("constraint requires string literals")
+                values.append(item.literal.text)
+            if self.operator == "matches" and (
+                len(values) != 1 or not fixed_ascii_pattern(values[0])
+            ):
+                raise ValueError("only fixed-width ASCII digit or hex patterns are supported")
         elif self.operator == "not" and len(self.children) != 1:
             raise ValueError("not requires one operand")
         elif (

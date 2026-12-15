@@ -185,7 +185,24 @@ def check_context(check: CheckSnapshot) -> MigrationCheckContext:
                 )
             ]
         assert node.operator is not None
+        if node.operator == "character-count":
+            return [
+                MigrationCheckTokenContext(kind="character-count", field=node.children[0].field)
+            ]
+        if node.operator == "element-count":
+            return [MigrationCheckTokenContext(kind="element-count", field=node.children[0].field)]
+        if node.operator == "enum-array":
+            return [
+                MigrationCheckTokenContext(
+                    kind="enum-array",
+                    field=node.children[0].field,
+                    members=[
+                        item.literal.text for item in node.children[1:] if item.literal is not None
+                    ],
+                )
+            ]
         guarded = node.operator in {
+            "matches",
             "less-than",
             "less-than-or-equal",
             "greater-than",

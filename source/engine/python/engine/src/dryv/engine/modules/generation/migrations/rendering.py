@@ -109,6 +109,16 @@ async def render_migration(
     unsupported = {change.kind for change in plan.changes if change.id not in interventions} - set(
         pack.supports
     )
+    if "field-checks" not in pack.supports:
+        for change in plan.changes:
+            if change.id in interventions or change.kind != "add-check" or change.check is None:
+                continue
+            if any(
+                token.kind in {"character-count", "element-count", "enum-array"}
+                or token.operator == "matches"
+                for token in check_context(change.check).tokens
+            ):
+                raise ValueError("migration pack must support field-checks for this plan")
     if unsupported:
         raise ValueError(
             f"migration pack does not support {sorted(unsupported)}; provide explicit SQL interventions"

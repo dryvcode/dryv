@@ -11,7 +11,7 @@ from dryv.engine.contracts.generation.migrations import (
     ViewColumnSnapshot,
     ViewSnapshot,
 )
-from dryv.engine.contracts.generation.migrations.checks import CheckNode, CheckSnapshot
+from dryv.engine.contracts.generation.migrations.checks import CheckSnapshot
 from dryv.engine.contracts.semantic import (
     BooleanProperty,
     DryvIR,
@@ -38,7 +38,8 @@ from dryv.engine.modules.semantic.validation.definitions.schema_storage import (
     store_partitioning,
 )
 
-from .checks import check_rule, literal, normalize_rule
+from .checks import check_rule
+from .field_checks import field_check
 from .predicates import index_predicate
 from .snapshot_indexes import full_text_indexes
 from .snapshot_names import constraint_name as constraint_name
@@ -102,7 +103,14 @@ def storage_snapshot(ir: DryvIR, store: str) -> StorageSnapshot:
                 )
             )
             kind = "text"
-            if field.array is not None or (field.ref is None and field.geometry is None):
+            try:
+                restriction = field_check(ir, name, field_name, field)
+            except ValueError as error:
+                unsupported.append(f"{name}.{field_name}: {error}")
+                continue
+            if restriction is not None:
+                checks.append(restriction)
+            if field.ref is None and field.geometry is None:
                 unsupported.append(
                     f"{name}.{field_name}: supply a reviewed storage mapping for non-scalar fields"
                 )
@@ -112,15 +120,13 @@ def storage_snapshot(ir: DryvIR, store: str) -> StorageSnapshot:
                     f"{name}.{field_name}: geography storage requires a reviewed PostgreSQL mapping"
                 )
                 continue
-            if field.geometry is not None:
+            if field.array is not None:
+                kind = "text[]"
+            elif field.geometry is not None:
                 kind = "geometry"
                 extensions.add("postgis")
             elif isinstance(primitive, StringProperty):
                 kind = "uuid" if primitive.format == "uuid" else "text"
-                if primitive.length is not None or primitive.pattern is not None:
-                    unsupported.append(
-                        f"{name}.{field_name}: string length/pattern constraints require a reviewed PostgreSQL mapping"
-                    )
             elif (
                 isinstance(primitive, NumberProperty)
                 and primitive.kind == "double"
@@ -140,7 +146,6 @@ def storage_snapshot(ir: DryvIR, store: str) -> StorageSnapshot:
                     primitive.kind != "integer"
                     or primitive.bits not in {None, 32, 64}
                     or primitive.unsigned
-                    or primitive.range is not None
                     or primitive.multiple_of is not None
                 ):
                     unsupported.append(
@@ -218,38 +223,6 @@ def storage_snapshot(ir: DryvIR, store: str) -> StorageSnapshot:
                         table=storage.name,
                         name=field_name,
                         description=description,
-                    )
-                )
-            if field.ref is not None and field.ref.startswith("#/properties/enums/"):
-                enum = ir.properties.enums[field.ref.removeprefix("#/properties/enums/")]
-                alternatives = [
-                    CheckNode(
-                        kind="operation",
-                        operator="equal",
-                        children=[
-                            CheckNode(kind="field", field=field_name),
-                            literal(CanonicalValue(root=member.value)),
-                        ],
-                    )
-                    for _, member in sorted(enum.values.items())
-                ]
-                if field.nullable or field.optional:
-                    alternatives.append(
-                        CheckNode(
-                            kind="operation",
-                            operator="equal",
-                            children=[CheckNode(kind="field", field=field_name), literal(None)],
-                        )
-                    )
-                rule = (
-                    alternatives[0]
-                    if len(alternatives) == 1
-                    else CheckNode(kind="operation", operator="or", children=alternatives)
-                )
-                checks.append(
-                    CheckSnapshot(
-                        name=constraint_name("enum", f"{name}.{field_name}"),
-                        rule=normalize_rule(rule),
                     )
                 )
             if (

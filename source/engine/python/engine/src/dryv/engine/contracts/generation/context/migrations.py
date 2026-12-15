@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Literal
 
+from pydantic import Field
+
 from dryv.engine.contracts.generation.context.common import ContextModel
 from dryv.engine.contracts.generation.migrations.checks import CheckOperator
 from dryv.engine.contracts.semantic.definitions.schemas import IndexMethod
@@ -60,8 +62,12 @@ class MigrationCheckTokenContext(ContextModel):
         "group-close",
         "predicate-open",
         "predicate-close",
+        "character-count",
+        "element-count",
+        "enum-array",
     ]
     field: str | None = None
+    members: list[str] = Field(default_factory=list)
     operator: CheckOperator | None = None
     literal: MigrationCheckLiteralContext | None = None
 
