@@ -13,6 +13,11 @@ applications:
     transitions: {}
 properties:
   primitives:
+    app.Email:
+      group: { $ref: "#/groups/app" }
+      type: string
+      kind: format
+      format: email
     app.Id:
       group: { $ref: "#/groups/app" }
       type: string
@@ -37,6 +42,14 @@ policies:
       provides:
         id: { $ref: "#/properties/primitives/app.Id" }
 schemas:
+  app.SignedIn:
+    group: { $ref: "#/groups/app" }
+    fields:
+      session:
+        kind: property
+        $ref: "#/properties/primitives/app.Id"
+        optional: true
+        sensitive: true
   app.Update:
     group: { $ref: "#/groups/app" }
     fields:
@@ -85,3 +98,75 @@ events:
   app.Internal:
     group: { $ref: "#/groups/app" }
     delivery: at-most-once
+
+features:
+  app.Session:
+    group: { $ref: "#/groups/app" }
+failures:
+  app.RateLimited:
+    group: { $ref: "#/groups/app" }
+    code: RATE_LIMITED
+operations:
+  app.SignIn:
+    group: { $ref: "#/groups/app" }
+    feature: { $ref: "#/features/app.Session" }
+    role: action
+    access: { authenticated: false }
+    input:
+      fields:
+        - name: email
+          value: { $ref: "#/properties/primitives/app.Email" }
+        - name: password
+          value: { $ref: "#/properties/primitives/app.Id" }
+          sensitive: true
+    output:
+      value: { $ref: "#/schemas/app.SignedIn" }
+    failures: [{ $ref: "#/failures/app.RateLimited" }]
+    execution:
+      rate_limits:
+        - key:
+            { $ref: "#/operations/app.SignIn", direction: input, field: email }
+          limit: 10
+          window: { seconds: 900 }
+        - key: { trusted: client_address }
+          limit: 100
+          window: { seconds: 900 }
+    facets:
+      http:
+        method: POST
+        path: /auth/sign-in
+        inputs:
+          - port:
+              {
+                $ref: "#/operations/app.SignIn",
+                direction: input,
+                field: email,
+              }
+            source: { kind: body }
+          - port:
+              {
+                $ref: "#/operations/app.SignIn",
+                direction: input,
+                field: password,
+              }
+            source: { kind: body }
+        outputs:
+          - port: { $ref: "#/operations/app.SignIn", direction: output }
+            response: {}
+        issue:
+          cookie: { kind: cookie, name: session, same_site: strict }
+          field: session
+        failures:
+          - failure: { $ref: "#/failures/app.RateLimited" }
+            status: 429
+  app.SignOut:
+    group: { $ref: "#/groups/app" }
+    feature: { $ref: "#/features/app.Session" }
+    role: action
+    access: { authenticated: true }
+    facets:
+      http:
+        method: POST
+        path: /auth/sign-out
+        auth: [{ kind: cookie, name: session }]
+        clear: [{ kind: cookie, name: session }]

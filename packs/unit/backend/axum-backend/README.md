@@ -76,14 +76,33 @@ authored spelling.
 ## Security
 
 A router with an operation that requires authentication, a policy or a rate limit takes an
-`Arc<dyn security::Guard>`. The guard has no default implementation. Its checks run before the
-request is parsed, in this order, and any error refuses the request:
+`Arc<dyn security::Guard>`. The application implements the guard. A failed check prevents dispatch.
 
-1. `authenticate`, when the operation requires a caller;
-2. `limit`, when the operation declares a rate limit; the application chooses what it counts per;
-3. `authorize` for each policy group. At least one alternative in every group must allow access.
+1. Check cookie origins and restrict credentials to the accepted proofs. Call `authenticate`
+   when the operation requires a caller.
+2. Resolve each trusted rate key through `trusted` and pass the plain text value to `limit`.
+   Supply a verified source such as the peer established by the server. Never trust a forwarding
+   header from a client. Missing or blank values refuse the request.
+3. Call `authorize` for each policy group. At least one alternative in every group must allow access.
+4. Extract the request and call `limit` for each input key before executing the operation.
+   The value is a JSON scalar. Decode a string with `serde_json::from_str::<String>(value)`
+   and normalize it the same way the application does for lookup. A rejected trusted key or
+   a malformed request never reaches this step.
 
-The application evaluates the rules via the policy hook.
+Count atomically across all application instances. Separate counters by operation, key source,
+key name, window and normalized value. When refusing a request, use the counter's clock to
+compute the remaining whole seconds, rounded up. For an authored `RateLimited` failure mapped
+to HTTP 429, use the following guard code.
+
+```rust
+security::retry_after(request, remaining_seconds)?;
+return Err(DeclaredFailure::AppRateLimited.into());
+```
+
+The router emits `Retry-After` only on 429 and only when the guard supplies a delay.
+It uses the longest supplied delay for this request, with a minimum of one second.
+The JSON error body stays unchanged. Run `bun source/sdk/tests/integration/axum-live.ts`
+to exercise both limit stages and cookie checks with a test guard and a controlled clock.
 
 Record scope is enforced only by generated repositories (`repositories: true`), including scopes
 reached through a relation and records with one of two owners. Another owner's record is treated as
