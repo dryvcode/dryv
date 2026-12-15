@@ -366,8 +366,9 @@ facet.issue(Session, SignInResult.session_token).issue(Device, SignInResult.devi
 ```
 
 ```ts
-facet.issue(cookieCredential("session", { maxAge: 2592000 }), "session_token")
-     .issue(cookieCredential("device", { maxAge: 86400 }), "device_token");
+facet
+  .issue(cookieCredential("session", { maxAge: 2592000 }), "session_token")
+  .issue(cookieCredential("device", { maxAge: 86400 }), "device_token");
 ```
 
 Both bindings are independent. If two credentials must be mutually exclusive, the operation must reject a result that supplies both.
