@@ -91,29 +91,6 @@ EventListener: TypeAlias = Annotated[
 ]
 
 
-class Event(SemanticMetadata):
-    group: GroupRef
-    role: EventRole | None = None
-    feature: FeatureRef | None = None
-    description: str | None = None
-    payload: ValueRef | None = None
-    delivery: EventDelivery
-    listeners: list[EventListener] = Field(default_factory=list)
-
-    @model_validator(mode="after")
-    def normalize_listeners(self) -> Event:
-        def key(listener: EventListener) -> tuple[str, str]:
-            if isinstance(listener, EventOperationListener):
-                return (listener.kind, listener.operation.ref)
-            return (listener.kind, listener.workflow.ref)
-
-        unique: dict[tuple[str, str], EventListener] = {}
-        for listener in self.listeners:
-            unique[key(listener)] = listener
-        object.__setattr__(self, "listeners", [unique[item] for item in sorted(unique)])
-        return self
-
-
 class PolicyEither(ContractModel):
     """Passing any one of these policies is enough."""
 
@@ -206,6 +183,55 @@ class OperationScope(ContractModel):
                 ),
             ),
         )
+        return self
+
+
+class LiveDelivery(ContractModel):
+    """Stream an event to connected clients.
+
+    A subscriber must be signed in and pass the policies to connect, and again before every
+    delivery; the stream ends at the first refusal. `scope` limits each subscriber to the events
+    whose payload matches the values their policies provide; `across` says on purpose that
+    everyone who passes receives every occurrence.
+    """
+
+    path: str = Field(pattern=r"^/[^{}?#\s]*$")
+    policies: list[PolicyRef | PolicyEither] = Field(min_length=1)
+    scope: OperationScope | None = None
+    across: Literal[True] | None = None
+
+    @model_validator(mode="after")
+    def one_reach(self) -> LiveDelivery:
+        if (self.scope is None) == (self.across is None):
+            raise ValueError("live delivery states exactly one of scope and across")
+        object.__setattr__(self, "policies", sorted(self.policies, key=_policy_order))
+        return self
+
+    def access(self) -> Access:
+        return Access(authenticated=True, policies=self.policies)
+
+
+class Event(SemanticMetadata):
+    group: GroupRef
+    role: EventRole | None = None
+    feature: FeatureRef | None = None
+    description: str | None = None
+    payload: ValueRef | None = None
+    delivery: EventDelivery
+    live: LiveDelivery | None = None
+    listeners: list[EventListener] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def normalize_listeners(self) -> Event:
+        def key(listener: EventListener) -> tuple[str, str]:
+            if isinstance(listener, EventOperationListener):
+                return (listener.kind, listener.operation.ref)
+            return (listener.kind, listener.workflow.ref)
+
+        unique: dict[tuple[str, str], EventListener] = {}
+        for listener in self.listeners:
+            unique[key(listener)] = listener
+        object.__setattr__(self, "listeners", [unique[item] for item in sorted(unique)])
         return self
 
 

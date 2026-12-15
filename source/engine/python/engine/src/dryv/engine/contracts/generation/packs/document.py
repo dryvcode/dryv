@@ -65,6 +65,7 @@ SecurityRule: TypeAlias = Literal[
     "streams",
     "event-delivery",
     "handwritten-events",
+    "live-delivery",
     "audit",
 ]
 """Security meanings an Operation can declare and a pack can say it enforces."""

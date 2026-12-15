@@ -1837,6 +1837,7 @@
               "replay-protection",
               "event-delivery",
               "handwritten-events",
+              "live-delivery",
               "audit"
             ],
             "type": "string"

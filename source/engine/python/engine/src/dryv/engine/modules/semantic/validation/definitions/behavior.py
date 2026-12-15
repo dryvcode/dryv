@@ -29,6 +29,7 @@ from dryv.engine.modules.semantic.validation.common import (
 from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 
 from .data_steps import validate_data_steps
+from .event_live import validate_live_delivery
 from .execution import validate_execution
 from .operation_scope import validate_operation_scope
 from .ownership import (
@@ -191,6 +192,7 @@ def _validate_behavior(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
                         )
                     )
 
+    diagnostics.extend(validate_live_delivery(ir))
     diagnostics.extend(validate_owner_declarations(ir))
     for name, operation in ir.operations.items():
         path = _child("#/operations", name)

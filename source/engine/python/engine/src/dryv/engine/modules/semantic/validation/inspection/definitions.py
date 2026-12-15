@@ -277,6 +277,8 @@ def _inspect_definitions(
             dependencies.append(
                 Dependency(source=f"{event_ref}/payload", target=event.payload.ref, reason="type")
             )
+        if event.live is not None:
+            _append_refs(dependencies, event_ref, event.live.access().policy_refs(), "policy")
         for listener in event.listeners:
             target = (
                 listener.operation.ref

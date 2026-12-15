@@ -156,6 +156,25 @@ _NOT_BEHAVIOUR = frozenset({"documentation", "types", "validation", "testing"})
 _BEHAVIOUR_SUBJECTS = frozenset({"operation", "view", "view.part", "workflow", "surface"})
 
 
+def _unhandled_live_events(
+    activation: str, pack: DryvPack, indexes: SemanticIndexes
+) -> Iterator[Diagnostic]:
+    if "live-delivery" in pack.capabilities.security:
+        return
+    for name, event in indexes.ir.events.items():
+        if event.live is not None:
+            yield Diagnostic(
+                severity="warning",
+                code="planner.pack.security_unhandled",
+                message=(
+                    f"event '#/events/{name}' requires live-delivery, but pack {activation!r} "
+                    f"({pack.key}) does not handle it, so its output streams nothing; a pack "
+                    "that does declares capabilities.security: [live-delivery]"
+                ),
+                source="pack",
+            )
+
+
 def unhandled_security_rules(
     activation: str, pack: DryvPack, indexes: SemanticIndexes
 ) -> Iterator[Diagnostic]:
@@ -163,6 +182,7 @@ def unhandled_security_rules(
         selection.subject in _BEHAVIOUR_SUBJECTS for selection in pack.selections.values()
     ):
         return
+    yield from _unhandled_live_events(activation, pack, indexes)
     policies = {
         subject.identity.ref: subject.item
         for subject in indexes.selection.for_subject("policy")

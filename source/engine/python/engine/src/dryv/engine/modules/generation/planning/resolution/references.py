@@ -207,6 +207,9 @@ def _failure_refs(failure: Failure, target: set[SubjectIdentity]) -> None:
 def _event_refs(event: Event, target: set[SubjectIdentity]) -> None:
     if event.payload is not None:
         _add_reference(target, event.payload)
+    if event.live is not None:
+        for policy in event.live.access().policy_refs():
+            _add_reference(target, policy)
     for listener in event.listeners:
         if isinstance(listener, EventOperationListener):
             _add_reference(target, listener.operation)

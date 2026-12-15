@@ -64,6 +64,31 @@ events:
 
 The IR states the guarantee, never the mechanism. A pack that does not publish events warns with `planner.pack.security_unhandled` (`event-delivery`).
 
+## Live delivery
+
+`live` streams an Event to connected clients.
+
+```yaml
+events:
+  orders.OrderChanged:
+    payload: { $ref: "#/schemas/orders.OrderSummary" }
+    delivery: at-most-once
+    live:
+      path: /events/orders
+      policies: [{ $ref: "#/policies/orders.Member" }]
+      scope:
+        bindings:
+          - target: { $ref: "#/schemas/orders.OrderSummary", field: organization }
+            source: { policy: { $ref: "#/policies/orders.Member" }, name: organization }
+```
+
+- A subscriber must be signed in and pass the policies to connect, and again before every delivery. The stream ends at the first refusal.
+- Exactly one of `scope` and `across` is stated. `scope` limits each subscriber to the payloads that match the values their policies provide. `across: true` sends every occurrence to everyone who passes, and requires a policy with the `authorization` role.
+- An owned payload schema is scoped by its declared owners.
+- A live stream does not replay what a client missed while disconnected, whatever `delivery` says.
+
+A pack that does not stream the Event warns with `planner.pack.security_unhandled` (`live-delivery`) and generates no route.
+
 ## Listeners
 
 Listeners belong to the Event.
