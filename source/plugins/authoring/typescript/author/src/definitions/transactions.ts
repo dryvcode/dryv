@@ -1,8 +1,14 @@
+import {
+  type OperationScopeBindingInput,
+  scopeBindingStates,
+} from "#/behavior/operation";
 import { Declaration } from "#/foundation/declaration";
 import { optionalOwner } from "#/foundation/metadata";
 import type {
+  EventRef,
   ExpressionRef,
   FailureRef,
+  InferRefFields,
   InferValueRef,
   OperationInputSpec,
   OperationOutputSpec,
@@ -93,6 +99,16 @@ type Output<O> = O extends ValueRef
   : O extends { array: infer V extends ValueRef }
     ? InferValueRef<V>[]
     : null;
+export type StepFields<F extends RefFieldMap> = {
+  readonly [K in keyof InferRefFields<F>]?: TransactionBinding<
+    InferRefFields<F>[K]
+  >;
+};
+export interface FindStep<F extends RefFieldMap> {
+  where: StepFields<F>;
+  missing: FailureRef;
+  scope?: readonly OperationScopeBindingInput[];
+}
 export class TransactionBuilder<I> {
   readonly input: TransactionSymbol<I>;
   readonly declarations: TransactionStepState[] = [];
@@ -123,6 +139,82 @@ export class TransactionBuilder<I> {
       name,
       operation: operation.ref(),
       input: binding(input),
+    });
+    return symbol({ kind: "step", step: name });
+  }
+  get<F extends RefFieldMap>(
+    name: string,
+    schema: SchemaRef<F>,
+    options: FindStep<F>,
+  ): TransactionSymbol<InferRefFields<F>> {
+    return this.data("get", name, schema, options);
+  }
+  create<F extends RefFieldMap>(
+    name: string,
+    schema: SchemaRef<F>,
+    options: {
+      set: StepFields<F>;
+      missing?: FailureRef;
+      scope?: readonly OperationScopeBindingInput[];
+    },
+  ): TransactionSymbol<InferRefFields<F>> {
+    return this.data("create", name, schema, options);
+  }
+  update<F extends RefFieldMap>(
+    name: string,
+    schema: SchemaRef<F>,
+    options: FindStep<F> & { set: StepFields<F> },
+  ): TransactionSymbol<InferRefFields<F>> {
+    return this.data("update", name, schema, options);
+  }
+  delete<F extends RefFieldMap>(
+    name: string,
+    schema: SchemaRef<F>,
+    options: FindStep<F>,
+  ): void {
+    this.data("delete", name, schema, options);
+  }
+  emit<T>(
+    name: string,
+    event: EventRef<T>,
+    payload:
+      | Readonly<Record<string, TransactionContextValue>>
+      | TransactionSymbol<T>,
+  ): void {
+    this.add({
+      name,
+      kind: "emit",
+      event: event.ref(),
+      input: binding(payload),
+    });
+  }
+  private data<F extends RefFieldMap>(
+    kind: "get" | "create" | "update" | "delete",
+    name: string,
+    schema: SchemaRef<F>,
+    options: {
+      where?: StepFields<F>;
+      set?: StepFields<F>;
+      missing?: FailureRef;
+      scope?: readonly OperationScopeBindingInput[];
+    },
+  ): TransactionSymbol<InferRefFields<F>> {
+    const fields = (values: StepFields<F> | undefined) =>
+      Object.entries(values ?? {}).map(([field, value]) => ({
+        field,
+        value: binding(value),
+      }));
+    this.add({
+      name,
+      kind,
+      target: schema.ref(),
+      select: fields(options.where),
+      set: fields(options.set),
+      ...(options.missing ? { failure: options.missing.ref() } : {}),
+      ...(options.scope
+        ? { scope: { bindings: scopeBindingStates(options.scope) } }
+        : {}),
+      input: { kind: "object", fields: {} },
     });
     return symbol({ kind: "step", step: name });
   }

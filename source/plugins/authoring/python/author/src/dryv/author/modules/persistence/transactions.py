@@ -9,6 +9,7 @@ from typing import Literal, Self, TypeAlias
 from dryv.author.contracts import (
     CanonicalValue,
     StoreReferenceState,
+    TransactionFieldState,
     TransactionQueryState,
     TransactionStepState,
     TransactionValueState,
@@ -88,6 +89,54 @@ class TransactionBuilder:
             )
         )
         return TransactionReference(TransactionValueState(kind="step", step=name))
+
+    def data(
+        self,
+        name: str,
+        kind: Literal["get", "create", "update", "delete"],
+        target: Ref,
+        *,
+        select: Mapping[str, TransactionInput] | None = None,
+        set: Mapping[str, TransactionInput] | None = None,
+        missing: Ref | None = None,
+    ) -> TransactionReference:
+        def fields(
+            values: Mapping[str, TransactionInput] | None,
+        ) -> tuple[TransactionFieldState, ...]:
+            return tuple(
+                TransactionFieldState(field, _binding(value))
+                for field, value in (values or {}).items()
+            )
+
+        self._add(
+            TransactionStepState(
+                name=name,
+                kind=kind,
+                target=as_decl_ref(target, frozenset({"schema"}), "transaction record"),
+                select=fields(select),
+                set=fields(set),
+                failure=None
+                if missing is None
+                else as_decl_ref(missing, frozenset({"failure"}), "transaction failure"),
+                input=_binding({}),
+            )
+        )
+        return TransactionReference(TransactionValueState(kind="step", step=name))
+
+    def emit(
+        self,
+        name: str,
+        event: Ref,
+        payload: Mapping[str, TransactionInput] | TransactionReference,
+    ) -> None:
+        self._add(
+            TransactionStepState(
+                name=name,
+                kind="emit",
+                event=as_decl_ref(event, frozenset({"event"}), "transaction event"),
+                input=_binding(payload),
+            )
+        )
 
     def require(self, rule: Ref, contexts: Mapping[str, TransactionInput], failure: Ref) -> None:
         self._add(

@@ -106,6 +106,28 @@ export interface OperationScopeBindingInput {
   readonly source: { readonly policy: PolicyRef; readonly name: string };
 }
 
+export function scopeBindingStates(
+  bindings: readonly OperationScopeBindingInput[],
+): OperationScopeBindingState[] {
+  if (bindings.length === 0)
+    throw new TypeError("operation scope requires at least one binding");
+  return bindings.map((binding) => {
+    if (!binding.source.name.trim())
+      throw new TypeError("scope value name must not be empty");
+    return {
+      ...(binding.through === undefined
+        ? {}
+        : { through: binding.through.map((step) => step.toState()) }),
+      ...(binding.anyOf === true ? { anyOf: true as const } : {}),
+      target: binding.target.toState(),
+      source: {
+        policy: binding.source.policy.ref(),
+        name: binding.source.name,
+      },
+    };
+  });
+}
+
 export interface OperationQueryInput {
   readonly parameters?: Readonly<
     Record<
@@ -384,23 +406,7 @@ export class OperationDeclaration<
   }
 
   scope(...bindings: readonly OperationScopeBindingInput[]): this {
-    if (bindings.length === 0)
-      throw new TypeError("operation scope requires at least one binding");
-    this._scope = bindings.map((binding) => {
-      if (!binding.source.name.trim())
-        throw new TypeError("scope value name must not be empty");
-      return {
-        ...(binding.through === undefined
-          ? {}
-          : { through: binding.through.map((step) => step.toState()) }),
-        ...(binding.anyOf === true ? { anyOf: true as const } : {}),
-        target: binding.target.toState(),
-        source: {
-          policy: binding.source.policy.ref(),
-          name: binding.source.name,
-        },
-      };
-    });
+    this._scope = scopeBindingStates(bindings);
     return this;
   }
 

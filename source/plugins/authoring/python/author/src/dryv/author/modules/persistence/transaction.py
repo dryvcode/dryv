@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import replace
-from typing import Generic, TypeVar, overload
+from typing import Generic, Literal, TypeVar, overload
 
 from dryv.author.contracts import TransactionQueryState, TransactionValueState
 from dryv.author.contracts.foundation.vocabulary import Isolation
 from dryv.author.modules.behavior.behavior import PolicyDeclaration
+from dryv.author.modules.behavior.events import Event
 from dryv.author.modules.behavior.handles import (
     Computation,
     ComputationContract,
@@ -255,6 +256,98 @@ class Transaction(Generic[InputSchema]):
         if shape is not None:
             return ObjectValue[Schema]._object(shape, raw, self.scope)
         return Value[object]._of(raw, self.scope)
+
+    def get(
+        self, name: str, schema: type[C], *where: FieldBinding, missing: Failure
+    ) -> ObjectValue[C]:
+        """The one record matching `where` that the caller may reach, or `missing`."""
+        return self._record(
+            name, "get", schema, select=self._fields(schema, where), missing=missing
+        )
+
+    def create(
+        self, name: str, schema: type[C], *values: FieldBinding, missing: Failure | None = None
+    ) -> ObjectValue[C]:
+        """A new record; `missing` answers for a parent record the caller does not own."""
+        return self._record(
+            name, "create", schema, set=self._fields(schema, values), missing=missing
+        )
+
+    def update(
+        self,
+        name: str,
+        schema: type[C],
+        *,
+        where: Sequence[FieldBinding],
+        set: Sequence[FieldBinding],
+        missing: Failure,
+    ) -> ObjectValue[C]:
+        return self._record(
+            name,
+            "update",
+            schema,
+            select=self._fields(schema, where),
+            set=self._fields(schema, set),
+            missing=missing,
+        )
+
+    def delete(
+        self, name: str, schema: type[Schema], *where: FieldBinding, missing: Failure
+    ) -> None:
+        """Remove the record, or mark it deleted when its schema declares soft delete."""
+        self._record(name, "delete", schema, select=self._fields(schema, where), missing=missing)
+
+    def emit(self, name: str, event: Event[C], *values: FieldBinding | Value[C]) -> None:
+        """Publish the event once the transaction has committed."""
+        if not self.scope.active:
+            raise AuthoringError("Transaction value escaped its scope")
+        payload: dict[str, TransactionReference] | TransactionReference = {}
+        if event.schema is not None:
+            payload = bound_values(event.schema, values, self.scope)
+        elif values:
+            value = values[0]
+            if len(values) != 1 or not isinstance(value, Value):
+                raise AuthoringError("This event carries one value")
+            if not self.scope.accepts(value.scope):
+                raise AuthoringError("Transaction value escaped its scope")
+            payload = value.raw
+        self.raw.emit(name, event.reference(), payload)
+
+    def _fields(
+        self, schema: type[Schema], bindings: Sequence[FieldBinding]
+    ) -> dict[str, TransactionReference]:
+        found: dict[str, TransactionReference] = {}
+        for binding in bindings:
+            if not self.scope.accepts(binding.value.scope):
+                raise AuthoringError("Transaction value escaped its scope")
+            if binding.field.owner is not schema:
+                raise AuthoringError("Binding field belongs to a different schema")
+            if binding.field.name in found:
+                raise AuthoringError(f"Duplicate binding: {binding.field.name}")
+            found[binding.field.name] = binding.value.raw
+        return found
+
+    def _record(
+        self,
+        name: str,
+        kind: Literal["get", "create", "update", "delete"],
+        schema: type[C],
+        *,
+        select: dict[str, TransactionReference] | None = None,
+        set: dict[str, TransactionReference] | None = None,
+        missing: Failure | None,
+    ) -> ObjectValue[C]:
+        if not self.scope.active:
+            raise AuthoringError("Transaction value escaped its scope")
+        raw = self.raw.data(
+            name,
+            kind,
+            schema_ref(schema),
+            select=select,
+            set=set,
+            missing=None if missing is None else missing.ref,
+        )
+        return ObjectValue[C]._object(schema, raw, self.scope)
 
     def require(
         self, rule: Expression[ContextType], failure: Failure, *bindings: ContextBinding

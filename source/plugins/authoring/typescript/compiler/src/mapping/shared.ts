@@ -1,6 +1,7 @@
 import type {
   DeclarationKind,
   DeclarationRef,
+  OperationScopeBindingState,
   OperationPortRefState,
   ScopeFacetsState,
   SemanticMetadataState,
@@ -144,4 +145,41 @@ export function valueRefs(
     );
   }
   return result;
+}
+
+export function scopeState(
+  bindings: readonly OperationScopeBindingState[],
+  resolver: RegistryIndex,
+): JsonObject {
+  const mapped = bindings.map((binding) => ({
+    ...(binding.anyOf === true ? { any_of: true } : {}),
+    ...(binding.through === undefined
+      ? {}
+      : {
+          through: binding.through.map((step) => ({
+            field: {
+              $ref: resolver.pointer(step.schema, "schema"),
+              field: step.field,
+            },
+            direction: "forward",
+          })),
+        }),
+    target: {
+      $ref: resolver.pointer(binding.target.schema, "schema"),
+      field: binding.target.field,
+    },
+    source: {
+      policy: ref(resolver.pointer(binding.source.policy, "policy")),
+      name: binding.source.name,
+    },
+  }));
+  const key = (item: (typeof mapped)[number]) =>
+    `${item.target.$ref}\u0000${item.target.field}\u0000${item.source.policy.$ref}\u0000${item.source.name}`;
+  return {
+    bindings: mapped.sort((left, right) => {
+      const a = key(left);
+      const b = key(right);
+      return a < b ? -1 : a > b ? 1 : 0;
+    }),
+  };
 }

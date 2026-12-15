@@ -7,6 +7,7 @@ import {
   group,
   operationPortRef,
   ref,
+  scopeState,
   semanticMetadata,
   valueRef,
 } from "#/mapping/shared";
@@ -172,38 +173,7 @@ export function compileOperation(
     ...(value.scope === undefined
       ? {}
       : {
-          scope: {
-            bindings: value.scope.bindings
-              .map((binding) => ({
-                ...(binding.anyOf === true ? { any_of: true } : {}),
-                ...(binding.through === undefined
-                  ? {}
-                  : {
-                      through: binding.through.map((step) => ({
-                        field: {
-                          $ref: resolver.pointer(step.schema, "schema"),
-                          field: step.field,
-                        },
-                        direction: "forward",
-                      })),
-                    }),
-                target: {
-                  $ref: resolver.pointer(binding.target.schema, "schema"),
-                  field: binding.target.field,
-                },
-                source: {
-                  policy: ref(
-                    resolver.pointer(binding.source.policy, "policy"),
-                  ),
-                  name: binding.source.name,
-                },
-              }))
-              .sort((left, right) => {
-                const a = `${left.target.$ref}\u0000${left.target.field}\u0000${left.source.policy.$ref}\u0000${left.source.name}`;
-                const b = `${right.target.$ref}\u0000${right.target.field}\u0000${right.source.policy.$ref}\u0000${right.source.name}`;
-                return a < b ? -1 : a > b ? 1 : 0;
-              }),
-          },
+          scope: scopeState(value.scope.bindings, resolver),
         }),
     execution,
     facets,

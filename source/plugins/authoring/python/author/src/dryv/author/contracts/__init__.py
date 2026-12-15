@@ -291,6 +291,9 @@ from dryv.author.contracts.persistence.stores import StoreAccessState as StoreAc
 from dryv.author.contracts.persistence.stores import StoreReferenceState as StoreReferenceState
 from dryv.author.contracts.persistence.stores import StoreState as StoreState
 from dryv.author.contracts.persistence.transaction import (
+    TransactionFieldState as TransactionFieldState,
+)
+from dryv.author.contracts.persistence.transaction import (
     TransactionQueryState as TransactionQueryState,
 )
 from dryv.author.contracts.persistence.transaction import (

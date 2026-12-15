@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+from dryv.author.contracts.behavior.operation import OperationScopeState
 from dryv.author.contracts.foundation.common import CanonicalValue, DeclRef
 from dryv.author.contracts.persistence.stores import StoreReferenceState
 
@@ -20,10 +21,29 @@ class TransactionValueState:
     fields: dict[str, TransactionValueState] | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class TransactionFieldState:
+    """A record field and the value it must equal or is given."""
+
+    field: str
+    value: TransactionValueState
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TransactionStepState:
     name: str
-    kind: Literal["call", "evaluate", "require", "branch", "savepoint"]
+    kind: Literal[
+        "call",
+        "evaluate",
+        "require",
+        "branch",
+        "savepoint",
+        "get",
+        "create",
+        "update",
+        "delete",
+        "emit",
+    ]
     input: TransactionValueState
     operation: DeclRef | None = None
     rule: DeclRef | None = None
@@ -32,6 +52,11 @@ class TransactionStepState:
     steps: tuple[TransactionStepState, ...] = ()
     otherwise: tuple[TransactionStepState, ...] = ()
     recover: tuple[DeclRef, ...] = ()
+    target: DeclRef | None = None
+    select: tuple[TransactionFieldState, ...] = ()
+    set: tuple[TransactionFieldState, ...] = ()
+    scope: OperationScopeState | None = None
+    event: DeclRef | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

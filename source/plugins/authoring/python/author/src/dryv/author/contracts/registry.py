@@ -210,6 +210,7 @@ from dryv.author.contracts.persistence.stores import (
     StoreState,
 )
 from dryv.author.contracts.persistence.transaction import (
+    TransactionFieldState,
     TransactionQueryState,
     TransactionStepState,
     TransactionValueState,
@@ -451,6 +452,7 @@ SNAPSHOT_CONTRACTS: tuple[type[object], ...] = (
     ApplicationState,
     ApplicationExecutionState,
     ExecutionValueState,
+    TransactionFieldState,
     TransactionValueState,
     TransactionStepState,
     TransactionQueryState,

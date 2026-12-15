@@ -12,9 +12,28 @@ export interface TransactionValueState {
   value?: CanonicalValue;
   fields?: Readonly<Record<string, TransactionValueState>>;
 }
+export interface TransactionFieldState {
+  field: string;
+  value: TransactionValueState;
+}
 export interface TransactionStepState {
   name: string;
-  kind: "call" | "evaluate" | "require" | "branch" | "savepoint";
+  kind:
+    | "call"
+    | "evaluate"
+    | "require"
+    | "branch"
+    | "savepoint"
+    | "get"
+    | "create"
+    | "update"
+    | "delete"
+    | "emit";
+  target?: DeclarationRef<"schema">;
+  select?: readonly TransactionFieldState[];
+  set?: readonly TransactionFieldState[];
+  scope?: import("./behavior").OperationScopeState;
+  event?: DeclarationRef<"event">;
   operation?: DeclarationRef<"operation">;
   rule?: DeclarationRef<"expression">;
   failure?: DeclarationRef<"failure">;

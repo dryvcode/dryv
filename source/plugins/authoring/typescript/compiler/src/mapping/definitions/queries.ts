@@ -8,7 +8,7 @@ import type {
   SchemaFieldRefState,
 } from "@dryvcode/author";
 import type { RegistryIndex } from "#/mapping/context/resolver";
-import { ref } from "#/mapping/shared";
+import { ref, scopeState } from "#/mapping/shared";
 import type { JsonObject, JsonValue } from "#/protocol/contracts";
 
 export function compileQuery(
@@ -40,6 +40,13 @@ export function compileQuery(
           }
         : {}),
     });
+    const fields = (
+      values: readonly import("@dryvcode/author").TransactionFieldState[],
+    ): JsonValue[] =>
+      values.map((item) => ({
+        field: item.field,
+        value: source(item.value),
+      }));
     const steps = (
       values: readonly import("@dryvcode/author").TransactionStepState[],
     ): JsonValue[] =>
@@ -55,6 +62,17 @@ export function compileQuery(
           : {}),
         ...(item.failure
           ? { failure: ref(resolver.pointer(item.failure, "failure")) }
+          : {}),
+        ...(item.target
+          ? { target: ref(resolver.pointer(item.target, "schema")) }
+          : {}),
+        ...(item.select ? { select: fields(item.select) } : {}),
+        ...(item.set ? { set: fields(item.set) } : {}),
+        ...(item.scope
+          ? { scope: scopeState(item.scope.bindings, resolver) }
+          : {}),
+        ...(item.event
+          ? { event: ref(resolver.pointer(item.event, "event")) }
           : {}),
         ...(item.output
           ? { output: ref(resolver.valuePointer(item.output)) }

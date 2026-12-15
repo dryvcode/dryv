@@ -31,6 +31,10 @@ from dryv.author.contracts import (
     SchemaFieldRefState,
     SchemaOwnerState,
     SchemaState,
+    TransactionFieldState,
+    TransactionQueryState,
+    TransactionStepState,
+    TransactionValueState,
 )
 from dryv.author.modules.behavior.behavior import OperationDeclaration, UnknownProperties
 from dryv.author.modules.behavior.failure_profile import merge_failure_mappings
@@ -160,18 +164,7 @@ def _apply_ownership(
 
     mutation = operation.mutation
     creates = mutation is not None and mutation.kind == "create" and not through
-    # A record has one of two owners, so passing either policy is enough. A create names the
-    # owner it fills, and the author requires that policy.
-    wanted = tuple(dict.fromkeys(policy for _, policy, _ in values))
-    missing = tuple(policy for policy in wanted if policy not in operation.access.policies)
-    added: tuple[DeclRef | PolicyEitherState, ...] = missing
-    if len(wanted) > 1:
-        added = () if creates or not missing else (PolicyEitherState(either=wanted),)
-    if added:
-        operation = replace(
-            operation,
-            access=replace(operation.access, policies=(*operation.access.policies, *added)),
-        )
+    operation = _require_owner(operation, values, creates)
     if creates and mutation is not None:
         # With two owners the author writes which one a create fills. An authored assignment
         # to a single owner stays too; the Engine rejects a wrong one.
@@ -191,7 +184,74 @@ def _apply_ownership(
     fields = {field for field, _, _ in values}
     if any(item.target.field in fields for item in bindings):
         return operation
-    owned = tuple(
+    owned = _owned_bindings(holder, through, values)
+    return replace(operation, scope=OperationScopeState(bindings=(*bindings, *owned)))
+
+
+def _apply_step_ownership(
+    steps: tuple[TransactionStepState, ...],
+    operation: OperationState,
+    schemas: dict[DeclarationIdentity, SchemaState],
+) -> tuple[tuple[TransactionStepState, ...], OperationState]:
+    """Give every data step the scope and owner an ordinary operation on its record gets."""
+
+    found: list[TransactionStepState] = []
+    for step in steps:
+        inner, operation = _apply_step_ownership(step.steps, operation, schemas)
+        otherwise, operation = _apply_step_ownership(step.otherwise, operation, schemas)
+        step = replace(step, steps=inner, otherwise=otherwise)
+        root = step.target
+        crossed = root is not None and any(
+            item.identity == root.identity for item in operation.across or ()
+        )
+        path = None if root is None or crossed else _owner_path(root, schemas)
+        if path is None:
+            found.append(step)
+            continue
+        through, holder, owners = path
+        values = [(o.field, o.policy, o.name) for o in owners if o.policy and o.name]
+        creates = step.kind == "create" and not through
+        operation = _require_owner(operation, values, creates)
+        if creates:
+            field, policy, value_name = values[0]
+            if len(values) == 1 and all(item.field != field for item in step.set):
+                value = TransactionValueState(kind="policy", policy=policy, name=value_name)
+                step = replace(step, set=(*step.set, TransactionFieldState(field, value)))
+        else:
+            step = replace(
+                step,
+                scope=OperationScopeState(bindings=_owned_bindings(holder, through, values)),
+            )
+        found.append(step)
+    return tuple(found), operation
+
+
+def _require_owner(
+    operation: OperationState, values: list[tuple[str, DeclRef, str]], creates: bool
+) -> OperationState:
+    # A record has one of two owners, so passing either policy is enough. A create names the
+    # owner it fills, and the author requires that policy.
+    wanted = tuple(dict.fromkeys(policy for _, policy, _ in values))
+    missing = tuple(policy for policy in wanted if policy not in operation.access.policies)
+    added: tuple[DeclRef | PolicyEitherState, ...] = missing
+    if len(wanted) > 1:
+        added = () if creates or not missing else (PolicyEitherState(either=wanted),)
+    if not added or any(
+        isinstance(item, PolicyEitherState) and item in added for item in operation.access.policies
+    ):
+        return operation
+    return replace(
+        operation,
+        access=replace(operation.access, policies=(*operation.access.policies, *added)),
+    )
+
+
+def _owned_bindings(
+    holder: DeclRef,
+    through: tuple[QueryRelationState, ...],
+    values: list[tuple[str, DeclRef, str]],
+) -> tuple[OperationScopeBindingState, ...]:
+    return tuple(
         OperationScopeBindingState(
             target=SchemaFieldRefState(schema=holder, field=field),
             source=PolicyProvidedValueState(policy=policy, name=value_name),
@@ -200,7 +260,6 @@ def _apply_ownership(
         )
         for field, policy, value_name in values
     )
-    return replace(operation, scope=OperationScopeState(bindings=(*bindings, *owned)))
 
 
 def _limits(*tiers: tuple[RateLimitState, ...]) -> tuple[RateLimitState, ...]:
@@ -441,12 +500,32 @@ def resolve_ownership(state: AuthorState) -> AuthorState:
         for item in state.declarations
         if isinstance(item.state, QueryState)
     }
+    transactions = {
+        item.identity: item.state
+        for item in state.declarations
+        if isinstance(item.state, TransactionQueryState)
+    }
+    scoped: dict[DeclarationIdentity, TransactionQueryState] = {}
+    declarations = []
+    for item in state.declarations:
+        operation = item.state
+        if not isinstance(operation, OperationState):
+            declarations.append(item)
+            continue
+        query = None if operation.query is None else operation.query.query.identity
+        transaction = None if query is None else transactions.get(query)
+        if query is None or transaction is None:
+            operation = _apply_ownership(operation, schemas, queries)
+        else:
+            steps, operation = _apply_step_ownership(transaction.steps, operation, schemas)
+            applied = replace(transaction, steps=steps)
+            if scoped.setdefault(query, applied) != applied:
+                raise AuthoringError("Operations sharing a transaction must cross the same owners")
+        declarations.append(replace(item, state=operation))
     return replace(
         state,
         declarations=tuple(
-            replace(item, state=_apply_ownership(item.state, schemas, queries))
-            if isinstance(item.state, OperationState)
-            else item
-            for item in state.declarations
+            replace(item, state=scoped[item.identity]) if item.identity in scoped else item
+            for item in declarations
         ),
     )
