@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Rust JSON-RPC Server
-  version: 0.4.0
+  version: 0.5.0
   description: Generates serde models, one service trait per group, a dispatcher and typed Event emission for the rpc Operations, on the dryv-jsonrpc-runtime crate.
 
   purpose: backend
@@ -16,6 +16,9 @@ info:
   languages: [rust]
   frameworks: [jsonrpc, tokio, serde]
   tags: [backend, jsonrpc, rpc, daemon, rust, stdio]
+
+capabilities:
+  security: [approval]
 
 plugins:
   - name: jinja

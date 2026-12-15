@@ -280,6 +280,9 @@ operations:
       rpc:
         method: users.get
   rpc.TouchUser:
+    execution:
+      approval:
+        - { $ref: "#/operations/rpc.TouchUser", direction: input, field: id }
     description: 'Read a user''s <record> & "say" so — café.'
     group:
       $ref: "#/groups/core"

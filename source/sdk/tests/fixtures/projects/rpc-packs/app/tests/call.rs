@@ -32,7 +32,19 @@ async fn client_calls_server_with_one_set_of_types() {
     let seen = Arc::new(Mutex::new(Vec::new()));
     let sink = Arc::clone(&seen);
     let subscription = client.on_user_created(move |payload| sink.lock().expect("lock").push(payload.id.clone()));
-    client.touch_user(TouchUserParams { id: user_id(9) }).await.expect("touched");
+    for id in [8, 10, 11] {
+        let rejected = client.touch_user(TouchUserParams { id: user_id(id) }).await.unwrap_err();
+        assert_eq!(rejected.code, fixture_client::runtime::error::UNAUTHORIZED);
+    }
+    let (first, second) = tokio::join!(
+        client.touch_user(TouchUserParams { id: user_id(9) }),
+        client.touch_user(TouchUserParams { id: user_id(9) })
+    );
+    let results = [first, second];
+    assert_eq!(results.iter().filter(|item| item.is_ok()).count(), 1);
+    let rejected = results.into_iter().find_map(Result::err).expect("one refusal");
+    assert_eq!(rejected.code, fixture_client::runtime::error::UNAUTHORIZED);
+    assert!(client.touch_user(TouchUserParams { id: user_id(9) }).await.is_err());
     tokio::time::sleep(Duration::from_millis(100)).await;
     drop(subscription);
     assert_eq!(*seen.lock().expect("lock"), vec![user_id(9)]);

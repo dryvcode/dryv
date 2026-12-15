@@ -44,3 +44,16 @@ Set `workspace_dependencies: true` when the generated crate is a workspace membe
 dryv-jsonrpc-runtime = { path = "vendor/dryv/source/runtime/jsonrpc/rust" }
 my-types = { path = "crates/types" }
 ```
+
+## One-time approval
+
+For operations with `execution.approval`, the dispatcher requires an `ApprovalAuthority`. Its `approval_boundary` must resolve the authenticated caller and actual target from trusted application state, independently of the client's handshake or supplied arguments. It must deny if either cannot be verified. Use the same target for dispatch.
+
+After an authorized reviewer accepts the typed command, record their decision in the same daemon's `Approvals` instance. For a `core.TouchUser` operation this looks like the following.
+
+```rust
+let reviewed = Approval::core_touch_user(caller, target, &params)?;
+approvals.grant(reviewed, expires)?;
+```
+
+`expires` is a future `std::time::Instant`. The dispatcher compares the selected typed inputs and consumes the matching decision under one lock before invoking the service. A missing field, changed argument, caller or target, expired decision or concurrent second attempt is denied. Failed service calls also consume approval. The in-memory store is for one process. Outstanding decisions disappear on restart. Keep the authority and grant interface private to the trusted service. Authorization policies are still required separately.

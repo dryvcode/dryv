@@ -1,7 +1,8 @@
-{%- set uses = namespace(fields=false, input=false, output=false, events=false) %}
+{%- set uses = namespace(fields=false, input=false, output=false, events=false, approval=false) %}
 {%- for op in operations %}
 {%- if op.input is not none %}{% set uses.input = true %}{% if op.input.kind != 'schema' %}{% set uses.fields = true %}{% endif %}{% endif %}
 {%- if op.output is not none %}{% set uses.output = true %}{% endif %}
+{%- if op.execution.approval %}{% set uses.approval = true %}{% endif %}
 {%- if op.emissions %}{% set uses.events = true %}{% endif %}
 {%- endfor %}
 use std::sync::Arc;
@@ -18,7 +19,86 @@ use serde_json::Value;
 use crate::services::{{ op.group.name.snake }}_service::{{ op.group.name.pascal }}Service;
 {%- endif %}{% endfor %}
 
-{% if uses.input %}
+{% if uses.approval %}
+use std::collections::HashMap;
+use std::sync::Mutex;
+use std::time::Instant;
+
+/// Resolve the authenticated principal and the actual destination independently
+/// of request parameters and the client's self-description.
+pub trait ApprovalAuthority {
+    fn approval_boundary(&self, operation: &'static str, context: &CallContext) -> RpcResult<(String, String)>;
+    fn approvals(&self) -> &Approvals;
+}
+
+/// Construct only from the exact typed command that was reviewed.
+#[derive(Eq, Hash, PartialEq)]
+pub struct Approval {
+    operation: &'static str,
+    caller: String,
+    target: String,
+    inputs: Vec<Vec<u8>>,
+}
+
+fn unavailable() -> RpcError {
+    RpcError::new(dryv_jsonrpc_runtime::error::UNAUTHORIZED, "approval unavailable")
+}
+
+impl Approval {
+    fn selected(operation: &'static str, caller: &str, target: &str, params: &impl serde::Serialize, paths: &[&[&str]]) -> RpcResult<Self> {
+        if caller.trim().is_empty() || target.trim().is_empty() {
+            return Err(unavailable());
+        }
+        let encoded = serde_json::to_value(params).map_err(|_| unavailable())?;
+        let mut inputs = Vec::with_capacity(paths.len());
+        for path in paths {
+            let mut selected = &encoded;
+            for field in *path {
+                selected = selected.get(*field).ok_or_else(unavailable)?;
+            }
+            inputs.push(serde_json::to_vec(selected).map_err(|_| unavailable())?);
+        }
+        Ok(Self { operation, caller: caller.to_owned(), target: target.to_owned(), inputs })
+    }
+{%- for op in operations %}{% if op.execution.approval %}
+
+    pub fn {{ op.group.name.snake }}_{{ op.name.snake }}(caller: &str, target: &str, params: &crate::services::{{ op.group.name.snake }}_service::{{ op.name.pascal }}Params) -> RpcResult<Self> {
+        Self::selected({{ op.id | tojson }}, caller, target, params, &[
+{%- for input in op.execution.approval %}
+            &[{% if input.field is not none %}{{ input.field.raw | tojson }}, {% endif %}{% for part in input.path %}{{ part.raw | tojson }}, {% endfor %}],
+{%- endfor %}
+        ])
+    }
+{%- endif %}{% endfor %}
+}
+
+/// Local to this daemon. A restart discards every outstanding decision.
+#[derive(Default)]
+pub struct Approvals(Mutex<HashMap<Approval, Instant>>);
+
+impl Approvals {
+    /// Call only after a positive decision by a trusted approver.
+    pub fn grant(&self, approval: Approval, expires: Instant) -> RpcResult<()> {
+        let mut pending = self.0.lock().map_err(|_| unavailable())?;
+        let now = Instant::now();
+        pending.retain(|_, until| *until > now);
+        if expires <= now {
+            return Err(unavailable());
+        }
+        pending.insert(approval, expires);
+        Ok(())
+    }
+
+    fn consume(&self, approval: Approval) -> RpcResult<()> {
+        let mut pending = self.0.lock().map_err(|_| unavailable())?;
+        match pending.remove(&approval) {
+            Some(until) if until > Instant::now() => Ok(()),
+            _ => Err(unavailable()),
+        }
+    }
+}
+
+{% endif %}{% if uses.input %}
 fn parse<T: DeserializeOwned>(params: Value) -> RpcResult<T> {
     serde_json::from_value(params).map_err(|error| RpcError::invalid_params(format!("invalid params: {error}")))
 }
@@ -40,7 +120,7 @@ impl<S> Dispatcher<S> {
 
 impl<S> Handler for Dispatcher<S>
 where
-    S: Send + Sync + 'static
+    S: Send + Sync + 'static{% if uses.approval %} + ApprovalAuthority{% endif %}
 {%- set seen = namespace(names=[]) %}
 {%- for op in operations %}{% if op.group.name.snake not in seen.names %}{% set seen.names = seen.names + [op.group.name.snake] %}
         + {{ op.group.name.pascal }}Service
@@ -55,6 +135,11 @@ where
                 {{ op.facets.rpc.method | tojson }} => {
 {%- if op.input is not none %}
                     let params: crate::services::{{ op.group.name.snake }}_service::{{ op.name.pascal }}Params = parse(params)?;
+{%- if op.execution.approval %}
+                    let (caller, target) = service.approval_boundary({{ op.id | tojson }}, &context)?;
+                    let approval = Approval::{{ op.group.name.snake }}_{{ op.name.snake }}(&caller, &target, &params)?;
+                    service.approvals().consume(approval)?;
+{%- endif %}
 {%- endif %}
 {%- if op.output is not none %}
                     output({{ op.group.name.pascal }}Service::{{ op.name.snake }}(&*service, {% if op.input is not none %}params, {% endif %}context).await?)

@@ -11,7 +11,20 @@ use fixture_types::models::{
 };
 use fixture_types::time::OffsetDateTime;
 
-struct Service;
+use fixture_server::dispatcher::{Approval, ApprovalAuthority, Approvals};
+use std::time::{Duration, Instant};
+
+struct Service(Approvals);
+
+impl ApprovalAuthority for Service {
+    fn approvals(&self) -> &Approvals {
+        &self.0
+    }
+
+    fn approval_boundary(&self, _: &'static str, _: &CallContext) -> RpcResult<(String, String)> {
+        Ok(("local-owner".into(), "test-checkout".into()))
+    }
+}
 
 fn profile(id: CoreUserId) -> CoreUserProfile {
     CoreUserProfile {
@@ -46,5 +59,18 @@ async fn main() {
         daemon_version: "0.1.0".into(),
         ..ServerConfig::default()
     };
-    serve_stdio(Arc::new(Dispatcher::new(Service)), &config).await;
+    let service = Service(Approvals::default());
+    let params = TouchUserParams { id: CoreUserId::new(fixture_types::uuid::Uuid::from_u128(9)) };
+    let expires = Instant::now() + Duration::from_secs(60);
+    for (caller, target, number) in [
+        ("local-owner", "test-checkout", 9),
+        ("someone-else", "test-checkout", 10),
+        ("local-owner", "another-checkout", 11),
+    ] {
+        let reviewed = TouchUserParams { id: CoreUserId::new(fixture_types::uuid::Uuid::from_u128(number)) };
+        service.0.grant(Approval::core_touch_user(caller, target, &reviewed).unwrap(), expires).unwrap();
+    }
+    let expired = Approval::core_touch_user("local-owner", "test-checkout", &params).unwrap();
+    assert!(service.0.grant(expired, Instant::now()).is_err());
+    serve_stdio(Arc::new(Dispatcher::new(service)), &config).await;
 }
