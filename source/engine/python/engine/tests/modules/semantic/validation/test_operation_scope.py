@@ -363,3 +363,56 @@ def test_one_alternative_binding_alone_is_rejected() -> None:
                 binding["any_of"] = True
 
     assert "ir.operation.scope_alternative_invalid" in _diagnostic_codes(data)
+
+
+def _order_event(data: dict[str, Any]) -> dict[str, Any]:
+    operation = data.pop("operations")["orders.FindOrders"]
+    live = {
+        "path": "/orders/changed",
+        "policies": operation["access"]["policies"],
+        "scope": operation["scope"],
+    }
+    data["events"] = {
+        "orders.Changed": {
+            "group": {"$ref": "#/groups/orders"},
+            "delivery": "at-most-once",
+            "payload": {"$ref": "#/schemas/orders.Order"},
+            "live": live,
+        }
+    }
+    return live
+
+
+def test_live_scope_accepts_either_nullable_owner_and_no_other_alternatives() -> None:
+    data = _two_owners()
+    bindings = _order_event(data)["scope"]["bindings"]
+    bindings[0]["any_of"] = True
+    other = deepcopy(bindings[0])
+    other["target"]["field"] = "accountId"
+    bindings.append(other)
+    assert not _diagnostic_codes(data)
+    unrelated = deepcopy(other)
+    unrelated["target"]["field"] = "status"
+    bindings.append(unrelated)
+    assert "ir.event.live_unauthorized" in _diagnostic_codes(data)
+
+
+def test_an_unrelated_binding_cannot_make_a_single_owner_optional() -> None:
+    data = _owned()
+    bindings = _order_event(data)["scope"]["bindings"]
+    assert not _diagnostic_codes(data)
+    bindings[0]["any_of"] = True
+    alternative = deepcopy(bindings[0])
+    alternative["target"]["field"] = "status"
+    bindings.append(alternative)
+    assert "ir.event.live_unauthorized" in _diagnostic_codes(data)
+
+
+def test_live_across_requires_authorization_even_when_signed_in() -> None:
+    data = _owned()
+    live = _order_event(data)
+    live.pop("scope")
+    live["across"] = True
+    assert "ir.event.live_unauthorized" in _diagnostic_codes(data)
+    data["policies"]["orders.CurrentTenant"]["role"] = "authorization"
+    assert not _diagnostic_codes(data)

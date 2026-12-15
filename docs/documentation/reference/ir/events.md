@@ -89,7 +89,7 @@ events:
 
 - A subscriber must be signed in and pass the policies to connect, and again before every delivery. The stream ends at the first refusal.
 - Exactly one of `scope` and `across` is stated. `scope` limits each subscriber to the payloads that match the values their policies provide. `across: true` sends every occurrence to everyone who passes, and requires a policy with the `authorization` role.
-- An owned payload schema is scoped by its declared owners.
+- A scoped, owned payload must match a declared owner. Missing and null fields never match. A choice of owners cannot include an unrelated field.
 - A live stream does not replay what a client missed while disconnected, whatever `delivery` says.
 
 A pack that does not stream the Event warns with `planner.pack.security_unhandled` (`live-delivery`) and generates no route.

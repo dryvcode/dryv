@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dryv.engine.contracts.semantic import (
     DryvIR,
+    NullableTypeExpression,
     ReferenceTypeExpression,
     TypeExpression,
 )
@@ -93,15 +94,31 @@ def _problems(ir: DryvIR, live: LiveDelivery, payload: str | None) -> list[tuple
             problems.append((f"the policy does not provide {binding.source.name!r}", "scope"))
         else:
             actual = _field_type(ir, payload, binding.target.field)
+            if actual is not None and isinstance(actual.root, NullableTypeExpression):
+                # Absence never matches. A present owner must have exactly the policy's type.
+                actual = actual.root.value
             expected = TypeExpression(root=ReferenceTypeExpression(ref=provided.ref))
             if actual is None or not _type_equal(actual, expected):
                 problems.append(("the provided value and the field differ in type", "scope"))
     owned = owner_path(ir, payload)
     if owned is not None:
-        bound = {(item.target.field, item.source.policy.ref, item.source.name) for item in bindings}
-        if owned.through or any(
-            owner.policy is None or (owner.field, owner.policy.ref, owner.name) not in bound
-            for owner in owned.owners
+        owners = {
+            (item.field, item.policy.ref, item.name)
+            for item in owned.owners
+            if item.policy is not None
+        }
+        required: set[tuple[str, str, str]] = set()
+        alternatives: set[tuple[str, str, str]] = set()
+        for item in bindings:
+            group = alternatives if item.any_of else required
+            group.add((item.target.field, item.source.policy.ref, item.source.name))
+        # Every way to pass needs an owner match. An unrelated alternative must not
+        # turn a mandatory owner check into an optional one.
+        if (
+            owned.through
+            or not owners
+            or not owners <= required | alternatives
+            or (not required.intersection(owners) and not alternatives <= owners)
         ):
             problems.append(("the payload is owned: scope it by its declared owner", "scope"))
     return problems

@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import Any, cast
 
+import yaml
+
 from dryv.engine.contracts.engine import EngineProject, TextFile
 from dryv.engine.contracts.generation.templates import (
     ContextRequirementSet,
@@ -44,9 +46,9 @@ templates:
 """
 
 
-def _project() -> EngineProject:
+def _project(ir: str | None = None) -> EngineProject:
     return project_from_documents(
-        ir=load_canonical_ir_scenario("complete").content,
+        ir=ir or load_canonical_ir_scenario("complete").content,
         manifests={"sockets": _PACK},
         resources=(
             TextFile(
@@ -57,11 +59,17 @@ def _project() -> EngineProject:
     )
 
 
-def _context(template: str, subject: str, paths: tuple[str, ...]) -> dict[str, Any]:
-    project = _project()
+def _context(
+    template: str, subject: str, paths: tuple[str, ...], *, ir: str | None = None, suffix: str = ""
+) -> dict[str, Any]:
+    project = _project(ir)
     plan = plan_project(project)
     assert plan.success, plan.diagnostics
-    artifact = next(item for item in plan.artifacts if item.template_key == template)
+    artifact = next(
+        item
+        for item in plan.artifacts
+        if item.template_key == template and item.workspace_path.endswith(suffix)
+    )
     context = DemandDrivenContextProjector().project(
         project,
         plan,
@@ -97,3 +105,56 @@ def test_an_event_exposes_its_payload_and_listeners_to_a_pack() -> None:
     event = root["event"]
     assert isinstance(event["name"]["raw"], str)
     assert isinstance(event["listeners"], list)
+
+
+def test_event_scope_and_policy_groups_reach_the_pack() -> None:
+    ir = yaml.safe_load(load_canonical_ir_scenario("complete").content)
+    policy = {"$ref": "#/policies/core.Ownership"}
+    ir["policies"]["core.Ownership"]["context"] = {
+        "provides": {"userId": {"$ref": "#/properties/primitives/UserId"}}
+    }
+    ir["events"]["UserCreated"]["live"] = {
+        "path": "/updates",
+        "policies": [
+            policy,
+            {
+                "either": [
+                    {"$ref": "#/policies/core.Authenticated"},
+                    {"$ref": "#/policies/administration.Administrator"},
+                ]
+            },
+        ],
+        "scope": {
+            "bindings": [
+                {
+                    "target": {"$ref": "#/schemas/UserProfile", "field": "id"},
+                    "source": {"policy": policy, "name": "userId"},
+                }
+            ]
+        },
+    }
+    root = _context(
+        "event",
+        "event",
+        (
+            "event.live.path",
+            "event.live.across",
+            "event.live.policies[].any_of[].id",
+            "event.live.bindings[].field.raw",
+            "event.live.bindings[].policy.id",
+            "event.live.bindings[].name.raw",
+            "event.live.bindings[].any_of",
+            "event.live.bindings[].optional",
+            "event.live.bindings[].nullable",
+            "event.live.bindings[].value.kind",
+        ),
+        ir=yaml.safe_dump(ir),
+        suffix="user-created.txt",
+    )
+    live = root["event"]["live"]
+    assert live["path"] == "/updates" and not live["across"]
+    assert [len(group["any_of"]) for group in live["policies"]] == [1, 2]
+    (binding,) = live["bindings"]
+    assert binding["field"]["raw"] == "id" and binding["name"]["raw"] == "userId"
+    assert binding["policy"] == live["policies"][0]["any_of"][0]
+    assert not (binding["optional"] or binding["nullable"] or binding["any_of"])

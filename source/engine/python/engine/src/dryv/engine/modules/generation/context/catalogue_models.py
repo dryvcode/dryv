@@ -32,7 +32,12 @@ from dryv.engine.contracts.generation.context.constraints import (
     RangeContext,
     TemporalRangeContext,
 )
-from dryv.engine.contracts.generation.context.event import EventContext, EventListenerContext
+from dryv.engine.contracts.generation.context.event import (
+    EventContext,
+    EventListenerContext,
+    LiveBindingContext,
+    LiveDeliveryContext,
+)
 from dryv.engine.contracts.generation.context.experience import (
     CollectPartContext,
     CollectTargetContext,
@@ -310,6 +315,8 @@ SEMANTIC_CONTEXT_MODELS: tuple[type[BaseModel], ...] = (
     WorkflowPortLinkContext,
     WorkflowStepLinkContext,
     EventListenerContext,
+    LiveBindingContext,
+    LiveDeliveryContext,
     EventContext,
     FailureContext,
     SecondsContext,
