@@ -166,6 +166,7 @@ class OperationExecutionContext(ContextModel):
     transaction: OperationTransactionContext
     retry: RetryContext | None
     idempotency: OperationIdempotencyContext
+    approval: list[OperationPortLinkContext]
     audit: OperationAuditContext
     invalidates: list[SemanticLinkContext]
 

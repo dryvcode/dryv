@@ -168,6 +168,19 @@ an operation marked `list`. With replay, use the same identity for every attempt
 alone must fit inside the retention period. Stop retrying if the original replay window can
 no longer be guaranteed. An elapsed timeout does not establish that a write rolled back.
 
+### One-time approval
+
+An approval covers the operation, the trusted caller, the target, the selected input values and a finite expiry. A decision for one target or caller cannot be reused for another, even when the inputs are identical.
+
+```yaml
+execution:
+  approval:
+    - { $ref: "#/operations/Run", direction: input, field: checkout }
+    - { $ref: "#/operations/Run", direction: input, field: command }
+```
+
+A selection names an input of this operation, optionally with a nested path. It must be available before execution. Include every argument that can change the approved action. The implementation must compare the values and atomically consume the unexpired decision before executing. Concurrent uses cannot both succeed. A refused or missing decision prevents execution. Approval never replaces authorization. Packs without the `approval` capability report `planner.pack.security_unhandled`.
+
 ### Replay protection
 
 `execution.idempotency` requires a key, a boundary and a positive retention period.

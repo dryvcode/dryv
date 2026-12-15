@@ -60,6 +60,7 @@ SecurityRule: TypeAlias = Literal[
     "unique-rules",
     "soft-delete",
     "replay-protection",
+    "approval",
     "response-exclusion",
     "credentials",
     "streams",

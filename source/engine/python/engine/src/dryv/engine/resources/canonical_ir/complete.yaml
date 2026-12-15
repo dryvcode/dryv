@@ -450,6 +450,10 @@ operations:
         seconds: 10
       transaction:
         required: true
+      approval:
+        - $ref: "#/operations/CreateUser"
+          direction: input
+          field: externalCustomerId
       idempotency:
         key: client
         boundary: caller

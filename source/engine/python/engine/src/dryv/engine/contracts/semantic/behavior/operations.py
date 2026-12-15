@@ -294,6 +294,8 @@ class Execution(ContractModel):
     transaction: Transaction | None = None
     retry: Retry | None = None
     idempotency: Idempotency | None = None
+    # A single-use decision for the operation, trusted caller, target and these input values.
+    approval: list[OperationPortRef] | None = Field(default=None, min_length=1)
     audit: Audit | None = None
     invalidates: list[OperationRef] = Field(default_factory=list)
 

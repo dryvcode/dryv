@@ -91,6 +91,18 @@ class BehaviorOperationExecutionProjector(BehaviorEventProjector):
                         self._idempotency(execution.idempotency, child),
                     )
                 )
+            elif child.name == "approval":
+                fields.append(
+                    ProjectedField(
+                        "approval",
+                        ProjectedCollection(
+                            tuple(
+                                self.project_operation_port_link(port, child)
+                                for port in execution.approval or ()
+                            )
+                        ),
+                    )
+                )
             elif child.name == "audit":
                 fields.append(ProjectedField("audit", self._audit(execution.audit, child)))
             elif child.name == "invalidates":

@@ -439,3 +439,30 @@ def test_client_key_is_metadata_and_does_not_add_an_input_field() -> None:
     create["execution"]["idempotency"]["key"] = "client"
     assert not _codes(data)
     inspect_runtime_ir(DryvIR.model_validate(data))
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"$ref": "#/operations/ListUsers"},
+        {"direction": "output"},
+        {"field": "notAnInput"},
+        {"path": ["doesNotExist"]},
+    ],
+)
+def test_approval_has_to_name_its_own_input(change: dict[str, str]) -> None:
+    data = yaml.safe_load(load_canonical_ir_scenario("complete").content)
+    approval = data["operations"]["CreateUser"]["execution"]["approval"]
+    approval[0].update(change)
+    if change.get("direction") == "output":
+        approval[0].pop("field")
+    assert "ir.execution.approval_input_invalid" in _codes(data)
+
+
+def test_approval_cannot_repeat_a_field_by_an_equivalent_schema_path() -> None:
+    data = yaml.safe_load(load_canonical_ir_scenario("complete").content)
+    approval = data["operations"]["CreateUser"]["execution"]["approval"]
+    approval.append(
+        {"$ref": "#/operations/CreateUser", "direction": "input", "path": ["externalCustomerId"]}
+    )
+    assert "ir.execution.approval_input_duplicate" in _codes(data)

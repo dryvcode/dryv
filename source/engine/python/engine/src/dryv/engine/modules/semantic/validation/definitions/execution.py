@@ -6,7 +6,11 @@ from dryv.engine.contracts.semantic import DryvIR, Operation, OperationPortRef
 from dryv.engine.contracts.semantic.behavior.operations import PolicyProvidedValueRef
 from dryv.engine.contracts.semantic.definitions.queries import Query
 from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
-from dryv.engine.modules.semantic.operations import guaranteed_policies, operation_input_field
+from dryv.engine.modules.semantic.operations import (
+    guaranteed_policies,
+    operation_input_field,
+    operation_port_value,
+)
 from dryv.engine.modules.semantic.schemas import effective_field
 from dryv.engine.modules.semantic.validation.common import _child, _error
 from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
@@ -108,6 +112,33 @@ def validate_execution(
                 )
             )
         seen.add(identity)
+    approved: set[tuple[str, ...]] = set()
+    for position, port in enumerate(operation.execution.approval or ()):
+        location = _child(path, "execution", "approval", str(position))
+        field = operation_input_field(ir, operation, port.field or "")
+        segments = ((port.field,) if port.field is not None else ()) + tuple(port.path or ())
+        if (
+            port.ref != f"#/operations/{name}"
+            or port.direction != "input"
+            or (field is not None and field.stream)
+            or operation_port_value(ir, operation, port) is None
+        ):
+            diagnostics.append(
+                _error(
+                    "ir.execution.approval_input_invalid",
+                    "approval must name an input of this operation whose value is available before execution",
+                    location,
+                )
+            )
+        elif segments in approved:
+            diagnostics.append(
+                _error(
+                    "ir.execution.approval_input_duplicate",
+                    "approval lists this input twice",
+                    location,
+                )
+            )
+        approved.add(segments)
     replay = operation.execution.idempotency
     retry = operation.execution.retry
     if retry is not None and retry.max_attempts > 1 and not _safe_read(ir, operation):

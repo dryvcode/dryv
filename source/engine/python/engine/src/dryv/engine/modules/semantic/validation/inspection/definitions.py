@@ -304,6 +304,14 @@ def _inspect_definitions(
             operation.execution.invalidates,
             "operation",
         )
+        for index, port in enumerate(operation.execution.approval or ()):
+            dependencies.append(
+                Dependency(
+                    source=f"{operation_ref}/execution/approval/{index}",
+                    target=_port_target(port),
+                    reason="binding",
+                )
+            )
         if (
             operation.execution.idempotency is not None
             and operation.execution.idempotency.key != "client"

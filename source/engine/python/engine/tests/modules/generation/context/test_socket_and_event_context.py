@@ -96,6 +96,20 @@ def test_a_pack_selects_operations_by_the_websocket_facet_and_reads_its_path() -
     assert [item["name"]["raw"] for item in operation["emits"]] == ["UserCreated"]
 
 
+def test_approval_reaches_the_pack_as_resolved_inputs() -> None:
+    root = _context(
+        "socket",
+        "operation",
+        (
+            "operation.execution.approval[].field.raw",
+            "operation.execution.approval[].direction",
+        ),
+    )
+    assert root["operation"]["execution"]["approval"] == [
+        {"direction": "input", "field": {"raw": "externalCustomerId"}}
+    ]
+
+
 def test_an_event_exposes_its_payload_and_listeners_to_a_pack() -> None:
     root = _context(
         "event",
