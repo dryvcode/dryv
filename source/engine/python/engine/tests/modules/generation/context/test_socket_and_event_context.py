@@ -172,3 +172,15 @@ def test_event_scope_and_policy_groups_reach_the_pack() -> None:
     assert binding["field"]["raw"] == "id" and binding["name"]["raw"] == "userId"
     assert binding["policy"] == live["policies"][0]["any_of"][0]
     assert not (binding["optional"] or binding["nullable"] or binding["any_of"])
+
+
+def test_audit_projects_only_the_fixed_metadata() -> None:
+    root = _context(
+        "socket",
+        "operation",
+        ("operation.execution.audit.required", "operation.execution.audit.fields"),
+    )
+    assert root["operation"]["execution"]["audit"] == {
+        "required": True,
+        "fields": ["operation", "time", "actor", "outcome", "request_id"],
+    }

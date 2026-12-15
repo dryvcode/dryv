@@ -24,7 +24,7 @@ from dryv.engine.contracts.generation.context.values import (
     OperationPortLinkContext,
     SemanticValueContext,
 )
-from dryv.engine.contracts.semantic.behavior.operations import JobState
+from dryv.engine.contracts.semantic.behavior.operations import AuditField, JobState
 
 OperationRole: TypeAlias = Literal[
     "create",
@@ -146,6 +146,7 @@ class OperationTransactionContext(ContextModel):
 
 class OperationAuditContext(ContextModel):
     required: bool | None
+    fields: list[AuditField]
 
 
 class OperationIdempotencyContext(ContextModel):

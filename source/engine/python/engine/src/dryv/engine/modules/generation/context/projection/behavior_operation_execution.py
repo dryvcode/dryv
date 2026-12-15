@@ -4,6 +4,7 @@ from typing import get_args
 
 from dryv.engine.contracts.semantic.behavior.operations import (
     Audit,
+    AuditField,
     BackgroundJob,
     Cache,
     Idempotency,
@@ -317,16 +318,23 @@ class BehaviorOperationExecutionProjector(BehaviorEventProjector):
         return _object(fields)
 
     def _audit(self, source: Audit | None, request: RequestedField) -> ProjectedObject:
-        return _object(
-            [
-                ProjectedField(
-                    "required",
-                    _optional(source.required if source is not None else None),
+        fields: list[ProjectedField] = []
+        for child in requested_children(request, ContextTypeRef("operation-audit")):
+            if child.name == "required":
+                fields.append(
+                    ProjectedField("required", _optional(source.required if source else None))
                 )
-                for child in requested_children(request, ContextTypeRef("operation-audit"))
-                if child.name == "required"
-            ]
-        )
+            elif child.name == "fields":
+                names = get_args(AuditField) if source and source.required else ()
+                fields.append(
+                    ProjectedField(
+                        "fields",
+                        ProjectedCollection(tuple(ProjectedScalar(name) for name in names)),
+                    )
+                )
+            else:
+                self._unsupported("OperationAuditContext", child.name)
+        return _object(fields)
 
     def project_operation_port_link(
         self,

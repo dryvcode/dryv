@@ -601,3 +601,22 @@ applications:
 Each operation has one handler per application. A relay cannot target itself, a second relay or a provider that does not provide the operation. An application can consume the operation from the relay. Selecting dependencies includes the original provider. An application pack without the `relay` capability warns and receives no relay handler.
 
 For the provider `worker` and its registered operation `Run`, Python uses `api.relays(worker, Run, policies=[DeviceOwner])`. TypeScript uses `api.relays(worker, [run], { policies: [deviceOwner] })`. Listing operations keeps the set explicit when a provider gains a new operation.
+
+## Operation audit
+
+`execution.audit.required: true` requires an audit adapter. Both authors use
+`operation.audit()`. A required operation must stop if the adapter cannot accept
+the entry. Record exactly five fields.
+
+| Field | Meaning |
+| --- | --- |
+| `operation` | Declared operation identity |
+| `time` | Trusted time of the attempt |
+| `actor` | Verified principal, absent when none has been established |
+| `outcome` | A bounded outcome category, including rejection or failure |
+| `request_id` | An opaque identifier generated for this attempt |
+
+Every attempt, including a cache hit, must pass the audit boundary. Never copy a
+client-supplied identity, correlation header, request, response, error message,
+target, secret or field value into the entry. The template context exposes the
+allowlist as `operation.execution.audit.fields`. Unsupported packs warn.
