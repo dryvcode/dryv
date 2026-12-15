@@ -127,6 +127,10 @@ SECURITY_RULES: dict[SecurityRule, Callable[[Operation, Declarations], bool]] = 
         for reference in _touched(operation, declared.queries)
     ),
     "replay-protection": lambda operation, _: operation.execution.idempotency is not None,
+    "response-exclusion": lambda operation, _: any(
+        binding.response.exclude
+        for binding in (operation.facets.http.outputs if operation.facets.http else [])
+    ),
     "audit": lambda operation, _: (
         operation.execution.audit is not None and operation.execution.audit.required
     ),

@@ -147,6 +147,15 @@ export class HttpOutput {
     return this;
   }
 
+  /** Optional output fields that are never written to the response body. */
+  exclude(...fields: readonly string[]): this {
+    this.#state = {
+      ...this.#state,
+      exclude: fields.map((field) => requireText(field, "excluded field")),
+    };
+    return this;
+  }
+
   toState(): HttpOutputState {
     return {
       ...this.#state,
@@ -166,6 +175,11 @@ export function respond(
     status,
     representations.length === 0 ? [json()] : representations,
   );
+}
+
+/** Sends no body, even when the operation has an output. */
+export function empty(status = 204): HttpOutput {
+  return new HttpOutput(status, []);
 }
 
 export type HttpMethod =

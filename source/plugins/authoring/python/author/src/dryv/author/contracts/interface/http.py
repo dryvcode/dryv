@@ -40,6 +40,7 @@ class HttpOutputState:
     status: int
     representations: tuple[RepresentationState, ...]
     headers: tuple[HttpResponseHeaderState, ...] = ()
+    exclude: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)

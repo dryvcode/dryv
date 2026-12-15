@@ -12,7 +12,10 @@ export type RepresentationKind =
   | "csv"
   | "text"
   | "bytes"
-  | "event-stream";
+  | "event-stream"
+  | "json-lines"
+  | "json-seq"
+  | "problem";
 
 export interface RepresentationState {
   readonly kind: RepresentationKind;
@@ -50,6 +53,7 @@ export interface HttpOutputState {
   readonly status: number;
   readonly representations: readonly RepresentationState[];
   readonly headers?: readonly HttpResponseHeaderState[];
+  readonly exclude?: readonly string[];
 }
 
 export interface HttpOutputBindingState {

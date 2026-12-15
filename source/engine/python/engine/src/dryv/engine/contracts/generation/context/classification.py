@@ -174,6 +174,9 @@ class RepresentationClassificationContext(ContextModel):
     text: bool = False
     bytes: bool = False
     event_stream: bool = False
+    json_lines: bool = False
+    json_seq: bool = False
+    problem: bool = False
 
 
 class InvariantFormClassificationContext(ContextModel):

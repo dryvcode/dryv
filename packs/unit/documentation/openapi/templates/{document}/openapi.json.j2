@@ -11,8 +11,20 @@
 {%- elif representation is not none and representation.is.text -%}text/plain
 {%- elif representation is not none and representation.is.bytes -%}application/octet-stream
 {%- elif representation is not none and representation.is.event_stream -%}text/event-stream
+{%- elif representation is not none and representation.is.json_lines -%}application/jsonl
+{%- elif representation is not none and representation.is.json_seq -%}application/json-seq
+{%- elif representation is not none and representation.is.problem -%}application/problem+json
 {%- else -%}application/json
 {%- endif -%}
+{%- endmacro -%}
+
+{#- An excluded field is optional in the schema and never present in this response. -#}
+{%- macro without(schema, names, many) -%}
+{%- if many -%}{"type": "array", "items": {% endif -%}
+{"allOf": [{{ schema }}, {"properties": {
+{%- for name in names %}{{ name | tojson }}: false{% if not loop.last %}, {% endif %}{% endfor -%}
+}}]}
+{%- if many -%}}{% endif -%}
 {%- endmacro -%}
 
 {%- macro primitive_schema(primitive) -%}
@@ -306,25 +318,19 @@
 {%- for binding in operation.facets.http.outputs %}
   {% if not seen.first %},{% endif %}{{ binding.status | string | tojson }}: {
     "description": "Success"
-{%- if operation.output %},
+{%- if operation.output and binding.representations %},
     "content": {
-{%- if binding.representations %}
 {%- for representation in binding.representations %}
       {{ media_type(representation) | trim | tojson }}: {
-        "schema": {{ value_schema(operation.output.value) }}
+        "schema": {% if binding.exclude %}{{ without(value_schema(operation.output.value), binding.exclude, operation.output.array is not none) }}{% else %}{{ value_schema(operation.output.value) }}{% endif %}
       }{% if not loop.last %},{% endif %}
 {%- endfor %}
-{%- else %}
-      "application/json": {
-        "schema": {{ value_schema(operation.output.value) }}
-      }
-{%- endif %}
     }
 {%- endif %}
   }{% set seen.values = seen.values + [binding.status] %}{% set seen.first=false %}
 {%- endfor %}
 {%- else %}
-  "200": {"description": "Success"}{% set seen.values = seen.values + [200] %}{% set seen.first=false %}
+  {{ operation.facets.http.status | string | tojson }}: {"description": "Success"}{% set seen.values = seen.values + [operation.facets.http.status] %}{% set seen.first=false %}
 {%- endif %}
 {%- for failure in operation.facets.http.failures %}
 {%- if failure.status not in seen.values %}

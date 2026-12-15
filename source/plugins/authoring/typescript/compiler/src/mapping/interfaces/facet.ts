@@ -51,6 +51,10 @@ export function compileFacet(
         response: {
           status: item.response.status,
           representations: item.response.representations.map(representation),
+          ...(item.response.exclude === undefined ||
+          item.response.exclude.length === 0
+            ? {}
+            : { exclude: [...item.response.exclude] }),
           ...(item.response.headers === undefined ||
           item.response.headers.length === 0
             ? {}

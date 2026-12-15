@@ -26,6 +26,9 @@ RepresentationKind: TypeAlias = Literal[
     "text",
     "bytes",
     "event-stream",
+    "json-lines",
+    "json-seq",
+    "problem",
 ]
 
 
@@ -119,11 +122,15 @@ class HttpResponseHeader(ContractModel):
 
 
 class HttpOutput(ContractModel):
+    """An empty `representations` list sends no body: the result is not sent."""
+
     status: int = Field(default=200, ge=100, le=599)
     representations: list[Representation] = Field(
         default_factory=lambda: [Representation(kind="json")]
     )
     headers: list[HttpResponseHeader] = Field(default_factory=list)
+    # Optional output fields that are never written to the response body.
+    exclude: list[str] = Field(default_factory=list)
 
 
 class HttpOutputBinding(ContractModel):

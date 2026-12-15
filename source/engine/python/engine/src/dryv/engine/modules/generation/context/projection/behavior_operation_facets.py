@@ -41,6 +41,14 @@ from .requests import RequestedField, requested_children
 from .session_error import ContextProjectionError
 
 
+def _status(facet: HttpFacet, operation: Operation) -> int:
+    if facet.outputs:
+        return facet.outputs[0].response.status
+    if operation.output is None:
+        return 204
+    return 201 if operation.role == "create" else 200
+
+
 class BehaviorOperationFacetProjector(BehaviorOperationProjector):
     def _project_operation_facets(
         self,
@@ -136,6 +144,8 @@ class BehaviorOperationFacetProjector(BehaviorOperationProjector):
                 )
             elif child.name == "method":
                 fields.append(ProjectedField("method", ProjectedScalar(source.method)))
+            elif child.name == "status":
+                fields.append(ProjectedField("status", ProjectedScalar(_status(source, owner))))
             elif child.name == "path":
                 fields.append(
                     ProjectedField(
@@ -178,6 +188,18 @@ class BehaviorOperationFacetProjector(BehaviorOperationProjector):
                                 ProjectedField(
                                     "status",
                                     ProjectedScalar(output_binding.response.status),
+                                )
+                            )
+                        elif requested.name == "exclude":
+                            output_fields.append(
+                                ProjectedField(
+                                    "exclude",
+                                    ProjectedCollection(
+                                        tuple(
+                                            ProjectedScalar(name)
+                                            for name in output_binding.response.exclude
+                                        )
+                                    ),
                                 )
                             )
                         elif requested.name == "headers":

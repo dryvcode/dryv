@@ -35,8 +35,11 @@ from dryv.author.modules.behavior.behavior import form as _form
 from dryv.author.modules.behavior.behavior import header as _header
 from dryv.author.modules.behavior.behavior import http as _http
 from dryv.author.modules.behavior.behavior import json as _json
+from dryv.author.modules.behavior.behavior import json_lines as _json_lines
+from dryv.author.modules.behavior.behavior import json_seq as _json_seq
 from dryv.author.modules.behavior.behavior import multipart as _multipart
 from dryv.author.modules.behavior.behavior import path as _path
+from dryv.author.modules.behavior.behavior import problem as _problem
 from dryv.author.modules.behavior.behavior import query as _query
 from dryv.author.modules.behavior.behavior import query_object as _query_object
 from dryv.author.modules.behavior.behavior import representation as _representation
@@ -137,6 +140,18 @@ def bytes_(media_type: str | None = None) -> Representation:
     return Representation._of(_bytes_(media_type))
 
 
+def json_lines(media_type: str | None = None) -> Representation:
+    return Representation._of(_json_lines(media_type))
+
+
+def json_seq(media_type: str | None = None) -> Representation:
+    return Representation._of(_json_seq(media_type))
+
+
+def problem(media_type: str | None = None) -> Representation:
+    return Representation._of(_problem(media_type))
+
+
 def event_stream(media_type: str | None = None) -> Representation:
     return Representation._of(_event_stream(media_type))
 
@@ -187,19 +202,35 @@ def response_header(
 
 
 def respond(
-    status: int, *representations: Representation, headers: tuple[ResponseHeader, ...] = ()
+    status: int,
+    *representations: Representation,
+    headers: tuple[ResponseHeader, ...] = (),
+    exclude: tuple[Field[Any], ...] = (),
+    body: bool = True,
 ) -> Response:
     result = Response._of(
         _respond(
             int(status) if isinstance(status, HTTPStatus) else status,
             *(item._state for item in representations),
             headers=tuple(item._state for item in headers),
+            exclude=tuple(item.reference().field for item in exclude),
+            body=body,
         )
     )
     object.__setattr__(
-        result, "_fields", tuple(item._field for item in headers if item._field is not None)
+        result,
+        "_fields",
+        (
+            *(item._field for item in headers if item._field is not None),
+            *cast("tuple[FieldInfo, ...]", exclude),
+        ),
     )
     return result
+
+
+def empty(status: int = 204) -> Response:
+    """Sends no body, even when the operation has an output."""
+    return respond(status, body=False)
 
 
 class DescribedFacet(Protocol):
@@ -395,7 +426,7 @@ class Http:
             isinstance(port, (ValueOutput, ArrayOutput))
             or any(field.owner is not port.schema for field in response._fields)
         ):
-            raise AuthoringError("Response header field belongs to a different output schema")
+            raise AuthoringError("Response field belongs to a different output schema")
         self.claim(port.ref)
         self.raw.output(port.ref, response._state)
         return self

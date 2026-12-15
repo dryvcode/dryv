@@ -140,10 +140,17 @@ Result<{% if operation.output %}{% if operation.output.array is not none %}Vec<{
 {%- if operation.access.authenticated or operation.access.policies or operation.execution.rate_limits -%}x{%- endif -%}
 {%- endmacro -%}
 
-{%- macro success_status(http) -%}
-{%- set result = namespace(code=200) -%}
-{%- for binding in http.outputs -%}{%- set result.code = binding.status -%}{%- endfor -%}
-{{- result.code -}}
+{#- A result that is not sent is one the facet answers without a body. -#}
+{%- macro sends_output(operation) -%}
+{%- if operation.output -%}
+{%- if not operation.facets.http.outputs -%}x
+{%- else -%}{%- for binding in operation.facets.http.outputs %}{% if binding.representations %}x{% endif %}{% endfor -%}
+{%- endif -%}
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro excluded(http) -%}
+{%- for binding in http.outputs %}{% for name in binding.exclude %}{{ rust_string(name) }}, {% endfor %}{% endfor -%}
 {%- endmacro -%}
 
 use std::sync::Arc;
@@ -344,11 +351,26 @@ async fn {{ rust_ident(operation.name.snake) }}(
         .filter(|key| !key.trim().is_empty() && !key.contains(',') && keys.next().is_none())
         .ok_or_else(|| ApiError::bad_request("Expected one Idempotency-Key"))?.to_owned();
 {% endif %}
-    {% if operation.output %}let output = {% endif %}service.{{ rust_ident(operation.name.snake) }}({% if operation.execution.idempotency.client %}dryv_replay_key, {% endif %}{% if pack.inputs.repositories and operation.persistence is not none %}caller.map(|axum::Extension(caller)| caller){% if operation.input %}, {% endif %}{% endif %}{{ service_args(operation, http) }}).await{% if http.failures %}
+    {% if sends_output(operation) %}let output = {% endif %}service.{{ rust_ident(operation.name.snake) }}({% if operation.execution.idempotency.client %}dryv_replay_key, {% endif %}{% if pack.inputs.repositories and operation.persistence is not none %}caller.map(|axum::Extension(caller)| caller){% if operation.input %}, {% endif %}{% endif %}{{ service_args(operation, http) }}).await{% if http.failures %}
         .map_err(|error| error.declared_status(&[{% for mapped in http.failures %}({{ rust_string(mapped.failure.id) }}, {{ mapped.status }}){% if not loop.last %}, {% endif %}{% endfor %}])){% endif %}?;
-    let status = StatusCode::from_u16({{ success_status(http) }})
+    let status = StatusCode::from_u16({{ http.status }})
         .expect("Dryv validates HTTP status codes");
-{%- if operation.output %}
+{%- if sends_output(operation) %}
+{%- if excluded(http) %}
+    let mut output = serde_json::to_value(output).map_err(|_| ApiError::internal())?;
+{%- if operation.output.array is not none %}
+    for item in output.as_array_mut().into_iter().flatten() {
+{%- else %}
+    {
+        let item = &mut output;
+{%- endif %}
+        if let Some(object) = item.as_object_mut() {
+            for name in [{{ excluded(http) }}] {
+                object.remove(name);
+            }
+        }
+    }
+{%- endif %}
     Ok((status, axum::Json(output)).into_response())
 {%- else %}
     Ok(status.into_response())

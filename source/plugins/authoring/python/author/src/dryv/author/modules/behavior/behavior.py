@@ -364,6 +364,18 @@ def bytes_(media_type: str | None = None) -> RepresentationState:
     return representation("bytes", media_type)
 
 
+def json_lines(media_type: str | None = None) -> RepresentationState:
+    return representation("json-lines", media_type)
+
+
+def json_seq(media_type: str | None = None) -> RepresentationState:
+    return representation("json-seq", media_type)
+
+
+def problem(media_type: str | None = None) -> RepresentationState:
+    return representation("problem", media_type)
+
+
 def event_stream(media_type: str | None = None) -> RepresentationState:
     return representation("event-stream", media_type)
 
@@ -426,12 +438,17 @@ def respond(
     status: int = 200,
     *representations: RepresentationState,
     headers: Sequence[HttpResponseHeaderState] = (),
+    exclude: Sequence[str] = (),
+    body: bool = True,
 ) -> HttpOutputState:
     names = [item.name.lower() for item in headers]
     if len(set(names)) != len(names):
         raise AuthoringError("duplicate response header")
     return HttpOutputState(
-        _status(status, "HTTP status"), tuple(representations) or (json(),), tuple(headers)
+        _status(status, "HTTP status"),
+        (tuple(representations) or (json(),)) if body else (),
+        tuple(headers),
+        tuple(exclude) or None,
     )
 
 

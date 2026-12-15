@@ -52,6 +52,9 @@ RepresentationKind: TypeAlias = Literal[
     "text",
     "bytes",
     "event-stream",
+    "json-lines",
+    "json-seq",
+    "problem",
 ]
 HttpInputKind: TypeAlias = Literal[
     "path",
@@ -200,6 +203,7 @@ class HttpOutputBindingContext(ContextModel):
     status: int
     representations: list[RepresentationContext]
     headers: list[HttpResponseHeaderContext]
+    exclude: list[str]
 
 
 class HttpFailureBindingContext(ContextModel):
@@ -243,6 +247,8 @@ class HttpFacetContext(ContextModel):
         serialization_alias="is",
     )
     method: HttpMethod | None
+    # The success status: the written one, else 204 without output, 201 for a create, else 200.
+    status: int
     path: HttpPathContext
     inputs: list[HttpInputBindingContext]
     input_groups: HttpInputGroupsContext

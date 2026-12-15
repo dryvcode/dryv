@@ -23,6 +23,26 @@ def validate_response_headers(
         output_schema = _registry_name(operation.output.value.ref, "schemas")
     if output_schema is not None:
         fields = dict(effective_fields(ir, output_schema))
+    response = binding.response
+    if response.status in {204, 205, 304} and response.representations:
+        diagnostics.append(
+            _error(
+                "ir.http.status_has_no_body",
+                f"status {response.status} has no body; the response declares representations",
+                _child(path, "response", "representations"),
+            )
+        )
+    for index, name in enumerate(response.exclude):
+        field = fields.get(name)
+        if field is None or not field.optional or name in response.exclude[:index]:
+            diagnostics.append(
+                _error(
+                    "ir.http.response_exclusion_invalid",
+                    f"excluded response field {name!r} must be a distinct optional field of the "
+                    "operation's output schema, so its absence stays a legal value",
+                    _child(path, "response", "exclude", str(index)),
+                )
+            )
     for index, header in enumerate(binding.response.headers):
         header_path = _child(path, "response", "headers", str(index))
         key = header.name.lower()

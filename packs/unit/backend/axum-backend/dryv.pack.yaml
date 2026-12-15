@@ -30,6 +30,7 @@ capabilities:
       soft-delete,
       record-scope-alternatives,
       record-scope-relation,
+      response-exclusion,
     ]
 
 plugins:

@@ -40,3 +40,9 @@ export const bytes = (mediaType?: string): Representation =>
   representation("bytes", mediaType);
 export const eventStream = (mediaType?: string): Representation =>
   representation("event-stream", mediaType);
+export const jsonLines = (mediaType?: string): Representation =>
+  representation("json-lines", mediaType);
+export const jsonSeq = (mediaType?: string): Representation =>
+  representation("json-seq", mediaType);
+export const problem = (mediaType?: string): Representation =>
+  representation("problem", mediaType);

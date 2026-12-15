@@ -277,6 +277,14 @@ Http.patch("/reports/{report_id}").place(operation.input, query=[Change.dry_run]
 
 `HttpScope("/v1").child("/auth")` is the scope `/v1/auth`; it keeps the parent's failure statuses unless it restates them.
 
+#### Responses
+
+A response with no `representations` sends no body (`http.empty()`). `exclude` names optional output fields that are never written to the body; a server pack that does it declares `response-exclusion`. Without a written response the status is 204 with no output, 201 for a `create`, else 200. Representation kinds include `json-lines`, `json-seq` and `problem`.
+
+```python
+facet.output(operation.output, respond(200, json(), exclude=(SignInResult.session_token,)))
+```
+
 ### Schedule
 
 A schedule that invokes a semantic capability is Operation-owned:
