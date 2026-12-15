@@ -79,3 +79,52 @@ fn cookie_value(headers: &HeaderMap, name: &str) -> Result<Option<String>, ApiEr
 
     Ok(None)
 }
+
+/// Uploaded bytes and their declared media type. A content type does not verify the file's contents.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct Upload {
+    pub media_type: String,
+    pub bytes: Vec<u8>,
+}
+
+impl Upload {
+    pub fn new(
+        media_type: Option<&str>,
+        bytes: Vec<u8>,
+        allowed: &[&str],
+        max_bytes: Option<usize>,
+    ) -> Result<Self, ApiError> {
+        use axum::http::StatusCode;
+        let media_type = media_type.and_then(|raw| raw.parse::<mime::Mime>().ok())
+            .ok_or_else(|| ApiError::new(StatusCode::UNSUPPORTED_MEDIA_TYPE, "missing or invalid file media type"))?;
+        let kind = media_type.essence_str();
+        if media_type.subtype() == mime::STAR || !allowed.iter().any(|value| {
+            *value == kind || value.strip_suffix("/*") == Some(media_type.type_().as_str())
+        }) {
+            return Err(ApiError::new(StatusCode::UNSUPPORTED_MEDIA_TYPE, "unsupported file media type"));
+        }
+        if max_bytes.is_some_and(|limit| bytes.len() > limit) {
+            return Err(ApiError::new(StatusCode::PAYLOAD_TOO_LARGE, "file is too large"));
+        }
+        Ok(Self { media_type: kind.to_owned(), bytes })
+    }
+
+    pub async fn part(
+        mut part: axum::extract::multipart::Field<'_>,
+        allowed: &[&str],
+        max_bytes: Option<usize>,
+    ) -> Result<Self, ApiError> {
+        let mut file = Self::new(part.content_type(), Vec::new(), allowed, max_bytes)?;
+        while let Some(chunk) = part.chunk().await.map_err(multipart_error)? {
+            if max_bytes.is_some_and(|limit| chunk.len() > limit - file.bytes.len()) {
+                return Err(ApiError::new(axum::http::StatusCode::PAYLOAD_TOO_LARGE, "file is too large"));
+            }
+            file.bytes.extend_from_slice(&chunk);
+        }
+        Ok(file)
+    }
+}
+
+pub fn multipart_error(error: axum::extract::multipart::MultipartError) -> ApiError {
+    ApiError::new(error.status(), "invalid multipart upload")
+}

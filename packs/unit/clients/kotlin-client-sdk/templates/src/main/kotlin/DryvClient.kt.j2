@@ -66,3 +66,7 @@ class DryvClient(
         }
     }
 }
+
+
+@kotlinx.serialization.Serializable
+data class DryvUpload(val mediaType: String, val bytes: ByteArray)

@@ -21,7 +21,7 @@
 {%- if value is none -%}serde_json::Value
 {%- elif value.is.schema -%}{{ symbol_for(value.schema) or 'serde_json::Value' }}
 {%- elif value.is.enum -%}{{ symbol_for(value.property.enum) or 'serde_json::Value' }}
-{%- elif value.is.file -%}Vec<u8>
+{%- elif value.is.file -%}crate::http::Upload
 {%- elif value.is.boolean -%}bool
 {%- elif value.is.integer -%}i64
 {%- elif value.is.number -%}f64
@@ -70,6 +70,7 @@
 {%- elif binding.is.header or binding.is.cookie -%}{{ rust_ident(field.name.snake) }}
 {%- elif binding.is.form -%}form.{{ rust_ident(field.name.snake) }}
 {%- elif binding.is.query_object -%}query_object_{{ field.name.snake }}
+{%- elif binding.is.multipart or (binding.is.body and binding.port.value.is.file) -%}upload_{{ field.name.snake }}
 {%- elif binding.is.body -%}body.{{ rust_ident(field.name.snake) }}
 {%- else -%}unreachable!()
 {%- endif -%}
@@ -96,7 +97,7 @@
 
 {%- macro service_result(operation) -%}
 {%- if operation.output and operation.output.stream -%}
-Result<futures_util::stream::BoxStream<'static, Result<{{ rust_type(operation.output.value) }}, ApiError>>, ApiError>
+Result<futures_util::stream::BoxStream<'static, Result<{% if operation.output.value.is.file %}Vec<u8>{% else %}{{ rust_type(operation.output.value) }}{% endif %}, ApiError>>, ApiError>
 {%- else -%}
 Result<{% if operation.output %}{% if operation.output.array is not none %}Vec<{% endif %}{{ rust_type(operation.output.value) }}{% if operation.output.array is not none %}>{% endif %}{% else %}(){% endif %}, ApiError>
 {%- endif -%}
@@ -142,7 +143,15 @@ Result<{% if operation.output %}{% if operation.output.array is not none %}Vec<{
 
 {#- Bindings that each name one field travel together as one body object. -#}
 {%- macro body_fields(http) -%}
-{%- for binding in http.input_groups.body %}{% if binding.port.field is not none %}x{% endif %}{% endfor -%}
+{%- for binding in http.input_groups.body %}{% if binding.port.field is not none and not binding.port.value.is.file %}x{% endif %}{% endfor -%}
+{%- endmacro -%}
+
+{%- macro file_rules(value) -%}
+&[{% for item in value.property.primitive.media_types %}{{ rust_string(item) }}, {% endfor %}], {% if value.property.primitive.max_bytes is not none %}Some({{ value.property.primitive.max_bytes }}){% else %}None{% endif %}
+{%- endmacro -%}
+
+{%- macro file_body(http) -%}
+{%- for binding in http.input_groups.body %}{% if binding.port.value.is.file %}x{% endif %}{% endfor -%}
 {%- endmacro -%}
 
 {%- macro secured(operation) -%}
@@ -267,6 +276,16 @@ pub fn {{ file.symbols.router }}(
         .route(
             {{ rust_string(operation.facets.http.path.effective) }},
             on(MethodFilter::{{ operation.facets.http.method }}, {{ rust_ident(operation.name.snake) }})
+{%- set upload = namespace(budget=2097152 if operation.facets.http.input_groups.multipart else 0, enabled=false) %}
+{%- for binding in operation.facets.http.inputs %}{% if binding.port.value.is.file and binding.port.value.property.primitive.max_bytes is not none %}
+{%- for field in operation.input.fields %}{% if binding.port.field is not none and field.name.raw == binding.port.field.raw %}
+{%- set upload.enabled = true %}
+{%- set upload.budget = upload.budget + binding.port.value.property.primitive.max_bytes * ((field.array.max or 1) if field.array is not none else 1) %}
+{%- endif %}{% endfor %}
+{%- endif %}{% endfor %}
+{%- if upload.enabled %}
+                .route_layer(axum::extract::DefaultBodyLimit::max({{ upload.budget }}))
+{%- endif %}
 {%- if secured(operation) %}
                 .route_layer(axum::middleware::from_fn_with_state(
                     (guard.clone(), &{{ operation.name.snake | upper }}_REQUIREMENTS),
@@ -302,8 +321,11 @@ async fn {{ rust_ident(operation.name.snake) }}(
 {%- for binding in http.input_groups.query_object %}
     axum::extract::Query({{ body_var(binding, 'query_object') }}): axum::extract::Query<{{ rust_type(binding.port.value) }}>,
 {%- endfor %}
-{%- if http.input_groups.header or http.input_groups.cookie or operation.execution.idempotency.client %}
+{%- if http.input_groups.header or http.input_groups.cookie or operation.execution.idempotency.client or file_body(http) %}
     headers: axum::http::HeaderMap,
+{%- endif %}
+{%- if input_keys(operation) %}
+    axum::Extension(admission): axum::Extension<crate::security::Admission>,
 {%- endif %}
 {%- if http.input_groups.form %}
 {%- if binds_whole(http) %}
@@ -324,22 +346,72 @@ async fn {{ rust_ident(operation.name.snake) }}(
 {% endif %}
 {%- endfor %}
 {%- if http.input_groups.multipart %}
-    multipart: axum::extract::Multipart,
+    mut multipart: axum::extract::Multipart,
 {%- endif %}
-{%- if input_keys(operation) %}
-    axum::Extension(admission): axum::Extension<crate::security::Admission>,
+{%- if file_body(http) %}
+    bytes: axum::body::Bytes,
 {%- endif %}
 ) -> Result<Response, ApiError> {
 {% if pack.inputs.repositories and operation.persistence is not none %}
 {% for binding in http.input_groups.body %}{% if binding.port.field is none %}
     let input = input.decode({{ plan_for(operation) }})?;
 {% endif %}{% endfor %}{% endif %}
+{%- for binding in http.input_groups.body if binding.port.value.is.file %}
+    if headers.get_all(axum::http::header::CONTENT_TYPE).iter().count() != 1 {
+        return Err(ApiError::new(StatusCode::UNSUPPORTED_MEDIA_TYPE, "expected one file media type"));
+    }
+    let upload_{{ binding.port.name.snake }} = crate::http::Upload::new(
+        headers.get(axum::http::header::CONTENT_TYPE).and_then(|value| value.to_str().ok()),
+        bytes.to_vec(), {{ file_rules(binding.port.value) }},
+    )?;
+{%- if binding.representation and binding.representation.media_type %}
+    if !upload_{{ binding.port.name.snake }}.media_type.eq_ignore_ascii_case({{ rust_string(binding.representation.media_type) }}) {
+        return Err(ApiError::new(StatusCode::UNSUPPORTED_MEDIA_TYPE, "wrong content type for bytes body"));
+    }
+{%- endif %}
+{%- endfor %}
 {%- if http.input_groups.multipart %}
-    let _ = multipart;
-    Err(ApiError::not_implemented(
-        "multipart bindings require an explicit Rust semantic mapping",
-    ))
+{%- for binding in http.input_groups.multipart %}{% for field in operation.input.fields %}{% if binding.port.field is not none and binding.port.field.raw == field.name.raw %}
+    let mut upload_{{ field.name.snake }}: Option<{% if field.array is not none %}Vec<{{ rust_type(field.value) }}>{% else %}{{ rust_type(field.value) }}{% endif %}> = None;
+{%- endif %}{% endfor %}{% endfor %}
+    while let Some(part) = multipart.next_field().await.map_err(crate::http::multipart_error)? {
+        match part.name() {
+{%- for binding in http.input_groups.multipart %}{% for field in operation.input.fields %}{% if binding.port.field is not none and binding.port.field.raw == field.name.raw %}
+            Some({{ rust_string(binding.name) }}) => {
+{%- if field.value.is.file and field.array is not none %}
+                let values = upload_{{ field.name.snake }}.get_or_insert_with(Vec::new);
+{%- if field.array.max is not none %}
+                if values.len() >= {{ field.array.max }} { return Err(ApiError::bad_request("too many files")); }
+{%- endif %}
+                values.push(crate::http::Upload::part(part, {{ file_rules(field.value) }}).await?);
 {%- else %}
+                if upload_{{ field.name.snake }}.is_some() { return Err(ApiError::bad_request("duplicate multipart field")); }
+{%- if field.value.is.file %}
+                upload_{{ field.name.snake }} = Some(crate::http::Upload::part(part, {{ file_rules(field.value) }}).await?);
+{%- else %}
+                let data = part.bytes().await.map_err(crate::http::multipart_error)?;
+                upload_{{ field.name.snake }} = Some({% if field.array is none and (field.value.is.string or field.value.is.temporal) %}String::from_utf8(data.to_vec()){% else %}serde_json::from_slice(&data){% endif %}
+                    .map_err(|_| ApiError::bad_request("invalid multipart field"))?);
+{%- endif %}
+{%- endif %}
+            }
+{%- endif %}{% endfor %}{% endfor %}
+            _ => return Err(ApiError::bad_request("unexpected multipart field")),
+        }
+    }
+{%- for binding in http.input_groups.multipart %}{% for field in operation.input.fields %}{% if binding.port.field is not none and binding.port.field.raw == field.name.raw %}
+{%- if field.value.is.file and field.array is not none and field.array.min %}
+    if upload_{{ field.name.snake }}.as_ref().is_some_and(|values| values.len() < {{ field.array.min }}) {
+        return Err(ApiError::bad_request("too few files"));
+    }
+{%- endif %}
+{%- if field.optional and field.nullable %}
+    let upload_{{ field.name.snake }} = upload_{{ field.name.snake }}.map(Some);
+{%- elif not field.optional and not field.nullable %}
+    let upload_{{ field.name.snake }} = upload_{{ field.name.snake }}.ok_or_else(|| ApiError::bad_request("missing multipart field"))?;
+{%- endif %}
+{%- endif %}{% endfor %}{% endfor %}
+{%- endif %}
 {%- for binding in http.input_groups.header %}
     let {{ rust_ident(binding.port.name.snake) }}: {{ bound_type(operation, binding) }} =
         crate::http::{% if binding_optional(operation, binding) %}optional_header{% else %}required_header{% endif %}::<{{ rust_type(binding.port.value) }}>(
@@ -435,7 +507,6 @@ async fn {{ rust_ident(operation.name.snake) }}(
     Ok((status, {% if http.issue or http.clear %}cookies, {% endif %}axum::Json(output)).into_response())
 {%- else %}
     Ok({% if http.issue or http.clear %}(status, cookies){% else %}status{% endif %}.into_response())
-{%- endif %}
 {%- endif %}
 }
 {%- endif %}

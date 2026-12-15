@@ -6,6 +6,13 @@ import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.request.url
 import io.ktor.client.request.forms.FormDataContent
+{% if operation.facets.http.input_groups.multipart -%}
+import io.ktor.client.request.forms.MultiPartFormDataContent
+import io.ktor.client.request.forms.formData
+import io.ktor.http.Headers
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+{% endif -%}
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.Parameters
@@ -37,6 +44,7 @@ import {{ pack.inputs.package_name }}.models.{{ dependency.symbol }}
 {%- if value is none or value.is.unknown or value.is.dynamic or value.is.generic or value.is.composite or value.is.union or value.is.tuple or value.is.literal -%}JsonElement
 {%- elif value.is.schema -%}{{ symbol_for(value.schema) or 'JsonElement' }}
 {%- elif value.is.enum -%}{{ symbol_for(value.property.enum) or 'JsonElement' }}
+{%- elif value.is.file -%}{{ pack.inputs.package_name }}.DryvUpload
 {%- elif value.is.boolean -%}Boolean
 {%- elif value.is.integer -%}Long
 {%- elif value.is.decimal or value.is.money -%}String
@@ -58,7 +66,7 @@ import {{ pack.inputs.package_name }}.models.{{ dependency.symbol }}
 
 {#- Bindings that each name one field travel together as one body object. -#}
 {%- macro body_fields(http) -%}
-{%- for binding in http.input_groups.body %}{% if binding.port.field is not none %}x{% endif %}{% endfor -%}
+{%- for binding in http.input_groups.body %}{% if binding.port.field is not none and not binding.port.value.is.file %}x{% endif %}{% endfor -%}
 {%- endmacro -%}
 
 {%- macro bound(binding) -%}
@@ -120,12 +128,6 @@ suspend fun {{ kotlin_ident(file.symbol) }}(
     client: DryvClient{% if operation.input %},
     input: {% if operation.input.kind == 'schema' %}{{ base_type(operation.input.value) }}{% else %}{{ input_name }}{% endif %}{% endif %}
 ): {% if operation.output %}{{ base_type(operation.output.value) }}{% else %}Unit{% endif %} {
-{%- if http.input_groups.multipart %}
-    throw DryvApiException(
-        status = 501,
-        message = "Multipart bindings require an explicit Kotlin semantic mapping.",
-    )
-{%- else %}
     var path = {{ http.path.local | tojson }}
 {%- for binding in http.input_groups.path %}
 {%- if binding_optional(operation, binding) %}
@@ -201,6 +203,26 @@ suspend fun {{ kotlin_ident(file.symbol) }}(
             header(HttpHeaders.Cookie, cookieParts.joinToString("; "))
         }
 {%- endif %}
+{%- for binding in http.input_groups.body if binding.port.value.is.file %}
+        contentType(ContentType.parse({{ bound(binding) }}.mediaType))
+        setBody({{ bound(binding) }}.bytes)
+{%- endfor %}
+{%- if http.input_groups.multipart %}
+        setBody(MultiPartFormDataContent(formData {
+{%- for binding in http.input_groups.multipart %}{% for field in operation.input.fields %}{% if binding.port.field is not none and binding.port.field.raw == field.name.raw %}
+            {{ bound(binding) }}{% if field.optional or field.nullable %}?{% endif %}.{% if field.value.is.file and field.array is not none %}forEach{% else %}let{% endif %} { value ->
+{%- if field.value.is.file %}
+                append({{ binding.name | tojson }}, value.bytes, Headers.build {
+                    append(HttpHeaders.ContentType, ContentType.parse(value.mediaType).toString())
+                    append(HttpHeaders.ContentDisposition, "filename=\"upload\"")
+                })
+{%- else %}
+                append({{ binding.name | tojson }}, {% if field.array is none and (field.value.is.string or field.value.is.temporal) %}value{% else %}Json.encodeToString(value){% endif %})
+{%- endif %}
+            }
+{%- endif %}{% endfor %}{% endfor %}
+        }))
+{%- endif %}
 {%- if body_fields(http) %}
         contentType(ContentType.Application.Json)
         setBody(
@@ -232,7 +254,6 @@ suspend fun {{ kotlin_ident(file.symbol) }}(
     return response.body<{{ base_type(operation.output.value) }}>()
 {%- else %}
     return Unit
-{%- endif %}
 {%- endif %}
 }
 {%- set failures_name = operation.group.name.pascal ~ operation.name.pascal ~ 'Failures' %}

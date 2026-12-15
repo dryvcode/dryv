@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7
+
+- Use `DryvUpload(mediaType:bytes:)` with `Data` to send multipart uploads and bytes bodies.
+
 ## 0.1.6
 
 - Inputs that bind several fields to the body send and read one JSON object, with array and nullable field types.

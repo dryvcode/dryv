@@ -6,7 +6,7 @@ Generates a reusable async Rust HTTP client package from Dryv HTTP operations.
 - `serde` owns model/enum serialization.
 - one generated async function represents each HTTP operation;
 - path, query, query-object, header, cookie, JSON body and URL-encoded form bindings are mapped explicitly;
-- multipart remains explicit as unsupported until Dryv has a first-class semantic file/multipart contract.
+- Send files as multipart parts or a bytes body with the declared media type. File inputs now take `Upload { media_type, bytes }`.
 
 The pack preserves canonical enum wire values with custom serde implementations and uses generated Rust identifiers only as target-language representations. Unknown, dynamic, generic and currently unsupported structural values fall back visibly to `serde_json::Value`.
 

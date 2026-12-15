@@ -58,6 +58,18 @@ export function {{ file.symbol }}(
 {%- endif %}
   options?: RequestOptions,
 ): Promise<ApiResult<{% if sent.any %}{{ ts_type(operation.output.value) }}{% if operation.output.array is not none %}[]{% endif %}{% else %}void{% endif %}>> {
+{%- if http.input_groups.multipart %}
+  const form = new FormData();
+{%- for binding in http.input_groups.multipart %}{% for field in operation.input.fields %}{% if binding.port.field is not none and binding.port.field.raw == field.name.raw %}
+  if ({{ bound(binding) }} != null) {
+{%- if field.value.is.file and field.array is not none %}
+    for (const file of {{ bound(binding) }}) form.append({{ binding.name | tojson }}, file);
+{%- else %}
+    form.append({{ binding.name | tojson }}, {% if field.value.is.file or (field.array is none and (field.value.is.string or field.value.is.temporal)) %}{{ bound(binding) }}{% else %}JSON.stringify({{ bound(binding) }}){% endif %});
+{%- endif %}
+  }
+{%- endif %}{% endfor %}{% endfor %}
+{%- endif %}
   return request(
     "{{ http.method }}",
     `{% for segment in http.path.segments %}{% if segment.is.parameter %}${encodeURIComponent(String({% for binding in http.input_groups.path %}{% if binding.name == segment.parameter.raw %}{{ bound(binding) }}{% endif %}{% endfor %}))}{% else %}{{ segment.literal }}{% endif %}{% endfor %}`,
@@ -69,8 +81,11 @@ export function {{ file.symbol }}(
 {%- elif http.input_groups.query %}
       query: { {% for binding in http.input_groups.query %}{{ binding.name | tojson }}: {{ bound(binding) }}{% if not loop.last %}, {% endif %}{% endfor %} },
 {%- endif %}
+{%- if http.input_groups.multipart %}
+      body: form,
+{%- endif %}
 {%- set fields = namespace(any=false) %}
-{%- for binding in http.input_groups.body %}{% if binding.port.field is none %}
+{%- for binding in http.input_groups.body %}{% if binding.port.field is none or binding.port.value.is.file %}
       body: {{ bound(binding) }},
 {%- else %}{% set fields.any = true %}{% endif %}{% endfor %}
 {%- if fields.any %}

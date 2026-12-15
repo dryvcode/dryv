@@ -1,0 +1,41 @@
+version: dryv/v1alpha1
+sources:
+  authoring:
+    main: { type: ir, path: dryv.ir.yaml }
+  packs:
+    local: { path: packs }
+destinations:
+  backend: { path: generated }
+  rust: { path: rust }
+  typescript: { path: typescript }
+  kotlin: { path: kotlin }
+  swift: { path: swift }
+authoring:
+  source: { $ref: "#/sources/authoring/main" }
+packs:
+  backend:
+    source: { $ref: "#/sources/packs/local", path: axum-backend }
+    destination: { $ref: "#/destinations/backend" }
+    inputs:
+      crate_name: upload_api
+  rust:
+    source: { $ref: "#/sources/packs/local", path: rust-client-sdk }
+    destination: { $ref: "#/destinations/rust" }
+    inputs:
+      crate_name: upload_client
+  typescript:
+    source: { $ref: "#/sources/packs/local", path: ts-api-client }
+    destination: { $ref: "#/destinations/typescript" }
+    inputs:
+      package_name: upload-ts
+  kotlin:
+    source: { $ref: "#/sources/packs/local", path: kotlin-client-sdk }
+    destination: { $ref: "#/destinations/kotlin" }
+    inputs:
+      package_name: demo.uploads
+      jvm_version: 25
+  swift:
+    source: { $ref: "#/sources/packs/local", path: swift-client-sdk }
+    destination: { $ref: "#/destinations/swift" }
+    inputs:
+      module_name: Uploads

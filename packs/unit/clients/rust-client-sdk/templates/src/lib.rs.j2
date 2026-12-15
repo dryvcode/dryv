@@ -7,3 +7,10 @@ pub use client::{ApiError, Client};
 pub use failures::*;
 pub use models::*;
 pub use operations::*;
+
+/// An HTTP file part or bytes body. The server validates the declared media type and size.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct Upload {
+    pub media_type: String,
+    pub bytes: Vec<u8>,
+}

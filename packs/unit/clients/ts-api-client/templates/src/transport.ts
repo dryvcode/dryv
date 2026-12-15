@@ -53,17 +53,27 @@ export async function request<T>(
 ): Promise<ApiResult<T>> {
   const send = config.fetch ?? fetch;
   try {
+    const binary = (typeof Blob !== "undefined" && input.body instanceof Blob)
+      || (typeof FormData !== "undefined" && input.body instanceof FormData);
+    const headers: Record<string, string> = {
+      accept: "application/json",
+      ...(input.body === undefined || binary ? {} : { "content-type": "application/json" }),
+      ...config.headers,
+      ...options.headers,
+    };
+    // Fetch must write the multipart boundary or Blob's own media type.
+    if (binary) {
+      for (const key of Object.keys(headers)) {
+        if (key.toLowerCase() === "content-type") delete headers[key];
+      }
+    }
     const response = await send(`${config.baseUrl}${path}${queryString(input.query)}`, {
       method,
       redirect: config.redirect,
       credentials: options.credentials ?? config.credentials,
-      headers: {
-        accept: "application/json",
-        ...(input.body === undefined ? {} : { "content-type": "application/json" }),
-        ...config.headers,
-        ...options.headers,
-      },
-      body: input.body === undefined ? undefined : JSON.stringify(input.body),
+      headers,
+      body: binary ? input.body as Blob | FormData
+        : input.body === undefined ? undefined : JSON.stringify(input.body),
       signal: options.signal,
     });
     const text = await response.text();

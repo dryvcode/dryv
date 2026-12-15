@@ -1,0 +1,86 @@
+version: dryv.ir/v1alpha1
+key: uploads
+info:
+  title: Uploads
+  version: "1"
+groups:
+  app: {}
+features:
+  app.Files:
+    group: { $ref: "#/groups/app" }
+applications:
+  app.Api:
+    groups:
+      - $ref: "#/groups/app"
+    destinations: {}
+    transitions: {}
+properties:
+  primitives:
+    app.Image:
+      group: { $ref: "#/groups/app" }
+      type: file
+      media_types: [image/*, application/pdf]
+      max_bytes: 5
+    app.Title:
+      group: { $ref: "#/groups/app" }
+      type: string
+      kind: text
+schemas:
+  app.Picture:
+    group: { $ref: "#/groups/app" }
+    fields:
+      extras:
+        kind: property
+        $ref: "#/properties/primitives/app.Image"
+        optional: true
+        array: { min: 2, max: 2 }
+      photo:
+        kind: property
+        $ref: "#/properties/primitives/app.Image"
+      title:
+        kind: property
+        $ref: "#/properties/primitives/app.Title"
+        optional: true
+operations:
+  app.Upload:
+    group: { $ref: "#/groups/app" }
+    feature: { $ref: "#/features/app.Files" }
+    input:
+      schema: { $ref: "#/schemas/app.Picture" }
+    facets:
+      http:
+        method: POST
+        path: /uploads
+        inputs:
+          - port:
+              $ref: "#/operations/app.Upload"
+              direction: input
+              field: extras
+            source: { kind: multipart, name: extra }
+          - port:
+              $ref: "#/operations/app.Upload"
+              direction: input
+              field: photo
+            source: { kind: multipart, name: attachment }
+          - port:
+              $ref: "#/operations/app.Upload"
+              direction: input
+              field: title
+            source: { kind: multipart, name: caption }
+  app.Replace:
+    group: { $ref: "#/groups/app" }
+    feature: { $ref: "#/features/app.Files" }
+    input:
+      fields:
+        - name: image
+          value: { $ref: "#/properties/primitives/app.Image" }
+    facets:
+      http:
+        method: PUT
+        path: /uploads
+        inputs:
+          - port:
+              $ref: "#/operations/app.Replace"
+              direction: input
+              field: image
+            source: { kind: body, representation: { kind: bytes } }
