@@ -381,6 +381,9 @@ export function testStages(
   extra: readonly Step[] = [],
 ): [string, Step[], number?][] {
   const cli = join(root, "source/cli");
+  // The Jinja stdio check cold-starts a second Python interpreter. Keep its
+  // timeout meaningful by running it after the high-concurrency build/test wave.
+  const jinja = join(root, "source/plugins/templating/jinja");
   const tests = qualitySteps("test");
   const serial = [
     ...tests.filter((step) => step.cwd === cli),
@@ -394,9 +397,16 @@ export function testStages(
       cwd: root,
       args: ["bun", "source/sdk/checks/sqlite-pack.ts"],
     },
+    ...tests.filter((step) => step.cwd === jinja),
   ];
   return [
-    ["test", [...tests.filter((step) => step.cwd !== cli), ...extra]],
+    [
+      "test",
+      [
+        ...tests.filter((step) => step.cwd !== cli && step.cwd !== jinja),
+        ...extra,
+      ],
+    ],
     ["CLI and pack tests (shared Engine port)", serial, 1],
   ];
 }

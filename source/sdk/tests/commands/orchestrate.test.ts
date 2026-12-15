@@ -32,6 +32,9 @@ test("CLI quickstart and both pack suites exclusively share one Engine port", ()
   expect(serial.map((step) => step.name)).toContain("Rust RPC packs");
   expect(serial.map((step) => step.name)).toContain("SQLite pack");
   expect(parallel.some((step) => step.cwd === cli)).toBe(false);
+  const jinja = join(root, "source/plugins/templating/jinja");
+  expect(serial.at(-1)?.cwd).toBe(jinja);
+  expect(parallel.some((step) => step.cwd === jinja)).toBe(false);
   expect(parallel.length).toBeGreaterThan(0);
 });
 
