@@ -23,6 +23,7 @@ class ValuePortState:
     value: DeclRef
     name: str | None = None
     optional: Literal[True] | None = None
+    sensitive: Literal[True] | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

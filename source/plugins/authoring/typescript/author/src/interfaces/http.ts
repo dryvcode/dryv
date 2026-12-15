@@ -10,12 +10,7 @@ import type { FacetDeclaration } from "#/interfaces/facet";
 import { json, type Representation } from "#/interfaces/representation";
 
 type NamedHttpInputKind =
-  | "path"
-  | "query"
-  | "header"
-  | "cookie"
-  | "multipart"
-  | "form";
+  "path" | "query" | "header" | "cookie" | "multipart" | "form";
 
 export class HttpInput {
   readonly #state:
@@ -25,7 +20,11 @@ export class HttpInput {
   constructor(
     state:
       | HttpInputState
-      | { readonly kind: NamedHttpInputKind; readonly name?: undefined },
+      | {
+          readonly kind: NamedHttpInputKind;
+          readonly name?: undefined;
+          readonly exposed?: true;
+        },
   ) {
     this.#state = state;
   }
@@ -42,7 +41,7 @@ export class HttpInput {
         `${state.kind}() needs a name when it binds a whole input`,
       );
     }
-    return { kind: state.kind, name: field } as HttpInputState;
+    return { ...state, name: field } as HttpInputState;
   }
 
   toState(): HttpInputState {
@@ -50,21 +49,41 @@ export class HttpInput {
   }
 }
 
-function named(kind: NamedHttpInputKind, name: string | undefined): HttpInput {
+function named(
+  kind: NamedHttpInputKind,
+  name: string | undefined,
+  exposed = false,
+): HttpInput {
+  const flag = exposed ? ({ exposed: true } as const) : {};
   return name === undefined
-    ? new HttpInput({ kind })
+    ? new HttpInput({ kind, ...flag })
     : new HttpInput({
         kind,
         name: requireText(name, `${kind} input name`),
+        ...flag,
       } as HttpInputState);
 }
 
+/** `exposed` allows a sensitive value in the address, for example an emailed link. */
+export interface AddressInputOptions {
+  readonly exposed?: boolean;
+}
+
 /** Path parameter; the name defaults to the bound input field's name. */
-export const path = (name?: string): HttpInput => named("path", name);
+export const path = (
+  name?: string,
+  options: AddressInputOptions = {},
+): HttpInput => named("path", name, options.exposed);
 /** Query parameter; the name defaults to the bound input field's name. */
-export const query = (name?: string): HttpInput => named("query", name);
-export const queryObject = (): HttpInput =>
-  new HttpInput({ kind: "query-object" });
+export const query = (
+  name?: string,
+  options: AddressInputOptions = {},
+): HttpInput => named("query", name, options.exposed);
+export const queryObject = (options: AddressInputOptions = {}): HttpInput =>
+  new HttpInput({
+    kind: "query-object",
+    ...(options.exposed ? { exposed: true } : {}),
+  });
 export const header = (name?: string): HttpInput => named("header", name);
 export const cookie = (name?: string): HttpInput => named("cookie", name);
 export const body = (value: Representation = json()): HttpInput =>
@@ -145,14 +164,7 @@ export function respond(
 }
 
 export type HttpMethod =
-  | "GET"
-  | "POST"
-  | "PUT"
-  | "PATCH"
-  | "DELETE"
-  | "HEAD"
-  | "OPTIONS"
-  | "TRACE";
+  "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS" | "TRACE";
 
 export class HttpFacetDeclaration implements FacetDeclaration {
   readonly #method: HttpMethod;

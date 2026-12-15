@@ -31,6 +31,7 @@ class InputField:
     value: ValueRef | None
     field: SchemaField | None = None
     optional: bool = False
+    sensitive: bool = False
 
 
 def _field_value(field: SchemaField) -> ValueRef | None:
@@ -55,7 +56,12 @@ def operation_input_fields(ir: DryvIR, operation: Operation) -> tuple[InputField
         return ()
     if declared.fields is not None:
         return tuple(
-            InputField(name=port.name or "", value=port.value, optional=port.optional is True)
+            InputField(
+                name=port.name or "",
+                value=port.value,
+                optional=port.optional is True,
+                sensitive=port.sensitive is True,
+            )
             for port in declared.fields
         )
     if declared.schema_ is None:
@@ -65,7 +71,11 @@ def operation_input_fields(ir: DryvIR, operation: Operation) -> tuple[InputField
         return ()
     return tuple(
         InputField(
-            name=name, value=_field_value(field), field=field, optional=field.optional is True
+            name=name,
+            value=_field_value(field),
+            field=field,
+            optional=field.optional is True,
+            sensitive=field.sensitive is True,
         )
         for name, field in effective_fields(ir, schema_name)
     )
@@ -94,6 +104,18 @@ def operation_port_value(
         nested = None if schema_name is None else effective_field(ir, schema_name, segment)
         value = None if nested is None else _field_value(nested)
     return value
+
+
+def holds_sensitive(ir: DryvIR, value: ValueRef | None, seen: frozenset[str] = frozenset()) -> bool:
+    """Whether a value is a schema with a sensitive field, at any depth."""
+
+    schema_name = None if value is None else _schema_name(value.ref)
+    if schema_name is None or schema_name in seen:
+        return False
+    return any(
+        field.sensitive is True or holds_sensitive(ir, _field_value(field), seen | {schema_name})
+        for _, field in effective_fields(ir, schema_name)
+    )
 
 
 def workflow_step_inputs(operation: Operation) -> list[ValuePort]:

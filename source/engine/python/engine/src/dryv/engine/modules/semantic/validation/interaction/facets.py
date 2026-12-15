@@ -2,9 +2,19 @@ from __future__ import annotations
 
 import re
 
-from dryv.engine.contracts.semantic import DryvIR, HttpFacet
+from dryv.engine.contracts.semantic import (
+    DryvIR,
+    HttpFacet,
+    PathInput,
+    QueryInput,
+    QueryObjectInput,
+)
 from dryv.engine.contracts.semantic.interfaces.facets import RPC_METHOD_PATTERN
-from dryv.engine.modules.semantic.operations import operation_input_fields, rpc_method
+from dryv.engine.modules.semantic.operations import (
+    holds_sensitive,
+    operation_input_fields,
+    rpc_method,
+)
 from dryv.engine.modules.semantic.validation.common import (
     _PATH_PARAMETER,
     _child,
@@ -73,6 +83,23 @@ def _validate_http(
             seen_inputs.add(key)
 
         source = input_binding.source
+        if (
+            isinstance(source, (PathInput, QueryInput, QueryObjectInput))
+            and source.exposed is None
+            and any(
+                item.sensitive or holds_sensitive(ir, item.value)
+                for name, item in fields.items()
+                if whole or name == key
+            )
+        ):
+            diagnostics.append(
+                _error(
+                    "ir.http.sensitive_input_exposed",
+                    f"sensitive operation input {port.field or '(whole input)'!r} is placed in the "
+                    f"{source.kind}; send it elsewhere or mark the binding exposed",
+                    _child(binding_path, "source"),
+                )
+            )
         if source.kind == "path":
             if source.name not in placeholders:
                 diagnostics.append(

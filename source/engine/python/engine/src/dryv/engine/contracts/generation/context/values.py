@@ -139,6 +139,7 @@ class InputFieldContext(ContextModel):
     value: SemanticValueContext | None
     optional: bool
     nullable: bool
+    sensitive: bool
     array: ArrayBoundsContext | None
 
 

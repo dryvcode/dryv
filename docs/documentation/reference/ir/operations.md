@@ -148,6 +148,11 @@ Operation-owned semantic execution facets currently include:
 - audit requirement;
 - invalidation relationships.
 
+An input field that is a secret is marked `sensitive`: on the schema field for a schema input, on
+`input.fields[]` for inline fields (Python `Field(Password).sensitive()`, TypeScript
+`.sensitiveInput("password")`). The HTTP facet rejects a sensitive value in the path or query unless
+that binding says `exposed: true` (`query("token", exposed=True)`), as an emailed link must.
+
 Idempotency references an input port of the same Operation through `OperationPortRef`.
 
 Framework middleware, guards, queue products, transaction libraries, cache providers, controller classes, decorators, and similar implementation details remain pack concerns.

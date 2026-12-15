@@ -143,16 +143,17 @@ def body(value: Representation | None = None) -> InputSource:
     return InputSource._of(_body(None if value is None else value._state))
 
 
-def path(name: str) -> InputSource:
-    return InputSource._of(_path(name))
+def path(name: str, *, exposed: bool = False) -> InputSource:
+    """`exposed=True` allows a sensitive value here, for example an emailed link."""
+    return InputSource._of(_path(name, exposed=exposed))
 
 
-def query(name: str) -> InputSource:
-    return InputSource._of(_query(name))
+def query(name: str, *, exposed: bool = False) -> InputSource:
+    return InputSource._of(_query(name, exposed=exposed))
 
 
-def query_object() -> InputSource:
-    return InputSource._of(_query_object())
+def query_object(*, exposed: bool = False) -> InputSource:
+    return InputSource._of(_query_object(exposed=exposed))
 
 
 def header(name: str) -> InputSource:

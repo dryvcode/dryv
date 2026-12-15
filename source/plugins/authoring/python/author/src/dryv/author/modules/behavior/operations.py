@@ -433,13 +433,16 @@ class Operation(Generic[P, Q]):
                 for name, member in _input_fields(target).items():
                     state = member.spec.to_state()
                     if state.ref is None or state != SchemaFieldState(
-                        kind=state.kind, ref=state.ref, optional=state.optional
+                        kind=state.kind,
+                        ref=state.ref,
+                        optional=state.optional,
+                        sensitive=state.sensitive,
                     ):
                         raise AuthoringError(
-                            f"Inline input field {name!r} takes a value reference and only "
-                            "optional(); declare a schema input for other modifiers"
+                            f"Inline input field {name!r} takes a value reference and only optional() "
+                            "and sensitive(); declare a schema input for other modifiers"
                         )
-                    values.append(ValuePortState(state.ref, name, state.optional))
+                    values.append(ValuePortState(state.ref, name, state.optional, state.sensitive))
                 if not values:
                     raise AuthoringError(
                         "Use an absent port instead of an empty field-port declaration"

@@ -15,3 +15,5 @@ class ValuePort(ContractModel):
     value: ValueRef
     # A caller may omit this value. Only Operation inputs read it.
     optional: Literal[True] | None = None
+    # A secret such as a password or token. Only Operation inputs read it.
+    sensitive: Literal[True] | None = None

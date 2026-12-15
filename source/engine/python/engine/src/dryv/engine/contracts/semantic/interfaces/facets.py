@@ -37,17 +37,22 @@ class Representation(ContractModel):
 class PathInput(ContractModel):
     kind: Literal["path"] = "path"
     name: str = Field(min_length=1)
+    # A sensitive value is allowed in the address only when this says so.
+    exposed: Literal[True] | None = None
 
 
 class QueryInput(ContractModel):
     kind: Literal["query"] = "query"
     name: str = Field(min_length=1)
+    # A sensitive value is allowed in the address only when this says so.
+    exposed: Literal[True] | None = None
 
 
 class QueryObjectInput(ContractModel):
     """Bind one structured Operation input to the HTTP query parameter object."""
 
     kind: Literal["query-object"] = "query-object"
+    exposed: Literal[True] | None = None
 
 
 class HeaderInput(ContractModel):

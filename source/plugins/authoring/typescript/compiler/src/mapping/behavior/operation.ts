@@ -99,6 +99,7 @@ export function compileOperation(
                   fields: value.input.fields.map((item) => ({
                     name: item.name,
                     value: valueRef(item.value, resolver),
+                    ...(item.sensitive ? { sensitive: true } : {}),
                   })),
                 },
         }),

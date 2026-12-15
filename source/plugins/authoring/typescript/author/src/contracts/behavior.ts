@@ -138,6 +138,7 @@ export type OperationInputState =
       readonly fields: readonly {
         readonly name: string;
         readonly value: ValueRefState;
+        readonly sensitive?: true;
       }[];
     }
   | { readonly kind: "schema"; readonly schema: DeclarationRef<"schema"> };

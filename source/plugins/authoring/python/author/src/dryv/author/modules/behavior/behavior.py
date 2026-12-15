@@ -321,16 +321,21 @@ def event_stream(media_type: str | None = None) -> RepresentationState:
     return representation("event-stream", media_type)
 
 
-def path(name: str) -> HttpInputState:
-    return HttpInputState(kind="path", name=require_text(name, "path parameter"))
+def path(name: str, *, exposed: bool = False) -> HttpInputState:
+    """`exposed=True` allows a sensitive value here, for example an emailed link."""
+    return HttpInputState(
+        kind="path", name=require_text(name, "path parameter"), exposed=exposed or None
+    )
 
 
-def query(name: str) -> HttpInputState:
-    return HttpInputState(kind="query", name=require_text(name, "query parameter"))
+def query(name: str, *, exposed: bool = False) -> HttpInputState:
+    return HttpInputState(
+        kind="query", name=require_text(name, "query parameter"), exposed=exposed or None
+    )
 
 
-def query_object() -> HttpInputState:
-    return HttpInputState(kind="query-object")
+def query_object(*, exposed: bool = False) -> HttpInputState:
+    return HttpInputState(kind="query-object", exposed=exposed or None)
 
 
 def header(name: str) -> HttpInputState:

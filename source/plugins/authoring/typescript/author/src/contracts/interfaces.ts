@@ -7,12 +7,7 @@ import type {
 import type { DurationState } from "#/contracts/behavior";
 
 export type RepresentationKind =
-  | "json"
-  | "xml"
-  | "csv"
-  | "text"
-  | "bytes"
-  | "event-stream";
+  "json" | "xml" | "csv" | "text" | "bytes" | "event-stream";
 
 export interface RepresentationState {
   readonly kind: RepresentationKind;
@@ -22,15 +17,12 @@ export interface RepresentationState {
 export type HttpInputState =
   | {
       readonly kind:
-        | "path"
-        | "query"
-        | "header"
-        | "cookie"
-        | "multipart"
-        | "form";
+        "path" | "query" | "header" | "cookie" | "multipart" | "form";
       readonly name: string;
+      /** A path or query binding that may carry a sensitive value. */
+      readonly exposed?: true;
     }
-  | { readonly kind: "query-object" }
+  | { readonly kind: "query-object"; readonly exposed?: true }
   | { readonly kind: "body"; readonly representation: RepresentationState };
 
 export interface HttpInputBindingState {
@@ -65,14 +57,7 @@ export interface HttpFacetState {
   readonly kind: "http";
   readonly description?: string;
   readonly method:
-    | "GET"
-    | "POST"
-    | "PUT"
-    | "PATCH"
-    | "DELETE"
-    | "HEAD"
-    | "OPTIONS"
-    | "TRACE";
+    "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS" | "TRACE";
   readonly path: string;
   readonly inputs: readonly HttpInputBindingState[];
   readonly outputs: readonly HttpOutputBindingState[];
@@ -107,10 +92,7 @@ export interface ScheduleFacetState {
 }
 
 export type FacetState =
-  | HttpFacetState
-  | WebSocketFacetState
-  | RpcFacetState
-  | ScheduleFacetState;
+  HttpFacetState | WebSocketFacetState | RpcFacetState | ScheduleFacetState;
 
 export type SurfaceKind = "web" | "mobile" | "desktop" | "cli" | "embedded";
 

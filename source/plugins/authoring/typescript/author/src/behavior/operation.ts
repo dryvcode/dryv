@@ -128,6 +128,7 @@ export class OperationDeclaration<
   private _tags: string[] = [];
   private _explanations: ExplanationState[] = [];
   private _input?: OperationInputState;
+  private readonly _sensitive = new Set<string>();
   private _output?: ValueRef;
   private _outputArray = false;
   private _query?: OperationQueryState;
@@ -197,6 +198,12 @@ export class OperationDeclaration<
   ): OperationDeclaration<T, TOutput> {
     this._input = operationInputState(value);
     return this as unknown as OperationDeclaration<T, TOutput>;
+  }
+
+  /** Mark named input fields as secrets; a schema input marks them on its schema fields. */
+  sensitiveInput(...names: readonly InputFieldName<TInput>[]): this {
+    for (const name of names) this._sensitive.add(name);
+    return this;
   }
 
   /** The operation's single result. */
@@ -557,7 +564,9 @@ export class OperationDeclaration<
       identity: this.identity,
       kind: "operation",
       ...(this._role === undefined ? {} : { role: this._role }),
-      ...(this._input === undefined ? {} : { input: this._input }),
+      ...(this._input === undefined
+        ? {}
+        : { input: sensitiveFields(this._input, this._sensitive) }),
       ...(this._output === undefined
         ? {}
         : {
@@ -625,6 +634,29 @@ type InputFieldValue<T, K extends PropertyKey> =
 
 function isValueRef(value: unknown): value is ValueRef {
   return typeof (value as { ref?: unknown } | null)?.ref === "function";
+}
+
+function sensitiveFields(
+  input: OperationInputState,
+  names: ReadonlySet<string>,
+): OperationInputState {
+  if (names.size === 0) return input;
+  const unknown = [...names].filter(
+    (name) =>
+      input.kind !== "fields" ||
+      !input.fields.some((field) => field.name === name),
+  );
+  if (input.kind !== "fields" || unknown.length > 0) {
+    throw new TypeError(
+      `sensitiveInput() takes named input fields; not found: ${unknown.join(", ")}`,
+    );
+  }
+  return {
+    kind: "fields",
+    fields: input.fields.map((field) =>
+      names.has(field.name) ? { ...field, sensitive: true } : field,
+    ),
+  };
 }
 
 function operationInputState(value: OperationInputSpec): OperationInputState {

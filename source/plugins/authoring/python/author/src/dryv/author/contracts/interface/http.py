@@ -19,6 +19,7 @@ class HttpInputState:
     kind: Literal["path", "query", "query-object", "header", "cookie", "body", "multipart", "form"]
     name: str | None = None
     representation: RepresentationState | None = None
+    exposed: Literal[True] | None = None
 
 
 @dataclass(frozen=True, slots=True)

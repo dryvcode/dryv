@@ -206,6 +206,8 @@ class Encoder:
                 }
                 if port.optional:
                     entry["optional"] = True
+                if port.sensitive:
+                    entry["sensitive"] = True
                 input_fields.append(entry)
             inputs = {"fields": input_fields}
         output: JsonValue = None

@@ -21,10 +21,11 @@ function input(value: HttpInputState): JsonObject {
       representation: representation(value.representation),
     };
   }
+  const exposed = "exposed" in value && value.exposed ? { exposed: true } : {};
   if (value.kind === "query-object") {
-    return { kind: "query-object" };
+    return { kind: "query-object", ...exposed };
   }
-  return { kind: value.kind, name: value.name };
+  return { kind: value.kind, name: value.name, ...exposed };
 }
 
 export function compileFacet(
