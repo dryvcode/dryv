@@ -912,7 +912,14 @@ def register_schema(
             raw = schema_from_query(query, *selection_path)
     else:
         raw = schema_declaration(
-            {name: item.spec for name, item in fields.items()} if projection is None else {}
+            {
+                name: item.spec
+                if item.source is None
+                else item.spec.copied_from(item.source.reference)
+                for name, item in fields.items()
+            }
+            if projection is None
+            else {}
         )
     raw.abstract(abstract)
     if parent is not Schema:

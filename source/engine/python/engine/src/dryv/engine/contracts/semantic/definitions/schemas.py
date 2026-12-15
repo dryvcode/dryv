@@ -376,6 +376,8 @@ class SchemaField(FieldShape):
     description: str | None = None
     renamed_from: str | None = Field(default=None, min_length=1)
     """The name this field had before, so that storage keeps its data under the new name."""
+    copied_from: SchemaFieldRef | None = None
+    """The field this one was copied from. Lineage only: it adds no relation or storage meaning."""
     generated: GeneratedColumn | None = None
     default: ExpressionRef | CanonicalValue | None = None
     mutation: FieldMutation | None = None

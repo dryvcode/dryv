@@ -251,6 +251,8 @@ function compileField(
   if (query !== undefined) result.query = query;
 
   if (value.renamedFrom !== undefined) result.renamed_from = value.renamedFrom;
+  if (value.copiedFrom !== undefined)
+    result.copied_from = compileEffectiveFieldRef(value.copiedFrom, resolver);
   if (value.sensitive === true) result.sensitive = true;
   if (value.policy !== undefined) {
     const policy: Record<string, JsonValue> = {};

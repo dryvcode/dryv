@@ -10,6 +10,22 @@ Properties own reusable value meaning. Schemas compose those reusable values int
 
 Schema meaning is resolved and inspectable. Packs consume that meaning; they do not redefine it.
 
+## Copied fields
+
+A plain schema that repeats a field with `Field.project` (TypeScript `.copiedFrom(User.field("name"))`)
+records where it came from, so a form can be prefilled after a rename:
+
+```yaml
+fields:
+  title:
+    kind: property
+    $ref: "#/properties/primitives/audit.Text"
+    copied_from: { $ref: "#/schemas/audit.Project", field: name }
+```
+
+The copy keeps the source field's value. It is lineage only; a named projection records the same
+link in `projection.fields.<name>.from`.
+
 ## Canonical field shape
 
 Schema and composite fields use a flat shape. There is no `usage` wrapper.

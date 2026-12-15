@@ -183,6 +183,8 @@ class SchemaFieldContext(ContextModel):
     description: str | None = None
     name: NameContext
     renamed_from: NameContext | None = None
+    # The field this one was copied from, so a form can be prefilled after a rename.
+    copied_from: SchemaFieldLinkContext | None = None
     value: SemanticValueContext
     tags: list[str]
     explanations: list[ExplanationContext]

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Mapping, Sequence
+from copy import copy
 from dataclasses import replace
 from typing import Literal, NotRequired, TypedDict
 
@@ -216,6 +217,7 @@ class FieldSpec(MetadataMixin):
         self._mutation: Literal["create-only", "system", "context", "transition"] | None = None
         self._query: FieldQueryState | None = None
         self._sensitive = False
+        self._copied_from: Callable[[], SchemaFieldRefState] | None = None
         self._policy: FieldPolicyState | None = None
         self._relation: Callable[[], RelationState] | None = None
         self._related: Callable[[], RelatedState] | None = None
@@ -233,6 +235,14 @@ class FieldSpec(MetadataMixin):
 
         self._renamed_from = require_text(value, "previous field name")
         return self
+
+    def copied_from(self, source: Callable[[], SchemaFieldRefState]) -> FieldSpec:
+        """A new spec that records the field it was copied from."""
+
+        result = copy(self)
+        result._explanations = list(self._explanations)
+        result._copied_from = source
+        return result
 
     def required(self) -> FieldSpec:
         self._optional = False
@@ -432,6 +442,7 @@ class FieldSpec(MetadataMixin):
             mutation=self._mutation,
             query=self._query,
             sensitive=True if self._sensitive else None,
+            copied_from=None if self._copied_from is None else self._copied_from(),
             policy=self._policy,
             relation=None if self._relation is None else self._relation(),
             related=None if self._related is None else self._related(),

@@ -95,6 +95,15 @@ class SemanticSchemaFieldProjector(SemanticValueProjector):
                         else self.names.project(source.renamed_from, child),
                     )
                 )
+            elif child.name == "copied_from":
+                fields.append(
+                    ProjectedField(
+                        "copied_from",
+                        ProjectedNull()
+                        if source.copied_from is None
+                        else self._project_schema_field_link(source.copied_from, child),
+                    )
+                )
             elif child.name == "sensitive":
                 fields.append(
                     ProjectedField("sensitive", ProjectedScalar(source.sensitive is True))

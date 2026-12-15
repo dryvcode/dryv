@@ -137,6 +137,7 @@ class GeneratedColumnState:
 class SchemaFieldState:
     description: str | None = None
     renamed_from: str | None = None
+    copied_from: SchemaFieldRefState | None = None
     kind: FieldKind
     generated: GeneratedColumnState | None = None
     geometry: GeometryState | None = None

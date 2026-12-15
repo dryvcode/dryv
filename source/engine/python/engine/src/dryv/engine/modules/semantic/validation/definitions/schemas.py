@@ -18,6 +18,7 @@ from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 
 from .schema_fields import (
     cascade_cycle_nodes,
+    validate_effective_field_ref,
     validate_field_query,
     validate_field_sources,
     validate_related,
@@ -120,6 +121,18 @@ def _validate_local_fields(
                 _child(field_path, "relation"),
             )
         )
+        if field.copied_from is not None:
+            origin_path = _child(field_path, "copied_from")
+            found, origin = validate_effective_field_ref(ir, field.copied_from, origin_path)
+            diagnostics.extend(found)
+            if origin is not None and origin[2].ref != field.ref:
+                diagnostics.append(
+                    _error(
+                        "ir.schema.copied_field_mismatch",
+                        "a copied field must keep the value of the field it was copied from",
+                        origin_path,
+                    )
+                )
         diagnostics.extend(validate_related(ir, schema_name, field, _child(field_path, "related")))
         diagnostics.extend(
             validate_field_sources(

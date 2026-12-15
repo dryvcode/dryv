@@ -37,11 +37,7 @@ import {
 } from "#/foundation/ref";
 
 export type FieldMutationMode =
-  | "mutable"
-  | "create-only"
-  | "system"
-  | "context"
-  | "transition";
+  "mutable" | "create-only" | "system" | "context" | "transition";
 
 export interface SchemaFieldLike<
   T = unknown,
@@ -61,10 +57,7 @@ export type SchemaFieldMap = Readonly<Record<string, SchemaFieldLike>>;
 
 export type BaseQueryOperator = "equal" | "notEqual" | "in" | "notIn";
 export type StringQueryOperator =
-  | BaseQueryOperator
-  | "contains"
-  | "startsWith"
-  | "endsWith";
+  BaseQueryOperator | "contains" | "startsWith" | "endsWith";
 export type NumberQueryOperator =
   | BaseQueryOperator
   | "greaterThan"
@@ -73,18 +66,11 @@ export type NumberQueryOperator =
   | "lessThanOrEqual"
   | "between";
 export type TemporalQueryOperator =
-  | BaseQueryOperator
-  | "before"
-  | "after"
-  | "between";
+  BaseQueryOperator | "before" | "after" | "between";
 export type OptionalQueryOperator = "exists" | "notExists";
 export type NullableQueryOperator = "isNull" | "isNotNull";
 export type ArrayQueryOperator =
-  | "contains"
-  | "containsAny"
-  | "containsAll"
-  | "isEmpty"
-  | "isNotEmpty";
+  "contains" | "containsAny" | "containsAll" | "isEmpty" | "isNotEmpty";
 
 export type QueryOperatorFor<D extends QueryDomain> = D extends "string"
   ? StringQueryOperator
@@ -160,9 +146,7 @@ export function self(field: string): SelfFieldRef {
 
 /** A field handle, a lazy handle for forward references, or `self(field)` for the owning schema. */
 export type SchemaFieldReferenceInput =
-  | SchemaFieldRef<unknown>
-  | SelfFieldRef
-  | (() => SchemaFieldRef<unknown>);
+  SchemaFieldRef<unknown> | SelfFieldRef | (() => SchemaFieldRef<unknown>);
 
 function resolveSchemaFieldReference(
   value: SchemaFieldReferenceInput,
@@ -306,6 +290,7 @@ export class SchemaFieldSpec<
   private _policy?: FieldPolicyState;
   private _description?: string;
   private _renamedFrom?: string;
+  private _copiedFrom?: SchemaFieldRef;
   private _relation?: (owner?: DeclarationRef<"schema">) => FieldRelationState;
   private _deferredRelation?: DeferredRelationState;
   private _related?: (owner?: DeclarationRef<"schema">) => RelatedFieldState;
@@ -568,6 +553,12 @@ export class SchemaFieldSpec<
     return this;
   }
 
+  /** Record the field this one repeats, so a form can be prefilled from it. */
+  copiedFrom(source: SchemaFieldRef): this {
+    this._copiedFrom = source;
+    return this;
+  }
+
   sensitive(): SchemaFieldSpec<T, D, O, N, A, M, Q, true, R> {
     this._sensitive = true;
     return this as unknown as SchemaFieldSpec<T, D, O, N, A, M, Q, true, R>;
@@ -728,6 +719,9 @@ export class SchemaFieldSpec<
       ...(this._renamedFrom === undefined
         ? {}
         : { renamedFrom: this._renamedFrom }),
+      ...(this._copiedFrom === undefined
+        ? {}
+        : { copiedFrom: this._copiedFrom.toState() }),
       ...(this._default === undefined ? {} : { default: this._default }),
       ...(this._generated === undefined ? {} : { generated: this._generated }),
       ...(this._mutation === undefined ? {} : { mutation: this._mutation }),
@@ -765,6 +759,7 @@ export class SchemaFieldSpec<
     if (
       this._generated !== undefined ||
       this._renamedFrom !== undefined ||
+      this._copiedFrom !== undefined ||
       this._default !== undefined ||
       this._mutation !== undefined ||
       this._query !== undefined ||
