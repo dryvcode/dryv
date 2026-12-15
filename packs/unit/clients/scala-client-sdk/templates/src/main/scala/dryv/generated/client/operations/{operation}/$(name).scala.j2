@@ -9,6 +9,9 @@ import io.circe.syntax.*
 import {{ pack.inputs.root_package }}.DryvClient
 import {{ pack.inputs.root_package }}.models.*
 
+{#- Operations of two groups may share a local name; only those carry the group in the input type. -#}
+{%- set input_name = (operation.group.name.pascal if file.name_shared else "") ~ operation.name.pascal ~ "Input" -%}
+
 {%- macro symbol_for(link) -%}
 {%- for dependency in file.dependencies -%}
 {%- if dependency.target.id == link.id and dependency.symbol -%}{{ dependency.symbol }}{%- endif -%}
@@ -48,14 +51,14 @@ import {{ pack.inputs.root_package }}.models.*
 
 {%- set http = operation.facets.http -%}
 {%- if operation.input and operation.input.kind != 'schema' %}
-final case class {{ operation.name.pascal }}Input(
+final case class {{ input_name }}(
 {%- for field in operation.input.fields %}
   {{ scala_ident(field.name.camel) }}: {{ field_type(field) }}{% if not loop.last %},{% endif %}
 {%- endfor %}
 )
 
-object {{ operation.name.pascal }}Input:
-  given Encoder.AsObject[{{ operation.name.pascal }}Input] =
+object {{ input_name }}:
+  given Encoder.AsObject[{{ input_name }}] =
     Encoder.AsObject.instance(value =>
       JsonObject(
 {%- for field in operation.input.fields %}
@@ -68,7 +71,7 @@ object {{ operation.name.pascal }}Input:
 object {{ file.symbol }}:
   def execute(
     client: DryvClient{% if operation.input %},
-    input: {% if operation.input.kind == 'schema' %}{{ base_type(operation.input.value) }}{% else %}{{ operation.name.pascal }}Input{% endif %}{% endif %}
+    input: {% if operation.input.kind == 'schema' %}{{ base_type(operation.input.value) }}{% else %}{{ input_name }}{% endif %}{% endif %}
   )(using ExecutionContext): Future[{% if operation.output %}{{ base_type(operation.output.value) }}{% else %}Unit{% endif %}] =
 {%- if http.input_groups.multipart %}
     Future.failed(

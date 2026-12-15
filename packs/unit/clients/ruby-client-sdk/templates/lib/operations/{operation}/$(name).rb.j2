@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 module {{ pack.inputs.module_name }}
+{#- Operations of two groups may share a local name; only those carry the group in the input type. -#}
+{%- set input_name = (operation.group.name.pascal if file.name_shared else "") ~ operation.name.pascal ~ "Input" -%}
+
 {%- macro ruby_ident(name) -%}
 {%- if name in ['BEGIN','END','alias','and','begin','break','case','class','def','defined','do','else','elsif','end','ensure','false','for','if','in','module','next','nil','not','or','redo','rescue','retry','return','self','super','then','true','undef','unless','until','when','while','yield'] -%}{{ name }}_{%- else -%}{{ name }}{%- endif -%}
 {%- endmacro -%}
@@ -24,7 +27,7 @@ module {{ pack.inputs.module_name }}
 
 {%- set http = operation.facets.http -%}
 {%- if operation.input and operation.input.kind != 'schema' %}
-  {{ operation.name.pascal }}Input = Struct.new(
+  {{ input_name }} = Struct.new(
 {%- for field in operation.input.fields %}
     :{{ ruby_ident(field.name.snake) }}{% if not loop.last %},{% endif %}
 {%- endfor %},

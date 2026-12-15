@@ -9,6 +9,9 @@ use {{ pack.inputs.root_namespace }}\DryvClient;
 use {{ pack.inputs.root_namespace }}\Models\{{ dependency.symbol }};
 {%- endif %}{% endfor %}
 
+{#- Operations of two groups may share a local name; only those carry the group in the input type. -#}
+{%- set input_name = (operation.group.name.pascal if file.name_shared else "") ~ operation.name.pascal ~ "Input" -%}
+
 {%- macro symbol_for(link) -%}
 {%- for dependency in file.dependencies -%}
 {%- if dependency.target.id == link.id and dependency.symbol -%}{{ dependency.symbol }}{%- endif -%}
@@ -53,7 +56,7 @@ use {{ pack.inputs.root_namespace }}\Models\{{ dependency.symbol }};
 
 {%- set http = operation.facets.http -%}
 {%- if operation.input and operation.input.kind != 'schema' %}
-final class {{ operation.name.pascal }}Input implements \JsonSerializable
+final class {{ input_name }} implements \JsonSerializable
 {
     public function __construct(
 {%- for field in operation.input.fields %}
@@ -84,7 +87,7 @@ final class {{ file.symbol }}
 {
     public static function execute(
         DryvClient $client{% if operation.input %},
-        {% if operation.input.kind == 'schema' %}{{ php_type(operation.input.value) }}{% else %}{{ operation.name.pascal }}Input{% endif %} $input{% endif %}
+        {% if operation.input.kind == 'schema' %}{{ php_type(operation.input.value) }}{% else %}{{ input_name }}{% endif %} $input{% endif %}
     ): {% if operation.output %}{{ php_type(operation.output.value) }}{% else %}void{% endif %} {
 {%- if http.input_groups.multipart %}
         throw new \LogicException('Multipart bindings require an explicit PHP semantic mapping.');
