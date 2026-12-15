@@ -132,6 +132,8 @@ _DECLARED_ORDER_FIELDS = frozenset(
         (HttpFacetContext, "inputs"),
         (HttpFacetContext, "outputs"),
         (HttpFacetContext, "failures"),
+        (HttpFacetContext, "auth"),
+        (HttpFacetContext, "clear"),
         (WorkflowContext, "inputs"),
         (WorkflowContext, "outputs"),
         (WorkflowContext, "steps"),

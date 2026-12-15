@@ -57,6 +57,9 @@
 {%- endmacro -%}
 
 {%- set http = operation.facets.http -%}
+{#- A response with no representations has no body. -#}
+{%- set sent = namespace(any=operation.output and not http.outputs) -%}
+{%- for binding in http.outputs if operation.output and binding.representations %}{% set sent.any = true %}{% endfor -%}
 use reqwest::Method;
 use serde::Serialize;
 
@@ -112,7 +115,7 @@ pub async fn {{ file.symbol }}(
 {%- if operation.input %},
     input: {% if operation.input.kind == 'schema' %}{{ rust_type(operation.input.value) }}{% else %}{{ operation.name.pascal }}Input{% endif %}
 {%- endif %}
-) -> Result<{% if operation.output %}{{ rust_type(operation.output.value) }}{% else %}(){% endif %}, ApiError> {
+) -> Result<{% if sent.any %}{{ rust_type(operation.output.value) }}{% else %}(){% endif %}, ApiError> {
 {%- if http.input_groups.multipart %}
     return Err(ApiError::unsupported(
         "multipart bindings require an explicit Rust semantic mapping",
@@ -178,7 +181,7 @@ pub async fn {{ file.symbol }}(
 {%- endif %}
 {%- endif %}
 
-{%- if operation.output %}
+{%- if sent.any %}
     client.execute(request).await
 {%- else %}
     client.execute_empty(request).await

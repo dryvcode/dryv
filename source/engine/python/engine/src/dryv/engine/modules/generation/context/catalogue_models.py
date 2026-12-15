@@ -71,6 +71,8 @@ from dryv.engine.contracts.generation.context.metadata.pack import (
 )
 from dryv.engine.contracts.generation.context.operation import (
     DailyScheduleContext,
+    HttpCredentialContext,
+    HttpCredentialIssueContext,
     HttpFacetContext,
     HttpFailureBindingContext,
     HttpInputBindingContext,
@@ -335,6 +337,8 @@ SEMANTIC_CONTEXT_MODELS: tuple[type[BaseModel], ...] = (
     HttpFailureBindingContext,
     HttpPathContext,
     HttpPathSegmentContext,
+    HttpCredentialContext,
+    HttpCredentialIssueContext,
     HttpFacetContext,
     WebSocketFacetContext,
     RpcFacetContext,

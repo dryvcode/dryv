@@ -447,9 +447,18 @@ class Http:
         self, port: OutputPort[S] | ValueOutput[T] | ArrayOutput[T], response: Response
     ) -> Http:
         require_output(port)
-        if response._fields and (
-            isinstance(port, (ValueOutput, ArrayOutput))
-            or any(field.owner is not port.schema for field in response._fields)
+        fields = response._fields
+        many = isinstance(port, ArrayOutput)
+        schema = (
+            port.value
+            if isinstance(port, ArrayOutput)
+            else port.schema
+            if isinstance(port, OutputPort)
+            else None
+        )
+        if fields and (
+            any(field.owner is not schema for field in fields)
+            or (many and response._state.headers and any(h.field for h in response._state.headers))
         ):
             raise AuthoringError("Response field belongs to a different output schema")
         self.claim(port.ref)
