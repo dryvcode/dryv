@@ -23,7 +23,11 @@ def _codes(*, optional: bool) -> list[str]:
             "auth.Result": {
                 "group": _G,
                 "fields": {
-                    "token": {"$ref": "#/properties/primitives/auth.Token", "optional": optional}
+                    "token": {
+                        "kind": "property",
+                        "$ref": "#/properties/primitives/auth.Token",
+                        **({"optional": True} if optional else {}),
+                    }
                 },
             }
         },
@@ -32,7 +36,7 @@ def _codes(*, optional: bool) -> list[str]:
                 "group": _G,
                 "feature": {"$ref": "#/features/auth.Session"},
                 "role": "action",
-                "output": {"$ref": "#/schemas/auth.Result"},
+                "output": {"value": {"$ref": "#/schemas/auth.Result"}},
                 "facets": {
                     "http": {
                         "method": "POST",

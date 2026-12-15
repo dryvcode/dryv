@@ -14,13 +14,12 @@ from xml.etree import ElementTree
 from dryv.engine.contracts.semantic import (
     BooleanProperty,
     CanonicalValue,
-    FileProperty,
-    JsonProperty,
     LengthConstraint,
     NumberProperty,
     PrimitiveProperty,
     StringProperty,
 )
+from dryv.engine.contracts.semantic.definitions.properties import FileProperty, JsonProperty
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")

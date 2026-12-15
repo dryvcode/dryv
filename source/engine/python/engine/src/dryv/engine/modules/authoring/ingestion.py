@@ -3,14 +3,13 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass, field
-from typing import Any, Final, TypeVar
+from typing import Any, Final, TypeVar, cast, get_args
 
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from dryv.engine.contracts.authoring import AUTHORING_PROTOCOL_VERSION
 from dryv.engine.contracts.semantic import (
     Application,
-    BooleanProperty,
     CliSurface,
     CompositeProperty,
     DesktopSurface,
@@ -21,23 +20,19 @@ from dryv.engine.contracts.semantic import (
     Expression,
     Failure,
     Feature,
-    FileProperty,
     GenericApplicationProperty,
     GenericDefinitionProperty,
     GenericProperty,
     Group,
     Info,
-    JsonProperty,
     LiteralProperty,
     MobileSurface,
-    NumberProperty,
     Operation,
     Policy,
     PrimitiveProperty,
     Properties,
     RecordProperty,
     Schema,
-    StringProperty,
     Surface,
     TemporalProperty,
     Theme,
@@ -63,13 +58,7 @@ _GENERIC_PROPERTY_ADAPTER: Final[TypeAdapter[GenericProperty]] = TypeAdapter(Gen
 _PRIMITIVE_PROPERTY_ADAPTER: Final[TypeAdapter[PrimitiveProperty]] = TypeAdapter(PrimitiveProperty)
 _SURFACE_TYPES = (WebSurface, MobileSurface, DesktopSurface, CliSurface, EmbeddedSurface)
 _GENERIC_PROPERTY_TYPES = (GenericDefinitionProperty, GenericApplicationProperty)
-_PRIMITIVE_PROPERTY_TYPES = (
-    StringProperty,
-    NumberProperty,
-    BooleanProperty,
-    FileProperty,
-    JsonProperty,
-)
+_PRIMITIVE_PROPERTY_TYPES = get_args(get_args(PrimitiveProperty)[0])
 
 
 @dataclass(frozen=True, slots=True)
@@ -354,7 +343,7 @@ class _Session:
                     "canonical registry 'property-primitive' contains unexpected "
                     f"{type(value).__name__}"
                 )
-            result[name] = value
+            result[name] = cast(PrimitiveProperty, value)
         return result
 
     def _generics(self) -> dict[str, GenericProperty]:

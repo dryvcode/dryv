@@ -15,10 +15,10 @@ from dryv.engine.contracts.generation.migrations.checks import CheckNode, CheckS
 from dryv.engine.contracts.semantic import (
     BooleanProperty,
     DryvIR,
-    JsonProperty,
     NumberProperty,
     StringProperty,
 )
+from dryv.engine.contracts.semantic.definitions.properties import JsonProperty
 from dryv.engine.contracts.semantic.foundation.common import CanonicalValue
 from dryv.engine.modules.semantic.invariant_forms import spatial_calculation
 from dryv.engine.modules.semantic.schemas import (

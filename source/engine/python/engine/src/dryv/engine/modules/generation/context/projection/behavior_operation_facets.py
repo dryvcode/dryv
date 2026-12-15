@@ -15,7 +15,6 @@ from dryv.engine.contracts.semantic.interfaces.facets import (
     MultipartInput,
     PathInput,
     QueryInput,
-    Representation,
     ScheduleFacet,
     WebSocketFacet,
 )
@@ -25,9 +24,8 @@ from dryv.engine.modules.generation.planning.models import SubjectIdentity
 from .application_scope import operation_application
 from .behavior_base import _object, _optional
 from .behavior_operation_credentials import project_credential, project_issue
-from .behavior_operation_headers import project_response_headers
+from .behavior_operation_responses import BehaviorOperationResponseProjector, success_status
 from .behavior_operation_rpc import project_rpc
-from .behavior_operations import BehaviorOperationProjector
 from .classification import project_flags
 from .links import project_semantic_link, semantic_link_source
 from .models import (
@@ -42,15 +40,7 @@ from .requests import RequestedField, requested_children
 from .session_error import ContextProjectionError
 
 
-def _status(facet: HttpFacet, operation: Operation) -> int:
-    if facet.outputs:
-        return facet.outputs[0].response.status
-    if operation.output is None:
-        return 204
-    return 201 if operation.role == "create" else 200
-
-
-class BehaviorOperationFacetProjector(BehaviorOperationProjector):
+class BehaviorOperationFacetProjector(BehaviorOperationResponseProjector):
     def _project_operation_facets(
         self,
         identity: SubjectIdentity,
@@ -146,7 +136,9 @@ class BehaviorOperationFacetProjector(BehaviorOperationProjector):
             elif child.name == "method":
                 fields.append(ProjectedField("method", ProjectedScalar(source.method)))
             elif child.name == "status":
-                fields.append(ProjectedField("status", ProjectedScalar(_status(source, owner))))
+                fields.append(
+                    ProjectedField("status", ProjectedScalar(success_status(source, owner)))
+                )
             elif child.name == "path":
                 fields.append(
                     ProjectedField(
@@ -169,67 +161,7 @@ class BehaviorOperationFacetProjector(BehaviorOperationProjector):
                     groups.append(ProjectedField(group.name, ProjectedCollection(group_items)))
                 fields.append(ProjectedField("input_groups", _object(groups)))
             elif child.name == "outputs":
-                items = []
-                for output_binding in source.outputs:
-                    output_fields: list[ProjectedField] = []
-                    for requested in requested_children(
-                        child, ContextTypeRef("http-output-binding")
-                    ):
-                        if requested.name == "port":
-                            output_fields.append(
-                                ProjectedField(
-                                    "port",
-                                    self.project_operation_port_link(
-                                        output_binding.port, requested
-                                    ),
-                                )
-                            )
-                        elif requested.name == "status":
-                            output_fields.append(
-                                ProjectedField(
-                                    "status",
-                                    ProjectedScalar(output_binding.response.status),
-                                )
-                            )
-                        elif requested.name == "exclude":
-                            output_fields.append(
-                                ProjectedField(
-                                    "exclude",
-                                    ProjectedCollection(
-                                        tuple(
-                                            ProjectedScalar(name)
-                                            for name in (
-                                                *output_binding.response.exclude,
-                                                *(
-                                                    ()
-                                                    if source.issue is None
-                                                    else (source.issue.field,)
-                                                ),
-                                            )
-                                        )
-                                    ),
-                                )
-                            )
-                        elif requested.name == "headers":
-                            output_fields.append(
-                                ProjectedField(
-                                    "headers", project_response_headers(output_binding, requested)
-                                )
-                            )
-                        elif requested.name == "representations":
-                            output_fields.append(
-                                ProjectedField(
-                                    "representations",
-                                    ProjectedCollection(
-                                        tuple(
-                                            self._representation(item, requested)
-                                            for item in output_binding.response.representations
-                                        )
-                                    ),
-                                )
-                            )
-                    items.append(_object(output_fields))
-                fields.append(ProjectedField("outputs", ProjectedCollection(tuple(items))))
+                fields.append(ProjectedField("outputs", self._http_outputs(source, child)))
             elif child.name in {"auth", "clear"}:
                 values = source.auth if child.name == "auth" else source.clear
                 fields.append(
@@ -429,30 +361,6 @@ class BehaviorOperationFacetProjector(BehaviorOperationProjector):
                         else ProjectedNull(),
                     )
                 )
-        return _object(fields)
-
-    def _representation(
-        self,
-        source: Representation,
-        request: RequestedField,
-    ) -> ProjectedObject:
-        fields: list[ProjectedField] = []
-        for child in requested_children(request, ContextTypeRef("representation")):
-            if child.name == "is":
-                fields.append(
-                    ProjectedField(
-                        "is",
-                        project_flags(
-                            child,
-                            "representation-classification",
-                            frozenset({source.kind.replace("-", "_")}),
-                        ),
-                    )
-                )
-            elif child.name == "kind":
-                fields.append(ProjectedField("kind", ProjectedScalar(source.kind)))
-            elif child.name == "media_type":
-                fields.append(ProjectedField("media_type", _optional(source.media_type)))
         return _object(fields)
 
     def _project_websocket(

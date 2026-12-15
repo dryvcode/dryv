@@ -9,11 +9,11 @@ from dryv.engine.contracts.generation.context.persistence import (
 from dryv.engine.contracts.semantic import (
     BooleanProperty,
     DryvIR,
-    JsonProperty,
     NumberProperty,
     SchemaField,
     StringProperty,
 )
+from dryv.engine.contracts.semantic.definitions.properties import JsonProperty
 from dryv.engine.contracts.semantic.foundation.common import CanonicalValue
 from dryv.engine.modules.generation.planning.resolution.naming import name_variants
 from dryv.engine.modules.semantic.schemas import (

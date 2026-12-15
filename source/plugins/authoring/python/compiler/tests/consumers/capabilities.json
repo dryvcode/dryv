@@ -14254,5 +14254,185 @@
     "prototype": "http.xml",
     "source": "interfaces/representation.ts",
     "status": "implemented"
+  },
+  "typescript:bearerCredential": {
+    "capability": "interfaces.json",
+    "domain": "interfaces",
+    "evidence": [
+      "tests/behavior/test_http_surface.py::test_the_http_surface_matches_typescript"
+    ],
+    "prototype": "tests/behavior/test_http_surface.py parity fixture httpsurface.ts",
+    "source": "interfaces/http.ts",
+    "status": "implemented"
+  },
+  "typescript:cookieCredential": {
+    "capability": "interfaces.json",
+    "domain": "interfaces",
+    "evidence": [
+      "tests/behavior/test_http_surface.py::test_the_http_surface_matches_typescript"
+    ],
+    "prototype": "tests/behavior/test_http_surface.py parity fixture httpsurface.ts",
+    "source": "interfaces/http.ts",
+    "status": "implemented"
+  },
+  "typescript:empty": {
+    "capability": "interfaces.respond",
+    "domain": "interfaces",
+    "evidence": [
+      "tests/behavior/test_http_surface.py::test_the_http_surface_matches_typescript"
+    ],
+    "prototype": "tests/behavior/test_http_surface.py parity fixture httpsurface.ts",
+    "source": "interfaces/http.ts",
+    "status": "implemented"
+  },
+  "typescript:jsonLines": {
+    "capability": "interfaces.json",
+    "domain": "interfaces",
+    "evidence": [
+      "tests/behavior/test_http_surface.py::test_the_http_surface_matches_typescript"
+    ],
+    "prototype": "tests/behavior/test_http_surface.py parity fixture httpsurface.ts",
+    "source": "interfaces/representation.ts",
+    "status": "implemented"
+  },
+  "typescript:jsonSeq": {
+    "capability": "interfaces.json",
+    "domain": "interfaces",
+    "evidence": [
+      "tests/behavior/test_http_surface.py::test_the_http_surface_matches_typescript"
+    ],
+    "prototype": "tests/behavior/test_http_surface.py parity fixture httpsurface.ts",
+    "source": "interfaces/representation.ts",
+    "status": "implemented"
+  },
+  "typescript:problem": {
+    "capability": "interfaces.json",
+    "domain": "interfaces",
+    "evidence": [
+      "tests/behavior/test_http_surface.py::test_the_http_surface_matches_typescript"
+    ],
+    "prototype": "tests/behavior/test_http_surface.py parity fixture httpsurface.ts",
+    "source": "interfaces/representation.ts",
+    "status": "implemented"
+  },
+  "typescript:FilePropertyState": {
+    "capability": "foundation.boolean-property",
+    "domain": "foundation",
+    "evidence": [
+      "tests/behavior/test_http_surface.py::test_the_http_surface_matches_typescript"
+    ],
+    "prototype": "tests/behavior/test_http_surface.py parity fixture httpsurface.ts",
+    "source": "contracts/definitions.ts",
+    "status": "implemented"
+  },
+  "typescript:JsonPropertyState": {
+    "capability": "foundation.boolean-property",
+    "domain": "foundation",
+    "evidence": [
+      "tests/behavior/test_http_surface.py::test_the_http_surface_matches_typescript"
+    ],
+    "prototype": "tests/behavior/test_http_surface.py parity fixture httpsurface.ts",
+    "source": "contracts/definitions.ts",
+    "status": "implemented"
+  },
+  "typescript:HttpCredentialIssueState": {
+    "capability": "interfaces.http-output",
+    "domain": "interfaces",
+    "evidence": [
+      "tests/behavior/test_http_surface.py::test_the_http_surface_matches_typescript"
+    ],
+    "prototype": "tests/behavior/test_http_surface.py parity fixture httpsurface.ts",
+    "source": "contracts/interfaces.ts",
+    "status": "implemented"
+  },
+  "typescript:HttpCredentialState": {
+    "capability": "interfaces.http-output",
+    "domain": "interfaces",
+    "evidence": [
+      "tests/behavior/test_http_surface.py::test_the_http_surface_matches_typescript"
+    ],
+    "prototype": "tests/behavior/test_http_surface.py parity fixture httpsurface.ts",
+    "source": "contracts/interfaces.ts",
+    "status": "implemented"
+  },
+  "typescript:HttpFacetDeclaration.anyOrigin": {
+    "capability": "interfaces.http-facet",
+    "domain": "interfaces",
+    "evidence": [
+      "tests/behavior/test_http_surface.py::test_the_http_surface_matches_typescript"
+    ],
+    "prototype": "tests/behavior/test_http_surface.py parity fixture httpsurface.ts",
+    "source": "interfaces/http.ts",
+    "status": "implemented"
+  },
+  "typescript:HttpFacetDeclaration.auth": {
+    "capability": "interfaces.http-facet",
+    "domain": "interfaces",
+    "evidence": [
+      "tests/behavior/test_http_surface.py::test_the_http_surface_matches_typescript"
+    ],
+    "prototype": "tests/behavior/test_http_surface.py parity fixture httpsurface.ts",
+    "source": "interfaces/http.ts",
+    "status": "implemented"
+  },
+  "typescript:HttpFacetDeclaration.clear": {
+    "capability": "interfaces.http-facet",
+    "domain": "interfaces",
+    "evidence": [
+      "tests/behavior/test_http_surface.py::test_the_http_surface_matches_typescript"
+    ],
+    "prototype": "tests/behavior/test_http_surface.py parity fixture httpsurface.ts",
+    "source": "interfaces/http.ts",
+    "status": "implemented"
+  },
+  "typescript:HttpFacetDeclaration.issue": {
+    "capability": "interfaces.http-facet",
+    "domain": "interfaces",
+    "evidence": [
+      "tests/behavior/test_http_surface.py::test_the_http_surface_matches_typescript"
+    ],
+    "prototype": "tests/behavior/test_http_surface.py parity fixture httpsurface.ts",
+    "source": "interfaces/http.ts",
+    "status": "implemented"
+  },
+  "typescript:HttpOutput.exclude": {
+    "capability": "interfaces.respond",
+    "domain": "interfaces",
+    "evidence": [
+      "tests/behavior/test_http_surface.py::test_the_http_surface_matches_typescript"
+    ],
+    "prototype": "tests/behavior/test_http_surface.py parity fixture httpsurface.ts",
+    "source": "interfaces/http.ts",
+    "status": "implemented"
+  },
+  "typescript:OperationDeclaration.streams": {
+    "capability": "behavior.operation",
+    "domain": "behavior",
+    "evidence": [
+      "tests/behavior/test_http_surface.py::test_the_http_surface_matches_typescript"
+    ],
+    "prototype": "tests/behavior/test_http_surface.py parity fixture httpsurface.ts",
+    "source": "behavior/operation.ts",
+    "status": "implemented"
+  },
+  "typescript:property.file": {
+    "capability": "properties.property",
+    "domain": "properties",
+    "evidence": [
+      "tests/behavior/test_http_surface.py::test_the_http_surface_matches_typescript"
+    ],
+    "prototype": "tests/behavior/test_http_surface.py parity fixture httpsurface.ts",
+    "source": "definitions/properties/property.ts",
+    "status": "implemented"
+  },
+  "typescript:property.json": {
+    "capability": "properties.property",
+    "domain": "properties",
+    "evidence": [
+      "tests/behavior/test_http_surface.py::test_the_http_surface_matches_typescript"
+    ],
+    "prototype": "tests/behavior/test_http_surface.py parity fixture httpsurface.ts",
+    "source": "definitions/properties/property.ts",
+    "status": "implemented"
   }
 }

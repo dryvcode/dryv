@@ -18,11 +18,9 @@ from dryv.engine.contracts.semantic import (
     Event,
     Expression,
     Failure,
-    FileProperty,
     GenericApplicationProperty,
     GenericDefinitionProperty,
     InvokePart,
-    JsonProperty,
     LiteralProperty,
     MobileSurface,
     NumberProperty,
@@ -40,6 +38,7 @@ from dryv.engine.contracts.semantic import (
     WebSurface,
     Workflow,
 )
+from dryv.engine.contracts.semantic.definitions.properties import FileProperty, JsonProperty
 from dryv.engine.contracts.semantic.foundation.refs import Reference
 from dryv.engine.modules.generation.memo import ObjectMemo
 from dryv.engine.modules.generation.planning.models import PlanningError, SubjectIdentity

@@ -78,6 +78,9 @@ def test_property_value_requires_matching_property_subtype_branch() -> None:
             "kind": "decimal",
             "format": None,
             "money": None,
+            "media_types": [],
+            "max_bytes": None,
+            "document": None,
             "constraints": dict.fromkeys(
                 (
                     "length",

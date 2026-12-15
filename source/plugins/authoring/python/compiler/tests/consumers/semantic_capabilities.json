@@ -685,7 +685,8 @@
       "typescript:OperationDeclaration.idempotentBy",
       "typescript:OperationDeclaration.requires",
       "typescript:OperationDeclaration.retry",
-      "typescript:OperationDeclaration.timeout"
+      "typescript:OperationDeclaration.timeout",
+      "typescript:OperationDeclaration.streams"
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
@@ -794,7 +795,8 @@
       "typescript:OperationDeclaration.transactional",
       "typescript:OperationDeclaration.useFailures",
       "typescript:OperationState",
-      "typescript:operation"
+      "typescript:operation",
+      "typescript:OperationDeclaration.streams"
     ]
   },
   "behavior.operation-effects": {
@@ -2510,7 +2512,10 @@
     "blocker": null,
     "canonical": "Existing declaration identities, authored-state and shared support contracts",
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
+    "covered_variants": [
+      "typescript:FilePropertyState",
+      "typescript:JsonPropertyState"
+    ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [],
     "examples": [],
@@ -2518,7 +2523,11 @@
     "prototype": [],
     "status": "missing",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
-    "variants": ["typescript:BooleanPropertyState"]
+    "variants": [
+      "typescript:BooleanPropertyState",
+      "typescript:FilePropertyState",
+      "typescript:JsonPropertyState"
+    ]
   },
   "foundation.canonical-scalar": {
     "blocker": null,
@@ -5487,7 +5496,11 @@
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
     "covered_variants": [
       "typescript:HttpFacetDeclaration.description",
-      "typescript:HttpFacetDeclaration.failure"
+      "typescript:HttpFacetDeclaration.failure",
+      "typescript:HttpFacetDeclaration.anyOrigin",
+      "typescript:HttpFacetDeclaration.auth",
+      "typescript:HttpFacetDeclaration.clear",
+      "typescript:HttpFacetDeclaration.issue"
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
@@ -5516,7 +5529,11 @@
       "typescript:HttpFacetDeclaration.input",
       "typescript:HttpFacetDeclaration.output",
       "typescript:HttpFacetDeclaration.toState",
-      "typescript:HttpFacetState"
+      "typescript:HttpFacetState",
+      "typescript:HttpFacetDeclaration.anyOrigin",
+      "typescript:HttpFacetDeclaration.auth",
+      "typescript:HttpFacetDeclaration.clear",
+      "typescript:HttpFacetDeclaration.issue"
     ]
   },
   "interfaces.http-failure": {
@@ -5584,7 +5601,10 @@
     "blocker": null,
     "canonical": "OperationFacets and transport mappings",
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
+    "covered_variants": [
+      "typescript:HttpCredentialIssueState",
+      "typescript:HttpCredentialState"
+    ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [],
     "examples": [],
@@ -5596,7 +5616,9 @@
       "typescript:HttpOutput",
       "typescript:HttpOutput.header",
       "typescript:HttpOutput.toState",
-      "typescript:HttpOutputState"
+      "typescript:HttpOutputState",
+      "typescript:HttpCredentialIssueState",
+      "typescript:HttpCredentialState"
     ]
   },
   "interfaces.http-output-binding": {
@@ -5645,7 +5667,14 @@
     "blocker": null,
     "canonical": "OperationFacets and transport mappings",
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": ["typescript:json"],
+    "covered_variants": [
+      "typescript:json",
+      "typescript:bearerCredential",
+      "typescript:cookieCredential",
+      "typescript:jsonLines",
+      "typescript:jsonSeq",
+      "typescript:problem"
+    ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "examples": ["tests/inventory/test_expanded_capabilities.py"],
@@ -5653,7 +5682,14 @@
     "prototype": ["http.json"],
     "status": "implemented",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
-    "variants": ["typescript:json"]
+    "variants": [
+      "typescript:json",
+      "typescript:bearerCredential",
+      "typescript:cookieCredential",
+      "typescript:jsonLines",
+      "typescript:jsonSeq",
+      "typescript:problem"
+    ]
   },
   "interfaces.multipart": {
     "blocker": null,
@@ -5822,7 +5858,11 @@
     "blocker": null,
     "canonical": "OperationFacets and transport mappings",
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": ["typescript:respond"],
+    "covered_variants": [
+      "typescript:respond",
+      "typescript:empty",
+      "typescript:HttpOutput.exclude"
+    ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "examples": ["tests/inventory/test_expanded_capabilities.py"],
@@ -5830,7 +5870,11 @@
     "prototype": ["http.respond"],
     "status": "implemented",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
-    "variants": ["typescript:respond"]
+    "variants": [
+      "typescript:respond",
+      "typescript:empty",
+      "typescript:HttpOutput.exclude"
+    ]
   },
   "interfaces.rpc": {
     "blocker": null,
@@ -6916,7 +6960,9 @@
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
     "covered_variants": [
       "typescript:property.number.money",
-      "typescript:property.number.rating"
+      "typescript:property.number.rating",
+      "typescript:property.file",
+      "typescript:property.json"
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
@@ -7034,7 +7080,9 @@
       "typescript:property.temporal.yearMonth",
       "typescript:property.temporal.zonedDatetime",
       "typescript:property.tuple",
-      "typescript:property.union"
+      "typescript:property.union",
+      "typescript:property.file",
+      "typescript:property.json"
     ]
   },
   "properties.property-input": {

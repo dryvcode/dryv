@@ -5,10 +5,9 @@ from __future__ import annotations
 from dryv.engine.contracts.semantic import (
     BodyInput,
     DryvIR,
-    FileProperty,
-    JsonProperty,
     MultipartInput,
 )
+from dryv.engine.contracts.semantic.definitions.properties import FileProperty, JsonProperty
 from dryv.engine.modules.semantic.operations import operation_input_fields
 from dryv.engine.modules.semantic.schemas import effective_fields
 from dryv.engine.modules.semantic.validation.common import (
@@ -83,17 +82,17 @@ def validate_files(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
                     _child(path, "inputs", str(index), "source"),
                 )
             )
-        if operation.output is not None and _is_file(ir, operation.output.value.ref):
-            if any(
-                representation.kind == "json"
-                for binding in http.outputs
-                for representation in binding.response.representations
-            ):
-                diagnostics.append(
-                    _error(
-                        "ir.http.file_transport_invalid",
-                        "a file output cannot be written as JSON",
-                        _child(path, "outputs"),
-                    )
+        json_output = any(
+            representation.kind == "json"
+            for binding in http.outputs
+            for representation in binding.response.representations
+        )
+        if json_output and operation.output and _is_file(ir, operation.output.value.ref):
+            diagnostics.append(
+                _error(
+                    "ir.http.file_transport_invalid",
+                    "a file output cannot be written as JSON",
+                    _child(path, "outputs"),
                 )
+            )
     return diagnostics
