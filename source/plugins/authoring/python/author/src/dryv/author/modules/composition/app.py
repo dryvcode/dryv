@@ -13,6 +13,7 @@ from dryv.author.contracts import (
     DeclRef,
     DurationState,
     EventDelivery,
+    HttpCredentialState,
     HttpFailureState,
     RateLimitState,
     RetryState,
@@ -206,6 +207,7 @@ class _App(AppDeclaration, App):
     unknown_default: UnknownProperties | None
     automatic: AutomaticFailures
     http_statuses: tuple[HttpFailureState, ...]
+    http_auth: tuple[HttpCredentialState, ...]
 
     def authenticated(self, value: bool = True) -> Self:
         if not isinstance(value, bool):
@@ -301,6 +303,7 @@ class _App(AppDeclaration, App):
         self.unknown_default = None
         self.automatic = AutomaticFailures()
         self.http_statuses = ()
+        self.http_auth = ()
         self.authored_stores: list[Store] = []
         self.default_store: Store | None = None
         self.pending_access: list[tuple[Store | None, bool, bool]] = []
@@ -388,6 +391,7 @@ class _App(AppDeclaration, App):
         if facets is None or http_root is not None:
             raise AuthoringError("Use an authored application Facets declaration")
         super().facets(http_root=None if facets.http is None else facets.http.root)
+        self.http_auth = () if facets.http is None else tuple(c.state for c in facets.http.auth)
         self.http_statuses = (
             () if facets.http is None else tuple(item.raw for item in facets.http.statuses)
         )

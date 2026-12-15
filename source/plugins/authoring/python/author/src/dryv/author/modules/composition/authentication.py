@@ -18,6 +18,7 @@ from dryv.author.contracts import (
     DurationState,
     EventDelivery,
     EventState,
+    HttpCredentialState,
     HttpFailureState,
     MutationFieldState,
     OperationScopeBindingState,
@@ -68,6 +69,7 @@ class ApplicationDefault:
     unknown: UnknownProperties | None
     automatic: AutomaticFailures
     statuses: tuple[HttpFailureState, ...]
+    http_auth: tuple[HttpCredentialState, ...]
     groups: frozenset[str]
     rpc: RpcFacetState | None
     delivery: EventDelivery | None
@@ -99,6 +101,40 @@ def _agreed(candidates: Sequence[tuple[str, T]], setting: str, operation: str) -
             f"({descriptions}); set an explicit group or operation requirement"
         )
     return candidates[0][1] if candidates else None
+
+
+def _credentials(
+    operation: str,
+    explicit: tuple[HttpCredentialState, ...],
+    lineage: Sequence[SourceGroup],
+    applications: Sequence[ApplicationDefault],
+) -> tuple[HttpCredentialState, ...]:
+    """A child can narrow its parent. The outermost choice must satisfy every owning app."""
+
+    accepted = explicit
+    outer = explicit
+    for group in lineage:
+        scope = group.scope_facets
+        if not scope or not scope.http or not scope.http.auth:
+            continue
+        parent = tuple(value.state for value in scope.http.auth)
+        if not set(outer) <= set(parent):
+            raise AuthoringError(f"operation {operation!r} cannot widen its group credentials")
+        accepted = accepted or parent
+        outer = parent
+
+    defaults = [(app.name, app.http_auth) for app in applications if app.http_auth]
+    if not defaults:
+        return accepted
+    if accepted:
+        for name, allowed in defaults:
+            if not set(outer) <= set(allowed):
+                raise AuthoringError(
+                    f"operation {operation!r} cannot widen application {name!r} credentials"
+                )
+        return accepted
+    _agreed([(name, frozenset(auth)) for name, auth in defaults], "credentials", operation)
+    return defaults[0][1]
 
 
 def _declared(
@@ -317,6 +353,7 @@ def resolve_settings(
                 app.unknown_default,
                 app.automatic,
                 app.http_statuses,
+                app.http_auth,
                 frozenset(group.group_name() for group in app.source_groups()),
                 app.rpc_default,
                 app.delivery_default,
@@ -435,21 +472,7 @@ def resolve_settings(
                 facets = replace(facets, rpc=offered)
         http_facet = facets.http
         if http_facet is not None:
-            accepted = next(
-                (
-                    tuple(value.state for value in scope.scope_facets.http.auth)
-                    for scope in lineage
-                    if scope.scope_facets
-                    and scope.scope_facets.http
-                    and scope.scope_facets.http.auth
-                ),
-                (),
-            )
-            if accepted and http_facet.auth and not set(http_facet.auth) <= set(accepted):
-                raise AuthoringError(
-                    f"operation {name!r} may accept fewer credentials than its scope, "
-                    "never a new kind"
-                )
+            accepted = _credentials(name, http_facet.auth or (), lineage, composed)
             if accepted and not http_facet.auth:
                 http_facet = replace(http_facet, auth=accepted)
                 facets = replace(facets, http=http_facet)

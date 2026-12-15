@@ -281,6 +281,22 @@ duplicated or renamed. Registered declarations and earlier snapshots are never m
 
 See the [scoped example](../../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/authentication.py).
 
+### Accepted HTTP credentials
+
+`dryv.HttpScope` also lets an application or group limit the credentials an HTTP route
+accepts. For example, with `from dryv.author.http import Bearer, Cookie`:
+
+```python
+session = Cookie("session")
+app.facets(dryv.AppFacets(http=dryv.HttpScope("/", auth=(session, Bearer()))))
+```
+
+HTTP operations inherit those credentials. A group or route may narrow them, for example
+with `.auth(session)` on a route. A wider list fails capture, including a child group
+that adds a credential its parent excludes. When apps sharing a group specify different
+lists, set a common subset on the group or route. If no such subset exists, capture fails.
+Use `.authenticated()` separately to require a signed-in caller.
+
 ## Property families and derived contracts
 
 Use a class when several named value contracts share a base. Registration preserves the
