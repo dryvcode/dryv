@@ -17,9 +17,7 @@ struct Worker;
 #[async_trait::async_trait]
 impl Guard for Worker {
     async fn authenticate(&self, _: &Parts) -> Result<Caller, ApiError> {
-        Ok(Caller {
-            subject: "alice".into(),
-        })
+        Ok(Caller::new("alice"))
     }
     async fn authorize(
         &self,
@@ -55,7 +53,7 @@ impl WorkerJobsService for Worker {
     async fn private(&self) -> Result<(), ApiError> {
         Ok(())
     }
-    async fn submit(&self, _: WorkerDraft) -> Result<String, ApiError> {
+    async fn submit(&self, _: Caller, _: WorkerDraft) -> Result<String, ApiError> {
         panic!("approval was bypassed")
     }
 }

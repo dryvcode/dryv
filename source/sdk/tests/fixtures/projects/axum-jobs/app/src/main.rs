@@ -28,10 +28,7 @@ struct Receipts {
 }
 
 fn account(name: &str) -> Submitter {
-    Submitter::account(&Caller {
-        subject: name.into(),
-    })
-    .unwrap()
+    Submitter::account(&Caller::new(name)).unwrap()
 }
 
 async fn before_crash() {

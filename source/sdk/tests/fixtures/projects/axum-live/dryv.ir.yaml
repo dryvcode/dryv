@@ -238,6 +238,30 @@ operations:
         failures:
           - failure: { $ref: "#/failures/app.RateLimited" }
             status: 429
+  app.WhoAmI:
+    group: { $ref: "#/groups/app" }
+    feature: { $ref: "#/features/app.Session" }
+    role: action
+    access: { authenticated: true }
+    input:
+      fields:
+        - name: caller
+          value: { $ref: "#/properties/primitives/app.Id" }
+    output:
+      value: { $ref: "#/properties/primitives/app.Id" }
+    facets:
+      http:
+        method: GET
+        path: /auth/who
+        auth: [{ kind: cookie, name: session }]
+        inputs:
+          - port:
+              {
+                $ref: "#/operations/app.WhoAmI",
+                direction: input,
+                field: caller,
+              }
+            source: { kind: header, name: X-Caller }
   app.SignOut:
     group: { $ref: "#/groups/app" }
     feature: { $ref: "#/features/app.Session" }

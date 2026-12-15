@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.23
+
+- Breaking change for Rust hosts. Authenticated custom HTTP service methods now receive the verified `Caller` before authored inputs, following any replay key. Anonymous, repository and queued job signatures stay the same.
+- Replace `Caller { subject }` literals with `Caller::new(subject)` or `Caller::for_session(subject, record_id)?` to supply a verified, server-side session reference.
+
 ## 0.1.22
 
 - Send fixed and output-derived response headers, including redirects with no response body. Reject invalid headers before returning cookies.

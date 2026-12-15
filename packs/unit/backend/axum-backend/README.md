@@ -57,8 +57,8 @@ For the shared fixture, the trait is `CoreUserManagementService` and the router 
 
 Set `repositories: true` to generate PostgreSQL execution for operations bound to named queries
 or mutations. `persistence::DatabaseService<P>` implements the generated service traits. Supply a
-SeaORM connection and `PolicyEvaluator`, and install an authenticated `Caller` through Axum
-middleware. Each request obtains trusted policy values, validates input and checks, then executes
+SeaORM connection and `PolicyEvaluator`. For authenticated routes the generated middleware
+obtains the verified `Caller` from the application's guard. Each request obtains trusted policy values, validates input and checks, then executes
 in a transaction. Collections are batch loaded after paging root rows; counts and total matching
 roots use the same snapshot. Write selectors and root reads always include authored trusted scope.
 Writes and returning projections commit together; validation/SQL/decoding failures roll back.
@@ -68,7 +68,7 @@ validates the original body before serde can erase an explicit null. Failure var
 SDK error classes share stable authored codes. Responses use `{code, message, issues?, payload?}`;
 SQLSTATE and structured database metadata select explicit declared mappings. Unknown failures
 are logged and return a generic 500. An unbound operation still requires a service implementation.
-The default `repositories: false` retains the existing handwritten-service interface.
+With the default `repositories: false`, the application implements the service trait.
 
 The executable proof is `sdk/_examples/proofs/typed-database` in the Dryv repository. Its
 runner contains no SQL/repository implementations. Read that proof's capability limits before
@@ -95,6 +95,31 @@ A router with an operation that requires authentication, a policy or a rate limi
    The value is a JSON scalar. Decode a string with `serde_json::from_str::<String>(value)`
    and normalize it the same way the application does for lookup. A rejected trusted key or
    a malformed request never reaches this step.
+
+### Migrating authenticated services to 0.1.23
+
+Authenticated custom HTTP methods now take a required `security::Caller` after any replay key
+and before the authored inputs. Use that value to identify the requester. A field named
+`caller` remains an ordinary, untrusted input. The router discards preexisting caller
+extensions and rejects missing or blank identities. Anonymous methods keep their existing
+arguments. Repository methods still take `Option<Caller>` and job submission still binds the
+verified submitter.
+
+In `Guard::authenticate`, replace `Caller { subject }` literals with `Caller::new(subject)`.
+For a verified session, return `Caller::for_session(subject, record_id)` instead. Use only a
+server-side record identifier. Never pass a cookie, bearer token or client-supplied session ID.
+The session reference is omitted from debug output and audit entries. The host must verify
+session ownership, expiry and revocation. For example, a sign-out service can require the
+current session before revoking it.
+
+```rust
+async fn sign_out(&self, verified: Caller) -> Result<(), ApiError> {
+    let id = verified.session_ref().ok_or_else(ApiError::denied)?;
+    self.sessions.revoke(&verified.subject, id).await
+}
+```
+
+### Rate limits
 
 Count atomically across all application instances. Separate counters by operation, key source,
 key name, window and normalized value. When refusing a request, use the counter's clock to

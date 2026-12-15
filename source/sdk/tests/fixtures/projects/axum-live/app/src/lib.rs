@@ -50,12 +50,8 @@ impl Guard for Fixture {
         match self.scenario {
             Scenario::Anonymous => Err(ApiError::denied()),
             Scenario::Expired if check == 2 => Err(ApiError::denied()),
-            Scenario::ChangedCaller if check == 2 => Ok(Caller {
-                subject: "other".into(),
-            }),
-            _ => Ok(Caller {
-                subject: "me".into(),
-            }),
+            Scenario::ChangedCaller if check == 2 => Ok(Caller::new("other")),
+            _ => Ok(Caller::new("me")),
         }
     }
 
@@ -166,9 +162,7 @@ async fn request(path: &str, scenario: Scenario, expected: StatusCode) -> (Strin
         subscriptions: 0.into(),
     });
     let mut request = Request::get(path).body(Body::empty()).unwrap();
-    request.extensions_mut().insert(Caller {
-        subject: "untrusted".into(),
-    });
+    request.extensions_mut().insert(Caller::new("untrusted"));
     let response = build_live_router(fixture.clone())
         .oneshot(request)
         .await

@@ -51,16 +51,17 @@ impl Guard for Login {
 
     async fn authenticate(&self, parts: &Parts) -> Result<Caller, ApiError> {
         assert!(!parts.headers.contains_key(header::AUTHORIZATION));
-        if parts
+        assert!(parts.extensions.get::<Caller>().is_none());
+        match parts
             .headers
             .get(header::COOKIE)
-            .is_some_and(|cookie| cookie == "session=test-token")
+            .and_then(|value| value.to_str().ok())
         {
-            Ok(Caller {
-                subject: "verified".into(),
-            })
-        } else {
-            Err(ApiError::denied())
+            Some("session=test-token") => Caller::for_session("verified", "first"),
+            Some("session=other-token") => Caller::for_session("other", "second"),
+            Some("session=blank") => Ok(Caller::new(" ")),
+            Some("session=no-reference") => Caller::for_session("verified", " "),
+            _ => Err(ApiError::denied()),
         }
     }
     async fn authorize(
@@ -154,7 +155,9 @@ impl AppSessionService for Login {
         })
     }
 
-    async fn renew_login(&self) -> Result<AppSignedIn, ApiError> {
+    async fn renew_login(&self, verified: Caller) -> Result<AppSignedIn, ApiError> {
+        assert_eq!(verified.subject, "verified");
+        assert_eq!(verified.session_ref(), Some("first"));
         Ok(AppSignedIn {
             session: Some("replacement".into()),
             internal_reference: None,
@@ -170,7 +173,23 @@ impl AppSessionService for Login {
             internal_reference: Some("internal-only".into()),
         })
     }
-    async fn sign_out(&self) -> Result<(), ApiError> {
+    async fn who_am_i(&self, verified: Caller, caller: String) -> Result<String, ApiError> {
+        assert_eq!(caller, "forged");
+        self.dispatched.fetch_add(1, SeqCst);
+        // Both service calls must be in flight before either finishes.
+        tokio::task::yield_now().await;
+        assert_eq!(self.dispatched.load(SeqCst), 2);
+        let reference = verified.session_ref().unwrap();
+        assert!(matches!(
+            (verified.subject.as_str(), reference),
+            ("verified", "first") | ("other", "second")
+        ));
+        assert!(!format!("{verified:?}").contains(reference));
+        Ok(verified.subject)
+    }
+
+    async fn sign_out(&self, verified: Caller) -> Result<(), ApiError> {
+        assert_eq!(verified.session_ref(), Some("first"));
         Ok(())
     }
 }
@@ -451,4 +470,37 @@ async fn a_cookie_alone_can_consume_the_result_when_the_status_forbids_a_body() 
         .await
         .unwrap()
         .is_empty());
+}
+
+async fn who(api: Router, cookie: Option<&str>) -> Response {
+    let mut request = Request::get("/auth/who")
+        .extension(Caller::new("injected"))
+        .header("X-Caller", "forged");
+    if let Some(value) = cookie {
+        request = request.header(header::COOKIE, value);
+    }
+    api.oneshot(request.body(Body::empty()).unwrap())
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn protected_methods_receive_the_correct_caller_for_overlapping_requests() {
+    let (api, login) = app();
+    for cookie in [None, Some("session=blank"), Some("session=no-reference")] {
+        assert_eq!(
+            who(api.clone(), cookie).await.status(),
+            StatusCode::FORBIDDEN
+        );
+    }
+    assert_eq!(login.dispatched.load(SeqCst), 0);
+    let (first, second) = tokio::join!(
+        who(api.clone(), Some("session=test-token")),
+        who(api, Some("session=other-token")),
+    );
+    for (response, expected) in [(first, "verified"), (second, "other")] {
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = to_bytes(response.into_body(), 1024).await.unwrap();
+        assert_eq!(serde_json::from_slice::<String>(&body).unwrap(), expected);
+    }
 }
