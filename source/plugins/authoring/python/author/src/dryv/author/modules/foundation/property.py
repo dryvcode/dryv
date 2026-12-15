@@ -148,11 +148,15 @@ class Property(PropertyInfo, FamilyContract[T], Generic[T]):
 
     @staticmethod
     @overload
-    def record(keys: Property[K] | type[Property[K]], values: Property[V]) -> PropertySpec[dict[K, V]]: ...
+    def record(
+        keys: Property[K] | type[Property[K]], values: Property[V]
+    ) -> PropertySpec[dict[K, V]]: ...
 
     @staticmethod
     @overload
-    def record(keys: Property[K] | type[Property[K]], values: type[S]) -> PropertySpec[dict[K, S]]: ...
+    def record(
+        keys: Property[K] | type[Property[K]], values: type[S]
+    ) -> PropertySpec[dict[K, S]]: ...
 
     @staticmethod
     @overload

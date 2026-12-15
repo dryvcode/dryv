@@ -37,7 +37,11 @@ import {
 } from "#/foundation/ref";
 
 export type FieldMutationMode =
-  "mutable" | "create-only" | "system" | "context" | "transition";
+  | "mutable"
+  | "create-only"
+  | "system"
+  | "context"
+  | "transition";
 
 export interface SchemaFieldLike<
   T = unknown,
@@ -57,7 +61,10 @@ export type SchemaFieldMap = Readonly<Record<string, SchemaFieldLike>>;
 
 export type BaseQueryOperator = "equal" | "notEqual" | "in" | "notIn";
 export type StringQueryOperator =
-  BaseQueryOperator | "contains" | "startsWith" | "endsWith";
+  | BaseQueryOperator
+  | "contains"
+  | "startsWith"
+  | "endsWith";
 export type NumberQueryOperator =
   | BaseQueryOperator
   | "greaterThan"
@@ -66,11 +73,18 @@ export type NumberQueryOperator =
   | "lessThanOrEqual"
   | "between";
 export type TemporalQueryOperator =
-  BaseQueryOperator | "before" | "after" | "between";
+  | BaseQueryOperator
+  | "before"
+  | "after"
+  | "between";
 export type OptionalQueryOperator = "exists" | "notExists";
 export type NullableQueryOperator = "isNull" | "isNotNull";
 export type ArrayQueryOperator =
-  "contains" | "containsAny" | "containsAll" | "isEmpty" | "isNotEmpty";
+  | "contains"
+  | "containsAny"
+  | "containsAll"
+  | "isEmpty"
+  | "isNotEmpty";
 
 export type QueryOperatorFor<D extends QueryDomain> = D extends "string"
   ? StringQueryOperator
@@ -146,7 +160,9 @@ export function self(field: string): SelfFieldRef {
 
 /** A field handle, a lazy handle for forward references, or `self(field)` for the owning schema. */
 export type SchemaFieldReferenceInput =
-  SchemaFieldRef<unknown> | SelfFieldRef | (() => SchemaFieldRef<unknown>);
+  | SchemaFieldRef<unknown>
+  | SelfFieldRef
+  | (() => SchemaFieldRef<unknown>);
 
 function resolveSchemaFieldReference(
   value: SchemaFieldReferenceInput,

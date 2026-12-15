@@ -89,7 +89,7 @@ def test_projection_selection_resolves_into_canonical_fields() -> None:
 def test_projection_purposes_apply_the_field_and_policy_matrix() -> None:
     core = dryv.group("core")
     values = core.properties({"Id": prop.string.uuid(), "Text": prop.string()})
-    policies = core.policies({"ReadName": policy(), "WriteName": policy()})
+    policies = core.policies({"ReadName": policy().custom(), "WriteName": policy().custom()})
     models = core.schemas(
         {
             "User": schema(

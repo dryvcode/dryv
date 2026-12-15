@@ -10,7 +10,12 @@ import type { FacetDeclaration } from "#/interfaces/facet";
 import { json, type Representation } from "#/interfaces/representation";
 
 type NamedHttpInputKind =
-  "path" | "query" | "header" | "cookie" | "multipart" | "form";
+  | "path"
+  | "query"
+  | "header"
+  | "cookie"
+  | "multipart"
+  | "form";
 
 export class HttpInput {
   readonly #state:
@@ -164,7 +169,14 @@ export function respond(
 }
 
 export type HttpMethod =
-  "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS" | "TRACE";
+  | "GET"
+  | "POST"
+  | "PUT"
+  | "PATCH"
+  | "DELETE"
+  | "HEAD"
+  | "OPTIONS"
+  | "TRACE";
 
 export class HttpFacetDeclaration implements FacetDeclaration {
   readonly #method: HttpMethod;

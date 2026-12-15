@@ -153,6 +153,7 @@ class PolicyDeclaration(Declaration, MetadataMixin):
         super().__init__("policy")
         self._role: PolicyRole | None = None
         self._description = description
+        self._custom = False
         self._requires: dict[str, DeclRef] | None = None
         self._provides: dict[str, DeclRef] | None = None
         self._rule: DeclRef | None = None
@@ -175,6 +176,10 @@ class PolicyDeclaration(Declaration, MetadataMixin):
         self._rule = as_decl_ref(value, frozenset({"expression"}), "policy rule")
         return self
 
+    def custom(self) -> PolicyDeclaration:
+        self._custom = True
+        return self
+
     def role(self, value: PolicyRole) -> PolicyDeclaration:
         self._role = value
         return self
@@ -186,6 +191,7 @@ class PolicyDeclaration(Declaration, MetadataMixin):
             else PolicyContextState(requires=self._requires, provides=self._provides)
         )
         return PolicyState(
+            custom=True if self._custom else None,
             role=self._role,
             group=self._owner_group(),
             feature=self._owner_feature(),

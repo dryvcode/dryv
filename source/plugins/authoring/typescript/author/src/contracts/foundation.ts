@@ -9,7 +9,11 @@ export type PrimitiveTypeName = "string" | "number" | "boolean";
 export type ExecutionMode = "sync" | "async";
 export type PresenceState = "inherit" | "required" | "optional";
 export type QueryDomain =
-  "string" | "number" | "temporal" | "scalar" | "complex";
+  | "string"
+  | "number"
+  | "temporal"
+  | "scalar"
+  | "complex";
 
 export interface LengthConstraintState {
   readonly exact?: number;
@@ -134,7 +138,9 @@ export interface GeometryTargetState {
   readonly geometry: GeometrySpec;
 }
 export type ValueTargetState =
-  ValueTargetRef | IntrinsicValueTargetState | GeometryTargetState;
+  | ValueTargetRef
+  | IntrinsicValueTargetState
+  | GeometryTargetState;
 
 export interface TypeParameterState {
   readonly name: string;
@@ -222,8 +228,17 @@ export type SchemaRoleState =
   | "view-model"
   | "config";
 export type ViewRoleState =
-  "list" | "detail" | "form" | "dashboard" | "wizard" | "search";
+  | "list"
+  | "detail"
+  | "form"
+  | "dashboard"
+  | "wizard"
+  | "search";
 export type PolicyRoleState =
-  "authentication" | "authorization" | "ownership" | "rate" | "feature-flag";
+  | "authentication"
+  | "authorization"
+  | "ownership"
+  | "rate"
+  | "feature-flag";
 export type EventRoleState = "domain" | "integration" | "notification";
 export type WorkflowRoleState = "saga" | "process" | "approval" | "scheduled";

@@ -106,7 +106,7 @@ def test_policy_context_reference_reachability_and_app_isolation(direction: str)
         actor = dryv.slot(Actor)
 
     if direction == "requires":
-        domain.policy("Manage", requires=ActorContext)
+        domain.policy("Manage", requires=ActorContext, custom=True)
     else:
         domain.policy("Manage", provides=ActorContext)
     incomplete = dryv.App("incomplete").groups(domain)

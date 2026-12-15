@@ -20,9 +20,7 @@ const models = orders.schemas({
   }).facets({ storage: storage("orders") }),
 });
 const policies = orders.policies({
-  CurrentScope: policy()
-    .custom()
-    .provides({ id: values.Id, tenantId: values.TenantId }),
+  CurrentScope: policy().provides({ id: values.Id, tenantId: values.TenantId }),
 });
 const listOrders = operation()
   .role("list")

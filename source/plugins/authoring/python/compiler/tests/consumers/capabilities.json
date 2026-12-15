@@ -4772,6 +4772,16 @@
     "source": "contracts/behavior.ts",
     "status": "missing"
   },
+  "typescript:AddressInputOptions": {
+    "capability": "interfaces.sensitive-address",
+    "domain": "interfaces",
+    "evidence": [
+      "tests/behavior/test_access_groups.py::test_sensitive_query_requires_deliberate_exposure"
+    ],
+    "prototype": "query(name, exposed=True)",
+    "source": "interfaces/http.ts",
+    "status": "implemented"
+  },
   "typescript:AppDeclaration": {
     "capability": "composition.application",
     "domain": "composition",
@@ -5479,6 +5489,16 @@
     "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
     "source": "contracts/behavior.ts",
     "status": "missing"
+  },
+  "typescript:EitherPolicies": {
+    "capability": "behavior.policy-requirement-groups",
+    "domain": "behavior",
+    "evidence": [
+      "tests/behavior/test_access_groups.py::test_access_groups_and_input_metadata"
+    ],
+    "prototype": "Group.policy(custom=True, decides=..., includes=...) and either(...)",
+    "source": "behavior/operation.ts",
+    "status": "implemented"
   },
   "typescript:EnumMemberState": {
     "capability": "foundation.enum-member",
@@ -7549,6 +7569,16 @@
     "source": "behavior/operation.ts",
     "status": "missing"
   },
+  "typescript:OperationDeclaration.across": {
+    "capability": "schemas.explicit-owner",
+    "domain": "schemas",
+    "evidence": [
+      "tests/behavior/test_access_groups.py::test_explicit_cross_owner_access"
+    ],
+    "prototype": "SchemaFacets(owner=Owner(...)) and Operation.across()",
+    "source": "behavior/operation.ts",
+    "status": "implemented"
+  },
   "typescript:OperationDeclaration.async": {
     "capability": "behavior.operation",
     "domain": "behavior",
@@ -7648,6 +7678,16 @@
     "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
     "source": "behavior/operation.ts",
     "status": "missing"
+  },
+  "typescript:OperationDeclaration.failureField": {
+    "capability": "behavior.input-field-metadata",
+    "domain": "behavior",
+    "evidence": [
+      "tests/behavior/test_access_groups.py::test_access_groups_and_input_metadata"
+    ],
+    "prototype": "Field.sensitive(), Operation.failure_field(), InputField.at()",
+    "source": "behavior/operation.ts",
+    "status": "implemented"
   },
   "typescript:OperationDeclaration.failures": {
     "capability": "behavior.operation",
@@ -7773,6 +7813,16 @@
     "source": "behavior/operation.ts",
     "status": "missing"
   },
+  "typescript:OperationDeclaration.sensitiveInput": {
+    "capability": "behavior.input-field-metadata",
+    "domain": "behavior",
+    "evidence": [
+      "tests/behavior/test_access_groups.py::test_access_groups_and_input_metadata"
+    ],
+    "prototype": "Field.sensitive(), Operation.failure_field(), InputField.at()",
+    "source": "behavior/operation.ts",
+    "status": "implemented"
+  },
   "typescript:OperationDeclaration.tags": {
     "capability": "behavior.operation",
     "domain": "behavior",
@@ -7836,6 +7886,16 @@
     "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
     "source": "behavior/operation.ts",
     "status": "missing"
+  },
+  "typescript:OperationFailureFieldState": {
+    "capability": "behavior.input-field-metadata",
+    "domain": "behavior",
+    "evidence": [
+      "tests/behavior/test_access_groups.py::test_access_groups_and_input_metadata"
+    ],
+    "prototype": "Field.sensitive(), Operation.failure_field(), InputField.at()",
+    "source": "contracts/behavior.ts",
+    "status": "implemented"
   },
   "typescript:OperationInput": {
     "capability": "behavior.operation-input",
@@ -7916,6 +7976,16 @@
     "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
     "source": "foundation/ref.ts",
     "status": "missing"
+  },
+  "typescript:OperationPortRef.at": {
+    "capability": "behavior.input-field-metadata",
+    "domain": "behavior",
+    "evidence": [
+      "tests/behavior/test_access_groups.py::test_access_groups_and_input_metadata"
+    ],
+    "prototype": "Field.sensitive(), Operation.failure_field(), InputField.at()",
+    "source": "foundation/ref.ts",
+    "status": "implemented"
   },
   "typescript:OperationPortRef.toState": {
     "capability": "foundation.operation-port-ref",
@@ -8182,6 +8252,26 @@
     "source": "behavior/policy.ts",
     "status": "implemented"
   },
+  "typescript:PolicyDeclaration.decides": {
+    "capability": "behavior.policy-requirement-groups",
+    "domain": "behavior",
+    "evidence": [
+      "tests/behavior/test_access_groups.py::test_access_groups_and_input_metadata"
+    ],
+    "prototype": "Group.policy(custom=True, decides=..., includes=...) and either(...)",
+    "source": "behavior/policy.ts",
+    "status": "implemented"
+  },
+  "typescript:PolicyDeclaration.custom": {
+    "capability": "behavior.policy-requirement-groups",
+    "domain": "behavior",
+    "evidence": [
+      "tests/behavior/test_access_groups.py::test_access_groups_and_input_metadata"
+    ],
+    "prototype": "Group.policy(custom=True, decides=..., includes=...) and either(...)",
+    "source": "behavior/policy.ts",
+    "status": "implemented"
+  },
   "typescript:PolicyDeclaration.description": {
     "capability": "behavior.metadata",
     "domain": "behavior",
@@ -8203,6 +8293,16 @@
       "tests/behavior/test_behavior_metadata.py::test_behavior_metadata_does_not_infer_access_or_implementation_and_snapshots_remain_detached"
     ],
     "prototype": "Policy/Failure/Event description, tags, explain; Policy.role with closed enum",
+    "source": "behavior/policy.ts",
+    "status": "implemented"
+  },
+  "typescript:PolicyDeclaration.includes": {
+    "capability": "behavior.policy-requirement-groups",
+    "domain": "behavior",
+    "evidence": [
+      "tests/behavior/test_access_groups.py::test_access_groups_and_input_metadata"
+    ],
+    "prototype": "Group.policy(custom=True, decides=..., includes=...) and either(...)",
     "source": "behavior/policy.ts",
     "status": "implemented"
   },
@@ -8296,6 +8396,16 @@
     ],
     "prototype": "Group/Feature.policy returns owned typed Policy; contexts resolve during capture; required rule context remains distinct from provided values",
     "source": "behavior/policy.ts",
+    "status": "implemented"
+  },
+  "typescript:PolicyEitherState": {
+    "capability": "behavior.policy-requirement-groups",
+    "domain": "behavior",
+    "evidence": [
+      "tests/behavior/test_access_groups.py::test_access_groups_and_input_metadata"
+    ],
+    "prototype": "Group.policy(custom=True, decides=..., includes=...) and either(...)",
+    "source": "contracts/behavior.ts",
     "status": "implemented"
   },
   "typescript:PolicyOptions": {
@@ -9512,6 +9622,16 @@
     "source": "definitions/schemas/schema.ts",
     "status": "implemented"
   },
+  "typescript:SchemaDeclaration.ownedBy": {
+    "capability": "schemas.explicit-owner",
+    "domain": "schemas",
+    "evidence": [
+      "tests/behavior/test_access_groups.py::test_explicit_cross_owner_access"
+    ],
+    "prototype": "SchemaFacets(owner=Owner(...)) and Operation.across()",
+    "source": "definitions/schemas/schema.ts",
+    "status": "implemented"
+  },
   "typescript:SchemaDeclaration.projection": {
     "capability": "schemas.schema",
     "domain": "schemas",
@@ -9649,6 +9769,16 @@
     "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
     "source": "definitions/schemas/field.ts",
     "status": "missing"
+  },
+  "typescript:SchemaFieldSpec.copiedFrom": {
+    "capability": "schemas.copied-field-lineage",
+    "domain": "schemas",
+    "evidence": [
+      "tests/behavior/test_access_groups.py::test_access_groups_and_input_metadata"
+    ],
+    "prototype": "Field.project()",
+    "source": "definitions/schemas/field.ts",
+    "status": "implemented"
   },
   "typescript:SchemaFieldSpec.createOnly": {
     "capability": "schemas.field",
@@ -11994,6 +12124,16 @@
     "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
     "source": "definitions/schemas/field.ts",
     "status": "missing"
+  },
+  "typescript:either": {
+    "capability": "behavior.policy-requirement-groups",
+    "domain": "behavior",
+    "evidence": [
+      "tests/behavior/test_access_groups.py::test_access_groups_and_input_metadata"
+    ],
+    "prototype": "Group.policy(custom=True, decides=..., includes=...) and either(...)",
+    "source": "behavior/operation.ts",
+    "status": "implemented"
   },
   "typescript:enumMember": {
     "capability": "properties.enum-member",

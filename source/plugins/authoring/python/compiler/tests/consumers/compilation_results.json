@@ -1,7 +1,7 @@
 {
   "scope": "Actual project-interpreter capture, snapshot decode, resolution, lowering and JSON serialization. Engine/IR semantic acceptance is separate.",
-  "interpreter": "/home/alidante/.cache/dryv-agents/compiler/source/plugins/authoring/python/author/.venv/bin/python",
-  "inputs_sha256": "4df0462322f90cf294577e9b6c7bd1232680138b0f5045dfa8c114c900d8ae01",
+  "interpreter": "/home/alidante/Projects/own/org/dryvcode/products/dryv/source/plugins/authoring/python/author/.venv/bin/python",
+  "inputs_sha256": "6639e36c09f898be383062abe0d1d8542b02f5fdce125a796794af1381a22a88",
   "results": [
     {
       "example": "capability_examples/choice.py",
@@ -19,7 +19,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 7,
-      "document_sha256": "d3de60f6122c49ff374fa2489860a30cb6f8d882c0411fa5e03fa1de5666bb8f"
+      "document_sha256": "7834b1d002b58de6a145e98b64b2153ff26e51fc087b1082442b2fa67d2244d4"
     },
     {
       "example": "capability_examples/propertymatrix.py",
@@ -37,7 +37,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 4,
-      "document_sha256": "318e5323cd216859d2ec39834a07cc4320bd6ed6060c26c674414fc3239005b7"
+      "document_sha256": "39fb4124fe8b83e6be90016b2e4f53dd92eb6e5341742b1b34f069d456b8c526"
     },
     {
       "example": "capability_examples/fieldcontracts.py",
@@ -46,7 +46,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 20,
-      "document_sha256": "fc73b9f6ad6fa493fd988a0af372576e982bbdf1494ae26842654cf4d648e69d"
+      "document_sha256": "ee18f566fef4b9371404fc45eb4a806e1f05245f715c9b80dbeb77499048b35e"
     },
     {
       "example": "capability_examples/relationmatrix.py",
@@ -55,7 +55,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 3,
-      "document_sha256": "503ee905edc450858ec72dc5cc0f35663b09ceadc56991a66d38313723cd2079"
+      "document_sha256": "0c90754904e69dd6d6dbed659ba48d6b330c96500a8be6d8673f55cf75ee80e7"
     },
     {
       "example": "../../../../../../../source/plugins/authoring/python/compiler/tests/fixtures/catalog_app.py",
@@ -64,7 +64,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 58,
-      "document_sha256": "7e0541c6f58831e019585dfd0d977a1681f4b3e8ffecbf7ddfd86d6cefbc091c"
+      "document_sha256": "64d55b46c747b9818bd3beaac9f5add4592b132264c0bb6d630afa8558d3936e"
     },
     {
       "example": "capability_examples/invariantshape.py",
@@ -73,7 +73,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 6,
-      "document_sha256": "546ef9c45021f75fedcccda54412137578d846debac76baa89d27525822a504f"
+      "document_sha256": "00863e74d405f5548a29a6b45361b81f986b3d3649b858d077000ec231b6a349"
     },
     {
       "example": "capability_examples/schemacontracts.py",
@@ -82,7 +82,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 51,
-      "document_sha256": "bd109ccadbb803669ea6abce3f96527b7e5ce91701c047ee8a961377a49f6ddd"
+      "document_sha256": "4c912c1ca47313e5612a886c35074f539675b2ee1178bd976edd7576aa236f22"
     },
     {
       "example": "capability_examples/storagecontracts.py",
@@ -91,7 +91,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 5,
-      "document_sha256": "ed9f03c9a28c2198fab11dd2842549c40054ea7a796d6f223c5b4b6ac82f432f"
+      "document_sha256": "c8a10da5007cdde294f8b3cb2caf151e8551a659dbeca33523f81509760e18e5"
     },
     {
       "example": "capability_examples/storagevariants.py",
@@ -100,7 +100,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 15,
-      "document_sha256": "6c87c70dc45be7eefc9d0d884b9bbad33cd9ecbafe18e441169352ee50d952da"
+      "document_sha256": "2acc85347f80702ed2959f557732e31d0c8be3cfcfca69c7c7f3c941c246ef0e"
     },
     {
       "example": "capability_examples/expressionmatrix.py",
@@ -109,7 +109,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 49,
-      "document_sha256": "e3d2a16faae4d382b32b7c246f0d7edc41d14dc9759ac823aeb4e8bf452acab6"
+      "document_sha256": "16425e09e5c419999bd8e276513f81bfa5520006294fd9021ac63c4468e7ec69"
     },
     {
       "example": "capability_examples/mixednumeric.py",
@@ -127,7 +127,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 13,
-      "document_sha256": "ef514c6050d6cd958cbb695b928ea684459dcdcfd0dd2aa58946aa30315f94f6"
+      "document_sha256": "55bfd39f6aa211ee607ba7b2f8b82d0cbe42d30167864a2a2bf461aff2b0504c"
     },
     {
       "example": "capability_examples/operationmatrix.py",
@@ -136,7 +136,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 38,
-      "document_sha256": "dc71b67c94f94a643b10973db265d1000c1a3f790eafec15501946d93bd6347d"
+      "document_sha256": "92b2121b1f91d4a25cdffa1ed5484efad4edc32a48c2192c2b667d64f733eb3f"
     },
     {
       "example": "capability_examples/lookup.py",
@@ -145,7 +145,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 8,
-      "document_sha256": "6b062a54a5b6226ac2cad4ba1275d3b12baf697afc9632f1cc1eadf37be3ea50"
+      "document_sha256": "da50f6e52345737e3ae537427df1b9daa90d468f25db94cae5a9231068378ed1"
     },
     {
       "example": "capability_examples/mutationmatrix.py",
@@ -154,7 +154,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 16,
-      "document_sha256": "4a33df579cc7b8e29b6dfca07c9405f303a519055bc11835ae17aebe56e79263"
+      "document_sha256": "7a99590c7199b35c0a6409d2b7623e7a3c9a653cd4ad47682c576a003f5b3936"
     },
     {
       "example": "capability_examples/objectcomputation.py",
@@ -163,7 +163,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 14,
-      "document_sha256": "53eb03e7f77ad6b2c0476397151998e027044c7cb05de4f8397193ac34c04d42"
+      "document_sha256": "f08f5926e2c66ba5d9bcd064c6343f2083819f684e91b9d4f42fcd3335cf4a2d"
     },
     {
       "example": "capability_examples/querymatrix.py",
@@ -172,7 +172,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 9,
-      "document_sha256": "e9fa08c627e36930437980fc0695e68a252d6fd810c0de36eb9814eefbae8d6f"
+      "document_sha256": "7b4736517d90391973104c6640a95e6529704b347fa49d238f55aa1a695926bf"
     },
     {
       "example": "capability_examples/readenvelope.py",
@@ -181,7 +181,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 8,
-      "document_sha256": "f8a0990605c775b5e5696bed8641bd6cab8f47107577620bac6c951f50700e68"
+      "document_sha256": "b30ccdafd7be3ae990427762912020238a9e465144de4c042acc9392249ac1ba"
     },
     {
       "example": "capability_examples/readnavigation.py",
@@ -190,7 +190,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 7,
-      "document_sha256": "380da75a0112f79b0d17a2145c8b62f285621a65268739682012ed8a68662a86"
+      "document_sha256": "b885c254d10d3ad4359ab67fd42272b2617485a026f9dfe5f805f8aebddef03f"
     },
     {
       "example": "capability_examples/readownership.py",
@@ -199,7 +199,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 7,
-      "document_sha256": "dbf0db46176d31ac5e4f29af8cada7715e9d15ff5f52a5936be44f24ab464ce5"
+      "document_sha256": "22798da6ed1de48abd50a88227b2926ad3b68082e480e192b4b9ab1e22305870"
     },
     {
       "example": "capability_examples/reporting.py",
@@ -208,7 +208,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 9,
-      "document_sha256": "53cbf6b4c9937409306b842cce513450c37b80ea638705e72c24f9fbebb73160"
+      "document_sha256": "bb524455f7dd75f5fb9a952414b8398463067007bcb55fe3168ff8ef73625c80"
     },
     {
       "example": "capability_examples/arraypaths.py",
@@ -217,7 +217,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 8,
-      "document_sha256": "23acc1d79089d63a017af1218eb186361bdd511332bf48b82a988b75843212db"
+      "document_sha256": "f9824c9a41a717b5e1216b382cc8459cf1c437ceae0f64f378b4756a4dc2e664"
     },
     {
       "example": "capability_examples/construction.py",
@@ -226,7 +226,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 11,
-      "document_sha256": "4ae74450fe10341a22b4dc2f792a7282952776e114e73e471b982b7c624a854d"
+      "document_sha256": "dd9f67e1aecef29c7aca37cd8e0a27cb46c2f8991dfeaeb2662cb1b88251aec0"
     },
     {
       "example": "capability_examples/controlflow.py",
@@ -253,7 +253,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 32,
-      "document_sha256": "96942639540bd4cf97ce86df64dc4ac0cbb1bc450f7cc28c0ce717638619e2c7"
+      "document_sha256": "b69729acfab5ffeb38196916cdf1251f5d2437883da7ba17f8a4fccec6bd7297"
     },
     {
       "example": "author.py",
@@ -262,7 +262,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 32,
-      "document_sha256": "f6504bc1f5063145ae36281fbd99ea08d43d1bab2a540a57ef2b0a36747b03b2"
+      "document_sha256": "fab07fe1e1cd7c718d5a313f7ac6a8b8e068ea4bc9971945537f2542c433aa12"
     },
     {
       "example": "capability_examples/authentication.py",
@@ -279,8 +279,8 @@
       "status": "passing",
       "stage": "complete",
       "diagnostic": null,
-      "declarations": 17,
-      "document_sha256": "bd9e4d4768a5a3091a7d054d62024d84736735f6c52a058956745aa071c9113f"
+      "declarations": 18,
+      "document_sha256": "46051fc36e13331fa3f79674315054855653a1d6c8c04e433bb42b5e4fad442c"
     },
     {
       "example": "capability_examples/groupapps.py",
@@ -298,7 +298,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 10,
-      "document_sha256": "30f133237f138a30caaac00334feb0eeb69e63822f06da1548b48e846c671b3b"
+      "document_sha256": "b7ce31df9f6165f635d208e6d95163d4fe7ba90ffd06e2fbbc33f9ffce33b4eb"
     },
     {
       "example": "capability_examples/approval.py",
@@ -343,7 +343,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 19,
-      "document_sha256": "3e657bfd1da36f91b1f4ec10a0eb2093386c862764936086f8ac4da5e0e0f82b"
+      "document_sha256": "43f19c6d6126e21d0abcd9d4eaf1e0f3d793d0d640974245d5d3364ca356fd35"
     },
     {
       "example": "capability_examples/advanced.py",
@@ -352,7 +352,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 16,
-      "document_sha256": "b87e4c6abcfe8c46d5448957e548fc49074c12307f744243c014d68b60466685"
+      "document_sha256": "dbca1389da062c9864ba717311400973cbbaafc934f6516c5b46e880f1b7294e"
     },
     {
       "example": "capability_examples/behavior_metadata.py",
@@ -361,7 +361,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 4,
-      "document_sha256": "0eb61511f7b5b27614c1fcd2c3ef03fd6ccd3f84877117acbea87e56af2c984d"
+      "document_sha256": "fff4352f9d2f36196151faf542718c53fff23da1faabeda200a327edab274c81"
     },
     {
       "example": "capability_examples/fieldfilters.py",
@@ -370,7 +370,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 7,
-      "document_sha256": "c9a131764baa16da69f8f5bdde445d44a5655add4802c3be548c317939a31143"
+      "document_sha256": "2d574867d9b9cf4907791fc285d7130c01f213d4ceb59cda1d4fc7ac257c08cf"
     },
     {
       "example": "capability_examples/inputpathlimit.py",
@@ -388,7 +388,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 11,
-      "document_sha256": "32017bee1074c44fedf975045266712f3239b01b557eae5a320554d8fb69aabe"
+      "document_sha256": "0ebfbaa0ef4d8f967aa008a720ad61f3fd7c453ecbb8ce3a821402dd3973ef42"
     },
     {
       "example": "capability_examples/interactionmatrix.py",
@@ -397,7 +397,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 18,
-      "document_sha256": "761d36cb405d92f3beefcdcfb67211d7fd6fda0cbb0b3b406fbed967553ce2ac"
+      "document_sha256": "d86a3d545b5cc2c6dbec296a03926839b87c89a643b73d184c7add8747b5d55c"
     },
     {
       "example": "capability_examples/policycontexts.py",

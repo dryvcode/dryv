@@ -46,10 +46,10 @@ export class QueryRef<
 }
 
 export class PropertyRef<
-  K extends PropertyDeclarationKind = PropertyDeclarationKind,
-  T = unknown,
-  D extends QueryDomain = QueryDomain,
->
+    K extends PropertyDeclarationKind = PropertyDeclarationKind,
+    T = unknown,
+    D extends QueryDomain = QueryDomain,
+  >
   extends Ref<K, { readonly value: T; readonly queryDomain: D }>
   implements ValueDeclaration<T, D>
 {
@@ -67,7 +67,11 @@ export interface RefFieldMeta {
   readonly nullable: boolean;
   readonly array: boolean;
   readonly mutation:
-    "mutable" | "create-only" | "system" | "context" | "transition";
+    | "mutable"
+    | "create-only"
+    | "system"
+    | "context"
+    | "transition";
   readonly query: boolean;
   readonly sensitive: boolean;
   readonly related: boolean;
@@ -341,9 +345,11 @@ export function operationInputRefs(
 
 export class OperationRef<
   TInput extends OperationInputSpec | undefined =
-    OperationInputSpec | undefined,
+    | OperationInputSpec
+    | undefined,
   TOutput extends OperationOutputSpec | undefined =
-    OperationOutputSpec | undefined,
+    | OperationOutputSpec
+    | undefined,
 > extends Ref<
   "operation",
   { readonly input: TInput; readonly output: TOutput }
@@ -505,9 +511,11 @@ export type RefOf<D> = D extends {
               : D extends {
                     readonly kind: "operation";
                     readonly __input?: infer I extends
-                      OperationInputSpec | undefined;
+                      | OperationInputSpec
+                      | undefined;
                     readonly __output?: infer O extends
-                      OperationOutputSpec | undefined;
+                      | OperationOutputSpec
+                      | undefined;
                   }
                 ? OperationRef<I, O>
                 : D extends {

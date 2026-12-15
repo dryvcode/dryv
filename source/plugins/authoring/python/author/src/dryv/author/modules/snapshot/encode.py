@@ -36,11 +36,9 @@ class _SnapshotEncoder:
             return [self.encode(item) for item in cast(list[object], value)]
         if isinstance(value, Mapping):
             mapping = cast(Mapping[object, object], value)
+            # Pair lists carry declaration order across the compiler process boundary.
             return {
-                "$dict": [
-                    [self.encode(key), self.encode(mapping[key])]
-                    for key in sorted(mapping, key=str)
-                ]
+                "$dict": [[self.encode(key), self.encode(item)] for key, item in mapping.items()]
             }
         if value is None or isinstance(value, (str, int, float, bool)):
             return value

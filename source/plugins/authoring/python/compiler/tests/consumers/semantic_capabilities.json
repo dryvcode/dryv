@@ -599,6 +599,36 @@
       "typescript:IdempotencyState"
     ]
   },
+  "behavior.input-field-metadata": {
+    "blocker": null,
+    "canonical": "Operation input ports and failure fields",
+    "checks": "Engine semantic validation after compilation",
+    "covered_variants": [
+      "typescript:OperationDeclaration.failureField",
+      "typescript:OperationDeclaration.sensitiveInput",
+      "typescript:OperationFailureFieldState",
+      "typescript:OperationPortRef.at"
+    ],
+    "defaults": "No implied sensitivity or failure field.",
+    "evidence": [
+      "tests/behavior/test_access_groups.py::test_access_groups_and_input_metadata"
+    ],
+    "examples": [
+      "fixtures/accessgroups.ts"
+    ],
+    "owner": "Author and Compiler",
+    "prototype": [
+      "Field.sensitive(), Operation.failure_field(), InputField.at()"
+    ],
+    "status": "implemented",
+    "typing": "Typed public author API",
+    "variants": [
+      "typescript:OperationDeclaration.failureField",
+      "typescript:OperationDeclaration.sensitiveInput",
+      "typescript:OperationFailureFieldState",
+      "typescript:OperationPortRef.at"
+    ]
+  },
   "behavior.input-field-name": {
     "blocker": null,
     "canonical": "Operation, Policy, Failure and Event",
@@ -1217,6 +1247,40 @@
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
       "typescript:PolicyOptions"
+    ]
+  },
+  "behavior.policy-requirement-groups": {
+    "blocker": null,
+    "canonical": "Policy decisions and all-of access groups",
+    "checks": "Engine semantic validation after compilation",
+    "covered_variants": [
+      "typescript:EitherPolicies",
+      "typescript:PolicyDeclaration.custom",
+      "typescript:PolicyDeclaration.decides",
+      "typescript:PolicyDeclaration.includes",
+      "typescript:PolicyEitherState",
+      "typescript:either"
+    ],
+    "defaults": "Declare one decision method. Every group must pass.",
+    "evidence": [
+      "tests/behavior/test_access_groups.py::test_access_groups_and_input_metadata"
+    ],
+    "examples": [
+      "fixtures/accessgroups.ts"
+    ],
+    "owner": "Author and Compiler",
+    "prototype": [
+      "Group.policy(custom=True, decides=..., includes=...) and either(...)"
+    ],
+    "status": "implemented",
+    "typing": "Typed public author API",
+    "variants": [
+      "typescript:EitherPolicies",
+      "typescript:PolicyDeclaration.custom",
+      "typescript:PolicyDeclaration.decides",
+      "typescript:PolicyDeclaration.includes",
+      "typescript:PolicyEitherState",
+      "typescript:either"
     ]
   },
   "behavior.policy-value-ref": {
@@ -6633,6 +6697,30 @@
       "typescript:schema.fromQuerySelection"
     ]
   },
+  "interfaces.sensitive-address": {
+    "blocker": null,
+    "canonical": "HTTP input exposure",
+    "checks": "Engine semantic validation after compilation",
+    "covered_variants": [
+      "typescript:AddressInputOptions"
+    ],
+    "defaults": "Sensitive inputs are refused in addresses by default.",
+    "evidence": [
+      "tests/behavior/test_access_groups.py::test_sensitive_query_requires_deliberate_exposure"
+    ],
+    "examples": [
+      "tests/behavior/test_access_groups.py"
+    ],
+    "owner": "Author and Compiler",
+    "prototype": [
+      "query(name, exposed=True)"
+    ],
+    "status": "implemented",
+    "typing": "Typed public author API",
+    "variants": [
+      "typescript:AddressInputOptions"
+    ]
+  },
   "interfaces.source": {
     "blocker": null,
     "canonical": "OperationFacets and transport mappings",
@@ -8445,6 +8533,30 @@
       "python:change_binding"
     ]
   },
+  "schemas.copied-field-lineage": {
+    "blocker": null,
+    "canonical": "Schema field copied_from",
+    "checks": "Engine semantic validation after compilation",
+    "covered_variants": [
+      "typescript:SchemaFieldSpec.copiedFrom"
+    ],
+    "defaults": "Only declared field sources are linked.",
+    "evidence": [
+      "tests/behavior/test_access_groups.py::test_access_groups_and_input_metadata"
+    ],
+    "examples": [
+      "fixtures/accessgroups.ts"
+    ],
+    "owner": "Author and Compiler",
+    "prototype": [
+      "Field.project()"
+    ],
+    "status": "implemented",
+    "typing": "Typed public author API",
+    "variants": [
+      "typescript:SchemaFieldSpec.copiedFrom"
+    ]
+  },
   "schemas.dynamic": {
     "blocker": null,
     "canonical": "Schema, fields, inheritance and schema facets",
@@ -8460,6 +8572,32 @@
     "variants": [
       "python:dynamic",
       "typescript:dynamic"
+    ]
+  },
+  "schemas.explicit-owner": {
+    "blocker": null,
+    "canonical": "Schema.owner and Operation.across",
+    "checks": "Engine semantic validation after compilation",
+    "covered_variants": [
+      "typescript:OperationDeclaration.across",
+      "typescript:SchemaDeclaration.ownedBy"
+    ],
+    "defaults": "Cross-owner access requires an explicit authorization policy.",
+    "evidence": [
+      "tests/behavior/test_access_groups.py::test_explicit_cross_owner_access"
+    ],
+    "examples": [
+      "fixtures/crossowner.ts"
+    ],
+    "owner": "Author and Compiler",
+    "prototype": [
+      "SchemaFacets(owner=Owner(...)) and Operation.across()"
+    ],
+    "status": "implemented",
+    "typing": "Typed public author API",
+    "variants": [
+      "typescript:OperationDeclaration.across",
+      "typescript:SchemaDeclaration.ownedBy"
     ]
   },
   "schemas.field": {

@@ -69,6 +69,9 @@ def test_shared_construction_meaning_matches_typescript_without_the_record_liter
     # Compare exactly the shared subset, while full native-Python equality above retains record coverage.
     del common.properties.records["construction.Scores"]
     del common.schemas["construction.Result"].fields["scores"]
+    order = common.schemas["construction.Result"].field_order
+    assert order is not None
+    order.remove("scores")
     query = common.queries["construction.Build"]
     assert isinstance(query, TransactionQuery)
     del query.steps[0].input.fields["scores"]
