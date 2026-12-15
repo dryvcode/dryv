@@ -178,6 +178,7 @@ export class OperationDeclaration<
   private _authenticated = false;
   private _policies: (PolicyRef | EitherPolicies)[] = [];
   private _scope?: readonly OperationScopeBindingState[];
+  private _job?: ExecutionState["job"];
   private _mode: ExecutionMode = "sync";
   private _timeout?: import("#/contracts/index").DurationState;
   private _rateLimits: import("#/contracts/index").RateLimitState[] = [];
@@ -390,6 +391,18 @@ export class OperationDeclaration<
     return this;
   }
 
+  /** Return a durable job handle to the authenticated submitter. */
+  background(): this {
+    this._mode = "async";
+    this._job = {
+      inspect: "submitter",
+      cancel: "submitter",
+      progress: "units",
+      recovery: "resume-queued",
+    };
+    return this;
+  }
+
   mode(value: ExecutionMode): this {
     this._mode = value;
     return this;
@@ -573,6 +586,7 @@ export class OperationDeclaration<
     };
     const execution: ExecutionState = {
       mode: this._mode,
+      ...(this._job === undefined ? {} : { job: this._job }),
       ...(this._timeout === undefined ? {} : { timeout: this._timeout }),
       ...(this._rateLimits.length === 0
         ? {}

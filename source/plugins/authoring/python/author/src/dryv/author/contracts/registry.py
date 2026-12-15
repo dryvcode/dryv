@@ -25,6 +25,7 @@ from dryv.author.contracts.behavior.failure import FailureState
 from dryv.author.contracts.behavior.operation import (
     AccessState,
     AssignmentState,
+    BackgroundJobState,
     CacheState,
     DatabaseFailureState,
     ExecutionState,
@@ -383,6 +384,7 @@ SNAPSHOT_CONTRACTS: tuple[type[object], ...] = (
     CacheState,
     RequiredState,
     RetryState,
+    BackgroundJobState,
     IdempotencyState,
     ExecutionState,
     QueryInputBindingState,

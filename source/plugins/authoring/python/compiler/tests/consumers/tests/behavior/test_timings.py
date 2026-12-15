@@ -22,8 +22,17 @@ def test_timeout_and_retry_scope_parity(tmp_path: Path) -> None:
     orders.operation("Browse", dryv.Operation().role(dryv.OperationRole.LIST))
     audit = dryv.Group("audit")
     audit.operation("List", dryv.Operation().role(dryv.OperationRole.LIST))
+    identifier = audit.property("Identifier", dryv.Property.string.uuid())
+    audit.operation(
+        "Export",
+        dryv.Operation(output=identifier).authenticated().background().retry(max_attempts=1),
+    )
     app = dryv.App("timings").timeout(30).retry(max_attempts=3).groups(orders, audit)
     ir = compile_ir(app.snapshot())
+    export = ir.operations["audit.Export"]
+    assert export.output and export.output.value.ref == "#/properties/primitives/audit.Identifier"
+    assert export.execution.job and export.execution.job.inspect == "submitter"
+    assert export.execution.job.cancel == "submitter" and export.execution.mode == "async"
     for name, seconds, attempts in [
         ("orders.Search", 5, 1),
         ("orders.Recent", 10, 2),

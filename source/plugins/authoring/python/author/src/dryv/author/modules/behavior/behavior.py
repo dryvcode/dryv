@@ -68,6 +68,7 @@ from dryv.author.contracts import (
     WebSocketFacetState,
     WorkflowListenerState,
 )
+from dryv.author.contracts.behavior.operation import BackgroundJobState
 from dryv.author.modules.behavior.failure_profile import FailureProfile, merge_failure_mappings
 from dryv.author.modules.foundation.core import (
     AuthoringError,
@@ -702,6 +703,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         self._policies: tuple[DeclRef | PolicyEitherState, ...] = ()
         self._scope: OperationScopeState | None = None
         self._across: tuple[DeclRef, ...] | None = None
+        self._job: BackgroundJobState | None = None
         self._mode: Literal["sync", "async"] = "sync"
         self._timeout: DurationState | None = None
         self._rate_limits: tuple[RateLimitState, ...] = ()
@@ -855,6 +857,11 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         if any(not binding.source.name.strip() for binding in bindings):
             raise AuthoringError("scope value name must not be empty")
         self._scope = OperationScopeState(bindings=tuple(bindings))
+        return self
+
+    def background(self) -> OperationDeclaration:
+        self._job = BackgroundJobState()
+        self._mode = "async"
         return self
 
     def mode(self, value: Literal["sync", "async"]) -> OperationDeclaration:
@@ -1061,6 +1068,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
             output_array=self._output_array,
             execution=ExecutionState(
                 mode=self._mode,
+                job=self._job,
                 timeout=self._timeout,
                 rate_limits=self._rate_limits,
                 cache=self._cache,

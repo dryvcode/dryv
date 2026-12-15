@@ -618,6 +618,11 @@ class Operation(Generic[P, Q]):
         self.raw.authenticated(value)
         return self
 
+    def background(self) -> Self:
+        """Return a durable job handle to the submitter. The output is its eventual result."""
+        self.raw.background()
+        return self
+
     def mode(self, value: Literal["sync", "async"]) -> Self:
         self.raw.mode(value)
         return self

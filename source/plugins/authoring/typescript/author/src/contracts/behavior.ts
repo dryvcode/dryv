@@ -140,6 +140,12 @@ export interface ExecutionState {
   readonly cache?: CacheState;
   readonly transaction?: TransactionState;
   readonly retry?: RetryState;
+  readonly job?: {
+    readonly inspect: "submitter";
+    readonly cancel: "submitter";
+    readonly progress: "units";
+    readonly recovery: "resume-queued";
+  };
   readonly approval?: readonly OperationPortRefState[];
   readonly idempotency?: IdempotencyState;
   readonly audit?: AuditState;

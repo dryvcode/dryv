@@ -74,6 +74,8 @@ export function compileOperation(
         : { backoff: { seconds: value.execution.retry.backoff.seconds } }),
     };
   }
+  if (value.execution.job !== undefined)
+    execution.job = { ...value.execution.job };
   if (value.execution.approval !== undefined) {
     execution.approval = value.execution.approval.map((port) =>
       operationPortRef(port, resolver),

@@ -1,4 +1,4 @@
-import { dryv, operation } from "@dryvcode/author";
+import { dryv, operation, property } from "@dryvcode/author";
 
 const orders = dryv.group({ name: "orders" }).timeout(20);
 const reports = orders
@@ -11,7 +11,8 @@ reports.operations({
 });
 orders.operations({ Browse: operation().role("list") });
 const audit = dryv.group({ name: "audit" });
-audit.operations({ List: operation().role("list") });
+const values = audit.properties({ Identifier: property.string.uuid() });
+audit.operations({ List: operation().role("list"), Export: operation().authenticated().background().output(values.Identifier).retry({ maxAttempts: 1 }) });
 export default dryv
   .app({ name: "timings" })
   .timeout(30)

@@ -170,6 +170,8 @@ no longer be guaranteed. An elapsed timeout does not establish that a write roll
 
 ### Background jobs
 
+Use `operation.background()` in Python or TypeScript. Declare the operation output as the eventual result, then require authentication or supply a system schedule.
+
 A durable job returns a handle immediately. The operation output is the eventual result. Only the verified identity that submitted the work may inspect the job, retrieve its result or cancel it. For a scheduled run the submitter is a trusted system identity. Clients cannot supply the identity to use for these checks.
 
 ```yaml

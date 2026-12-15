@@ -7591,6 +7591,16 @@
     "source": "behavior/operation.ts",
     "status": "missing"
   },
+  "typescript:OperationDeclaration.background": {
+    "capability": "behavior.operation",
+    "domain": "behavior",
+    "evidence": [
+      "tests/behavior/test_timings.py::test_timeout_and_retry_scope_parity"
+    ],
+    "prototype": "Operation.background()",
+    "source": "behavior/operation.ts",
+    "status": "implemented"
+  },
   "typescript:OperationDeclaration.confirm": {
     "capability": "behavior.operation",
     "domain": "behavior",

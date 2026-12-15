@@ -96,7 +96,16 @@ class IdempotencyState:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class BackgroundJobState:
+    inspect: Literal["submitter"] = "submitter"
+    cancel: Literal["submitter"] = "submitter"
+    progress: Literal["units"] = "units"
+    recovery: Literal["resume-queued"] = "resume-queued"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ExecutionState:
+    job: BackgroundJobState | None = None
     mode: Literal["sync", "async"] = "sync"
     timeout: DurationState | None = None
     rate_limits: tuple[RateLimitState, ...] = ()
