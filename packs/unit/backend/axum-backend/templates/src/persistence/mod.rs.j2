@@ -7,7 +7,7 @@ mod write;
 
 use crate::ApiError;
 pub use plan::Failure;
-use sea_orm::sea_query::{Alias, Expr, ExprTrait, SelectStatement};
+use sea_orm::sea_query::{Alias, Condition, Expr, ExprTrait, Query};
 use sea_orm::{DatabaseConnection, IsolationLevel, TransactionTrait};
 use std::sync::Arc;
 pub use wire::{Row, Trusted, Wire};
@@ -49,8 +49,15 @@ impl<P: PolicyEvaluator> DatabaseService<P> {
                     .await
                 {
                     Ok(context) => {
-                        passed = Some((policy, context));
-                        break;
+                        // An alternative owner's policy has a value only when it passed.
+                        if plan
+                            .scope
+                            .iter()
+                            .any(|binding| binding.any_of && &binding.policy == policy)
+                        {
+                            trusted.insert(policy.clone(), context.clone());
+                        }
+                        passed.get_or_insert((policy, context));
                     }
                     Err(error) => refused = error,
                 }
@@ -144,23 +151,115 @@ fn source(value: &plan::Source, input: &Row, trusted: &Trusted) -> Result<Option
         _ => return Err(ApiError::internal()),
     })
 }
-fn scope(
+/// A column of the operation's record, or the value a create is about to store in it.
+type Outer<'a> = dyn Fn(&str) -> Result<Expr, ApiError> + 'a;
+/// The caller's limit on the record that holds the owner.
+type Leaf<'a> = dyn Fn(&plan::Schema, &Outer) -> Result<Condition, ApiError> + 'a;
+
+fn column_of<'a>(
+    schema: &'a plan::Schema,
+    alias: Option<String>,
+) -> impl Fn(&str) -> Result<Expr, ApiError> + 'a {
+    move |name| {
+        let column = Alias::new(&schema.field(name)?.column);
+        Ok(match &alias {
+            Some(alias) => Expr::col((Alias::new(alias), column)),
+            None => Expr::col(column),
+        }
+        .into())
+    }
+}
+
+/// Follow `path` with nested `IN` subqueries, then apply `leaf` to the record at its end.
+fn reach(
     plan: &plan::Plan,
     schema: &plan::Schema,
-    query: &mut SelectStatement,
-    trusted: &Trusted,
-) -> Result<(), ApiError> {
-    for binding in &plan.scope {
-        if binding.any_of || !binding.through.is_empty() {
-            return Err(ApiError::denied());
-        }
-        let value = trusted_value(trusted, &binding.policy, &binding.name)?;
-        let field = schema.field(&binding.field)?;
-        query.and_where(
-            Expr::col((Alias::new("t0"), Alias::new(&field.column))).eq(value.sql(field)?),
-        );
+    outer: &Outer,
+    path: &[plan::Step],
+    depth: usize,
+    leaf: &Leaf,
+) -> Result<Condition, ApiError> {
+    let Some((step, rest)) = path.split_first() else {
+        return leaf(schema, outer);
+    };
+    let target = plan.schema(&step.target)?;
+    let alias = format!("s{depth}");
+    let inner = column_of(target, Some(alias.clone()));
+    let mut columns = vec![outer(&step.source_field)?];
+    let mut query = Query::select();
+    query
+        .from_as(database::table(target)?, Alias::new(&alias))
+        .expr(inner(&step.target_field)?);
+    for pair in &step.matches {
+        columns.push(outer(&pair.source_field)?);
+        query.expr(inner(&pair.target_field)?);
     }
-    Ok(())
+    query.cond_where(reach(plan, target, &inner, rest, depth + 1, leaf)?);
+    let columns = if columns.len() == 1 {
+        columns.remove(0)
+    } else {
+        Expr::tuple(columns).into()
+    };
+    Ok(Condition::all().add(columns.in_subquery(query)))
+}
+
+/// What makes a record the caller's: every binding, and one of the alternatives. A missing
+/// trusted value refuses the request.
+fn owned(
+    plan: &plan::Plan,
+    schema: &plan::Schema,
+    outer: &Outer,
+    bindings: &[&plan::Scope],
+    trusted: &Trusted,
+) -> Result<Condition, ApiError> {
+    let mut condition = Condition::all();
+    for binding in bindings.iter().filter(|binding| !binding.any_of) {
+        let value = trusted_value(trusted, &binding.policy, &binding.name)?;
+        condition = condition.add(reach(
+            plan,
+            schema,
+            outer,
+            &binding.through,
+            0,
+            &|schema, column| {
+                let field = schema.field(&binding.field)?;
+                Ok(Condition::all().add(column(&binding.field)?.eq(value.sql(field)?)))
+            },
+        )?);
+    }
+    let alternatives: Vec<_> = bindings.iter().filter(|binding| binding.any_of).collect();
+    let Some(first) = alternatives.first() else {
+        return Ok(condition);
+    };
+    if alternatives
+        .iter()
+        .any(|binding| binding.through != first.through)
+    {
+        return Err(ApiError::denied());
+    }
+    Ok(condition.add(reach(
+        plan,
+        schema,
+        outer,
+        &first.through,
+        0,
+        &|schema, column| {
+            let mut any = Condition::any();
+            let mut held = false;
+            for binding in &alternatives {
+                if let Ok(value) = trusted_value(trusted, &binding.policy, &binding.name) {
+                    let field = schema.field(&binding.field)?;
+                    any = any.add(column(&binding.field)?.eq(value.sql(field)?));
+                    held = true;
+                }
+            }
+            if held {
+                Ok(any)
+            } else {
+                Err(ApiError::denied())
+            }
+        },
+    )?))
 }
 
 /// Validate the original JSON tree before serde can erase omitted/null distinctions.

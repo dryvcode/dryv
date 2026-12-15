@@ -69,5 +69,10 @@ request is parsed, in this order, and any error refuses the request:
 2. `limit`, when the operation declares a rate limit; the application chooses what it counts per;
 3. `authorize`, once per declared policy; all must allow.
 
-The pack passes each policy's identity and does not evaluate its authored rule. Record scope,
-replay protection and audit are not enforced.
+The pack passes each policy's identity and does not evaluate its authored rule. Replay protection
+and audit are not enforced.
+
+Record scope is enforced only by generated repositories (`repositories: true`), including scopes
+reached through a relation and records with one of two owners. Another owner's record is treated as
+missing. A handwritten service must apply the scope itself, so the pack does not declare
+`record-scope`.

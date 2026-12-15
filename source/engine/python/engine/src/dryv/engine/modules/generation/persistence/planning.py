@@ -342,6 +342,17 @@ def persistence_plan(
         for input_field in operation_input_fields(ir, op):
             if input_field.value is not None and input_field.value.ref.startswith("#/schemas/"):
                 required.add(input_field.value.ref)
+    scope_paths: list[list[PathStepPlan]] = []
+    for binding in [] if op.scope is None else op.scope.bindings:
+        root_ref = read.root if read is not None else write.root if write is not None else None
+        path = (
+            []
+            if root_ref is None
+            else path_plan(ir, root_ref.removeprefix("#/schemas/"), binding.through or [])
+        )
+        for step in path:
+            required.update((step.source, step.target))
+        scope_paths.append(path)
     pending = list(required)
     while pending:
         ref = pending.pop()
@@ -473,15 +484,12 @@ def persistence_plan(
         else [
             ScopePlan(
                 any_of=item.any_of is True,
-                through=[
-                    f"{step.field.ref.removeprefix('#/schemas/')}.{step.field.field}"
-                    for step in item.through or []
-                ],
+                through=path,
                 field=item.target.field,
                 policy=item.source.policy.ref,
                 name=item.source.name,
             )
-            for item in op.scope.bindings
+            for item, path in zip(op.scope.bindings, scope_paths, strict=True)
         ],
         checks=[
             CheckPlan(rule=rule_plan(ir, item.rule), failure=failure(item.failure.ref))

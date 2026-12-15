@@ -29,31 +29,33 @@ pub async fn execute(
                 .eq(value.sql(schema.field(&item.field)?)?),
         );
     }
-    for binding in &plan.scope {
-        if binding.any_of || !binding.through.is_empty() {
-            return Err(ApiError::denied());
-        }
-        let value = super::trusted_value(trusted, &binding.policy, &binding.name)?;
-        if write.kind == "create" {
-            if assignments
-                .get(&binding.field)
-                .is_some_and(|supplied| supplied != value)
-            {
-                return Err(ApiError::denied());
-            }
-            assignments.insert(binding.field.clone(), value.clone());
-        } else {
-            condition = condition.add(
-                Expr::col(Alias::new(&schema.field(&binding.field)?.column))
-                    .eq(value.sql(schema.field(&binding.field)?)?),
-            );
-            if assignments
-                .get(&binding.field)
-                .is_some_and(|supplied| supplied != value)
-            {
+    if write.kind == "create" {
+        create_scope(conn, plan, write, schema, &mut assignments, trusted).await?;
+    } else if !plan.scope.is_empty() {
+        for binding in &plan.scope {
+            // An update never moves a record to another owner.
+            let moves = match binding.through.first() {
+                Some(step) => std::iter::once(&step.source_field)
+                    .chain(step.matches.iter().map(|pair| &pair.source_field))
+                    .any(|field| assignments.contains_key(field)),
+                None => assignments.get(&binding.field).is_some_and(|supplied| {
+                    binding.any_of
+                        || super::trusted_value(trusted, &binding.policy, &binding.name)
+                            .map_or(true, |value| supplied != value)
+                }),
+            };
+            if moves {
                 return Err(ApiError::denied());
             }
         }
+        let scope = plan.scope.iter().collect::<Vec<_>>();
+        condition = condition.add(super::owned(
+            plan,
+            schema,
+            &super::column_of(schema, None),
+            &scope,
+            trusted,
+        )?);
     }
     let returning = Returning::new().expr(database::json_row(schema, None));
     let row = match write.kind.as_str() {
@@ -149,4 +151,71 @@ pub async fn execute(
             })
         }
     }
+}
+
+/// A create stores the caller as the owner, or puts the record under a parent the caller owns.
+async fn create_scope(
+    conn: &DatabaseTransaction,
+    plan: &Plan,
+    write: &Write,
+    schema: &super::plan::Schema,
+    assignments: &mut Row,
+    trusted: &Trusted,
+) -> Result<(), ApiError> {
+    let (parents, direct): (Vec<_>, Vec<_>) = plan
+        .scope
+        .iter()
+        .partition(|binding| !binding.through.is_empty());
+    let mut alternatives = 0;
+    for binding in direct.iter().filter(|binding| !binding.any_of) {
+        let value = super::trusted_value(trusted, &binding.policy, &binding.name)?;
+        if assignments
+            .get(&binding.field)
+            .is_some_and(|supplied| supplied != value)
+        {
+            return Err(ApiError::denied());
+        }
+        assignments.insert(binding.field.clone(), value.clone());
+    }
+    for binding in direct.iter().filter(|binding| binding.any_of) {
+        if let Some(supplied) = assignments
+            .get(&binding.field)
+            .filter(|value| !value.is_null())
+        {
+            if super::trusted_value(trusted, &binding.policy, &binding.name)? != supplied {
+                return Err(ApiError::denied());
+            }
+            alternatives += 1;
+        }
+    }
+    // Exactly one of the alternative owners is stored.
+    if direct.iter().any(|binding| binding.any_of) && alternatives != 1 {
+        return Err(ApiError::denied());
+    }
+    if parents.is_empty() {
+        return Ok(());
+    }
+    let missing = || {
+        write
+            .missing
+            .as_ref()
+            .map(ApiError::failure)
+            .unwrap_or_else(ApiError::denied)
+    };
+    let stored = |name: &str| {
+        let value = assignments
+            .get(name)
+            .filter(|value| !value.is_null())
+            .ok_or_else(missing)?;
+        Ok(Expr::val(value.sql(schema.field(name)?)?).into())
+    };
+    let mut query = Query::select();
+    query
+        .expr_as(Expr::val(1), Alias::new("found"))
+        .cond_where(super::owned(plan, schema, &stored, &parents, trusted)?);
+    conn.query_one(&query)
+        .await
+        .map_err(|error| database::error_for(plan, error))?
+        .ok_or_else(missing)?;
+    Ok(())
 }

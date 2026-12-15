@@ -188,7 +188,14 @@ pub async fn execute(
         &params,
         &mut sequence,
     )?;
-    super::scope(plan, schema, &mut query, trusted)?;
+    let scope = plan.scope.iter().collect::<Vec<_>>();
+    query.cond_where(super::owned(
+        plan,
+        schema,
+        &super::column_of(schema, Some("t0".to_owned())),
+        &scope,
+        trusted,
+    )?);
     let mut total = 0_i64;
     let mut limit = 0_u64;
     let mut offset = 0_u64;

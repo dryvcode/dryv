@@ -14,6 +14,7 @@ pub struct Rule {
     pub operator: String,
     pub context: String,
     pub path: Vec<String>,
+    #[serde(default)]
     pub value: Wire,
     pub children: Vec<Rule>,
 }
@@ -34,6 +35,7 @@ pub struct Field {
     pub min_items: Option<usize>,
     pub max_items: Option<usize>,
     pub schema_id: Option<String>,
+    #[serde(default)]
     pub default: Wire,
     pub min_length: Option<usize>,
     pub max_length: Option<usize>,
@@ -51,7 +53,12 @@ pub struct Schema {
     pub fields: Vec<Field>,
     pub checks: Vec<Check>,
 }
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Pair {
+    pub source_field: String,
+    pub target_field: String,
+}
+#[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct Step {
     pub source: String,
     pub target: String,
@@ -59,6 +66,9 @@ pub struct Step {
     pub target_field: String,
     pub many: bool,
     pub nullable: bool,
+    /// Further columns that must agree, such as a partition key.
+    #[serde(default)]
+    pub matches: Vec<Pair>,
 }
 #[derive(Clone, Debug, Deserialize)]
 pub struct Column {
@@ -92,6 +102,7 @@ pub struct Source {
     pub kind: String,
     pub name: String,
     pub policy: String,
+    #[serde(default)]
     pub value: Wire,
 }
 #[derive(Clone, Debug, Deserialize)]
@@ -135,12 +146,12 @@ pub struct Write {
 }
 #[derive(Clone, Debug, Deserialize)]
 pub struct Scope {
-    /// One of several alternatives. Not implemented: such a scope refuses the request.
+    /// One of several alternatives: a record matches one of these and every other binding.
     #[serde(default)]
     pub any_of: bool,
-    /// Relations to follow before `field`. Not implemented: such a scope refuses the request.
+    /// Relations to follow from the operation's record to the one holding `field`.
     #[serde(default)]
-    pub through: Vec<String>,
+    pub through: Vec<Step>,
     pub field: String,
     pub policy: String,
     pub name: String,

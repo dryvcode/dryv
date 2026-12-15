@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.8
+
+- Repository mode enforces scopes with alternative owners and scopes reached through a relation (`capabilities.security: record-scope-alternatives, record-scope-relation`). Another owner's record answers the operation's missing-record failure, and a create under another owner's parent is refused.
+- Repository operations no longer answer 500 when a field or assignment has no default or literal value.
+
 ## 0.1.7
 
 - A scope with alternative owners, or one reached through a relation, is not implemented and refuses the request.
