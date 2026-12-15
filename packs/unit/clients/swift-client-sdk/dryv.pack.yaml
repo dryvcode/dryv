@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Swift Client SDK
-  version: 0.1.5
+  version: 0.1.6
   description: Generates a Swift 6 URLSession client SDK with Codable models and typed async operations.
 
   purpose: clients

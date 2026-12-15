@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5
+
+- Inputs that bind several fields to the body send and read one JSON object, with array and nullable field types.
+
 ## 0.1.4
 
 - `ApiError.payload` holds the typed `DeclaredFailure` instead of untyped JSON.

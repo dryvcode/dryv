@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Kotlin Client SDK
-  version: 0.1.5
+  version: 0.1.6
   description: Generates a Kotlin 2.4.20 Ktor Client SDK with kotlinx.serialization wire types.
 
   purpose: clients

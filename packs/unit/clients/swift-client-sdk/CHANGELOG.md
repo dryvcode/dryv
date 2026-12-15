@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6
+
+- Inputs that bind several fields to the body send and read one JSON object, with array and nullable field types.
+
 ## 0.1.5
 
 - Each operation has a tagged union of its declared failures, with typed payloads.

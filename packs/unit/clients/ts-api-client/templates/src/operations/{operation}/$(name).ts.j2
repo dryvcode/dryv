@@ -16,12 +16,12 @@
 {#- One input object, like props: a schema input is its model, named fields an object type. -#}
 {%- macro input_type(operation) -%}
 {%- if operation.input.kind == 'schema' -%}{{ ts_type(operation.input.value) }}
-{%- else -%}{ {% for field in operation.input.fields %}{{ field.name.camel }}{% if field.optional %}?{% endif %}: {{ ts_type(field.value) }}{% if not loop.last %}; {% endif %}{% endfor %} }
+{%- else -%}{ {% for field in operation.input.fields %}{{ field.name.camel }}{% if field.optional %}?{% endif %}: {{ ts_type(field.value) }}{% if field.array is not none %}[]{% endif %}{% if field.nullable %} | null{% endif %}{% if not loop.last %}; {% endif %}{% endfor %} }
 {%- endif -%}
 {%- endmacro -%}
 {#- The value a binding sends: the whole input or one of its fields. -#}
 {%- macro bound(binding) -%}
-{%- if binding.port.field is none %}input{% else %}input.{{ binding.port.field.camel }}{% endif -%}
+{%- if binding.port.field is none %}input{% elif operation.input.kind == 'schema' and not pack.inputs.camel_case_fields %}input.{{ binding.port.field.raw }}{% else %}input.{{ binding.port.field.camel }}{% endif -%}
 {%- endmacro -%}
 {%- macro binding_optional(operation, binding) -%}
 {%- if operation.input.kind != 'schema' and binding.port.field is not none -%}
@@ -62,9 +62,13 @@ export function {{ file.symbol }}(
 {%- elif http.input_groups.query %}
       query: { {% for binding in http.input_groups.query %}{{ binding.name | tojson }}: {{ bound(binding) }}{% if not loop.last %}, {% endif %}{% endfor %} },
 {%- endif %}
-{%- for binding in http.input_groups.body %}
+{%- set fields = namespace(any=false) %}
+{%- for binding in http.input_groups.body %}{% if binding.port.field is none %}
       body: {{ bound(binding) }},
-{%- endfor %}
+{%- else %}{% set fields.any = true %}{% endif %}{% endfor %}
+{%- if fields.any %}
+      body: { {% for binding in http.input_groups.body %}{{ binding.port.field.raw | tojson }}: {{ bound(binding) }}{% if not loop.last %}, {% endif %}{% endfor %} },
+{%- endif %}
     },
 {% if http.input_groups.header %}
     {

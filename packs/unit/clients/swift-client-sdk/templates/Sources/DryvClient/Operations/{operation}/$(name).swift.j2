@@ -30,7 +30,12 @@ import FoundationNetworking
 {%- endmacro -%}
 
 {%- macro field_type(field) -%}
-{{- base_type(field.value) -}}{%- if field.optional -%}?{%- endif -%}
+{%- if field.array is not none -%}[{{ base_type(field.value) }}]{%- else -%}{{ base_type(field.value) }}{%- endif -%}{%- if field.optional or field.nullable -%}?{%- endif -%}
+{%- endmacro -%}
+
+{#- Bindings that each name one field travel together as one body object. -#}
+{%- macro body_fields(http) -%}
+{%- for binding in http.input_groups.body %}{% if binding.port.field is not none %}x{% endif %}{% endfor -%}
 {%- endmacro -%}
 
 {%- macro bound(binding) -%}
@@ -40,7 +45,7 @@ import FoundationNetworking
 {%- macro binding_optional(operation, binding) -%}
 {%- if binding.port.field is not none -%}
 {%- for field in operation.input.fields -%}
-{%- if field.name.raw == binding.port.field.raw and (field.optional) -%}x{%- endif -%}
+{%- if field.name.raw == binding.port.field.raw and (field.optional or field.nullable) -%}x{%- endif -%}
 {%- endfor -%}
 {%- endif -%}
 {%- endmacro -%}
@@ -86,6 +91,19 @@ public struct {{ input_name }}: Codable, Sendable {
 {%- for field in operation.input.fields %}
         self.{{ swift_ident(field.name.camel) }} = {{ swift_ident(field.name.camel) }}
 {%- endfor %}
+    }
+}
+
+{%- endif %}
+{%- set body_name = operation.group.name.pascal ~ operation.name.pascal ~ "Body" %}
+{%- if body_fields(http) %}
+private struct {{ body_name }}: Encodable {
+{%- for binding in http.input_groups.body %}{% for field in operation.input.fields %}{% if binding.port.field is not none and field.name.raw == binding.port.field.raw %}
+    let {{ swift_ident(field.name.camel) }}: {{ field_type(field) }}{%- endif %}{% endfor %}{% endfor %}
+
+    enum CodingKeys: String, CodingKey {
+{%- for binding in http.input_groups.body %}{% for field in operation.input.fields %}{% if binding.port.field is not none and field.name.raw == binding.port.field.raw %}
+        case {{ swift_ident(field.name.camel) }} = {{ field.name.raw | tojson }}{%- endif %}{% endfor %}{% endfor %}
     }
 }
 
@@ -165,7 +183,14 @@ public func {{ swift_ident(file.symbol) }}(
         request.setValue(cookieParts.joined(separator: "; "), forHTTPHeaderField: "Cookie")
     }
 {%- endif %}
-{%- for binding in http.input_groups.body %}
+{%- if body_fields(http) %}
+    request.httpBody = try client.encode({{ body_name }}(
+{%- for binding in http.input_groups.body %}{% set last = loop.last %}{% for field in operation.input.fields %}{% if binding.port.field is not none and field.name.raw == binding.port.field.raw %}
+        {{ swift_ident(field.name.camel) }}: input.{{ swift_ident(field.name.camel) }}{% if not last %},{% endif %}{%- endif %}{% endfor %}{% endfor %}
+    ))
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+{%- endif %}
+{%- for binding in http.input_groups.body if binding.port.field is none %}
 {%- if binding_optional(operation, binding) %}
     if let bodyValue = {{ bound(binding) }} {
         request.httpBody = try client.encode(bodyValue)
