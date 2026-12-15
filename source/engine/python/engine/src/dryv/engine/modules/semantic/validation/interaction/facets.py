@@ -83,6 +83,15 @@ def _validate_http(
             seen_inputs.add(key)
 
         source = input_binding.source
+        if facet.method in {"GET", "HEAD"} and source.kind in {"body", "multipart", "form"}:
+            diagnostics.append(
+                _error(
+                    "ir.http.body_not_allowed",
+                    f"a {facet.method} request has no body; place the input in the path, query, "
+                    "header or cookie",
+                    _child(binding_path, "source"),
+                )
+            )
         if (
             isinstance(source, (PathInput, QueryInput, QueryObjectInput))
             and source.exposed is None

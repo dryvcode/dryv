@@ -29,6 +29,14 @@ class HttpScope:
                 "HTTP scope root must be an absolute path without query, fragment, empty segments or trailing slash"
             )
 
+    def child(self, path: str, *, statuses: tuple[HttpFailure, ...] = ()) -> HttpScope:
+        """A nested scope: the paths join, and the child's status of a failure wins."""
+        own = {item.raw.failure for item in statuses}
+        return HttpScope(
+            path if self.root == "/" else self.root + path,
+            (*(item for item in self.statuses if item.raw.failure not in own), *statuses),
+        )
+
 
 @dataclass(frozen=True, kw_only=True)
 class AppFacets:

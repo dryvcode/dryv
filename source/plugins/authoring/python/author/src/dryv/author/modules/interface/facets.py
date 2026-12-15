@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import re
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from http import HTTPStatus
-from typing import ClassVar, Generic, Literal, Protocol, Self, TypeVar
+from typing import Any, ClassVar, Generic, Literal, Protocol, Self, TypeVar, cast
 
 from dryv.author.contracts import (
     DailyScheduleState,
@@ -54,7 +56,7 @@ from dryv.author.modules.behavior.operations import (
     ValueOutput,
 )
 from dryv.author.modules.foundation.core import AuthoringError
-from dryv.author.modules.schema.fields import FieldInfo, Schema
+from dryv.author.modules.schema.fields import Field, FieldInfo, Schema, fields_of
 
 S = TypeVar("S", bound=Schema)
 T = TypeVar("T")
@@ -319,6 +321,54 @@ class Http:
         require_input(port)
         self.claim(port.port if isinstance(port, InputField) else port.ref)
         self.raw.input(port.port if isinstance(port, InputField) else port.ref, source._state)
+        return self
+
+    def place(
+        self,
+        port: InputPort[S],
+        *,
+        path: Mapping[str, Field[Any]] | None = None,
+        query: Sequence[Field[Any]] = (),
+        headers: Mapping[str, Field[Any]] | None = None,
+        cookies: Mapping[str, Field[Any]] | None = None,
+    ) -> Http:
+        """Binds every field of an input. In order: what is written here, a name in the address,
+        then the method's place (query for get, head and delete; JSON body for the rest)."""
+        schema = port.schema
+        if not isinstance(schema, type):
+            raise AuthoringError(
+                "place() needs a schema or inline input; bind a projection by hand"
+            )
+        fields = fields_of(schema)
+        written: dict[str, InputSource] = {}
+
+        def put(field: Field[Any], source: InputSource) -> None:
+            name = port.field(field).field.name
+            if name in written:
+                raise AuthoringError(f"input {name!r} is placed twice")
+            written[name] = source
+
+        for name, field in (path or {}).items():
+            put(field, InputSource._of(_path(name)))
+        for field in query:
+            put(field, InputSource._of(_query(port.field(field).field.name)))
+        for name, field in (headers or {}).items():
+            put(field, InputSource._of(_header(name)))
+        for name, field in (cookies or {}).items():
+            put(field, InputSource._of(_cookie(name)))
+        address = set(re.findall(r"\{([A-Za-z_][A-Za-z0-9_]*)\}", self.raw.path))
+        for name, info in fields.items():
+            source = written.get(name)
+            if source is None:
+                if name in address:
+                    source = InputSource._of(_path(name))
+                elif self.raw.method in {"GET", "HEAD", "DELETE"}:
+                    source = InputSource._of(_query(name))
+                elif self.raw.method in {"POST", "PUT", "PATCH"}:
+                    source = InputSource._of(_body(None))
+                else:
+                    raise AuthoringError(f"input {name!r} has no place for {self.raw.method}")
+            self.input(port.field(cast(Field[Any], info)), source)
         return self
 
     def description(self, value: str) -> Self:

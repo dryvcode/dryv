@@ -268,6 +268,15 @@ facets:
 
 HTTP path/query/header/cookie/body/form/multipart semantics are transport mappings. They do not redefine Operation input meaning.
 
+A `GET` or `HEAD` request has no body, so `body`, `multipart` and `form` bindings are rejected. The Python author can place a whole input, recording one explicit binding per field. What is written wins, then a name in the address, then the method: query for `get`, `head` and `delete`, JSON body for the rest.
+
+```python
+Http.patch("/reports/{report_id}").place(operation.input, query=[Change.dry_run])
+# report_id: path, dry_run: query, every other field: body
+```
+
+`HttpScope("/v1").child("/auth")` is the scope `/v1/auth`; it keeps the parent's failure statuses unless it restates them.
+
 ### Schedule
 
 A schedule that invokes a semantic capability is Operation-owned:

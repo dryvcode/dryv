@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
+
 from dryv.engine.contracts.semantic import DryvIR
 from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
@@ -72,3 +74,15 @@ def test_an_unbound_field_or_an_unbound_placeholder_is_still_reported() -> None:
     codes = _codes(_raw(only_body))
     assert "ir.http.path_placeholder_unbound" in codes
     assert "ir.http.required_input_unbound" in codes
+
+
+@pytest.mark.parametrize("method", ["GET", "HEAD"])
+def test_a_request_without_a_body_cannot_bind_one(method: str) -> None:
+    raw = _raw([{"port": _port("id"), "source": {"kind": "path", "name": "id"}}])
+    http = raw["operations"]["notes.Rename"]["facets"]["http"]
+    http["method"] = method
+    http["inputs"] += [
+        {"port": _port("title"), "source": {"kind": "body"}},
+        {"port": _port("text"), "source": {"kind": "query", "name": "text"}},
+    ]
+    assert _codes(raw) == ["ir.http.body_not_allowed"]

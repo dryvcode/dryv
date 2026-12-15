@@ -440,12 +440,20 @@ HttpMethod = Literal["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS",
 
 class HttpFacet:
     def __init__(self, method: HttpMethod, path_value: str) -> None:
-        self._method = method
+        self._method: HttpMethod = method
         self._path = require_text(path_value, "HTTP path")
         self._description: str | None = None
         self._inputs: list[HttpInputBindingState] = []
         self._outputs: list[HttpOutputBindingState] = []
         self._failures: list[HttpFailureState] = []
+
+    @property
+    def method(self) -> HttpMethod:
+        return self._method
+
+    @property
+    def path(self) -> str:
+        return self._path
 
     def description(self, value: str) -> HttpFacet:
         self._description = require_text(value, "HTTP facet description")
