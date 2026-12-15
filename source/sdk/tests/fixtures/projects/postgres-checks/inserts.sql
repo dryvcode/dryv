@@ -1,14 +1,15 @@
 -- Bounds are inclusive and use characters. A null array and an empty array are distinct.
-INSERT INTO catalog.items (id, rating, code, "shortLabel", digest, tags, extras)
+INSERT INTO catalog.items (id, handle, rating, code, "shortLabel", digest, tags, extras)
 VALUES
-  (1, -1, 'é猫', 'ab', repeat('a', 64), ARRAY['red'], NULL),
-  (2, 3, 'cd', '猫猫猫猫', repeat('9', 64), ARRAY['green', 'green'], ARRAY[]::text[]),
-  (3, 0, 'ef', 'abc', repeat('af09', 16), ARRAY[$tag$reader's\folder]::text[] --$tag$], ARRAY['red', 'green']),
-  (4, 0, 'ab', 'abc', repeat('f', 64), ARRAY['green'], ARRAY[]::text[]);
+  (1, 'next.js', -1, 'é猫', 'ab', repeat('a', 64), ARRAY['red'], NULL),
+  (2, 'my-team', 3, 'cd', '猫猫猫猫', repeat('9', 64), ARRAY['green', 'green'], ARRAY[]::text[]),
+  (3, 'a0', 0, 'ef', 'abc', repeat('af09', 16), ARRAY[$tag$reader's\folder]::text[] --$tag$], ARRAY['red', 'green']),
+  (4, repeat('k', 39), 0, 'ab', 'abc', repeat('f', 64), ARRAY['green'], ARRAY[]::text[]);
 
 -- Each call changes one valid input. Only a real CHECK violation counts as rejection.
 CREATE FUNCTION pg_temp.expect_check(
     reason text,
+    handle text DEFAULT 'ab.cd-ef',
     rating integer DEFAULT 0,
     code text DEFAULT 'ab',
     label text DEFAULT 'abc',
@@ -17,14 +18,24 @@ CREATE FUNCTION pg_temp.expect_check(
     extras text[] DEFAULT ARRAY[]::text[]
 ) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
-    INSERT INTO catalog.items (id, rating, code, "shortLabel", digest, tags, extras)
-    VALUES (5, rating, code, label, digest, tags, extras);
+    INSERT INTO catalog.items (id, handle, rating, code, "shortLabel", digest, tags, extras)
+    VALUES (5, handle, rating, code, label, digest, tags, extras);
     RAISE EXCEPTION 'Missing check for %', reason;
 EXCEPTION WHEN check_violation THEN
     RETURN;
 END $$;
 
 DO $$ BEGIN
+    PERFORM pg_temp.expect_check('short handle', handle => 'a');
+    PERFORM pg_temp.expect_check('long handle', handle => repeat('b', 40));
+    PERFORM pg_temp.expect_check('leading separator', handle => '-name');
+    PERFORM pg_temp.expect_check('trailing separator', handle => 'name.');
+    PERFORM pg_temp.expect_check('repeated separator', handle => 'a..b');
+    PERFORM pg_temp.expect_check('mixed separators', handle => 'a.-b');
+    PERFORM pg_temp.expect_check('uppercase handle', handle => 'Next.js');
+    PERFORM pg_temp.expect_check('non-ASCII handle', handle => 'a９');
+    PERFORM pg_temp.expect_check('embedded space', handle => 'a b');
+    PERFORM pg_temp.expect_check('handle with newline', handle => 'ab' || chr(10));
     PERFORM pg_temp.expect_check('below minimum', rating => -2);
     PERFORM pg_temp.expect_check('above maximum', rating => 4);
     PERFORM pg_temp.expect_check('short code', code => '猫');

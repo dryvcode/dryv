@@ -30,7 +30,7 @@ Typed snapshots carry managed namespace/table/column/constraint/index comments s
 
 Migration planning supports the bounded enum/invariant/composite-reference mappings implemented by its contracts and tests. Unsupported expressions or transitions require explicit rejection/intervention rather than weaker enforcement. These Engine capabilities are broader than the SQLite example pack and must not be described as a PostgreSQL example application.
 
-A field can require a character count, inclusive integer bounds or an array of declared text enum values. The migration planner preserves these rules in named checks. Optional columns accept null. A present array must be one-dimensional with no null elements and must meet its declared size bounds. A fixed, anchored ASCII digit or hexadecimal pattern such as `^[0-9a-f]{64}$` is supported for widths 1 through 255. Other pattern forms require a reviewed mapping.
+A field can require a character count, inclusive integer bounds or an array of declared text enum values. The migration planner preserves these rules in named checks. Optional columns accept null. A present array must be one-dimensional with no null elements and must meet its declared size bounds. A fixed, anchored ASCII digit or hexadecimal pattern such as `^[0-9a-f]{64}$` is supported for widths 1 through 255. Lowercase ASCII letters and digits separated by single dots or hyphens use `^[a-z0-9]+([.-][a-z0-9]+)*$`. Other pattern forms require a reviewed mapping.
 
 Use a migration pack that declares `field-checks` in its supported operations to render the new length, pattern and array checks. The Engine refuses a pack that would skip them. Replacing an existing check requires review before the old constraint is dropped.
 

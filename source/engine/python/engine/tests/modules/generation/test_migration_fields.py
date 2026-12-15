@@ -83,8 +83,8 @@ def test_changing_an_exact_length_requires_review_before_replacing_checks() -> N
     )
 
 
-@pytest.mark.parametrize("pattern", ["^[0-9a-f]{64}$", "^[0-9]{6}$"])
-def test_supported_fixed_width_patterns_reach_the_pack(pattern: str) -> None:
+@pytest.mark.parametrize("pattern", ["^[0-9a-f]{64}$", "^[0-9]{6}$", "^[a-z0-9]+([.-][a-z0-9]+)*$"])
+def test_supported_ascii_patterns_reach_the_pack(pattern: str) -> None:
     ir = fixture()
     text = ir.properties.primitives["Text"]
     ir.properties.primitives["Text"] = text.model_copy(
@@ -110,14 +110,17 @@ def test_unknown_patterns_and_unsupported_arrays_block_planning() -> None:
     assert any("aliases: supply a reviewed storage mapping" in issue for issue in problems)
 
 
-def test_untrusted_snapshots_cannot_supply_arbitrary_regular_expressions() -> None:
+@pytest.mark.parametrize(
+    "pattern", [".*", "^[a-z0-9]+(.[a-z0-9]+)*$", "^[a-z0-9]+([.-][a-z0-9]+)*$\n"]
+)
+def test_untrusted_snapshots_cannot_supply_arbitrary_regular_expressions(pattern: str) -> None:
     with pytest.raises(ValidationError, match="fixed-width"):
         CheckNode(
             kind="operation",
             operator="matches",
             children=[
                 CheckNode(kind="field", field="email"),
-                CheckNode(kind="literal", literal=CheckLiteral(kind="string", text=".*")),
+                CheckNode(kind="literal", literal=CheckLiteral(kind="string", text=pattern)),
             ],
         )
 

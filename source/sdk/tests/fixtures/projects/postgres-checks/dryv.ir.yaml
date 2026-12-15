@@ -34,6 +34,12 @@ properties:
       type: string
       kind: text
       length: { min: 2, max: 4 }
+    catalog.Handle:
+      group: { $ref: "#/groups/catalog" }
+      type: string
+      kind: text
+      length: { min: 2, max: 39 }
+      pattern: { match: ["^[a-z0-9]+([.-][a-z0-9]+)*$"] }
     catalog.Digest:
       group: { $ref: "#/groups/catalog" }
       type: string
@@ -56,6 +62,7 @@ schemas:
       code: { kind: property, $ref: "#/properties/primitives/catalog.Code" }
       shortLabel:
         { kind: property, $ref: "#/properties/primitives/catalog.Label" }
+      handle: { kind: property, $ref: "#/properties/primitives/catalog.Handle" }
       digest: { kind: property, $ref: "#/properties/primitives/catalog.Digest" }
       tags:
         kind: property

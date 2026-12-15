@@ -6,7 +6,7 @@ from dryv.engine.contracts.generation.migrations.checks import (
     CheckNode,
     CheckOperator,
     CheckSnapshot,
-    fixed_ascii_pattern,
+    supported_ascii_pattern,
 )
 from dryv.engine.contracts.semantic import DryvIR, NumberProperty, StringProperty
 from dryv.engine.contracts.semantic.definitions.schemas import SchemaField
@@ -50,7 +50,7 @@ def _text(field: CheckNode, prop: StringProperty) -> list[CheckNode]:
             not pattern.match
             or len(pattern.match) != 1
             or any((pattern.starts, pattern.ends, pattern.allow, pattern.deny))
-            or not fixed_ascii_pattern(pattern.match[0])
+            or not supported_ascii_pattern(pattern.match[0])
         ):
             raise ValueError("pattern requires a reviewed PostgreSQL mapping")
         checks.append(_operation("matches", field, literal(CanonicalValue(root=pattern.match[0]))))

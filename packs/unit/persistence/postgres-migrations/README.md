@@ -157,7 +157,8 @@ these checks. Only constraints in the migration plan become SQL.
   minimum and maximum lengths are supported. Integer bounds are inclusive.
 - A single anchored expression such as `^[0-9a-f]{64}$` uses the `C` collation. The Engine
   accepts a fixed width from 1 through 255 and one of `[0-9]`, `[0-9a-f]` or `[0-9A-F]`.
-  Other patterns need a reviewed mapping.
+  It also accepts `^[a-z0-9]+([.-][a-z0-9]+)*$` for lowercase ASCII names with single
+  internal dots or hyphens. Other patterns need a reviewed mapping.
 - A string enum array maps to `text[]`. Nonempty arrays have one dimension and start
   at index 1. Members use exact, case-sensitive equality under the `C` collation.
   Null elements are forbidden. Declared size bounds use `CARDINALITY`. An empty array
