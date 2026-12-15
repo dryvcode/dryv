@@ -412,7 +412,7 @@ def test_named_ports_never_discard_schema_field_semantics() -> None:
     class Invalid(dryv.Input):
         value = dryv.Field(text).system()
 
-    with pytest.raises(native_AuthoringError, match="unmodified value references"):
+    with pytest.raises(native_AuthoringError, match="takes a value reference and only optional"):
         dryv.Operation(input=Invalid)
 
 

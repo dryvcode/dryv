@@ -116,8 +116,12 @@ Boolean = properties.property("Boolean", dryv.Property.boolean())
 TemporalDate = properties.property("TemporalDate", dryv.Property.temporal.date())
 TemporalTime = properties.property("TemporalTime", dryv.Property.temporal.time())
 TemporalDatetime = properties.property("TemporalDatetime", dryv.Property.temporal.datetime())
-TemporalInstant = properties.property("TemporalInstant", dryv.Property.temporal.instant().precision("millisecond"))
-TemporalZoned = properties.property("TemporalZoned", dryv.Property.temporal.zoned().precision("millisecond"))
+TemporalInstant = properties.property(
+    "TemporalInstant", dryv.Property.temporal.instant().precision("millisecond")
+)
+TemporalZoned = properties.property(
+    "TemporalZoned", dryv.Property.temporal.zoned().precision("millisecond")
+)
 TemporalDuration = properties.property("TemporalDuration", dryv.Property.temporal.duration())
 TemporalYearmonth = properties.property("TemporalYearmonth", dryv.Property.temporal.yearmonth())
 TemporalMonthday = properties.property("TemporalMonthday", dryv.Property.temporal.monthday())
@@ -131,15 +135,24 @@ ReferencedDate = properties.property(
     "ReferencedDate", dryv.Property.temporal.date().between(min=DateLimit)
 )
 Recent = properties.property(
-    "Recent", dryv.Property.temporal.instant().precision("millisecond").past(dryv.Property.temporal.offset(days=7))
+    "Recent",
+    dryv.Property.temporal.instant()
+    .precision("millisecond")
+    .past(dryv.Property.temporal.offset(days=7)),
 )
 Soon = properties.property(
     "Soon",
-    dryv.Property.temporal.instant().precision("millisecond").future(dryv.Property.temporal.offset(hours=2, seconds=0.5)),
+    dryv.Property.temporal.instant()
+    .precision("millisecond")
+    .future(dryv.Property.temporal.offset(hours=2, seconds=0.5)),
 )
 Past = properties.property("Past", dryv.Property.temporal.instant().precision("millisecond").past())
-Future = properties.property("Future", dryv.Property.temporal.instant().precision("millisecond").future())
-Zoned = properties.property("Zoned", dryv.Property.temporal.zoned().precision("millisecond").zone("Africa/Nairobi"))
+Future = properties.property(
+    "Future", dryv.Property.temporal.instant().precision("millisecond").future()
+)
+Zoned = properties.property(
+    "Zoned", dryv.Property.temporal.zoned().precision("millisecond").zone("Africa/Nairobi")
+)
 SecondPrecision = properties.property(
     "SecondPrecision", dryv.Property.temporal.instant().precision("second")
 )

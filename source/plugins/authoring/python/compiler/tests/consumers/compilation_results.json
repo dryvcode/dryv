@@ -1,7 +1,7 @@
 {
   "scope": "Actual project-interpreter capture, snapshot decode, resolution, lowering and JSON serialization. Engine/IR semantic acceptance is separate.",
-  "interpreter": "/home/alidante/Projects/own/org/dryvcode/products/dryv/source/plugins/authoring/python/compiler/.venv/bin/python",
-  "inputs_sha256": "09b10198ed630f9870aa991ad8e5d7d2efef670705ee784d6cc32764850db38b",
+  "interpreter": "/home/alidante/.cache/dryv-agents/compiler/source/plugins/authoring/python/author/.venv/bin/python",
+  "inputs_sha256": "4df0462322f90cf294577e9b6c7bd1232680138b0f5045dfa8c114c900d8ae01",
   "results": [
     {
       "example": "capability_examples/choice.py",
@@ -28,7 +28,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 126,
-      "document_sha256": "c514e9661195d9977899986f73fdf21ec408e388e2b5e14157e21a3c12377c4b"
+      "document_sha256": "0dad574a088a148cbec8e2781980c77a3ed7ee5f2719fbecef24a834a2795827"
     },
     {
       "example": "capability_examples/typeprimitives.py",
@@ -100,7 +100,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 15,
-      "document_sha256": "71041359104d3fa8445ae01311783f1db47a1279547d04476980be1c44c3e328"
+      "document_sha256": "6c87c70dc45be7eefc9d0d884b9bbad33cd9ecbafe18e441169352ee50d952da"
     },
     {
       "example": "capability_examples/expressionmatrix.py",
@@ -109,7 +109,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 49,
-      "document_sha256": "88cb99bb63a3a5f7cf790b3f7ef314f0ee7f3a58411123b069864bf53386515c"
+      "document_sha256": "e3d2a16faae4d382b32b7c246f0d7edc41d14dc9759ac823aeb4e8bf452acab6"
     },
     {
       "example": "capability_examples/mixednumeric.py",
@@ -118,7 +118,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 20,
-      "document_sha256": "63fb36487e1e4ffcb5e2751466887f196379a36bd16b65600ce97ae71161623e"
+      "document_sha256": "9e007ad6f01d7b3a3991488ac287ae8a7f86139985d8bf9eca9ad8c13612a5b0"
     },
     {
       "example": "capability_examples/ruleequivalents.py",
@@ -127,7 +127,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 13,
-      "document_sha256": "6bee8c029f87eadc628a5e5ed6b39740e0506e98633d99d5fea3b4ac97e0c0f1"
+      "document_sha256": "ef514c6050d6cd958cbb695b928ea684459dcdcfd0dd2aa58946aa30315f94f6"
     },
     {
       "example": "capability_examples/operationmatrix.py",
@@ -154,7 +154,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 16,
-      "document_sha256": "22275bde261050086391920e48c8b7328a77bad5fe9da28f6a85eeac080adafb"
+      "document_sha256": "4a33df579cc7b8e29b6dfca07c9405f303a519055bc11835ae17aebe56e79263"
     },
     {
       "example": "capability_examples/objectcomputation.py",
