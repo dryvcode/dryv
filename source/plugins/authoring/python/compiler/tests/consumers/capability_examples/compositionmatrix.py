@@ -32,9 +32,13 @@ feature = (
 Text = feature.property("Text", dryv.Property.string())
 
 
-@feature.schema("Record")
+@feature.schema("Record", role=dryv.SchemaRole.ENTITY)
 class Record(dryv.Schema):
     title = dryv.Field(Text)
+
+    @classmethod
+    def facets(cls) -> dryv.SchemaFacets:
+        return dryv.SchemaFacets(storage=dryv.Storage("records"))
 
 
 @feature.projection("RecordView", source=Record, purpose=READ)
@@ -48,7 +52,14 @@ Member = feature.policy("Member", rule=Allowed)
 Denied = feature.failure("Denied", "DENIED")
 Changed = feature.event("Changed", dryv.Event(payload=Record))
 Lookup = feature.read("Lookup", dryv.read(Record).select(Record.title))
-Get = feature.operation("Get", dryv.Operation(output=Record).query(Lookup))
+
+
+@feature.schema("RecordItem", query=Lookup)
+class RecordItem(dryv.Schema):
+    """The read's result; its fields come from the query."""
+
+
+Get = feature.operation("Get", dryv.Operation(output=RecordItem, array=True).query(Lookup))
 Change = feature.operation(
     "Change", dryv.Operation(input=Record, output=Record).requires(Member).emits(Changed)
 )
@@ -56,6 +67,7 @@ View = feature.view("View", dryv.View().part("record", dryv.Present(Get.output))
 
 
 def echo(tx: dryv.Transaction[Record]) -> dryv.Result[Record]:
+    tx.require(Allowed, Denied)
     return dryv.result(Record, tx.input)
 
 
