@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Generic, Literal, Self, TypeVar, cast, overload
+from typing import TYPE_CHECKING, Generic, Literal, Self, TypeVar, cast, overload
 
 from dryv.author.contracts import EventPayloadSourceState, WorkflowRole, WorkflowState
 from dryv.author.contracts.foundation.metadata import KindChoice
+from dryv.author.modules.behavior.behavior import DurationInput
 from dryv.author.modules.behavior.events import Event
 from dryv.author.modules.behavior.handles import Policy
 from dryv.author.modules.behavior.operations import (
@@ -47,6 +48,9 @@ from dryv.author.modules.schema.fields import (
     field_shape,
     schema_ref,
 )
+
+if TYPE_CHECKING:
+    from dryv.author.modules.behavior.workflow_steps import Flow
 
 T = TypeVar("T")
 ValueType = TypeVar("ValueType", covariant=True)
@@ -292,7 +296,7 @@ class _Correlation:
 
 
 class Wait(Step, Generic[T]):
-    def __init__(self, event: Event[T], *, timeout: int | None = None) -> None:
+    def __init__(self, event: Event[T], *, timeout: DurationInput | None = None) -> None:
         super().__init__()
         self.event, self.timeout = event, timeout
         self.correlations: list[_Correlation] = []
@@ -462,11 +466,21 @@ class Fork(Step):
 
 
 class Workflow:
+    inputs: type[Ports] | None = None
+    outputs: type[Ports] | None = None
+
+    def steps(self, flow: Flow) -> None:
+        """Declare the sequence of calls and waits for a decorated workflow."""
+        raise AuthoringError("A workflow class must define steps")
+
     def __init__(
         self, *, inputs: type[Ports] | None = None, outputs: type[Ports] | None = None
     ) -> None:
-        self.inputs, self.outputs = inputs, outputs
-        self.steps: list[Step] = []
+        if inputs is not None:
+            self.inputs = inputs
+        if outputs is not None:
+            self.outputs = outputs
+        self._steps: list[Step] = []
         self.start_step: Step | None = None
         self.transitions: list[tuple[Step, Step, Policy[Context] | None]] = []
         self.bindings: dict[int, FlowValue[object]] = {}
@@ -508,10 +522,10 @@ class Workflow:
     def step(self, name: str, value: Step) -> Self:
         if isinstance(value, Call) and value.compensation_owner is not None:
             raise AuthoringError("A compensation call cannot be attached as a workflow step")
-        if value.owner is not None or not name or any(step.name == name for step in self.steps):
+        if value.owner is not None or not name or any(step.name == name for step in self._steps):
             raise AuthoringError("Workflow step reused or duplicate/empty step name")
         value.owner, value.name = self, name
-        self.steps.append(value)
+        self._steps.append(value)
         return self
 
     def start(self, step: Step) -> Self:
@@ -580,10 +594,10 @@ class WorkflowDeclaration(_WorkflowDeclaration):
         raw.outputs(**{item.name: item.reference() for item in ports(flow.outputs)})
         steps: dict[Step, WorkflowStep] = {}
         context = Lowering(flow, raw, steps)
-        for step in flow.steps:
+        for step in flow._steps:
             steps[step] = step.build(context)
         raw.steps({step.name: value for step, value in steps.items()})
-        for step in flow.steps:
+        for step in flow._steps:
             step.configure(context)
         raw.start(flow.start_step.name)
         for source, target, policy in flow.transitions:

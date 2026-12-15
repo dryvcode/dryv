@@ -1,5 +1,7 @@
 """Public workflow authoring declarations."""
 
+from dryv.author.modules.behavior.workflow_steps import Flow as Flow
+from dryv.author.modules.behavior.workflow_steps import days as days
 from dryv.author.modules.behavior.workflows import Call as Call
 from dryv.author.modules.behavior.workflows import FlowValue as FlowValue
 from dryv.author.modules.behavior.workflows import Fork as Fork
@@ -13,6 +15,7 @@ from dryv.author.modules.behavior.workflows import Workflow as Workflow
 
 __all__ = [
     "Call",
+    "Flow",
     "FlowValue",
     "Fork",
     "Join",
@@ -22,4 +25,5 @@ __all__ = [
     "Step",
     "Wait",
     "Workflow",
+    "days",
 ]

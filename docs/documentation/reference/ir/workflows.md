@@ -220,3 +220,31 @@ are not canonical behavior references.
 A Workflow may invoke Operations and nested Workflows and wait for Events, but it does not redefine those declarations.
 
 Value flow must remain explicit, typed, deterministic, inspectable, and portable. Hidden transformations or string-path mapping conventions are not part of canonical Workflow meaning.
+
+## Sequential Python workflows
+
+Use `@group.workflow` to connect steps in declaration order. In this example the workflow input carries the digest to review. The author must specify how the incoming approval identifies that digest.
+
+```python
+from dryv.author.workflow import Flow, Port, Ports, Workflow, days
+
+
+class ReleaseInput(Ports):
+    digest = Port(Digest)
+
+
+@group.workflow
+class Publication(Workflow):
+    inputs = ReleaseInput
+
+    def steps(self, flow: Flow) -> None:
+        flow.call(Reserve, undo=Release)
+        approval = flow.wait(Approved, most=days(3)).match(
+            Review.digest, flow.input(ReleaseInput.digest)
+        )
+        flow.call(Publish).input(Publish.input, approval.payload())
+```
+
+A plain call takes an operation. To bind inputs on its undo action, pass a dedicated `Call(Release).input(Release.input, ticket)`. An undo declaration requests compensation on failure and cancellation. The runtime must undo completed steps in reverse order and park work that cannot safely be reversed. The workflow does not grant permission to invoke an operation or to publish an event.
+
+Local operations and events supply the default step names. Give repeated steps or references from other groups distinct names with `name=`. Each wait requires an explicit match. One day here means 86,400 elapsed seconds. For branches, parallel work or conditional transitions, use the explicit workflow graph.

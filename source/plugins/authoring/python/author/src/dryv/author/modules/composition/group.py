@@ -42,6 +42,7 @@ from dryv.author.modules.behavior.handles import (
 )
 from dryv.author.modules.behavior.operations import Operation
 from dryv.author.modules.behavior.policies import AuthoredPolicy
+from dryv.author.modules.behavior.workflow_steps import Flow
 from dryv.author.modules.behavior.workflows import Workflow
 from dryv.author.modules.composition.composition import FeatureDeclaration
 from dryv.author.modules.composition.registration import SourceGroup
@@ -475,7 +476,22 @@ class _Declarations:
         self.raw.record(value.raw)
         return value
 
-    def workflow(self, name: str, value: Workflow) -> Workflow:
+    @overload
+    def workflow(self, name: type[Workflow]) -> Workflow: ...
+
+    @overload
+    def workflow(self, name: str, value: Workflow) -> Workflow: ...
+
+    def workflow(self, name: str | type[Workflow], value: Workflow | None = None) -> Workflow:
+        if isinstance(name, type) and issubclass(name, Workflow) and value is None:
+            value = name()
+            names = {item.identity: key for _, key, item, _ in self.raw.entries()}
+            flow = Flow(value, names)
+            value.steps(flow)
+            flow._finish()
+            name = name.__name__
+        if not isinstance(name, str) or value is None:
+            raise AuthoringError("Register a workflow class or a named Workflow declaration")
         if value.ref is not None:
             raise AuthoringError("Workflow is already registered")
         value.ref = self._register("workflows", name, value.raw)
