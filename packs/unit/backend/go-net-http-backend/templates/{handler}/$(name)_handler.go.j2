@@ -269,6 +269,9 @@ import (
 	"net/http"
 )
 
+// Not every handler parses a value that can fail.
+var _ = fmt.Errorf
+
 type {{ file.symbols.service }} interface {
 {%- for operation in operations %}
 	{{ operation.name.pascal }}(ctx context.Context{% if operation.input and operation.input.kind == 'schema' %}, input {{ go_type(operation.input.value) }}{% elif operation.input %}{% for field in operation.input.fields %}, {{ go_ident(field.name.camel) }} {% if field.optional %}*{% endif %}{{ go_type(field.value) }}{% endfor %}{% endif %}) {% if operation.output %}({{ go_type(operation.output.value) }}, error){% else %}error{% endif %}
