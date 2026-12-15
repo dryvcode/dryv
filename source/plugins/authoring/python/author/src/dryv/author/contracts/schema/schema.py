@@ -30,6 +30,7 @@ class SchemaState:
     owner: tuple[SchemaOwnerState, ...] | None = None
     invariants: tuple[SchemaInvariantState, ...] | None = None
     examples: tuple[CanonicalValue, ...] | None = None
+    unknown_properties: Literal["reject", "strip", "keep"] | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

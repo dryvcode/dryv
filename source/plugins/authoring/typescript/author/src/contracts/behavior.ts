@@ -210,6 +210,7 @@ export interface OperationState extends SemanticMetadataState {
   readonly effects?: OperationEffectsState;
   readonly identity: symbol;
   readonly kind: "operation";
+  readonly unknownProperties?: "reject" | "strip" | "keep";
   readonly description?: string;
   readonly group?: DeclarationRef<"group">;
   readonly feature?: DeclarationRef<"feature">;

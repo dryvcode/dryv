@@ -134,6 +134,8 @@ class ParameterPlan(ContractModel):
     name: str
     source: SourcePlan
     optional: bool
+    # Set when an absent value matches records whose column is empty.
+    match_empty: bool = False
 
 
 class PagePlan(ContractModel):

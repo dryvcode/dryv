@@ -3,14 +3,43 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
+from dataclasses import dataclass
 
 from dryv.engine.contracts.engine import Diagnostic
 from dryv.engine.contracts.generation.packs import DryvPack
 from dryv.engine.contracts.generation.packs.document import SecurityRule
-from dryv.engine.contracts.semantic import Operation, Policy
+from dryv.engine.contracts.semantic import Operation, OperationInput, Policy, Schema
+from dryv.engine.contracts.semantic.definitions.queries import Query, QueryParameter
+from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
 from dryv.engine.modules.generation.planning.selection import SemanticIndexes
 
 Policies = dict[str, Policy]
+
+
+@dataclass(frozen=True)
+class Declarations:
+    """What a rule may need to follow from an operation."""
+
+    policies: Policies
+    queries: dict[str, Query | TransactionQuery]
+    schemas: dict[str, Schema]
+
+
+def _schema_choice(declared: OperationInput, schemas: dict[str, Schema]) -> str | None:
+    if declared.schema_ is None:
+        return None
+    schema = schemas.get(declared.schema_.ref)
+    return None if schema is None else schema.unknown_properties
+
+
+def _parameters(
+    operation: Operation, queries: dict[str, Query | TransactionQuery]
+) -> Iterator[QueryParameter]:
+    if operation.query is None:
+        return
+    query = queries.get(operation.query.query.ref)
+    if isinstance(query, Query):
+        yield from query.parameters.values()
 
 
 def _included(policies: Policies) -> set[str]:
@@ -36,17 +65,17 @@ def _evaluated(operation: Operation, policies: Policies) -> Iterator[Policy]:
 
 
 # A new security meaning is one name in SecurityRule and one line here.
-SECURITY_RULES: dict[SecurityRule, Callable[[Operation, Policies], bool]] = {
+SECURITY_RULES: dict[SecurityRule, Callable[[Operation, Declarations], bool]] = {
     "authentication": lambda operation, _: operation.access.authenticated,
     "policies": lambda operation, _: bool(operation.access.policies),
-    "policy-decisions": lambda operation, policies: any(
-        policy.decides is not None for policy in _evaluated(operation, policies)
+    "policy-decisions": lambda operation, declared: any(
+        policy.decides is not None for policy in _evaluated(operation, declared.policies)
     ),
     "policy-groups": lambda operation, _: any(
         len(group) > 1 for group in operation.access.requirements()
     ),
-    "policy-inclusion": lambda operation, policies: any(
-        item.ref in _included(policies) for item in operation.access.policy_refs()
+    "policy-inclusion": lambda operation, declared: any(
+        item.ref in _included(declared.policies) for item in operation.access.policy_refs()
     ),
     "record-scope": lambda operation, _: operation.scope is not None,
     "record-scope-alternatives": lambda operation, _: (
@@ -57,6 +86,16 @@ SECURITY_RULES: dict[SecurityRule, Callable[[Operation, Policies], bool]] = {
     ),
     "rate-limit": lambda operation, _: bool(operation.execution.rate_limits),
     "rate-limit-keys": lambda operation, _: bool(operation.execution.rate_limits),
+    "unknown-properties": lambda operation, declared: (
+        operation.input is not None
+        and (
+            operation.input.unknown_properties or _schema_choice(operation.input, declared.schemas)
+        )
+        is not None
+    ),
+    "query-absent-empty": lambda operation, declared: any(
+        parameter.absent == "empty" for parameter in _parameters(operation, declared.queries)
+    ),
     "replay-protection": lambda operation, _: operation.execution.idempotency is not None,
     "audit": lambda operation, _: (
         operation.execution.audit is not None and operation.execution.audit.required
@@ -79,12 +118,17 @@ def unhandled_security_rules(
         for subject in indexes.selection.for_subject("policy")
         if isinstance(subject.item, Policy)
     }
+    declared_by = Declarations(
+        policies=policies,
+        queries={f"#/queries/{name}": query for name, query in indexes.ir.queries.items()},
+        schemas={f"#/schemas/{name}": schema for name, schema in indexes.ir.schemas.items()},
+    )
     for subject in indexes.selection.for_subject("operation"):
         operation = subject.item
         if not isinstance(operation, Operation):
             continue
         for rule, declared in SECURITY_RULES.items():
-            if rule in pack.capabilities.security or not declared(operation, policies):
+            if rule in pack.capabilities.security or not declared(operation, declared_by):
                 continue
             yield Diagnostic(
                 severity="warning",

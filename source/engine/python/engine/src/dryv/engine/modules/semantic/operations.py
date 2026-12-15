@@ -9,6 +9,7 @@ from pydantic import TypeAdapter, ValidationError
 from dryv.engine.contracts.semantic import (
     DryvIR,
     Operation,
+    OperationInput,
     OperationPortRef,
     SchemaField,
     ValuePort,
@@ -46,6 +47,16 @@ def _field_value(field: SchemaField) -> ValueRef | None:
 def _schema_name(reference: str) -> str | None:
     prefix = "#/schemas/"
     return reference.removeprefix(prefix) if reference.startswith(prefix) else None
+
+
+def unknown_properties(ir: DryvIR, declared: OperationInput) -> str | None:
+    """The input schema's choice, else the operation's."""
+
+    if declared.schema_ is not None:
+        schema = ir.schemas.get(declared.schema_.ref.removeprefix("#/schemas/"))
+        if schema is not None and schema.unknown_properties is not None:
+            return schema.unknown_properties
+    return declared.unknown_properties
 
 
 def operation_input_fields(ir: DryvIR, operation: Operation) -> tuple[InputField, ...]:

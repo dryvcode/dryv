@@ -244,7 +244,10 @@ class Encoder:
         result.pop("inputs", None)
         result.pop("outputs", None)
         result.pop("output_array", None)
+        unknown = result.pop("unknown_properties", None)
         if inputs is not None:
+            if unknown is not None and isinstance(inputs, dict):
+                inputs = {**inputs, "unknown_properties": unknown}
             result["input"] = inputs
         if output is not None:
             result["output"] = output

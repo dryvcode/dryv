@@ -403,6 +403,7 @@ class SchemaFacets:
     views: tuple[Storage.View, ...] = ()
     # A pair means exactly one of the two fields is set on each record.
     owner: Owner | tuple[Owner, Owner] | None = None
+    unknown_properties: Literal["reject", "strip", "keep"] | None = None
 
 
 def lower_schema(

@@ -19,7 +19,12 @@ from dryv.author.contracts import (
 )
 from dryv.author.contracts.foundation.metadata import KindChoice
 from dryv.author.contracts.foundation.vocabulary import OperationRole, Participation, require_choice
-from dryv.author.modules.behavior.behavior import DurationInput, _duration, scope_binding
+from dryv.author.modules.behavior.behavior import (
+    DurationInput,
+    UnknownProperties,
+    _duration,
+    scope_binding,
+)
 from dryv.author.modules.behavior.behavior import OperationDeclaration as _OperationDeclaration
 from dryv.author.modules.behavior.handles import (
     EitherPolicy,
@@ -686,6 +691,11 @@ class Operation(Generic[P, Q]):
                 _duration(retention, "replay retention"),
             )
         )
+        return self
+
+    def unknown_properties(self, policy: UnknownProperties) -> Self:
+        """What to do with input properties the contract does not declare."""
+        self.raw.unknown_properties(policy)
         return self
 
     def invalidates(self, *values: _OperationTarget) -> Self:

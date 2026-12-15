@@ -19,6 +19,7 @@ from dryv.engine.contracts.semantic.definitions.queries import (
     QueryFieldSelection,
     QueryNullCheck,
     QueryOrder,
+    QueryParameter,
     QueryPredicate,
     QueryRelatedSelection,
     QuerySelection,
@@ -166,6 +167,38 @@ def _validate_selection(
             _validate_selection(ir, query, target.schema, selection.select)
 
 
+def _validate_absent(
+    ir: DryvIR, query: Query, root: str, name: str, parameter: QueryParameter
+) -> None:
+    if not parameter.optional:
+        raise ValueError(f"only an optional parameter chooses what absence means: {name!r}")
+    paging: set[str] = set()
+    if query.keyset is not None:
+        paging = {*query.keyset.after, query.keyset.limit}
+    if query.page is not None:
+        paging = {query.page.limit, query.page.offset}
+    if name in paging:
+        raise ValueError(f"paging parameter {name!r} cannot choose what absence means")
+    if parameter.absent != "empty":
+        return
+    uses = [
+        item for item in query.where if isinstance(item, QueryComparison) and item.parameter == name
+    ]
+    nested = [
+        item
+        for selection in query.select.values()
+        if isinstance(selection, QueryCountSelection)
+        for item in selection.where
+        if isinstance(item, QueryComparison) and item.parameter == name
+    ]
+    if nested or not uses:
+        raise ValueError(f"absent 'empty' needs {name!r} to filter the query's own records")
+    for item in uses:
+        _, field = resolve_query_column(ir, root, item.column)
+        if item.operator != "equal" or not field.nullable:
+            raise ValueError(f"absent 'empty' needs an equality on a nullable column: {name!r}")
+
+
 def _validate_query(ir: DryvIR, query: Query) -> None:
     root = query.root.ref.removeprefix("#/schemas/")
     if not is_query_entity(ir, root):
@@ -174,6 +207,8 @@ def _validate_query(ir: DryvIR, query: Query) -> None:
         target = _reference_kind(parameter.value.ref)
         if not name.isidentifier() or target is None or not _property_exists(ir, *target):
             raise ValueError(f"query parameter {name!r} must name a registered property")
+        if parameter.absent is not None:
+            _validate_absent(ir, query, root, name, parameter)
 
     _validate_predicates(ir, query, root, query.where)
     for rule in query.rules:

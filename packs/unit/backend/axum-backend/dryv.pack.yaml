@@ -25,6 +25,7 @@ capabilities:
       policy-groups,
       rate-limit,
       rate-limit-keys,
+      query-absent-empty,
       record-scope-alternatives,
       record-scope-relation,
     ]

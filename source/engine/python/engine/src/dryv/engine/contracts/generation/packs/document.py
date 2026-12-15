@@ -55,6 +55,8 @@ SecurityRule: TypeAlias = Literal[
     "record-scope-relation",
     "rate-limit",
     "rate-limit-keys",
+    "unknown-properties",
+    "query-absent-empty",
     "replay-protection",
     "audit",
 ]

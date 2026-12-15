@@ -7531,6 +7531,14 @@
     "source": "behavior/operation.ts",
     "status": "missing"
   },
+  "typescript:OperationDeclaration.unknownProperties": {
+    "capability": "behavior.operation",
+    "domain": "behavior",
+    "evidence": [],
+    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "source": "behavior/operation.ts",
+    "status": "missing"
+  },
   "typescript:OperationDeclaration.authenticated": {
     "capability": "behavior.operation",
     "domain": "behavior",
@@ -9537,6 +9545,16 @@
     "status": "implemented"
   },
   "typescript:SchemaDeclaration.ownedBy": {
+    "capability": "schemas.explicit-owner",
+    "domain": "schemas",
+    "evidence": [
+      "tests/behavior/test_access_groups.py::test_explicit_cross_owner_access"
+    ],
+    "prototype": "SchemaFacets(owner=Owner(...)) and Operation.across()",
+    "source": "definitions/schemas/schema.ts",
+    "status": "implemented"
+  },
+  "typescript:SchemaDeclaration.unknownProperties": {
     "capability": "schemas.explicit-owner",
     "domain": "schemas",
     "evidence": [

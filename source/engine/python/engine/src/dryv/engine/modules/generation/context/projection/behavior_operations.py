@@ -14,6 +14,7 @@ from dryv.engine.modules.generation.planning.models import SubjectIdentity
 from dryv.engine.modules.semantic.operations import (
     InputField,
     operation_input_fields,
+    unknown_properties,
 )
 
 from .behavior_base import _object, _optional
@@ -190,6 +191,13 @@ class BehaviorOperationProjector(OperationScopeProjector):
             if child.name == "kind":
                 kind = "schema" if declared.schema_ is not None else "fields"
                 fields.append(ProjectedField("kind", ProjectedScalar(kind)))
+            elif child.name == "unknown_properties":
+                fields.append(
+                    ProjectedField(
+                        "unknown_properties",
+                        _optional(unknown_properties(self.session.ir, declared)),
+                    )
+                )
             elif child.name == "value":
                 fields.append(
                     ProjectedField(

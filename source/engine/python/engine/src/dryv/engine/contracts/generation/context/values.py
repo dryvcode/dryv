@@ -150,6 +150,7 @@ class OperationInputContext(ContextModel):
     kind: Literal["fields", "schema"]
     value: SemanticValueContext | None
     fields: list[InputFieldContext]
+    unknown_properties: Literal["reject", "strip", "keep"] | None
 
 
 class OperationOutputContext(ContextModel):

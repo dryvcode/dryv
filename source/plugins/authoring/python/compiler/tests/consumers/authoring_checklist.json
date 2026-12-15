@@ -4749,6 +4749,8 @@
       "baseline_entrypoints": [
         "python:OperationDeclaration.audit",
         "typescript:OperationDeclaration.audit",
+        "typescript:OperationDeclaration.unknownProperties",
+        "typescript:OperationDeclaration.unknownProperties",
         "typescript:AuditState"
       ]
     },

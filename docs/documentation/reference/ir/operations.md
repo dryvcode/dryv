@@ -339,6 +339,19 @@ auth.feature("Session").policies(Member).authenticated(True)
 sign_in.rate_limit(limit=10, window=900, key=sign_in.input.field(SignIn.email))
 ```
 
+## Unknown properties and unsent filters
+
+`input.unknown_properties` is `reject`, `strip` or `keep`; a schema's `unknown_properties` replaces
+it wherever that schema is the input, and omission refuses. Authoring takes the closest scope's
+choice. An optional query parameter may set `absent`: `skip` (also the meaning of omission) does not
+filter, `empty` matches records whose column is empty, and `require` refuses the request. A value
+that was sent, including null, empty text, zero, false or an empty list, is never treated as unsent.
+
+```python
+app.unknown_properties("reject")
+parent = Parameter(Id, optional=True, absent="empty")
+```
+
 ## Rate limits
 
 `execution.rate_limits` is a list. Each entry has a count, a window and a key, and every entry must

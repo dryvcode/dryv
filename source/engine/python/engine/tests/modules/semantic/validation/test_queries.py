@@ -233,3 +233,18 @@ def test_zero_or_one_rejects_a_partial_unique_key_when_the_query_does_not_restri
         "unique key" in message
         for message in _by_name_messages(_live_lookup_ir(restrict_to_live=False))
     )
+
+
+@pytest.mark.parametrize(
+    "parameter",
+    [{"absent": "skip"}, {"optional": True, "absent": "empty"}],
+)
+def test_absent_needs_an_optional_filter_and_empty_a_nullable_column(
+    parameter: dict[str, object],
+) -> None:
+    data = _ir().model_dump(mode="json", by_alias=True, exclude_none=True)
+    data["queries"]["reference.Schemes"]["parameters"]["prefix"].update(parameter)
+
+    result = validate_runtime_ir(DryvIR.model_validate(data))
+
+    assert "ir.query.invalid" in {item.code for item in result.diagnostics}

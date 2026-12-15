@@ -37,6 +37,7 @@ from dryv.author.contracts import (
     StoreReferenceState,
     StoreState,
 )
+from dryv.author.modules.behavior.behavior import UnknownProperties
 from dryv.author.modules.behavior.failure_profile import FailureProfile
 from dryv.author.modules.foundation.core import (
     AuthoringError,
@@ -344,6 +345,7 @@ class FeatureDeclaration(Declaration, MetadataMixin):
         self.timeout_default: DurationState | None = None
         self.retry_default: RetryState | None = None
         self.rate_limit_defaults: tuple[RateLimitState, ...] = ()
+        self.unknown_default: UnknownProperties | None = None
         self._scope_policies: tuple[DeclRef, ...] = ()
         self._description: str | None = None
         self._tags: tuple[str, ...] = ()

@@ -762,6 +762,7 @@
       "typescript:OperationDeclaration",
       "typescript:OperationDeclaration.async",
       "typescript:OperationDeclaration.audit",
+      "typescript:OperationDeclaration.unknownProperties",
       "typescript:OperationDeclaration.authenticated",
       "typescript:OperationDeclaration.cache",
       "typescript:OperationDeclaration.check",
@@ -7697,7 +7698,8 @@
     "checks": "Engine semantic validation after compilation",
     "covered_variants": [
       "typescript:OperationDeclaration.across",
-      "typescript:SchemaDeclaration.ownedBy"
+      "typescript:SchemaDeclaration.ownedBy",
+      "typescript:SchemaDeclaration.unknownProperties"
     ],
     "defaults": "Cross-owner access requires an explicit authorization policy.",
     "evidence": [
@@ -7710,7 +7712,8 @@
     "typing": "Typed public author API",
     "variants": [
       "typescript:OperationDeclaration.across",
-      "typescript:SchemaDeclaration.ownedBy"
+      "typescript:SchemaDeclaration.ownedBy",
+      "typescript:SchemaDeclaration.unknownProperties"
     ]
   },
   "schemas.field": {

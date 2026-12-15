@@ -31,6 +31,7 @@ from dryv.author.contracts import (
     SchemaOwnerState,
     SchemaState,
 )
+from dryv.author.modules.behavior.behavior import UnknownProperties
 from dryv.author.modules.behavior.behavior import OperationDeclaration
 from dryv.author.modules.behavior.failure_profile import merge_failure_mappings
 from dryv.author.modules.foundation.core import AuthoringError
@@ -57,6 +58,7 @@ class ApplicationDefault:
     timeout: DurationState | None
     retry: RetryState | None
     rate_limits: tuple[RateLimitState, ...]
+    unknown: UnknownProperties | None
     automatic: AutomaticFailures
     statuses: tuple[HttpFailureState, ...]
     groups: frozenset[str]
@@ -224,6 +226,7 @@ def resolve_settings(
                 app.timeout_default,
                 app.retry_default,
                 app.rate_limit_defaults,
+                app.unknown_default,
                 app.automatic,
                 app.http_statuses,
                 frozenset(group.group_name() for group in app.source_groups()),
@@ -294,6 +297,17 @@ def resolve_settings(
             shared_limits or (),
         )
 
+        unknown = item.state.unknown_properties
+        for scope in narrower:
+            if unknown is None:
+                unknown = scope.unknown_default
+        if unknown is None:
+            unknown = _agreed(
+                [(s.name, s.unknown) for s in composed if s.unknown is not None],
+                "unknown properties",
+                name,
+            )
+
         # An application that declares no policies adds none and does not conflict.
         shared = _agreed(
             [(s.name, frozenset(s.policies)) for s in composed if s.policies], "policy", name
@@ -363,6 +377,7 @@ def resolve_settings(
         settled = replace(
             item.state,
             failures=failures,
+            unknown_properties=unknown,
             query=query,
             mutation=mutation,
             facets=facets,

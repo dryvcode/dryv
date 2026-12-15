@@ -392,6 +392,9 @@ export function compileSchema(
   if (value.description !== undefined) result.description = value.description;
   if (value.role !== undefined) result.role = value.role;
   if (value.abstract === true) result.abstract = true;
+  if (value.unknownProperties !== undefined) {
+    result.unknown_properties = value.unknownProperties;
+  }
   if (value.owner !== undefined) {
     result.owner = value.owner.map(({ field, policy, name }) =>
       policy === undefined || name === undefined

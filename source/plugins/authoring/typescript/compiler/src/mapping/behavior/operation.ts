@@ -105,8 +105,11 @@ export function compileOperation(
     ...(value.input === undefined
       ? {}
       : {
-          input:
-            value.input.kind === "schema"
+          input: {
+            ...(value.unknownProperties === undefined
+              ? {}
+              : { unknown_properties: value.unknownProperties }),
+            ...(value.input.kind === "schema"
               ? { schema: ref(resolver.pointer(value.input.schema, "schema")) }
               : {
                   fields: value.input.fields.map((item) => ({
@@ -114,7 +117,8 @@ export function compileOperation(
                     value: valueRef(item.value, resolver),
                     ...(item.sensitive ? { sensitive: true } : {}),
                   })),
-                },
+                }),
+          },
         }),
     ...(value.output === undefined
       ? {}

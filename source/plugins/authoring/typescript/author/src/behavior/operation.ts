@@ -177,6 +177,7 @@ export class OperationDeclaration<
   private _failureFields: OperationFailureFieldState[] = [];
   private _idempotency?: ExecutionState["idempotency"];
   private _audit?: AuditState;
+  private _unknownProperties?: "reject" | "strip" | "keep";
   private _invalidates: OperationRef[] = [];
   private _facets: OperationFacetsInput = {};
 
@@ -499,6 +500,12 @@ export class OperationDeclaration<
     return this;
   }
 
+  /** What to do with input properties the contract does not declare. */
+  unknownProperties(policy: "reject" | "strip" | "keep"): this {
+    this._unknownProperties = policy;
+    return this;
+  }
+
   audit(required = true): this {
     this._audit = { required };
     return this;
@@ -636,6 +643,9 @@ export class OperationDeclaration<
       }
     }
     return {
+      ...(this._unknownProperties === undefined
+        ? {}
+        : { unknownProperties: this._unknownProperties }),
       identity: this.identity,
       kind: "operation",
       ...(this._role === undefined ? {} : { role: this._role }),

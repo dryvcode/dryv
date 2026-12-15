@@ -33,14 +33,26 @@ class ParameterInfo:
     name: str
     owner: type[Parameters] | None
     optional: bool
+    absent: Literal["skip", "empty", "require"] | None
 
     def reference(self) -> Ref:
         raise NotImplementedError
 
 
 class Parameter(ParameterInfo, Generic[T]):
-    def __init__(self, value: Property[T], *, optional: bool = False) -> None:
-        self.value, self.optional = value, optional
+    def __init__(
+        self,
+        value: Property[T],
+        *,
+        optional: bool = False,
+        absent: Literal["skip", "empty", "require"] | None = None,
+    ) -> None:
+        if absent is not None:
+            if absent not in ("skip", "empty", "require"):
+                raise AuthoringError("absent is skip, empty or require")
+            if not optional:
+                raise AuthoringError("absent applies to an optional parameter")
+        self.value, self.optional, self.absent = value, optional, absent
         self.owner: type[Parameters] | None = None
         self.name = ""
 

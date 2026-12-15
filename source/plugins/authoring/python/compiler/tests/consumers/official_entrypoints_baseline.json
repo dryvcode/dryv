@@ -3507,6 +3507,10 @@
     "capability": "behavior.operation",
     "source": "behavior/operation.ts"
   },
+  "typescript:OperationDeclaration.unknownProperties": {
+    "capability": "behavior.operation",
+    "source": "behavior/operation.ts"
+  },
   "typescript:OperationDeclaration.authenticated": {
     "capability": "behavior.operation",
     "source": "behavior/operation.ts"

@@ -19,9 +19,11 @@ from dryv.author.contracts.foundation.vocabulary import (
 from dryv.author.modules.behavior.behavior import (
     DurationInput,
     _duration,
+    UnknownProperties,
     add_rate_limit,
     rate_limit_state,
     retry_state,
+    unknown_choice,
 )
 from dryv.author.modules.behavior.behavior import failure as _failure
 from dryv.author.modules.behavior.events import Event
@@ -147,6 +149,12 @@ class _Declarations:
         target.rate_limit_defaults = add_rate_limit(
             target.rate_limit_defaults, rate_limit_state(limit, window, key)
         )
+        return self
+
+    def unknown_properties(self, policy: UnknownProperties) -> Self:
+        """What operations in this scope do with undeclared input properties."""
+        target = self.raw if self.owner is None else self.owner
+        target.unknown_default = unknown_choice(policy)
         return self
 
     def tags(self, *values: str) -> Self:

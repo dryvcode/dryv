@@ -451,6 +451,8 @@ class Schema(SemanticMetadata):
     # Two entries mean exactly one of the two fields is set on each record.
     owner: list[SchemaOwner] | None = Field(default=None, min_length=1, max_length=2)
     facets: SchemaFacets | None = None
+    # Replaces the operation's choice wherever this schema is the input.
+    unknown_properties: Literal["reject", "strip", "keep"] | None = None
     invariants: list[SchemaInvariant] | None = None
     examples: list[CanonicalValue] | None = None
 

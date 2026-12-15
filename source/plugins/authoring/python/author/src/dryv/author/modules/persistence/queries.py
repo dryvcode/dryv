@@ -133,10 +133,18 @@ class ReadQuery(Declaration):
         self._page: QueryPageState | None = None
         self._keyset: QueryKeysetState | None = None
 
-    def params(self, values: Mapping[str, Ref], *, optional: Sequence[str] = ()) -> Self:
+    def params(
+        self,
+        values: Mapping[str, Ref],
+        *,
+        optional: Sequence[str] = (),
+        absent: Mapping[str, Literal["skip", "empty", "require"]] | None = None,
+    ) -> Self:
         self._parameters = {
             name: QueryParameterState(
-                as_decl_ref(value, PROPERTY_KINDS, "query parameter"), name in optional
+                as_decl_ref(value, PROPERTY_KINDS, "query parameter"),
+                name in optional,
+                None if absent is None else absent.get(name),
             )
             for name, value in values.items()
         }

@@ -167,9 +167,12 @@ pub async fn execute(
     trusted: &Trusted,
 ) -> Result<Wire, ApiError> {
     let mut params = Row::new();
+    let mut unsent = Vec::new();
     for parameter in &read.parameters {
         if let Some(value) = super::source(&parameter.source, input, trusted)? {
             params.insert(parameter.name.clone(), value);
+        } else if parameter.match_empty {
+            unsent.push(parameter.name.as_str());
         } else if !parameter.optional {
             return Err(ApiError::validation(
                 &parameter.name,
@@ -180,11 +183,29 @@ pub async fn execute(
     let schema = plan.schema(&read.root)?;
     let mut query = database::select(schema)?;
     let mut sequence = 0;
+    // A filter that was not sent and matches empty records becomes an emptiness test.
+    let predicates: Vec<_> = read
+        .r#where
+        .iter()
+        .cloned()
+        .map(|mut predicate| {
+            if predicate
+                .parameter
+                .as_deref()
+                .is_some_and(|name| unsent.contains(&name))
+            {
+                predicate.operator = "null".to_owned();
+                predicate.parameter = None;
+                predicate.is_null = true;
+            }
+            predicate
+        })
+        .collect();
     database::filters(
         plan,
         &read.root,
         &mut query,
-        &read.r#where,
+        &predicates,
         &params,
         &mut sequence,
     )?;

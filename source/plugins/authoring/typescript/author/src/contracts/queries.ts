@@ -77,6 +77,7 @@ export interface ReadQueryState {
       {
         readonly value: DeclarationRef<PropertyDeclarationKind>;
         readonly optional: boolean;
+        readonly absent?: "skip" | "empty" | "require";
       }
     >
   >;
@@ -99,5 +100,4 @@ export interface ReadQueryState {
 }
 
 export type QueryState =
-  | ReadQueryState
-  | import("./transactions").TransactionQueryState;
+  ReadQueryState | import("./transactions").TransactionQueryState;

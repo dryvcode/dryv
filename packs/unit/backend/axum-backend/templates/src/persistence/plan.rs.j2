@@ -30,6 +30,8 @@ pub struct Field {
 {% endif %}    pub column: String,
     pub scalar: String,
     pub optional: bool,
+    #[serde(default)]
+    pub match_empty: bool,
     pub nullable: bool,
     pub array: bool,
     pub min_items: Option<usize>,

@@ -210,6 +210,7 @@ class OperationState:
     emissions: tuple[EventEmissionState, ...] | None = None
     emits: tuple[DeclRef, ...] = ()
     access: AccessState = AccessState()
+    unknown_properties: Literal["reject", "strip", "keep"] | None = None
     scope: OperationScopeState | None = None
     across: tuple[DeclRef, ...] | None = None
     query: OperationQueryState | None = None

@@ -325,6 +325,7 @@ class Read:
         self.raw.params(
             {name: item.reference() for name, item in declared.items()},
             optional=tuple(name for name, item in declared.items() if item.optional),
+            absent={name: item.absent for name, item in declared.items() if item.absent},
         )
         self.parameters = value
         return self

@@ -30,6 +30,9 @@ class QueryColumn(ContractModel):
 class QueryParameter(ContractModel):
     value: PropertyRef
     optional: bool = False
+    # What a filter does when an optional value is not sent: no filtering (also the meaning of
+    # omission), match records whose column is empty, or refuse the request.
+    absent: Literal["skip", "empty", "require"] | None = None
 
 
 class QueryComparison(ContractModel):

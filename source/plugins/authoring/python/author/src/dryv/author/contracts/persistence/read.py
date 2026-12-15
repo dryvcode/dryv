@@ -91,6 +91,7 @@ QuerySelectionState: TypeAlias = (
 class QueryParameterState:
     value: DeclRef
     optional: bool = False
+    absent: Literal["skip", "empty", "require"] | None = None
 
 
 @dataclass(frozen=True, slots=True)

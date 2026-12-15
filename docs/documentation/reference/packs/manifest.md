@@ -165,6 +165,8 @@ capabilities: { security: [authentication, policies] }
 | `record-scope`      | `scope`                 |
 | `rate-limit`        | `execution.rate_limits` |
 | `rate-limit-keys`   | each limit's `key`      |
+| `unknown-properties` | `input.unknown_properties` |
+| `query-absent-empty` | a parameter's `absent: empty` |
 | `replay-protection` | `execution.idempotency` |
 | `audit`             | `execution.audit`       |
 

@@ -1825,6 +1825,8 @@
               "record-scope",
               "rate-limit",
               "rate-limit-keys",
+              "unknown-properties",
+              "query-absent-empty",
               "replay-protection",
               "audit"
             ],

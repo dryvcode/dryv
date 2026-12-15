@@ -124,6 +124,15 @@ def retry_state(max_attempts: int, backoff: DurationInput | None) -> RetryState:
     )
 
 
+UnknownProperties = Literal["reject", "strip", "keep"]
+
+
+def unknown_choice(policy: UnknownProperties) -> UnknownProperties:
+    if policy not in ("reject", "strip", "keep"):
+        raise AuthoringError("unknown properties are reject, strip or keep")
+    return policy
+
+
 def rate_limit_state(
     limit: int, window: DurationInput, key: TrustedKeyState | OperationPortRefState
 ) -> RateLimitState:
@@ -579,6 +588,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         self._mode: Literal["sync", "async"] = "sync"
         self._timeout: DurationState | None = None
         self._rate_limits: tuple[RateLimitState, ...] = ()
+        self._unknown_properties: UnknownProperties | None = None
         self._failure_fields: list[OperationFailureFieldState] = []
         self._cache: CacheState | None = None
         self._transaction: RequiredState | None = None
@@ -745,6 +755,10 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         self._failure_fields.append(OperationFailureFieldState(ref, port))
         return self
 
+    def unknown_properties(self, policy: UnknownProperties) -> OperationDeclaration:
+        self._unknown_properties = unknown_choice(policy)
+        return self
+
     def rate_limit(
         self,
         *,
@@ -889,6 +903,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
                 policies=self._policies,
             ),
             scope=self._scope,
+            unknown_properties=self._unknown_properties,
             across=self._across,
             query=self._query,
             mutation=self._mutation,

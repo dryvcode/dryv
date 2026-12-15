@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from dryv.author.modules.behavior.behavior import UnknownProperties
     from dryv.author.modules.foundation.contexts import Context
     from dryv.author.modules.persistence.stores import GroupFacets, GroupScope
     from dryv.author.modules.schema.fields import FieldInfo, ProjectionSchema, Schema
@@ -57,6 +58,7 @@ class SourceGroup(GroupDeclaration):
         self.timeout_default: DurationState | None = None
         self.retry_default: RetryState | None = None
         self.rate_limit_defaults: tuple[RateLimitState, ...] = ()
+        self.unknown_default: UnknownProperties | None = None
         self.scope_facets: GroupFacets | None = None
         self.schemas_by_class: dict[type[Schema], SchemaDeclaration] = {}
         self.origins: dict[DeclarationIdentity, SourceLocation | None] = {}

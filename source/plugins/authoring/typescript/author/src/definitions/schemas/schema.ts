@@ -70,6 +70,7 @@ export class SchemaDeclaration<
   private _role?: SchemaRoleState;
   private _abstract = false;
   private _owner: NonNullable<SchemaState["owner"]>[number][] = [];
+  private _unknownProperties?: "reject" | "strip" | "keep";
   private _extends?: SchemaRef<SchemaFieldMap>;
   private _projection?: ProjectionDeclaration<
     RefFieldMap,
@@ -198,6 +199,12 @@ export class SchemaDeclaration<
         ? { field }
         : { field, policy: value.policy.ref(), name: value.name },
     );
+    return this;
+  }
+
+  /** What to do with undeclared properties wherever this schema is the input. */
+  unknownProperties(policy: "reject" | "strip" | "keep"): this {
+    this._unknownProperties = policy;
     return this;
   }
 
@@ -360,6 +367,9 @@ export class SchemaDeclaration<
       ...(this._abstract ? { abstract: true } : {}),
       ...(this._extends === undefined ? {} : { extends: this._extends.ref() }),
       ...(this._owner.length ? { owner: this._owner } : {}),
+      ...(this._unknownProperties === undefined
+        ? {}
+        : { unknownProperties: this._unknownProperties }),
       ...(projection === undefined ? {} : { projection }),
       ...(Object.keys(this._views).length === 0
         ? {}

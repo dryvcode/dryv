@@ -24,9 +24,11 @@ from dryv.author.contracts.foundation.metadata import KindChoice
 from dryv.author.modules.behavior.behavior import (
     DurationInput,
     _duration,
+    UnknownProperties,
     add_rate_limit,
     rate_limit_state,
     retry_state,
+    unknown_choice,
 )
 from dryv.author.modules.behavior.handles import Failure, Policy
 from dryv.author.modules.behavior.workflows import Workflow
@@ -88,6 +90,9 @@ class App:
         raise NotImplementedError
 
     def rate_limit(self, *, limit: int, window: DurationInput, key: TrustedKeyState) -> Self:
+        raise NotImplementedError
+
+    def unknown_properties(self, policy: UnknownProperties) -> Self:
         raise NotImplementedError
 
     def automatic_failures(
@@ -176,6 +181,7 @@ class _App(AppDeclaration, App):
     timeout_default: DurationState | None
     retry_default: RetryState | None
     rate_limit_defaults: tuple[RateLimitState, ...]
+    unknown_default: UnknownProperties | None
     automatic: AutomaticFailures
     http_statuses: tuple[HttpFailureState, ...]
 
@@ -197,6 +203,10 @@ class _App(AppDeclaration, App):
         self.rate_limit_defaults = add_rate_limit(
             self.rate_limit_defaults, rate_limit_state(limit, window, key)
         )
+        return self
+
+    def unknown_properties(self, policy: UnknownProperties) -> Self:
+        self.unknown_default = unknown_choice(policy)
         return self
 
     def automatic_failures(
@@ -254,6 +264,7 @@ class _App(AppDeclaration, App):
         self.timeout_default = None
         self.retry_default = None
         self.rate_limit_defaults = ()
+        self.unknown_default = None
         self.automatic = AutomaticFailures()
         self.http_statuses = ()
         self.authored_stores: list[Store] = []

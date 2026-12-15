@@ -273,6 +273,9 @@ class Execution(ContractModel):
         return self
 
 
+UnknownProperties: TypeAlias = Literal["reject", "strip", "keep"]
+
+
 class OperationInput(ContractModel):
     """An Operation's single input: named fields, or one schema whose fields are the input.
 
@@ -284,6 +287,8 @@ class OperationInput(ContractModel):
     schema_: SchemaRef | None = Field(
         default=None, validation_alias="schema", serialization_alias="schema"
     )
+    # Input properties the contract does not declare. Omission refuses them.
+    unknown_properties: UnknownProperties | None = None
 
     @model_validator(mode="after")
     def validate_shape(self) -> OperationInput:

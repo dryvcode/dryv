@@ -214,7 +214,14 @@ def persistence_plan(
                     kind="policy", policy=source.source.policy.ref, name=source.source.name
                 )
             )
-            params.append(ParameterPlan(name=key, source=value, optional=param.optional))
+            params.append(
+                ParameterPlan(
+                    name=key,
+                    source=value,
+                    optional=param.optional and param.absent != "require",
+                    match_empty=param.absent == "empty",
+                )
+            )
         read = ReadPlan(
             rules=[rule_plan(ir, rule) for rule in query.rules],
             root=query.root.ref,

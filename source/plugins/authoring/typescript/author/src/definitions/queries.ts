@@ -170,7 +170,12 @@ export class QueryRow<F extends RefFieldMap> {
 
 type Parameter =
   | PropertyRef
-  | { readonly value: PropertyRef; readonly optional: true };
+  | {
+      readonly value: PropertyRef;
+      readonly optional: true;
+      /** What an unsent value does; omission means no filtering. */
+      readonly absent?: "skip" | "empty" | "require";
+    };
 type Parameters = Readonly<Record<string, Parameter>>;
 type EmptyQueryShape = Readonly<Record<never, never>>;
 
@@ -205,7 +210,13 @@ function parametersState(values: Parameters): ReadQueryState["parameters"] {
     Object.entries(values).map(([name, parameter]) => [
       name,
       "optional" in parameter
-        ? { value: parameter.value.ref(), optional: true }
+        ? {
+            value: parameter.value.ref(),
+            optional: true,
+            ...(parameter.absent === undefined
+              ? {}
+              : { absent: parameter.absent }),
+          }
         : { value: parameter.ref(), optional: false },
     ]),
   );
