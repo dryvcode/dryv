@@ -17,6 +17,12 @@ pub async fn execute(
     let schema = plan.schema(&write.root)?;
     let mut assignments = Row::new();
     for item in &write.set {
+        if item.source.kind == "increment" {
+            if write.kind != "update" {
+                return Err(ApiError::internal());
+            }
+            continue;
+        }
         if let Some(value) = super::source(&item.source, input, trusted)? {
             assignments.insert(item.field.clone(), value);
         }
@@ -32,17 +38,26 @@ pub async fn execute(
     if write.kind == "create" {
         create_scope(conn, plan, write, schema, &mut assignments, trusted).await?;
     } else if !plan.scope.is_empty() {
+        // These assignments are database expressions and do not appear in the value map.
+        let changes_in_database = |field: &str| {
+            write.set.iter().any(|item| {
+                item.field == field && matches!(item.source.kind.as_str(), "increment" | "default")
+            })
+        };
         for binding in &plan.scope {
             // An update never moves a record to another owner.
             let moves = match binding.through.first() {
                 Some(step) => std::iter::once(&step.source_field)
                     .chain(step.matches.iter().map(|pair| &pair.source_field))
-                    .any(|field| assignments.contains_key(field)),
-                None => assignments.get(&binding.field).is_some_and(|supplied| {
-                    binding.any_of
-                        || super::trusted_value(trusted, &binding.policy, &binding.name)
-                            .map_or(true, |value| supplied != value)
-                }),
+                    .any(|field| assignments.contains_key(field) || changes_in_database(field)),
+                None => {
+                    changes_in_database(&binding.field)
+                        || assignments.get(&binding.field).is_some_and(|supplied| {
+                            binding.any_of
+                                || super::trusted_value(trusted, &binding.policy, &binding.name)
+                                    .map_or(true, |value| supplied != value)
+                        })
+                }
             };
             if moves {
                 return Err(ApiError::denied());
@@ -83,7 +98,10 @@ pub async fn execute(
         }
         "update" | "soft-delete"
             if !assignments.is_empty()
-                || write.set.iter().any(|item| item.source.kind == "default") =>
+                || write
+                    .set
+                    .iter()
+                    .any(|item| matches!(item.source.kind.as_str(), "default" | "increment")) =>
         {
             let mut query = Query::update();
             query
@@ -91,11 +109,17 @@ pub async fn execute(
                 .cond_where(condition)
                 .returning(returning);
             for item in &write.set {
-                if item.source.kind == "default" {
-                    query.value(
-                        Alias::new(&schema.field(&item.field)?.column),
-                        Expr::keyword_default(),
-                    );
+                let field = schema.field(&item.field)?;
+                let column = Alias::new(&field.column);
+                match item.source.kind.as_str() {
+                    "default" => {
+                        query.value(column, Expr::keyword_default());
+                    }
+                    "increment" => {
+                        let by = item.source.value.sql(field)?;
+                        query.value(column.clone(), Expr::col(column).add(by));
+                    }
+                    _ => {}
                 }
             }
             for (name, value) in &assignments {

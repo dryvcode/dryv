@@ -158,3 +158,23 @@ Partition observation includes per-default-child row presence as environment evi
 separate from structural snapshots. Additive routes beside an observed empty default can be
 generated directly. A populated default, or missing row evidence on a populated table, retains
 the verified-relocation intervention gate. This does not authorize implicit data movement.
+
+## Workspaces integration
+
+With the local Engine running, Docker and Cargo available, run
+`bun source/sdk/tests/integration/axum-workspaces.ts` from the repository root.
+The test asks the Engine to plan and render an initial migration from
+`source/sdk/tests/fixtures/projects/axum-workspaces/dryv.ir.yaml`. It applies the generated
+SQL in a transaction on disposable PostgreSQL 17, then calls five generated Axum routes.
+The server creates a team and its owner membership together, lists the caller's memberships,
+reads one organization, checks the version on rename and deletes the team with its membership.
+A stale version or out-of-scope rename returns 409. Reads and deletes outside the current
+workspace return 404. The test uses a separate temporary trust store and removes its container.
+
+This fixture models a two-table subset of a hosted API. The active workspace is the test
+account's only membership. The generated list query supplies that membership to the test
+policies. The test supplies fixed identities, verification and freshness. It omits the identity
+store, namespace handles, personal workspace creation, published pack checks and account
+foreign keys. The list includes the role. The other workspace responses contain the organization
+ID, name, kind and version. The generated repositories enforce record scope even when the
+planner warns that the pack lacks an unconditional record-scope capability.
