@@ -11,7 +11,7 @@ import {
   transactionQuery,
 } from "@dryvcode/author";
 
-const g = dryv.group({ name: "teams" });
+const g = dryv.group({ name: "teams" }).facets({ storage: { store: "main" } });
 const v = g.properties({ Id: property.string.uuid() });
 const policies = g.policies({ Member: policy().provides({ tenant: v.Id }) });
 const failures = g.failures({ Missing: failure("MISSING") });
@@ -21,9 +21,11 @@ const stored = (table: string) => ({
 });
 const models = g.schemas({
   Invitation: schema({ id: field(v.Id), tenant: field(v.Id) })
+    .role("entity")
     .facets(stored("invitations"))
     .ownedBy("tenant", owner),
   Membership: schema({ id: field(v.Id), tenant: field(v.Id) })
+    .role("entity")
     .facets(stored("memberships"))
     .ownedBy("tenant", owner),
   Request: schema({ id: field(v.Id) }),

@@ -1,7 +1,5 @@
-import {
-  type OperationScopeBindingInput,
-  scopeBindingStates,
-} from "#/behavior/operation";
+import type { OperationScopeBindingInput } from "#/behavior/operation";
+import { scopeBindingStates } from "#/behavior/scope";
 import { Declaration } from "#/foundation/declaration";
 import { optionalOwner } from "#/foundation/metadata";
 import type {
@@ -13,6 +11,7 @@ import type {
   OperationInputSpec,
   OperationOutputSpec,
   OperationRef,
+  PolicyRef,
   RefFieldMap,
   SchemaRef,
   ValueRef,
@@ -141,6 +140,10 @@ export class TransactionBuilder<I> {
       input: binding(input),
     });
     return symbol({ kind: "step", step: name });
+  }
+  /** A value the caller's policy provides, never taken from the request. */
+  policy<T = string>(policy: PolicyRef, name: string): TransactionSymbol<T> {
+    return symbol({ kind: "policy", policy: policy.ref(), name });
   }
   get<F extends RefFieldMap>(
     name: string,

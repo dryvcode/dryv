@@ -26,7 +26,7 @@ def _teams() -> DryvIR:
     class Database(dryv.Stores):
         main = dryv.Store("main")
 
-    @g.schema("Invitation")
+    @g.schema("Invitation", role=dryv.SchemaRole.ENTITY)
     class Invitation(dryv.Schema):
         id = dryv.Field(identifier)
         tenant = dryv.Field(identifier)
@@ -34,11 +34,11 @@ def _teams() -> DryvIR:
         @classmethod
         def facets(cls) -> dryv.SchemaFacets:
             return dryv.SchemaFacets(
-                storage=dryv.Storage("invitations").store(Database.main).primary_key(cls.id),
+                storage=dryv.Storage("invitations", store=Database.main).primary_key(cls.id),
                 owner=dryv.Owner(cls.tenant, member.field(Actor.tenant)),
             )
 
-    @g.schema("Membership")
+    @g.schema("Membership", role=dryv.SchemaRole.ENTITY)
     class Membership(dryv.Schema):
         id = dryv.Field(identifier)
         tenant = dryv.Field(identifier)
@@ -46,7 +46,7 @@ def _teams() -> DryvIR:
         @classmethod
         def facets(cls) -> dryv.SchemaFacets:
             return dryv.SchemaFacets(
-                storage=dryv.Storage("memberships").store(Database.main).primary_key(cls.id),
+                storage=dryv.Storage("memberships", store=Database.main).primary_key(cls.id),
                 owner=dryv.Owner(cls.tenant, member.field(Actor.tenant)),
             )
 
@@ -109,6 +109,6 @@ def test_a_data_step_without_its_owner_scope_is_refused() -> None:
     ir = _teams().model_copy(deep=True)
     query = ir.queries["teams.Accept"]
     assert isinstance(query, TransactionQuery)
-    query.steps[0].scope = None
+    query.steps[0] = query.steps[0].model_copy(update={"scope": None})
     result = validate_runtime_ir(ir)
     assert "ir.operation.owner_scope_missing" in {item.code for item in result.diagnostics}

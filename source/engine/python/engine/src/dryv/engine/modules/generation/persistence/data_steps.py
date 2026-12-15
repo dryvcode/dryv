@@ -15,6 +15,7 @@ from dryv.engine.contracts.generation.context.persistence import (
     TransactionStepPlan,
     WritePlan,
 )
+from dryv.engine.contracts.generation.packs.document import PackCapabilities
 from dryv.engine.contracts.semantic import DryvIR, Operation
 from dryv.engine.contracts.semantic.behavior.persistence import Assignment, InputAssignment
 from dryv.engine.contracts.semantic.definitions.transactions import (
@@ -42,6 +43,17 @@ def uses_data_steps(plan: PersistencePlan) -> bool:
         )
 
     return plan.atomic is not None and walk(plan.atomic.steps)
+
+
+def require_transaction_support(
+    plans: list[PersistencePlan], capabilities: PackCapabilities, subject: str
+) -> None:
+    """A pack must say it runs transactions, and separately that it runs their data steps."""
+
+    if not capabilities.transaction_queries and any(plan.atomic is not None for plan in plans):
+        raise ValueError(f"{subject} must declare transaction_queries support")
+    if not capabilities.transaction_data_steps and any(uses_data_steps(plan) for plan in plans):
+        raise ValueError(f"{subject} must declare transaction_data_steps support")
 
 
 def data_step_plan(ir: DryvIR, name: str, op: Operation, step: TransactionStep) -> PersistencePlan:

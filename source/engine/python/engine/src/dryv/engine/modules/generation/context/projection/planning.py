@@ -128,33 +128,20 @@ class PlanningContextProjector:
                     execution_plan,
                     plan_digest,
                 )
-                from dryv.engine.modules.generation.persistence.data_steps import uses_data_steps
+                from dryv.engine.modules.generation.persistence.data_steps import (
+                    require_transaction_support,
+                )
 
                 from .application_scope import active_application
 
                 application, _ = active_application(self.session)
                 try:
                     plan = execution_plan(self.session.ir, application)
-                    if (
-                        any(
-                            operation.persistence is not None
-                            and operation.persistence.atomic is not None
-                            for operation in plan.operations.values()
-                        )
-                        and not self.session.pack_document.capabilities.transaction_queries
-                    ):
-                        raise ValueError("execution pack must declare transaction_queries support")
-                    if (
-                        any(
-                            operation.persistence is not None
-                            and uses_data_steps(operation.persistence)
-                            for operation in plan.operations.values()
-                        )
-                        and not self.session.pack_document.capabilities.transaction_data_steps
-                    ):
-                        raise ValueError(
-                            "execution pack must declare transaction_data_steps support"
-                        )
+                    require_transaction_support(
+                        [item.persistence for item in plan.operations.values() if item.persistence],
+                        self.session.pack_document.capabilities,
+                        "execution pack",
+                    )
                 except ValueError as error:
                     raise ContextProjectionError("execution.invalid", str(error)) from error
                 values = {

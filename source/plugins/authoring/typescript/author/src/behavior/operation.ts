@@ -1,3 +1,4 @@
+import { scopeBindingStates } from "#/behavior/scope";
 import {
   type DurationInput,
   resolveDuration,
@@ -104,28 +105,6 @@ export interface OperationScopeBindingInput {
   readonly anyOf?: true;
   readonly target: SchemaFieldRef;
   readonly source: { readonly policy: PolicyRef; readonly name: string };
-}
-
-export function scopeBindingStates(
-  bindings: readonly OperationScopeBindingInput[],
-): OperationScopeBindingState[] {
-  if (bindings.length === 0)
-    throw new TypeError("operation scope requires at least one binding");
-  return bindings.map((binding) => {
-    if (!binding.source.name.trim())
-      throw new TypeError("scope value name must not be empty");
-    return {
-      ...(binding.through === undefined
-        ? {}
-        : { through: binding.through.map((step) => step.toState()) }),
-      ...(binding.anyOf === true ? { anyOf: true as const } : {}),
-      target: binding.target.toState(),
-      source: {
-        policy: binding.source.policy.ref(),
-        name: binding.source.name,
-      },
-    };
-  });
 }
 
 export interface OperationQueryInput {
