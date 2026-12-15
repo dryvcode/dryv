@@ -135,6 +135,9 @@ pub struct Write {
 }
 #[derive(Clone, Debug, Deserialize)]
 pub struct Scope {
+    /// Relations to follow before `field`. Not implemented: such a scope refuses the request.
+    #[serde(default)]
+    pub through: Vec<String>,
     pub field: String,
     pub policy: String,
     pub name: String,

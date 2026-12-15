@@ -180,6 +180,8 @@ class WritePlan(ContractModel):
 
 
 class ScopePlan(ContractModel):
+    # `Schema.field` relations to follow before `field`; a pack that cannot must refuse.
+    through: list[str] = Field(default_factory=list)
     field: str
     policy: str
     name: str

@@ -285,3 +285,51 @@ def test_owner_must_be_filled_by_a_policy_value_of_its_type() -> None:
     data["schemas"]["orders.Order"]["owner"][0]["name"] = "missing"
 
     assert "ir.schema.owner_invalid" in _diagnostic_codes(data)
+
+
+def _owned_through_a_relation() -> dict[str, Any]:
+    data = _owned()
+    order = data["schemas"]["orders.Order"]
+    order["fields"]["id"] = {"kind": "property", "$ref": "#/properties/primitives/orders.Id"}
+    data["schemas"]["orders.Line"] = {
+        "group": {"$ref": "#/groups/orders"},
+        "facets": {"storage": {"name": "Lines"}},
+        "owner": [{"field": "orderId"}],
+        "fields": {
+            "orderId": {
+                "kind": "property",
+                "$ref": "#/properties/primitives/orders.Id",
+                "relation": {
+                    "cardinality": "many-to-one",
+                    "target": {"$ref": "#/schemas/orders.Order", "field": "id"},
+                },
+            }
+        },
+    }
+    return data
+
+
+def test_a_record_owned_through_a_relation_is_not_reachable_unscoped() -> None:
+    data = _owned_through_a_relation()
+    data["schemas"]["orders.LineRead"] = {
+        "group": {"$ref": "#/groups/orders"},
+        "projection": {
+            "source": {"$ref": "#/schemas/orders.Line"},
+            "purpose": "read",
+            "fields": {"orderId": {"from": "orderId"}},
+        },
+    }
+    data["operations"]["orders.ListLines"] = {
+        "group": {"$ref": "#/groups/orders"},
+        "role": "list",
+        "output": {"value": {"$ref": "#/schemas/orders.LineRead"}},
+    }
+
+    assert "ir.operation.owner_scope_missing" in _diagnostic_codes(data)
+
+
+def test_a_record_owned_through_an_unowned_schema_is_rejected() -> None:
+    data = _owned_through_a_relation()
+    del data["schemas"]["orders.Order"]["owner"]
+
+    assert "ir.schema.owner_invalid" in _diagnostic_codes(data)

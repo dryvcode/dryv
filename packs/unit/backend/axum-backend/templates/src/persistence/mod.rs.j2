@@ -151,6 +151,9 @@ fn scope(
     trusted: &Trusted,
 ) -> Result<(), ApiError> {
     for binding in &plan.scope {
+        if !binding.through.is_empty() {
+            return Err(ApiError::denied());
+        }
         let value = trusted_value(trusted, &binding.policy, &binding.name)?;
         let field = schema.field(&binding.field)?;
         query.and_where(

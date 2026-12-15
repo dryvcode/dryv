@@ -35,8 +35,8 @@ class SchemaState:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SchemaOwnerState:
     field: str
-    policy: DeclRef
-    name: str
+    policy: DeclRef | None = None
+    name: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -471,7 +471,15 @@ def persistence_plan(
         scope=[]
         if op.scope is None
         else [
-            ScopePlan(field=item.target.field, policy=item.source.policy.ref, name=item.source.name)
+            ScopePlan(
+                through=[
+                    f"{step.field.ref.removeprefix('#/schemas/')}.{step.field.field}"
+                    for step in item.through or []
+                ],
+                field=item.target.field,
+                policy=item.source.policy.ref,
+                name=item.source.name,
+            )
             for item in op.scope.bindings
         ],
         checks=[

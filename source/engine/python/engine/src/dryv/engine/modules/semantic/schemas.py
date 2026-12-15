@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from dryv.engine.contracts.semantic import (
     ContextExpression,
     DryvIR,
@@ -17,6 +19,7 @@ from dryv.engine.contracts.semantic.definitions.queries import (
     QueryExpressionSelection,
     QueryFieldSelection,
     QueryRelatedSelection,
+    QueryRelation,
     QueryResultSource,
     QuerySelection,
 )
@@ -383,4 +386,39 @@ def effective_owner(ir: DryvIR, schema_name: str) -> SchemaOwner | None:
         if schema.owner:
             return schema.owner[0]
         current = None if schema.extends is None else schema.extends.ref.removeprefix("#/schemas/")
+    return None
+
+
+@dataclass(frozen=True, slots=True)
+class OwnerPath:
+    """Where a record's owner is stored: the relations to follow, then the field to match."""
+
+    through: list[QueryRelation]
+    schema: str
+    owner: SchemaOwner
+
+
+def owner_path(ir: DryvIR, schema_name: str) -> OwnerPath | None:
+    """None when the schema is unowned or its ownership does not end at a policy value."""
+
+    through: list[QueryRelation] = []
+    seen: set[str] = set()
+    current = schema_name
+    while current not in seen:
+        seen.add(current)
+        owner = effective_owner(ir, current)
+        if owner is None:
+            return None
+        if owner.policy is not None:
+            return OwnerPath(through, current, owner)
+        field = effective_field(ir, current, owner.field)
+        if field is None or field.relation is None:
+            return None
+        through.append(
+            QueryRelation(
+                field=SchemaFieldRef(ref=f"{_SCHEMA_PREFIX}{current}", field=owner.field),
+                direction="forward",
+            )
+        )
+        current = field.relation.target.ref.removeprefix(_SCHEMA_PREFIX)
     return None

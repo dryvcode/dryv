@@ -4,6 +4,7 @@ from typing import Annotated, Literal, TypeAlias
 
 from pydantic import Field, model_validator
 
+from dryv.engine.contracts.semantic.definitions.queries import QueryRelation
 from dryv.engine.contracts.semantic.definitions.schemas import FieldArray
 from dryv.engine.contracts.semantic.definitions.types import TypeExpression
 from dryv.engine.contracts.semantic.foundation.common import ContractModel, SemanticMetadata
@@ -169,6 +170,13 @@ class OperationScopeBinding(ContractModel):
 
     target: SchemaFieldRef
     source: PolicyProvidedValueRef
+    # Relations followed from the operation's record to the one holding `target`.
+    through: list[QueryRelation] | None = Field(default=None, min_length=1)
+
+    def root_ref(self) -> str:
+        """The schema whose records this binding limits."""
+
+        return self.through[0].field.ref if self.through else self.target.ref
 
 
 class OperationScope(ContractModel):

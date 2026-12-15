@@ -51,6 +51,7 @@ SecurityRule: TypeAlias = Literal[
     "policy-groups",
     "policy-inclusion",
     "record-scope",
+    "record-scope-relation",
     "rate-limit",
     "replay-protection",
     "audit",

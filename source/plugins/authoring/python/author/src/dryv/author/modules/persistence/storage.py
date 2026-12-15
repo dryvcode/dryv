@@ -391,7 +391,8 @@ class Owner:
     """Who a record belongs to: the field, and the policy value that must match it."""
 
     field: FieldInfo
-    value: PolicyValue[object]
+    # None when `field` is a relation to an owned schema, which says whose the record is.
+    value: PolicyValue[object] | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -444,7 +445,9 @@ def lower_schema(
             raise AuthoringError("The owner field must belong to the schema declaring it")
         value = facets.owner.value
         owned = (
-            SchemaOwnerState(
+            SchemaOwnerState(field=target.field)
+            if value is None
+            else SchemaOwnerState(
                 field=target.field,
                 policy=as_decl_ref(value.policy.ref, frozenset({"policy"}), "owner policy"),
                 name=value.slot.name,

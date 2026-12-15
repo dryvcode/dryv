@@ -30,6 +30,9 @@ pub async fn execute(
         );
     }
     for binding in &plan.scope {
+        if !binding.through.is_empty() {
+            return Err(ApiError::denied());
+        }
         let value = super::trusted_value(trusted, &binding.policy, &binding.name)?;
         if write.kind == "create" {
             if assignments

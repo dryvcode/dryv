@@ -289,7 +289,7 @@ def _validate_operation_query(ir: DryvIR, name: str, operation: Operation) -> No
 
     root = query.root.ref.removeprefix("#/schemas/")
     if operation.scope is not None and any(
-        item.target.ref != query.root.ref for item in operation.scope.bindings
+        item.root_ref() != query.root.ref for item in operation.scope.bindings
     ):
         raise ValueError("operation scope must constrain the query root")
     store = effective_storage_store(ir, root)

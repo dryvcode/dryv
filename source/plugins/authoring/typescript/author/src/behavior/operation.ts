@@ -95,6 +95,7 @@ export interface OperationFacetPorts<TInput, TOutput> {
 }
 
 export interface OperationScopeBindingInput {
+  readonly through?: readonly SchemaFieldRef[];
   readonly target: SchemaFieldRef;
   readonly source: { readonly policy: PolicyRef; readonly name: string };
 }
@@ -377,6 +378,9 @@ export class OperationDeclaration<
       if (!binding.source.name.trim())
         throw new TypeError("scope value name must not be empty");
       return {
+        ...(binding.through === undefined
+          ? {}
+          : { through: binding.through.map((step) => step.toState()) }),
         target: binding.target.toState(),
         source: {
           policy: binding.source.policy.ref(),

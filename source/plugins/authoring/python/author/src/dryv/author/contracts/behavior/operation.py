@@ -15,6 +15,7 @@ from dryv.author.contracts.foundation.common import (
     SchemaFieldRefState,
 )
 from dryv.author.contracts.interface.facets import OperationFacetsState
+from dryv.author.contracts.persistence.read import QueryRelationState
 from dryv.author.contracts.persistence.stores import StoreReferenceState
 
 
@@ -47,6 +48,7 @@ class PolicyProvidedValueState:
 class OperationScopeBindingState:
     target: SchemaFieldRefState
     source: PolicyProvidedValueState
+    through: tuple[QueryRelationState, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -22,6 +22,7 @@ from dryv.author.contracts import (
     OperationState,
     PolicyEitherState,
     PolicyProvidedValueState,
+    QueryRelationState,
     QueryState,
     RateLimitState,
     SchemaFieldRefState,
@@ -96,6 +97,38 @@ def _declared(
     )
 
 
+def _owner_path(
+    root: DeclRef, schemas: dict[DeclarationIdentity, SchemaState]
+) -> tuple[tuple[QueryRelationState, ...], DeclRef, str, DeclRef, str] | None:
+    """Follow owner relations from a schema to the field a policy value fills."""
+
+    through: list[QueryRelationState] = []
+    seen: set[DeclarationIdentity] = set()
+    current: DeclRef | None = root
+    while current is not None and current.identity not in seen:
+        seen.add(current.identity)
+        declaring: DeclRef | None = current
+        inherited: set[DeclarationIdentity] = set()
+        schema = None
+        while declaring is not None and declaring.identity not in inherited:
+            inherited.add(declaring.identity)
+            schema = schemas.get(declaring.identity)
+            if schema is None or schema.owner:
+                break
+            declaring = schema.extends
+        if schema is None or not schema.owner:
+            return None
+        owner = schema.owner[0]
+        if owner.policy is not None and owner.name is not None:
+            return tuple(through), current, owner.field, owner.policy, owner.name
+        field = schema.fields.get(owner.field)
+        if field is None or field.relation is None:
+            return None
+        through.append(QueryRelationState(SchemaFieldRefState(current, owner.field), "forward"))
+        current = field.relation.target.schema
+    return None
+
+
 def _apply_ownership(
     operation: OperationState,
     schemas: dict[DeclarationIdentity, SchemaState],
@@ -111,31 +144,23 @@ def _apply_ownership(
         root = None if query is None else query.root
     if root is None or any(item.identity == root.identity for item in operation.across or ()):
         return operation
-    owner = None
-    current: DeclRef | None = root
-    seen: set[DeclarationIdentity] = set()
-    while owner is None and current is not None and current.identity not in seen:
-        seen.add(current.identity)
-        schema = schemas.get(current.identity)
-        if schema is None:
-            break
-        owner = schema.owner[0] if schema.owner else None
-        current = schema.extends
-    if owner is None:
+    path = _owner_path(root, schemas)
+    if path is None:
         return operation
+    through, holder, owner, policy, value_name = path
 
-    if owner.policy not in operation.access.policies:
+    if policy not in operation.access.policies:
         operation = replace(
             operation,
-            access=replace(operation.access, policies=(*operation.access.policies, owner.policy)),
+            access=replace(operation.access, policies=(*operation.access.policies, policy)),
         )
-    target = SchemaFieldRefState(schema=root, field=owner.field)
+    target = SchemaFieldRefState(schema=holder, field=owner)
     mutation = operation.mutation
-    if mutation is not None and mutation.kind == "create":
+    if mutation is not None and mutation.kind == "create" and not through:
         # An authored assignment to the owner stays; the Engine rejects a wrong one.
-        if any(item.field.field == owner.field for item in mutation.assignments):
+        if any(item.field.field == owner for item in mutation.assignments):
             return operation
-        value = AssignmentState(kind="policy", policy=owner.policy, name=owner.name)
+        value = AssignmentState(kind="policy", policy=policy, name=value_name)
         return replace(
             operation,
             mutation=replace(
@@ -144,10 +169,12 @@ def _apply_ownership(
             ),
         )
     bindings = () if operation.scope is None else operation.scope.bindings
-    if any(item.target.field == owner.field for item in bindings):
+    if any(item.target.field == owner for item in bindings):
         return operation
     binding = OperationScopeBindingState(
-        target=target, source=PolicyProvidedValueState(policy=owner.policy, name=owner.name)
+        target=target,
+        source=PolicyProvidedValueState(policy=policy, name=value_name),
+        through=through or None,
     )
     return replace(operation, scope=OperationScopeState(bindings=(*bindings, binding)))
 

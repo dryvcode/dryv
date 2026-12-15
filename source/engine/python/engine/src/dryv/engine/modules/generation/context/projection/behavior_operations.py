@@ -6,7 +6,12 @@ from dryv.engine.contracts.semantic.behavior.operations import (
     OperationScopeBinding,
 )
 from dryv.engine.contracts.semantic.behavior.ports import ValuePort
-from dryv.engine.contracts.semantic.foundation.refs import PolicyRef, SchemaRef, ValueRef
+from dryv.engine.contracts.semantic.foundation.refs import (
+    PolicyRef,
+    SchemaFieldRef,
+    SchemaRef,
+    ValueRef,
+)
 from dryv.engine.modules.generation.context.models import ContextTypeRef
 from dryv.engine.modules.generation.persistence.planning import persistence_plan
 from dryv.engine.modules.generation.planning.models import SubjectIdentity
@@ -215,26 +220,25 @@ class BehaviorOperationProjector(BehaviorOperationExecutionProjector):
         fields: list[ProjectedField] = []
         for child in requested_children(request, ContextTypeRef("operation-scope-binding")):
             if child.name == "target":
-                target_fields: list[ProjectedField] = []
-                for requested in requested_children(
-                    child, ContextTypeRef("operation-scope-target")
-                ):
-                    if requested.name == "schema":
-                        target_fields.append(
-                            ProjectedField(
-                                "schema",
-                                project_semantic_link(
-                                    semantic_link_source(binding.target.ref), requested, self.names
-                                ),
-                            )
-                        )
-                    elif requested.name == "field":
-                        target_fields.append(
-                            ProjectedField(
-                                "field", self.names.project(binding.target.field, requested)
-                            )
-                        )
-                fields.append(ProjectedField("target", _object(target_fields)))
+                fields.append(
+                    ProjectedField(
+                        "target",
+                        ProjectedNull()
+                        if binding.through
+                        else self._project_scope_field(
+                            binding.target, child, "operation-scope-target"
+                        ),
+                    )
+                )
+            elif child.name == "related":
+                fields.append(
+                    ProjectedField(
+                        "related",
+                        self._project_scope_related(binding, child)
+                        if binding.through
+                        else ProjectedNull(),
+                    )
+                )
             elif child.name == "source":
                 source_fields: list[ProjectedField] = []
                 for requested in requested_children(
@@ -279,6 +283,40 @@ class BehaviorOperationProjector(BehaviorOperationExecutionProjector):
                             )
                         )
                 fields.append(ProjectedField("source", _object(source_fields)))
+        return _object(fields)
+
+    def _project_scope_field(
+        self, source: SchemaFieldRef, request: RequestedField, context: str
+    ) -> ProjectedObject:
+        fields: list[ProjectedField] = []
+        for child in requested_children(request, ContextTypeRef(context)):
+            if child.name == "schema":
+                link = semantic_link_source(source.ref)
+                fields.append(
+                    ProjectedField("schema", project_semantic_link(link, child, self.names))
+                )
+            elif child.name == "field":
+                fields.append(ProjectedField("field", self.names.project(source.field, child)))
+        return _object(fields)
+
+    def _project_scope_related(
+        self, binding: OperationScopeBinding, request: RequestedField
+    ) -> ProjectedObject:
+        fields: list[ProjectedField] = []
+        for child in requested_children(request, ContextTypeRef("operation-scope-related")):
+            if child.name == "through":
+                steps = tuple(
+                    self._project_scope_field(step.field, child, "operation-scope-step")
+                    for step in binding.through or []
+                )
+                fields.append(ProjectedField("through", ProjectedCollection(steps)))
+            elif child.name == "target":
+                fields.append(
+                    ProjectedField(
+                        "target",
+                        self._project_scope_field(binding.target, child, "operation-scope-target"),
+                    )
+                )
         return _object(fields)
 
     def _scope_client_fields(self, operation: Operation) -> tuple[tuple[str | None, str], ...]:

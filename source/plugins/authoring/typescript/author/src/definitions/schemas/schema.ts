@@ -187,9 +187,15 @@ export class SchemaDeclaration<
     return this;
   }
 
-  /** Who a record belongs to: its field and the policy value that must match. */
-  ownedBy(field: string, policy: PolicyRef, name: string): this {
-    this._owner = { field, policy: policy.ref(), name };
+  /**
+   * Who a record belongs to: its field and the policy value that must match, or
+   * only the field when it is a relation to an owned schema.
+   */
+  ownedBy(field: string, value?: { policy: PolicyRef; name: string }): this {
+    this._owner =
+      value === undefined
+        ? { field }
+        : { field, policy: value.policy.ref(), name: value.name };
     return this;
   }
 

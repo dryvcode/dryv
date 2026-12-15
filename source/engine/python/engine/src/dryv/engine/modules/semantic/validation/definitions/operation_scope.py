@@ -13,11 +13,15 @@ from dryv.engine.contracts.semantic import (
 )
 from dryv.engine.contracts.semantic.behavior.persistence import PolicyAssignment
 from dryv.engine.contracts.semantic.definitions.queries import Query, QueryRelation
-from dryv.engine.contracts.semantic.definitions.schemas import SchemaOwner
 from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
-from dryv.engine.contracts.semantic.foundation.refs import SchemaFieldRef
 from dryv.engine.modules.semantic.operations import guaranteed_policies
-from dryv.engine.modules.semantic.schemas import effective_field, effective_owner
+from dryv.engine.modules.semantic.query_paths import resolve_query_path
+from dryv.engine.modules.semantic.schemas import (
+    OwnerPath,
+    effective_field,
+    effective_owner,
+    owner_path,
+)
 from dryv.engine.modules.semantic.transactions import transaction_operations
 from dryv.engine.modules.semantic.validation.common import (
     _child,
@@ -56,7 +60,7 @@ def validate_operation_scope(
         )
 
     attached_policies = guaranteed_policies(ir, operation)
-    seen_targets: set[tuple[str, str]] = set()
+    seen_targets: set[tuple[str, str, str]] = set()
     for index, binding in enumerate(scope.bindings):
         binding_path = _child(path, "scope", "bindings", str(index))
         target_path = _child(binding_path, "target")
@@ -112,7 +116,23 @@ def validate_operation_scope(
                         )
                     )
 
-        target_identity = (binding.target.ref, binding.target.field)
+        if binding.through and target_name is not None:
+            try:
+                end = resolve_query_path(
+                    ir, binding.root_ref().removeprefix("#/schemas/"), binding.through
+                )
+            except ValueError:
+                end = None
+            if end is None or end.schema != target_name or end.many or end.nullable:
+                diagnostics.append(
+                    _error(
+                        "ir.operation.scope_path_invalid",
+                        "a scope path follows required to-one relations to the target schema",
+                        _child(binding_path, "through"),
+                    )
+                )
+
+        target_identity = (binding.root_ref(), binding.target.ref, binding.target.field)
         if target_identity in seen_targets:
             diagnostics.append(
                 _error(
@@ -179,35 +199,6 @@ def validate_operation_scope(
     return diagnostics
 
 
-def _touched_schemas(node: object) -> Iterator[str]:
-    """Every schema a named query reads through columns and relations."""
-
-    if isinstance(node, QueryRelation):
-        yield node.field.ref.removeprefix("#/schemas/")
-    if isinstance(node, SchemaFieldRef):
-        yield node.ref.removeprefix("#/schemas/")
-    if isinstance(node, BaseModel):
-        for name in type(node).model_fields:
-            yield from _touched_schemas(getattr(node, name))
-    elif isinstance(node, list):
-        for item in node:
-            yield from _touched_schemas(item)
-    elif isinstance(node, dict):
-        for item in node.values():
-            yield from _touched_schemas(item)
-
-
-def _read_schemas(ir: DryvIR, query: Query) -> set[str]:
-    schemas = {query.root.ref.removeprefix("#/schemas/"), *_touched_schemas(query)}
-    for relation in _relations(query):
-        field = effective_field(
-            ir, relation.field.ref.removeprefix("#/schemas/"), relation.field.field
-        )
-        if field is not None and field.relation is not None:
-            schemas.add(field.relation.target.ref.removeprefix("#/schemas/"))
-    return schemas
-
-
 def _relations(node: object) -> Iterator[QueryRelation]:
     if isinstance(node, QueryRelation):
         yield node
@@ -220,6 +211,33 @@ def _relations(node: object) -> Iterator[QueryRelation]:
     elif isinstance(node, dict):
         for item in node.values():
             yield from _relations(item)
+
+
+def _entered_owned(ir: DryvIR, query: Query) -> Iterator[str]:
+    """Owned schemas a query reaches by a relation that does not stay with the same owner.
+
+    Following the relation a record is owned through, in either direction, keeps the owner.
+    """
+
+    for relation in _relations(query):
+        child = relation.field.ref.removeprefix("#/schemas/")
+        field = effective_field(ir, child, relation.field.field)
+        if field is None or field.relation is None:
+            continue
+        declared = effective_owner(ir, child)
+        if (
+            declared is not None
+            and declared.policy is None
+            and declared.field == relation.field.field
+        ):
+            continue
+        entered = (
+            field.relation.target.ref.removeprefix("#/schemas/")
+            if relation.direction == "forward"
+            else child
+        )
+        if effective_owner(ir, entered) is not None:
+            yield entered
 
 
 def validate_ownership(ir: DryvIR, operation: Operation, path: str) -> list[RuntimeIRDiagnostic]:
@@ -247,7 +265,7 @@ def validate_ownership(ir: DryvIR, operation: Operation, path: str) -> list[Runt
             )
 
     root: str | None = None
-    others: set[str] = set()
+    entered: set[str] = set()
     if operation.query is not None:
         query = ir.queries.get(operation.query.query.ref.removeprefix("#/queries/"))
         if isinstance(query, TransactionQuery):
@@ -261,40 +279,61 @@ def validate_ownership(ir: DryvIR, operation: Operation, path: str) -> list[Runt
                     )
         elif query is not None:
             root = query.root.ref.removeprefix("#/schemas/")
-            others = _read_schemas(ir, query) - {root}
-    if operation.mutation is not None:
-        root = operation.mutation.target.ref.removeprefix("#/schemas/")
+            entered = set(_entered_owned(ir, query))
+    mutation = operation.mutation
+    if mutation is not None:
+        root = mutation.target.ref.removeprefix("#/schemas/")
 
-    for name in sorted(others - across):
-        if effective_owner(ir, name) is not None:
-            report(
-                "ir.operation.owned_relation_unsupported",
-                f"reading owned {name} through a relation cannot be limited to its owner yet",
-                "query",
-            )
+    for name in sorted(entered - across):
+        report(
+            "ir.operation.owned_relation_unscoped",
+            f"owned {name} is reached by a relation that does not keep the record's owner",
+            "query",
+        )
 
-    if operation.query is None and operation.mutation is None:
+    if operation.query is None and mutation is None:
         # Handwritten code: the schemas it takes and returns say which records it works on.
         for name in sorted(_declared_records(ir, operation) - across):
-            declared = effective_owner(ir, name)
-            if declared is not None and not _scoped_by(operation, name, declared):
+            declared = owner_path(ir, name)
+            if declared is not None and not _scoped_by(operation, declared):
                 report(
                     "ir.operation.owner_scope_missing",
-                    f"{name} is owned: scope {declared.field} by {declared.policy.ref}, "
+                    f"{name} is owned: scope {declared.owner.field} by its owner policy, "
                     "or list it in across",
                     "scope",
                 )
         return diagnostics
 
-    owner = None if root is None else effective_owner(ir, root)
-    if owner is None or root is None:
+    if root is None:
+        return diagnostics
+    declared_owner = effective_owner(ir, root)
+    if mutation is not None:
+        # A link to another owner's record would hand it to this one.
+        for item in mutation.set:
+            field = effective_field(ir, root, item.field.field)
+            if field is None or field.relation is None:
+                continue
+            target = field.relation.target.ref.removeprefix("#/schemas/")
+            if (
+                (declared_owner is None or item.field.field != declared_owner.field)
+                and effective_owner(ir, target) is not None
+                and target not in across
+            ):
+                report(
+                    "ir.operation.owned_reference_unchecked",
+                    f"{item.field.field} links to owned {target}, whose owner is not checked",
+                    "mutation",
+                    "set",
+                )
+
+    path_to_owner = owner_path(ir, root)
+    if declared_owner is None or path_to_owner is None:
         return diagnostics
 
-    mutation = operation.mutation
     if (
         mutation is not None
         and mutation.kind in {"update", "soft-delete"}
-        and any(item.field.field == owner.field for item in mutation.set)
+        and any(item.field.field == declared_owner.field for item in mutation.set)
     ):
         report(
             "ir.operation.owner_write",
@@ -305,7 +344,10 @@ def validate_ownership(ir: DryvIR, operation: Operation, path: str) -> list[Runt
     if root in across:
         return diagnostics
 
-    if mutation is not None and mutation.kind == "create":
+    creating = mutation is not None and mutation.kind == "create"
+    if creating and not path_to_owner.through:
+        assert mutation is not None
+        owner = path_to_owner.owner
         if not any(
             item.field.field == owner.field
             and isinstance(item.value, PolicyAssignment)
@@ -315,27 +357,36 @@ def validate_ownership(ir: DryvIR, operation: Operation, path: str) -> list[Runt
         ):
             report(
                 "ir.operation.owner_assignment_required",
-                f"a create must fill {root}.{owner.field} from {owner.policy.ref}",
+                f"a create must fill {root}.{owner.field} from its owner policy",
                 "mutation",
                 "set",
             )
         return diagnostics
 
-    if not _scoped_by(operation, root, owner):
+    if creating and mutation is not None and mutation.missing is None:
+        report(
+            "ir.operation.owner_missing_failure_required",
+            "a create under an owned parent declares the failure for a parent that is not there",
+            "mutation",
+            "missing",
+        )
+    if not _scoped_by(operation, path_to_owner):
         report(
             "ir.operation.owner_scope_missing",
-            f"{root} is owned: scope {owner.field} by {owner.policy.ref}, or list it in across",
+            f"{root} is owned: scope {path_to_owner.owner.field} by its owner policy, "
+            "or list it in across",
             "scope",
         )
     return diagnostics
 
 
-def _scoped_by(operation: Operation, schema_name: str, owner: SchemaOwner) -> bool:
+def _scoped_by(operation: Operation, path: OwnerPath) -> bool:
     return any(
-        binding.target.ref == f"#/schemas/{schema_name}"
-        and binding.target.field == owner.field
-        and binding.source.policy == owner.policy
-        and binding.source.name == owner.name
+        binding.target.ref == f"#/schemas/{path.schema}"
+        and binding.target.field == path.owner.field
+        and binding.source.policy == path.owner.policy
+        and binding.source.name == path.owner.name
+        and (binding.through or []) == path.through
         for binding in ([] if operation.scope is None else operation.scope.bindings)
     )
 
@@ -365,7 +416,7 @@ def _owned_targets(ir: DryvIR, operation: Operation) -> bool:
     if operation.query is not None:
         query = ir.queries.get(operation.query.query.ref.removeprefix("#/queries/"))
         if isinstance(query, Query):
-            names |= _read_schemas(ir, query)
+            names |= {query.root.ref.removeprefix("#/schemas/"), *_entered_owned(ir, query)}
         elif query is not None:
             for called in transaction_operations(query):
                 child = ir.operations.get(called.removeprefix("#/operations/"))
@@ -382,10 +433,28 @@ def validate_owner_declarations(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
         for index, owner in enumerate(schema.owner or []):
             path = _child("#/schemas", name, "owner", str(index))
             target = effective_field(ir, name, owner.field)
+            if owner.policy is None:
+                if (
+                    target is None
+                    or target.relation is None
+                    or target.relation.enforcement != "foreign-key"
+                    or target.relation.cardinality not in {"many-to-one", "one-to-one"}
+                    or target.optional
+                    or target.nullable
+                    or owner_path(ir, name) is None
+                ):
+                    diagnostics.append(
+                        _error(
+                            "ir.schema.owner_invalid",
+                            "an owner relation is a required to-one foreign key to an owned schema",
+                            path,
+                        )
+                    )
+                continue
             policy = ir.policies.get(owner.policy.ref.removeprefix("#/policies/"))
             provided = (
                 None
-                if policy is None or policy.context is None
+                if policy is None or policy.context is None or owner.name is None
                 else (policy.context.provides or {}).get(owner.name)
             )
             expected = None if target is None else _field_type(ir, name, owner.field)

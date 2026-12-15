@@ -583,3 +583,18 @@ schema, and on schemas extending it. An operation that works across owners lists
 ```python
 return SchemaFacets(storage=..., owner=Owner(cls.organization, Member.field(Actor.organization)))
 ```
+
+### Ownership through a relation
+
+An owner that names only a field, `{field: project}`, follows that required to-one foreign key to an
+owned schema; the chain ends at a policy value. Operations are scoped with `through`, the relations
+to follow, and templates receive `related` instead of `target`. A create binds the same scope to the
+parent it names and declares the failure for a parent that is not there.
+
+Queries may follow the ownership relation in either direction, so related counts stay with the same
+owner. Reaching an owned schema by any other relation, or writing a link to one, is rejected unless
+the operation lists it in `across`.
+
+```python
+return SchemaFacets(storage=..., owner=Owner(cls.project))
+```

@@ -210,7 +210,7 @@ def _validate_mutation(ir: DryvIR, name: str, op: Operation) -> None:
         ):
             raise ValueError("soft delete marker must be nullable instant assigned now")
     if op.scope is not None and any(
-        binding.target.ref != mutation.target.ref for binding in op.scope.bindings
+        binding.root_ref() != mutation.target.ref for binding in op.scope.bindings
     ):
         raise ValueError("mutation scope must constrain the mutation target")
     if mutation.returning is None:

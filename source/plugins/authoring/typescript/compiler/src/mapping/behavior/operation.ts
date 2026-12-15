@@ -156,6 +156,17 @@ export function compileOperation(
           scope: {
             bindings: value.scope.bindings
               .map((binding) => ({
+                ...(binding.through === undefined
+                  ? {}
+                  : {
+                      through: binding.through.map((step) => ({
+                        field: {
+                          $ref: resolver.pointer(step.schema, "schema"),
+                          field: step.field,
+                        },
+                        direction: "forward",
+                      })),
+                    }),
                 target: {
                   $ref: resolver.pointer(binding.target.schema, "schema"),
                   field: binding.target.field,

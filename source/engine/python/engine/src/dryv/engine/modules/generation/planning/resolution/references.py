@@ -132,7 +132,8 @@ def _schema_refs(
     schema_ref: str,
 ) -> None:
     for owner in schema.owner or []:
-        _add_reference(target, owner.policy)
+        if owner.policy is not None:
+            _add_reference(target, owner.policy)
     if schema.extends is not None:
         _add_reference(target, schema.extends)
     if schema.projection is not None:

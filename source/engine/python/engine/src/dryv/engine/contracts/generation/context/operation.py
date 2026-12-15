@@ -101,8 +101,21 @@ class OperationScopeSourceContext(ContextModel):
     value: SemanticValueContext
 
 
-class OperationScopeBindingContext(ContextModel):
+class OperationScopeStepContext(ContextModel):
+    schema_: SemanticLinkContext = Field(validation_alias="schema", serialization_alias="schema")
+    field: NameContext
+
+
+class OperationScopeRelatedContext(ContextModel):
+    through: list[OperationScopeStepContext]
     target: OperationScopeTargetContext
+
+
+class OperationScopeBindingContext(ContextModel):
+    # Exactly one is set. `target` is a field of the operation's own record; `related` is one
+    # reached through relations, and a template that reads only `target` fails to render it.
+    target: OperationScopeTargetContext | None
+    related: OperationScopeRelatedContext | None
     source: OperationScopeSourceContext
 
 
