@@ -235,7 +235,8 @@ async fn {{ rust_ident(operation.name.snake) }}(
         )?;
 {%- endfor %}
 
-    {% if operation.output %}let output = {% endif %}service.{{ rust_ident(operation.name.snake) }}({% if pack.inputs.repositories and operation.persistence is not none %}caller.map(|axum::Extension(caller)| caller){% if operation.input %}, {% endif %}{% endif %}{{ service_args(operation, http) }}).await?;
+    {% if operation.output %}let output = {% endif %}service.{{ rust_ident(operation.name.snake) }}({% if pack.inputs.repositories and operation.persistence is not none %}caller.map(|axum::Extension(caller)| caller){% if operation.input %}, {% endif %}{% endif %}{{ service_args(operation, http) }}).await{% if http.failures %}
+        .map_err(|error| error.declared_status(&[{% for mapped in http.failures %}({{ rust_string(mapped.failure.id) }}, {{ mapped.status }}){% if not loop.last %}, {% endif %}{% endfor %}])){% endif %}?;
     let status = StatusCode::from_u16({{ success_status(http) }})
         .expect("Dryv validates HTTP status codes");
 {%- if operation.output %}
