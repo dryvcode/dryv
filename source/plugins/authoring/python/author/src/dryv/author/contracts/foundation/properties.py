@@ -73,6 +73,12 @@ class FilePropertyState(PropertyBaseState):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class JsonPropertyState(PropertyBaseState):
+    type: Literal["json"] = "json"
+    document: DeclRef | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class TemporalRangeState:
     min: str | DeclRef | None = None
     max: str | DeclRef | None = None
@@ -149,6 +155,7 @@ PropertyState: TypeAlias = (
     | NumberPropertyState
     | BooleanPropertyState
     | FilePropertyState
+    | JsonPropertyState
     | TemporalPropertyState
     | EnumPropertyState
     | CompositePropertyState

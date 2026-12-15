@@ -170,7 +170,15 @@ export interface FilePropertyState extends PropertyDefinitionMetadataState {
   readonly maxBytes?: number;
 }
 
+export interface JsonPropertyState extends PropertyDefinitionMetadataState {
+  readonly identity: symbol;
+  readonly kind: "primitive";
+  readonly type: "json";
+  readonly document?: DeclarationRef<"schema">;
+}
+
 export type PrimitivePropertyState =
+  | JsonPropertyState
   | FilePropertyState
   | StringPropertyState
   | NumberPropertyState

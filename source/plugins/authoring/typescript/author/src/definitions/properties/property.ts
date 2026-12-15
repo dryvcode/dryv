@@ -1,3 +1,4 @@
+import type { DeclarationRef } from "#/contracts/foundation";
 import type {
   CanonicalScalar,
   NumberKindState,
@@ -37,6 +38,7 @@ import {
   type StringPropertyDeclaration,
   booleanProperty,
   FilePropertyDeclaration,
+  JsonPropertyDeclaration,
   formattedStringProperty,
   numberProperty,
   textProperty,
@@ -434,6 +436,8 @@ export const property = Object.freeze({
     options: { readonly maxBytes?: number } = {},
   ): FilePropertyDeclaration =>
     new FilePropertyDeclaration(mediaTypes, options.maxBytes),
+  json: (document?: DeclarationRef<"schema">): JsonPropertyDeclaration =>
+    new JsonPropertyDeclaration(document),
   temporal: temporalApi,
   literal: literalProperty,
   enum: enumeration,

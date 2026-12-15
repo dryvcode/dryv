@@ -1,11 +1,22 @@
-"""A file is bytes: it cannot travel in an address or in JSON, and storage is application code."""
+"""Rules for file and JSON document properties."""
 
 from __future__ import annotations
 
-from dryv.engine.contracts.semantic import BodyInput, DryvIR, FileProperty, MultipartInput
+from dryv.engine.contracts.semantic import (
+    BodyInput,
+    DryvIR,
+    FileProperty,
+    JsonProperty,
+    MultipartInput,
+)
 from dryv.engine.modules.semantic.operations import operation_input_fields
 from dryv.engine.modules.semantic.schemas import effective_fields
-from dryv.engine.modules.semantic.validation.common import _child, _error, _registry_name
+from dryv.engine.modules.semantic.validation.common import (
+    _child,
+    _error,
+    _registry_name,
+    _require,
+)
 from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 
 
@@ -23,6 +34,18 @@ def _holds_file(ir: DryvIR, ref: str | None) -> bool:
 
 def validate_files(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
     diagnostics: list[RuntimeIRDiagnostic] = []
+    for name, item in ir.properties.primitives.items():
+        if isinstance(item, JsonProperty) and item.document is not None:
+            diagnostics.extend(
+                _require(
+                    item.document,
+                    ir.schemas,
+                    registry_name="schemas",
+                    kind="schema",
+                    code="ir.schema.unresolved_reference",
+                    path=_child("#/properties/primitives", name, "document"),
+                )
+            )
     for name, schema in ir.schemas.items():
         if schema.facets is None or schema.facets.storage is None:
             continue

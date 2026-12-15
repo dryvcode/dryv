@@ -12,7 +12,13 @@ from dryv.engine.contracts.generation.migrations import (
     ViewSnapshot,
 )
 from dryv.engine.contracts.generation.migrations.checks import CheckNode, CheckSnapshot
-from dryv.engine.contracts.semantic import BooleanProperty, DryvIR, NumberProperty, StringProperty
+from dryv.engine.contracts.semantic import (
+    BooleanProperty,
+    DryvIR,
+    JsonProperty,
+    NumberProperty,
+    StringProperty,
+)
 from dryv.engine.contracts.semantic.foundation.common import CanonicalValue
 from dryv.engine.modules.semantic.invariant_forms import spatial_calculation
 from dryv.engine.modules.semantic.schemas import (
@@ -140,6 +146,8 @@ def storage_snapshot(ir: DryvIR, store: str) -> StorageSnapshot:
                     )
             elif isinstance(primitive, BooleanProperty):
                 kind = "boolean"
+            elif isinstance(primitive, JsonProperty):
+                kind = "jsonb"
             elif field.ref is not None and field.ref.startswith("#/properties/enums/"):
                 enum = ir.properties.enums[field.ref.removeprefix("#/properties/enums/")]
                 values = [member.value for member in enum.values.values()]

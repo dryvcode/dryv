@@ -1,6 +1,8 @@
+import type { DeclarationRef } from "#/contracts/foundation";
 import type {
   BooleanPropertyState,
   FilePropertyState,
+  JsonPropertyState,
   CanonicalValue,
   LengthConstraintState,
   NumberKindState,
@@ -378,6 +380,29 @@ export class FilePropertyDeclaration extends PropertyDeclarationBase<
       type: "file",
       mediaTypes: this.#mediaTypes,
       ...(this.#maxBytes === undefined ? {} : { maxBytes: this.#maxBytes }),
+      ...this.propertyMetadataState(),
+    };
+  }
+}
+
+export class JsonPropertyDeclaration extends PropertyDeclarationBase<
+  "primitive",
+  unknown,
+  "scalar"
+> {
+  readonly #document: DeclarationRef<"schema"> | undefined;
+
+  constructor(document?: DeclarationRef<"schema">) {
+    super("primitive");
+    this.#document = document;
+  }
+
+  override toState(): JsonPropertyState {
+    return {
+      identity: this.identity,
+      kind: "primitive",
+      type: "json",
+      ...(this.#document === undefined ? {} : { document: this.#document }),
       ...this.propertyMetadataState(),
     };
   }

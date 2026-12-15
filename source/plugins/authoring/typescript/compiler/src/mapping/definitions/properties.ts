@@ -102,6 +102,10 @@ export function compilePrimitive(
   } else if (value.type === "file") {
     result.media_types = [...value.mediaTypes];
     if (value.maxBytes !== undefined) result.max_bytes = value.maxBytes;
+  } else if (value.type === "json") {
+    if (value.document !== undefined) {
+      result.document = { $ref: resolver.valuePointer(value.document) };
+    }
   } else if (value.type === "number") {
     result.kind = value.primitiveKind;
     if (value.format !== undefined) result.format = value.format;

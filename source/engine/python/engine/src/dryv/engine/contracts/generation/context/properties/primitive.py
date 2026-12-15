@@ -5,7 +5,7 @@ from typing import Literal, TypeAlias
 from pydantic import Field
 
 from dryv.engine.contracts.generation.context.classification import PrimitiveClassificationContext
-from dryv.engine.contracts.generation.context.common import ContextModel
+from dryv.engine.contracts.generation.context.common import ContextModel, SemanticLinkContext
 from dryv.engine.contracts.generation.context.constraints import (
     LengthContext,
     PatternContext,
@@ -57,9 +57,10 @@ class PrimitivePropertyContext(PropertyContextBase):
         validation_alias="is",
         serialization_alias="is",
     )
-    type: Literal["string", "number", "boolean", "file"]
+    type: Literal["string", "number", "boolean", "file", "json"]
     media_types: list[str]
     max_bytes: int | None
+    document: SemanticLinkContext | None
     kind: PrimitiveKind | None
     format: str | None
     money: MoneyContext | None

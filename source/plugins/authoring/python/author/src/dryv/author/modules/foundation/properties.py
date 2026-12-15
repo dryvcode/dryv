@@ -24,6 +24,7 @@ from dryv.author.contracts import (
     FilePropertyState,
     GenericApplicationState,
     GenericDefinitionState,
+    JsonPropertyState,
     LengthState,
     LiteralPropertyState,
     NullableTypeState,
@@ -372,6 +373,17 @@ class FileProperty(PropertyDeclaration):
         return FilePropertyState(
             media_types=self._media_types, max_bytes=self._max_bytes, **self._base()
         )
+
+
+class JsonProperty(PropertyDeclaration):
+    def __init__(self, document: Ref | None) -> None:
+        super().__init__("primitive")
+        self._document = (
+            None if document is None else as_decl_ref(document, frozenset({"schema"}), "document")
+        )
+
+    def to_state(self) -> JsonPropertyState:
+        return JsonPropertyState(document=self._document, **self._base())
 
 
 TemporalPrecision = Literal["second", "millisecond", "microsecond"]
@@ -990,6 +1002,10 @@ class _PropApi:
     @staticmethod
     def boolean() -> BooleanProperty:
         return BooleanProperty()
+
+    @staticmethod
+    def json(document: Ref | None) -> JsonProperty:
+        return JsonProperty(document)
 
     @staticmethod
     def file(media_types: tuple[str, ...], max_bytes: int | None) -> FileProperty:

@@ -312,3 +312,11 @@ A primitive of `type: file` states what makes a file valid: `media_types` (`type
 ```python
 Attachment = group.property("Attachment", Property.file(PDF, DOCUMENT, size=megabytes(10)))
 ```
+
+## JSON documents
+
+A primitive of `type: json` says the value is itself a JSON document, optionally of a schema named by `document`. It is stored as a JSON column; how a request body is encoded is the transport's concern and needs no such property.
+
+```python
+Payload = group.property("Payload", Property.json(WebhookPayload))
+```

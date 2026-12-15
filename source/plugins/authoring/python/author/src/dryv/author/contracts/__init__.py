@@ -164,6 +164,7 @@ from dryv.author.contracts.foundation.properties import (
 from dryv.author.contracts.foundation.properties import (
     GenericDefinitionState as GenericDefinitionState,
 )
+from dryv.author.contracts.foundation.properties import JsonPropertyState as JsonPropertyState
 from dryv.author.contracts.foundation.properties import LiteralPropertyState as LiteralPropertyState
 from dryv.author.contracts.foundation.properties import NumberPropertyState as NumberPropertyState
 from dryv.author.contracts.foundation.properties import PropertyBaseState as PropertyBaseState

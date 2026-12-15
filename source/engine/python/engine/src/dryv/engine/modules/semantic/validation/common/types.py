@@ -199,7 +199,7 @@ def _property_expression(ir: DryvIR, kind: str, name: str) -> TypeExpression | N
         primitive = ir.properties.primitives.get(name)
         return (
             None
-            if primitive is None or primitive.type == "file"
+            if primitive is None or primitive.type == "file" or primitive.type == "json"
             else TypeExpression(root=PrimitiveTypeExpression(name=primitive.type))
         )
     if kind == "literal":

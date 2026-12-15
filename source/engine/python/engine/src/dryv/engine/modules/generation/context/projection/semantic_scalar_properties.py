@@ -4,6 +4,7 @@ from dryv.engine.contracts.semantic.definitions.properties import (
     BooleanProperty,
     EnumProperty,
     FileProperty,
+    JsonProperty,
     LiteralProperty,
     NumberProperty,
     StringProperty,
@@ -30,10 +31,10 @@ from .semantic_types import SemanticTypeProjector
 class SemanticScalarPropertyProjector(SemanticTypeProjector):
     @staticmethod
     def _primitive_flags(
-        source: StringProperty | NumberProperty | BooleanProperty | FileProperty,
+        source: StringProperty | NumberProperty | BooleanProperty | FileProperty | JsonProperty,
     ) -> frozenset[str]:
         active: set[str] = {source.type}
-        if isinstance(source, (BooleanProperty, FileProperty)):
+        if isinstance(source, (BooleanProperty, FileProperty, JsonProperty)):
             return frozenset(active)
         if source.kind is not None:
             active.add(source.kind.replace("-", "_"))
@@ -44,7 +45,7 @@ class SemanticScalarPropertyProjector(SemanticTypeProjector):
     def project_primitive(
         self,
         identity: SubjectIdentity,
-        source: StringProperty | NumberProperty | BooleanProperty | FileProperty,
+        source: StringProperty | NumberProperty | BooleanProperty | FileProperty | JsonProperty,
         request: RequestedRoot | RequestedField,
     ) -> ProjectedObject:
         children = requested_children(request, ContextTypeRef("primitive-property"))
@@ -85,8 +86,24 @@ class SemanticScalarPropertyProjector(SemanticTypeProjector):
             elif child.name == "max_bytes":
                 size = source.max_bytes if isinstance(source, FileProperty) else None
                 fields.append(ProjectedField("max_bytes", _optional_scalar(size)))
+            elif child.name == "document":
+                target = source.document if isinstance(source, JsonProperty) else None
+                fields.append(
+                    ProjectedField(
+                        "document",
+                        ProjectedNull()
+                        if target is None
+                        else project_semantic_link(
+                            semantic_link_source(target.ref), child, self.names
+                        ),
+                    )
+                )
             elif child.name == "kind":
-                kind = None if isinstance(source, (BooleanProperty, FileProperty)) else source.kind
+                kind = (
+                    None
+                    if isinstance(source, (BooleanProperty, FileProperty, JsonProperty))
+                    else source.kind
+                )
                 fields.append(ProjectedField("kind", _optional_scalar(kind)))
             elif child.name == "format":
                 value = (
@@ -141,7 +158,7 @@ class SemanticScalarPropertyProjector(SemanticTypeProjector):
 
     def _project_primitive_constraints(
         self,
-        source: StringProperty | NumberProperty | BooleanProperty | FileProperty,
+        source: StringProperty | NumberProperty | BooleanProperty | FileProperty | JsonProperty,
         request: RequestedField,
     ) -> ProjectedObject:
         fields: list[ProjectedField] = []

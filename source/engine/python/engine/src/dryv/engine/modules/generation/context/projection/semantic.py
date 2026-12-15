@@ -7,6 +7,7 @@ from dryv.engine.contracts.semantic.definitions.properties import (
     FileProperty,
     GenericApplicationProperty,
     GenericDefinitionProperty,
+    JsonProperty,
     LiteralProperty,
     NumberProperty,
     RecordProperty,
@@ -37,7 +38,7 @@ class SemanticProjector(SemanticSchemaProjector):
         if subject == "schema" and isinstance(item, Schema):
             return self.project_schema(identity, item, request)
         if subject == "property.primitive" and isinstance(
-            item, (StringProperty, NumberProperty, BooleanProperty, FileProperty)
+            item, (StringProperty, NumberProperty, BooleanProperty, FileProperty, JsonProperty)
         ):
             return self.project_primitive(identity, item, request)
         if subject == "property.enum" and isinstance(item, EnumProperty):

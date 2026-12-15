@@ -17,6 +17,7 @@ from dryv.engine.contracts.semantic.foundation.refs import (
     FeatureRef,
     GroupRef,
     PropertyRef,
+    SchemaRef,
     TemporalPropertyRef,
 )
 
@@ -202,8 +203,15 @@ class FileProperty(PropertyDefinitionBase):
         return values
 
 
+class JsonProperty(PropertyDefinitionBase):
+    """A value that is a JSON document, optionally of a declared schema."""
+
+    type: Literal["json"] = "json"
+    document: SchemaRef | None = None
+
+
 PrimitiveProperty: TypeAlias = Annotated[
-    StringProperty | NumberProperty | BooleanProperty | FileProperty,
+    StringProperty | NumberProperty | BooleanProperty | FileProperty | JsonProperty,
     Field(discriminator="type"),
 ]
 

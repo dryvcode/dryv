@@ -9,6 +9,7 @@ from dryv.engine.contracts.generation.context.persistence import (
 from dryv.engine.contracts.semantic import (
     BooleanProperty,
     DryvIR,
+    JsonProperty,
     NumberProperty,
     SchemaField,
     StringProperty,
@@ -104,6 +105,8 @@ def field_plan(ir: DryvIR, name: str, field: SchemaField) -> FieldPlan:
             )
         elif isinstance(prop, BooleanProperty):
             result = result.model_copy(update={"scalar": "boolean"})
+        elif isinstance(prop, JsonProperty):
+            result = result.model_copy(update={"scalar": "json"})
     elif ref.startswith("#/properties/enums/"):
         enum = ir.properties.enums[ref.removeprefix("#/properties/enums/")]
         result = result.model_copy(

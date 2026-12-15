@@ -124,6 +124,15 @@ class Property(PropertyInfo, FamilyContract[T], Generic[T]):
         return PropertySpec(prop.file(tuple(dict.fromkeys(names)), size))
 
     @staticmethod
+    def json(
+        document: type[Schema] | ProjectionSchema | None = None,
+    ) -> PropertySpec[object]:
+        """A value that is a JSON document, optionally of a declared schema."""
+        from dryv.author.modules.schema.fields import schema_ref
+
+        return PropertySpec(prop.json(None if document is None else schema_ref(document)))
+
+    @staticmethod
     def literal(value: LiteralValue) -> PropertySpec[LiteralValue]:
         raw = canonical_literal(value)
         if isinstance(raw, (list, dict)):
@@ -369,6 +378,7 @@ class PropertyFactory:
     union = staticmethod(Property.union)
     boolean = staticmethod(Property.boolean)
     file = staticmethod(Property.file)
+    json = staticmethod(Property.json)
 
     def literal(self, value: LiteralValue) -> PropertySpec[LiteralValue]:
         return Property.literal(value)

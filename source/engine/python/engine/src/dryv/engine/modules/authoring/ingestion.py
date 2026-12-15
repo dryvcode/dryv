@@ -27,6 +27,7 @@ from dryv.engine.contracts.semantic import (
     GenericProperty,
     Group,
     Info,
+    JsonProperty,
     LiteralProperty,
     MobileSurface,
     NumberProperty,
@@ -62,7 +63,13 @@ _GENERIC_PROPERTY_ADAPTER: Final[TypeAdapter[GenericProperty]] = TypeAdapter(Gen
 _PRIMITIVE_PROPERTY_ADAPTER: Final[TypeAdapter[PrimitiveProperty]] = TypeAdapter(PrimitiveProperty)
 _SURFACE_TYPES = (WebSurface, MobileSurface, DesktopSurface, CliSurface, EmbeddedSurface)
 _GENERIC_PROPERTY_TYPES = (GenericDefinitionProperty, GenericApplicationProperty)
-_PRIMITIVE_PROPERTY_TYPES = (StringProperty, NumberProperty, BooleanProperty, FileProperty)
+_PRIMITIVE_PROPERTY_TYPES = (
+    StringProperty,
+    NumberProperty,
+    BooleanProperty,
+    FileProperty,
+    JsonProperty,
+)
 
 
 @dataclass(frozen=True, slots=True)

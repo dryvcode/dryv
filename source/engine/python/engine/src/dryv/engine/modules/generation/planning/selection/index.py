@@ -22,6 +22,7 @@ from dryv.engine.contracts.semantic import (
     GenericApplicationProperty,
     GenericDefinitionProperty,
     InvokePart,
+    JsonProperty,
     LiteralProperty,
     MobileSurface,
     NumberProperty,
@@ -50,6 +51,7 @@ SelectableSemanticItem: TypeAlias = (
     | NumberProperty
     | BooleanProperty
     | FileProperty
+    | JsonProperty
     | EnumProperty
     | CompositeProperty
     | LiteralProperty
