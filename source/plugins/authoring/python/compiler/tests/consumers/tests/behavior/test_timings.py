@@ -65,3 +65,32 @@ def test_shared_group_does_not_choose_an_apps_timeout_by_accident() -> None:
         project.snapshot()
     group.timeout(15)
     compile_ir(project.snapshot())
+
+
+def test_audit_and_cache_agree_across_authors(tmp_path: Path) -> None:
+    group = dryv.Group("catalog")
+    title = group.property("Title", dryv.Property.string())
+    personal = group.operation(
+        "Personal",
+        dryv.Operation(output=title).role(dryv.OperationRole.LIST).authenticated().cache(ttl=30),
+    )
+    public = group.operation(
+        "Public",
+        dryv.Operation(output=title).role(dryv.OperationRole.LIST).cache(ttl=10, shared=True),
+    )
+    group.operation(
+        "Publish",
+        dryv.Operation().role(dryv.OperationRole.CREATE).audit().invalidates(personal, public),
+    )
+    ir = compile_ir(dryv.App("catalog").groups(group).snapshot())
+    private_cache = ir.operations["catalog.Personal"].execution.cache
+    assert private_cache and not private_cache.shared
+    public_cache = ir.operations["catalog.Public"].execution.cache
+    assert public_cache and public_cache.shared
+    write = ir.operations["catalog.Publish"].execution
+    assert write.audit and write.audit.required
+    assert [ref.ref for ref in write.invalidates] == [
+        "#/operations/catalog.Personal",
+        "#/operations/catalog.Public",
+    ]
+    assert semantic_ir_digest(ir) == semantic_ir_digest(typescript_example(tmp_path, "cacheaudit"))

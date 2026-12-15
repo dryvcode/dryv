@@ -182,7 +182,7 @@ export class OperationDeclaration<
   private _mode: ExecutionMode = "sync";
   private _timeout?: import("#/contracts/index").DurationState;
   private _rateLimits: import("#/contracts/index").RateLimitState[] = [];
-  private _cache?: { ttl: import("#/contracts/index").DurationState };
+  private _cache?: import("#/contracts/index").CacheState;
   private _transaction?: { required: boolean };
   private _retry?: RetryState;
   private _across: DeclarationRef<"schema">[] = [];
@@ -453,8 +453,16 @@ export class OperationDeclaration<
     return this;
   }
 
-  cache(options: { readonly ttl: DurationInput }): this {
-    this._cache = { ttl: resolveDuration(options.ttl, "cache ttl") };
+  cache(options: {
+    readonly ttl: DurationInput;
+    readonly shared?: boolean;
+  }): this {
+    if (options.shared !== undefined && typeof options.shared !== "boolean")
+      throw new TypeError("cache sharing requires a boolean");
+    this._cache = {
+      ttl: resolveDuration(options.ttl, "cache ttl"),
+      shared: options.shared ?? false,
+    };
     return this;
   }
 

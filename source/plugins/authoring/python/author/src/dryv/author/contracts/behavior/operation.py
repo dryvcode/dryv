@@ -75,6 +75,7 @@ class RateLimitState:
 @dataclass(frozen=True, slots=True)
 class CacheState:
     ttl: DurationState
+    shared: bool = False
 
 
 @dataclass(frozen=True, slots=True)

@@ -7586,10 +7586,12 @@
   "typescript:OperationDeclaration.audit": {
     "capability": "behavior.operation",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/behavior/test_timings.py::test_audit_and_cache_agree_across_authors"
+    ],
+    "prototype": "Operation.audit()",
     "source": "behavior/operation.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:OperationDeclaration.background": {
     "capability": "behavior.operation",
@@ -7630,10 +7632,12 @@
   "typescript:OperationDeclaration.cache": {
     "capability": "behavior.operation",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/behavior/test_timings.py::test_audit_and_cache_agree_across_authors"
+    ],
+    "prototype": "Operation.cache(ttl=30, shared=False)",
     "source": "behavior/operation.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:OperationDeclaration.check": {
     "capability": "behavior.operation",
@@ -7746,10 +7750,12 @@
   "typescript:OperationDeclaration.invalidates": {
     "capability": "behavior.operation",
     "domain": "behavior",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/behavior/test_timings.py::test_audit_and_cache_agree_across_authors"
+    ],
+    "prototype": "Operation.invalidates(*reads)",
     "source": "behavior/operation.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:OperationDeclaration.mode": {
     "capability": "behavior.operation",

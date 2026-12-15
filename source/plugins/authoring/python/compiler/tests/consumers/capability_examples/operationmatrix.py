@@ -54,10 +54,13 @@ commands.failure_defaults(Errors, writes=Writes)
 
 Noop = operations.operation("Noop", Operation())
 Receive = operations.operation("Receive", Operation(input=Request))
-Scalar = operations.operation("Scalar", Operation(output=Text).cache(ttl=60))
+Scalar = operations.operation(
+    "Scalar", Operation(output=Text).role(dryv.OperationRole.DETAIL).cache(ttl=60)
+)
 SchemaResult = operations.operation("SchemaResult", Operation(output=Response))
 ArrayResult = operations.operation(
-    "ArrayResult", Operation(output=Response, array=True).cache(ttl=60)
+    "ArrayResult",
+    Operation(output=Response, array=True).role(dryv.OperationRole.LIST).cache(ttl=60),
 )
 ScalarArray = operations.operation("ScalarArray", Operation(output=Text, array=True))
 FieldInput = operations.operation("FieldInput", Operation(input=Search, output=Text))
@@ -84,7 +87,9 @@ Write = commands.operation(
 Write.scope(Request.id, Member, Actor.id).idempotent_by(
     Write.input.field(Request.id), boundary=Member.field(Actor.id), retention=3600
 )
-Read = operations.operation("Read", Operation(input=Request, output=Response).cache(ttl=60))
+Read = operations.operation(
+    "Read", Operation(input=Request, output=Response).role(dryv.OperationRole.DETAIL).cache(ttl=60)
+)
 Write.invalidates(Read, Scalar, ArrayResult)
 Async = operations.operation("Async", Operation().async_().effects(external=True))
 Profiled = operations.operation("Profiled", Operation().use_failures(Errors, Writes))

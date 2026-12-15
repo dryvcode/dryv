@@ -61,7 +61,10 @@ export function compileOperation(
     }));
   }
   if (value.execution.cache !== undefined) {
-    execution.cache = { ttl: { seconds: value.execution.cache.ttl.seconds } };
+    execution.cache = {
+      ttl: { seconds: value.execution.cache.ttl.seconds },
+      shared: value.execution.cache.shared,
+    };
   }
   if (value.execution.transaction !== undefined) {
     execution.transaction = { required: value.execution.transaction.required };

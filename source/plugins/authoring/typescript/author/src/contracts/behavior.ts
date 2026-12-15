@@ -112,6 +112,7 @@ export interface RateLimitState {
 
 export interface CacheState {
   readonly ttl: DurationState;
+  readonly shared: boolean;
 }
 
 export interface TransactionState {

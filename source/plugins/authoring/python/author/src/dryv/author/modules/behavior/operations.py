@@ -645,8 +645,9 @@ class Operation(Generic[P, Q]):
             self.raw.rate_limit(limit=limit, window=window, key=key)
         return self
 
-    def cache(self, *, ttl: int) -> Self:
-        self.raw.cache(ttl=ttl)
+    def cache(self, *, ttl: int, shared: bool = False) -> Self:
+        """Reuse results within the verified caller and record scope unless explicitly public."""
+        self.raw.cache(ttl=ttl, shared=shared)
         return self
 
     def transactional(self, required: bool = True) -> Self:

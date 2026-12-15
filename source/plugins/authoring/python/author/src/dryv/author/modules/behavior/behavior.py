@@ -896,8 +896,10 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         self._rate_limits = add_rate_limit(self._rate_limits, rate_limit_state(limit, window, key))
         return self
 
-    def cache(self, *, ttl: DurationInput) -> OperationDeclaration:
-        self._cache = CacheState(_duration(ttl, "cache ttl"))
+    def cache(self, *, ttl: DurationInput, shared: bool = False) -> OperationDeclaration:
+        if not isinstance(shared, bool):
+            raise AuthoringError("cache sharing requires a boolean")
+        self._cache = CacheState(_duration(ttl, "cache ttl"), shared=shared)
         return self
 
     def transactional(self, required: bool = True) -> OperationDeclaration:
