@@ -90,6 +90,8 @@ def project(*apps: str, dependencies: bool = False, relay: bool | None = None) -
         api["relays"] = [{**binding, "policies": [{"$ref": "#/policies/Permit"}]}]
         if relay:
             pack["capabilities"] = {"security": ["relay"]}
+            if "web" not in apps:
+                pack["selections"]["operations"]["filter"] = {"all": {"relayed": True}}
     return EngineProject(
         workspace=VirtualWorkspace(
             files=[

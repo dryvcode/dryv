@@ -83,6 +83,7 @@ SelectableSemanticItem: TypeAlias = (
 class IndexedSemanticSubject:
     identity: SubjectIdentity
     item: SelectableSemanticItem
+    relayed: bool = False
 
 
 @dataclass(frozen=True, slots=True)

@@ -114,6 +114,8 @@ def _predicates(
     facts = classifier_facts(subject)
     predicates: dict[str, bool] = {}
 
+    if clause.relayed is not None:
+        predicates["relayed"] = clause.relayed == subject.relayed
     if clause.tags is not None:
         if not facts.tags_supported:
             raise PlanningError(

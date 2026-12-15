@@ -98,6 +98,7 @@ def _values(value: str | Sequence[str] | None) -> set[str]:
 
 
 class SelectionFilterClause(ContractModel):
+    relayed: bool | None = None
     tags: list[str] | None = None
     role: RoleValue | None = None
     facet: FacetValue | None = None
@@ -131,7 +132,13 @@ class SelectionFilterClause(ContractModel):
 
     @model_validator(mode="after")
     def validate_non_empty(self) -> Self:
-        if self.tags is None and self.role is None and self.facet is None and self.kind is None:
+        if (
+            self.relayed is None
+            and self.tags is None
+            and self.role is None
+            and self.facet is None
+            and self.kind is None
+        ):
             raise ValueError("selection filter clause must define at least one classifier")
         return self
 
@@ -163,6 +170,8 @@ class Selection(ContractModel):
         if self.filter is None:
             return self
         for clause in self.filter.clauses():
+            if clause.relayed is not None and self.subject != "operation":
+                raise ValueError("only an operation can be relayed")
             for label, values, table in (
                 ("role", _values(clause.role), SUBJECT_ROLES),
                 ("facet", _values(clause.facet), SUBJECT_FACETS),

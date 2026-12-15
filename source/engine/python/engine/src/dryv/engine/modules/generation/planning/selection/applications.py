@@ -76,7 +76,7 @@ def scope_indexes(
             and effective_storage_store(ir, identity.ref.removeprefix("#/schemas/")) not in stores
         ):
             continue
-        selected.append(subject)
+        selected.append(replace(subject, relayed=True) if identity.ref in relays else subject)
     selection = SemanticSelectionIndex(
         tuple(selected), MappingProxyType({subject.identity: subject for subject in selected})
     )
