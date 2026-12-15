@@ -66,6 +66,13 @@ class BooleanPropertyState(PropertyBaseState):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class FilePropertyState(PropertyBaseState):
+    type: Literal["file"] = "file"
+    media_types: tuple[str, ...]
+    max_bytes: int | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class TemporalRangeState:
     min: str | DeclRef | None = None
     max: str | DeclRef | None = None
@@ -141,6 +148,7 @@ PropertyState: TypeAlias = (
     StringPropertyState
     | NumberPropertyState
     | BooleanPropertyState
+    | FilePropertyState
     | TemporalPropertyState
     | EnumPropertyState
     | CompositePropertyState

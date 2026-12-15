@@ -18,6 +18,7 @@ from dryv.engine.contracts.semantic import (
     Event,
     Expression,
     Failure,
+    FileProperty,
     GenericApplicationProperty,
     GenericDefinitionProperty,
     InvokePart,
@@ -48,6 +49,7 @@ SelectableSemanticItem: TypeAlias = (
     StringProperty
     | NumberProperty
     | BooleanProperty
+    | FileProperty
     | EnumProperty
     | CompositeProperty
     | LiteralProperty

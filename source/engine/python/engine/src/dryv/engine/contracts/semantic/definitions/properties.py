@@ -187,8 +187,23 @@ class BooleanProperty(PropertyDefinitionBase):
     type: Literal["boolean"] = "boolean"
 
 
+class FileProperty(PropertyDefinitionBase):
+    """What makes a file valid. Where its bytes are kept is not a property."""
+
+    type: Literal["file"] = "file"
+    media_types: list[str] = Field(min_length=1)
+    max_bytes: int | None = Field(default=None, gt=0)
+
+    @field_validator("media_types")
+    @classmethod
+    def validate_media_types(cls, values: list[str]) -> list[str]:
+        if any(not re.fullmatch(r"[a-z0-9.+-]+/(\*|[a-z0-9.+-]+)", value) for value in values):
+            raise ValueError("media types are written type/subtype or type/*")
+        return values
+
+
 PrimitiveProperty: TypeAlias = Annotated[
-    StringProperty | NumberProperty | BooleanProperty,
+    StringProperty | NumberProperty | BooleanProperty | FileProperty,
     Field(discriminator="type"),
 ]
 

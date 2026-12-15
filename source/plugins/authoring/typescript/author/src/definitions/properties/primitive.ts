@@ -1,5 +1,6 @@
 import type {
   BooleanPropertyState,
+  FilePropertyState,
   CanonicalValue,
   LengthConstraintState,
   NumberKindState,
@@ -348,6 +349,35 @@ export class BooleanPropertyDeclaration extends PropertyDeclarationBase<
       identity: this.identity,
       kind: "primitive",
       type: "boolean",
+      ...this.propertyMetadataState(),
+    };
+  }
+}
+
+export class FilePropertyDeclaration extends PropertyDeclarationBase<
+  "primitive",
+  Uint8Array,
+  "scalar"
+> {
+  readonly #mediaTypes: readonly string[];
+  readonly #maxBytes: number | undefined;
+
+  constructor(mediaTypes: readonly string[], maxBytes?: number) {
+    super("primitive");
+    if (mediaTypes.length === 0) {
+      throw new TypeError("A file property names the media types it accepts");
+    }
+    this.#mediaTypes = [...mediaTypes];
+    this.#maxBytes = maxBytes;
+  }
+
+  override toState(): FilePropertyState {
+    return {
+      identity: this.identity,
+      kind: "primitive",
+      type: "file",
+      mediaTypes: this.#mediaTypes,
+      ...(this.#maxBytes === undefined ? {} : { maxBytes: this.#maxBytes }),
       ...this.propertyMetadataState(),
     };
   }

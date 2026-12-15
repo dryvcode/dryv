@@ -99,6 +99,9 @@ export function compilePrimitive(
       }
       result.pattern = pattern;
     }
+  } else if (value.type === "file") {
+    result.media_types = [...value.mediaTypes];
+    if (value.maxBytes !== undefined) result.max_bytes = value.maxBytes;
   } else if (value.type === "number") {
     result.kind = value.primitiveKind;
     if (value.format !== undefined) result.format = value.format;

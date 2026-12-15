@@ -162,7 +162,16 @@ export interface BooleanPropertyState extends PropertyDefinitionMetadataState {
   readonly type: "boolean";
 }
 
+export interface FilePropertyState extends PropertyDefinitionMetadataState {
+  readonly identity: symbol;
+  readonly kind: "primitive";
+  readonly type: "file";
+  readonly mediaTypes: readonly string[];
+  readonly maxBytes?: number;
+}
+
 export type PrimitivePropertyState =
+  | FilePropertyState
   | StringPropertyState
   | NumberPropertyState
   | BooleanPropertyState;

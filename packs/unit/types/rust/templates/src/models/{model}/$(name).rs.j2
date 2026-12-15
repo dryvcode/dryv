@@ -18,6 +18,7 @@
 {%- elif value.kind == 'property' and value.property.kind == 'union' and symbol_for(value.property.union) -%}{{ symbol_for(value.property.union) }}
 {%- elif value.kind == 'property' and value.property.kind == 'record' and symbol_for(value.property.record) -%}{{ symbol_for(value.property.record) }}
 {%- elif value.is.enum -%}{{ symbol_for(value.property.enum) or 'serde_json::Value' }}
+{%- elif value.is.file -%}Vec<u8>
 {%- elif value.is.boolean -%}bool
 {%- elif value.is.integer -%}i64
 {%- elif value.is.number -%}f64

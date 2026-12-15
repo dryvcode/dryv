@@ -304,3 +304,11 @@ An Authoring SDK may provide ergonomic constructors and infer which canonical re
 ## Pack expectations
 
 Packs consume canonical property meaning directly. They may support, lower, bind, or explicitly reject a concept depending on target capability, but must not redefine it.
+
+## Files
+
+A primitive of `type: file` states what makes a file valid: `media_types` (`type/subtype` or `type/*`) and an optional `max_bytes`. Where the bytes are kept is application code, so a stored schema may not declare a file field. Over HTTP a file input travels as multipart or a bytes body, never in the address or in JSON.
+
+```python
+Attachment = group.property("Attachment", Property.file(PDF, DOCUMENT, size=megabytes(10)))
+```

@@ -26,6 +26,7 @@ from dryv.engine.modules.semantic.validation.common import (
 from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 
 from .credentials import validate_credentials
+from .files import validate_files
 from .response_headers import validate_response_headers
 
 
@@ -271,7 +272,7 @@ def _validate_rpc(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
 
 
 def _validate_facets(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
-    diagnostics: list[RuntimeIRDiagnostic] = _validate_rpc(ir)
+    diagnostics: list[RuntimeIRDiagnostic] = [*_validate_rpc(ir), *validate_files(ir)]
     for operation_name, operation in ir.operations.items():
         if operation.facets.http is not None:
             if operation.feature is None:

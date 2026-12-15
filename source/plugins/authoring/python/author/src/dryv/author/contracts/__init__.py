@@ -157,6 +157,7 @@ from dryv.author.contracts.foundation.properties import (
 )
 from dryv.author.contracts.foundation.properties import EnumMemberState as EnumMemberState
 from dryv.author.contracts.foundation.properties import EnumPropertyState as EnumPropertyState
+from dryv.author.contracts.foundation.properties import FilePropertyState as FilePropertyState
 from dryv.author.contracts.foundation.properties import (
     GenericApplicationState as GenericApplicationState,
 )

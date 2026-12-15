@@ -36,6 +36,7 @@ import {
   type NumberPropertyDeclaration,
   type StringPropertyDeclaration,
   booleanProperty,
+  FilePropertyDeclaration,
   formattedStringProperty,
   numberProperty,
   textProperty,
@@ -428,6 +429,11 @@ export const property = Object.freeze({
   string: stringProperty,
   number: numberApi,
   boolean: (): BooleanPropertyDeclaration => booleanProperty(),
+  file: (
+    mediaTypes: readonly string[],
+    options: { readonly maxBytes?: number } = {},
+  ): FilePropertyDeclaration =>
+    new FilePropertyDeclaration(mediaTypes, options.maxBytes),
   temporal: temporalApi,
   literal: literalProperty,
   enum: enumeration,

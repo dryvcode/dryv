@@ -21,6 +21,7 @@ from dryv.author.contracts import (
     EnumPropertyState,
     ExplanationState,
     FieldArrayState,
+    FilePropertyState,
     GenericApplicationState,
     GenericDefinitionState,
     LengthState,
@@ -357,6 +358,20 @@ class BooleanProperty(PropertyDeclaration):
 
     def to_state(self) -> BooleanPropertyState:
         return BooleanPropertyState(**self._base())
+
+
+class FileProperty(PropertyDeclaration):
+    def __init__(self, media_types: tuple[str, ...], max_bytes: int | None) -> None:
+        super().__init__("primitive")
+        if not media_types:
+            raise AuthoringError("A file property names the media types it accepts")
+        self._media_types = media_types
+        self._max_bytes = max_bytes
+
+    def to_state(self) -> FilePropertyState:
+        return FilePropertyState(
+            media_types=self._media_types, max_bytes=self._max_bytes, **self._base()
+        )
 
 
 TemporalPrecision = Literal["second", "millisecond", "microsecond"]
@@ -975,6 +990,10 @@ class _PropApi:
     @staticmethod
     def boolean() -> BooleanProperty:
         return BooleanProperty()
+
+    @staticmethod
+    def file(media_types: tuple[str, ...], max_bytes: int | None) -> FileProperty:
+        return FileProperty(media_types, max_bytes)
 
     @staticmethod
     def literal(value: CanonicalScalar | None) -> LiteralProperty:

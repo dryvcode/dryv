@@ -4,6 +4,7 @@ from dryv.engine.contracts.semantic.definitions.properties import (
     BooleanProperty,
     CompositeProperty,
     EnumProperty,
+    FileProperty,
     GenericApplicationProperty,
     GenericDefinitionProperty,
     LiteralProperty,
@@ -63,7 +64,7 @@ class SemanticValueProjector(SemanticStructuralPropertyProjector):
             return frozenset(active)
         _identity, source, property_kind = self._resolve_property(ref)
         active.add(property_kind)
-        if isinstance(source, (StringProperty, NumberProperty, BooleanProperty)):
+        if isinstance(source, (StringProperty, NumberProperty, BooleanProperty, FileProperty)):
             active.update(self._primitive_flags(source))
         elif isinstance(source, TemporalProperty):
             active.add(source.kind.replace("-", "_"))
@@ -219,7 +220,7 @@ class SemanticValueProjector(SemanticStructuralPropertyProjector):
                 fields.append(ProjectedField(child.name, ProjectedNull()))
                 continue
             if kind == "primitive" and isinstance(
-                source, (StringProperty, NumberProperty, BooleanProperty)
+                source, (StringProperty, NumberProperty, BooleanProperty, FileProperty)
             ):
                 value = self.project_primitive(identity, source, child)
             elif kind == "enum" and isinstance(source, EnumProperty):

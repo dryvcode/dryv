@@ -27,6 +27,7 @@ def register_family(
 ) -> type[P]:
     from dryv.author.modules.foundation.properties import (
         BooleanProperty,
+        FileProperty,
         LiteralProperty,
         NumberProperty,
         RecordProperty,
@@ -58,6 +59,8 @@ def register_family(
         actual = int if declaration._kind == "integer" else float
     elif isinstance(declaration, BooleanProperty):
         actual = bool
+    elif isinstance(declaration, FileProperty):
+        actual = bytes
     elif isinstance(declaration, RecordProperty):
         actual = dict
     elif isinstance(declaration, TupleProperty):

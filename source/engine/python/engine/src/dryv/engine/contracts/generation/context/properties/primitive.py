@@ -57,7 +57,9 @@ class PrimitivePropertyContext(PropertyContextBase):
         validation_alias="is",
         serialization_alias="is",
     )
-    type: Literal["string", "number", "boolean"]
+    type: Literal["string", "number", "boolean", "file"]
+    media_types: list[str]
+    max_bytes: int | None
     kind: PrimitiveKind | None
     format: str | None
     money: MoneyContext | None

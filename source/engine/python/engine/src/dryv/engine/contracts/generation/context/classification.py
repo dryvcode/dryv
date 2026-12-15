@@ -23,6 +23,7 @@ class SemanticValueClassificationContext(ContextModel):
     string: bool = False
     number: bool = False
     boolean: bool = False
+    file: bool = False
     integer: bool = False
     decimal: bool = False
     float: bool = False
@@ -75,6 +76,7 @@ class PrimitiveClassificationContext(ContextModel):
     string: bool = False
     number: bool = False
     boolean: bool = False
+    file: bool = False
     integer: bool = False
     decimal: bool = False
     float: bool = False

@@ -14,6 +14,7 @@ from xml.etree import ElementTree
 from dryv.engine.contracts.semantic import (
     BooleanProperty,
     CanonicalValue,
+    FileProperty,
     LengthConstraint,
     NumberProperty,
     PrimitiveProperty,
@@ -240,6 +241,8 @@ def _primitive_matches(prop: PrimitiveProperty, value: CanonicalValue) -> bool:
         if not _length_matches(prop.length, len(native)) or not _patterns_match(prop, native):
             return False
         return prop.format is None or _string_format_matches(prop.format, native)
+    if isinstance(prop, FileProperty):
+        return False  # a file has no literal value
     if isinstance(prop, BooleanProperty):
         return type(native) is bool
     assert isinstance(prop, NumberProperty)

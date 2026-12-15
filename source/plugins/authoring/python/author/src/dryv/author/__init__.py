@@ -200,10 +200,25 @@ from .dryv import slot as slot
 from .dryv import text as text
 from .dryv import trusted as trusted
 from .dryv import xml as xml
+from .modules.foundation.files import ARCHIVE as ARCHIVE
+from .modules.foundation.files import AUDIO as AUDIO
+from .modules.foundation.files import DOCUMENT as DOCUMENT
+from .modules.foundation.files import IMAGE as IMAGE
+from .modules.foundation.files import PDF as PDF
+from .modules.foundation.files import SPREADSHEET as SPREADSHEET
+from .modules.foundation.files import VIDEO as VIDEO
+from .modules.foundation.files import megabytes as megabytes
 
 __all__ = [
+    "ARCHIVE",
+    "AUDIO",
     "AUTHOR_REPRESENTATION_VERSION",
     "AUTHOR_VERSION",
+    "DOCUMENT",
+    "IMAGE",
+    "PDF",
+    "SPREADSHEET",
+    "VIDEO",
     "App",
     "AppFacets",
     "Argument",
@@ -384,6 +399,7 @@ __all__ = [
     "json",
     "literal_assignment",
     "map_failure",
+    "megabytes",
     "multipart",
     "path",
     "project",

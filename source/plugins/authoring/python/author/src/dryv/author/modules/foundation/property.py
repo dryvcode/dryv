@@ -118,6 +118,12 @@ class Property(PropertyInfo, FamilyContract[T], Generic[T]):
         return PropertySpec(prop.boolean())
 
     @staticmethod
+    def file(*kinds: str | tuple[str, ...], size: int | None = None) -> PropertySpec[bytes]:
+        """A file of the given media types; `size` is the largest number of bytes."""
+        names = [n for kind in kinds for n in ((kind,) if isinstance(kind, str) else kind)]
+        return PropertySpec(prop.file(tuple(dict.fromkeys(names)), size))
+
+    @staticmethod
     def literal(value: LiteralValue) -> PropertySpec[LiteralValue]:
         raw = canonical_literal(value)
         if isinstance(raw, (list, dict)):
@@ -362,6 +368,7 @@ class PropertyFactory:
     tuple = staticmethod(Property.tuple)
     union = staticmethod(Property.union)
     boolean = staticmethod(Property.boolean)
+    file = staticmethod(Property.file)
 
     def literal(self, value: LiteralValue) -> PropertySpec[LiteralValue]:
         return Property.literal(value)
