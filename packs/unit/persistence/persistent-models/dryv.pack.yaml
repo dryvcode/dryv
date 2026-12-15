@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.persistence.persistent-models
 layout: unit
-package:
-  name: dryv-persistent-models
-
 source: templates
 
 info:
   title: Persistent Models
-  version: 0.1.1
+  version: 0.1.2
   description: Generates Persistent 2.18 entity definitions and an aggregate migration module.
 
   purpose: persistence

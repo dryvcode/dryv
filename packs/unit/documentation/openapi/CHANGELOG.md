@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- Removed the literal `package.name`, which the manifest contract rejects; the pack could not be planned. Generated output is unchanged.
+
 ## 0.1.2
 
 - Several fields bound to the body are described as one object; one duplicate media type entry was emitted per field before.

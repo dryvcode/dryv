@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.persistence.exposed-tables
 layout: unit
-package:
-  name: dryv-exposed-tables
-
 source: templates
 
 info:
   title: Exposed Tables
-  version: 0.1.1
+  version: 0.1.2
   description: Generates JetBrains Exposed 1.5 table definitions from persistent Dryv schemas.
 
   purpose: persistence

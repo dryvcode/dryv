@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.persistence.doctrine-orm-entities
 layout: unit
-package:
-  name: dryv/generated-entities
-
 source: templates
 
 info:
   title: Doctrine ORM Entities
-  version: 0.1.1
+  version: 0.1.2
   description: Generates Doctrine ORM 3.7 entities from persistent Dryv schemas.
 
   purpose: persistence

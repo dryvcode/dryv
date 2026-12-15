@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.validation.scala-circe-validation
 layout: unit
-package:
-  name: dryv-scala-validation
-
 source: templates
 
 info:
   title: Scala Circe Validation
-  version: 0.1.1
+  version: 0.1.2
   description: Generates Scala 3.9 Circe wire models with pure generated validation functions.
 
   purpose: validation

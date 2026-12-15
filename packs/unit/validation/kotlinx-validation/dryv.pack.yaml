@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.validation.kotlinx-validation
 layout: unit
-package:
-  name: dryv-kotlin-validation
-
 source: templates
 
 info:
   title: Kotlinx Validation
-  version: 0.1.1
+  version: 0.1.2
   description: Generates kotlinx.serialization DTOs and deterministic validation helpers for Kotlin/JVM.
 
   purpose: validation

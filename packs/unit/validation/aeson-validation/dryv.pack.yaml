@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.validation.aeson-validation
 layout: unit
-package:
-  name: dryv-validation
-
 source: templates
 
 info:
   title: Haskell Aeson Validation
-  version: 0.1.1
+  version: 0.1.2
   description: Generates Haskell Aeson models, canonical enum wrappers and validation functions.
 
   purpose: validation

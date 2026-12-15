@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.persistence.active-record-models
 layout: unit
-package:
-  name: dryv-active-record-models
-
 source: templates
 
 info:
   title: Active Record Models
-  version: 0.1.1
+  version: 0.1.2
   description: Generates Active Record 8.1 model classes from persistent Dryv schemas.
 
   purpose: persistence

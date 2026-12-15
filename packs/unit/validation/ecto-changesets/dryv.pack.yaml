@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.validation.ecto-changesets
 layout: unit
-package:
-  name: dryv_ecto_validation
-
 source: templates
 
 info:
   title: Ecto Changeset Validation
-  version: 0.1.1
+  version: 0.1.2
   description: Generates Elixir wire structs and Ecto changeset validators from Dryv schemas.
 
   purpose: validation

@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.validation.pydantic-models
 layout: unit
-package:
-  name: dryv-validation
-
 source: templates
 
 info:
   title: Pydantic Models
-  version: 0.1.1
+  version: 0.1.2
   description: Generates standalone Pydantic v2 models, enums and generic models from Dryv schemas.
 
   purpose: validation

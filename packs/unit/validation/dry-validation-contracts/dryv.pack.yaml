@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.validation.dry-validation-contracts
 layout: unit
-package:
-  name: dryv-ruby-validation
-
 source: templates
 
 info:
   title: dry-validation Contracts
-  version: 0.1.1
+  version: 0.1.2
   description: Generates Ruby wire models and dry-validation 1.11 contracts from Dryv schemas.
 
   purpose: validation

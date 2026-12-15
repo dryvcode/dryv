@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.validation.cpp-validation
 layout: unit
-package:
-  name: dryv_cpp_validation
-
 source: templates
 
 info:
   title: C++ Validation
-  version: 0.1.1
+  version: 0.1.2
   description: Generates C++20 wire models and dependency-light validation helpers from Dryv schemas.
 
   purpose: validation

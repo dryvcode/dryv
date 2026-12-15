@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.validation.malli-schemas
 layout: unit
-package:
-  name: dryv-generated-validation
-
 source: templates
 
 info:
   title: Malli Schemas
-  version: 0.1.1
+  version: 0.1.2
   description: Generates reusable Malli 0.20.2 schemas from Dryv schemas and enum properties.
 
   purpose: validation

@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.clients.ocaml-client-sdk
 layout: unit
-package:
-  name: dryv-ocaml-client
-
 source: templates
 
 info:
   title: OCaml Client SDK
-  version: 0.1.2
+  version: 0.1.3
   description: Generates a typed OCaml Lwt client using Cohttp 6.3 and Yojson 3.
 
   purpose: clients

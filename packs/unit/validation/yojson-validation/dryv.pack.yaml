@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.validation.yojson-validation
 layout: unit
-package:
-  name: dryv-yojson-validation
-
 source: templates
 
 info:
   title: OCaml Yojson Validation
-  version: 0.1.1
+  version: 0.1.2
   description: Generates Yojson wire models and pure OCaml validation functions from Dryv schemas.
 
   purpose: validation

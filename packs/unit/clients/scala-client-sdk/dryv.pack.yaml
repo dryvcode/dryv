@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.clients.scala-client-sdk
 layout: unit
-package:
-  name: dryv-scala-client
-
 source: templates
 
 info:
   title: Scala Client SDK
-  version: 0.1.3
+  version: 0.1.4
   description: Generates a Scala 3.9 URL/JDK HttpClient SDK with Circe wire models and typed async operations.
 
   purpose: clients

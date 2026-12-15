@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.backend.ktor-backend
 layout: unit
-package:
-  name: dryv-ktor-backend
-
 source: templates
 
 info:
   title: Ktor Backend
-  version: 0.1.1
+  version: 0.1.2
   description: Generates Ktor 3.6 route registration, kotlinx.serialization models and coroutine service interfaces.
 
   purpose: backend

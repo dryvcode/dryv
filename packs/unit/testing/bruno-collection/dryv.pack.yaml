@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.testing.bruno-collection
 layout: unit
-package:
-  name: dryv-bruno
-
 source: templates
 
 info:
   title: Bruno Collection
-  version: 0.1.1
+  version: 0.1.2
   description: Generates an OpenCollection YAML Bruno collection from Dryv HTTP operations.
 
   purpose: testing

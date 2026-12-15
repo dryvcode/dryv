@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.testing.k6-smoke-tests
 layout: unit
-package:
-  name: dryv-k6-smoke
-
 source: templates
 
 info:
   title: k6 Smoke Tests
-  version: 0.1.1
+  version: 0.1.2
   description: Generates a runnable k6 smoke suite from Dryv HTTP operations and declared success statuses.
 
   purpose: testing

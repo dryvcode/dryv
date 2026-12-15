@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.persistence.fluent-models
 layout: unit
-package:
-  name: DryvPersistence
-
 source: templates
 
 info:
   title: Fluent Models
-  version: 0.1.1
+  version: 0.1.2
   description: Generates Swift 6.4 Vapor Fluent models and migrations from persistent Dryv schemas.
 
   purpose: persistence

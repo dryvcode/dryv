@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.clients.haskell-client-sdk
 layout: unit
-package:
-  name: dryv-haskell-client
-
 source: templates
 
 info:
   title: Haskell Client SDK
-  version: 0.1.2
+  version: 0.1.3
   description: Generates a typed Haskell HTTP client using http-client-tls and Aeson.
 
   purpose: clients

@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.backend.http4s-backend
 layout: unit
-package:
-  name: dryv-http4s-backend
-
 source: templates
 
 info:
   title: http4s Backend
-  version: 0.1.1
+  version: 0.1.2
   description: Generates Scala 3.9 http4s 0.23 routes, Circe models and feature service traits.
 
   purpose: backend

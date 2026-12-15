@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.backend.scotty-backend
 layout: unit
-package:
-  name: dryv-scotty-backend
-
 source: templates
 
 info:
   title: Scotty Backend
-  version: 0.1.1
+  version: 0.1.2
   description: Generates Scotty 0.30 routes, Aeson models and feature service boundaries.
 
   purpose: backend

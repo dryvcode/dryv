@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.persistence.slick-tables
 layout: unit
-package:
-  name: dryv-slick-tables
-
 source: templates
 
 info:
   title: Slick Tables
-  version: 0.1.1
+  version: 0.1.2
   description: Generates Scala 3.9 Slick 3.6 table mappings from persistent Dryv schemas.
 
   purpose: persistence

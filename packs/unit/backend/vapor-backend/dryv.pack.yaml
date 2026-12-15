@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.backend.vapor-backend
 layout: unit
-package:
-  name: DryvBackend
-
 source: templates
 
 info:
   title: Vapor Backend
-  version: 0.1.1
+  version: 0.1.2
   description: Generates a Swift 6.4 Vapor 4 backend library with Codable models and feature service protocols.
 
   purpose: backend

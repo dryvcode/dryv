@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.backend.symfony-backend
 layout: unit
-package:
-  name: dryv/generated-backend
-
 source: templates
 
 info:
   title: Symfony Backend
-  version: 0.1.1
+  version: 0.1.2
   description: Generates Symfony 8.1 route controllers, typed DTOs and feature service interfaces.
 
   purpose: backend

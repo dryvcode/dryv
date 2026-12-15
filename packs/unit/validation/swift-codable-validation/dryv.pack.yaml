@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.validation.swift-codable-validation
 layout: unit
-package:
-  name: DryvValidation
-
 source: templates
 
 info:
   title: Swift Codable Validation
-  version: 0.1.1
+  version: 0.1.2
   description: Generates Swift 6 Codable models and deterministic validation helpers from Dryv schemas.
 
   purpose: validation

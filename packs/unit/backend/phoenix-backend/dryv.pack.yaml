@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.backend.phoenix-backend
 layout: unit
-package:
-  name: dryv_phoenix_backend
-
 source: templates
 
 info:
   title: Phoenix Backend
-  version: 0.1.1
+  version: 0.1.2
   description: Generates Phoenix 1.8 JSON controllers, explicit router macros and service behaviours.
 
   purpose: backend

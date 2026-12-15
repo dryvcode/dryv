@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.backend.cohttp-backend
 layout: unit
-package:
-  name: dryv-cohttp-backend
-
 source: templates
 
 info:
   title: Cohttp Backend
-  version: 0.1.1
+  version: 0.1.2
   description: Generates a stable Cohttp Lwt 6.3 backend with Yojson models and separated service records.
 
   purpose: backend

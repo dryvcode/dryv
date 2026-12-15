@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.validation.json-schema
 layout: unit
-package:
-  name: dryv-json-schema
-
 source: templates
 
 info:
   title: JSON Schema
-  version: 0.1.1
+  version: 0.1.2
   description: Generates JSON Schema Draft 2020-12 validation documents from Dryv schemas.
 
   purpose: validation

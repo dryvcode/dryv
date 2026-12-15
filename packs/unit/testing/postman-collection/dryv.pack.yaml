@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.testing.postman-collection
 layout: unit
-package:
-  name: dryv-postman
-
 source: templates
 
 info:
   title: Postman Collection
-  version: 0.1.1
+  version: 0.1.2
   description: Generates a Postman Collection v2.1 from Dryv HTTP operations using canonical effective routes.
 
   purpose: testing

@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.validation.symfony-validator-dtos
 layout: unit
-package:
-  name: dryv/generated-validation
-
 source: templates
 
 info:
   title: Symfony Validator DTOs
-  version: 0.1.1
+  version: 0.1.2
   description: Generates typed PHP DTOs and Symfony Validator 8.1 validators from Dryv schemas.
 
   purpose: validation

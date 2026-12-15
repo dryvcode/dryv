@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.persistence.sqlalchemy-models
 layout: unit
-package:
-  name: dryv-entities
-
 source: templates
 
 info:
   title: SQLAlchemy Models
-  version: 0.1.1
+  version: 0.1.2
   description: Generates SQLAlchemy 2.1 declarative models from persistent Dryv schemas.
 
   purpose: persistence

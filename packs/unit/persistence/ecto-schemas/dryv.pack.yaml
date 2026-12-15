@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.persistence.ecto-schemas
 layout: unit
-package:
-  name: dryv_ecto_schemas
-
 source: templates
 
 info:
   title: Ecto Schemas
-  version: 0.1.1
+  version: 0.1.2
   description: Generates Ecto 3.14 schema modules from persistent Dryv schemas.
 
   purpose: persistence

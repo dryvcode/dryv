@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.backend.sinatra-backend
 layout: unit
-package:
-  name: dryv-sinatra-backend
-
 source: templates
 
 info:
   title: Sinatra Backend
-  version: 0.1.1
+  version: 0.1.2
   description: Generates Sinatra 4.2 route registration modules, wire models and service boundaries.
 
   purpose: backend

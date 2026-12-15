@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.persistence.sequel-models
 layout: unit
-package:
-  name: dryv-sequel-models
-
 source: templates
 
 info:
   title: Sequel Models
-  version: 0.1.1
+  version: 0.1.2
   description: Generates Sequel 5.109 models and portable schema helpers from persistent Dryv schemas.
 
   purpose: persistence

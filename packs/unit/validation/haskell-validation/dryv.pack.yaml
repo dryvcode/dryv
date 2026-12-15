@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.validation.haskell-validation
 layout: unit
-package:
-  name: dryv-haskell-validation
-
 source: templates
 
 info:
   title: Haskell Validation
-  version: 0.1.1
+  version: 0.1.2
   description: Generates Aeson models with pure validation helpers from Dryv schemas.
 
   purpose: validation

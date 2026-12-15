@@ -1,14 +1,11 @@
 version: dryv.pack/v1alpha1
 key: unit.persistence.sqlite-orm-models
 layout: unit
-package:
-  name: dryv_cpp_persistence
-
 source: templates
 
 info:
   title: sqlite_orm Models
-  version: 0.1.1
+  version: 0.1.2
   description: Generates C++20 sqlite_orm 1.9 models and an aggregate storage factory from persistent Dryv schemas.
 
   purpose: persistence
