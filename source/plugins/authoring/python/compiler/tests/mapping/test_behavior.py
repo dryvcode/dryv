@@ -99,7 +99,7 @@ def test_durable_payloads_parallel_steps_and_store_ownership_compile() -> None:
     group = dryv.group("durable")
     props = group.properties({"Text": prop.string()})
     shapes = group.schemas({"Payload": schema({"value": field(props.Text)})})
-    events = group.events({"Done": event().payload(shapes.Payload)})
+    events = group.events({"Done": event().payload(shapes.Payload).delivery("at-least-once")})
     ops = group.operations(
         {
             "Echo": operation()

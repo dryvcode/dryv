@@ -334,7 +334,8 @@ def test_events_emissions_and_listener_contracts_match_official_sdk() -> None:
 
     source = group.operation("Source", dryv.Operation(output=Message))
     listener = group.operation("Listener", dryv.Operation(input=Message))
-    changed = group.event("Changed", dryv.Event(payload=Message).listeners(listener))
+    changed = group.event("Changed", dryv.Event(payload=Message).delivery(dryv.GUARANTEED))
+    listener.on(changed)
     source.emission(changed, dryv.Emission.output(source.output))
     actual = compile_ir(dryv.App("events").groups(group).provides(source, listener).snapshot())
     legacy = native_dryv.group("events")
@@ -344,7 +345,12 @@ def test_events_emissions_and_listener_contracts_match_official_sdk() -> None:
     listener_raw = native_operation().inputs(schemas.Message)
     operations = legacy.operations({"Source": source_raw, "Listener": listener_raw})
     events = legacy.events(
-        {"Changed": native_event().payload(schemas.Message).listeners(operations.Listener)}
+        {
+            "Changed": native_event()
+            .payload(schemas.Message)
+            .delivery("at-least-once")
+            .listeners(operations.Listener)
+        }
     )
     source_raw.emission(events.Changed, native_event_output())
     expected = compile_ir(

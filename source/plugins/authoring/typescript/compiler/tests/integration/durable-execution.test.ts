@@ -23,7 +23,9 @@ test("durable authoring lowers payloads, store ownership, paths and paired joins
   const schemas = group.schemas({
     Payload: schema({ value: field(props.Text) }),
   });
-  const events = group.events({ Done: event().payload(schemas.Payload) });
+  const events = group.events({
+    Done: event().payload(schemas.Payload).delivery("at-least-once"),
+  });
   const ops = group.operations({
     Echo: operation()
       .input(schemas.Payload)

@@ -93,9 +93,9 @@ Mapped = operations.operation(
     Operation().database_failures(dryv.database_failure("check", Rejected, field=Request.title)),
 )
 
-Changed = operations.event("Changed", dryv.Event(payload=Response))
-Ping = operations.event("Ping", dryv.Event())
-TitleChanged = operations.event("TitleChanged", dryv.Event(payload=Text))
+Changed = operations.event("Changed", dryv.Event(payload=Response).delivery(dryv.GUARANTEED))
+Ping = operations.event("Ping", dryv.Event().delivery(dryv.GUARANTEED))
+TitleChanged = operations.event("TitleChanged", dryv.Event(payload=Text).delivery(dryv.GUARANTEED))
 Write.emits(Changed, Ping).emission(Changed, dryv.Emission.output(Write.output))
 Receive.emission(TitleChanged, dryv.Emission.input(Receive.input.field(Request.title)))
 Noop.emits(Ping)
@@ -107,7 +107,7 @@ class Batch(Schema):
     items = Field(Response).array()
 
 
-BatchChanged = operations.event("BatchChanged", dryv.Event(payload=Batch))
+BatchChanged = operations.event("BatchChanged", dryv.Event(payload=Batch).delivery(dryv.GUARANTEED))
 ArrayResult.emission(
     BatchChanged,
     dryv.Emission.object(
@@ -116,7 +116,7 @@ ArrayResult.emission(
 )
 PublishLiteral = operations.operation("PublishLiteral", Operation())
 PublishLiteral.emission(TitleChanged, dryv.Emission.literal("updated"))
-ActorChanged = operations.event("ActorChanged", dryv.Event(payload=Id))
+ActorChanged = operations.event("ActorChanged", dryv.Event(payload=Id).delivery(dryv.GUARANTEED))
 PublishPolicy = operations.operation("PublishPolicy", Operation().requires(Member))
 PublishPolicy.emission(ActorChanged, dryv.Emission.policy(Member, Actor.id))
 # Registration alone does not provide any implementation or access grant.

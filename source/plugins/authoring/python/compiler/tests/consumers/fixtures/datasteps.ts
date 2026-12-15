@@ -31,7 +31,9 @@ const models = g.schemas({
   Request: schema({ id: field(v.Id) }),
   Answer: schema({ id: field(v.Id), tenant: field(v.Id) }),
 });
-const joined = g.events({ Joined: event().payload(models.Answer).delivery("at-least-once") });
+const joined = g.events({
+  Joined: event().payload(models.Answer).delivery("at-least-once"),
+});
 const limited = (record: typeof models.Invitation) => [
   { target: record.fields.tenant, source: owner },
 ];
@@ -55,7 +57,10 @@ const accept = transactionQuery({ store: "main" })
       missing: failures.Missing,
       scope: limited(models.Invitation),
     });
-    tx.emit("announce", joined.Joined, { id: member.id, tenant: member.tenant });
+    tx.emit("announce", joined.Joined, {
+      id: member.id,
+      tenant: member.tenant,
+    });
     return { id: member.id, tenant: member.tenant };
   });
 const queries = g.queries({ Accept: accept });

@@ -238,7 +238,13 @@ def test_runtime_checks_direct_behavior_value_refs() -> None:
                     "payload": {"kind": "reference", "$ref": "#/schemas/Missing"},
                 }
             },
-            "events": {"Event": {"group": {"$ref": "#/groups/test"}, "payload": unresolved}},
+            "events": {
+                "Event": {
+                    "delivery": "at-least-once",
+                    "group": {"$ref": "#/groups/test"},
+                    "payload": unresolved,
+                }
+            },
             "operations": {
                 "Operation": {
                     "group": {"$ref": "#/groups/test"},

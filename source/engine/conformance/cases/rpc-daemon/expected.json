@@ -5,7 +5,13 @@
   },
   "plan": {
     "success": true,
-    "diagnostics": [],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      }
+    ],
     "artifactCount": 2,
     "artifactPaths": [
       "generated/get-file.txt",

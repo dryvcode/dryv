@@ -37,6 +37,7 @@ failures:
       $ref: "#/properties/primitives/files.Id"
 events:
   files.FileChanged:
+    delivery: at-least-once
     group:
       $ref: "#/groups/files"
     feature:

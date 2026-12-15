@@ -145,13 +145,24 @@
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
     "covered_variants": [
       "python:EventDeclaration.listeners",
-      "typescript:EventDeclaration.listeners"
+      "typescript:EventDeclaration.delivery",
+      "typescript:EventDeclaration.listeners",
+      "typescript:EventDeclaration.live",
+      "typescript:EventDeliveryState",
+      "typescript:LiveDeliveryInput",
+      "typescript:LiveDeliveryState"
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
-    "evidence": ["tests/inventory/test_expanded_capabilities.py"],
-    "examples": ["tests/inventory/test_expanded_capabilities.py"],
+    "evidence": [
+      "tests/behavior/test_behavior_metadata.py",
+      "tests/inventory/test_expanded_capabilities.py"
+    ],
+    "examples": [
+      "tests/behavior/test_behavior_metadata.py",
+      "tests/inventory/test_expanded_capabilities.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": ["Event.listeners"],
+    "prototype": ["Event.delivery", "Event.listeners", "Event.live"],
     "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
@@ -163,11 +174,16 @@
       "python:EventDeclaration.to_state",
       "python:event",
       "typescript:EventDeclaration",
+      "typescript:EventDeclaration.delivery",
       "typescript:EventDeclaration.listeners",
+      "typescript:EventDeclaration.live",
       "typescript:EventDeclaration.payload",
       "typescript:EventDeclaration.role",
       "typescript:EventDeclaration.toState",
+      "typescript:EventDeliveryState",
       "typescript:EventState",
+      "typescript:LiveDeliveryInput",
+      "typescript:LiveDeliveryState",
       "typescript:event"
     ]
   },
@@ -9342,13 +9358,9 @@
     "evidence": [
       "tests/behavior/test_data_steps.py::test_data_steps_are_scoped_and_match_typescript"
     ],
-    "examples": [
-      "fixtures/datasteps.ts"
-    ],
+    "examples": ["fixtures/datasteps.ts"],
     "owner": "Author transaction builder",
-    "prototype": [
-      "Transaction.get, create, update, delete and emit"
-    ],
+    "prototype": ["Transaction.get, create, update, delete and emit"],
     "status": "implemented",
     "typing": "Fields of the step's record.",
     "variants": [

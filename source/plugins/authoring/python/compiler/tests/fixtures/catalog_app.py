@@ -99,7 +99,7 @@ class BusinessStatusUpdate(Schema):
 
 
 BusinessStatusChanged = business.event(
-    "BusinessStatusChanged", dryv.Event(payload=Business).role("domain")
+    "BusinessStatusChanged", dryv.Event(payload=Business).role("domain").delivery(dryv.GUARANTEED)
 )
 
 
@@ -195,7 +195,8 @@ class CatalogList(Schema):
 
 
 AvailabilityChanged = catalog.event(
-    "AvailabilityChanged", dryv.Event(payload=ItemAvailability).role("domain")
+    "AvailabilityChanged",
+    dryv.Event(payload=ItemAvailability).role("domain").delivery(dryv.GUARANTEED),
 )
 
 

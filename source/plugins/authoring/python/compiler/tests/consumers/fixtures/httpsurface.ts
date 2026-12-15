@@ -41,10 +41,7 @@ sessions.operations({
   Tail: (() => {
     const tail = operation().output(v.Token);
     return tail.streams(tail.out).facets((o) => ({
-      http: http("GET", "/tail").output(
-        o.output,
-        respond(200, jsonLines()),
-      ),
+      http: http("GET", "/tail").output(o.output, respond(200, jsonLines())),
     }));
   })(),
   Report: operation()

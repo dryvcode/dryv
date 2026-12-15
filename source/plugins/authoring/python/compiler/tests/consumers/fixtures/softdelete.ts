@@ -1,7 +1,9 @@
 import { dryv, field, property, schema } from "@dryvcode/author";
 
 const g = dryv.group({ name: "teams" });
-const v = g.properties({ Removed: property.temporal.instant().precision("microsecond") });
+const v = g.properties({
+  Removed: property.temporal.instant().precision("microsecond"),
+});
 const Membership = schema({
   deletedAt: field(v.Removed).nullable(),
 }).softDelete("deletedAt");

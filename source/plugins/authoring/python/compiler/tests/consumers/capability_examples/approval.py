@@ -27,7 +27,7 @@ class Database(dryv.Stores):
 Reserve = approval.operation("Reserve", dryv.Operation(input=Request, output=Request))
 Release = approval.operation("Release", dryv.Operation(input=Request))
 Notify = approval.operation("Notify", dryv.Operation(input=Request, output=Request))
-Approved = approval.event("Approved", dryv.Event(payload=Request))
+Approved = approval.event("Approved", dryv.Event(payload=Request).delivery(dryv.GUARANTEED))
 
 Notification = Workflow(inputs=RequestPort, outputs=ResultPort)
 notify = Call(Notify).input(Notify.input, Notification.input(RequestPort.request))

@@ -545,7 +545,7 @@ def workflow_correlation_paths_and_listener_kinds_remain_typed() -> None:
     key = request.field(Message.details).field(Details.key)
     wait.match(Details.key, request, within=prefix)  # EXPECT_ERROR: correlation-value-type
     wait.match(Details.key, key, within=key)  # EXPECT_ERROR: correlation-prefix-type
-    dryv.Event().listeners(dryv.View())  # EXPECT_ERROR: listener-declaration-kind
+    dryv.Operation().on(dryv.View())  # EXPECT_ERROR: listener-declaration-kind
 
 
 def interaction_paths_preserve_binding_types_and_reject_unchecked_strings() -> None:

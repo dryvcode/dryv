@@ -35,10 +35,14 @@ class OrderReference(Schema):
 
 
 # An event: "an order was placed". Declaration only.
-OrderPlaced = orders.event("OrderPlaced", dryv.Event(payload=OrderReference))
+OrderPlaced = orders.event(
+    "OrderPlaced", dryv.Event(payload=OrderReference).delivery(dryv.GUARANTEED)
+)
 
 # An event: "an order left the warehouse". Declaration only.
-OrderShipped = orders.event("OrderShipped", dryv.Event(payload=OrderReference))
+OrderShipped = orders.event(
+    "OrderShipped", dryv.Event(payload=OrderReference).delivery(dryv.GUARANTEED)
+)
 
 # A step with no HTTP route: tell the warehouse. Nobody implements it in this example.
 NotifyWarehouse = orders.operation("NotifyWarehouse", Operation(input=OrderReference))

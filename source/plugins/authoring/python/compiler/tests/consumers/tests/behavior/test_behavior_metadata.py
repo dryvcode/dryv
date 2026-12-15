@@ -16,6 +16,12 @@ from tests.support.compilation import typescript_example
 
 def test_policy_failure_and_event_metadata_matches_independent_typescript(tmp_path: Path) -> None:
     actual = compile_ir(app.snapshot())
+    event = actual.events["behavior_metadata.Changed"]
+    assert event.delivery == "at-least-once"
+    assert event.live is not None and event.live.path == "/changes"
+    assert event.live.across and event.live.access().required() == {
+        "#/policies/behavior_metadata.Manage"
+    }
     assert semantic_ir_digest(actual) == semantic_ir_digest(
         typescript_example(tmp_path, "behavior_metadata")
     )

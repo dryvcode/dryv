@@ -5488,6 +5488,14 @@
     "source": "behavior/event.ts",
     "status": "missing"
   },
+  "typescript:EventDeclaration.delivery": {
+    "capability": "behavior.event",
+    "domain": "behavior",
+    "evidence": ["tests/behavior/test_behavior_metadata.py"],
+    "prototype": "Event.delivery",
+    "source": "behavior/event.ts",
+    "status": "implemented"
+  },
   "typescript:EventDeclaration.description": {
     "capability": "behavior.metadata",
     "domain": "behavior",
@@ -5517,6 +5525,14 @@
     "domain": "behavior",
     "evidence": ["tests/inventory/test_expanded_capabilities.py"],
     "prototype": "Event.listeners",
+    "source": "behavior/event.ts",
+    "status": "implemented"
+  },
+  "typescript:EventDeclaration.live": {
+    "capability": "behavior.event",
+    "domain": "behavior",
+    "evidence": ["tests/behavior/test_behavior_metadata.py"],
+    "prototype": "Event.live",
     "source": "behavior/event.ts",
     "status": "implemented"
   },
@@ -5555,6 +5571,14 @@
     "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
     "source": "behavior/event.ts",
     "status": "missing"
+  },
+  "typescript:EventDeliveryState": {
+    "capability": "behavior.event",
+    "domain": "behavior",
+    "evidence": ["tests/behavior/test_behavior_metadata.py"],
+    "prototype": "Event.delivery",
+    "source": "contracts/foundation.ts",
+    "status": "implemented"
   },
   "typescript:EventEmissionState": {
     "capability": "behavior.event-emission",
@@ -7114,6 +7138,22 @@
     "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
     "source": "contracts/definitions.ts",
     "status": "missing"
+  },
+  "typescript:LiveDeliveryInput": {
+    "capability": "behavior.event",
+    "domain": "behavior",
+    "evidence": ["tests/behavior/test_behavior_metadata.py"],
+    "prototype": "Event.live",
+    "source": "behavior/event.ts",
+    "status": "implemented"
+  },
+  "typescript:LiveDeliveryState": {
+    "capability": "behavior.event",
+    "domain": "behavior",
+    "evidence": ["tests/behavior/test_behavior_metadata.py"],
+    "prototype": "Event.live",
+    "source": "contracts/behavior.ts",
+    "status": "implemented"
   },
   "typescript:LogicalOperatorState": {
     "capability": "expressions.logical-operator",

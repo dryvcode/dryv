@@ -1,11 +1,20 @@
 import { dryv, field, property, schema } from "@dryvcode/author";
 
 const group = dryv.group({ name: "tuples" });
-const values = group.properties({ Text: property.string(), Count: property.number.integer() });
+const values = group.properties({
+  Text: property.string(),
+  Count: property.number.integer(),
+});
 group.properties({
   Single: property.tuple(values.Text),
   Pair: property.tuple(values.Text, values.Count),
-  Larger: property.tuple(values.Text, values.Count, values.Text, values.Count, values.Text),
+  Larger: property.tuple(
+    values.Text,
+    values.Count,
+    values.Text,
+    values.Count,
+    values.Text,
+  ),
 });
 group.schemas({
   Batch: schema({

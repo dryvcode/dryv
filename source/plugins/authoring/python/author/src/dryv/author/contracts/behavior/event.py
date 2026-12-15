@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
-from dryv.author.contracts.behavior.operation import OperationScopeState, PolicyEitherState
 from dryv.author.contracts.composition.application import ExecutionValueState
 from dryv.author.contracts.foundation.common import DeclRef, ExplanationState
+
+if TYPE_CHECKING:
+    from dryv.author.contracts.behavior.operation import OperationScopeState, PolicyEitherState
 
 EventDelivery = Literal["at-least-once", "at-most-once"]
 

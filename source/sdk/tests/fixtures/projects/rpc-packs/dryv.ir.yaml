@@ -251,6 +251,7 @@ events:
     payload:
       $ref: "#/schemas/Audit"
   UserCreated:
+    delivery: at-least-once
     group:
       $ref: "#/groups/core"
     feature:

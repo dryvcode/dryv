@@ -5,7 +5,7 @@ from typing import get_args
 from dryv.engine.contracts.engine import TextFile
 from dryv.engine.contracts.generation.packs.document import SecurityRule
 from dryv.engine.modules.generation.planning import plan_project
-from dryv.engine.modules.generation.planning.resolution.security import SECURITY_RULES
+from dryv.engine.modules.generation.planning.resolution.security import EVENT_RULES, SECURITY_RULES
 from tests.modules.generation.planning.support import project_from_documents
 
 _IR = """version: dryv.ir/v1alpha1
@@ -43,7 +43,7 @@ templates:
 
 
 def test_every_security_rule_has_a_check() -> None:
-    assert set(SECURITY_RULES) == set(get_args(SecurityRule))
+    assert set(SECURITY_RULES) | set(EVENT_RULES) == set(get_args(SecurityRule))
 
 
 def test_warns_only_about_rules_the_pack_does_not_handle() -> None:

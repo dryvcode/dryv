@@ -34,7 +34,7 @@ def test_feature_owned_declarations_and_failure_payload_match_official_sdk() -> 
     rule = feature.expression("Allowed", dryv.expression.value(True))
     feature.policy("Policy", rule=rule)
     feature.failure("Rejected", "REJECTED", payload=Message, description="Rejected request")
-    feature.event("Changed", dryv.Event(payload=Message))
+    feature.event("Changed", dryv.Event(payload=Message).delivery(dryv.GUARANTEED))
     endpoint = feature.operation("Echo", dryv.Operation(input=Message, output=Message))
     flow = Workflow()
     ping = feature.operation("Ping", dryv.Operation())
@@ -56,7 +56,7 @@ def test_feature_owned_declarations_and_failure_payload_match_official_sdk() -> 
             .description("Rejected request")
         }
     )
-    owner.events({"Changed": native_event().payload(models.Message)})
+    owner.events({"Changed": native_event().payload(models.Message).delivery("at-least-once")})
     operations = owner.operations(
         {
             "Echo": native_operation().inputs(models.Message).outputs(models.Message),

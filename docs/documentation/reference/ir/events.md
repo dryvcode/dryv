@@ -78,8 +78,13 @@ events:
       policies: [{ $ref: "#/policies/orders.Member" }]
       scope:
         bindings:
-          - target: { $ref: "#/schemas/orders.OrderSummary", field: organization }
-            source: { policy: { $ref: "#/policies/orders.Member" }, name: organization }
+          - target:
+              { $ref: "#/schemas/orders.OrderSummary", field: organization }
+            source:
+              {
+                policy: { $ref: "#/policies/orders.Member" },
+                name: organization,
+              }
 ```
 
 - A subscriber must be signed in and pass the policies to connect, and again before every delivery. The stream ends at the first refusal.

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from dryv.engine.contracts.engine import Diagnostic
 from dryv.engine.contracts.generation.packs import DryvPack
 from dryv.engine.contracts.generation.packs.document import SecurityRule
-from dryv.engine.contracts.semantic import Operation, OperationInput, Policy, Schema
+from dryv.engine.contracts.semantic import Event, Operation, OperationInput, Policy, Schema
 from dryv.engine.contracts.semantic.definitions.queries import Query, QueryParameter
 from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
 from dryv.engine.modules.generation.planning.selection import SemanticIndexes
@@ -156,20 +156,26 @@ _NOT_BEHAVIOUR = frozenset({"documentation", "types", "validation", "testing"})
 _BEHAVIOUR_SUBJECTS = frozenset({"operation", "view", "view.part", "workflow", "surface"})
 
 
+# Meanings declared by events rather than operations.
+EVENT_RULES: dict[SecurityRule, Callable[[Event], bool]] = {
+    "live-delivery": lambda event: event.live is not None,
+}
+
+
 def _unhandled_live_events(
     activation: str, pack: DryvPack, indexes: SemanticIndexes
 ) -> Iterator[Diagnostic]:
-    if "live-delivery" in pack.capabilities.security:
-        return
     for name, event in indexes.ir.events.items():
-        if event.live is not None:
+        for rule, declared in EVENT_RULES.items():
+            if rule in pack.capabilities.security or not declared(event):
+                continue
             yield Diagnostic(
                 severity="warning",
                 code="planner.pack.security_unhandled",
                 message=(
-                    f"event '#/events/{name}' requires live-delivery, but pack {activation!r} "
+                    f"event '#/events/{name}' requires {rule}, but pack {activation!r} "
                     f"({pack.key}) does not handle it, so its output streams nothing; a pack "
-                    "that does declares capabilities.security: [live-delivery]"
+                    f"that does declares capabilities.security: [{rule}]"
                 ),
                 source="pack",
             )

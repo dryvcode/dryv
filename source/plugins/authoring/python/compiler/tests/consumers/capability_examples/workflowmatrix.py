@@ -39,15 +39,18 @@ MayAdvance = domain.policy("MayAdvance", rule=Allowed)
 Changed = domain.event(
     "Changed",
     dryv.Event(payload=Message)
+    .delivery(dryv.GUARANTEED)
     .role("domain")
     .description("An authored domain event")
     .tags("domain")
     .explain(dryv.Explanation.Kind.INFO, "Listeners require downstream implementations"),
 )
 TextChanged = domain.event(
-    "TextChanged", dryv.Event(payload=Text).role("integration").listeners(ConsumeText)
+    "TextChanged", dryv.Event(payload=Text).delivery(dryv.GUARANTEED).role("integration")
 )
-Pulse = domain.event("Pulse", dryv.Event().role("notification").listeners(Noop))
+ConsumeText.on(TextChanged)
+Pulse = domain.event("Pulse", dryv.Event().delivery(dryv.GUARANTEED).role("notification"))
+Noop.on(Pulse)
 
 Await = (
     Workflow(inputs=Inputs, outputs=Outputs)
@@ -68,7 +71,8 @@ Await.step("echo", echo).step("changed", wait).start(echo).transition(echo, wait
 Await.output(Outputs.response, wait.payload())
 Await.on_failure("park").on_cancel("cancel").on_race_loss("retain")
 domain.workflow("Await", Await)
-Changed.listeners(Echo, Await)
+Echo.on(Changed)
+Await.on(Changed)
 
 # Absent inputs/outputs need no manufactured ports or values.
 Empty = Workflow()

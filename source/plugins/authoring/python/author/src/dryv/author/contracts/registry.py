@@ -3,6 +3,7 @@
 from dryv.author.contracts.behavior.event import (
     EventEmissionState,
     EventState,
+    LiveDeliveryState,
     OperationListenerState,
     WorkflowListenerState,
 )
@@ -368,6 +369,7 @@ SNAPSHOT_CONTRACTS: tuple[type[object], ...] = (
     OperationListenerState,
     WorkflowListenerState,
     EventState,
+    LiveDeliveryState,
     EventEmissionState,
     ValuePortState,
     AccessState,

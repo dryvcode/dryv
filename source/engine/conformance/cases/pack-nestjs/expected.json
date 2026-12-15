@@ -135,6 +135,26 @@
         "severity": "warning",
         "code": "planner.pack.security_unhandled",
         "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
       }
     ],
     "artifactCount": 37,

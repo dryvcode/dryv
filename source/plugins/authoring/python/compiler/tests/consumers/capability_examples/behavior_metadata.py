@@ -20,6 +20,8 @@ Denied = (
 Changed = domain.event(
     "Changed",
     dryv.Event()
+    .delivery(dryv.GUARANTEED)
+    .live("/changes", Manage, across=True)
     .description("Resource changed")
     .tags("audit")
     .explain(dryv.Explanation.Kind.INFO, "Delivered downstream"),

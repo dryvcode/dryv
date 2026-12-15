@@ -6,6 +6,8 @@ from collections.abc import Mapping
 from types import UnionType
 from typing import ForwardRef, Literal, Union, cast, get_args, get_origin, get_type_hints
 
+from dryv.author.contracts.registry import SNAPSHOT_CONTRACTS
+
 from dryv.compiler.contracts.diagnostics import ProjectPythonError
 
 
@@ -60,13 +62,15 @@ def _matches(value: object, annotation: object) -> bool:
     raise ProjectPythonError("unsupported authored contract annotation")
 
 
+# Mutually dependent contracts use forward references. Only registered types may resolve them.
+_CONTRACT_NAMES = {item.__name__: item for item in SNAPSHOT_CONTRACTS}
 _ANNOTATIONS: dict[type[object], tuple[tuple[str, object], ...]] = {}
 
 
 def _annotations(contract: type[object]) -> tuple[tuple[str, object], ...]:
     cached = _ANNOTATIONS.get(contract)
     if cached is None:
-        cached = tuple(get_type_hints(contract).items())
+        cached = tuple(get_type_hints(contract, localns=_CONTRACT_NAMES).items())
         _ANNOTATIONS[contract] = cached
     return cached
 

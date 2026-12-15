@@ -50,7 +50,7 @@ Allowed = feature.expression("Allowed", dryv.expression.value(True))
 Number = feature.computation("Number", dryv.expression.value(1))
 Member = feature.policy("Member", rule=Allowed)
 Denied = feature.failure("Denied", "DENIED")
-Changed = feature.event("Changed", dryv.Event(payload=Record))
+Changed = feature.event("Changed", dryv.Event(payload=Record).delivery(dryv.GUARANTEED))
 Lookup = feature.read("Lookup", dryv.read(Record).select(Record.title))
 
 
