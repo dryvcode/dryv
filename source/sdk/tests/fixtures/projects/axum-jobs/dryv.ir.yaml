@@ -24,7 +24,29 @@ schemas:
     group: { $ref: "#/groups/tasks" }
     fields:
       title: { kind: property, $ref: "#/properties/primitives/tasks.Text" }
+  tasks.Counter:
+    group: { $ref: "#/groups/tasks" }
+    owner:
+      - field: org
+        policy: { $ref: "#/policies/tasks.Org" }
+        name: org
+    fields:
+      org: { kind: property, $ref: "#/properties/primitives/tasks.Text" }
 policies:
+  tasks.Org:
+    group: { $ref: "#/groups/tasks" }
+    role: authentication
+    context:
+      provides:
+        org: { $ref: "#/properties/primitives/tasks.Text" }
+  tasks.Auditor:
+    group: { $ref: "#/groups/tasks" }
+    role: authorization
+    custom: true
+  tasks.Service:
+    group: { $ref: "#/groups/tasks" }
+    role: authorization
+    custom: true
   tasks.Member:
     group: { $ref: "#/groups/tasks" }
     role: authorization
@@ -59,6 +81,17 @@ operations:
               }
             source: { kind: body }
   tasks.Reconcile:
+    input:
+      fields:
+        - name: counter
+          value: { $ref: "#/schemas/tasks.Counter" }
+    across: [{ $ref: "#/schemas/tasks.Counter" }]
+    access:
+      policies:
+        - { $ref: "#/policies/tasks.Member" }
+        - either:
+            - { $ref: "#/policies/tasks.Auditor" }
+            - { $ref: "#/policies/tasks.Service" }
     group: { $ref: "#/groups/tasks" }
     feature: { $ref: "#/features/tasks.Export" }
     output:
@@ -70,3 +103,12 @@ operations:
       schedule:
         schedule:
           { kind: daily, hour: 2, minute: 30, time_zone: Africa/Nairobi }
+  tasks.Monitor:
+    group: { $ref: "#/groups/tasks" }
+    feature: { $ref: "#/features/tasks.Export" }
+    execution:
+      mode: async
+      job: {}
+    facets:
+      schedule:
+        schedule: { kind: interval, every: { seconds: 300 } }

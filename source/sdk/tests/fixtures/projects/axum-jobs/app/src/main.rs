@@ -1,3 +1,4 @@
+mod schedule;
 mod submit;
 
 use jobs_api::{
@@ -92,8 +93,7 @@ async fn before_crash() {
     queue.cancel(&alice, &cancelled).await.unwrap();
     let abandoned = submit::request(&router, "alice", 202).await.unwrap().job;
     let pending = submit::request(&router, "alice", 202).await.unwrap().job;
-    let scheduled = jobs.schedule_tasks_reconcile("alice", ()).await.unwrap();
-    assert!(jobs.schedule_tasks_reconcile("", ()).await.is_err());
+    let scheduled = schedule::before_crash(&jobs).await;
     let receipts = Receipts {
         done,
         failed,
@@ -179,8 +179,9 @@ async fn after_crash() {
         .await
         .is_err());
     jobs.tasks_reconcile
-        .run_next(|work, ()| async move {
+        .run_next(|work, input| async move {
             assert!(work.submitter().is_system());
+            assert_eq!(input.counter.org, "other");
             Ok(42)
         })
         .await
@@ -192,6 +193,7 @@ async fn after_crash() {
             .unwrap(),
         Some(42)
     );
+    schedule::after_crash(&jobs).await;
     assert!(jobs
         .tasks_reconcile
         .result(&alice, &receipts.scheduled)
@@ -215,6 +217,6 @@ async fn main() {
     assert!(Jobs::open(DIRECTORY).is_err());
     assert_eq!(fs::read(&state_file).unwrap(), b"invalid");
     println!(
-        "Job admission, account isolation, progress, cancellation and process restart passed."
+        "Job admission, account isolation, progress, cancellation, scheduled ticks and process restart passed."
     );
 }

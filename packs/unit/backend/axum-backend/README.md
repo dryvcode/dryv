@@ -200,8 +200,7 @@ jobs.tasks_export_files.run_next(|work, input| async move {
 
 Pass `Submitter::account(&caller)?` from a verified session to `inspect`, `result` and
 `cancel`. A job ID alone grants no access. The same text used as a system identity is a
-different submitter. A trusted scheduler calls the generated `schedule_*` method with its
-configured identity. No schedule runner or public inspection path is inferred.
+different submitter. Application code supplies its own inspection endpoints.
 
 Progress exposes counts only. Cancellation stops queued work immediately. A running worker
 checks `cancelled()` cooperatively. A successful side effect stays successful even if a
@@ -216,3 +215,33 @@ Queued inputs and completed results are stored there in plain text. Each mutatio
 one operation's snapshot. Budget disk space for retained outcomes. The queue is intended
 for one process and a bounded workload. Run `bun source/sdk/tests/integration/axum-jobs.ts`
 to exercise HTTP admission and recovery across a worker process exit.
+
+### Scheduled background jobs
+
+The application calls each generated `schedule_*` method from its own timer. No HTTP
+trigger is generated for a schedule. Pass a stable deployment start and the current
+time in Unix seconds from trusted application state.
+
+```rust
+let tick = Tick { enabled_at: deployment_start, now: clock.now_seconds() };
+let queued: Option<JobId> = jobs.schedule_tasks_reconcile(&guard, tick, input).await?;
+```
+
+Implement `ScheduleGuard::system` to authenticate the configured system identity for
+the operation. In `authorize`, check each policy against that identity and permit crossing
+owners only for the exact schemas listed in `schedule.across`. Empty means no crossing.
+Every group must pass. A refusal can try the next alternative. A guard error aborts the
+tick. The worker must check current permissions again before applying the typed input.
+
+- Daily runs use the declared local time and the host's IANA zone database. Missing
+  zone data refuses a tick. A repeated local time uses the earlier occurrence. A skipped
+  time shifts forward by the gap.
+- Intervals start after one full elapsed interval and stay aligned to `enabled_at`.
+  Keep this value stable across restarts.
+- A delayed tick queues only the latest due occurrence. The queue records its time in
+  the same durable write as the job. Duplicate and older ticks return `None`. A failed or
+  interrupted job still occupies its occurrence and requires separate recovery.
+
+The pack keeps the general schedules warning. It supplies a host adapter only for local
+background jobs without approval, replay or rate limits. The host owns timer delivery,
+work execution, and any domain-specific catch-up or retention decisions.
