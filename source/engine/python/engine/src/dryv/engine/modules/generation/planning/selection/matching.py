@@ -114,6 +114,10 @@ def _predicates(
     facts = classifier_facts(subject)
     predicates: dict[str, bool] = {}
 
+    if clause.background is not None:
+        predicates["background"] = isinstance(subject.item, Operation) and clause.background == (
+            subject.item.execution.job is not None
+        )
     if clause.relayed is not None:
         predicates["relayed"] = clause.relayed == subject.relayed
     if clause.tags is not None:

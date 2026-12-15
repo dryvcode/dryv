@@ -166,3 +166,22 @@ def test_failed_predicate_names_the_clause_and_classifier() -> None:
     assert failed(SelectionFilter(all=SelectionFilterClause(role="delete"))) == "all.role"
     assert failed(SelectionFilter(any=SelectionFilterClause(role="delete"))) == "any"
     assert failed(SelectionFilter(not_=SelectionFilterClause(role="create"))) == "not.role"
+
+
+def test_background_selects_durable_jobs_only() -> None:
+    from dryv.engine.contracts.semantic.behavior.operations import BackgroundJob, Execution
+
+    selection = Selection(
+        subject="operation",
+        scope="all",
+        filter=SelectionFilter(all=SelectionFilterClause(background=True, relayed=False)),
+    )
+    identity = SubjectIdentity(subject="operation", ref="#/operations/Export")
+    for job in (None, BackgroundJob()):
+        operation = Operation(group=TEST_GROUP, execution=Execution(mode="async", job=job))
+        assert matches_selection(IndexedSemanticSubject(identity, operation), selection) == (
+            job is not None
+        )
+        assert not matches_selection(
+            IndexedSemanticSubject(identity, operation, relayed=True), selection
+        )

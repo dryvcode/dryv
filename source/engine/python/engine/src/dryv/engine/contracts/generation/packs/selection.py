@@ -99,6 +99,7 @@ def _values(value: str | Sequence[str] | None) -> set[str]:
 
 class SelectionFilterClause(ContractModel):
     relayed: bool | None = None
+    background: bool | None = None
     tags: list[str] | None = None
     role: RoleValue | None = None
     facet: FacetValue | None = None
@@ -134,6 +135,7 @@ class SelectionFilterClause(ContractModel):
     def validate_non_empty(self) -> Self:
         if (
             self.relayed is None
+            and self.background is None
             and self.tags is None
             and self.role is None
             and self.facet is None
@@ -170,6 +172,8 @@ class Selection(ContractModel):
         if self.filter is None:
             return self
         for clause in self.filter.clauses():
+            if clause.background is not None and self.subject != "operation":
+                raise ValueError("only an operation can declare a background job")
             if clause.relayed is not None and self.subject != "operation":
                 raise ValueError("only an operation can be relayed")
             for label, values, table in (
