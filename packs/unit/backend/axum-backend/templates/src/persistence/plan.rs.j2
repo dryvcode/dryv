@@ -82,6 +82,7 @@ pub struct Predicate {
     pub column: Column,
     pub operator: String,
     pub parameter: Option<String>,
+    pub constant: Option<Wire>,
     pub is_null: bool,
 }
 #[derive(Clone, Debug, Deserialize)]
@@ -122,7 +123,26 @@ pub struct Page {
     pub max_limit: u64,
 }
 #[derive(Clone, Debug, Deserialize)]
+pub struct SearchOrder {
+    pub kind: String,
+    pub field: Option<String>,
+    pub direction: String,
+}
+#[derive(Clone, Debug, Deserialize)]
+pub struct FullText {
+    pub parameter: String,
+    pub fields: Vec<String>,
+    #[serde(default)]
+    pub facets: BTreeMap<String, String>,
+    pub sort: Option<String>,
+    #[serde(default)]
+    pub orders: BTreeMap<String, SearchOrder>,
+}
+#[derive(Clone, Debug, Deserialize)]
 pub struct Read {
+    #[serde(default)]
+    pub rules: Vec<Rule>,
+    pub full_text: Option<FullText>,
     pub root: String,
     pub parameters: Vec<Parameter>,
     pub r#where: Vec<Predicate>,

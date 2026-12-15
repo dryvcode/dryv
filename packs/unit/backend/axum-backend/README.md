@@ -294,3 +294,20 @@ worker dies or the outcome is uncertain, reconcile that effect manually before r
 Run `bun source/sdk/tests/integration/axum-workflow.ts` for a generated two-process proof
 with a fixture-owned file store. It checks release and digest correlation, actor isolation,
 restart after a matched review, rollback, cancellation, timeout and uncertain effects.
+
+## Ranked repository reads
+
+A full-text read matches all words using the PostgreSQL simple configuration. Quotes
+and punctuation are text input. A blank search browses eligible records. The repository
+uses a fixed-point relevance score, a requested sort when present, then the remaining
+order and primary key. Changing the caller or search criteria invalidates the cursor.
+Totals and facet buckets use the same snapshot and filters as the hits, before paging.
+The repository binds constant equality filters even when no request parameter is present.
+It refuses reads with unevaluated expression rules. Implement those in a dedicated adapter.
+The pack also supports configurations without generated repositories, so the planner
+still warns about full-text support.
+
+Run `bun source/sdk/tests/integration/axum-search.ts` with a local Engine, Docker and
+Rust. It checks two accounts, hidden records, filters, Unicode, seven sort choices, ties
+and permission changes. The disposable database receives 20,000 additional rows. The
+runner reports local HTTP timings and the query plan for the matching predicate.

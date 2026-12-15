@@ -1,0 +1,171 @@
+//! Search the scoped root set before computing totals, facets or cursor boundaries.
+use super::{
+    database,
+    plan::{Column, FullText, Order, Plan, Read, Schema},
+    wire::{Row, Wire},
+};
+use crate::ApiError;
+use sea_orm::sea_query::{Alias, Expr, ExprTrait, Func, Order as SqlOrder, SelectStatement};
+use sea_orm::{ConnectionTrait, DatabaseTransaction};
+
+pub struct Sorting {
+    pub rank: Option<Expr>,
+    pub columns: Vec<Order>,
+}
+
+fn column(schema: &Schema, field: &str) -> Result<Expr, ApiError> {
+    Ok(Expr::col((
+        Alias::new("t0"),
+        Alias::new(&schema.field(field)?.column),
+    )))
+}
+
+// Keep the indexed expression identical to postgres-migrations. Only positional expression
+// slots are assembled here. SeaQuery quotes the projected columns and binds the search text.
+fn document(schema: &Schema, search: &FullText) -> Result<Expr, ApiError> {
+    if search.fields.is_empty() {
+        return Err(ApiError::internal());
+    }
+    let fields: Result<Vec<_>, _> = search
+        .fields
+        .iter()
+        .map(|field| column(schema, field))
+        .collect();
+    let parts = (1..=search.fields.len())
+        .map(|index| format!("coalesce(${index}, '')"))
+        .collect::<Vec<_>>()
+        .join(" || ' ' || ");
+    Ok(Expr::cust_with_exprs(
+        format!("to_tsvector('simple'::regconfig, {parts})"),
+        fields?,
+    ))
+}
+
+pub fn prepare(
+    read: &Read,
+    schema: &Schema,
+    query: &mut SelectStatement,
+    params: &Row,
+) -> Result<Sorting, ApiError> {
+    let mut order = Sorting {
+        rank: None,
+        columns: read.order.clone(),
+    };
+    let Some(search) = &read.full_text else {
+        return Ok(order);
+    };
+    if read.keyset.is_none() || order.columns.is_empty() {
+        return Err(ApiError::internal());
+    }
+    let term = match params.get(&search.parameter) {
+        None | Some(Wire::Null) => "",
+        Some(Wire::Text(text)) => text.trim(),
+        _ => {
+            return Err(ApiError::validation(
+                &search.parameter,
+                "Expected search text.",
+            ))
+        }
+    };
+    let chosen = if let Some(sort) = &search.sort {
+        let choice = params
+            .get(sort)
+            .and_then(Wire::text)
+            .and_then(|key| search.orders.get(key))
+            .ok_or_else(|| ApiError::validation(sort, "Unknown search order."))?;
+        match (
+            choice.kind.as_str(),
+            choice.direction.as_str(),
+            &choice.field,
+        ) {
+            ("relevance", "desc", None) => None,
+            ("field", "asc" | "desc", Some(field)) => Some((field, &choice.direction)),
+            _ => return Err(ApiError::internal()),
+        }
+    } else {
+        None
+    };
+
+    if let Some((field, direction)) = chosen {
+        schema.field(field)?;
+        // The Engine already completed this order with the primary key.
+        order
+            .columns
+            .retain(|item| !item.column.path.is_empty() || item.column.field != *field);
+        order.columns.insert(
+            0,
+            Order {
+                column: Column {
+                    path: vec![],
+                    field: field.clone(),
+                },
+                direction: direction.clone(),
+            },
+        );
+    }
+    if !term.is_empty() {
+        let document = document(schema, search)?;
+        let words = Expr::cust_with_exprs(
+            "plainto_tsquery('simple'::regconfig, $1)",
+            [Expr::val(term.to_owned())],
+        );
+        query.and_where(Expr::cust_with_exprs(
+            "$1 @@ $2",
+            [document.clone(), words.clone()],
+        ));
+        if chosen.is_none() {
+            // A fixed-point key round-trips exactly through PostgreSQL JSON and the cursor.
+            order.rank = Some(Expr::cust_with_exprs(
+                "round(ts_rank_cd($1, $2)::numeric * 1000000)::bigint",
+                [document, words],
+            ));
+        }
+    }
+    Ok(order)
+}
+
+pub async fn facets(
+    conn: &DatabaseTransaction,
+    plan: &Plan,
+    read: &Read,
+    base: &SelectStatement,
+) -> Result<Wire, ApiError> {
+    let Some(search) = &read.full_text else {
+        return Ok(Wire::Null);
+    };
+    let schema = plan.schema(&read.root)?;
+    let mut result = Row::new();
+    for (alias, name) in &search.facets {
+        let field = column(schema, name)?;
+        let mut query = base.clone();
+        query
+            .clear_selects()
+            .expr_as(
+                Func::cust(Alias::new("to_jsonb")).arg(field.clone()),
+                Alias::new("value"),
+            )
+            .expr_as(Func::count(Expr::val(1)), Alias::new("count"))
+            .and_where(field.clone().is_not_null())
+            .add_group_by([field.clone()])
+            .order_by_expr(field, SqlOrder::Asc);
+        let mut buckets = Vec::new();
+        for row in conn
+            .query_all(&query)
+            .await
+            .map_err(|error| database::error_for(plan, error))?
+        {
+            let value: serde_json::Value =
+                row.try_get("", "value").map_err(|_| ApiError::internal())?;
+            let count: i64 = row.try_get("", "count").map_err(|_| ApiError::internal())?;
+            buckets.push(Wire::Object(Row::from([
+                (
+                    "value".into(),
+                    serde_json::from_value(value).map_err(|_| ApiError::internal())?,
+                ),
+                ("count".into(), Wire::from(count)),
+            ])));
+        }
+        result.insert(alias.clone(), Wire::Array(buckets));
+    }
+    Ok(Wire::Object(result))
+}
