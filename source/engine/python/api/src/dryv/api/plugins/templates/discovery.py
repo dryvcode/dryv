@@ -31,7 +31,8 @@ def load_server_descriptors(path: str | Path) -> tuple[ServerDescriptor, ...]:
     try:
         document = parse_server_document(raw)
     except ValueError as exc:
-        raise ValueError(f"invalid {source}: {exc}") from exc
+        hint = "if an earlier setup wrote this file, run setup again"
+        raise ValueError(f"invalid {source}: {exc}; {hint}") from exc
     return document.servers
 
 

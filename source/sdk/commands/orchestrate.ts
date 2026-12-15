@@ -806,6 +806,12 @@ export async function setupCheckout(options: SetupOptions): Promise<void> {
     pythonMinor > 14
   )
     throw new Error("Setup supports Python 3.11 through 3.14.");
+  // uv resolves a bare name such as python3 among its own interpreters, so give it the path checked above.
+  const pythonExecutable = runSetup([
+    options.python,
+    "-c",
+    "import sys; print(sys.executable)",
+  ]);
   if (
     options.runtime === "node" &&
     !atLeastVersion(runSetup(["npm", "--version"]), [10, 9, 3])
@@ -885,7 +891,7 @@ export async function setupCheckout(options: SetupOptions): Promise<void> {
   );
   if (!existsSync(python)) {
     if (options.pythonManager === "uv")
-      runSetup(["uv", "venv", "--python", options.python, environment]);
+      runSetup(["uv", "venv", "--python", pythonExecutable, environment]);
     else runSetup([options.python, "-m", "venv", environment]);
   }
   if (!existsSync(join(environment, "pyvenv.cfg")))
@@ -918,7 +924,7 @@ export async function setupCheckout(options: SetupOptions): Promise<void> {
   if (options.pythonManager === "uv") {
     for (const directory of sourcePython)
       runSetup(
-        ["uv", "sync", "--locked", "--python", options.python],
+        ["uv", "sync", "--locked", "--python", pythonExecutable],
         directory,
       );
   }

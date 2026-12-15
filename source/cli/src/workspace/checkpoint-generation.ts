@@ -76,6 +76,11 @@ function usage(content: string): CheckpointUsage {
   const apps = Object.entries(record(data.applications ?? {})).map(
     ([name, value]) => {
       const app = record(value);
+      for (const key of ["authoring", "application"])
+        if (app[key] === undefined)
+          throw new TypeError(
+            `dryv.yaml: applications.${name} requires \`${key}\``,
+          );
       if (!Array.isArray(app.packs))
         throw new TypeError("application packs must be an array");
       return {
@@ -263,13 +268,11 @@ export async function recordSuccessfulGeneration(
           );
         inputs.push({ path: file.path, digest: current });
       } catch (error: unknown) {
-        if (
-          !(
-            error instanceof Error &&
-            "code" in error &&
-            error.code === "ENOENT"
-          )
-        )
+        if (!(
+          error instanceof Error &&
+          "code" in error &&
+          error.code === "ENOENT"
+        ))
           throw error;
       }
     }
