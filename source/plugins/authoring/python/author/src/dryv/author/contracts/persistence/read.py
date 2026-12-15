@@ -109,6 +109,15 @@ class QueryKeysetState:
 
 
 @dataclass(frozen=True, slots=True)
+class QueryFullTextState:
+    parameter: str
+    fields: tuple[SchemaFieldRefState, ...]
+    facets: dict[str, SchemaFieldRefState]
+    sort: str | None
+    orders: dict[str, QueryOrderState | Literal["relevance"]]
+
+
+@dataclass(frozen=True, slots=True)
 class QueryState:
     root: DeclRef
     parameters: dict[str, QueryParameterState]
@@ -121,6 +130,7 @@ class QueryState:
     feature: DeclRef | None
     rules: tuple[DeclRef, ...] = ()
     keyset: QueryKeysetState | None = None
+    full_text: QueryFullTextState | None = None
     include_deleted: Literal[True] | None = None
 
 

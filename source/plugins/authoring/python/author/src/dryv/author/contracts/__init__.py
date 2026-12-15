@@ -244,6 +244,7 @@ from dryv.author.contracts.persistence.read import (
 from dryv.author.contracts.persistence.read import (
     QueryFieldSelectionState as QueryFieldSelectionState,
 )
+from dryv.author.contracts.persistence.read import QueryFullTextState as QueryFullTextState
 from dryv.author.contracts.persistence.read import QueryKeysetState as QueryKeysetState
 from dryv.author.contracts.persistence.read import QueryNullState as QueryNullState
 from dryv.author.contracts.persistence.read import QueryOperator as QueryOperator

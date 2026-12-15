@@ -410,3 +410,35 @@ export.timeout(60).retry(max_attempts=1)
 ```
 
 The reports feature allows three attempts including the first. The export operation overrides both settings and allows one attempt of up to 60 seconds. See [timeouts and retries](../ir/operations.md#timeouts-and-retries) for the safety checks applied after inheritance.
+
+## Ranked search
+
+Use a text parameter and the root entity's searchable fields. Here `Params.sort` is a
+required enum with values `relevance` and `name`. The query returns only the selected
+fields. It can search the body without returning it.
+
+```python
+find = group.read(
+    "Find",
+    dryv.Read(Item)
+    .params(Params)
+    .select(Item.id, Item.title)
+    .full_text(
+        Params.q,
+        Item.title,
+        Item.body,
+        facets={"kinds": Item.kind},
+        sort=Params.sort,
+        orders=lambda row: {
+            "relevance": row.relevance(),
+            "name": row.field(Item.title).order(),
+        },
+    )
+    .keyset(limit=Params.limit, after=Params.after, maximum=50),
+)
+```
+
+Bind the operation's inputs with `dryv.bind`. Map the result using
+`dryv.Read.Envelope(rows=Results.rows, next=Results.next, total=Results.total, facets=Results.counts)`.
+Use `counts` or another available field name since Python reserves `facets` for the
+schema method. See [bucket values and counts](../ir/operations.md#ranked-search-and-facet-counts).

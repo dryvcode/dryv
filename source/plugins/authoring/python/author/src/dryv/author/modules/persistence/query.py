@@ -225,6 +225,10 @@ class Row:
     def __init__(self, schema: type[Schema], raw: QueryRow, scope: QueryScope) -> None:
         self.schema, self.raw, self.scope = schema, raw, scope
 
+    def relevance(self) -> Literal["relevance"]:
+        self.scope.check()
+        return "relevance"
+
     def field(self, value: Field[T]) -> QueryValue[T]:
         self.scope.check()
         self.require(value)

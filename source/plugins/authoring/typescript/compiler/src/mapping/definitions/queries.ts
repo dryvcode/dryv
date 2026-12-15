@@ -113,11 +113,10 @@ export function compileQuery(
     path: relationPath(value.path),
     field: field(value.field),
   });
-  const order = (items: readonly QueryOrderState[]) =>
-    items.map((item) => ({
-      column: column(item.column),
-      direction: item.direction,
-    }));
+  const ordering = (item: QueryOrderState) => ({
+    column: column(item.column),
+    direction: item.direction,
+  });
   const predicates = (items: readonly QueryPredicateState[]): JsonObject[] =>
     items.map(
       (item): JsonObject =>
@@ -163,7 +162,7 @@ export function compileQuery(
                 kind: item.kind,
                 path: relationPath(item.path),
                 select: selections(item.select),
-                order: order(item.order),
+                order: item.order.map(ordering),
               },
             ];
           case "count":
@@ -212,7 +211,30 @@ export function compileQuery(
       : {}),
     select: selections(query.select),
     cardinality: query.cardinality,
-    order: order(query.order),
+    order: query.order.map(ordering),
+    ...(query.fullText === undefined
+      ? {}
+      : {
+          full_text: {
+            parameter: query.fullText.parameter,
+            fields: query.fullText.fields.map(field),
+            facets: Object.fromEntries(
+              Object.entries(query.fullText.facets).map(([key, value]) => [
+                key,
+                field(value),
+              ]),
+            ),
+            ...(query.fullText.sort === undefined
+              ? {}
+              : { sort: query.fullText.sort }),
+            orders: Object.fromEntries(
+              Object.entries(query.fullText.orders).map(([key, value]) => [
+                key,
+                value === "relevance" ? value : ordering(value),
+              ]),
+            ),
+          },
+        }),
     ...(query.page === undefined
       ? {}
       : {

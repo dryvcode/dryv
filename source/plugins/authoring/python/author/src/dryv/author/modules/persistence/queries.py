@@ -14,6 +14,7 @@ from dryv.author.contracts import (
     QueryCountSelectionState,
     QueryExpressionSelectionState,
     QueryFieldSelectionState,
+    QueryFullTextState,
     QueryKeysetState,
     QueryNullState,
     QueryOperator,
@@ -27,7 +28,13 @@ from dryv.author.contracts import (
     QueryState,
     SchemaFieldRefState,
 )
-from dryv.author.modules.foundation.core import Declaration, Ref, SchemaRef, as_decl_ref
+from dryv.author.modules.foundation.core import (
+    AuthoringError,
+    Declaration,
+    Ref,
+    SchemaRef,
+    as_decl_ref,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,6 +140,13 @@ class ReadQuery(Declaration):
         self._page: QueryPageState | None = None
         self._include_deleted: Literal[True] | None = None
         self._keyset: QueryKeysetState | None = None
+        self._full_text: QueryFullTextState | None = None
+
+    def full_text(self, value: QueryFullTextState) -> Self:
+        if self._full_text is not None:
+            raise AuthoringError("Configure full-text search only once")
+        self._full_text = value
+        return self
 
     def include_deleted(self) -> Self:
         self._include_deleted = True
@@ -206,6 +220,7 @@ class ReadQuery(Declaration):
             self._owner_feature(),
             rules=self._rules,
             keyset=self._keyset,
+            full_text=self._full_text,
             include_deleted=self._include_deleted,
         )
 

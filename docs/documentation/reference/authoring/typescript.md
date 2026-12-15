@@ -770,3 +770,33 @@ exportReport.timeout(60).retry({ maxAttempts: 1 });
 ```
 
 The reports feature allows three attempts including the first. The export operation overrides both settings and allows one attempt of up to 60 seconds. See [timeouts and retries](../ir/operations.md#timeouts-and-retries) for the safety checks applied after inheritance.
+
+## Ranked search
+
+The `Search` schema supplies a text query, a required sort enum, an integer page size
+and an optional cursor. Use the stored entity's fields for matching and grouping.
+
+```ts
+const queries = group.queries({
+  Find: readQuery
+    .from(models.Item)
+    .input(models.Search)
+    .select((row) => ({ id: row.fields.id, title: row.fields.title }))
+    .fullText((row, args) => ({
+      parameter: args.q,
+      fields: [row.fields.title, row.fields.body],
+      facets: { kinds: row.fields.kind },
+      sort: args.sort,
+      orders: {
+        relevance: row.relevance(),
+        name: row.fields.title.order("asc"),
+      },
+    }))
+    .keyset((args) => ({ limit: args.limit, after: args.after, maxLimit: 50 })),
+});
+```
+
+Use `queryFromInput` with the envelope mapping
+`{ rows: "rows", next: "next", total: "total", counts: "facets" }`.
+The [facet counts](../ir/operations.md#ranked-search-and-facet-counts) apply to all
+eligible hits before the cursor and page size.

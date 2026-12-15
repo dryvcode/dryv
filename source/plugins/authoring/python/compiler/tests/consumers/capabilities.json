@@ -8975,6 +8975,16 @@
     "source": "definitions/queries.ts",
     "status": "missing"
   },
+  "typescript:QueryDeclaration.fullText": {
+    "capability": "reads.read",
+    "domain": "reads",
+    "evidence": [
+      "tests/behavior/test_query_search.py::test_ranked_read_parity"
+    ],
+    "prototype": "Read.full_text(parameter, *fields, facets=..., sort=..., orders=...)",
+    "source": "definitions/queries.ts",
+    "status": "implemented"
+  },
   "typescript:QueryDeclaration.input": {
     "capability": "reads.read",
     "domain": "reads",
@@ -8986,10 +8996,12 @@
   "typescript:QueryDeclaration.keyset": {
     "capability": "reads.read",
     "domain": "reads",
-    "evidence": [],
-    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "evidence": [
+      "tests/behavior/test_query_search.py::test_ranked_read_parity"
+    ],
+    "prototype": "Read.keyset(limit=..., after=..., maximum=...)",
     "source": "definitions/queries.ts",
-    "status": "missing"
+    "status": "implemented"
   },
   "typescript:QueryDeclaration.orderBy": {
     "capability": "reads.read",
@@ -9179,6 +9191,16 @@
     "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
     "source": "definitions/queries.ts",
     "status": "missing"
+  },
+  "typescript:QueryRow.relevance": {
+    "capability": "reads.query-row",
+    "domain": "reads",
+    "evidence": [
+      "tests/behavior/test_query_search.py::test_ranked_read_parity"
+    ],
+    "prototype": "Row.relevance()",
+    "source": "definitions/queries.ts",
+    "status": "implemented"
   },
   "typescript:QueryRow.reverse": {
     "capability": "reads.query-row",

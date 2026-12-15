@@ -7562,24 +7562,30 @@
     "blocker": null,
     "canonical": "Query: stored read selections, predicates and pagination",
     "checks": "Author checks declared record/schema context ancestry and spatial field-source identity, including equal-looking foreign fields; Engine validates query-local expression result and protected fields. Other variants remain individually tracked.",
-    "covered_variants": [],
+    "covered_variants": ["typescript:QueryRow.relevance"],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
+      "tests/behavior/test_query_search.py::test_ranked_read_parity",
       "tests/behavior/test_read_context_ownership.py::test_computed_selection_and_rules_reject_same_named_foreign_record_fields",
       "tests/behavior/test_read_context_ownership.py::test_inherited_read_context_has_typescript_parity_and_subprocess_evidence",
       "tests/behavior/test_read_context_ownership.py::test_spatial_computation_sources_cannot_be_rebound_to_same_named_foreign_fields"
     ],
-    "examples": ["capability_examples/readownership.py"],
+    "examples": [
+      "capability_examples/readownership.py",
+      "tests/behavior/test_query_search.py"
+    ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
+      "Row.relevance()",
       "Shape computed(Computation) with scalar/property output and authored record context"
     ],
-    "status": "missing",
+    "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
       "typescript:QueryRow",
       "typescript:QueryRow.count",
       "typescript:QueryRow.follow",
+      "typescript:QueryRow.relevance",
       "typescript:QueryRow.reverse",
       "typescript:QueryRow.select"
     ]
@@ -7603,24 +7609,30 @@
     "canonical": "Query: stored read selections, predicates and pagination",
     "checks": "Author checks declared record/schema context ancestry and spatial field-source identity, including equal-looking foreign fields; Engine validates query-local expression result and protected fields. Other variants remain individually tracked.",
     "covered_variants": [
+      "typescript:QueryDeclaration.fullText",
+      "typescript:QueryDeclaration.includeDeleted",
+      "typescript:QueryDeclaration.keyset",
       "typescript:QueryDeclaration.rules",
-      "typescript:QueryDeclaration.zeroOrOne",
-      "typescript:QueryDeclaration.includeDeleted"
+      "typescript:QueryDeclaration.zeroOrOne"
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
       "tests/behavior/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
       "tests/behavior/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
+      "tests/behavior/test_query_search.py::test_ranked_read_parity",
       "tests/behavior/test_read_context_ownership.py::test_computed_selection_and_rules_reject_same_named_foreign_record_fields",
       "tests/behavior/test_read_context_ownership.py::test_inherited_read_context_has_typescript_parity_and_subprocess_evidence",
       "tests/behavior/test_read_context_ownership.py::test_spatial_computation_sources_cannot_be_rebound_to_same_named_foreign_fields"
     ],
     "examples": [
       "capability_examples/querymatrix.py",
-      "capability_examples/readownership.py"
+      "capability_examples/readownership.py",
+      "tests/behavior/test_query_search.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
+      "Read.full_text(parameter, *fields, facets=..., sort=..., orders=...)",
+      "Read.keyset(limit=..., after=..., maximum=...)",
       "Read.rules(Expression) with explicit record/schema context ownership"
     ],
     "status": "partial",
@@ -7628,6 +7640,8 @@
     "variants": [
       "python:read_query",
       "typescript:QueryDeclaration",
+      "typescript:QueryDeclaration.fullText",
+      "typescript:QueryDeclaration.includeDeleted",
       "typescript:QueryDeclaration.input",
       "typescript:QueryDeclaration.keyset",
       "typescript:QueryDeclaration.orderBy",
@@ -7638,7 +7652,6 @@
       "typescript:QueryDeclaration.toState",
       "typescript:QueryDeclaration.where",
       "typescript:QueryDeclaration.zeroOrOne",
-      "typescript:QueryDeclaration.includeDeleted",
       "typescript:ReadQueryState",
       "typescript:readQuery"
     ]

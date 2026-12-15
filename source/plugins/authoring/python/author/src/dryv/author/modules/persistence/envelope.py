@@ -10,6 +10,7 @@ from dryv.author.modules.foundation.core import AuthoringError
 from dryv.author.modules.schema.fields import Field, FieldInfo, ProjectionSchema, Schema
 
 S = TypeVar("S", bound=Schema)
+F = TypeVar("F", bound=Schema)
 
 
 @dataclass(frozen=True, init=False)
@@ -19,6 +20,7 @@ class ReadEnvelope:
     limit: FieldInfo | None
     offset: FieldInfo | None
     next: FieldInfo | None
+    facets: FieldInfo | None
 
     @overload
     def __init__(
@@ -29,6 +31,7 @@ class ReadEnvelope:
         limit: Field[int] | None = None,
         offset: Field[int] | None = None,
         next: Field[str] | Field[str | None] | None = None,
+        facets: Field[F] | None = None,
     ) -> None: ...
 
     @overload
@@ -40,6 +43,7 @@ class ReadEnvelope:
         limit: Field[int] | None = None,
         offset: Field[int] | None = None,
         next: Field[str] | Field[str | None] | None = None,
+        facets: Field[F] | None = None,
     ) -> None: ...
 
     def __init__(
@@ -50,14 +54,16 @@ class ReadEnvelope:
         limit: Field[int] | None = None,
         offset: Field[int] | None = None,
         next: Field[str] | Field[str | None] | None = None,
+        facets: Field[F] | None = None,
     ) -> None:
-        if all(field is None for field in (rows, total, limit, offset, next)):
+        if all(field is None for field in (rows, total, limit, offset, next, facets)):
             raise AuthoringError("Read envelope requires at least one mapping")
         object.__setattr__(self, "rows", rows)
         object.__setattr__(self, "total", total)
         object.__setattr__(self, "limit", limit)
         object.__setattr__(self, "offset", offset)
         object.__setattr__(self, "next", next)
+        object.__setattr__(self, "facets", facets)
 
     def _state(self, output: type[Schema] | ProjectionSchema) -> dict[str, QueryEnvelopeMember]:
         result: dict[str, QueryEnvelopeMember] = {}
@@ -67,6 +73,7 @@ class ReadEnvelope:
             ("limit", self.limit),
             ("offset", self.offset),
             ("next", self.next),
+            ("facets", self.facets),
         )
         for member, field in members:
             if field is None:

@@ -92,6 +92,13 @@ export interface ReadQueryState {
     readonly offset: string;
     readonly maxLimit: number;
   };
+  readonly fullText?: {
+    readonly parameter: string;
+    readonly fields: readonly SchemaFieldRefState[];
+    readonly facets: Readonly<Record<string, SchemaFieldRefState>>;
+    readonly sort?: string;
+    readonly orders: Readonly<Record<string, QueryOrderState | "relevance">>;
+  };
   /** Keyset paging: rows after an opaque cursor, in the declared order. */
   readonly keyset?: {
     readonly limit: string;

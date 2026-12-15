@@ -270,3 +270,77 @@ test("increment lowers to an update assignment and rejects zero", () => {
   expect(state.set[0]?.value).toEqual({ kind: "increment", by: 2 });
   expect(() => dryv.increment(0)).toThrow("nonzero");
 });
+
+test("full-text matching, facet fields and sort choices retain schema references", () => {
+  const { group, props, entity } = pagingGroup();
+  const { Sort } = group.properties({
+    Sort: dryv.property.enum({ BEST: "best", BY_CODE: "code" }),
+  });
+  group.queries({
+    Find: dryv.readQuery
+      .from(entity)
+      .params({
+        q: { value: props.Code, optional: true },
+        sort: Sort,
+        limit: props.Count,
+        after: { value: props.Code, optional: true },
+      })
+      .select((row) => ({ code: row.fields.code }))
+      .fullText((row, args) => ({
+        parameter: args.q,
+        fields: [row.fields.code, row.fields.region],
+        facets: { states: row.fields.state },
+        sort: args.sort,
+        orders: {
+          best: row.relevance(),
+          code: row.fields.code.order("asc"),
+        },
+      }))
+      .keyset((args) => ({
+        limit: args.limit,
+        after: args.after,
+        maxLimit: 20,
+      })),
+  });
+  const records = recordsFromState(
+    dryv.dryv.app({ name: "search" }).groups(group).snapshot(),
+    "search.ts",
+  );
+  const field = (name: string) => ({
+    $ref: "#/schemas/catalogue.Item",
+    field: name,
+  });
+  expect(
+    records.find((item) => item.kind === "query")?.value.full_text,
+  ).toEqual({
+    parameter: "q",
+    fields: [field("code"), field("region")],
+    facets: { states: field("state") },
+    sort: "sort",
+    orders: {
+      best: "relevance",
+      code: { column: { path: [], field: field("code") }, direction: "asc" },
+    },
+  });
+});
+
+test("full-text fields cannot silently lose a relation path", () => {
+  const { entity, props } = pagingGroup();
+  const read = dryv.readQuery.from(entity).params({ q: props.Code });
+  expect(() =>
+    read.fullText((row, args) => ({
+      parameter: args.q,
+      fields: [row.follow(entity.fields.code, entity).fields.code],
+    })),
+  ).toThrow("root row");
+  read.fullText((row, args) => ({
+    parameter: args.q,
+    fields: [row.fields.code],
+  }));
+  expect(() =>
+    read.fullText((row, args) => ({
+      parameter: args.q,
+      fields: [row.fields.state],
+    })),
+  ).toThrow("only declare fullText once");
+});

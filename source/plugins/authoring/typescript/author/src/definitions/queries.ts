@@ -107,6 +107,13 @@ export class QueryRow<F extends RefFieldMap> {
     ) as QueryFields<F>;
   }
 
+  /** Rank matches on the root row, with the most relevant first. */
+  relevance(): "relevance" {
+    if (this.path.length)
+      throw new TypeError("Relevance belongs to the root row");
+    return "relevance";
+  }
+
   compute<V extends ValueRef>(
     rule: ExpressionRef,
     value: V,
@@ -167,6 +174,19 @@ export class QueryRow<F extends RefFieldMap> {
     });
   }
 }
+
+type TextColumn = QueryColumn<string | null | undefined>;
+type FullTextOptions = {
+  readonly parameter: QueryArgument<string>;
+  readonly fields: readonly [TextColumn, ...TextColumn[]];
+  readonly facets?: Readonly<Record<string, QueryColumn<unknown>>>;
+} & (
+  | { readonly sort?: never; readonly orders?: never }
+  | {
+      readonly sort: QueryArgument<string>;
+      readonly orders: Readonly<Record<string, QueryOrderState | "relevance">>;
+    }
+);
 
 type Parameter =
   | PropertyRef
@@ -245,6 +265,7 @@ export class QueryDeclaration<
   #includeDeleted = false;
   #page?: ReadQueryState["page"];
   #keyset?: ReadQueryState["keyset"];
+  #fullText?: ReadQueryState["fullText"];
 
   constructor(root: SchemaRef<F>) {
     super("query");
@@ -325,6 +346,42 @@ export class QueryDeclaration<
     return this;
   }
 
+  /** Search root fields and count matching facet values before keyset paging. */
+  fullText(
+    configure: (row: QueryRow<F>, args: Arguments<P>) => FullTextOptions,
+  ): this {
+    if (this.#fullText)
+      throw new TypeError("A read can only declare fullText once");
+    const { parameter, fields, facets, sort, orders } = configure(
+      this.#row,
+      this.#arguments as Arguments<P>,
+    );
+    const rootField = ({ column }: QueryColumn<unknown> | QueryOrderState) => {
+      if (
+        column.path.length ||
+        column.field.schema.identity !== this.#row.schema.identity
+      )
+        throw new TypeError("Search requires fields from the root row");
+      return column.field;
+    };
+    for (const choice of Object.values(orders ?? {})) {
+      if (choice !== "relevance") rootField(choice);
+    }
+    this.#fullText = {
+      parameter: parameter.name,
+      fields: fields.map(rootField),
+      facets: Object.fromEntries(
+        Object.entries(facets ?? {}).map(([name, item]) => [
+          name,
+          rootField(item),
+        ]),
+      ),
+      ...(sort === undefined ? {} : { sort: sort.name }),
+      orders: orders ?? {},
+    };
+    return this;
+  }
+
   page(
     configure: (args: Arguments<P>) => {
       readonly limit: QueryArgument<number>;
@@ -383,6 +440,7 @@ export class QueryDeclaration<
       order: this.#order,
       ...(this.#page === undefined ? {} : { page: this.#page }),
       ...(this.#keyset === undefined ? {} : { keyset: this.#keyset }),
+      ...(this.#fullText === undefined ? {} : { fullText: this.#fullText }),
       ...optionalOwner(this._group, this._feature),
       ...optionalOrigin(this._origin),
     };

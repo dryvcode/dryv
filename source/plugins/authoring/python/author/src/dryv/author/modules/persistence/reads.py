@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import ClassVar, Generic, Self, TypeVar, cast, overload
+from typing import ClassVar, Generic, Literal, Self, TypeVar, cast, overload
 
 from dryv.author.contracts import (
     QueryFieldSelectionState,
+    QueryFullTextState,
     QueryOrderState,
     QueryPredicateState,
     QuerySelectionState,
@@ -24,6 +25,7 @@ from dryv.author.modules.persistence.query import (
     Parameter,
     Parameters,
     Predicate,
+    QueryScope,
     Row,
     ordering,
     parameters,
@@ -344,8 +346,49 @@ class Read:
 
     def parameter(self, value: Parameter[T]) -> str:
         if value.owner is not self.parameters or value.owner is None:
-            raise AuthoringError("Pagination parameter belongs to another declaration")
+            raise AuthoringError("Query parameter belongs to another declaration")
         return value.name
+
+    def full_text(
+        self,
+        parameter: Parameter[str],
+        *fields: FieldInfo,
+        facets: Mapping[str, FieldInfo] | None = None,
+        sort: Parameter[T] | None = None,
+        orders: Callable[[Row], Mapping[str, Order | Literal["relevance"]]] | None = None,
+    ) -> Read:
+        """Match root text and count visible facet values before keyset paging."""
+        if not fields:
+            raise AuthoringError("Full-text search needs at least one field")
+        if (sort is None) != (orders is None):
+            raise AuthoringError("Supply sort and orders together")
+        buckets = facets or {}
+        for field in (*fields, *buckets.values()):
+            require_field(field, self.schema)
+        choices: dict[str, QueryOrderState | Literal["relevance"]] = {}
+        if orders is not None:
+            scope = QueryScope(None)
+            try:
+                row = Row(self.schema, QueryRow(schema_ref(self.schema)), scope)
+                for name, item in orders(row).items():
+                    if item == "relevance":
+                        choices[name] = "relevance"
+                    elif isinstance(item, Order) and item.scope is scope:
+                        choices[name] = item.state
+                    else:
+                        raise AuthoringError("Search order belongs to another query scope")
+            finally:
+                scope.active = False
+        self.raw.full_text(
+            QueryFullTextState(
+                parameter=self.parameter(parameter),
+                fields=tuple(field.reference() for field in fields),
+                facets={name: field.reference() for name, field in buckets.items()},
+                sort=None if sort is None else self.parameter(sort),
+                orders=choices,
+            )
+        )
+        return self
 
     def page(self, *, limit: Parameter[int], offset: Parameter[int], maximum: int) -> Read:
         if self.pagination is not None:
