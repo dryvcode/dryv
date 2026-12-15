@@ -9322,5 +9322,45 @@
       "typescript:WorkflowValueSource.toState",
       "typescript:WorkflowValueSourceState"
     ]
+  },
+  "transactions.data-steps": {
+    "blocker": null,
+    "canonical": "Query: transaction data and emit steps with scope",
+    "checks": "Declaration kinds in Author; ownership, permissions and failures in Engine.",
+    "covered_variants": [
+      "typescript:FindStep",
+      "typescript:StepFields",
+      "typescript:TransactionBuilder.create",
+      "typescript:TransactionBuilder.delete",
+      "typescript:TransactionBuilder.emit",
+      "typescript:TransactionBuilder.get",
+      "typescript:TransactionBuilder.policy",
+      "typescript:TransactionBuilder.update",
+      "typescript:TransactionFieldState"
+    ],
+    "defaults": "Python derives each step's scope from the schema owner; TypeScript states it.",
+    "evidence": [
+      "tests/behavior/test_data_steps.py::test_data_steps_are_scoped_and_match_typescript"
+    ],
+    "examples": [
+      "fixtures/datasteps.ts"
+    ],
+    "owner": "Author transaction builder",
+    "prototype": [
+      "Transaction.get, create, update, delete and emit"
+    ],
+    "status": "implemented",
+    "typing": "Fields of the step's record.",
+    "variants": [
+      "typescript:FindStep",
+      "typescript:StepFields",
+      "typescript:TransactionBuilder.create",
+      "typescript:TransactionBuilder.delete",
+      "typescript:TransactionBuilder.emit",
+      "typescript:TransactionBuilder.get",
+      "typescript:TransactionBuilder.policy",
+      "typescript:TransactionBuilder.update",
+      "typescript:TransactionFieldState"
+    ]
   }
 }
