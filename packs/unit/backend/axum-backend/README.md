@@ -245,3 +245,52 @@ tick. The worker must check current permissions again before applying the typed 
 The pack keeps the general schedules warning. It supplies a host adapter only for local
 background jobs without approval, replay or rate limits. The host owns timer delivery,
 work execution, and any domain-specific catch-up or retention decisions.
+
+## Durable workflows
+
+Activate the pack for one application and list the workflow roots in that application's
+`execution.workflows`. Each selected root gets a module such as `workflows::demo_publish`
+with typed `Input`, `Command`, `Definition` and `Run`. The host supplies an implementation
+of `Host<Definition>` and drives the workflow. There is no public trigger.
+
+```rust
+Run::start(&host, &caller, run_id, input).await?;
+let state = Run::resume(&host, &caller, run_id).await?;
+// On a trusted event, persist the match before resuming under the original caller.
+if Run::deliver(&host, &sender, message).await? {
+    Run::resume(&host, &caller, run_id).await?;
+}
+```
+
+The adapter supports a single linear chain of synchronous calls and one timed wait.
+Use `flow.call(reserve, undo=release)` and match every required field on the event
+against a whole text, boolean or integer workflow input. A subsequent call can receive
+the verified event with `.input(publish.input, approval.payload())`. Arguments bind in
+target order. Return values, nested paths, step-output bindings, conditional edges,
+forks and nested workflows require a custom adapter. Unsupported shapes fail compilation
+or refuse to start. An event match cannot satisfy a separate operation approval rule.
+Operations with approval, replay, transaction, audit, rate limit, retry, timeout, job or
+cache requirements need a dedicated adapter.
+
+The host must provide these guarantees.
+
+- Authenticate the caller and authorize each control action. Verify the sender and the
+  entire event envelope, including run, event, plan, delivery ID and payload. Every
+  operation and undo runs through the application's protected dispatcher. Check current
+  policies, input validity and record scope. Use the complete invocation key for deduplication.
+- Store private typed checkpoints in the application's declared execution store. Key them
+  by workflow and run. Create only when absent, then atomically compare the previous
+  revision on each durable write. Fail on conflicts. Keep run IDs unique and never reuse
+  them after deletion. The adapter rejects a changed plan, caller or starting input.
+- Supply trusted time in Unix seconds and resume waiting runs to process expired deadlines.
+  The timeout boundary is exclusive for delivery. Call `Run::cancel` as the original caller
+  to apply the declared cancellation behavior.
+
+Return `Effect::Rejected` only when an action had no effect. With compensation enabled,
+failure, timeout or cancellation undoes completed calls newest first. A missing or failed
+undo parks the run. The adapter writes `Parked` before each protected dispatch. If the
+worker dies or the outcome is uncertain, reconcile that effect manually before recovery.
+
+Run `bun source/sdk/tests/integration/axum-workflow.ts` for a generated two-process proof
+with a fixture-owned file store. It checks release and digest correlation, actor isolation,
+restart after a matched review, rollback, cancellation, timeout and uncertain effects.

@@ -1,0 +1,117 @@
+{%- macro text(value) -%}"{{ value | replace('\\', '\\\\') | replace('"', '\\"') | replace('\n', '\\n') | replace('\r', '\\r') | replace('\t', '\\t') }}"{%- endmacro -%}
+{%- macro field(name) -%}
+{%- if name.snake in ['self','super','crate'] %}{{ name.snake }}_{% else %}r#{{ name.snake }}{% endif -%}
+{%- endmacro -%}
+{%- macro scalar(value) -%}
+{%- if value.is.string %}String{% elif value.is.boolean %}bool{% elif value.is.integer %}i64{% else %}compile_error!("workflow inputs require scalar text, boolean or integer values"){% endif -%}
+{%- endmacro -%}
+{%- macro action(call) -%}
+{%- if call.execution.mode != 'sync' or call.execution.job is not none or call.execution.approval or call.execution.rate_limits or call.execution.idempotency.key is not none or call.execution.idempotency.client or call.execution.timeout.seconds is not none or call.execution.retry is not none or call.execution.audit.required or call.execution.transaction.required or call.execution.invalidates or call.execution.cache is not none -%}
+compile_error!({{ text(call.operation.id ~ " requires a custom workflow dispatch adapter") }})
+{%- else -%}
+Some(Action {
+            operation: {{ text(call.operation.id) }},
+            policies: &[{% for group in call.access.policies %}&[{% for policy in group.any_of %}{{ text(policy.id) }}, {% endfor %}], {% endfor %}],
+        })
+{%- endif -%}
+{%- endmacro -%}
+{%- macro variant(call, name) -%}
+    {{ name }}({% for arg in call.inputs %}{% if arg.target != loop.index0 or arg.source.kind not in ['workflow-input', 'event-payload'] or arg.source.path %}compile_error!("workflow calls require ordered whole input ports or the matched event payload"){% elif arg.source.kind == 'event-payload' %}<Definition as Workflow>::Event{% else %}{{ scalar(arg.source.port.value) }}{% endif %}, {% endfor %}),
+{%- endmacro -%}
+{%- macro dispatch(call, name) -%}
+Command::{{ name }}({% for arg in call.inputs %}{% if arg.source.kind == 'workflow-input' %}input.{{ field(arg.source.port.name) }}.clone(), {% elif arg.source.kind == 'event-payload' %}event.ok_or_else(ApiError::denied)?.clone(), {% endif %}{% endfor %})
+{%- endmacro -%}
+//! One explicitly selected durable workflow. All operation bodies live behind Host.
+use super::{Action, Runner, Step, Workflow};
+use crate::ApiError;
+
+{% if workflow.outputs or workflow.output_bindings %}compile_error!("workflow result bindings need a custom adapter");
+{% endif %}
+{% for edge in workflow.transitions %}{% if edge.policy is not none %}compile_error!("conditional workflow edges need a custom adapter");{% endif %}{% endfor %}
+#[derive(PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Input {
+{% for port in workflow.inputs %}
+    #[serde(rename = {{ text(port.name.raw) }})]
+    pub {{ field(port.name) }}: {{ scalar(port.value) }},
+{% endfor %}
+}
+
+pub enum Command {
+{% for step in workflow.steps %}
+{% if step.kind == 'operation' %}
+    {{ variant(step, step.name.pascal) }}
+{% if step.compensation is not none %}
+    {{ variant(step.compensation, 'Undo' ~ step.name.pascal) }}
+{% endif %}
+{% elif step.kind != 'wait' %}
+    Unsupported,
+{% endif %}
+{% endfor %}
+}
+
+pub struct Definition;
+pub type Run = Runner<Definition>;
+
+impl Workflow for Definition {
+    type Input = Input;
+    type Command = Command;
+    const ID: &'static str = {{ text(workflow.id) }};
+    const PLAN: &'static str = {{ text(pack.execution.digest) }};
+    const START: &'static str = {{ text(workflow.start.name.raw) }};
+    const UNDO_FAILURE: bool = {{ 'true' if workflow.on_failure == 'compensate' else 'false' }};
+    const UNDO_CANCEL: bool = {{ 'true' if workflow.on_cancel == 'compensate' else 'false' }};
+    const STEPS: &'static [Step] = &[
+{% set count = namespace(waits=0) %}
+{% for step in workflow.steps %}
+        Step {
+            name: {{ text(step.name.raw) }},
+            next: &[{% for edge in workflow.transitions %}{% if edge.from.name.raw == step.name.raw %}{{ text(edge.to.name.raw) }}, {% endif %}{% endfor %}],
+{% if step.kind == 'operation' %}
+            call: {{ action(step) }},
+            undo: {% if step.compensation is not none %}{{ action(step.compensation) }}{% else %}None{% endif %},
+{% elif step.kind == 'wait' %}
+{% set count.waits = count.waits + 1 %}
+            call: None, undo: None,
+{% else %}
+            call: compile_error!("only operation and wait steps are supported"), undo: None,
+{% endif %}
+        },
+{% endfor %}
+    ];
+
+    fn command(step: &str, undo: bool, input: &Input, event: Option<&Self::Event>) -> Result<Command, ApiError> {
+        Ok(match (step, undo) {
+{% for step in workflow.steps %}{% if step.kind == 'operation' %}
+            ({{ text(step.name.raw) }}, false) => {{ dispatch(step, step.name.pascal) }},
+{% if step.compensation is not none %}
+            ({{ text(step.name.raw) }}, true) => {{ dispatch(step.compensation, 'Undo' ~ step.name.pascal) }},
+{% endif %}
+{% endif %}{% endfor %}
+            _ => return Err(ApiError::denied()),
+        })
+    }
+
+{% if count.waits != 1 %}
+    compile_error!("this adapter requires exactly one correlated event wait");
+{% else %}
+{% for step in workflow.steps %}{% if step.kind == 'wait' %}
+{% if step.payload is none or not step.payload.is.schema or not step.correlation or step.timeout.seconds is none %}
+    compile_error!("a workflow wait requires a deadline and a correlated schema payload");
+{% else %}
+    type Event = {% for dep in file.dependencies %}{% if dep.target.id == step.payload.schema.id %}crate::models::{{ dep.symbol }}{% endif %}{% endfor %};
+    const EVENT: &'static str = {{ text(step.event.id) }};
+    const TIMEOUT: i64 = {{ step.timeout.seconds }};
+    fn matches(input: &Input, event: &Self::Event) -> bool {
+{% for term in step.correlation %}
+{% if term.source.kind != 'workflow-input' or term.source.path or term.event_path | length != 1 %}
+        compile_error!("correlation requires a direct event field and a whole input port")
+{% else %}
+        event.{{ field(term.event_path[0]) }} == input.{{ field(term.source.port.name) }}{% if not loop.last %} &&{% endif %}
+{% endif %}
+{% endfor %}
+    }
+{% endif %}
+{% endif %}{% endfor %}
+{% endif %}
+}

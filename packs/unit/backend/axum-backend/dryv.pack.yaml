@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Axum Backend
-  version: 0.1.17
+  version: 0.1.18
   description: Generates serde models, semantic service traits and Axum routers for HTTP operations.
 
   purpose: backend
@@ -60,6 +60,11 @@ inputs:
     description: Cargo package name for the generated Rust library.
 
 selections:
+  workflows:
+    subject: workflow
+    filter:
+      all: { durable: true }
+    scope: each
   jobs:
     subject: operation
     filter:
@@ -100,6 +105,16 @@ selections:
     scope: collects.feature
 
 templates:
+  workflow:
+    $ref: "#/selections/workflows"
+    output:
+      name: $(group.name.snake)_$(subject.name.snake)
+      symbol: $(group.name.pascal)$(subject.name.pascal)
+    imports:
+      - $ref: "#/templates/model"
+  workflows-index:
+    exports:
+      - $ref: "#/templates/workflow"
   jobs:
     $ref: "#/selections/jobs"
     imports:
