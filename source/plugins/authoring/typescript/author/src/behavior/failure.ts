@@ -36,7 +36,7 @@ export class FailureDeclaration extends Declaration<"failure"> {
     return this;
   }
 
-  note(kind: NoteLabelState, text: string): this {
+  notes(kind: NoteLabelState, text: string): this {
     this._explanations.push(explanation(kind, text, "explanation"));
     return this;
   }

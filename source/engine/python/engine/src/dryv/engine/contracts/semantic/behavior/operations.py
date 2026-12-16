@@ -1,13 +1,16 @@
 from __future__ import annotations
 
-from typing import Annotated, Literal, TypeAlias
+from typing import Annotated, ClassVar, Literal, TypeAlias
 
 from pydantic import Field, model_validator
 
 from dryv.engine.contracts.semantic.definitions.queries import QueryRelation
 from dryv.engine.contracts.semantic.definitions.schemas import FieldArray
 from dryv.engine.contracts.semantic.definitions.types import TypeExpression
-from dryv.engine.contracts.semantic.foundation.common import ContractModel, SemanticMetadata
+from dryv.engine.contracts.semantic.foundation.common import (
+    ContractModel,
+    RoledMetadata,
+)
 from dryv.engine.contracts.semantic.foundation.refs import (
     EventRef,
     ExpressionRef,
@@ -23,6 +26,12 @@ from dryv.engine.contracts.semantic.foundation.refs import (
     StoreRef,
     ValueRef,
     WorkflowRef,
+)
+from dryv.engine.contracts.semantic.foundation.roles import (
+    EVENT_ROLES,
+    FAILURE_ROLES,
+    OPERATION_ROLES,
+    POLICY_ROLES,
 )
 from dryv.engine.contracts.semantic.foundation.usage import Duration
 from dryv.engine.contracts.semantic.interfaces.facets import OperationFacets
@@ -52,7 +61,8 @@ class PolicyProvidedValueRef(ContractModel):
     name: str = Field(min_length=1)
 
 
-class Policy(SemanticMetadata):
+class Policy(RoledMetadata):
+    role_words: ClassVar[frozenset[str]] = POLICY_ROLES
     group: GroupRef
     role: PolicyRole | None = None
     feature: FeatureRef | None = None
@@ -67,7 +77,8 @@ class Policy(SemanticMetadata):
     includes: list[PolicyRef] | None = None
 
 
-class Failure(SemanticMetadata):
+class Failure(RoledMetadata):
+    role_words: ClassVar[frozenset[str]] = FAILURE_ROLES
     group: GroupRef
     feature: FeatureRef | None = None
     code: str = Field(min_length=1)
@@ -211,7 +222,8 @@ class LiveDelivery(ContractModel):
         return Access(authenticated=True, policies=self.policies)
 
 
-class Event(SemanticMetadata):
+class Event(RoledMetadata):
+    role_words: ClassVar[frozenset[str]] = EVENT_ROLES
     group: GroupRef
     role: EventRole | None = None
     feature: FeatureRef | None = None
@@ -409,7 +421,8 @@ class OperationFailureField(ContractModel):
     input: OperationPortRef
 
 
-class Operation(SemanticMetadata):
+class Operation(RoledMetadata):
+    role_words: ClassVar[frozenset[str]] = OPERATION_ROLES
     effects: OperationEffects | None = None
     group: GroupRef
     feature: FeatureRef | None = None

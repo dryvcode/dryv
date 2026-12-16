@@ -20,6 +20,7 @@ class PolicyState:
     group: DeclRef | None = None
     feature: DeclRef | None = None
     tags: tuple[str, ...] | None = None
+    roles: tuple[str, ...] | None = None
     notes: tuple[NoteState, ...] | None = None
     description: str | None = None
     context: PolicyContextState | None = None

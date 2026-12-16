@@ -15,14 +15,15 @@ scope: collects.feature
 
 ## Context tree
 
-| Context path          | Type                  | Meaning / template use           |
-| --------------------- | --------------------- | -------------------------------- |
-| `feature.id`          | `string`              | Opaque stable semantic identity. |
-| `feature.name`        | `NameContext`         | Feature identity/naming.         |
-| `feature.description` | `string\|null`        | Feature purpose.                 |
-| `feature.tags`        | `string[]`            | Semantic metadata.               |
-| `feature.notes`       | `NoteContext[]`       | Advisory metadata.               |
-| `feature.group`       | `SemanticLinkContext` | Owning group link.               |
+| Context path          | Type                  | Meaning / template use                                               |
+| --------------------- | --------------------- | -------------------------------------------------------------------- |
+| `feature.id`          | `string`              | Opaque stable semantic identity.                                     |
+| `feature.name`        | `NameContext`         | Feature identity/naming.                                             |
+| `feature.description` | `string\|null`        | Feature purpose.                                                     |
+| `feature.tags`        | `string[]`            | Semantic metadata.                                                   |
+| `feature.roles`       | `string[]`            | Descriptive role words from this concept's own set; empty when none. |
+| `feature.notes`       | `NoteContext[]`       | Advisory metadata.                                                   |
+| `feature.group`       | `SemanticLinkContext` | Owning group link.                                                   |
 
 ## Deliberately excluded
 

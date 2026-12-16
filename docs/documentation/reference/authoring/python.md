@@ -437,6 +437,28 @@ A list of schemas is one flat input (`input = [OrgPath, Paging]`, the same as `s
 Shared settings are written on the scope: `docs.scope.timeout(30)`, `docs.scope.http(Api)`,
 `app.scope.unknown("reject")`.
 
+### Tags, roles and notes
+
+Every concept takes `tags`, `roles` and `notes`, as class attributes or as calls. Tags are free words (`dryv.author.tags` has common ones as constants), roles are words from that concept's own set (`dryv.author.roles`), and a note is a label and a text (`dryv.author.metadata`). They add up through abstract bases and are never dropped on the way to the Runtime IR or the pack context.
+
+```python
+from dryv.author.metadata import WARNING, Note
+from dryv.author.roles import FailureRole
+from dryv.author.tags import PUBLIC
+
+
+@docs.failure
+class Gone(Failure):
+    """The draft was removed."""
+
+    tags = (PUBLIC,)
+    roles = (FailureRole.MISSING,)
+    notes = (Note(WARNING, "Deleting a draft deletes its revisions."),)
+
+
+title = Field(Text).roles(FieldRole.TITLE).tags("search").notes(NOTE, "Shown on every card.")
+```
+
 ## Enum class registration
 
 Pass `Property.enum` without parentheses to register the decorated enum class directly:

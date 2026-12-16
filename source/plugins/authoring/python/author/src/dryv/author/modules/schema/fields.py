@@ -805,10 +805,10 @@ class Field(Generic[T]):
             FieldInspection.fresh(self.spec).description(value), shape=self._shape
         )
 
-    def note(self, kind: KindChoice, text: str) -> Field[T]:
+    def notes(self, kind: KindChoice, text: str) -> Field[T]:
         self.require_modifiable()
         return Field[T]._from_spec(
-            FieldInspection.fresh(self.spec).note(explanation_kind(kind), text),
+            FieldInspection.fresh(self.spec).notes(explanation_kind(kind), text),
             shape=self._shape,
         )
 
@@ -816,6 +816,13 @@ class Field(Generic[T]):
         self.require_modifiable()
         return Field[T]._from_spec(
             FieldInspection.fresh(self.spec).tags(*values), shape=self._shape
+        )
+
+    def roles(self, *values: str) -> Field[T]:
+        """Descriptive words for this field: `Field(Title).roles(FieldRole.TITLE)`."""
+        self.require_modifiable()
+        return Field[T]._from_spec(
+            FieldInspection.fresh(self.spec).roles(*values), shape=self._shape
         )
 
 

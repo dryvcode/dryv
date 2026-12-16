@@ -65,7 +65,7 @@ def test_field_metadata_modifiers_leave_the_original_declaration_unchanged() -> 
     domain = Group("fieldcopy")
     title = domain.property("Title", Property.string())
     original = Field(title)
-    annotated = original.note(Note.Kind.ADVICE, "A useful title")
+    annotated = original.notes(Note.Kind.ADVICE, "A useful title")
 
     @domain.schema("Plain")
     class Plain(Schema):

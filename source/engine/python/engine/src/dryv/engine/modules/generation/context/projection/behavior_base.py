@@ -80,6 +80,18 @@ class BehaviorProjectionBase:
                         ),
                     )
                 )
+            elif child.name == "roles":
+                fields.append(
+                    ProjectedField(
+                        "roles",
+                        ProjectedCollection(
+                            tuple(
+                                ProjectedScalar(role)
+                                for role in getattr(source, "roles", None) or []
+                            )
+                        ),
+                    )
+                )
             elif child.name == "notes":
                 if not isinstance(source, SemanticMetadata):
                     self._gap(identity, "notes")

@@ -132,7 +132,7 @@ class ThemeDeclaration(Declaration, MetadataMixin):
     ) -> None:
         super().__init__("theme")
         self._tokens = dict(tokens)
-        self._roles = {
+        self._role_map = {
             role: ThemeRoleRefState(require_text(value, "theme role token"))
             for role, value in roles.items()
         }
@@ -152,7 +152,7 @@ class ThemeDeclaration(Declaration, MetadataMixin):
             notes=self._metadata_explanations(),
             description=self._description,
             tokens=dict(sorted(self._tokens.items())),
-            roles=dict(sorted(self._roles.items())),
+            roles=dict(sorted(self._role_map.items())),
             modes=dict(sorted(self._modes.items())),
         )
 

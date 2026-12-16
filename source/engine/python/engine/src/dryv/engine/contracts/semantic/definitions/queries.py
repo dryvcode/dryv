@@ -1,10 +1,13 @@
 from __future__ import annotations
 
-from typing import Annotated, Literal, TypeAlias
+from typing import Annotated, ClassVar, Literal, TypeAlias
 
 from pydantic import Field, model_validator
 
-from dryv.engine.contracts.semantic.foundation.common import ContractModel, SemanticMetadata
+from dryv.engine.contracts.semantic.foundation.common import (
+    ContractModel,
+    RoledMetadata,
+)
 from dryv.engine.contracts.semantic.foundation.refs import (
     ExpressionRef,
     FeatureRef,
@@ -135,8 +138,10 @@ class FullTextSearch(ContractModel):
     orders: dict[str, QueryOrder | Literal["relevance"]] = Field(default_factory=dict)
 
 
-class Query(SemanticMetadata):
+class Query(RoledMetadata):
     """A named read over authored storage relations, independent of any SQL dialect."""
+
+    role_words: ClassVar[frozenset[str]] = frozenset({"lookup", "report", "search", "export"})
 
     group: GroupRef
     feature: FeatureRef | None = None

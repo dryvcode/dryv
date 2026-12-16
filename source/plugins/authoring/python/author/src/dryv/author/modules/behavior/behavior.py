@@ -197,6 +197,7 @@ class PolicyDeclaration(Declaration, MetadataMixin):
         self._provides: dict[str, DeclRef] | None = None
         self._rule: DeclRef | None = None
         self._tags: tuple[str, ...] = ()
+        self._roles: tuple[str, ...] = ()
         self._explanations: list[NoteState] = []
 
     def description(self, value: str) -> PolicyDeclaration:
@@ -235,6 +236,7 @@ class PolicyDeclaration(Declaration, MetadataMixin):
             group=self._owner_group(),
             feature=self._owner_feature(),
             tags=self._metadata_tags(),
+            roles=self._metadata_roles(),
             notes=self._metadata_explanations(),
             description=self._description,
             context=context,
@@ -258,6 +260,7 @@ class FailureDeclaration(Declaration, MetadataMixin):
         super().__init__("failure")
         self._code = require_text(code, "failure code")
         self._tags: tuple[str, ...] = ()
+        self._roles: tuple[str, ...] = ()
         self._explanations: list[NoteState] = []
         self._description: str | None = None
         self._payload: TypeExpressionState | None = None
@@ -277,6 +280,7 @@ class FailureDeclaration(Declaration, MetadataMixin):
     def to_state(self) -> FailureState:
         return FailureState(
             tags=self._metadata_tags(),
+            roles=self._metadata_roles(),
             notes=self._metadata_explanations(),
             code=self._code,
             group=self._owner_group(),
@@ -300,6 +304,7 @@ class EventDeclaration(Declaration, MetadataMixin):
         self._payload: DeclRef | None = None
         self._listeners: tuple[OperationListenerState | WorkflowListenerState, ...] = ()
         self._tags: tuple[str, ...] = ()
+        self._roles: tuple[str, ...] = ()
         self._explanations: list[NoteState] = []
 
     def description(self, value: str) -> EventDeclaration:
@@ -368,6 +373,7 @@ class EventDeclaration(Declaration, MetadataMixin):
             group=self._owner_group(),
             feature=self._owner_feature(),
             tags=self._metadata_tags(),
+            roles=self._metadata_roles(),
             notes=self._metadata_explanations(),
             description=self._description,
             payload=self._payload,
@@ -760,6 +766,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         self._facets = OperationFacetsState()
         self.rpc_excluded = False
         self._tags: tuple[str, ...] = ()
+        self._roles: tuple[str, ...] = ()
         self._explanations: list[NoteState] = []
 
     def effects(
@@ -1081,6 +1088,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
             group=self._owner_group(),
             feature=self._owner_feature(),
             tags=self._metadata_tags(),
+            roles=self._metadata_roles(),
             notes=self._metadata_explanations(),
             description=self._description,
             role=self._role,

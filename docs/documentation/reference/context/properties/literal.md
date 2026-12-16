@@ -24,18 +24,19 @@ For `collects.<dimension>`, the singular collector is added beside the plural se
 
 ## Context tree
 
-| Context path                   | Type                            | Meaning / template use                               |
-| ------------------------------ | ------------------------------- | ---------------------------------------------------- |
-| `property.literal.id`          | `string`                        | Opaque stable semantic identity.                     |
-| `property.literal.name`        | `NameContext`                   | Stable semantic identity and finite naming variants. |
-| `property.literal.description` | `string\|null`                  | Human semantic description.                          |
-| `property.literal.tags`        | `string[]`                      | Semantic classifiers; empty when none.               |
-| `property.literal.notes`       | `NoteContext[]`                 | Advisory usage/security/implementation notes.        |
-| `property.literal.group`       | `SemanticLinkContext\|null`     | Owning semantic group.                               |
-| `property.literal.feature`     | `SemanticLinkContext\|null`     | Canonical owning feature, when present.              |
-| `property.literal.lifecycle`   | `LifecycleContext`              | Deprecation/removal semantics.                       |
-| `property.literal.value.kind`  | `string\|number\|boolean\|null` | Derived literal kind for weak template languages.    |
-| `property.literal.value.value` | `CanonicalValue`                | Exact canonical literal.                             |
+| Context path                   | Type                            | Meaning / template use                                               |
+| ------------------------------ | ------------------------------- | -------------------------------------------------------------------- |
+| `property.literal.id`          | `string`                        | Opaque stable semantic identity.                                     |
+| `property.literal.name`        | `NameContext`                   | Stable semantic identity and finite naming variants.                 |
+| `property.literal.description` | `string\|null`                  | Human semantic description.                                          |
+| `property.literal.tags`        | `string[]`                      | Semantic classifiers; empty when none.                               |
+| `property.literal.roles`       | `string[]`                      | Descriptive role words from this concept's own set; empty when none. |
+| `property.literal.notes`       | `NoteContext[]`                 | Advisory usage/security/implementation notes.                        |
+| `property.literal.group`       | `SemanticLinkContext\|null`     | Owning semantic group.                                               |
+| `property.literal.feature`     | `SemanticLinkContext\|null`     | Canonical owning feature, when present.                              |
+| `property.literal.lifecycle`   | `LifecycleContext`              | Deprecation/removal semantics.                                       |
+| `property.literal.value.kind`  | `string\|number\|boolean\|null` | Derived literal kind for weak template languages.                    |
+| `property.literal.value.value` | `CanonicalValue`                | Exact canonical literal.                                             |
 
 ## Usage rules
 

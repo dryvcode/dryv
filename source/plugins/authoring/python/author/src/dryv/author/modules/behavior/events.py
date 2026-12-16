@@ -106,8 +106,12 @@ class Event(Generic[EventPayload]):
         self.raw.tags(*values)
         return self
 
-    def note(self, kind: KindChoice, text: str) -> Self:
-        self.raw.note(explanation_kind(kind), text)
+    def roles(self, *values: str) -> Self:
+        self.raw.roles(*values)
+        return self
+
+    def notes(self, kind: KindChoice, text: str) -> Self:
+        self.raw.notes(explanation_kind(kind), text)
         return self
 
     def reference(self) -> Ref:

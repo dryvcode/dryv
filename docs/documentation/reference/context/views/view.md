@@ -24,20 +24,21 @@ For `collects.<dimension>`, the singular collector is added beside the plural se
 
 ## Context tree
 
-| Context path                   | Type                        | Meaning / template use                               |
-| ------------------------------ | --------------------------- | ---------------------------------------------------- |
-| `view.id`                      | `string`                    | Opaque stable semantic identity.                     |
-| `view.name`                    | `NameContext`               | Stable semantic identity and finite naming variants. |
-| `view.description`             | `string\|null`              | Human semantic description.                          |
-| `view.tags`                    | `string[]`                  | Semantic classifiers; empty when none.               |
-| `view.notes`                   | `NoteContext[]`             | Advisory usage/security/implementation notes.        |
-| `view.group`                   | `SemanticLinkContext\|null` | Owning semantic group.                               |
-| `view.feature`                 | `SemanticLinkContext\|null` | Canonical owning feature, when present.              |
-| `view.context`                 | `NamedValueContext[]`       | Named semantic values available to the view.         |
-| `view.parts`                   | `ViewPartContext[]`         | Same item contract as the `view.part` subject.       |
-| `view.presentations`           | `ViewPresentationContext[]` | Named surface presentations.                         |
-| `view.presentations[].name`    | `NameContext`               | Presentation identity.                               |
-| `view.presentations[].surface` | `SemanticLinkContext`       | Target surface.                                      |
+| Context path                   | Type                        | Meaning / template use                                               |
+| ------------------------------ | --------------------------- | -------------------------------------------------------------------- |
+| `view.id`                      | `string`                    | Opaque stable semantic identity.                                     |
+| `view.name`                    | `NameContext`               | Stable semantic identity and finite naming variants.                 |
+| `view.description`             | `string\|null`              | Human semantic description.                                          |
+| `view.tags`                    | `string[]`                  | Semantic classifiers; empty when none.                               |
+| `view.roles`                   | `string[]`                  | Descriptive role words from this concept's own set; empty when none. |
+| `view.notes`                   | `NoteContext[]`             | Advisory usage/security/implementation notes.                        |
+| `view.group`                   | `SemanticLinkContext\|null` | Owning semantic group.                                               |
+| `view.feature`                 | `SemanticLinkContext\|null` | Canonical owning feature, when present.                              |
+| `view.context`                 | `NamedValueContext[]`       | Named semantic values available to the view.                         |
+| `view.parts`                   | `ViewPartContext[]`         | Same item contract as the `view.part` subject.                       |
+| `view.presentations`           | `ViewPresentationContext[]` | Named surface presentations.                                         |
+| `view.presentations[].name`    | `NameContext`               | Presentation identity.                                               |
+| `view.presentations[].surface` | `SemanticLinkContext`       | Target surface.                                                      |
 
 ## Usage rules
 

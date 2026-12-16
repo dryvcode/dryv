@@ -32,6 +32,7 @@ This file defines the unique composite-property context. Its nested fields reuse
 | `property.composite.name`        | `NameContext`               | Shared naming context from [README.md](../README.md).                  |
 | `property.composite.description` | `string\|null`              | Semantic description.                                                  |
 | `property.composite.tags`        | `string[]`                  | Semantic tags.                                                         |
+| `property.composite.roles`       | `string[]`                  | Descriptive role words from this concept's own set; empty when none.   |
 | `property.composite.notes`       | `NoteContext[]`             | Shared explanation context.                                            |
 | `property.composite.group`       | `SemanticLinkContext\|null` | Owning group link.                                                     |
 | `property.composite.feature`     | `SemanticLinkContext\|null` | Canonical owning feature.                                              |

@@ -226,6 +226,7 @@ class FieldSpec(MetadataMixin):
         self._deferred_relation: DeferredRelationState | None = None
         self._sources: dict[str, FieldSource] | None = None
         self._tags: tuple[str, ...] = ()
+        self._roles: tuple[str, ...] = ()
         self._explanations: list[NoteState] = []
 
     def description(self, value: str) -> FieldSpec:
@@ -401,7 +402,13 @@ class FieldSpec(MetadataMixin):
         self._tags = normalize_tags(values, "field tags")
         return self
 
-    def note(self, kind: NoteLabel, text: str) -> FieldSpec:
+    def roles(self, *values: str) -> FieldSpec:
+        if not values:
+            raise AuthoringError("field roles requires at least one role")
+        self._roles = normalize_tags(tuple(str(value) for value in values), "field roles")
+        return self
+
+    def notes(self, kind: NoteLabel, text: str) -> FieldSpec:
         self._explanations.append(NoteState(kind, require_text(text, "field explanation")))
         return self
 
@@ -449,6 +456,7 @@ class FieldSpec(MetadataMixin):
             ref=ref,
             geometry=self._target if isinstance(self._target, GeometryState) else None,
             tags=self._tags or None,
+            roles=self._roles or None,
             notes=tuple(self._explanations) or None,
             optional=True if self._optional else None,
             nullable=True if self._nullable else None,
@@ -490,6 +498,8 @@ class FieldSpec(MetadataMixin):
             raise AuthoringError(
                 "composite fields may only define shape usage and semantic metadata"
             )
+        if self._roles:
+            raise AuthoringError("a composite field takes no roles; give them to the schema field")
         kind, ref = self._target_state()
         return CompositeFieldState(
             kind=kind,
@@ -887,6 +897,7 @@ class SchemaDeclaration(Declaration, MetadataMixin):
         self._examples: tuple[CanonicalValue, ...] | None = None
         self._invariants: list[SchemaInvariantState] = []
         self._tags: tuple[str, ...] = ()
+        self._roles: tuple[str, ...] = ()
         self._explanations: list[NoteState] = []
 
     def as_ref(self) -> SchemaRef:
@@ -972,6 +983,7 @@ class SchemaDeclaration(Declaration, MetadataMixin):
             group=self._owner_group(),
             feature=self._owner_feature(),
             tags=self._metadata_tags(),
+            roles=self._metadata_roles(),
             notes=self._metadata_explanations(),
             description=self._description,
             abstract=True if self._abstract else None,

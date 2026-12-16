@@ -150,9 +150,12 @@ class PropertySpec(Generic[T]):
     def tags(self, *values: str) -> Self:
         return self._with_declaration(PropertyCopy.of(self.declaration).tags(*values))
 
-    def note(self, kind: KindChoice, text: str) -> Self:
+    def roles(self, *values: str) -> Self:
+        return self._with_declaration(PropertyCopy.of(self.declaration).roles(*values))
+
+    def notes(self, kind: KindChoice, text: str) -> Self:
         return self._with_declaration(
-            PropertyCopy.of(self.declaration).note(explanation_kind(kind), text),
+            PropertyCopy.of(self.declaration).notes(explanation_kind(kind), text),
         )
 
     def deprecated(

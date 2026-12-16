@@ -1,14 +1,20 @@
 from __future__ import annotations
 
+from typing import ClassVar
+
 from pydantic import Field, model_validator
 
-from .common import SemanticMetadata
+from .common import RoledMetadata
 from .refs import GroupRef, PolicyRef
 from .scopes import ScopeFacets
 
 
-class Group(SemanticMetadata):
+class Group(RoledMetadata):
     """One semantic scope shared by canonical declarations."""
+
+    role_words: ClassVar[frozenset[str]] = frozenset(
+        {"domain", "platform", "integration", "shared", "admin"}
+    )
 
     parent: GroupRef | None = None
     description: str | None = None

@@ -24,29 +24,30 @@ For `collects.<dimension>`, the singular collector is added beside the plural se
 
 ## Context tree
 
-| Context path                       | Type                                       | Meaning / template use                                            |
-| ---------------------------------- | ------------------------------------------ | ----------------------------------------------------------------- |
-| `workflow.id`                      | `string`                                   | Opaque stable semantic identity.                                  |
-| `workflow.name`                    | `NameContext`                              | Stable semantic identity and finite naming variants.              |
-| `workflow.description`             | `string\|null`                             | Human semantic description.                                       |
-| `workflow.tags`                    | `string[]`                                 | Semantic classifiers; empty when none.                            |
-| `workflow.notes`                   | `NoteContext[]`                            | Advisory usage/security/implementation notes.                     |
-| `workflow.group`                   | `SemanticLinkContext\|null`                | Owning semantic group.                                            |
-| `workflow.feature`                 | `SemanticLinkContext\|null`                | Canonical owning feature.                                         |     |
-| `workflow.role`                    | `saga\|process\|approval\|scheduled\|null` | Semantic workflow role.                                           |
-| `workflow.inputs`                  | `ValuePortContext[]`                       | Named ordered inputs; each port.value uses SemanticValueContext.  |     |
-| `workflow.outputs`                 | `ValuePortContext[]`                       | Named ordered outputs; each port.value uses SemanticValueContext. |     |
-| `workflow.start`                   | `WorkflowStepLinkContext`                  | Starting step.                                                    |
-| `workflow.steps`                   | `WorkflowStepContext[]`                    | Named deterministic steps.                                        |
-| `workflow.steps[].name`            | `NameContext`                              | Step identity.                                                    |
-| `workflow.steps[].kind`            | `operation\|workflow\|wait\|fork\|join`    | Structural variant.                                               |
-| `workflow.steps[].operation`       | `SemanticLinkContext\|null`                | Operation target.                                                 |
-| `workflow.steps[].workflow`        | `SemanticLinkContext\|null`                | Nested workflow target.                                           |
-| `workflow.steps[].event`           | `SemanticLinkContext\|null`                | Waited event.                                                     |
-| `workflow.steps[].timeout.seconds` | `integer\|null`                            | Wait timeout.                                                     |
-| `workflow.steps[].inputs`          | `StepInputBindingContext[]`                | Target input ← workflow/step/event source.                        |
-| `workflow.transitions`             | `WorkflowTransitionContext[]`              | From/to step links plus optional policy.                          |
-| `workflow.output_bindings`         | `WorkflowOutputBindingContext[]`           | Workflow output ← semantic source.                                |
+| Context path                       | Type                                       | Meaning / template use                                               |
+| ---------------------------------- | ------------------------------------------ | -------------------------------------------------------------------- |
+| `workflow.id`                      | `string`                                   | Opaque stable semantic identity.                                     |
+| `workflow.name`                    | `NameContext`                              | Stable semantic identity and finite naming variants.                 |
+| `workflow.description`             | `string\|null`                             | Human semantic description.                                          |
+| `workflow.tags`                    | `string[]`                                 | Semantic classifiers; empty when none.                               |
+| `workflow.roles`                   | `string[]`                                 | Descriptive role words from this concept's own set; empty when none. |
+| `workflow.notes`                   | `NoteContext[]`                            | Advisory usage/security/implementation notes.                        |
+| `workflow.group`                   | `SemanticLinkContext\|null`                | Owning semantic group.                                               |
+| `workflow.feature`                 | `SemanticLinkContext\|null`                | Canonical owning feature.                                            |     |
+| `workflow.role`                    | `saga\|process\|approval\|scheduled\|null` | Semantic workflow role.                                              |
+| `workflow.inputs`                  | `ValuePortContext[]`                       | Named ordered inputs; each port.value uses SemanticValueContext.     |     |
+| `workflow.outputs`                 | `ValuePortContext[]`                       | Named ordered outputs; each port.value uses SemanticValueContext.    |     |
+| `workflow.start`                   | `WorkflowStepLinkContext`                  | Starting step.                                                       |
+| `workflow.steps`                   | `WorkflowStepContext[]`                    | Named deterministic steps.                                           |
+| `workflow.steps[].name`            | `NameContext`                              | Step identity.                                                       |
+| `workflow.steps[].kind`            | `operation\|workflow\|wait\|fork\|join`    | Structural variant.                                                  |
+| `workflow.steps[].operation`       | `SemanticLinkContext\|null`                | Operation target.                                                    |
+| `workflow.steps[].workflow`        | `SemanticLinkContext\|null`                | Nested workflow target.                                              |
+| `workflow.steps[].event`           | `SemanticLinkContext\|null`                | Waited event.                                                        |
+| `workflow.steps[].timeout.seconds` | `integer\|null`                            | Wait timeout.                                                        |
+| `workflow.steps[].inputs`          | `StepInputBindingContext[]`                | Target input ← workflow/step/event source.                           |
+| `workflow.transitions`             | `WorkflowTransitionContext[]`              | From/to step links plus optional policy.                             |
+| `workflow.output_bindings`         | `WorkflowOutputBindingContext[]`           | Workflow output ← semantic source.                                   |
 
 ## Usage rules
 

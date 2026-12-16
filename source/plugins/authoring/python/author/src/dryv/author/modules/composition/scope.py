@@ -49,6 +49,10 @@ class Scope:
         self._owner.tags(*values)
         return self
 
+    def roles(self, *values: str) -> Scope:
+        self._owner.roles(*values)
+        return self
+
     def http(self, value: HttpScope) -> Scope:
         """The HTTP scope this group's routes use; only a group takes one."""
         setter = getattr(self._owner, "_scope_http", None)

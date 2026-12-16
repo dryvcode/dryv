@@ -39,6 +39,7 @@ class ExpressionDeclaration(Declaration, MetadataMixin):
         self._node = node
         self._description: str | None = None
         self._tags: tuple[str, ...] = ()
+        self._roles: tuple[str, ...] = ()
         self._explanations: list[NoteState] = []
 
     def description(self, value: str) -> ExpressionDeclaration:
@@ -54,6 +55,7 @@ class ExpressionDeclaration(Declaration, MetadataMixin):
             group=self._owner_group(),
             feature=self._owner_feature(),
             tags=self._metadata_tags(),
+            roles=self._metadata_roles(),
             notes=self._metadata_explanations(),
             description=self._description,
         )

@@ -139,3 +139,28 @@ def test_scope_words_set_what_the_group_and_app_share() -> None:
     group.scope.http(HttpScope("/v1")).authenticated()
     app.groups(group)
     assert app.snapshot() is not None
+
+
+def test_tags_roles_and_notes_written_on_a_class_are_kept() -> None:
+    from dryv.author.metadata import WARNING, Note
+    from dryv.author.roles import FailureRole
+    from dryv.author.tags import PUBLIC
+
+    group = make_group()
+
+    @group.failure
+    class Gone(Failure):
+        """The draft was removed."""
+
+        tags = (PUBLIC,)
+        roles = (FailureRole.MISSING,)
+        notes = (Note(WARNING, "Deleting a draft deletes its revisions."),)
+
+    state = cast(
+        Any, next(item for _registry, key, item, _x in group.raw.entries() if key == "Gone")
+    ).to_state()
+    assert state.tags == ("public",)
+    assert state.roles == ("missing",)
+    assert [(item.kind, item.text) for item in state.notes] == [
+        ("warning", "Deleting a draft deletes its revisions.")
+    ]

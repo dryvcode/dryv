@@ -134,7 +134,7 @@ describe("TypeScript Author hardened authoring", () => {
           .nullable()
           .array({ min: 1, max: 2 })
           .tags("coordinate")
-          .note("usage", "Optional coordinate values"),
+          .notes("usage", "Optional coordinate values"),
         opaque: field(unknown()),
       }),
     });
@@ -287,24 +287,24 @@ describe("TypeScript Author hardened authoring", () => {
     const shared = dryv
       .group({ name: "shared" })
       .tags("scope")
-      .note("note", "Shared scope");
+      .notes("note", "Shared scope");
     const values = shared.properties({ Id: property.string.uuid() });
     const policies = shared.policies({
       CanRead: policy()
         .custom()
         .tags("authorization")
-        .note("security", "Read guard"),
+        .notes("security", "Read guard"),
     });
     shared.schemas({
       User: schema({ id: field(values.Id) })
         .tags("entity")
-        .note("note", "User meaning"),
+        .notes("note", "User meaning"),
     });
 
     const state = dryv
       .app({ name: "metadata" })
       .tags("application")
-      .note("note", "Root app")
+      .notes("note", "Root app")
       .groups(shared)
       .policies(policies.CanRead)
       .snapshot();

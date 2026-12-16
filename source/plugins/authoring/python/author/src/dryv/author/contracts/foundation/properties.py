@@ -26,6 +26,7 @@ from dryv.author.contracts.schema.fields import CompositeFieldState
 @dataclass(frozen=True, slots=True, kw_only=True)
 class PropertyBaseState:
     tags: tuple[str, ...] | None = None
+    roles: tuple[str, ...] | None = None
     notes: tuple[NoteState, ...] | None = None
     group: DeclRef | None = None
     feature: DeclRef | None = None

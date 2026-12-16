@@ -143,6 +143,7 @@ class SchemaFieldState:
     geometry: GeometryState | None = None
     ref: DeclRef | None = field(default=None, metadata=REF_KEY)
     tags: tuple[str, ...] | None = None
+    roles: tuple[str, ...] | None = None
     notes: tuple[NoteState, ...] | None = None
     optional: Literal[True] | None = None
     nullable: Literal[True] | None = None

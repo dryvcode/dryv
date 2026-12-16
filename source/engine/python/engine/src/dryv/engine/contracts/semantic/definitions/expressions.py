@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from typing import Literal, TypeAlias
+from typing import ClassVar, Literal, TypeAlias
 
 from pydantic import ConfigDict, Field, RootModel, model_validator
 
 from dryv.engine.contracts.semantic.foundation.common import (
     CanonicalValue,
     ContractModel,
-    SemanticMetadata,
+    RoledMetadata,
 )
 from dryv.engine.contracts.semantic.foundation.refs import ExpressionRef, FeatureRef, GroupRef
 
@@ -144,12 +144,14 @@ class ExpressionValue(RootModel[ExpressionNode]):
     model_config = ConfigDict(frozen=True, strict=True)
 
 
-class Expression(SemanticMetadata):
+class Expression(RoledMetadata):
     """A named, owned, reusable evaluable expression declaration.
 
     Like other feature-ownable declarations it names its owning Group and optional Feature.
     ``value`` holds the recursive expression tree that consumers evaluate.
     """
+
+    role_words: ClassVar[frozenset[str]] = frozenset({"rule", "default", "check", "calculation"})
 
     group: GroupRef
     feature: FeatureRef | None = None

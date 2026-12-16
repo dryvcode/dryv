@@ -29,6 +29,7 @@ class ScopeFacetsState:
 class GroupState:
     parent: DeclRef | None = None
     tags: tuple[str, ...] | None = None
+    roles: tuple[str, ...] | None = None
     notes: tuple[NoteState, ...] | None = None
     description: str | None = None
     policies: tuple[DeclRef, ...] = ()
@@ -39,5 +40,6 @@ class GroupState:
 class FeatureState:
     group: DeclRef
     tags: tuple[str, ...] | None = None
+    roles: tuple[str, ...] | None = None
     notes: tuple[NoteState, ...] | None = None
     description: str | None = None

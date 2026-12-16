@@ -24,20 +24,21 @@ For `collects.<dimension>`, the singular collector is added beside the plural se
 
 ## Context tree
 
-| Context path                    | Type                        | Meaning / template use                               |
-| ------------------------------- | --------------------------- | ---------------------------------------------------- |
-| `property.union.id`             | `string`                    | Opaque stable semantic identity.                     |
-| `property.union.name`           | `NameContext`               | Stable semantic identity and finite naming variants. |
-| `property.union.description`    | `string\|null`              | Human semantic description.                          |
-| `property.union.tags`           | `string[]`                  | Semantic classifiers; empty when none.               |
-| `property.union.notes`          | `NoteContext[]`             | Advisory usage/security/implementation notes.        |
-| `property.union.group`          | `SemanticLinkContext\|null` | Owning semantic group.                               |
-| `property.union.feature`        | `SemanticLinkContext\|null` | Canonical owning feature, when present.              |
-| `property.union.lifecycle`      | `LifecycleContext`          | Deprecation/removal semantics.                       |
-| `property.union.discriminant`   | `NameContext`               | Discriminator field name.                            |
-| `property.union.members`        | `UnionMemberContext[]`      | Named alternatives.                                  |
-| `property.union.members[].name` | `NameContext`               | Alternative name.                                    |
-| `property.union.members[].type` | `TypeContext`               | Alternative type.                                    |
+| Context path                    | Type                        | Meaning / template use                                               |
+| ------------------------------- | --------------------------- | -------------------------------------------------------------------- |
+| `property.union.id`             | `string`                    | Opaque stable semantic identity.                                     |
+| `property.union.name`           | `NameContext`               | Stable semantic identity and finite naming variants.                 |
+| `property.union.description`    | `string\|null`              | Human semantic description.                                          |
+| `property.union.tags`           | `string[]`                  | Semantic classifiers; empty when none.                               |
+| `property.union.roles`          | `string[]`                  | Descriptive role words from this concept's own set; empty when none. |
+| `property.union.notes`          | `NoteContext[]`             | Advisory usage/security/implementation notes.                        |
+| `property.union.group`          | `SemanticLinkContext\|null` | Owning semantic group.                                               |
+| `property.union.feature`        | `SemanticLinkContext\|null` | Canonical owning feature, when present.                              |
+| `property.union.lifecycle`      | `LifecycleContext`          | Deprecation/removal semantics.                                       |
+| `property.union.discriminant`   | `NameContext`               | Discriminator field name.                                            |
+| `property.union.members`        | `UnionMemberContext[]`      | Named alternatives.                                                  |
+| `property.union.members[].name` | `NameContext`               | Alternative name.                                                    |
+| `property.union.members[].type` | `TypeContext`               | Alternative type.                                                    |
 
 ## Usage rules
 

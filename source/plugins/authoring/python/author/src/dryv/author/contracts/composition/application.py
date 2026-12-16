@@ -46,6 +46,7 @@ class ApplicationState:
     relays: tuple[ApplicationRelayState, ...] | None = None
     group: DeclRef | None = None
     tags: tuple[str, ...] | None = None
+    roles: tuple[str, ...] | None = None
     notes: tuple[NoteState, ...] | None = None
     description: str | None = None
     groups: tuple[DeclRef, ...] = ()

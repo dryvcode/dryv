@@ -344,6 +344,7 @@ class Property(PropertyInfo, FamilyContract[T], Generic[T]):
                 ref=state.ref,
                 geometry=state.geometry,
                 tags=state.tags,
+                roles=state.roles,
                 notes=state.notes,
                 optional=state.optional,
                 nullable=state.nullable,

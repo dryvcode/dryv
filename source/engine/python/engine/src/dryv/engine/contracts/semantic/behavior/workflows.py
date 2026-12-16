@@ -1,10 +1,13 @@
 from __future__ import annotations
 
-from typing import Annotated, Literal, TypeAlias
+from typing import Annotated, ClassVar, Literal, TypeAlias
 
 from pydantic import Field
 
-from dryv.engine.contracts.semantic.foundation.common import ContractModel, SemanticMetadata
+from dryv.engine.contracts.semantic.foundation.common import (
+    ContractModel,
+    RoledMetadata,
+)
 from dryv.engine.contracts.semantic.foundation.refs import (
     EventRef,
     FeatureRef,
@@ -15,6 +18,7 @@ from dryv.engine.contracts.semantic.foundation.refs import (
     WorkflowRef,
     WorkflowStepRef,
 )
+from dryv.engine.contracts.semantic.foundation.roles import WORKFLOW_ROLES
 from dryv.engine.contracts.semantic.foundation.usage import Duration
 
 from .ports import ValuePort
@@ -120,7 +124,8 @@ class WorkflowTransition(ContractModel):
 WorkflowRole: TypeAlias = Literal["saga", "process", "approval", "scheduled"]
 
 
-class Workflow(SemanticMetadata):
+class Workflow(RoledMetadata):
+    role_words: ClassVar[frozenset[str]] = WORKFLOW_ROLES
     on_failure: Literal["park", "compensate"] = "park"
     on_cancel: Literal["cancel", "compensate"] = "cancel"
     on_race_loss: Literal["retain", "compensate"] = "retain"

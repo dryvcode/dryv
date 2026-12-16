@@ -85,6 +85,7 @@ class ApplicationContext(ContextModel):
     name: NameContext
     description: str | None
     tags: list[str]
+    roles: list[str]
     notes: list[NoteContext]
     group: SemanticLinkContext | None
     facets: StructuralFacetsContext
@@ -98,6 +99,7 @@ class GroupContext(ContextModel):
     name: NameContext
     description: str | None
     tags: list[str]
+    roles: list[str]
     notes: list[NoteContext]
     parent: SemanticLinkContext | None
     facets: StructuralFacetsContext
@@ -108,5 +110,6 @@ class FeatureContext(ContextModel):
     name: NameContext
     description: str | None
     tags: list[str]
+    roles: list[str]
     notes: list[NoteContext]
     group: SemanticLinkContext

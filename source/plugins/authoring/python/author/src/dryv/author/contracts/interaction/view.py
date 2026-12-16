@@ -92,6 +92,7 @@ class ViewPresentationState:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ViewState:
     tags: tuple[str, ...] | None = None
+    roles: tuple[str, ...] | None = None
     notes: tuple[NoteState, ...] | None = None
     role: str | None = None
     group: DeclRef | None = None

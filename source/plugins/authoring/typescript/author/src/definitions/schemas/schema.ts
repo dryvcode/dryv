@@ -186,7 +186,7 @@ export class SchemaDeclaration<
     return this;
   }
 
-  note(kind: NoteLabelState, text: string): this {
+  notes(kind: NoteLabelState, text: string): this {
     this._explanations.push(explanation(kind, text, "schema explanation"));
     return this;
   }

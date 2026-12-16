@@ -4,14 +4,14 @@ by state transitions."""
 
 from __future__ import annotations
 
-from typing import Literal, TypeAlias
+from typing import ClassVar, Literal, TypeAlias
 
 from pydantic import Field, field_validator, model_validator
 
 from dryv.engine.contracts.semantic.foundation.common import (
     CanonicalValue,
     ContractModel,
-    SemanticMetadata,
+    RoledMetadata,
 )
 from dryv.engine.contracts.semantic.foundation.refs import (
     ApplicationRef,
@@ -25,6 +25,7 @@ from dryv.engine.contracts.semantic.foundation.refs import (
     SchemaRef,
     StoreRef,
 )
+from dryv.engine.contracts.semantic.foundation.roles import FIELD_ROLES, SCHEMA_ROLES
 
 from .field_sources import FieldSource as FieldSource
 from .field_sources import FieldSourceBinding as FieldSourceBinding
@@ -133,7 +134,8 @@ class FieldArray(ContractModel):
         return self
 
 
-class FieldReference(SemanticMetadata):
+class FieldReference(RoledMetadata):
+    role_words: ClassVar[frozenset[str]] = FIELD_ROLES
     kind: FieldKind
     geometry: Geometry | None = None
     ref: str | None = Field(
@@ -423,7 +425,8 @@ class StorageView(ContractModel):
     materialized: Literal[True] | None = None
 
 
-class Schema(SemanticMetadata):
+class Schema(RoledMetadata):
+    role_words: ClassVar[frozenset[str]] = SCHEMA_ROLES
     group: GroupRef
     role: SchemaRole | None = None
     feature: FeatureRef | None = None

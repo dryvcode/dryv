@@ -135,7 +135,10 @@ class App:
     def tags(self, *values: str) -> Self:
         raise NotImplementedError
 
-    def note(self, kind: KindChoice, text: str) -> Self:
+    def roles(self, *values: str) -> Self:
+        raise NotImplementedError
+
+    def notes(self, kind: KindChoice, text: str) -> Self:
         raise NotImplementedError
 
     def groups(self, *values: Group) -> Self:
@@ -282,8 +285,12 @@ class _App(AppDeclaration, App):
         super().tags(*values)
         return self
 
-    def note(self, kind: KindChoice, text: str) -> Self:
-        super().note(explanation_kind(kind), text)
+    def roles(self, *values: str) -> Self:
+        super().roles(*values)
+        return self
+
+    def notes(self, kind: KindChoice, text: str) -> Self:
+        super().notes(explanation_kind(kind), text)
         return self
 
     def _reference(self) -> DeclRef:

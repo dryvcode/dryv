@@ -175,6 +175,7 @@ class GroupDeclaration(Declaration, MetadataMixin):
             name: {} for name in REGISTRY_KINDS
         }
         self._tags: tuple[str, ...] = ()
+        self._roles: tuple[str, ...] = ()
         self._explanations: list[NoteState] = []
         self._origin = caller_origin()
 
@@ -330,6 +331,7 @@ class GroupDeclaration(Declaration, MetadataMixin):
         return GroupState(
             parent=None if self._parent is None else self._parent.ref(),
             tags=self._metadata_tags(),
+            roles=self._metadata_roles(),
             notes=self._metadata_explanations(),
             description=self._description,
             policies=self._scope_policies,
@@ -354,6 +356,7 @@ class FeatureDeclaration(Declaration, MetadataMixin):
         self._scope_policies: tuple[DeclRef, ...] = ()
         self._description: str | None = None
         self._tags: tuple[str, ...] = ()
+        self._roles: tuple[str, ...] = ()
         self._explanations: list[NoteState] = []
 
     def scope_policies(self, *values: Ref) -> Self:
@@ -423,6 +426,7 @@ class FeatureDeclaration(Declaration, MetadataMixin):
         return FeatureState(
             group=self._group.ref(),
             tags=self._metadata_tags(),
+            roles=self._metadata_roles(),
             notes=self._metadata_explanations(),
             description=self._description,
         )
@@ -449,6 +453,7 @@ class ApplicationDeclaration(Declaration, MetadataMixin):
         self._destinations: dict[str, ApplicationDestinationState] = {}
         self._transitions: dict[str, ApplicationTransitionState] = {}
         self._tags: tuple[str, ...] = ()
+        self._roles: tuple[str, ...] = ()
         self._explanations: list[NoteState] = []
 
     def description(self, value: str) -> Self:
@@ -582,6 +587,7 @@ class ApplicationDeclaration(Declaration, MetadataMixin):
             relays=tuple(self._relays) or None,
             group=self._owner_group(),
             tags=self._metadata_tags(),
+            roles=self._metadata_roles(),
             notes=self._metadata_explanations(),
             description=self._description,
             groups=tuple(

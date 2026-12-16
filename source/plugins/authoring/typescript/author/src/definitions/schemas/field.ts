@@ -669,7 +669,7 @@ export class SchemaFieldSpec<
     return this;
   }
 
-  note(kind: NoteLabelState, text: string): this {
+  notes(kind: NoteLabelState, text: string): this {
     this._explanations.push({
       kind,
       text: requireText(text, "field explanation"),

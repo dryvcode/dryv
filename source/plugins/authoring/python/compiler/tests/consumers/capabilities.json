@@ -65,7 +65,7 @@
     "source": "composition.py",
     "status": "missing"
   },
-  "python:AppDeclaration.note": {
+  "python:AppDeclaration.notes": {
     "capability": "composition.application",
     "domain": "composition",
     "evidence": [
@@ -239,7 +239,7 @@
     "source": "composition.py",
     "status": "missing"
   },
-  "python:ApplicationDeclaration.note": {
+  "python:ApplicationDeclaration.notes": {
     "capability": "composition.application",
     "domain": "composition",
     "evidence": [],
@@ -363,7 +363,7 @@
     "source": "behavior.py",
     "status": "implemented"
   },
-  "python:EventDeclaration.note": {
+  "python:EventDeclaration.notes": {
     "capability": "behavior.metadata",
     "domain": "behavior",
     "evidence": [
@@ -443,7 +443,7 @@
     "source": "expressions.py",
     "status": "missing"
   },
-  "python:ExpressionDeclaration.note": {
+  "python:ExpressionDeclaration.notes": {
     "capability": "expressions.expression",
     "domain": "expressions",
     "evidence": [],
@@ -503,7 +503,7 @@
     "source": "behavior.py",
     "status": "implemented"
   },
-  "python:FailureDeclaration.note": {
+  "python:FailureDeclaration.notes": {
     "capability": "behavior.metadata",
     "domain": "behavior",
     "evidence": [
@@ -605,7 +605,7 @@
     "source": "composition.py",
     "status": "partial"
   },
-  "python:FeatureDeclaration.note": {
+  "python:FeatureDeclaration.notes": {
     "capability": "composition.feature",
     "domain": "composition",
     "evidence": [
@@ -803,7 +803,7 @@
     "source": "schemas.py",
     "status": "implemented"
   },
-  "python:FieldSpec.note": {
+  "python:FieldSpec.notes": {
     "capability": "schemas.field",
     "domain": "schemas",
     "evidence": [
@@ -997,7 +997,7 @@
     "source": "composition.py",
     "status": "missing"
   },
-  "python:GroupDeclaration.note": {
+  "python:GroupDeclaration.notes": {
     "capability": "composition.group",
     "domain": "composition",
     "evidence": [
@@ -1349,7 +1349,7 @@
     "source": "behavior.py",
     "status": "missing"
   },
-  "python:OperationDeclaration.note": {
+  "python:OperationDeclaration.notes": {
     "capability": "behavior.operation",
     "domain": "behavior",
     "evidence": [],
@@ -1612,7 +1612,7 @@
     "source": "behavior.py",
     "status": "implemented"
   },
-  "python:PolicyDeclaration.note": {
+  "python:PolicyDeclaration.notes": {
     "capability": "behavior.metadata",
     "domain": "behavior",
     "evidence": [
@@ -1931,7 +1931,7 @@
     "source": "schemas.py",
     "status": "missing"
   },
-  "python:SchemaDeclaration.note": {
+  "python:SchemaDeclaration.notes": {
     "capability": "schemas.schema",
     "domain": "schemas",
     "evidence": [
@@ -2078,7 +2078,7 @@
     "source": "interaction.py",
     "status": "missing"
   },
-  "python:SurfaceDeclaration.note": {
+  "python:SurfaceDeclaration.notes": {
     "capability": "interaction.surface",
     "domain": "interaction",
     "evidence": [],
@@ -2126,7 +2126,7 @@
     "source": "theme.py",
     "status": "missing"
   },
-  "python:ThemeDeclaration.note": {
+  "python:ThemeDeclaration.notes": {
     "capability": "interaction.theme",
     "domain": "interaction",
     "evidence": [],
@@ -2374,7 +2374,7 @@
     "source": "interaction.py",
     "status": "missing"
   },
-  "python:ViewDeclaration.note": {
+  "python:ViewDeclaration.notes": {
     "capability": "interaction.view",
     "domain": "interaction",
     "evidence": [],
@@ -2522,7 +2522,7 @@
     "source": "orchestration.py",
     "status": "missing"
   },
-  "python:WorkflowDeclaration.note": {
+  "python:WorkflowDeclaration.notes": {
     "capability": "workflows.workflow",
     "domain": "workflows",
     "evidence": [],
@@ -4846,7 +4846,7 @@
     "source": "composition/application.ts",
     "status": "missing"
   },
-  "typescript:ApplicationDeclaration.note": {
+  "typescript:ApplicationDeclaration.notes": {
     "capability": "composition.application",
     "domain": "composition",
     "evidence": [],
@@ -5518,7 +5518,7 @@
     "source": "behavior/event.ts",
     "status": "implemented"
   },
-  "typescript:EventDeclaration.note": {
+  "typescript:EventDeclaration.notes": {
     "capability": "behavior.metadata",
     "domain": "behavior",
     "evidence": [
@@ -5686,7 +5686,7 @@
     "source": "definitions/expressions/expression.ts",
     "status": "missing"
   },
-  "typescript:ExpressionDeclaration.note": {
+  "typescript:ExpressionDeclaration.notes": {
     "capability": "expressions.expression",
     "domain": "expressions",
     "evidence": [],
@@ -5786,7 +5786,7 @@
     "source": "behavior/failure.ts",
     "status": "implemented"
   },
-  "typescript:FailureDeclaration.note": {
+  "typescript:FailureDeclaration.notes": {
     "capability": "behavior.metadata",
     "domain": "behavior",
     "evidence": [
@@ -5912,7 +5912,7 @@
     "source": "composition/feature.ts",
     "status": "partial"
   },
-  "typescript:FeatureDeclaration.note": {
+  "typescript:FeatureDeclaration.notes": {
     "capability": "composition.feature",
     "domain": "composition",
     "evidence": [
@@ -6450,7 +6450,7 @@
     "source": "foundation/group.ts",
     "status": "missing"
   },
-  "typescript:GroupDeclaration.note": {
+  "typescript:GroupDeclaration.notes": {
     "capability": "foundation.group",
     "domain": "foundation",
     "evidence": [
@@ -7687,7 +7687,7 @@
     "source": "behavior/operation.ts",
     "status": "missing"
   },
-  "typescript:OperationDeclaration.note": {
+  "typescript:OperationDeclaration.notes": {
     "capability": "behavior.operation",
     "domain": "behavior",
     "evidence": [],
@@ -8177,7 +8177,7 @@
     "source": "interaction/part.ts",
     "status": "missing"
   },
-  "typescript:PartDeclaration.note": {
+  "typescript:PartDeclaration.notes": {
     "capability": "interaction.part",
     "domain": "interaction",
     "evidence": [],
@@ -8314,7 +8314,7 @@
     "source": "behavior/policy.ts",
     "status": "implemented"
   },
-  "typescript:PolicyDeclaration.note": {
+  "typescript:PolicyDeclaration.notes": {
     "capability": "behavior.metadata",
     "domain": "behavior",
     "evidence": [
@@ -9694,7 +9694,7 @@
     "source": "definitions/schemas/schema.ts",
     "status": "missing"
   },
-  "typescript:SchemaDeclaration.note": {
+  "typescript:SchemaDeclaration.notes": {
     "capability": "schemas.schema",
     "domain": "schemas",
     "evidence": [
@@ -9965,7 +9965,7 @@
     "source": "definitions/schemas/field.ts",
     "status": "implemented"
   },
-  "typescript:SchemaFieldSpec.note": {
+  "typescript:SchemaFieldSpec.notes": {
     "capability": "schemas.field",
     "domain": "schemas",
     "evidence": [
@@ -10683,7 +10683,7 @@
     "source": "interfaces/surface.ts",
     "status": "missing"
   },
-  "typescript:SurfaceDeclaration.note": {
+  "typescript:SurfaceDeclaration.notes": {
     "capability": "interfaces.surface",
     "domain": "interfaces",
     "evidence": [],
@@ -10923,7 +10923,7 @@
     "source": "composition/theme.ts",
     "status": "missing"
   },
-  "typescript:ThemeDeclaration.note": {
+  "typescript:ThemeDeclaration.notes": {
     "capability": "composition.theme",
     "domain": "composition",
     "evidence": [],
@@ -11563,7 +11563,7 @@
     "source": "interaction/view.ts",
     "status": "missing"
   },
-  "typescript:ViewDeclaration.note": {
+  "typescript:ViewDeclaration.notes": {
     "capability": "interaction.view",
     "domain": "interaction",
     "evidence": [],
@@ -11775,7 +11775,7 @@
     "source": "orchestration/workflow.ts",
     "status": "missing"
   },
-  "typescript:WorkflowDeclaration.note": {
+  "typescript:WorkflowDeclaration.notes": {
     "capability": "workflows.workflow",
     "domain": "workflows",
     "evidence": [],

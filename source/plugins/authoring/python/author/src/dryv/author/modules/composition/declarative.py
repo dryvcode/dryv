@@ -15,7 +15,9 @@ from typing import Any
 from dryv.author.modules.foundation.core import AuthoringError
 
 # Attributes whose values add up through bases instead of being replaced.
-ACCUMULATING = frozenset({"policies", "failures", "tags", "emits", "on", "across", "clears"})
+ACCUMULATING = frozenset(
+    {"policies", "failures", "tags", "roles", "notes", "emits", "on", "across", "clears"}
+)
 
 
 class Abstractable:
@@ -100,3 +102,13 @@ def apply_all(items: Sequence[Any], apply: Callable[[Any], object]) -> None:
 def reject_missing(values: Mapping[str, Any], required: str, kind: str, name: str) -> None:
     if required not in values:
         raise AuthoringError(f"{kind} {name} needs {required}")
+
+
+def apply_metadata(target: Any, words: dict[str, Any]) -> None:
+    """Give a declaration the tags, roles and notes its class wrote."""
+    if "tags" in words:
+        target.tags(*words["tags"])
+    if "roles" in words:
+        target.roles(*words["roles"])
+    for note in words.get("notes", ()):
+        target.notes(note.kind, note.text)

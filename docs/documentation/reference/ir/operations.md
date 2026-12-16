@@ -385,7 +385,7 @@ Http.post("/export", Response.of(200, Draft, member="draft").or_(202, Job, membe
 `query_style` on an HTTP facet says how the query string carries arrays (`repeat`, `comma` or `brackets`), objects (`flat` or `deep`) and dates (`iso` or `epoch`). Unset means `repeat`, `flat` and `iso`; packs read the effective values. A scope sets it once, and a route may override single settings.
 
 ```python
-HttpScope("/v1", query=QueryStyle(arrays=REPEAT, objects=DEEP, dates=ISO))
+HttpScope("/v1", style=QueryStyle(arrays=REPEAT, objects=DEEP, dates=ISO))
 ```
 
 #### Paging

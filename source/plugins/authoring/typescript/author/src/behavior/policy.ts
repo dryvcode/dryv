@@ -83,7 +83,7 @@ export class PolicyDeclaration extends Declaration<"policy"> {
     return this;
   }
 
-  note(kind: NoteLabelState, text: string): this {
+  notes(kind: NoteLabelState, text: string): this {
     this._explanations.push(explanation(kind, text, "policy explanation"));
     return this;
   }

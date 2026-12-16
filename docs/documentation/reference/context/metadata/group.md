@@ -17,15 +17,16 @@ scope: collects.feature
 
 ## Context tree
 
-| Context path             | Type                        | Meaning / template use                    |
-| ------------------------ | --------------------------- | ----------------------------------------- |
-| `group.id`               | `string`                    | Opaque stable semantic identity.          |
-| `group.name`             | `NameContext`               | Group identity/naming.                    |
-| `group.description`      | `string\|null`              | Scope purpose.                            |
-| `group.tags`             | `string[]`                  | Semantic metadata.                        |
-| `group.notes`            | `NoteContext[]`             | Advisory metadata.                        |
-| `group.parent`           | `SemanticLinkContext\|null` | Parent group link.                        |
-| `group.facets.http.root` | `string\|null`              | HTTP scope root contributed by the group. |
+| Context path             | Type                        | Meaning / template use                                               |
+| ------------------------ | --------------------------- | -------------------------------------------------------------------- |
+| `group.id`               | `string`                    | Opaque stable semantic identity.                                     |
+| `group.name`             | `NameContext`               | Group identity/naming.                                               |
+| `group.description`      | `string\|null`              | Scope purpose.                                                       |
+| `group.tags`             | `string[]`                  | Semantic metadata.                                                   |
+| `group.roles`            | `string[]`                  | Descriptive role words from this concept's own set; empty when none. |
+| `group.notes`            | `NoteContext[]`             | Advisory metadata.                                                   |
+| `group.parent`           | `SemanticLinkContext\|null` | Parent group link.                                                   |
+| `group.facets.http.root` | `string\|null`              | HTTP scope root contributed by the group.                            |
 
 ## Deliberately excluded
 

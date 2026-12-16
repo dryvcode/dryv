@@ -76,6 +76,7 @@ class GroupedSemanticContext(ContextModel):
     name: NameContext
     description: str | None
     tags: list[str]
+    roles: list[str]
     notes: list[NoteContext]
     group: SemanticLinkContext | None
 

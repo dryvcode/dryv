@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal, TypeAlias
+from typing import ClassVar, Literal, TypeAlias
 
 from pydantic import Field, ValidationInfo, field_validator, model_validator
 
@@ -11,7 +11,7 @@ from dryv.engine.contracts.semantic.behavior.persistence import GeneratedAssignm
 from dryv.engine.contracts.semantic.foundation.common import (
     CanonicalValue,
     ContractModel,
-    SemanticMetadata,
+    RoledMetadata,
 )
 from dryv.engine.contracts.semantic.foundation.refs import (
     EventRef,
@@ -25,6 +25,7 @@ from dryv.engine.contracts.semantic.foundation.refs import (
     StoreRef,
     ValueRef,
 )
+from dryv.engine.contracts.semantic.foundation.roles import QUERY_ROLES
 
 TransactionIsolation: TypeAlias = Literal[
     "read-committed", "repeatable-read", "serializable", "snapshot"
@@ -147,7 +148,8 @@ class TransactionStep(ContractModel):
         return self
 
 
-class TransactionQuery(SemanticMetadata):
+class TransactionQuery(RoledMetadata):
+    role_words: ClassVar[frozenset[str]] = QUERY_ROLES
     kind: Literal["transaction"] = "transaction"
     group: GroupRef
     feature: FeatureRef | None = None

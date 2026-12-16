@@ -33,7 +33,7 @@ class HttpScope:
     # Where a page's next cursor travels: "body" (default) or "link-header".
     paging: Literal["body", "link-header"] | None = None
     # How the query string carries arrays, objects and dates on every route in this scope.
-    query: QueryStyle | None = None
+    style: QueryStyle | None = None
     # Placements of the parent scopes, outermost first. Set by child(), not written by hand.
     inherited: tuple[Request, ...] = ()
 
@@ -73,7 +73,7 @@ class HttpScope:
         input: Request | None = None,
         success: Mapping[str, int] | None = None,
         empty: int | None = None,
-        query: QueryStyle | None = None,
+        style: QueryStyle | None = None,
         paging: Literal["body", "link-header"] | None = None,
         confirms: Policy[Any] | None = None,
     ) -> HttpScope:
@@ -91,9 +91,9 @@ class HttpScope:
             self.empty if empty is None else empty,
             paging=paging or self.paging,
             confirms=confirms or self.confirms,
-            query=self.query.merged(query)
-            if self.query is not None and query is not None
-            else (query or self.query),
+            style=self.style.merged(style)
+            if self.style is not None and style is not None
+            else (style or self.style),
             inherited=self.inputs,
         )
 

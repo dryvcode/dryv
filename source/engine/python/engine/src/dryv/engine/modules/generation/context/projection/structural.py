@@ -120,6 +120,7 @@ class StructuralContextProjector:
         name: str,
         description: str | None,
         tags: list[str] | None,
+        roles: list[str] | None,
         notes: list[Note] | None,
         request: RequestedRoot | RequestedField,
         context_type: str,
@@ -141,6 +142,8 @@ class StructuralContextProjector:
                 )
             elif child.name == "tags":
                 fields.append(ProjectedField("tags", _strings(tags or [])))
+            elif child.name == "roles":
+                fields.append(ProjectedField("roles", _strings(roles or [])))
             elif child.name == "notes":
                 items = []
                 for explanation in explanation_values or []:
@@ -173,6 +176,7 @@ class StructuralContextProjector:
             name=key,
             description=source.description,
             tags=source.tags,
+            roles=source.roles,
             notes=source.notes,
             request=request,
             context_type="application",
@@ -344,6 +348,7 @@ class StructuralContextProjector:
             name=key,
             description=source.description,
             tags=source.tags,
+            roles=source.roles,
             notes=source.notes,
             request=request,
             context_type="group",
@@ -390,6 +395,7 @@ class StructuralContextProjector:
             name=key,
             description=source.description,
             tags=source.tags,
+            roles=source.roles,
             notes=source.notes,
             request=request,
             context_type="feature",

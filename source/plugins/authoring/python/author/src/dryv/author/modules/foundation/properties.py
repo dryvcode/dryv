@@ -131,6 +131,7 @@ class PropertyMetadata(TypedDict):
     deprecated: DeprecationState | None
     removed: bool
     tags: tuple[str, ...] | None
+    roles: tuple[str, ...] | None
     notes: tuple[NoteState, ...] | None
 
 
@@ -140,6 +141,7 @@ class PropertyDeclaration(Declaration, MetadataMixin):
     def __init__(self, kind: DeclarationKind) -> None:
         super().__init__(kind)
         self._tags: tuple[str, ...] = ()
+        self._roles: tuple[str, ...] = ()
         self._explanations: list[NoteState] = []
         self._description: str | None = None
         self._examples: tuple[CanonicalValue, ...] = ()
@@ -182,6 +184,7 @@ class PropertyDeclaration(Declaration, MetadataMixin):
             "deprecated": self._deprecated,
             "removed": self._removed,
             "tags": self._metadata_tags(),
+            "roles": self._metadata_roles(),
             "notes": self._metadata_explanations(),
         }
 

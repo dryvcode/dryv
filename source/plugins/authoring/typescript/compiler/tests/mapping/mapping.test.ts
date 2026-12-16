@@ -23,7 +23,7 @@ function fullState() {
     .group({ name: "core" })
     .description("core domain")
     .tags("domain", "backend")
-    .note("note", "Core authored scope");
+    .notes("note", "Core authored scope");
 
   const base = core.properties({
     Id: property.string.uuid(),
@@ -37,7 +37,7 @@ function fullState() {
       x: field(base.Count)
         .optional()
         .tags("coordinate")
-        .note("usage", "Optional horizontal coordinate"),
+        .notes("usage", "Optional horizontal coordinate"),
       opaque: field(unknown()).optional(),
     }),
   });
@@ -54,7 +54,7 @@ function fullState() {
     CanRead: policy()
       .custom()
       .tags("authorization")
-      .note("security", "Controls read access"),
+      .notes("security", "Controls read access"),
   });
 
   const users = core.schemas({
@@ -76,7 +76,7 @@ function fullState() {
     })
       .description("User schema")
       .tags("entity")
-      .note("note", "Canonical user meaning")
+      .notes("note", "Canonical user meaning")
       .facets({
         storage: storage("users")
           .primaryKey("id")
@@ -100,7 +100,7 @@ function fullState() {
   return dryv
     .app({ name: "all" })
     .tags("application")
-    .note("note", "Root application")
+    .notes("note", "Root application")
     .groups(core)
     .snapshot();
 }

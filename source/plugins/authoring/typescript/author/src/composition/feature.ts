@@ -80,7 +80,7 @@ export class FeatureDeclaration extends ExecutionScope<"feature"> {
     return this;
   }
 
-  note(kind: NoteLabelState, text: string): this {
+  notes(kind: NoteLabelState, text: string): this {
     this._explanations.push(explanation(kind, text, "feature explanation"));
     return this;
   }

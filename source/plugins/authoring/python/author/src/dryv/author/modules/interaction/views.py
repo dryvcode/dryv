@@ -85,8 +85,8 @@ class Surface:
         self.raw.tags(*values)
         return self
 
-    def note(self, kind: KindChoice, text: str) -> Self:
-        self.raw.note(explanation_kind(kind), text)
+    def notes(self, kind: KindChoice, text: str) -> Self:
+        self.raw.notes(explanation_kind(kind), text)
         return self
 
     def reference(self) -> Ref:
@@ -112,6 +112,7 @@ class Part:
         self.owner: View | None = None
         self.description_text: str | None = None
         self._tags: tuple[str, ...] = ()
+        self._roles: tuple[str, ...] = ()
         self._explanations: list[NoteState] = []
 
     def description(self, text: str) -> Self:
@@ -122,7 +123,7 @@ class Part:
         self._tags = normalize_tags(values, "part tags")
         return self
 
-    def note(self, kind: KindChoice, text: str) -> Self:
+    def notes(self, kind: KindChoice, text: str) -> Self:
         self._explanations.append(
             NoteState(explanation_kind(kind), require_text(text, "part explanation"))
         )
@@ -311,8 +312,12 @@ class View:
         self.raw.tags(*values)
         return self
 
-    def note(self, kind: KindChoice, text: str) -> Self:
-        self.raw.note(explanation_kind(kind), text)
+    def roles(self, *values: str) -> Self:
+        self.raw.roles(*values)
+        return self
+
+    def notes(self, kind: KindChoice, text: str) -> Self:
+        self.raw.notes(explanation_kind(kind), text)
         return self
 
     def reference(self) -> Ref:
@@ -340,7 +345,7 @@ class ViewDeclaration(_ViewDeclaration):
                 built.description(part.description_text)
             built.tags(*part._tags)
             for explanation in part._explanations:
-                built.note(explanation.kind, explanation.text)
+                built.notes(explanation.kind, explanation.text)
             raw.parts({name: built})
         state = super().to_state()
         return replace(state, context=raw.to_state().context, parts=raw.to_state().parts)

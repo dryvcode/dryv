@@ -187,6 +187,7 @@ class SchemaFieldContext(ContextModel):
     copied_from: SchemaFieldLinkContext | None = None
     value: SemanticValueContext
     tags: list[str]
+    roles: list[str]
     notes: list[NoteContext]
     optional: bool
     nullable: bool

@@ -34,7 +34,7 @@ Threshold = (
     rules.computation("Threshold", expression.value(10))
     .description("The configured limit")
     .tags("limits")
-    .note(dryv.Note.Kind.ADVICE, "An authored threshold")
+    .notes(dryv.Note.Kind.ADVICE, "An authored threshold")
 )
 Now = rules.computation("Now", expression.now())
 Duration = rules.computation("Duration", expression.duration(days=1, hours=2, milliseconds=500))

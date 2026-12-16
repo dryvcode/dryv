@@ -190,7 +190,7 @@ def test_a_group_scope_gives_its_routes_placements_statuses_and_query_style() ->
             "/v1",
             input=Request(headers=Send.trace),
             success={"POST": 202},
-            query=QueryStyle(objects=DEEP),
+            style=QueryStyle(objects=DEEP),
         )
     )
     operation.facets(

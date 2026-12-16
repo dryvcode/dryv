@@ -1,10 +1,14 @@
 from __future__ import annotations
 
-from typing import Annotated, Literal, TypeAlias
+from typing import Annotated, ClassVar, Literal, TypeAlias
 
 from pydantic import Field, model_validator
 
-from dryv.engine.contracts.semantic.foundation.common import ContractModel, SemanticMetadata
+from dryv.engine.contracts.semantic.foundation.common import (
+    ContractModel,
+    RoledMetadata,
+    SemanticMetadata,
+)
 from dryv.engine.contracts.semantic.foundation.refs import (
     ApplicationRef,
     GroupRef,
@@ -68,12 +72,14 @@ class ApplicationTransition(ContractModel):
     kind: Literal["replace", "overlay"] = "replace"
 
 
-class Feature(SemanticMetadata):
+class Feature(RoledMetadata):
     """Cohesive unit of meaning owned by exactly one Group.
 
     Features are flat inside their Group. Declarations name their owning Feature
     through ``feature``; membership is a derived reverse index, never authored here.
     """
+
+    role_words: ClassVar[frozenset[str]] = frozenset({"user", "admin", "system"})
 
     group: GroupRef
     description: str | None = None
@@ -90,8 +96,12 @@ class ApplicationRelay(ConsumedOperation):
     policies: list[PolicyRef] = Field(min_length=1)
 
 
-class Application(SemanticMetadata):
+class Application(RoledMetadata):
     """Top semantic scope for one application composition."""
+
+    role_words: ClassVar[frozenset[str]] = frozenset(
+        {"api", "web", "mobile", "desktop", "cli", "service"}
+    )
 
     group: GroupRef | None = None
     description: str | None = None

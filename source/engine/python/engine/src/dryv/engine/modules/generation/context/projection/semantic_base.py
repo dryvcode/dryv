@@ -111,6 +111,10 @@ class SemanticProjectionBase:
                         "current Runtime IR does not represent tags for this subject",
                     )
                 fields.append(ProjectedField("tags", _strings(source.tags or [])))
+            elif child.name == "roles":
+                fields.append(
+                    ProjectedField("roles", _strings(getattr(source, "roles", None) or []))
+                )
             elif child.name == "notes":
                 if not isinstance(source, SemanticMetadata):
                     raise ContextProjectionError(
@@ -417,6 +421,8 @@ def project_semantic_metadata(
 
     if name == "tags":
         return ProjectedField("tags", _strings(source.tags or []))
+    if name == "roles":
+        return ProjectedField("roles", _strings(getattr(source, "roles", None) or []))
     items = []
     for explanation in source.notes or []:
         item_fields: list[ProjectedField] = []

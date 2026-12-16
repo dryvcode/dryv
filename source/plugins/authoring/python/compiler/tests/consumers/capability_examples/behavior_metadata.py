@@ -9,13 +9,13 @@ Manage = (
     .role(AUTHORIZATION)
     .description("May manage the resource")
     .tags("security")
-    .note(dryv.Note.Kind.SECURITY, "Requires a downstream implementation")
+    .notes(dryv.Note.Kind.SECURITY, "Requires a downstream implementation")
 )
 Denied = (
     domain.failure("Denied", "DENIED")
     .description("Access denied")
     .tags("public")
-    .note(dryv.Note.Kind.ADVICE, "Request access")
+    .notes(dryv.Note.Kind.ADVICE, "Request access")
 )
 Changed = domain.event(
     "Changed",
@@ -24,7 +24,7 @@ Changed = domain.event(
     .live("/changes", Manage, across=True)
     .description("Resource changed")
     .tags("audit")
-    .note(dryv.Note.Kind.NOTE, "Delivered downstream"),
+    .notes(dryv.Note.Kind.NOTE, "Delivered downstream"),
 )
 Change = domain.operation(
     "Change", dryv.Operation().requires(Manage).failures(Denied).emits(Changed)

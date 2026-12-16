@@ -796,6 +796,7 @@ def _derived_schema_project() -> EngineProject:
             "      amount:\n"
             "        kind: property\n"
             "        notes: [{ kind: usage, text: Use the invoiced amount. }]\n"
+            "        roles: [money, listed]\n"
         ),
     )
     return project.model_copy(
@@ -867,6 +868,18 @@ def test_projector_exposes_effective_schema_field_metadata() -> None:
     ]
     assert _schema_context(project, "InvoiceSummary", *paths)["fields"] == [
         {"name": {"raw": "total"}, "tags": [], "notes": [explanation]},
+    ]
+
+
+def test_projector_keeps_field_roles_on_inherited_and_projected_fields() -> None:
+    project = _derived_schema_project()
+    paths = ("schema.fields[].name.raw", "schema.fields[].roles")
+    assert _schema_context(project, "Invoice", *paths)["fields"] == [
+        {"name": {"raw": "amount"}, "roles": ["listed", "money"]},
+        {"name": {"raw": "balance"}, "roles": []},
+    ]
+    assert _schema_context(project, "InvoiceSummary", *paths)["fields"] == [
+        {"name": {"raw": "total"}, "roles": ["listed", "money"]},
     ]
 
 

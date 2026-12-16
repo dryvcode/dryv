@@ -41,6 +41,7 @@ class SurfaceDeclaration(Declaration, MetadataMixin):
         super().__init__("surface")
         self._surface_kind: SurfaceKind = kind
         self._tags: tuple[str, ...] = ()
+        self._roles: tuple[str, ...] = ()
         self._explanations: list[NoteState] = []
         self._description: str | None = None
 
@@ -151,6 +152,7 @@ def input_from(
 class PartDeclaration(MetadataMixin):
     def __init__(self) -> None:
         self._tags: tuple[str, ...] = ()
+        self._roles: tuple[str, ...] = ()
         self._explanations: list[NoteState] = []
         self._description: str | None = None
         self._view: ViewDeclaration | None = None
@@ -280,6 +282,7 @@ class ViewDeclaration(Declaration, MetadataMixin):
         super().__init__("view")
         self._role: ViewRole | None = None
         self._tags: tuple[str, ...] = ()
+        self._roles: tuple[str, ...] = ()
         self._explanations: list[NoteState] = []
         self._description: str | None = None
         self._context: dict[str, DeclRef] = {}
@@ -350,6 +353,7 @@ class ViewDeclaration(Declaration, MetadataMixin):
         return ViewState(
             role=self._role,
             tags=self._metadata_tags(),
+            roles=self._metadata_roles(),
             notes=self._metadata_explanations(),
             group=self._owner_group(),
             feature=self._owner_feature(),

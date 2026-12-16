@@ -77,15 +77,24 @@ class MetadataMixin:
     """Universal semantic metadata: tags and notes."""
 
     _tags: tuple[str, ...]
+    _roles: tuple[str, ...]
     _explanations: list[NoteState]
 
     def tags(self, *values: str) -> Self:
         self._tags = normalize_tags(values, "tags")
         return self
 
-    def note(self, kind: NoteLabel, text: str) -> Self:
+    def roles(self, *values: str) -> Self:
+        """Descriptive words from this concept's own role set; unique and kept sorted."""
+        self._roles = normalize_tags(tuple(str(value) for value in values), "roles")
+        return self
+
+    def notes(self, kind: NoteLabel, text: str) -> Self:
         self._explanations.append(NoteState(kind, require_text(text, "explanation")))
         return self
+
+    def _metadata_roles(self) -> tuple[str, ...] | None:
+        return self._roles or None
 
     def _metadata_tags(self) -> tuple[str, ...] | None:
         return self._tags or None

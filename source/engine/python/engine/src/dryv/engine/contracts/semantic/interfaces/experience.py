@@ -1,10 +1,14 @@
 from __future__ import annotations
 
-from typing import Annotated, Literal, TypeAlias
+from typing import Annotated, ClassVar, Literal, TypeAlias
 
 from pydantic import Field, field_validator, model_validator
 
-from dryv.engine.contracts.semantic.foundation.common import ContractModel, SemanticMetadata
+from dryv.engine.contracts.semantic.foundation.common import (
+    ContractModel,
+    RoledMetadata,
+    SemanticMetadata,
+)
 from dryv.engine.contracts.semantic.foundation.refs import (
     FeatureRef,
     GroupRef,
@@ -15,6 +19,7 @@ from dryv.engine.contracts.semantic.foundation.refs import (
     ViewContextRef,
     ViewRef,
 )
+from dryv.engine.contracts.semantic.foundation.roles import VIEW_ROLES
 
 SemanticPath: TypeAlias = list[str]
 
@@ -179,7 +184,8 @@ class ViewPresentation(ContractModel):
 ViewRole: TypeAlias = Literal["list", "detail", "form", "dashboard", "wizard", "search"]
 
 
-class View(SemanticMetadata):
+class View(RoledMetadata):
+    role_words: ClassVar[frozenset[str]] = VIEW_ROLES
     group: GroupRef
     role: ViewRole | None = None
     feature: FeatureRef | None = None

@@ -45,6 +45,6 @@ class SchemaMetadata:
         if self.tags:
             declaration.tags(*self.tags)
         for explanation in self.notes:
-            declaration.note(explanation_kind(explanation.kind), explanation.text)
+            declaration.notes(explanation_kind(explanation.kind), explanation.text)
         if self._examples:
             declaration.examples(*self._examples)

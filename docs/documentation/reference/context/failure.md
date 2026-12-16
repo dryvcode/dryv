@@ -24,17 +24,18 @@ For `collects.<dimension>`, the singular collector is added beside the plural se
 
 ## Context tree
 
-| Context path          | Type                        | Meaning / template use                               |
-| --------------------- | --------------------------- | ---------------------------------------------------- |
-| `failure.id`          | `string`                    | Opaque stable semantic identity.                     |
-| `failure.name`        | `NameContext`               | Stable semantic identity and finite naming variants. |
-| `failure.description` | `string\|null`              | Human semantic description.                          |
-| `failure.tags`        | `string[]`                  | Semantic classifiers; empty when none.               |
-| `failure.notes`       | `NoteContext[]`             | Advisory usage/security/implementation notes.        |
-| `failure.group`       | `SemanticLinkContext\|null` | Owning semantic group.                               |
-| `failure.feature`     | `SemanticLinkContext\|null` | Canonical owning feature.                            |     |
-| `failure.code`        | `string`                    | Stable semantic/business error code.                 |
-| `failure.payload`     | `TypeContext\|null`         | Optional structured payload.                         |
+| Context path          | Type                        | Meaning / template use                                               |
+| --------------------- | --------------------------- | -------------------------------------------------------------------- |
+| `failure.id`          | `string`                    | Opaque stable semantic identity.                                     |
+| `failure.name`        | `NameContext`               | Stable semantic identity and finite naming variants.                 |
+| `failure.description` | `string\|null`              | Human semantic description.                                          |
+| `failure.tags`        | `string[]`                  | Semantic classifiers; empty when none.                               |
+| `failure.roles`       | `string[]`                  | Descriptive role words from this concept's own set; empty when none. |
+| `failure.notes`       | `NoteContext[]`             | Advisory usage/security/implementation notes.                        |
+| `failure.group`       | `SemanticLinkContext\|null` | Owning semantic group.                                               |
+| `failure.feature`     | `SemanticLinkContext\|null` | Canonical owning feature.                                            |     |
+| `failure.code`        | `string`                    | Stable semantic/business error code.                                 |
+| `failure.payload`     | `TypeContext\|null`         | Optional structured payload.                                         |
 
 ## Usage rules
 

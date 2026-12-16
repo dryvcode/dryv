@@ -110,7 +110,7 @@ export class ThemeDeclaration extends Declaration<"theme"> {
     return this;
   }
 
-  note(kind: NoteLabelState, text: string): this {
+  notes(kind: NoteLabelState, text: string): this {
     this._explanations.push(explanation(kind, text, "theme explanation"));
     return this;
   }

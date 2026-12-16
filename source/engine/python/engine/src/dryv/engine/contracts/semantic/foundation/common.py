@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Literal, TypeAlias
+from typing import ClassVar, Literal, TypeAlias
 
 from pydantic import BaseModel, ConfigDict, Field, RootModel, field_validator
 
@@ -68,6 +68,30 @@ class SemanticMetadata(ContractModel):
         if value is not None and not value:
             raise ValueError("notes must be omitted when empty")
         return value
+
+
+class RoledMetadata(SemanticMetadata):
+    """Semantic metadata plus `roles`: descriptive words from the concept's own set."""
+
+    # The role words this kind of concept accepts.
+    role_words: ClassVar[frozenset[str]] = frozenset()
+
+    roles: list[str] | None = None
+
+    @field_validator("roles")
+    @classmethod
+    def validate_roles(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        if not value:
+            raise ValueError("roles must be omitted when empty")
+        if len(set(value)) != len(value):
+            raise ValueError("roles must be unique")
+        unknown = [role for role in value if role not in cls.role_words]
+        if unknown:
+            accepted = ", ".join(sorted(cls.role_words)) or "none"
+            raise ValueError(f"unknown role {', '.join(unknown)}; this concept takes: {accepted}")
+        return sorted(value)
 
 
 class CanonicalValue(RootModel[object]):

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from typing import Annotated, Literal, TypeAlias
+from typing import Annotated, ClassVar, Literal, TypeAlias
 
 from pydantic import Field, field_validator, model_validator
 
@@ -9,8 +9,8 @@ from dryv.engine.contracts.semantic.foundation.common import (
     CanonicalValue,
     ContractModel,
     LiteralValue,
+    RoledMetadata,
     Scalar,
-    SemanticMetadata,
 )
 from dryv.engine.contracts.semantic.foundation.refs import (
     ExpressionRef,
@@ -20,6 +20,7 @@ from dryv.engine.contracts.semantic.foundation.refs import (
     SchemaRef,
     TemporalPropertyRef,
 )
+from dryv.engine.contracts.semantic.foundation.roles import PROPERTY_ROLES
 
 from .constraints import (
     LengthConstraint,
@@ -88,7 +89,8 @@ class PropertyDeprecation(ContractModel):
     replaced_by: PropertyRef | None = None
 
 
-class PropertyDefinitionBase(SemanticMetadata):
+class PropertyDefinitionBase(RoledMetadata):
+    role_words: ClassVar[frozenset[str]] = PROPERTY_ROLES
     group: GroupRef
     feature: FeatureRef | None = None
     description: str | None = None

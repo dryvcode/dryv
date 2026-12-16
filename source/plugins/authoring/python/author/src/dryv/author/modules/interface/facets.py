@@ -316,7 +316,7 @@ EPOCH: DateStyle = "epoch"
 class QueryStyle:
     """How a query string carries arrays, objects and dates; unset means repeat, flat and iso.
 
-    Written once on a scope (`HttpScope("/v1", query=QueryStyle(arrays=REPEAT, objects=DEEP))`) or
+    Written once on a scope (`HttpScope("/v1", style=QueryStyle(arrays=REPEAT, objects=DEEP))`) or
     on one route (`Http.get(...).query_style(...)`).
     """
 
@@ -835,7 +835,7 @@ class Http:
             self._scope = scope
         style = (
             QueryStyle()
-            .merged(None if self._scope is None else self._scope.query)
+            .merged(None if self._scope is None else self._scope.style)
             .merged(self._query_style)
         )
         if style != QueryStyle():

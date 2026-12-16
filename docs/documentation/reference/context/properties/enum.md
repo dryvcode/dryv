@@ -24,23 +24,24 @@ For `collects.<dimension>`, the singular collector is added beside the plural se
 
 ## Context tree
 
-| Context path                         | Type                        | Meaning / template use                               |
-| ------------------------------------ | --------------------------- | ---------------------------------------------------- |
-| `property.enum.id`                   | `string`                    | Opaque stable semantic identity.                     |
-| `property.enum.name`                 | `NameContext`               | Stable semantic identity and finite naming variants. |
-| `property.enum.description`          | `string\|null`              | Human semantic description.                          |
-| `property.enum.tags`                 | `string[]`                  | Semantic classifiers; empty when none.               |
-| `property.enum.notes`                | `NoteContext[]`             | Advisory usage/security/implementation notes.        |
-| `property.enum.group`                | `SemanticLinkContext\|null` | Owning semantic group.                               |
-| `property.enum.feature`              | `SemanticLinkContext\|null` | Canonical owning feature, when present.              |
-| `property.enum.lifecycle`            | `LifecycleContext`          | Deprecation/removal semantics.                       |
-| `property.enum.examples`             | `CanonicalValue[]`          | Examples.                                            |
-| `property.enum.ordered`              | `boolean`                   | Whether member order is semantic.                    |
-| `property.enum.values`               | `EnumValueContext[]`        | Deterministic explicit members.                      |
-| `property.enum.values[].name`        | `NameContext`               | Member symbolic name.                                |
-| `property.enum.values[].value`       | `string\|number\|boolean`   | Serialized value.                                    |
-| `property.enum.values[].title`       | `string\|null`              | Display title.                                       |
-| `property.enum.values[].description` | `string\|null`              | Member meaning.                                      |
+| Context path                         | Type                        | Meaning / template use                                               |
+| ------------------------------------ | --------------------------- | -------------------------------------------------------------------- |
+| `property.enum.id`                   | `string`                    | Opaque stable semantic identity.                                     |
+| `property.enum.name`                 | `NameContext`               | Stable semantic identity and finite naming variants.                 |
+| `property.enum.description`          | `string\|null`              | Human semantic description.                                          |
+| `property.enum.tags`                 | `string[]`                  | Semantic classifiers; empty when none.                               |
+| `property.enum.roles`                | `string[]`                  | Descriptive role words from this concept's own set; empty when none. |
+| `property.enum.notes`                | `NoteContext[]`             | Advisory usage/security/implementation notes.                        |
+| `property.enum.group`                | `SemanticLinkContext\|null` | Owning semantic group.                                               |
+| `property.enum.feature`              | `SemanticLinkContext\|null` | Canonical owning feature, when present.                              |
+| `property.enum.lifecycle`            | `LifecycleContext`          | Deprecation/removal semantics.                                       |
+| `property.enum.examples`             | `CanonicalValue[]`          | Examples.                                                            |
+| `property.enum.ordered`              | `boolean`                   | Whether member order is semantic.                                    |
+| `property.enum.values`               | `EnumValueContext[]`        | Deterministic explicit members.                                      |
+| `property.enum.values[].name`        | `NameContext`               | Member symbolic name.                                                |
+| `property.enum.values[].value`       | `string\|number\|boolean`   | Serialized value.                                                    |
+| `property.enum.values[].title`       | `string\|null`              | Display title.                                                       |
+| `property.enum.values[].description` | `string\|null`              | Member meaning.                                                      |
 
 ## Usage rules
 

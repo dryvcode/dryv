@@ -111,9 +111,12 @@ Q = TypeVar("Q")
 OutputSchema = TypeVar("OutputSchema", bound=Schema)
 
 
-_FAILURE_WORDS = frozenset({"code", "payload", "tags"})
-_POLICY_WORDS = frozenset({"rule", "decides", "custom", "includes", "requires", "provides", "tags"})
-_EVENT_WORDS = frozenset({"payload", "delivery", "tags"})
+_META_WORDS = ("tags", "roles", "notes")
+_FAILURE_WORDS = frozenset({"code", "payload", *_META_WORDS})
+_POLICY_WORDS = frozenset(
+    {"rule", "decides", "custom", "includes", "requires", "provides", *_META_WORDS}
+)
+_EVENT_WORDS = frozenset({"payload", "delivery", *_META_WORDS})
 _OPERATION_WORDS = frozenset(
     {
         "input",
@@ -123,7 +126,7 @@ _OPERATION_WORDS = frozenset(
         "emits",
         "on",
         "facets",
-        "tags",
+        *_META_WORDS,
         "cache",
         "timeout",
         "background",
@@ -220,9 +223,14 @@ class _Declarations:
         target.tags(*values)
         return self
 
-    def note(self, kind: KindChoice, text: str) -> Self:
+    def roles(self, *values: str) -> Self:
         target = self.raw if self.owner is None else self.owner
-        target.note(explanation_kind(kind), text)
+        target.roles(*values)
+        return self
+
+    def notes(self, kind: KindChoice, text: str) -> Self:
+        target = self.raw if self.owner is None else self.owner
+        target.notes(explanation_kind(kind), text)
         return self
 
     def _register(self, registry: RegistryName, name: str, value: Declaration) -> Ref:
@@ -533,8 +541,7 @@ class _Declarations:
             built.emits(*words["emits"])
         if "on" in words:
             built.on(*words["on"])
-        if "tags" in words:
-            built.tags(*words["tags"])
+        declarative.apply_metadata(built, words)
         if "across" in words:
             built.across(*words["across"])
         if "cache" in words:
@@ -571,6 +578,7 @@ class _Declarations:
             built: Event[Any] = Event(payload=words.get("payload"))
             if "delivery" in words:
                 built.delivery(words["delivery"])
+            declarative.apply_metadata(built, words)
             return self.event(name.__name__, built)
         if value is None:
             raise AuthoringError("Register an event class or a named Event value")
@@ -604,12 +612,14 @@ class _Declarations:
         """Register a failure by name and code, or as a class: `@docs.failure class NotFound(Failure)`."""
         if isinstance(name, type):
             words = declarative.declared(name, _FAILURE_WORDS, "failure")
-            return self.failure(
+            declared_failure = self.failure(
                 name.__name__,
                 words.get("code", declarative.screaming(name.__name__)),
                 payload=words.get("payload"),
                 description=declarative.docstring(name),
             )
+            declarative.apply_metadata(declared_failure, words)
+            return declared_failure
         if code is None:
             raise AuthoringError("A failure needs a code, or register it as a class")
         raw = _failure(code)
@@ -675,8 +685,7 @@ class _Declarations:
             text = declarative.docstring(name)
             if text is not None:
                 declared_policy.description(text)
-            if "tags" in words:
-                declared_policy.tags(*words["tags"])
+            declarative.apply_metadata(declared_policy, words)
             return declared_policy
         if decides is not None and decides.ref is None:
             raise AuthoringError("A deciding operation must be registered first")

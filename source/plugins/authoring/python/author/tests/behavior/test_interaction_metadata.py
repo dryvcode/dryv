@@ -11,12 +11,12 @@ def test_surface_view_part_and_theme_metadata_survives_fresh_capture() -> None:
     text = domain.property("Text", dryv.Property.string())
     read = domain.operation("Read", dryv.Operation(output=text))
     surface = domain.surface(
-        "Web", dryv.Surface("web").tags("web").note(dryv.Note.Kind.NOTE, "Surface")
+        "Web", dryv.Surface("web").tags("web").notes(dryv.Note.Kind.NOTE, "Surface")
     )
-    part = dryv.Present(read.output).tags("value").note(dryv.Note.Kind.ADVICE, "Part")
+    part = dryv.Present(read.output).tags("value").notes(dryv.Note.Kind.ADVICE, "Part")
     view = domain.view(
         "Detail",
-        dryv.View().tags("detail").note(dryv.Note.Kind.NOTE, "View").part("value", part),
+        dryv.View().tags("detail").notes(dryv.Note.Kind.NOTE, "View").part("value", part),
     )
     view.presentation("web", surface)
 
@@ -27,7 +27,7 @@ def test_surface_view_part_and_theme_metadata_survives_fresh_capture() -> None:
         "Brand",
         dryv.Theme(Brand, roles={"surface.background": Brand.background})
         .tags("brand")
-        .note(dryv.Note.Kind.NOTE, "Theme"),
+        .notes(dryv.Note.Kind.NOTE, "Theme"),
     )
     app = dryv.App("metadata").groups(domain).surfaces(surface).theme(theme)
     captured = app.snapshot()
