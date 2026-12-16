@@ -485,7 +485,7 @@ const { SchemesByPrefix } = reference.queries({
   SchemesByPrefix: readQuery
     .from(Scheme.asRef())
     .params({ prefix: Code })
-    .where((row, args) => [row.fields.code.compare("prefix", args.prefix)])
+    .where((row, args) => [row.fields.code.compare("starts-with", args.prefix)])
     .select((row) => ({ code: row.fields.code, title: row.fields.title })),
 });
 const { SchemeRow } = reference.schemas({
@@ -552,7 +552,7 @@ const { Scan } = catalogue.queries({
   Scan: dryv.readQuery
     .from(Scheme)
     .input(SchemeQuery)
-    .where((row, args) => [row.fields.code.compare("prefix", args.code)])
+    .where((row, args) => [row.fields.code.compare("starts-with", args.code)])
     .select((row) => ({ code: row.fields.code })),
 });
 

@@ -130,7 +130,7 @@ class NativeSql extends Sql {
         "greater-than-or-equal": ">=",
       };
       const condition =
-        item.operator === "prefix"
+        item.operator === "starts-with"
           ? `starts_with(${column},${value})`
           : `${column} ${
               op[item.operator] ??

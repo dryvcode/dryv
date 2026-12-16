@@ -10,6 +10,7 @@ from dryv.engine.contracts.semantic.definitions.queries import (
     Query,
     QueryFieldSelection,
     QueryNullCheck,
+    leaf_conditions,
 )
 from dryv.engine.contracts.semantic.definitions.schemas import StorageView
 from dryv.engine.modules.semantic.schemas import effective_storage_namespace
@@ -58,8 +59,8 @@ def storage_view(ir: DryvIR, schema_name: str, name: str, view: StorageView) -> 
     )
 
     _validate_query_policies(ir, schema_name, query.select, set())
-    for predicate in query.where:
-        _validate_column_policy(ir, schema_name, predicate.column, set())
+    for leaf in leaf_conditions(query.where):
+        _validate_column_policy(ir, schema_name, leaf.column, set())
     if query.parameters or query.page is not None or query.order or query.rules:
         raise ValueError("view queries cannot use parameters, ordering or pagination")
     columns: list[ViewColumn] = []
@@ -70,10 +71,8 @@ def storage_view(ir: DryvIR, schema_name: str, name: str, view: StorageView) -> 
     where = None
     if query.where:
         predicate = query.where[0]
-        if (
-            len(query.where) != 1
-            or not isinstance(predicate, QueryNullCheck)
-            or predicate.column.path
+        if not isinstance(predicate, QueryNullCheck) or (
+            len(query.where) != 1 or predicate.column.path
         ):
             raise ValueError("view queries may include a single direct null check")
         where = ViewPredicate(predicate.column.field.field, predicate.is_null)
@@ -113,7 +112,7 @@ def validate_storage_view(ir: DryvIR, schema_name: str, name: str, view: Storage
     )
 
     _validate_query_policies(ir, schema_name, query.select, set())
-    for predicate in query.where:
-        _validate_column_policy(ir, schema_name, predicate.column, set())
+    for leaf in leaf_conditions(query.where):
+        _validate_column_policy(ir, schema_name, leaf.column, set())
     if query.parameters or query.page is not None or query.order:
         raise ValueError("view queries cannot use parameters, ordering or pagination")

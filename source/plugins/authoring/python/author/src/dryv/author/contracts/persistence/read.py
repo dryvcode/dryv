@@ -21,7 +21,15 @@ class QueryColumnState:
 
 
 QueryOperator: TypeAlias = Literal[
-    "equal", "less-than", "less-than-or-equal", "greater-than", "greater-than-or-equal", "prefix"
+    "equal",
+    "less-than",
+    "less-than-or-equal",
+    "greater-than",
+    "greater-than-or-equal",
+    "not-equal",
+    "contains",
+    "starts-with",
+    "ends-with",
 ]
 
 
@@ -41,7 +49,27 @@ class QueryNullState:
     kind: Literal["null"] = "null"
 
 
-QueryPredicateState: TypeAlias = QueryComparisonState | QueryNullState
+@dataclass(frozen=True, slots=True)
+class QueryAllOfState:
+    items: tuple[QueryPredicateState, ...]
+    kind: Literal["all"] = "all"
+
+
+@dataclass(frozen=True, slots=True)
+class QueryAnyOfState:
+    items: tuple[QueryPredicateState, ...]
+    kind: Literal["any"] = "any"
+
+
+@dataclass(frozen=True, slots=True)
+class QueryNotState:
+    item: QueryPredicateState
+    kind: Literal["not"] = "not"
+
+
+QueryPredicateState: TypeAlias = (
+    QueryComparisonState | QueryNullState | QueryAllOfState | QueryAnyOfState | QueryNotState
+)
 
 
 @dataclass(frozen=True, slots=True)

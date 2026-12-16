@@ -44,7 +44,7 @@ def test_named_read_compiles_to_query_schema_and_operation() -> None:
             .params({"prefix": values.Code})
             .where(
                 lambda row, args: [
-                    row.column(models.Scheme.field("code")).compare("prefix", args["prefix"])
+                    row.column(models.Scheme.field("code")).compare("starts-with", args["prefix"])
                 ]
             )
             .select(lambda row: {"code": row.column(models.Scheme.field("code"))})

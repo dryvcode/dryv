@@ -45,7 +45,7 @@ def _ir(*, invalid_column: bool = False, invalid_output: bool = False) -> DryvIR
                         {
                             "kind": "comparison",
                             "column": column,
-                            "operator": "prefix",
+                            "operator": "starts-with",
                             "parameter": "prefix",
                         }
                     ],

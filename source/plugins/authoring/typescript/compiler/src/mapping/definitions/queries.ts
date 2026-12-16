@@ -117,27 +117,33 @@ export function compileQuery(
     column: column(item.column),
     direction: item.direction,
   });
+  const predicate = (item: QueryPredicateState): JsonObject => {
+    switch (item.kind) {
+      case "all":
+      case "any":
+        return { kind: item.kind, items: item.items.map(predicate) };
+      case "not":
+        return { kind: item.kind, item: predicate(item.item) };
+      case "null":
+        return {
+          kind: item.kind,
+          column: column(item.column),
+          is_null: item.isNull,
+        };
+      case "comparison":
+        return {
+          kind: item.kind,
+          column: column(item.column),
+          operator: item.operator,
+          ...(item.parameter === undefined
+            ? {}
+            : { parameter: item.parameter }),
+          ...(item.constant === undefined ? {} : { constant: item.constant }),
+        };
+    }
+  };
   const predicates = (items: readonly QueryPredicateState[]): JsonObject[] =>
-    items.map(
-      (item): JsonObject =>
-        item.kind === "null"
-          ? {
-              kind: item.kind,
-              column: column(item.column),
-              is_null: item.isNull,
-            }
-          : {
-              kind: item.kind,
-              column: column(item.column),
-              operator: item.operator,
-              ...(item.parameter === undefined
-                ? {}
-                : { parameter: item.parameter }),
-              ...(item.constant === undefined
-                ? {}
-                : { constant: item.constant }),
-            },
-    );
+    items.map(predicate);
   function selections(
     values: Readonly<Record<string, QuerySelectionState>>,
   ): JsonObject {

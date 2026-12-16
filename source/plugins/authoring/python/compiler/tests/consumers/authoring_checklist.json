@@ -5313,6 +5313,25 @@
       ]
     },
     {
+      "id": "read.conditions",
+      "section": 7,
+      "declaration": "Conditioned",
+      "public_api": "AllOf, AnyOf, Not, QueryValue.not_equal, contains, starts, ends",
+      "example": "capability_examples/querymatrix.py",
+      "authoring": "passing",
+      "compilation": "passing",
+      "diagnostic": null,
+      "baseline_entrypoints": [
+        "typescript:QueryColumn.contains",
+        "typescript:QueryColumn.ends",
+        "typescript:QueryColumn.notEqual",
+        "typescript:QueryColumn.starts",
+        "typescript:allOf",
+        "typescript:anyOf",
+        "typescript:not"
+      ]
+    },
+    {
       "id": "read.cardinality",
       "section": 7,
       "declaration": "ById",

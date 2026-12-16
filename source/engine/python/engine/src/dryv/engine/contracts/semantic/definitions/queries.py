@@ -19,6 +19,8 @@ from dryv.engine.contracts.semantic.foundation.refs import (
     ValueRef,
 )
 
+TEXT_MATCH_OPERATORS = frozenset({"contains", "starts-with", "ends-with"})
+
 
 class QueryRelation(ContractModel):
     field: SchemaFieldRef
@@ -47,19 +49,22 @@ class QueryComparison(ContractModel):
         "less-than-or-equal",
         "greater-than",
         "greater-than-or-equal",
-        "prefix",
+        "not-equal",
+        "contains",
+        "starts-with",
+        "ends-with",
     ]
     parameter: str | None = Field(default=None, min_length=1)
     constant: bool | int | float | str | None = None
-    """A fixed value to compare with, instead of a parameter. Only `equal` takes one, so a read can be pinned
-    to a state (a status, a flag) that no caller can override."""
+    """A fixed value to compare with, instead of a parameter. Only `equal` and `not-equal` take one,
+    so a read can be pinned to a state (a status, a flag) that no caller can override."""
 
     @model_validator(mode="after")
     def parameter_xor_constant(self) -> QueryComparison:
         if (self.parameter is None) == (self.constant is None):
             raise ValueError("a comparison names exactly one of parameter and constant")
-        if self.constant is not None and self.operator != "equal":
-            raise ValueError("a constant comparison must use the equal operator")
+        if self.constant is not None and self.operator not in ("equal", "not-equal"):
+            raise ValueError("a constant comparison must use the equal or not-equal operator")
         return self
 
 
@@ -69,7 +74,47 @@ class QueryNullCheck(ContractModel):
     is_null: bool = True
 
 
-QueryPredicate: TypeAlias = Annotated[QueryComparison | QueryNullCheck, Field(discriminator="kind")]
+class QueryAllOf(ContractModel):
+    """True when every nested condition is true."""
+
+    kind: Literal["all"]
+    items: list[QueryPredicate] = Field(min_length=1)
+
+
+class QueryAnyOf(ContractModel):
+    """True when at least one nested condition is true."""
+
+    kind: Literal["any"]
+    items: list[QueryPredicate] = Field(min_length=1)
+
+
+class QueryNot(ContractModel):
+    """True when the nested condition is false."""
+
+    kind: Literal["not"]
+    item: QueryPredicate
+
+
+QueryPredicate: TypeAlias = Annotated[
+    QueryComparison | QueryNullCheck | QueryAllOf | QueryAnyOf | QueryNot,
+    Field(discriminator="kind"),
+]
+QueryAllOf.model_rebuild()
+QueryAnyOf.model_rebuild()
+QueryNot.model_rebuild()
+
+
+def leaf_conditions(items: list[QueryPredicate]) -> list[QueryComparison | QueryNullCheck]:
+    """Every comparison and null check in a condition tree, in reading order."""
+    leaves: list[QueryComparison | QueryNullCheck] = []
+    for item in items:
+        if isinstance(item, QueryAllOf | QueryAnyOf):
+            leaves.extend(leaf_conditions(item.items))
+        elif isinstance(item, QueryNot):
+            leaves.extend(leaf_conditions([item.item]))
+        else:
+            leaves.append(item)
+    return leaves
 
 
 class QueryOrder(ContractModel):

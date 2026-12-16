@@ -550,6 +550,34 @@ export.timeout(60).retry(max_attempts=1)
 
 The reports feature allows three attempts including the first. The export operation overrides both settings and allows one attempt of up to 60 seconds. See [timeouts and retries](../ir/operations.md#timeouts-and-retries) for the safety checks applied after inheritance.
 
+## Conditions and text matching
+
+`where` takes plain conditions that must all hold. Group them with `AllOf`, `AnyOf` and `Not` from `dryv.author.query`; groups nest without limit. A field offers `equal`, `not_equal`, `compare(...)` for ordering, `null`, `literal`, and for text `contains`, `starts` and `ends`.
+
+```python
+from dryv.author.query import AllOf, AnyOf, Not
+
+found = group.read(
+    "Found",
+    dryv.Read(Item)
+    .params(Params)
+    .select(Item.id)
+    .where(
+        lambda row, args: (
+            AnyOf(
+                AllOf(
+                    row.field(Item.title).contains(args.field(Params.q)),
+                    row.field(Item.owner).starts(args.field(Params.q)),
+                ),
+                Not(row.field(Item.owner).not_equal(args.field(Params.caller))),
+            ),
+        )
+    ),
+)
+```
+
+An empty `AllOf()` or `AnyOf()` is an error. See [read conditions](../ir/operations.md#read-conditions).
+
 ## Ranked search
 
 Use a text parameter and the root entity's searchable fields. Here `Params.sort` is a

@@ -27,6 +27,25 @@ class QueryArgument<T> {
   constructor(readonly name: string) {}
 }
 
+/** True when every condition is true; conditions nest without limit. */
+export function allOf(
+  ...items: readonly QueryPredicateState[]
+): QueryPredicateState {
+  return { kind: "all", items };
+}
+
+/** True when at least one condition is true. */
+export function anyOf(
+  ...items: readonly QueryPredicateState[]
+): QueryPredicateState {
+  return { kind: "any", items };
+}
+
+/** True when the condition is false. */
+export function not(item: QueryPredicateState): QueryPredicateState {
+  return { kind: "not", item };
+}
+
 export class QuerySelection<T = unknown> {
   declare readonly __value?: T;
 
@@ -48,6 +67,26 @@ export class QueryColumn<T> extends QuerySelection<T> {
       operator,
       parameter: parameter.name,
     };
+  }
+
+  notEqual(parameter: QueryArgument<NonNullable<T>>): QueryPredicateState {
+    return this.compare("not-equal", parameter);
+  }
+
+  contains(
+    parameter: QueryArgument<NonNullable<T> & string>,
+  ): QueryPredicateState {
+    return this.compare("contains", parameter);
+  }
+
+  starts(
+    parameter: QueryArgument<NonNullable<T> & string>,
+  ): QueryPredicateState {
+    return this.compare("starts-with", parameter);
+  }
+
+  ends(parameter: QueryArgument<NonNullable<T> & string>): QueryPredicateState {
+    return this.compare("ends-with", parameter);
   }
 
   eq(parameter: QueryArgument<NonNullable<T>>): QueryPredicateState {

@@ -175,6 +175,7 @@ independent declarations also have equal digests, and the existing TypeScript pa
 
 | `property.Composite` | Author → existing canonical property contracts | Explicit typed declarations; adapter state is not authoring input; ownership and canonical validation remain separate | Completion examples and the domain parity suites under `tests/schemas/`, `tests/behavior/` and `tests/ownership/`; both typing checkers |
 
+| `query.AllOf`, `query.AnyOf`, `query.Not` | Author → read condition groups (`all`, `any`, `not`) | An empty group is an error; every leaf keeps the source checks and the string rule for text operators; groups need the pack capability `conditions` | `tests/behavior/test_read_conditions.py` and the query-matrix compile parity |
 | `query.Argument`, `query.Arguments`, `query.Order`, `query.Parameter`, `query.Parameters`, `query.Predicate`, `query.QueryValue`, `query.Row` | Author → existing canonical query contracts | Explicit typed declarations; adapter state is not authoring input; ownership and canonical validation remain separate | Completion examples and the domain parity suites under `tests/schemas/`, `tests/behavior/` and `tests/ownership/`; both typing checkers |
 
 | `read.computed`, `read.count`, `read.reverse` | Author → existing canonical read contracts | Explicit typed declarations; adapter state is not authoring input; ownership and canonical validation remain separate | Completion examples and the domain parity suites under `tests/schemas/`, `tests/behavior/` and `tests/ownership/`; both typing checkers |

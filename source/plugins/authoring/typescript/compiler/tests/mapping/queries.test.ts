@@ -16,7 +16,7 @@ test("binds a named query to an operation with an inferred array result", () => 
         column: {
           field: { $ref: "#/schemas/reference.Scheme", field: "code" },
         },
-        operator: "prefix",
+        operator: "starts-with",
         parameter: "prefix",
       },
     ],

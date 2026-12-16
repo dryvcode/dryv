@@ -11,7 +11,13 @@ from dryv.author.modules.persistence.query import QueryScope, Row
 from dryv.author.modules.schema.fields import schema_ref
 from dryv.compiler.modules.execution.project import capture_author_entrypoint
 from dryv.compiler.modules.lowering import compile_ir
-from dryv.engine.contracts.semantic.definitions.queries import Query, QueryComparison
+from dryv.engine.contracts.semantic.definitions.queries import (
+    Query,
+    QueryAllOf,
+    QueryAnyOf,
+    QueryComparison,
+    QueryNot,
+)
 from dryv.engine.modules.semantic.serialization import semantic_ir_digest
 from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
@@ -73,7 +79,7 @@ def test_zero_or_one_cannot_rely_on_an_optional_identity_filter() -> None:
     )
 
 
-def test_prefix_requires_a_string_property_even_when_python_value_types_match() -> None:
+def test_starts_with_requires_a_string_property_even_when_python_value_types_match() -> None:
     from capability_examples.querymatrix import app
 
     ir = compile_ir(app.snapshot()).model_copy(deep=True)
@@ -81,11 +87,11 @@ def test_prefix_requires_a_string_property_even_when_python_value_types_match() 
     assert isinstance(query, Query)
     predicate = query.where[6]
     assert isinstance(predicate, QueryComparison)
-    query.where[6] = predicate.model_copy(update={"operator": "prefix"})
+    query.where[6] = predicate.model_copy(update={"operator": "starts-with"})
     validation = validate_runtime_ir(ir)
     assert not validation.valid
     assert any(
-        item.code == "ir.query.invalid" and "prefix requires a string property" in item.message
+        item.code == "ir.query.invalid" and "starts-with requires a string property" in item.message
         for item in validation.diagnostics
     )
 
@@ -106,3 +112,22 @@ def test_temporal_literals_retain_the_current_engine_restriction() -> None:
         and "constant '2026-01-01' is not a value of the column's property" in item.message
         for item in validation.diagnostics
     )
+
+
+def test_nested_conditions_and_text_operators_lower_to_a_condition_tree() -> None:
+    from capability_examples.querymatrix import app
+
+    ir = compile_ir(app.snapshot())
+    assert validate_runtime_ir(ir).valid
+    query = ir.queries["querymatrix.Conditioned"]
+    assert isinstance(query, Query)
+    [root] = query.where
+    assert isinstance(root, QueryAnyOf)
+    first, second = root.items
+    assert isinstance(first, QueryAllOf)
+    assert [item.operator for item in first.items if isinstance(item, QueryComparison)] == [
+        "contains",
+        "ends-with",
+    ]
+    assert isinstance(second, QueryNot)
+    assert isinstance(second.item, QueryComparison) and second.item.operator == "not-equal"

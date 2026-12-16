@@ -235,6 +235,8 @@ from dryv.author.contracts.interface.http import HttpOutputState as HttpOutputSt
 from dryv.author.contracts.interface.http import HttpResponseHeaderState as HttpResponseHeaderState
 from dryv.author.contracts.interface.http import QueryStyleState as QueryStyleState
 from dryv.author.contracts.interface.http import RepresentationState as RepresentationState
+from dryv.author.contracts.persistence.read import QueryAllOfState as QueryAllOfState
+from dryv.author.contracts.persistence.read import QueryAnyOfState as QueryAnyOfState
 from dryv.author.contracts.persistence.read import QueryColumnState as QueryColumnState
 from dryv.author.contracts.persistence.read import QueryComparisonState as QueryComparisonState
 from dryv.author.contracts.persistence.read import (
@@ -248,6 +250,7 @@ from dryv.author.contracts.persistence.read import (
 )
 from dryv.author.contracts.persistence.read import QueryFullTextState as QueryFullTextState
 from dryv.author.contracts.persistence.read import QueryKeysetState as QueryKeysetState
+from dryv.author.contracts.persistence.read import QueryNotState as QueryNotState
 from dryv.author.contracts.persistence.read import QueryNullState as QueryNullState
 from dryv.author.contracts.persistence.read import QueryOperator as QueryOperator
 from dryv.author.contracts.persistence.read import QueryOrderState as QueryOrderState

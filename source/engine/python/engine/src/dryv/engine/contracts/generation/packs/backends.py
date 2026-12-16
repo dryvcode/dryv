@@ -12,9 +12,18 @@ from dryv.engine.contracts.semantic.foundation.common import ContractModel
 
 class BackendCapabilities(ContractModel):
     backend: str = Field(pattern=r"^[a-z][a-z0-9_-]*$")
-    queries: list[Literal["fields", "filters", "relations", "nested", "counts", "expressions"]] = (
-        Field(default_factory=list)
-    )
+    queries: list[
+        Literal[
+            "fields",
+            "filters",
+            "relations",
+            "nested",
+            "counts",
+            "expressions",
+            "conditions",
+            "text-match",
+        ]
+    ] = Field(default_factory=list)
     foreign_keys: bool = False
     index_nulls_not_distinct: bool = False
     related_filters: bool = False

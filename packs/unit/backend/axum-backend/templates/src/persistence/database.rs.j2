@@ -88,7 +88,9 @@ pub fn filters(
         // A fixed predicate is an eligibility rule, never an omitted request filter.
         let value = match (&predicate.parameter, &predicate.constant) {
             (None, None) if predicate.operator == "null" => None,
-            (None, Some(value)) if predicate.operator == "equal" => Some(value),
+            (None, Some(value)) if matches!(predicate.operator.as_str(), "equal" | "not-equal") => {
+                Some(value)
+            }
             (Some(key), None) if predicate.operator != "null" => match params.get(key) {
                 Some(value) => Some(value),
                 None => continue,
@@ -110,14 +112,19 @@ pub fn filters(
                 "less-than-or-equal" => column.lte(value.sql(&field)?),
                 "greater-than" => column.gt(value.sql(&field)?),
                 "greater-than-or-equal" => column.gte(value.sql(&field)?),
-                "prefix" => {
+                "not-equal" => column.ne(value.sql(&field)?),
+                "contains" | "starts-with" | "ends-with" => {
                     let escaped = value
                         .text()
                         .ok_or_else(ApiError::internal)?
                         .replace('\\', "\\\\")
                         .replace('%', "\\%")
                         .replace('_', "\\_");
-                    column.like(format!("{escaped}%"))
+                    column.like(match predicate.operator.as_str() {
+                        "starts-with" => format!("{escaped}%"),
+                        "ends-with" => format!("%{escaped}"),
+                        _ => format!("%{escaped}%"),
+                    })
                 }
                 _ => return Err(ApiError::internal()),
             }

@@ -101,11 +101,20 @@ class ColumnPlan(ContractModel):
 
 
 class PredicatePlan(ContractModel):
-    column: ColumnPlan
+    """One condition. The operators `all`, `any` and `not` have `items` and no column."""
+
+    column: ColumnPlan | None = None
     operator: str
     parameter: str | None = None
     constant: CanonicalValue | None = None
     is_null: bool = True
+    items: list[PredicatePlan] = Field(default_factory=list)
+
+    def leaves(self) -> list[PredicatePlan]:
+        """The comparisons and null checks under this condition, itself when it is one."""
+        if self.operator in ("all", "any", "not"):
+            return [leaf for item in self.items for leaf in item.leaves()]
+        return [self]
 
 
 class OrderPlan(ContractModel):

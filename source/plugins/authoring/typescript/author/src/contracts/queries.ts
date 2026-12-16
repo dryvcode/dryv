@@ -21,7 +21,10 @@ export type QueryComparisonOperator =
   | "less-than-or-equal"
   | "greater-than"
   | "greater-than-or-equal"
-  | "prefix";
+  | "not-equal"
+  | "contains"
+  | "starts-with"
+  | "ends-with";
 
 export type QueryPredicateState =
   | {
@@ -29,14 +32,19 @@ export type QueryPredicateState =
       readonly column: QueryColumnState;
       readonly operator: QueryComparisonOperator;
       readonly parameter?: string;
-      /** A fixed value instead of a parameter (only with `equal`). */
+      /** A fixed value instead of a parameter (only with `equal` or `not-equal`). */
       readonly constant?: string | number | boolean;
     }
   | {
       readonly kind: "null";
       readonly column: QueryColumnState;
       readonly isNull: boolean;
-    };
+    }
+  | {
+      readonly kind: "all" | "any";
+      readonly items: readonly QueryPredicateState[];
+    }
+  | { readonly kind: "not"; readonly item: QueryPredicateState };
 
 export interface QueryOrderState {
   readonly column: QueryColumnState;

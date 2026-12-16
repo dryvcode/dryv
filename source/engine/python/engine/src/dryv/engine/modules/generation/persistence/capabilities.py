@@ -9,12 +9,16 @@ from dryv.engine.contracts.generation.context.persistence import (
 from dryv.engine.contracts.generation.packs.backends import BackendCapabilities
 from dryv.engine.contracts.semantic import DryvIR
 from dryv.engine.contracts.semantic.definitions.queries import (
+    TEXT_MATCH_OPERATORS,
     Query,
+    QueryComparison,
     QueryCountSelection,
     QueryExpressionSelection,
     QueryFieldSelection,
+    QueryNullCheck,
     QueryRelatedSelection,
     QuerySelection,
+    leaf_conditions,
 )
 from dryv.engine.contracts.semantic.definitions.transactions import (
     TransactionQuery,
@@ -107,7 +111,8 @@ def validate_backend_operation(
                 require(isolation in capabilities.isolation, ref, f"isolation {isolation}")
             steps(query.steps, ref)
         elif isinstance(query, Query):
-            if any(item.column.path for item in query.where):
+            leaves = leaf_conditions(query.where)
+            if any(item.column.path for item in leaves):
                 require(capabilities.related_filters, ref, "related filters")
             if any(item.column.path for item in query.order):
                 require(capabilities.related_order, ref, "related ordering")
@@ -115,6 +120,13 @@ def validate_backend_operation(
                 require("expressions" in capabilities.queries, ref, "boolean query expressions")
             if query.where:
                 require("filters" in capabilities.queries, ref, "filters")
+            if any(not isinstance(item, QueryComparison | QueryNullCheck) for item in query.where):
+                require("conditions" in capabilities.queries, ref, "nested conditions")
+            if any(
+                isinstance(item, QueryComparison) and item.operator in TEXT_MATCH_OPERATORS
+                for item in leaves
+            ):
+                require("text-match" in capabilities.queries, ref, "text matching")
             selections(query.select, ref)
 
     walk(operation)

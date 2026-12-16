@@ -183,6 +183,7 @@ def test_a_constant_predicate_is_planned_as_a_constant_not_a_parameter() -> None
     plan = persistence_plan(ir, "catalog.List", ir.operations["catalog.List"])
     assert plan.read is not None
     [predicate] = plan.read.where
+    assert predicate.column is not None
     assert (predicate.column.field, predicate.operator) == ("state", "equal")
     assert predicate.model_dump(mode="json")["constant"] == "published"
     assert predicate.parameter is None
@@ -209,7 +210,7 @@ def test_a_comparison_names_exactly_one_of_parameter_and_constant() -> None:
     with pytest.raises(ValidationError):
         DryvIR.model_validate(raw)
     raw = _raw()
-    raw["queries"]["catalog.Items"]["where"][0]["operator"] = "prefix"
+    raw["queries"]["catalog.Items"]["where"][0]["operator"] = "starts-with"
     with pytest.raises(ValidationError):
         DryvIR.model_validate(raw)
 

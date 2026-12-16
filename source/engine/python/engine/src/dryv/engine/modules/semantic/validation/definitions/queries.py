@@ -9,6 +9,7 @@ from dryv.engine.contracts.semantic import (
 )
 from dryv.engine.contracts.semantic.behavior.operations import QueryInputBinding
 from dryv.engine.contracts.semantic.definitions.queries import (
+    TEXT_MATCH_OPERATORS,
     Query,
     QueryColumn,
     QueryComparison,
@@ -19,6 +20,7 @@ from dryv.engine.contracts.semantic.definitions.queries import (
     QueryPredicate,
     QueryRelatedSelection,
     QuerySelection,
+    leaf_conditions,
 )
 from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
 from dryv.engine.contracts.semantic.foundation.refs import ExpressionRef, SchemaFieldRef
@@ -60,7 +62,7 @@ from .schema_storage import effective_primary_key
 def _validate_predicates(
     ir: DryvIR, query: Query, root: str, predicates: list[QueryPredicate]
 ) -> None:
-    for predicate in predicates:
+    for predicate in leaf_conditions(predicates):
         _, field = resolve_query_column(ir, root, predicate.column)
         if isinstance(predicate, QueryComparison) and predicate.constant is not None:
             validate_constant(ir, field.ref, predicate.constant)
@@ -71,10 +73,10 @@ def _validate_predicates(
                 raise ValueError(
                     f"parameter {predicate.parameter!r} must have the column's property type"
                 )
-            if predicate.operator == "prefix" and not isinstance(
+            if predicate.operator in TEXT_MATCH_OPERATORS and not isinstance(
                 primitive(ir, parameter.value.ref), StringProperty
             ):
-                raise ValueError("prefix requires a string property")
+                raise ValueError(f"{predicate.operator} requires a string property")
 
 
 def _validate_order(
@@ -233,7 +235,10 @@ def _validate_operation_query(ir: DryvIR, name: str, operation: Operation) -> No
         raise ValueError("operation must bind every query parameter exactly once")
     policies = set(operation.access.required())
     query_root = query.root.ref.removeprefix("#/schemas/")
-    for clause in [*(item.column for item in query.where), *(item.column for item in query.order)]:
+    for clause in [
+        *(item.column for item in leaf_conditions(query.where)),
+        *(item.column for item in query.order),
+    ]:
         _validate_column_policy(ir, query_root, clause, policies)
     if query.keyset is not None:
         for key in effective_primary_key(ir, query_root) or ():
@@ -385,7 +390,7 @@ def _validate_query_policies(
             _validate_column_policy(ir, root, item.column, policies)
         elif isinstance(item, QueryCountSelection):
             target = resolve_query_path(ir, root, item.path)
-            for predicate in item.where:
+            for predicate in leaf_conditions(item.where):
                 _validate_column_policy(ir, target.schema, predicate.column, policies)
         elif isinstance(item, QueryRelatedSelection):
             target = resolve_query_path(ir, root, item.path)

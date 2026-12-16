@@ -4051,6 +4051,34 @@
     "capability": "reads.query-column",
     "source": "definitions/queries.ts"
   },
+  "typescript:QueryColumn.contains": {
+    "capability": "reads.query-column",
+    "source": "definitions/queries.ts"
+  },
+  "typescript:QueryColumn.ends": {
+    "capability": "reads.query-column",
+    "source": "definitions/queries.ts"
+  },
+  "typescript:QueryColumn.notEqual": {
+    "capability": "reads.query-column",
+    "source": "definitions/queries.ts"
+  },
+  "typescript:QueryColumn.starts": {
+    "capability": "reads.query-column",
+    "source": "definitions/queries.ts"
+  },
+  "typescript:allOf": {
+    "capability": "reads.query-column",
+    "source": "definitions/queries.ts"
+  },
+  "typescript:anyOf": {
+    "capability": "reads.query-column",
+    "source": "definitions/queries.ts"
+  },
+  "typescript:not": {
+    "capability": "reads.query-column",
+    "source": "definitions/queries.ts"
+  },
   "typescript:QueryColumn.isNull": {
     "capability": "reads.query-column",
     "source": "definitions/queries.ts"

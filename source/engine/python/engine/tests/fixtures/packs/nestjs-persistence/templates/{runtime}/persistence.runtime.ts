@@ -149,7 +149,7 @@ export class Sql {
       const value =
         item.parameter == null ? undefined : this.parameters[item.parameter];
       if (value === undefined) return [];
-      if (item.operator === "prefix")
+      if (item.operator === "starts-with")
         return [
           `${column} LIKE ${this.bind(String(value).replace(/[\\%_]/g, "\\$&") + "%")} ESCAPE E'\\\\'`,
         ];

@@ -22,7 +22,7 @@ const { ByCode } = reads.queries({
   ByCode: readQuery
     .from(scheme)
     .params({ prefix: Code })
-    .where((row, args) => [row.fields.code.compare("prefix", args.prefix)])
+    .where((row, args) => [row.fields.code.compare("starts-with", args.prefix)])
     .select((row) => ({ code: row.fields.code })),
 });
 const { SchemeRow } = reads.schemas({ SchemeRow: schema.fromQuery(ByCode) });

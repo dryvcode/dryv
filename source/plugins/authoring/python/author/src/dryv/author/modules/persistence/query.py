@@ -6,7 +6,14 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Generic, Literal, Protocol, Self, TypeAlias, TypeVar, get_args, overload
 
-from dryv.author.contracts import QueryOperator, QueryOrderState, QueryPredicateState
+from dryv.author.contracts import (
+    QueryAllOfState,
+    QueryAnyOfState,
+    QueryNotState,
+    QueryOperator,
+    QueryOrderState,
+    QueryPredicateState,
+)
 from dryv.author.modules.foundation.core import AuthoringError, Ref
 from dryv.author.modules.foundation.property import Property
 from dryv.author.modules.foundation.values import canonical_literal
@@ -16,8 +23,14 @@ from dryv.author.modules.schema.fields import Field, FieldInfo, Schema, schema_r
 T = TypeVar("T")
 Operand = TypeVar("Operand")
 ComparisonOperator: TypeAlias = Literal[
-    "equal", "less-than", "less-than-or-equal", "greater-than", "greater-than-or-equal"
+    "equal",
+    "not-equal",
+    "less-than",
+    "less-than-or-equal",
+    "greater-than",
+    "greater-than-or-equal",
 ]
+TextOperator: TypeAlias = Literal["contains", "starts-with", "ends-with"]
 
 
 class Parameters:
@@ -169,7 +182,7 @@ class QueryValue(Generic[T]):
     @overload
     def compare(
         self: QueryValue[str] | QueryValue[str | None],
-        operator: Literal["prefix"],
+        operator: TextOperator,
         argument: Argument[str],
     ) -> Predicate: ...
 
@@ -203,6 +216,28 @@ class QueryValue(Generic[T]):
     def equal(self, argument: ArgumentInfo) -> Predicate:
         return self._compare("equal", argument)
 
+    @overload
+    def not_equal(self: QueryValue[Operand | None], argument: Argument[Operand]) -> Predicate: ...
+
+    @overload
+    def not_equal(self, argument: Argument[T]) -> Predicate: ...
+
+    def not_equal(self, argument: ArgumentInfo) -> Predicate:
+        return self._compare("not-equal", argument)
+
+    def contains(
+        self: QueryValue[str] | QueryValue[str | None], argument: Argument[str]
+    ) -> Predicate:
+        return self._compare("contains", argument)
+
+    def starts(
+        self: QueryValue[str] | QueryValue[str | None], argument: Argument[str]
+    ) -> Predicate:
+        return self._compare("starts-with", argument)
+
+    def ends(self: QueryValue[str] | QueryValue[str | None], argument: Argument[str]) -> Predicate:
+        return self._compare("ends-with", argument)
+
     def literal(self, value: T) -> Predicate:
         self.scope.check()
         literal = canonical_literal(value)
@@ -219,6 +254,32 @@ class QueryValue(Generic[T]):
         if direction not in ("asc", "desc"):
             raise AuthoringError("Invalid ordering direction")
         return Order._of(self.column.order(direction), self.scope)
+
+
+def _scope_of(values: Sequence[Predicate], what: str) -> QueryScope:
+    if not values:
+        raise AuthoringError(f"{what} needs at least one condition")
+    scope = values[0].scope
+    if any(item.scope is not scope for item in values):
+        raise AuthoringError("Predicate belongs to another query scope")
+    return scope
+
+
+def AllOf(*values: Predicate) -> Predicate:
+    """True when every condition is true; conditions nest without limit."""
+    scope = _scope_of(values, "AllOf")
+    return Predicate._of(QueryAllOfState(tuple(item.state for item in values)), scope)
+
+
+def AnyOf(*values: Predicate) -> Predicate:
+    """True when at least one condition is true."""
+    scope = _scope_of(values, "AnyOf")
+    return Predicate._of(QueryAnyOfState(tuple(item.state for item in values)), scope)
+
+
+def Not(value: Predicate) -> Predicate:
+    """True when the condition is false."""
+    return Predicate._of(QueryNotState(value.state), value.scope)
 
 
 class Row:

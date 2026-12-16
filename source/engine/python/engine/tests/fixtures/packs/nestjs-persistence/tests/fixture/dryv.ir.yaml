@@ -65,7 +65,7 @@ queries:
           field:
             $ref: "#/schemas/reference.Scheme"
             field: code
-        operator: prefix
+        operator: starts-with
         parameter: prefix
     select:
       schemeCode:

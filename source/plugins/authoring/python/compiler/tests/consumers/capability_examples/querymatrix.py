@@ -3,6 +3,7 @@
 from enum import Enum
 
 from dryv.author import dryv
+from dryv.author.query import AllOf, AnyOf, Not
 
 domain = dryv.Group("querymatrix")
 Id = domain.property("Id", dryv.Property.string.uuid())
@@ -49,7 +50,7 @@ Compared = domain.read(
     .select(Item.id, Item.title)
     .where(
         lambda row, args: (
-            row.field(Item.title).compare("prefix", args.field(Search.title)),
+            row.field(Item.title).compare("starts-with", args.field(Search.title)),
             row.field(Item.score).compare("less-than", args.field(Search.score)),
             row.field(Item.score).compare("less-than-or-equal", args.field(Search.score)),
             row.field(Item.score).compare("greater-than", args.field(Search.score)),
@@ -58,6 +59,23 @@ Compared = domain.read(
             row.field(Item.created).compare("greater-than", args.field(Search.created)),
             row.field(Item.score).null(False),
             row.field(Item.state).literal(Status.OPEN),
+        )
+    ),
+)
+Conditioned = domain.read(
+    "Conditioned",
+    dryv.Read(Item)
+    .params(Search)
+    .select(Item.id)
+    .where(
+        lambda row, args: (
+            AnyOf(
+                AllOf(
+                    row.field(Item.title).contains(args.field(Search.title)),
+                    row.field(Item.title).ends(args.field(Search.title)),
+                ),
+                Not(row.field(Item.score).not_equal(args.field(Search.score))),
+            ),
         )
     ),
 )

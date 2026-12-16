@@ -28,10 +28,13 @@ from dryv.engine.contracts.semantic.behavior.operations import (
     QueryInputBinding,
 )
 from dryv.engine.contracts.semantic.definitions.queries import (
+    QueryAllOf,
+    QueryAnyOf,
     QueryColumn,
     QueryCountSelection,
     QueryExpressionSelection,
     QueryFieldSelection,
+    QueryNot,
     QueryPredicate,
     QuerySelection,
 )
@@ -56,19 +59,24 @@ def column_plan(ir: DryvIR, root: str, column: QueryColumn) -> ColumnPlan:
     return ColumnPlan(path=path_plan(ir, root, column.path), field=column.field.field)
 
 
+def _predicate(ir: DryvIR, root: str, item: QueryPredicate) -> PredicatePlan:
+    if isinstance(item, QueryAllOf | QueryAnyOf):
+        return PredicatePlan(operator=item.kind, items=predicates(ir, root, item.items))
+    if isinstance(item, QueryNot):
+        return PredicatePlan(operator="not", items=[_predicate(ir, root, item.item)])
+    return PredicatePlan(
+        column=column_plan(ir, root, item.column),
+        operator="null" if item.kind == "null" else item.operator,
+        parameter=None if item.kind == "null" else item.parameter,
+        constant=None
+        if item.kind == "null" or item.constant is None
+        else CanonicalValue.model_validate(item.constant),
+        is_null=item.is_null if item.kind == "null" else True,
+    )
+
+
 def predicates(ir: DryvIR, root: str, where: list[QueryPredicate]) -> list[PredicatePlan]:
-    return [
-        PredicatePlan(
-            column=column_plan(ir, root, item.column),
-            operator="null" if item.kind == "null" else item.operator,
-            parameter=None if item.kind == "null" else item.parameter,
-            constant=None
-            if item.kind == "null" or item.constant is None
-            else CanonicalValue.model_validate(item.constant),
-            is_null=item.is_null if item.kind == "null" else True,
-        )
-        for item in where
-    ]
+    return [_predicate(ir, root, item) for item in where]
 
 
 def selections(ir: DryvIR, root: str, select: dict[str, QuerySelection]) -> list[SelectionPlan]:
@@ -296,19 +304,24 @@ def persistence_plan(
             for item in items:
                 for step in item.path + ([] if item.column is None else item.column.path):
                     required.update((step.source, step.target))
-                for predicate in item.where:
-                    for step in predicate.column.path:
-                        required.update((step.source, step.target))
+                for predicate in (leaf for entry in item.where for leaf in entry.leaves()):
+                    if predicate.column is not None:
+                        for step in predicate.column.path:
+                            required.update((step.source, step.target))
                 for ordering in item.order:
                     for step in ordering.column.path:
                         required.update((step.source, step.target))
                 paths(item.select)
 
         paths(read.select)
-        required_columns: list[PredicatePlan | OrderPlan] = [*read.where, *read.order]
+        required_columns: list[PredicatePlan | OrderPlan] = [
+            *(leaf for entry in read.where for leaf in entry.leaves()),
+            *read.order,
+        ]
         for item in required_columns:
-            for step in item.column.path:
-                required.update((step.source, step.target))
+            if item.column is not None:
+                for step in item.column.path:
+                    required.update((step.source, step.target))
     if write:
         required.add(write.root)
     input_ref = None if op.input is None or op.input.schema_ is None else op.input.schema_.ref

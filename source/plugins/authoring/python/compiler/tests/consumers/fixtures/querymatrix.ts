@@ -1,6 +1,9 @@
 import {
+  allOf,
+  anyOf,
   dryv,
   field,
+  not,
   property,
   readQuery,
   schema,
@@ -43,7 +46,7 @@ domain.queries({
     .params(params)
     .select((row) => ({ id: row.fields.id, title: row.fields.title }))
     .where((row, args) => [
-      row.fields.title.compare("prefix", args.title),
+      row.fields.title.compare("starts-with", args.title),
       row.fields.score.compare("less-than", args.score),
       row.fields.score.compare("less-than-or-equal", args.score),
       row.fields.score.compare("greater-than", args.score),
@@ -52,6 +55,19 @@ domain.queries({
       row.fields.created.compare("greater-than", args.created),
       row.fields.score.isNull(false),
       row.fields.state.eqValue("open"),
+    ]),
+  Conditioned: readQuery
+    .from(models.Item)
+    .params(params)
+    .select((row) => ({ id: row.fields.id }))
+    .where((row, args) => [
+      anyOf(
+        allOf(
+          row.fields.title.contains(args.title),
+          row.fields.title.ends(args.title),
+        ),
+        not(row.fields.score.notEqual(args.score)),
+      ),
     ]),
   ById: readQuery
     .from(models.Item)

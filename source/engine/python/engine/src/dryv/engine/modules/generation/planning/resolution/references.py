@@ -42,6 +42,7 @@ from dryv.engine.contracts.semantic.definitions.queries import (
     QueryPredicate,
     QueryRelatedSelection,
     QuerySelection,
+    leaf_conditions,
 )
 from dryv.engine.contracts.semantic.definitions.schemas import SourceFieldInput
 from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
@@ -226,7 +227,7 @@ def _query_schema_refs(query: Query, target: set[SubjectIdentity]) -> None:
         _add_schema_field_ref(target, item.field)
 
     def predicates(items: list[QueryPredicate]) -> None:
-        for predicate in items:
+        for predicate in leaf_conditions(items):
             column(predicate.column)
 
     def selections(items: dict[str, QuerySelection]) -> None:

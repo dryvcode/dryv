@@ -574,6 +574,40 @@ and a hard `delete` is refused. A relation that reaches such a schema needs `inc
 return SchemaFacets(soft_delete=cls.deleted_at)
 ```
 
+## Read conditions
+
+A read's `where` is a list of conditions that must all hold. A condition is a comparison, a null check or a group: `all` (every item), `any` (at least one) or `not` (the item is false). Groups nest without limit.
+
+```yaml
+where:
+  - kind: any
+    items:
+      - kind: all
+        items:
+          - {
+              kind: comparison,
+              column: { field: { $ref: "#/schemas/notes.Note", field: title } },
+              operator: contains,
+              parameter: q,
+            }
+          - {
+              kind: comparison,
+              column: { field: { $ref: "#/schemas/notes.Note", field: state } },
+              operator: equal,
+              constant: published,
+            }
+      - kind: not
+        item:
+          {
+            kind: comparison,
+            column: { field: { $ref: "#/schemas/notes.Note", field: owner } },
+            operator: not-equal,
+            parameter: caller,
+          }
+```
+
+Comparison operators are `equal`, `not-equal`, `less-than`, `less-than-or-equal`, `greater-than`, `greater-than-or-equal` and the text operators `contains`, `starts-with` and `ends-with`. A text operator needs a string parameter. A fixed `constant` is allowed only with `equal` and `not-equal`. A group needs at least one item. Every column inside a group is checked like a top-level one, including its access policies. A backend pack declares `conditions` for groups and `text-match` for the text operators in its query capabilities; a read using either fails to plan on a pack that does not declare it. In the generation context a group is a predicate with operator `all`, `any` or `not` and an `items` list, and no column.
+
 ## Keyset paging
 
 A keyset read follows its declared order, with the primary key ascending breaking ties and empty

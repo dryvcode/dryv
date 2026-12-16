@@ -484,7 +484,7 @@ def heterogeneous_event_declarations_do_not_relax_payload_bindings() -> None:
 def prefix_predicates_require_string_values(
     value: dryv.QueryValue[int], argument: dryv.Argument[int]
 ) -> None:
-    value.compare("prefix", argument)  # EXPECT_ERROR: numeric prefix is not supported
+    value.compare("starts-with", argument)  # EXPECT_ERROR: numeric prefix is not supported
 
 
 def read_envelopes_require_structured_outputs_and_integer_metadata() -> None:

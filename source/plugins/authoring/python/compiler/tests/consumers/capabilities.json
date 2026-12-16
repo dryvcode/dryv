@@ -8848,7 +8848,7 @@
       "tests/behavior/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
       "tests/behavior/test_query_matrix.py::test_query_matrix_compiles_through_the_actual_project_interpreter",
       "tests/behavior/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
-      "tests/behavior/test_query_matrix.py::test_prefix_requires_a_string_property_even_when_python_value_types_match",
+      "tests/behavior/test_query_matrix.py::test_starts_with_requires_a_string_property_even_when_python_value_types_match",
       "tests/behavior/test_query_matrix.py::test_temporal_literals_retain_the_current_engine_restriction",
       "tests/behavior/test_operation_parity.py::test_query_symbols_cannot_escape_callbacks_or_cross_parameter_owners",
       "tests/behavior/test_operation_parity.py::test_query_parameters_predicates_order_and_pagination_match_official"
@@ -8866,7 +8866,7 @@
       "tests/behavior/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
       "tests/behavior/test_query_matrix.py::test_query_matrix_compiles_through_the_actual_project_interpreter",
       "tests/behavior/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
-      "tests/behavior/test_query_matrix.py::test_prefix_requires_a_string_property_even_when_python_value_types_match",
+      "tests/behavior/test_query_matrix.py::test_starts_with_requires_a_string_property_even_when_python_value_types_match",
       "tests/behavior/test_query_matrix.py::test_temporal_literals_retain_the_current_engine_restriction",
       "tests/behavior/test_operation_parity.py::test_query_symbols_cannot_escape_callbacks_or_cross_parameter_owners",
       "tests/behavior/test_operation_parity.py::test_query_parameters_predicates_order_and_pagination_match_official"
@@ -8884,7 +8884,7 @@
       "tests/behavior/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
       "tests/behavior/test_query_matrix.py::test_query_matrix_compiles_through_the_actual_project_interpreter",
       "tests/behavior/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
-      "tests/behavior/test_query_matrix.py::test_prefix_requires_a_string_property_even_when_python_value_types_match",
+      "tests/behavior/test_query_matrix.py::test_starts_with_requires_a_string_property_even_when_python_value_types_match",
       "tests/behavior/test_query_matrix.py::test_temporal_literals_retain_the_current_engine_restriction",
       "tests/behavior/test_operation_parity.py::test_query_symbols_cannot_escape_callbacks_or_cross_parameter_owners",
       "tests/behavior/test_operation_parity.py::test_query_parameters_predicates_order_and_pagination_match_official"
@@ -8902,7 +8902,133 @@
       "tests/behavior/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
       "tests/behavior/test_query_matrix.py::test_query_matrix_compiles_through_the_actual_project_interpreter",
       "tests/behavior/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
-      "tests/behavior/test_query_matrix.py::test_prefix_requires_a_string_property_even_when_python_value_types_match",
+      "tests/behavior/test_query_matrix.py::test_starts_with_requires_a_string_property_even_when_python_value_types_match",
+      "tests/behavior/test_query_matrix.py::test_temporal_literals_retain_the_current_engine_restriction",
+      "tests/behavior/test_operation_parity.py::test_query_symbols_cannot_escape_callbacks_or_cross_parameter_owners",
+      "tests/behavior/test_operation_parity.py::test_query_parameters_predicates_order_and_pagination_match_official"
+    ],
+    "prototype": "Row.field returns typed QueryValue; compare/equal/literal/null/order use scoped arguments and existing canonical predicates",
+    "source": "definitions/queries.ts",
+    "status": "implemented"
+  },
+  "typescript:QueryColumn.contains": {
+    "capability": "reads.query-column",
+    "domain": "reads",
+    "evidence": [
+      "tests/behavior/test_query_matrix.py::test_read_query_enum_literals_lower_to_the_existing_scalar_constant",
+      "tests/behavior/test_query_matrix.py::test_query_literal_numbers_must_be_finite",
+      "tests/behavior/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
+      "tests/behavior/test_query_matrix.py::test_query_matrix_compiles_through_the_actual_project_interpreter",
+      "tests/behavior/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
+      "tests/behavior/test_query_matrix.py::test_starts_with_requires_a_string_property_even_when_python_value_types_match",
+      "tests/behavior/test_query_matrix.py::test_temporal_literals_retain_the_current_engine_restriction",
+      "tests/behavior/test_operation_parity.py::test_query_symbols_cannot_escape_callbacks_or_cross_parameter_owners",
+      "tests/behavior/test_operation_parity.py::test_query_parameters_predicates_order_and_pagination_match_official"
+    ],
+    "prototype": "Row.field returns typed QueryValue; compare/equal/literal/null/order use scoped arguments and existing canonical predicates",
+    "source": "definitions/queries.ts",
+    "status": "implemented"
+  },
+  "typescript:QueryColumn.ends": {
+    "capability": "reads.query-column",
+    "domain": "reads",
+    "evidence": [
+      "tests/behavior/test_query_matrix.py::test_read_query_enum_literals_lower_to_the_existing_scalar_constant",
+      "tests/behavior/test_query_matrix.py::test_query_literal_numbers_must_be_finite",
+      "tests/behavior/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
+      "tests/behavior/test_query_matrix.py::test_query_matrix_compiles_through_the_actual_project_interpreter",
+      "tests/behavior/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
+      "tests/behavior/test_query_matrix.py::test_starts_with_requires_a_string_property_even_when_python_value_types_match",
+      "tests/behavior/test_query_matrix.py::test_temporal_literals_retain_the_current_engine_restriction",
+      "tests/behavior/test_operation_parity.py::test_query_symbols_cannot_escape_callbacks_or_cross_parameter_owners",
+      "tests/behavior/test_operation_parity.py::test_query_parameters_predicates_order_and_pagination_match_official"
+    ],
+    "prototype": "Row.field returns typed QueryValue; compare/equal/literal/null/order use scoped arguments and existing canonical predicates",
+    "source": "definitions/queries.ts",
+    "status": "implemented"
+  },
+  "typescript:QueryColumn.notEqual": {
+    "capability": "reads.query-column",
+    "domain": "reads",
+    "evidence": [
+      "tests/behavior/test_query_matrix.py::test_read_query_enum_literals_lower_to_the_existing_scalar_constant",
+      "tests/behavior/test_query_matrix.py::test_query_literal_numbers_must_be_finite",
+      "tests/behavior/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
+      "tests/behavior/test_query_matrix.py::test_query_matrix_compiles_through_the_actual_project_interpreter",
+      "tests/behavior/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
+      "tests/behavior/test_query_matrix.py::test_starts_with_requires_a_string_property_even_when_python_value_types_match",
+      "tests/behavior/test_query_matrix.py::test_temporal_literals_retain_the_current_engine_restriction",
+      "tests/behavior/test_operation_parity.py::test_query_symbols_cannot_escape_callbacks_or_cross_parameter_owners",
+      "tests/behavior/test_operation_parity.py::test_query_parameters_predicates_order_and_pagination_match_official"
+    ],
+    "prototype": "Row.field returns typed QueryValue; compare/equal/literal/null/order use scoped arguments and existing canonical predicates",
+    "source": "definitions/queries.ts",
+    "status": "implemented"
+  },
+  "typescript:QueryColumn.starts": {
+    "capability": "reads.query-column",
+    "domain": "reads",
+    "evidence": [
+      "tests/behavior/test_query_matrix.py::test_read_query_enum_literals_lower_to_the_existing_scalar_constant",
+      "tests/behavior/test_query_matrix.py::test_query_literal_numbers_must_be_finite",
+      "tests/behavior/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
+      "tests/behavior/test_query_matrix.py::test_query_matrix_compiles_through_the_actual_project_interpreter",
+      "tests/behavior/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
+      "tests/behavior/test_query_matrix.py::test_starts_with_requires_a_string_property_even_when_python_value_types_match",
+      "tests/behavior/test_query_matrix.py::test_temporal_literals_retain_the_current_engine_restriction",
+      "tests/behavior/test_operation_parity.py::test_query_symbols_cannot_escape_callbacks_or_cross_parameter_owners",
+      "tests/behavior/test_operation_parity.py::test_query_parameters_predicates_order_and_pagination_match_official"
+    ],
+    "prototype": "Row.field returns typed QueryValue; compare/equal/literal/null/order use scoped arguments and existing canonical predicates",
+    "source": "definitions/queries.ts",
+    "status": "implemented"
+  },
+  "typescript:allOf": {
+    "capability": "reads.query-column",
+    "domain": "reads",
+    "evidence": [
+      "tests/behavior/test_query_matrix.py::test_read_query_enum_literals_lower_to_the_existing_scalar_constant",
+      "tests/behavior/test_query_matrix.py::test_query_literal_numbers_must_be_finite",
+      "tests/behavior/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
+      "tests/behavior/test_query_matrix.py::test_query_matrix_compiles_through_the_actual_project_interpreter",
+      "tests/behavior/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
+      "tests/behavior/test_query_matrix.py::test_starts_with_requires_a_string_property_even_when_python_value_types_match",
+      "tests/behavior/test_query_matrix.py::test_temporal_literals_retain_the_current_engine_restriction",
+      "tests/behavior/test_operation_parity.py::test_query_symbols_cannot_escape_callbacks_or_cross_parameter_owners",
+      "tests/behavior/test_operation_parity.py::test_query_parameters_predicates_order_and_pagination_match_official"
+    ],
+    "prototype": "Row.field returns typed QueryValue; compare/equal/literal/null/order use scoped arguments and existing canonical predicates",
+    "source": "definitions/queries.ts",
+    "status": "implemented"
+  },
+  "typescript:anyOf": {
+    "capability": "reads.query-column",
+    "domain": "reads",
+    "evidence": [
+      "tests/behavior/test_query_matrix.py::test_read_query_enum_literals_lower_to_the_existing_scalar_constant",
+      "tests/behavior/test_query_matrix.py::test_query_literal_numbers_must_be_finite",
+      "tests/behavior/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
+      "tests/behavior/test_query_matrix.py::test_query_matrix_compiles_through_the_actual_project_interpreter",
+      "tests/behavior/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
+      "tests/behavior/test_query_matrix.py::test_starts_with_requires_a_string_property_even_when_python_value_types_match",
+      "tests/behavior/test_query_matrix.py::test_temporal_literals_retain_the_current_engine_restriction",
+      "tests/behavior/test_operation_parity.py::test_query_symbols_cannot_escape_callbacks_or_cross_parameter_owners",
+      "tests/behavior/test_operation_parity.py::test_query_parameters_predicates_order_and_pagination_match_official"
+    ],
+    "prototype": "Row.field returns typed QueryValue; compare/equal/literal/null/order use scoped arguments and existing canonical predicates",
+    "source": "definitions/queries.ts",
+    "status": "implemented"
+  },
+  "typescript:not": {
+    "capability": "reads.query-column",
+    "domain": "reads",
+    "evidence": [
+      "tests/behavior/test_query_matrix.py::test_read_query_enum_literals_lower_to_the_existing_scalar_constant",
+      "tests/behavior/test_query_matrix.py::test_query_literal_numbers_must_be_finite",
+      "tests/behavior/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
+      "tests/behavior/test_query_matrix.py::test_query_matrix_compiles_through_the_actual_project_interpreter",
+      "tests/behavior/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
+      "tests/behavior/test_query_matrix.py::test_starts_with_requires_a_string_property_even_when_python_value_types_match",
       "tests/behavior/test_query_matrix.py::test_temporal_literals_retain_the_current_engine_restriction",
       "tests/behavior/test_operation_parity.py::test_query_symbols_cannot_escape_callbacks_or_cross_parameter_owners",
       "tests/behavior/test_operation_parity.py::test_query_parameters_predicates_order_and_pagination_match_official"
@@ -8920,7 +9046,7 @@
       "tests/behavior/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
       "tests/behavior/test_query_matrix.py::test_query_matrix_compiles_through_the_actual_project_interpreter",
       "tests/behavior/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
-      "tests/behavior/test_query_matrix.py::test_prefix_requires_a_string_property_even_when_python_value_types_match",
+      "tests/behavior/test_query_matrix.py::test_starts_with_requires_a_string_property_even_when_python_value_types_match",
       "tests/behavior/test_query_matrix.py::test_temporal_literals_retain_the_current_engine_restriction",
       "tests/behavior/test_operation_parity.py::test_query_symbols_cannot_escape_callbacks_or_cross_parameter_owners",
       "tests/behavior/test_operation_parity.py::test_query_parameters_predicates_order_and_pagination_match_official"
@@ -8938,7 +9064,7 @@
       "tests/behavior/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
       "tests/behavior/test_query_matrix.py::test_query_matrix_compiles_through_the_actual_project_interpreter",
       "tests/behavior/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
-      "tests/behavior/test_query_matrix.py::test_prefix_requires_a_string_property_even_when_python_value_types_match",
+      "tests/behavior/test_query_matrix.py::test_starts_with_requires_a_string_property_even_when_python_value_types_match",
       "tests/behavior/test_query_matrix.py::test_temporal_literals_retain_the_current_engine_restriction",
       "tests/behavior/test_operation_parity.py::test_query_symbols_cannot_escape_callbacks_or_cross_parameter_owners",
       "tests/behavior/test_operation_parity.py::test_query_parameters_predicates_order_and_pagination_match_official"
@@ -8956,7 +9082,7 @@
       "tests/behavior/test_query_matrix.py::test_query_operator_nullable_enum_and_unique_cardinality_meaning_matches_typescript",
       "tests/behavior/test_query_matrix.py::test_query_matrix_compiles_through_the_actual_project_interpreter",
       "tests/behavior/test_query_matrix.py::test_zero_or_one_cannot_rely_on_an_optional_identity_filter",
-      "tests/behavior/test_query_matrix.py::test_prefix_requires_a_string_property_even_when_python_value_types_match",
+      "tests/behavior/test_query_matrix.py::test_starts_with_requires_a_string_property_even_when_python_value_types_match",
       "tests/behavior/test_query_matrix.py::test_temporal_literals_retain_the_current_engine_restriction",
       "tests/behavior/test_operation_parity.py::test_query_symbols_cannot_escape_callbacks_or_cross_parameter_owners",
       "tests/behavior/test_operation_parity.py::test_query_parameters_predicates_order_and_pagination_match_official"
