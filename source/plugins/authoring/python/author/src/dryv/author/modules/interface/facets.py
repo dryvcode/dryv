@@ -322,11 +322,24 @@ class HttpInput:
         object.__setattr__(self, "headers", headers)
         object.__setattr__(self, "cookies", cookies)
         object.__setattr__(self, "body", body)
+        object.__setattr__(self, "form", form)
+        object.__setattr__(self, "multipart", multipart)
+        object.__setattr__(self, "drop", drop)
+        object.__setattr__(self, "replace", tuple(replace))
 
     def used(self) -> bool:
-        return any(
+        return bool(self.replace) or any(
             item is not None
-            for item in (self.path, self.query, self.headers, self.cookies, self.body)
+            for item in (
+                self.path,
+                self.query,
+                self.headers,
+                self.cookies,
+                self.body,
+                self.form,
+                self.multipart,
+                self.drop,
+            )
         )
 
 
