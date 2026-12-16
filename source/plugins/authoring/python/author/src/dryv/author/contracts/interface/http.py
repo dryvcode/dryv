@@ -66,6 +66,7 @@ class HttpOutputState:
 class HttpOutputBindingState:
     port: OperationPortRefState
     response: HttpOutputState
+    member: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -221,6 +221,7 @@ class HttpFileContext(ContextModel):
 
 class HttpOutputBindingContext(ContextModel):
     port: OperationPortLinkContext
+    member: str | None
     status: int
     representations: list[RepresentationContext]
     headers: list[HttpResponseHeaderContext]

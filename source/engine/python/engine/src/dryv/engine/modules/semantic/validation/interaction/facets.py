@@ -10,6 +10,7 @@ from dryv.engine.contracts.semantic import (
     QueryObjectInput,
     StringProperty,
 )
+from dryv.engine.contracts.semantic.behavior.operations import Operation
 from dryv.engine.contracts.semantic.interfaces.facets import RPC_METHOD_PATTERN
 from dryv.engine.modules.semantic.operations import (
     holds_sensitive,
@@ -30,6 +31,15 @@ from .credentials import validate_credentials
 from .files import validate_files
 from .response_headers import validate_response_headers
 from .streams import validate_streams
+
+
+def _output_union_members(ir: DryvIR, operation: Operation) -> set[str] | None:
+    """The member names of the operation's output when that output is a union."""
+    if operation.output is None:
+        return None
+    name = _registry_name(operation.output.value.ref, "properties/unions")
+    union = None if name is None else ir.properties.unions.get(name)
+    return None if union is None else set(union.members)
 
 
 def _validate_http(
@@ -197,6 +207,9 @@ def _validate_http(
         )
 
     output_bound = False
+    answered: set[str] = set()
+    whole_answered = False
+    members = _output_union_members(ir, operation)
     for index, output_binding in enumerate(facet.outputs):
         binding_path = _child(path, "outputs", str(index))
         port = output_binding.port
@@ -206,6 +219,47 @@ def _validate_http(
                 _error(
                     "ir.facet.output_port_invalid",
                     "HTTP output binding must target the output of its owning operation",
+                    _child(binding_path, "port"),
+                )
+            )
+            continue
+        member = output_binding.member
+        if member is not None:
+            if members is None or member not in members:
+                diagnostics.append(
+                    _error(
+                        "ir.http.answer_member_invalid",
+                        f"answer member {member!r} is not a member of the operation's union output",
+                        _child(binding_path, "member"),
+                    )
+                )
+            elif member in answered:
+                diagnostics.append(
+                    _error(
+                        "ir.http.answer_member_duplicate",
+                        f"the union member {member!r} is answered more than once",
+                        _child(binding_path, "member"),
+                    )
+                )
+            answered.add(member)
+            if whole_answered:
+                diagnostics.append(
+                    _error(
+                        "ir.http.answer_member_mixed",
+                        "an output is answered once as a whole or once per union member, not both",
+                        _child(binding_path, "member"),
+                    )
+                )
+            output_bound = True
+            diagnostics.extend(
+                validate_response_headers(ir, operation, output_binding, binding_path)
+            )
+            continue
+        if answered:
+            diagnostics.append(
+                _error(
+                    "ir.http.answer_member_mixed",
+                    "an output is answered once as a whole or once per union member, not both",
                     _child(binding_path, "port"),
                 )
             )
@@ -220,7 +274,16 @@ def _validate_http(
             )
             continue
         output_bound = True
+        whole_answered = True
         diagnostics.extend(validate_response_headers(ir, operation, output_binding, binding_path))
+    if answered and members is not None and answered != members:
+        diagnostics.append(
+            _error(
+                "ir.http.answer_member_missing",
+                f"union members {sorted(members - answered)!r} have no answer",
+                _child(path, "outputs"),
+            )
+        )
 
     diagnostics.extend(validate_credentials(ir, operation, facet, path))
 

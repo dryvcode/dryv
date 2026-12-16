@@ -130,3 +130,45 @@ def test_a_download_names_its_file_field_name_and_type() -> None:
         "kind",
     )
     assert response.representations == ()
+
+
+def test_an_operation_answers_once_per_union_member() -> None:
+    from dryv.author.http import HttpOutput
+
+    group = dryv.Group("answers")
+    text = group.property("Text", dryv.Property.string())
+
+    @group.schema("Draft")
+    class Draft(dryv.Schema):
+        id = dryv.field(text)
+
+    @group.schema("Job")
+    class Job(dryv.Schema):
+        id = dryv.field(text)
+
+    result = group.property(
+        "Result",
+        dryv.Property.union(
+            discriminant="kind",
+            members=(dryv.Variant("draft", Draft), dryv.Variant("job", Job)),
+        ),
+    )
+    operation = group.operation("Export", dryv.Operation(output=result))
+    operation.facets(
+        dryv.OperationFacets(
+            http=Http.post(
+                "/export",
+                HttpOutput.of(200, Draft, member="draft").or_(202, Job, member="job"),
+            )
+        )
+    )
+    state = next(
+        item.state
+        for item in dryv.App("answers").groups(group).snapshot().declarations
+        if item.name == "Export"
+    )
+    assert isinstance(state, OperationState) and state.facets.http is not None
+    assert [(item.member, item.response.status) for item in state.facets.http.outputs] == [
+        ("draft", 200),
+        ("job", 202),
+    ]

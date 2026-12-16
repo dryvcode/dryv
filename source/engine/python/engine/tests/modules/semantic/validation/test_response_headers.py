@@ -375,3 +375,55 @@ def test_a_file_answer_sends_no_body() -> None:
     raw = _download()
     _fetch(raw)["facets"]["http"]["outputs"][0]["response"]["representations"] = [{"kind": "json"}]
     assert "ir.http.file_response_invalid" in _codes(raw)
+
+
+def _answers() -> dict[str, Any]:
+    raw = _raw()
+    raw["schemas"]["files.Job"] = {
+        "group": _G,
+        "fields": {"id": {"kind": "property", "$ref": _prop("Id")}},
+    }
+    raw["properties"]["unions"] = {
+        "files.Result": {
+            "group": _G,
+            "discriminant": "kind",
+            "members": {
+                "file": {"kind": "reference", "$ref": "#/schemas/files.FileView"},
+                "job": {"kind": "reference", "$ref": "#/schemas/files.Job"},
+            },
+        }
+    }
+    operation = _fetch(raw)
+    operation["output"] = {"value": {"$ref": "#/properties/unions/files.Result"}}
+    operation["facets"]["http"]["outputs"] = [
+        {
+            "port": {"$ref": _OP, "direction": "output"},
+            "member": "file",
+            "response": {"status": 200},
+        },
+        {
+            "port": {"$ref": _OP, "direction": "output"},
+            "member": "job",
+            "response": {"status": 202},
+        },
+    ]
+    return raw
+
+
+def test_an_operation_answers_once_per_union_member() -> None:
+    assert _codes(_answers()) == []
+
+
+@pytest.mark.parametrize(
+    ("change", "code"),
+    [
+        (lambda o: o[1].update({"member": "file"}), "ir.http.answer_member_duplicate"),
+        (lambda o: o[1].update({"member": "other"}), "ir.http.answer_member_invalid"),
+        (lambda o: o.pop(), "ir.http.answer_member_missing"),
+        (lambda o: o[1].pop("member"), "ir.http.answer_member_mixed"),
+    ],
+)
+def test_union_answers_are_checked(change: Any, code: str) -> None:
+    raw = _answers()
+    change(_fetch(raw)["facets"]["http"]["outputs"])
+    assert code in _codes(raw)

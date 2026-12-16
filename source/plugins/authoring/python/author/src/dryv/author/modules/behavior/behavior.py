@@ -565,9 +565,12 @@ class HttpFacet:
         return self
 
     def output(
-        self, port: OperationPortRefState, response: HttpOutputState | None = None
+        self,
+        port: OperationPortRefState,
+        response: HttpOutputState | None = None,
+        member: str | None = None,
     ) -> HttpFacet:
-        self._outputs.append(HttpOutputBindingState(port, response or respond()))
+        self._outputs.append(HttpOutputBindingState(port, response or respond(), member))
         return self
 
     def failure(

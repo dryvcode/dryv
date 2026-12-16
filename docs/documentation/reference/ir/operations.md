@@ -372,6 +372,14 @@ Http.put(
 Http.get("/export", HttpOutput(200, Export, file=File(Export.bytes, file_name=Export.name, content_type=Export.kind)))
 ```
 
+#### Several answers
+
+An operation whose output is a union property can answer differently by outcome. Each output binding then names the union `member` it answers; every member is answered once, and a binding without a member cannot be mixed with bindings that have one (`ir.http.answer_member_invalid`, `answer_member_duplicate`, `answer_member_missing`, `answer_member_mixed`).
+
+```python
+Http.post("/export", HttpOutput.of(200, Draft, member="draft").or_(202, Job, member="job"))
+```
+
 #### Credentials
 
 `auth` lists the proofs a route accepts (cookie or bearer). Each call to `issue` appends a binding to the HTTP facet's `issue` list. Raw IR authors must wrap a single binding in a list too. Each binding names a different optional string field on the output. The server sends each present value as a separate secure, HTTP-only cookie and omits all bound fields from the body. An absent value leaves that cookie alone. Use `clear` to expire it. A response may write each cookie once, and an issued field cannot supply a response header.

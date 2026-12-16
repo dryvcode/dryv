@@ -415,6 +415,8 @@ class HttpOutput:
     headers: tuple[ResponseHeader, ...]
     entity_tag: object | None
     file: File | None
+    member: str | None
+    alternatives: tuple[HttpOutput, ...]
     cookies: tuple[tuple[Credential, object], ...]
     location: object | None
     redirect: str | None
@@ -429,6 +431,7 @@ class HttpOutput:
         redirect: str | None = None,
         stream: Representation | None = None,
         file: File | None = None,
+        member: str | None = None,
     ) -> None:
         status: int | None = None
         schema: type[Schema] | None = None
@@ -458,10 +461,45 @@ class HttpOutput:
         )
         object.__setattr__(self, "entity_tag", tags[0].field if tags else None)
         object.__setattr__(self, "file", file)
+        object.__setattr__(self, "member", member)
+        object.__setattr__(self, "alternatives", ())
         object.__setattr__(self, "cookies", tuple(cookies))
         object.__setattr__(self, "location", location)
         object.__setattr__(self, "redirect", redirect)
         object.__setattr__(self, "stream", stream)
+
+    @staticmethod
+    def of(*values: int | type[Schema], member: str, **keywords: Any) -> HttpOutput:
+        """The first of several answers: `HttpOutput.of(200, Draft, member="draft")`.
+
+        The operation output is a union property, and each answer names the union member it is
+        for; chain the others with `.or_(...)`.
+        """
+        return HttpOutput(*values, member=member, **keywords)
+
+    def or_(self, *values: int | type[Schema], member: str, **keywords: Any) -> HttpOutput:
+        """Another answer for another member of the union output."""
+        other = HttpOutput(*values, member=member, **keywords)
+        if self.member is None:
+            raise AuthoringError("Name the member of the first answer with HttpOutput.of(...)")
+        if member == self.member or any(member == item.member for item in self.alternatives):
+            raise AuthoringError(f"The union member {member!r} is answered twice")
+        result = HttpOutput(member=self.member)
+        for name in (
+            "status",
+            "schema",
+            "headers",
+            "entity_tag",
+            "file",
+            "cookies",
+            "location",
+            "redirect",
+            "stream",
+            "member",
+        ):
+            object.__setattr__(result, name, getattr(self, name))
+        object.__setattr__(result, "alternatives", (*self.alternatives, other))
+        return result
 
 
 _DEFAULT_STATUS: dict[str, int] = {
@@ -840,6 +878,15 @@ class Http:
     def _resolve_output(self, item: HttpOutput, port: object | None) -> None:
         if not isinstance(port, (OutputPort, ValueOutput, ArrayOutput)):
             raise AuthoringError("An answer needs an operation with an output")
+        if item.alternatives:
+            for each in (item, *item.alternatives):
+                self._resolve_answer(each, port)
+            return
+        self._resolve_answer(item, port)
+
+    def _resolve_answer(
+        self, item: HttpOutput, port: OutputPort[Any] | ValueOutput[Any] | ArrayOutput[Any]
+    ) -> None:
         if (
             item.schema is not None
             and isinstance(port, OutputPort)
@@ -870,7 +917,7 @@ class Http:
         )
         for credential, field in item.cookies:
             self.issue(credential, cast("Field[Any]", field))
-        self.output(port, response)
+        self._bind_output(port, response, item.member)
 
     def auth(self, *values: Credential) -> Http:
         """Accepts only these proofs; they must be among those its scope accepts."""
@@ -978,7 +1025,10 @@ class Http:
         return self
 
     def _bind_output(
-        self, port: OutputPort[S] | ValueOutput[T] | ArrayOutput[T], response: Response
+        self,
+        port: OutputPort[S] | ValueOutput[T] | ArrayOutput[T],
+        response: Response,
+        member: str | None = None,
     ) -> Http:
         require_output(port)
         fields = response._fields
@@ -996,7 +1046,7 @@ class Http:
         ):
             raise AuthoringError("Response field belongs to a different output schema")
         self.claim(port.ref)
-        self.raw.output(port.ref, response._state)
+        self.raw.output(port.ref, response._state, member)
         return self
 
     def _validate_attachment(self, operation: OperationDeclaration) -> None:

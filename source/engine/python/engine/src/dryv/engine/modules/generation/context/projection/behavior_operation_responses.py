@@ -60,6 +60,8 @@ class BehaviorOperationResponseProjector(BehaviorOperationProjector):
                             self.project_operation_port_link(output_binding.port, requested),
                         )
                     )
+                elif requested.name == "member":
+                    output_fields.append(ProjectedField("member", _optional(output_binding.member)))
                 elif requested.name == "status":
                     output_fields.append(
                         ProjectedField(

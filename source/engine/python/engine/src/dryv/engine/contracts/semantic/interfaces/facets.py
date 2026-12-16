@@ -159,6 +159,9 @@ class HttpOutput(ContractModel):
 class HttpOutputBinding(ContractModel):
     port: OperationPortRef
     response: HttpOutput
+    # The member of the operation's union output this answer is for. An operation that answers
+    # differently by outcome binds its output once per member, and every member is answered.
+    member: str | None = Field(default=None, min_length=1)
 
     @model_validator(mode="after")
     def whole_value(self) -> HttpOutputBinding:
