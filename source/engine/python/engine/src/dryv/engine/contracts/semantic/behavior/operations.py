@@ -426,6 +426,10 @@ class Operation(RoledMetadata):
     effects: OperationEffects | None = None
     group: GroupRef
     feature: FeatureRef | None = None
+    # One parent of the same kind. Only an abstract operation is a parent; it carries policies,
+    # failures, execution and metadata, and the child writes the input, output and route.
+    extends: OperationRef | None = None
+    abstract: bool = False
     description: str | None = None
     role: OperationRole | None = None
     input: OperationInput | None = None

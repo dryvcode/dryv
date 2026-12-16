@@ -17,6 +17,7 @@ from dryv.engine.modules.generation.planning.selection import (
     build_semantic_indexes,
 )
 from dryv.engine.modules.semantic.loading import load_project_entrypoint, load_workspace_document
+from dryv.engine.modules.semantic.operation_bases import resolve_operation_bases
 
 from .cross_artifact_cache import ProjectionCache
 from .session_error import ContextProjectionError
@@ -98,6 +99,7 @@ def _shared_inputs(project: EngineProject, plan: GenerationPlan) -> _SharedInput
                 "context.projection.ir_invalid",
                 "usage source does not resolve to canonical Runtime IR",
             )
+        ir = resolve_operation_bases(ir)
         ir_by_source[source_name] = ir
         semantic_by_source[source_name] = build_semantic_indexes(ir)
 

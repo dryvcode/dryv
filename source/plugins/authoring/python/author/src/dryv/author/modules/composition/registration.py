@@ -67,6 +67,8 @@ class SourceGroup(GroupDeclaration):
         # The public Group that declares into this one, for shapes a record derives itself.
         self.facade: object | None = None
         self.schemas_by_class: dict[type[Schema], SchemaDeclaration] = {}
+        # Registered abstract base classes, so a child class can name its parent.
+        self.registered_bases: dict[tuple[str, type], Ref] = {}
         self.origins: dict[DeclarationIdentity, SourceLocation | None] = {}
         self.expression_dependencies: dict[DeclarationIdentity, ExpressionDependencies] = {}
 

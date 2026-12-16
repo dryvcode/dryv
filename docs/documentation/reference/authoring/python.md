@@ -417,8 +417,11 @@ for field usage and numeric alternatives.
 
 A failure, policy, event, operation, schema or property is a class whose body states it. The group
 decorator registers it under the class name, so no name is written twice. A base is a class declared
-with `abstract=True`; a child adds to the words it inherits (policies, failures, tags, emits, on),
-and only abstract classes are parents. A word an operation does not know is an error.
+with `abstract=True`; only abstract classes are parents. An abstract operation is registered with
+`@docs.operation` and stays a class; the Runtime IR records it as an abstract operation and the child
+as its `extends`, so the Engine merges policies, failures, events, tags, roles, notes and execution
+settings (the closest value wins for single settings). A base carries no input, output or route:
+the child writes those. A word an operation does not know is an error.
 
 ```python
 from dryv.author import Field, Group, Property, Schema
@@ -442,6 +445,7 @@ class NotFound(Failure):
     """No such record."""                      # the message; the code is NOT_FOUND
 
 
+@docs.operation
 class Reading(Operation, abstract=True):
     tags = ("read",)
     failures = (NotFound,)

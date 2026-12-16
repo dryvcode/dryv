@@ -33,7 +33,7 @@ def test_failure_class_takes_its_code_from_the_name_and_its_message_from_the_com
     assert "NotFound" in codes and "Slow" in codes
 
 
-def test_operation_class_registers_by_its_name_and_adds_up_through_bases() -> None:
+def test_operation_class_registers_by_its_name_and_extends_its_base() -> None:
     group = make_group()
     text = group.property("Text", Property.string())
 
@@ -50,6 +50,7 @@ def test_operation_class_registers_by_its_name_and_adds_up_through_bases() -> No
         payload = Draft
         delivery = GUARANTEED
 
+    @group.operation
     class Reading(Operation, abstract=True):
         tags = ("read",)
         failures = (Missing,)
@@ -65,8 +66,9 @@ def test_operation_class_registers_by_its_name_and_adds_up_through_bases() -> No
 
     assert cast(Any, GetDraft).ref is not None
     state = cast(Any, GetDraft).raw.to_state()
-    assert set(state.tags) == {"read", "draft"}
-    assert len(state.failures) == 1
+    assert set(state.tags) == {"draft"}
+    assert not state.failures
+    assert state.extends is not None
     assert state.description == "Fetch one draft."
 
 
@@ -164,3 +166,58 @@ def test_tags_roles_and_notes_written_on_a_class_are_kept() -> None:
     assert [(item.kind, item.text) for item in state.notes] == [
         ("warning", "Deleting a draft deletes its revisions.")
     ]
+
+
+def test_an_abstract_operation_is_an_ir_parent_not_a_copy() -> None:
+    group = Group("bases")
+    text = group.property("Text", Property.string())
+
+    @group.schema("Item")
+    class Item(Schema):
+        name = Field(text)
+
+    @group.policy
+    class Member(Policy):
+        custom = True
+
+    @group.operation
+    class Reading(Operation, abstract=True):
+        policies = (Member,)
+        tags = ("audited",)
+
+    @group.operation
+    class ReadItem(Reading):
+        input = Item
+        output = Item
+        tags = ("mine",)
+
+    items = {key: item for _registry, key, item, _x in group.raw.entries()}
+    parent = cast(Any, items["Reading"]).to_state()
+    child = cast(Any, items["ReadItem"]).to_state()
+    assert parent.abstract is True and parent.extends is None
+    assert parent.access.policies
+    assert child.extends is not None and child.abstract is None
+    assert child.tags == ("mine",)
+    assert not child.access.policies
+
+
+def test_a_child_must_name_a_registered_abstract_parent() -> None:
+    group = Group("bases2")
+
+    class Reading(Operation, abstract=True):
+        pass
+
+    with pytest.raises(AuthoringError, match="must be registered"):
+
+        @group.operation
+        class ReadItem(Reading):
+            pass
+
+    class Concrete(Operation):
+        pass
+
+    with pytest.raises(AuthoringError, match="not abstract"):
+
+        @group.operation
+        class Other(Concrete):
+            pass

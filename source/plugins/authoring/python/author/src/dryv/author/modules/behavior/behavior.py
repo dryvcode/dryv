@@ -765,9 +765,20 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         self._invalidates: tuple[DeclRef, ...] = ()
         self._facets = OperationFacetsState()
         self.rpc_excluded = False
+        self._parent: DeclRef | None = None
+        self._abstract = False
         self._tags: tuple[str, ...] = ()
         self._roles: tuple[str, ...] = ()
         self._explanations: list[NoteState] = []
+
+    def base(self, parent: Ref | None, *, abstract: bool) -> None:
+        """Record the one abstract parent and whether this operation is itself a base."""
+        self._parent = (
+            None
+            if parent is None
+            else as_decl_ref(parent, frozenset({"operation"}), "operation parent")
+        )
+        self._abstract = abstract
 
     def effects(
         self,
@@ -1087,6 +1098,8 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         return OperationState(
             group=self._owner_group(),
             feature=self._owner_feature(),
+            extends=self._parent,
+            abstract=True if self._abstract else None,
             tags=self._metadata_tags(),
             roles=self._metadata_roles(),
             notes=self._metadata_explanations(),

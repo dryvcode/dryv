@@ -15,6 +15,7 @@ from dryv.engine.modules.semantic.loading import (
     load_project_entrypoint,
     load_workspace_document,
 )
+from dryv.engine.modules.semantic.operation_bases import resolve_operation_bases
 
 from .graph.collisions import validate_artifact_collisions
 from .graph.dependencies import resolve_generated_dependencies
@@ -117,7 +118,9 @@ def plan_project(project: EngineProject) -> GenerationPlan:
                     f"usage source {usage_source.path!r} must resolve to Canonical Runtime IR",
                     source="runtime",
                 )
-            source_indexes[source_name] = build_semantic_indexes(ir_document)
+            source_indexes[source_name] = build_semantic_indexes(
+                resolve_operation_bases(ir_document)
+            )
 
         try:
             active_packs = entrypoint.active_pack_names()

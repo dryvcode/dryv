@@ -211,6 +211,8 @@ class OperationState:
     effects: OperationEffectsState | None = None
     group: DeclRef | None = None
     feature: DeclRef | None = None
+    extends: DeclRef | None = None
+    abstract: Literal[True] | None = None
     tags: tuple[str, ...] | None = None
     roles: tuple[str, ...] | None = None
     notes: tuple[NoteState, ...] | None = None

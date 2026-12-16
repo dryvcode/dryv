@@ -155,6 +155,7 @@ class _Declarations:
     def __init__(self, group: SourceGroup, owner: FeatureDeclaration | None = None) -> None:
         self.raw = group
         self.owner = owner
+        self._registered_bases: dict[tuple[str, type], Ref] = group.registered_bases
         if owner is None and group.facade is None:
             group.facade = self
 
@@ -534,8 +535,26 @@ class _Declarations:
         self.raw.record(value.raw)
         return value
 
+    def _base_ref(self, registry: str, parent: type) -> Ref:
+        """The registered reference of an abstract base; it is written as `@docs.operation` first."""
+        found = self._registered_bases.get((registry, parent))
+        if found is None:
+            raise AuthoringError(
+                f"{parent.__name__} must be registered before a child extends it; "
+                f"write @docs.{registry[:-1]} on the base class"
+            )
+        return found
+
     def _operation_class(self, cls: type[declarative.Operation]) -> Operation[Any, Any]:
-        words = declarative.declared(cls, _OPERATION_WORDS, "operation")
+        words = declarative.declared(cls, _OPERATION_WORDS, "operation", own=True)
+        parent = declarative.abstract_parent(cls)
+        abstract = declarative.is_abstract(cls)
+        if abstract and ("input" in words or "output" in words or "facets" in words):
+            raise AuthoringError(
+                f"abstract operation {cls.__name__} cannot write input, output or facets; "
+                "the child writes them"
+            )
+        parent_ref = self._base_ref("operations", parent) if parent is not None else None
         input_value = words.get("input")
         if isinstance(input_value, (list, tuple)):
             members = tuple(input_value)
@@ -568,9 +587,15 @@ class _Declarations:
             built.authenticated(bool(words["authenticated"]))
         if "facets" in words:
             built.facets(words["facets"])
+        built.raw.base(parent_ref, abstract=abstract)
         registered = self.operation(cls.__name__, built)
+        if registered.ref is not None:
+            self._registered_bases[("operations", cls)] = registered.ref
         if "clears" in words:
             built.invalidates(*words["clears"])
+        if abstract:
+            # A base stays a class so children can extend it.
+            return cast("Operation[Any, Any]", cls)
         return registered
 
     @overload

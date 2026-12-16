@@ -50,11 +50,30 @@ def is_abstract(cls: type) -> bool:
     return bool(cls.__dict__.get("__dryv_abstract__", False))
 
 
-def declared(cls: type, known: frozenset[str], kind: str) -> dict[str, Any]:
-    """The attributes of a class and its abstract bases, base first; unknown names are errors."""
+def abstract_parent(cls: type) -> type | None:
+    """The one abstract base a class extends, or None; a concrete base is an error."""
+    parents = [item for item in cls.__bases__ if issubclass(item, Abstractable)]
+    parents = [item for item in parents if item.__module__ != __name__]
+    if len(parents) > 1:
+        raise AuthoringError(f"{cls.__name__} extends more than one base; a class has one parent")
+    if not parents:
+        return None
+    if not is_abstract(parents[0]):
+        raise AuthoringError(
+            f"{cls.__name__} extends {parents[0].__name__}, which is not abstract; "
+            "only a class declared with abstract=True is a parent"
+        )
+    return parents[0]
+
+
+def declared(cls: type, known: frozenset[str], kind: str, *, own: bool = False) -> dict[str, Any]:
+    """The attributes of a class and its abstract bases, base first; unknown names are errors.
+
+    With `own`, only the class itself: its bases are IR parents and are merged by the Engine.
+    """
     chain: list[type] = []
     for item in reversed(cls.__mro__):
-        if item is cls or (item.__dict__.get("__dryv_abstract__", False)):
+        if item is cls or (not own and item.__dict__.get("__dryv_abstract__", False)):
             chain.append(item)
     result: dict[str, Any] = {}
     for item in chain:
