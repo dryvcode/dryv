@@ -57,10 +57,11 @@ Search = domain.operation("Search", Operation(input=SearchInput, output=Message,
 Search.facets(
     dryv.OperationFacets(
         http=Http.get("/messages/{id}")
-        .input(Search.input.field(SearchInput.id), http.path("id"))
-        .input(Search.input.field(SearchInput.term), http.query("q"))
-        .input(Search.input.field(SearchInput.token), http.header("X-Token"))
-        .input(Search.input.field(SearchInput.session), http.cookie("session"))
+        .input(
+            query=http.named(SearchInput.term, "q"),
+            headers=http.named(SearchInput.token, "X-Token"),
+            cookies=http.named(SearchInput.session, "session"),
+        )
         .output(Search.output, respond(OK, http.json(), http.csv()))
     )
 )
@@ -76,8 +77,7 @@ FieldSearch = domain.operation("FieldSearch", Operation(input=Message, output=Me
 FieldSearch.facets(
     dryv.OperationFacets(
         http=Http.get("/field-search")
-        .input(FieldSearch.input.field(Message.id), http.query("id"))
-        .input(FieldSearch.input.field(Message.title), http.query("title"))
+        .input(query=[Message.id, Message.title])
         .output(FieldSearch.output, respond(OK))
     )
 )
@@ -91,7 +91,7 @@ Form = domain.operation("Form", Operation(input=TextInput, output=Text))
 Form.facets(
     dryv.OperationFacets(
         http=Http.post("/form")
-        .input(Form.input.field(TextInput.value), http.form("value"))
+        .input(form=TextInput.value)
         .output(Form.output, respond(OK, http.text()))
     )
 )
@@ -99,7 +99,7 @@ Multipart = domain.operation("Multipart", Operation(input=TextInput, output=Text
 Multipart.facets(
     dryv.OperationFacets(
         http=Http.post("/multipart")
-        .input(Multipart.input.field(TextInput.value), http.multipart("attachment"))
+        .input(multipart=http.named(TextInput.value, "attachment"))
         .output(Multipart.output, respond(OK, http.bytes_()))
     )
 )
@@ -113,7 +113,7 @@ Binary = domain.operation("Binary", Operation(input=TextInput, output=Text))
 Binary.facets(
     dryv.OperationFacets(
         http=Http.put("/binary")
-        .input(Binary.input.field(TextInput.value), body(http.bytes_()))
+        .input(body=TextInput.value)
         .output(Binary.output, respond(299, http.bytes_("application/octet-stream")))
     )
 )

@@ -262,6 +262,8 @@ def named(field: Field[Any], name: str) -> Named:
     return Named(field, name)
 
 
+PlaceKind = Literal["path", "query", "headers", "cookies", "body", "form", "multipart"]
+_PLACE_KINDS = frozenset({"path", "query", "headers", "cookies", "body", "form", "multipart"})
 PlaceItem = Field[Any] | Named | type[Schema]
 Place = PlaceItem | Sequence[PlaceItem]
 BodyPlace = Place | Remaining
@@ -280,6 +282,8 @@ class HttpInput:
     headers: object | None
     cookies: object | None
     body: object | None
+    form: object | None
+    multipart: object | None
     # Written on a route to leave out an inherited field, or a whole inherited kind of place.
     drop: object | None
     replace: tuple[str, ...]
@@ -292,11 +296,15 @@ class HttpInput:
         headers: Place | None = None,
         cookies: Place | None = None,
         body: BodyPlace | None = None,
+        form: Place | None = None,
+        multipart: Place | None = None,
         drop: Place | None = None,
-        replace: Sequence[Literal["path", "query", "headers", "cookies", "body"]] = (),
+        replace: Sequence[PlaceKind] = (),
     ) -> None:
-        if any(kind not in {"path", "query", "headers", "cookies", "body"} for kind in replace):
-            raise AuthoringError("replace= names path, query, headers, cookies or body")
+        if any(kind not in _PLACE_KINDS for kind in replace):
+            raise AuthoringError(
+                "replace= names path, query, headers, cookies, body, form or multipart"
+            )
         object.__setattr__(self, "path", path)
         object.__setattr__(self, "query", query)
         object.__setattr__(self, "headers", headers)
@@ -548,8 +556,10 @@ class Http:
         headers: Place | None = None,
         cookies: Place | None = None,
         body: BodyPlace | None = None,
+        form: Place | None = None,
+        multipart: Place | None = None,
         drop: Place | None = None,
-        replace: Sequence[Literal["path", "query", "headers", "cookies", "body"]] = (),
+        replace: Sequence[PlaceKind] = (),
     ) -> Http:
         """Place the operation input: `.input(path=..., query=..., body=REMAINING)`.
 
@@ -580,6 +590,8 @@ class Http:
             headers=headers,
             cookies=cookies,
             body=body,
+            form=form,
+            multipart=multipart,
             drop=drop,
             replace=replace,
         )
@@ -616,6 +628,8 @@ class Http:
                 ("query", part.query),
                 ("headers", part.headers),
                 ("cookies", part.cookies),
+                ("form", part.form),
+                ("multipart", part.multipart),
             ):
                 found.extend((name, kind, wire) for name, wire in _wire_names(value))
             if part.body is not None and part.body is not REMAINING:
@@ -657,6 +671,10 @@ class Http:
                 sources[name] = InputSource._of(_header(wire))
             elif kind == "cookies":
                 sources[name] = InputSource._of(_cookie(wire))
+            elif kind == "form":
+                sources[name] = InputSource._of(_form(wire))
+            elif kind == "multipart":
+                sources[name] = InputSource._of(_multipart(wire))
             else:
                 sources[name] = InputSource._of(_body(None))
         address = re.findall(r"\{([A-Za-z_][A-Za-z0-9_]*)\}", self.raw.path)

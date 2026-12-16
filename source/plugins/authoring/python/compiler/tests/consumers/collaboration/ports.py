@@ -1,6 +1,6 @@
 """Absent ports express absence, without placeholder schemas."""
 
-from dryv.author.http import Http, header, path, query, respond
+from dryv.author.http import Http, named, respond
 from dryv.author.http.status import OK
 from dryv.author.operation import Operation
 from dryv.author.operation import helpers as oh
@@ -27,9 +27,10 @@ LookupTask = Operation(input=TaskLookupInput, output=TaskKey).requires(Workspace
 LookupTask.facets(
     oh.Facets(
         http=Http.get("/tasks/{task_id}")
-        .input(LookupTask.input.field(TaskLookupInput.task_id), path("task_id"))
-        .input(LookupTask.input.field(TaskLookupInput.workspace_id), query("workspace_id"))
-        .input(LookupTask.input.field(TaskLookupInput.trace), header("X-Trace"))
+        .input(
+            query=TaskLookupInput.workspace_id,
+            headers=named(TaskLookupInput.trace, "X-Trace"),
+        )
         .output(LookupTask.output, respond(OK))
     )
 )

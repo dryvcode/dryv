@@ -189,8 +189,7 @@ ShipOrder.emits(OrderShipped)
 ShipOrder.facets(
     dryv.OperationFacets(
         http=Http.post("/{id}/ship")
-        # The id comes from the path.
-        .input(ShipOrder.input.field(OrderKey.id), path("id"))
+        # The id comes from the path: `{id}` in the address places the field `id`.
         # 200 with the updated order.
         .output(ShipOrder.output, respond(200))
         # Unknown order.

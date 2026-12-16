@@ -7,10 +7,7 @@ from dryv.author.http import (
     Http,
     Scope,
     body,
-    cookie,
-    header,
-    path,
-    query,
+    named,
     query_object,
     respond,
 )
@@ -250,7 +247,6 @@ GetBook = books.operation(
 GetBook.facets(
     dryv.OperationFacets(
         http=Http.get("/books/{id}")
-        .input(GetBook.input.field(BookId.id), path("id"))
         .output(GetBook.output, respond(200))
         .failure(BookNotFound, status=404)
     )
@@ -270,10 +266,11 @@ SearchBooks = books.operation(
 SearchBooks.facets(
     dryv.OperationFacets(
         http=Http.get("/search")
-        .input(SearchBooks.input.field(SearchInput.term), query("q"))
-        .input(SearchBooks.input.field(SearchInput.limit), query("limit"))
-        .input(SearchBooks.input.field(SearchInput.traceId), header("X-Trace-Id"))
-        .input(SearchBooks.input.field(SearchInput.session), cookie("session"))
+        .input(
+            query=[named(SearchInput.term, "q"), SearchInput.limit],
+            headers=named(SearchInput.traceId, "X-Trace-Id"),
+            cookies=named(SearchInput.session, "session"),
+        )
         .output(SearchBooks.output, respond(200))
     )
 )
@@ -304,8 +301,7 @@ RenameBook = books.operation(
 RenameBook.facets(
     dryv.OperationFacets(
         http=Http.patch("/books/{id}")
-        .input(RenameBook.input.field(RenameInput.id), path("id"))
-        .input(RenameBook.input.field(RenameInput.title), body())
+        .input(body=RenameInput.title)
         .output(RenameBook.output, respond(200))
         .failure(BookNotFound, status=404)
     )
@@ -314,9 +310,7 @@ RenameBook.facets(
 DeleteBook = books.operation("DeleteBook", Operation(input=BookId).requires(Librarian))
 DeleteBook.facets(
     dryv.OperationFacets(
-        http=Http.delete("/books/{id}").input(
-            DeleteBook.input.field(BookId.id), path("id")
-        )
+        http=Http.delete("/books/{id}")
     )
 )
 

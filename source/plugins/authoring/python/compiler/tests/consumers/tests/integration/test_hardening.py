@@ -394,9 +394,10 @@ def test_explicit_http_field_sources_use_existing_canonical_paths() -> None:
     operation.facets(
         dryv.OperationFacets(
             http=dryv.http.get("/items/{id}")
-            .input(operation.input.field(Input.id), dryv.path("id"))
-            .input(operation.input.field(Input.search), dryv.query("q"))
-            .input(operation.input.field(Input.agent), dryv.header("X-Agent"))
+            .input(
+                query=dryv.http.named(Input.search, "q"),
+                headers=dryv.http.named(Input.agent, "X-Agent"),
+            )
             .output(operation.output, dryv.respond(200))
         )
     )

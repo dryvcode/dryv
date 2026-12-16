@@ -84,8 +84,7 @@ GetProduct = browse.operation(
 GetProduct.facets(
     dryv.OperationFacets(
         http=Http.get("/products/{id}")
-        # `id` comes from the URL path.
-        .input(GetProduct.input.field(ProductKey.id), path("id"))
+        # `id` comes from the URL path: `{id}` in the address places the field `id`.
         # Success is 200.
         .output(GetProduct.output, respond(200))
         # The failure is answered with 404.
