@@ -254,6 +254,11 @@ class FieldSpec(MetadataMixin):
         self._optional = True
         return self
 
+    def maybe(self) -> FieldSpec:
+        self._optional = True
+        self._nullable = True
+        return self
+
     def nullable(self) -> FieldSpec:
         self._nullable = True
         return self

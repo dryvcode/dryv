@@ -395,6 +395,10 @@ class Field(Generic[T]):
         value.usage = replace(self.usage, nullable=True) if self.source is not None else self.usage
         return value
 
+    def maybe(self) -> Field[T | None]:
+        """Optional and nullable: the field may be left out and may be empty."""
+        return self.optional().nullable()
+
     def optional(self) -> Field[T]:
         value = Field[T]._from_spec(
             FieldInspection.fresh(self.spec).optional(), source=self.source, shape=self._shape

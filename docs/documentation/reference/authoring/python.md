@@ -346,8 +346,11 @@ class Profile(Schema):
     name = Field(Name)
     nickname = Field(Name.allowEmpty).optional()
     previousName = Field(Name).nullable()
+    middleName = Field(Name).maybe()
     quantity = Field(Count.positive)
 ```
+
+`.maybe()` means `.optional().nullable()`: the value may be left out and may be empty.
 
 `Field(Name)` references `shared.Name`; `Name.allowEmpty` references
 `shared.Name.allowEmpty`. The owning group remains `shared`. An explicit alternative
