@@ -153,7 +153,7 @@ describe("TypeScript Author hardened authoring", () => {
     });
   });
 
-  test("schema fields use semantic mutation, relations, query, and metadata", () => {
+  test("schema fields use semantic mutation, relations, find, and metadata", () => {
     const shared = dryv.group({ name: "shared" });
     const values = shared.properties({
       Id: property.string.uuid(),
@@ -168,7 +168,7 @@ describe("TypeScript Author hardened authoring", () => {
         name: field(values.Name)
           .optional()
           .nullable()
-          .query({ filter: "*", sort: true, search: true }),
+          .find({ filter: "*", sort: true, search: true }),
         ownerId: field(values.Id).relation({
           target: () => entities.Entity.field("id"),
           cardinality: relation.manyToOne(),
@@ -183,7 +183,7 @@ describe("TypeScript Author hardened authoring", () => {
       mutation: "system",
       tags: ["identifier"],
     });
-    expect(state.schemas.shared?.User?.fields.name?.query).toEqual({
+    expect(state.schemas.shared?.User?.fields.name?.find).toEqual({
       filter: "*",
       sort: true,
       search: true,

@@ -52,7 +52,7 @@ dryv.field(Title).nullable().default(42)  # EXPECT_ERROR: nullable-default
 dryv.field(Title).array().default(["task", 42])  # EXPECT_ERROR: array-item
 dryv.http.post("/tasks").input(MoveTask.output, dryv.body())  # EXPECT_ERROR: reversed-port
 Count = collaboration.property("Count", dryv.property.integer())
-dryv.field(Count).query(filter=(dryv.Filter.CONTAINS,))  # EXPECT_ERROR: query-domain
+dryv.field(Count).find(filter=(dryv.Filter.CONTAINS,))  # EXPECT_ERROR: query-domain
 
 
 def incompatible_binding(count: Value[int]) -> None:
@@ -93,7 +93,7 @@ dryv.storage("tasks", store="main")  # EXPECT_ERROR: storage-reference-kind
 MoveTask.effects(writes=("main",))  # EXPECT_ERROR: effect-reference-kind
 MoveTask.effects(transaction="participant")  # EXPECT_ERROR: participation-enum
 collaboration.schema("BadRole", role="entity")  # EXPECT_ERROR: schema-role-enum
-dryv.field(Title).query(filter=("equal",))  # EXPECT_ERROR: filter-enum
+dryv.field(Title).find(filter=("equal",))  # EXPECT_ERROR: filter-enum
 dryv.read(Task).select({"id": Task.id})  # EXPECT_ERROR: dictionary-selection
 missing_slot = MemberContext.missing  # EXPECT_ERROR: unknown-slot
 missing_result = TaskView.missing  # EXPECT_ERROR: unknown-shape-field
@@ -127,7 +127,7 @@ oh.Operation()  # EXPECT_ERROR: operation-helper-boundary
 Field.project(Title)  # EXPECT_ERROR: projection-requires-source-field
 Field.project(Task.parent_id).default(42)  # EXPECT_ERROR: projection-preserves-nullable-type
 collaboration.schema("WrongRole", role=CONTAINS)  # EXPECT_ERROR: enum-role-domain
-Field(Title).query(filter=(ENTITY,))  # EXPECT_ERROR: enum-filter-domain
+Field(Title).find(filter=(ENTITY,))  # EXPECT_ERROR: enum-filter-domain
 MoveTask.effects(transaction=SERIALIZABLE)  # EXPECT_ERROR: enum-participation-domain
 missing_role = role.MISSING  # EXPECT_ERROR: enum-member-name
 
@@ -194,7 +194,7 @@ Field(Title).default(None)  # EXPECT_ERROR: nonnullable-null-default
 
 dryv.Invariant("WrongKind", WorkspaceMember)  # EXPECT_ERROR: invariant-policy-kind
 
-dryv.field(Count).query(search=True)  # EXPECT_ERROR: numeric-search-capability
+dryv.field(Count).find(search=True)  # EXPECT_ERROR: numeric-search-capability
 
 money = dryv.Property.number.money
 money(minor_units=True, precision=12, scale=2)  # EXPECT_ERROR: mixed-money-units
@@ -373,11 +373,11 @@ def incompatible_field_filter_types() -> None:
 
     from capability_examples.fieldfilters import Count, Flag, State
 
-    dryv.Field(State).query(filter=(filter.CONTAINS,))  # EXPECT_ERROR: enum-text-filter
+    dryv.Field(State).find(filter=(filter.CONTAINS,))  # EXPECT_ERROR: enum-text-filter
     values = dryv.Field(Count).array()
-    values.query(filter=(filter.PREFIX,))  # EXPECT_ERROR: numeric-array-text-filter
-    dryv.Field(Flag).query(filter=(filter.GREATER_THAN,))  # EXPECT_ERROR: boolean-number-filter
-    dryv.Field(Title).query(filter=("equal",))  # EXPECT_ERROR: filter-enum-required
+    values.find(filter=(filter.PREFIX,))  # EXPECT_ERROR: numeric-array-text-filter
+    dryv.Field(Flag).find(filter=(filter.GREATER_THAN,))  # EXPECT_ERROR: boolean-number-filter
+    dryv.Field(Title).find(filter=("equal",))  # EXPECT_ERROR: filter-enum-required
 
 
 def temporal_property_rules() -> None:
@@ -411,7 +411,7 @@ def default_calculation_type_must_match_field_value() -> None:
 
 
 def field_selection_uses_typed_vocabulary() -> None:
-    dryv.Field(Title).query(select="never")  # EXPECT_ERROR: use a Selection member
+    dryv.Field(Title).find(select="never")  # EXPECT_ERROR: use a Selection member
 
 
 def projection_helpers_do_not_expose_raw_state_or_inferred_members() -> None:

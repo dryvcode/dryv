@@ -180,15 +180,15 @@ def test_query_capability_defaults_expand_against_typed_targets(tmp_path: Path) 
 
     @group.schema("Item")
     class Item(dryv.Schema):
-        name = dryv.Field(text).query(filter=(PREFIX,), sort=True, search=True)
-        amount = dryv.Field(number).query(filter=ALL, sort=True)
-        enabled = dryv.Field(flag).query(filter=ALL)
-        optional = dryv.Field(text).nullable().optional().query(filter=ALL)
+        name = dryv.Field(text).find(filter=(PREFIX,), sort=True, search=True)
+        amount = dryv.Field(number).find(filter=ALL, sort=True)
+        enabled = dryv.Field(flag).find(filter=ALL)
+        optional = dryv.Field(text).nullable().optional().find(filter=ALL)
 
     actual = compile_ir(dryv.App("querycapability").groups(group).snapshot())
     expected = typescript_example(tmp_path, "querycapability")
     assert semantic_ir_digest(actual) == semantic_ir_digest(expected)
-    assert actual.schemas["querycapability.Item"].fields["name"].query is not None
+    assert actual.schemas["querycapability.Item"].fields["name"].find is not None
 
 
 def test_operation_read_bindings_use_typed_parameters_and_contexts(tmp_path: Path) -> None:

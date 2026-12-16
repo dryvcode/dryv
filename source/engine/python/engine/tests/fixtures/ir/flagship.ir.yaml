@@ -186,7 +186,7 @@ schemas:
         kind: property
         $ref: "#/properties/primitives/UserId"
         mutation: fixed
-        query:
+        find:
           filter:
             - equal
             - not-equal
@@ -194,7 +194,7 @@ schemas:
       displayName:
         kind: property
         $ref: "#/properties/primitives/DisplayName"
-        query:
+        find:
           filter:
             - starts-with
             - not-equal
@@ -208,7 +208,7 @@ schemas:
         kind: property
         $ref: "#/properties/temporal/CreatedAt"
         mutation: system
-        query:
+        find:
           filter:
             - before
             - after
@@ -301,7 +301,7 @@ schemas:
     projection:
       source:
         $ref: "#/schemas/UserProfile"
-      purpose: query
+      purpose: find
       fields:
         externalCustomerId: { from: externalCustomerId, optional: true }
         displayName: { from: displayName, optional: true }

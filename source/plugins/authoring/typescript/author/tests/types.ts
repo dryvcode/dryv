@@ -36,11 +36,11 @@ const users = usersGroup.schemas({
     id: field(sharedProperties.Id).system(),
     name: field(sharedProperties.Name)
       .default(expressions.DefaultName)
-      .query({ filter: ["equal", "contains"] }),
-    count: field(sharedProperties.Count).query({
+      .find({ filter: ["equal", "contains"] }),
+    count: field(sharedProperties.Count).find({
       filter: ["greaterThan", "between"],
     }),
-    createdAt: field(sharedProperties.CreatedAt).query({
+    createdAt: field(sharedProperties.CreatedAt).find({
       filter: ["before", "between"],
     }),
     opaque: field(unknown()),
@@ -157,14 +157,14 @@ field(sharedProperties.Id).mutation("system");
 // @ts-expect-error storage is a Schema facet, not a SchemaDeclaration shortcut
 schema({ id: field(sharedProperties.Id) }).storage("users");
 
-field(sharedProperties.Count).query({ filter: ["greaterThan", "between"] });
+field(sharedProperties.Count).find({ filter: ["greaterThan", "between"] });
 // @ts-expect-error string-only query operator on a numeric property
-field(sharedProperties.Count).query({ filter: ["contains"] });
+field(sharedProperties.Count).find({ filter: ["contains"] });
 // @ts-expect-error search is only available to string properties
-field(sharedProperties.Count).query({ search: true });
-field(sharedProperties.CreatedAt).query({ filter: ["before", "after"] });
+field(sharedProperties.Count).find({ search: true });
+field(sharedProperties.CreatedAt).find({ filter: ["before", "after"] });
 // @ts-expect-error numeric comparison operator is not a temporal query operator
-field(sharedProperties.CreatedAt).query({ filter: ["greaterThan"] });
+field(sharedProperties.CreatedAt).find({ filter: ["greaterThan"] });
 
 const baseSchemas = usersGroup.schemas({
   Entity: schema({ id: field(sharedProperties.Id) }).abstract(),

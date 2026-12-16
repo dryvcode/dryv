@@ -7,14 +7,14 @@ const values = group.properties({
 });
 group.schemas({
   Item: schema({
-    name: field(values.Text).query({
+    name: field(values.Text).find({
       filter: ["startsWith"],
       sort: true,
       search: true,
     }),
-    amount: field(values.Number).query({ filter: "*", sort: true }),
-    enabled: field(values.Flag).query({ filter: "*" }),
-    optional: field(values.Text).nullable().optional().query({ filter: "*" }),
+    amount: field(values.Number).find({ filter: "*", sort: true }),
+    enabled: field(values.Flag).find({ filter: "*" }),
+    optional: field(values.Text).nullable().optional().find({ filter: "*" }),
   }),
 });
 export default dryv.app({ name: "querycapability" }).groups(group);

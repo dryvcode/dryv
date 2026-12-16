@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from dryv.engine.contracts.semantic import FieldQuery, SchemaField
+from dryv.engine.contracts.semantic import FieldFind, SchemaField
 
 
 def test_common_schema_field_usage_is_flat_and_defaults_are_omitted() -> None:
@@ -40,12 +40,12 @@ def test_old_usage_wrapper_is_not_canonical() -> None:
         )
 
 
-def test_query_contains_only_resolved_enabled_capabilities() -> None:
-    query = FieldQuery(filter=["contains", "equal"], sort=True)
-    assert query.model_dump(mode="json", exclude_none=True) == {
+def test_find_contains_only_resolved_enabled_capabilities() -> None:
+    find = FieldFind(filter=["contains", "equal"], sort=True)
+    assert find.model_dump(mode="json", exclude_none=True) == {
         "filter": ["contains", "equal"],
         "sort": True,
     }
 
     with pytest.raises(ValidationError):
-        FieldQuery()
+        FieldFind()

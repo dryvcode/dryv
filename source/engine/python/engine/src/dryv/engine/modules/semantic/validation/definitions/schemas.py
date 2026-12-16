@@ -19,7 +19,7 @@ from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 from .schema_fields import (
     cascade_cycle_nodes,
     validate_effective_field_ref,
-    validate_field_query,
+    validate_field_find,
     validate_field_sources,
     validate_related,
     validate_relation,
@@ -93,9 +93,9 @@ def _validate_local_fields(
             )
 
         diagnostics.extend(_validate_field_default(ir, schema_name, field_name, field, field_path))
-        if field.query is not None:
+        if field.find is not None:
             diagnostics.extend(
-                validate_field_query(ir, field, field.query, _child(field_path, "query"))
+                validate_field_find(ir, field, field.find, _child(field_path, "query"))
             )
         if field.policy is not None:
             for policy_name in ("read", "write"):

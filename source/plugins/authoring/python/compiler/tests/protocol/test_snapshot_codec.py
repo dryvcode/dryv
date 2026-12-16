@@ -135,7 +135,7 @@ def test_snapshot_codec_preserves_query_selection_and_calculated_defaults() -> N
 
     @group.schema("Record")
     class Record(dryv.Schema):
-        title = dryv.Field(text).default(label).query(select=dryv.Selection.OPTIONAL)
+        title = dryv.Field(text).default(label).find(select=dryv.Selection.OPTIONAL)
 
     captured = parse_capture_payload(
         payload(dryv.App("query_codec").groups(group).snapshot()), "python"
@@ -144,6 +144,6 @@ def test_snapshot_codec_preserves_query_selection_and_calculated_defaults() -> N
     expression = next(item for item in captured.declarations if item.name == "Label")
     assert isinstance(schema, SchemaState)
     field = schema.fields["title"]
-    assert field.query is not None and field.query.select == "optional"
+    assert field.find is not None and field.find.select == "optional"
     assert isinstance(field.default, DeclRef)
     assert field.default.identity is expression.identity

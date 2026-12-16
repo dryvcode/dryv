@@ -14,7 +14,7 @@ from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 def _required_projection_policy(field: SchemaField, purpose: str) -> PolicyRef | None:
     if field.policy is None:
         return None
-    if purpose in {"read", "query"}:
+    if purpose in {"read", "find"}:
         return field.policy.read
     if purpose in {"create", "edit"}:
         return field.policy.write
@@ -134,11 +134,11 @@ def validate_projection(
                     mapping_path,
                 )
             )
-        if purpose == "query" and source_field.query is None:
+        if purpose == "find" and source_field.find is None:
             diagnostics.append(
                 _error(
-                    "ir.projection.query_field_invalid",
-                    "query projection fields must declare query capabilities",
+                    "ir.projection.find_field_invalid",
+                    "find projection fields must declare find capabilities",
                     mapping_path,
                 )
             )

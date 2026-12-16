@@ -207,8 +207,8 @@ def test_context_and_transition_fields_stay_out_of_create_and_edit_projections()
             "group": {"$ref": "#/groups/shared"},
             "fields": {
                 "owner": {**text, "mutation": "context"},
-                "status": {**text, "mutation": "transition", "query": {"select": "default"}},
-                "secret": {**text, "query": {"select": "never"}},
+                "status": {**text, "mutation": "transition", "find": {"select": "default"}},
+                "secret": {**text, "find": {"select": "never"}},
                 "label": text,
             },
         },

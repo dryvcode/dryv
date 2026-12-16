@@ -105,7 +105,7 @@ business_schemas = business_discovery.schemas(
                 "whatsapp": field(Text).optional(),
                 "latitude": field(shared_properties.Coordinate),
                 "longitude": field(shared_properties.Coordinate),
-                "status": field(business_properties.BusinessStatus).query(filter="*"),
+                "status": field(business_properties.BusinessStatus).find(filter="*"),
                 "updatedAt": field(Timestamp).system(),
             }
         )
@@ -119,7 +119,7 @@ business_schemas = business_discovery.schemas(
         "BusinessHours": schema(
             {
                 "id": field(Id).system(),
-                "businessId": field(Id).fixed().query(filter="*"),
+                "businessId": field(Id).fixed().find(filter="*"),
                 "day": field(Text),
                 "opensAt": field(Text),
                 "closesAt": field(Text),
@@ -178,14 +178,14 @@ catalog_schemas = catalog_discovery.schemas(
         "CatalogItem": schema(
             {
                 "id": field(Id).system(),
-                "businessId": field(Id).fixed().query(filter="*"),
-                "kind": field(catalog_properties.CatalogKind).query(filter="*"),
+                "businessId": field(Id).fixed().find(filter="*"),
+                "kind": field(catalog_properties.CatalogKind).find(filter="*"),
                 "name": field(Text),
                 "description": field(Text).optional(),
                 "price": field(Money),
                 "currency": field(Text),
                 "discountAmount": field(Money).optional(),
-                "active": field(shared_properties.Flag).query(filter="*"),
+                "active": field(shared_properties.Flag).find(filter="*"),
             }
         )
         .role("entity")
@@ -200,8 +200,8 @@ catalog_schemas = catalog_discovery.schemas(
         "ItemAvailability": schema(
             {
                 "id": field(Id).system(),
-                "itemId": field(Id).fixed().query(filter="*"),
-                "status": field(catalog_properties.AvailabilityStatus).query(filter="*"),
+                "itemId": field(Id).fixed().find(filter="*"),
+                "status": field(catalog_properties.AvailabilityStatus).find(filter="*"),
                 "quantity": field(Count).optional(),
                 "updatedAt": field(Timestamp).system(),
             }
@@ -280,10 +280,10 @@ queue_schemas = queue_discovery.schemas(
         "QueueEntry": schema(
             {
                 "id": field(Id).system(),
-                "businessId": field(Id).fixed().query(filter="*"),
+                "businessId": field(Id).fixed().find(filter="*"),
                 "customerLabel": field(Text),
                 "position": field(Count).system(),
-                "status": field(queue_properties.QueueStatus).query(filter="*"),
+                "status": field(queue_properties.QueueStatus).find(filter="*"),
                 "joinedAt": field(Timestamp).system(),
             }
         )
@@ -373,7 +373,7 @@ commerce_schemas = commerce_cart.schemas(
             {
                 "id": field(Id).system(),
                 "businessId": field(Id).fixed(),
-                "status": field(commerce_properties.CartStatus).query(filter=["equal", "in"]),
+                "status": field(commerce_properties.CartStatus).find(filter=["equal", "in"]),
                 "totalAmount": field(Money).system(),
                 "createdAt": field(Timestamp).system(),
             }
@@ -383,7 +383,7 @@ commerce_schemas = commerce_cart.schemas(
         "CartItem": schema(
             {
                 "id": field(Id).system(),
-                "cartId": field(Id).fixed().query(filter=["contains"]),
+                "cartId": field(Id).fixed().find(filter=["contains"]),
                 "itemId": field(Id).fixed(),
                 "quantity": field(Count),
                 "unitPrice": field(Money).system(),
@@ -469,7 +469,7 @@ discovery = dryv.group("DiscoveryDomain").description(
 discovery_feature = discovery.feature("Discovery")
 discovery_schemas = discovery_feature.schemas(
     {
-        "DiscoverBusinessesRequest": schema({"query": field(Text).optional()}).role("query"),
+        "DiscoverBusinessesRequest": schema({"query": field(Text).optional()}).role("find"),
         "DiscoverBusinessesResult": schema(
             {"businesses": field(business_schemas.Business).array()}
         ).role("response"),

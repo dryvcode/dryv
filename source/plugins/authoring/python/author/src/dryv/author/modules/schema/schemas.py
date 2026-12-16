@@ -19,9 +19,9 @@ from dryv.author.contracts import (
     ExplanationKind,
     ExplanationState,
     FieldArrayState,
+    FieldFindState,
     FieldKind,
     FieldPolicyState,
-    FieldQueryState,
     FieldSourceBindingState,
     FieldSourceState,
     GeneratedColumnState,
@@ -215,7 +215,7 @@ class FieldSpec(MetadataMixin):
         self._has_default = False
         self._generated: GeneratedColumnState | None = None
         self._mutation: Literal["fixed", "system", "context", "transition"] | None = None
-        self._query: FieldQueryState | None = None
+        self._find: FieldFindState | None = None
         self._sensitive = False
         self._cursor = False
         self._hidden = False
@@ -294,7 +294,7 @@ class FieldSpec(MetadataMixin):
         self._mutation = "transition"
         return self
 
-    def query(
+    def find(
         self,
         *,
         filter: Sequence[str] | Literal["*"] | None = None,
@@ -311,12 +311,12 @@ class FieldSpec(MetadataMixin):
         else:
             operators = tuple(item.replace("_", "-") for item in filter)
             if len(set(operators)) != len(operators):
-                raise AuthoringError("query filter operators must be unique")
+                raise AuthoringError("find filter operators must be unique")
         if select is not None and select not in {"default", "optional", "never"}:
-            raise AuthoringError("query selection must be default, optional or never")
+            raise AuthoringError("find selection must be default, optional or never")
         if operators is None and not (sort or search or allow_nested or select is not None):
-            raise AuthoringError("query requires at least one enabled capability")
-        self._query = FieldQueryState(
+            raise AuthoringError("find requires at least one enabled capability")
+        self._find = FieldFindState(
             filter=operators,
             sort=True if sort else None,
             search=True if search else None,
@@ -452,7 +452,7 @@ class FieldSpec(MetadataMixin):
             default_present=self._has_default,
             generated=self._generated,
             mutation=self._mutation,
-            query=self._query,
+            find=self._find,
             sensitive=True if self._sensitive else None,
             cursor=True if self._cursor else None,
             copied_from=None if self._copied_from is None else self._copied_from(),
@@ -473,7 +473,7 @@ class FieldSpec(MetadataMixin):
             or self._renamed_from is not None
             or self._has_default
             or self._mutation is not None
-            or self._query is not None
+            or self._find is not None
             or self._sensitive
             or self._cursor
             or self._policy is not None
@@ -787,14 +787,14 @@ class Projection:
 
     def __init__(self, source: Ref) -> None:
         self._source = as_decl_ref(source, frozenset({"schema"}), "projection source")
-        self._purpose: Literal["read", "create", "edit", "query", "custom"] | None = None
+        self._purpose: Literal["read", "create", "edit", "find", "custom"] | None = None
         self._policies: tuple[DeclRef, ...] | None = None
         self._pick: tuple[str, ...] | None = None
         self._omit: tuple[str, ...] | None = None
         self._rename: dict[str, str] = {}
         self._usage: dict[str, ProjectionUsageState] = {}
 
-    def purpose(self, value: Literal["read", "create", "edit", "query", "custom"]) -> Projection:
+    def purpose(self, value: Literal["read", "create", "edit", "find", "custom"]) -> Projection:
         self._purpose = value
         return self
 
@@ -807,8 +807,8 @@ class Projection:
     def edit(self) -> Projection:
         return self.purpose("edit")
 
-    def query(self) -> Projection:
-        return self.purpose("query")
+    def find(self) -> Projection:
+        return self.purpose("find")
 
     def custom(self) -> Projection:
         return self.purpose("custom")

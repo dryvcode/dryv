@@ -32,7 +32,7 @@ class SchemaRole(StrEnum):
     REQUEST = "request"
     RESPONSE = "response"
     COMMAND = "command"
-    QUERY = "query"
+    FIND = "find"
     FILTER = "filter"
     EVENT = "event"
     VIEW_MODEL = "view-model"
@@ -72,7 +72,7 @@ class ProjectionPurpose(StrEnum):
     READ = "read"
     CREATE = "create"
     EDIT = "edit"
-    QUERY = "query"
+    FIND = "find"
     CUSTOM = "custom"
 
 

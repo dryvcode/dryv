@@ -45,8 +45,8 @@ class FieldArrayState:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class FieldQueryState:
-    """Authored query capability; ``filter='*'`` expands to every supported operator."""
+class FieldFindState:
+    """Authored find capability; ``filter='*'`` expands to every supported operator."""
 
     filter: tuple[str, ...] | Literal["*"] | None = None
     sort: Literal[True] | None = None
@@ -150,7 +150,7 @@ class SchemaFieldState:
     default: CanonicalValue | DeclRef = None
     default_present: bool = field(default=False, metadata={"internal": True})
     mutation: Literal["fixed", "system", "context", "transition"] | None = None
-    query: FieldQueryState | None = None
+    find: FieldFindState | None = None
     sensitive: Literal[True] | None = None
     cursor: Literal[True] | None = None
     policy: FieldPolicyState | None = None

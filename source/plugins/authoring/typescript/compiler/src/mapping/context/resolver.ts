@@ -561,7 +561,7 @@ export class RegistryIndex {
     if (purpose === "custom") return true;
     if (field.sensitive === true) return false;
     const requiredPolicy =
-      purpose === "read" || purpose === "query"
+      purpose === "read" || purpose === "find"
         ? field.policy?.read
         : field.policy?.write;
     if (
@@ -583,8 +583,8 @@ export class RegistryIndex {
         );
       case "edit":
         return field.mutation === undefined && field.related === undefined;
-      case "query":
-        return field.query !== undefined;
+      case "find":
+        return field.find !== undefined;
     }
   }
 

@@ -145,8 +145,8 @@ from .properties import (
 )
 from .schemas import (
     DefaultValueContext,
+    FieldFindContext,
     FieldPolicyContext,
-    FieldQueryContext,
     FieldSourceBindingContext,
     FieldSourceContext,
     InvariantComparisonContext,
@@ -253,8 +253,8 @@ __all__ = [
     "ExpressionNodeContext",
     "FailureContext",
     "FeatureContext",
+    "FieldFindContext",
     "FieldPolicyContext",
-    "FieldQueryContext",
     "FieldSourceBindingContext",
     "FieldSourceContext",
     "FileContext",

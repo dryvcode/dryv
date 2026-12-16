@@ -306,7 +306,7 @@ export type QueryOperatorState =
   | "isEmpty"
   | "isNotEmpty";
 
-export interface FieldQueryState {
+export interface FieldFindState {
   readonly filter?: readonly QueryOperatorState[] | "*";
   readonly sort?: true;
   readonly search?: true;
@@ -391,7 +391,7 @@ export type ProjectionPurposeState =
   | "read"
   | "create"
   | "edit"
-  | "query"
+  | "find"
   | "custom";
 
 /** Author-only selectors; compiler expands these to canonical projection fields. */
@@ -540,7 +540,7 @@ export interface SchemaFieldState extends SemanticMetadataState {
   readonly array?: { readonly min?: number; readonly max?: number };
   readonly default?: CanonicalValue | DeclarationRef<"expression">;
   readonly mutation?: FieldMutationState;
-  readonly query?: FieldQueryState;
+  readonly find?: FieldFindState;
   readonly sensitive?: true;
   readonly policy?: FieldPolicyState;
   readonly relation?: FieldRelationState;

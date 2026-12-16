@@ -18,14 +18,14 @@ from dryv.compiler.modules.lowering import compile_document, compile_ir
 from support.compilation import _compile_typescript
 
 
-def test_query_star_expands_to_every_supported_operator_for_usage() -> None:
+def test_find_star_expands_to_every_supported_operator_for_usage() -> None:
     core = dryv.group("core")
     values = core.properties({"Count": prop.number.integer()})
-    core.schemas({"Item": schema({"count": field(values.Count).optional().query(filter="*")})})
+    core.schemas({"Item": schema({"count": field(values.Count).optional().find(filter="*")})})
 
     ir = compile_ir(dryv.app("test").groups(core).snapshot())
 
-    query = ir.schemas["core.Item"].fields["count"].query
+    query = ir.schemas["core.Item"].fields["count"].find
     assert query is not None and query.filter is not None
     assert "greater-than" in query.filter
     assert "exists" in query.filter

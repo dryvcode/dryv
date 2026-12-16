@@ -148,8 +148,8 @@ from dryv.engine.contracts.generation.context.properties import (
 )
 from dryv.engine.contracts.generation.context.schemas import (
     DefaultValueContext,
+    FieldFindContext,
     FieldPolicyContext,
-    FieldQueryContext,
     FieldSourceBindingContext,
     FieldSourceContext,
     GeneratedColumnContext,
@@ -282,7 +282,7 @@ SEMANTIC_CONTEXT_MODELS: tuple[type[BaseModel], ...] = (
     TemporalConstraintsContext,
     TemporalPropertyContext,
     DefaultValueContext,
-    FieldQueryContext,
+    FieldFindContext,
     SchemaFieldLinkContext,
     RelationContext,
     RelatedContext,

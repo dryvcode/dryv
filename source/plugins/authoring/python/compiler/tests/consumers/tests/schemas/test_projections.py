@@ -23,7 +23,7 @@ def test_projection_class_and_builder_match_independent_official_declarations(
     @group.schema("Source")
     class Source(dryv.Schema):
         id = dryv.field(text).system()
-        title = dryv.field(text).query(filter=(dryv.Filter.EQUAL,))
+        title = dryv.field(text).find(filter=(dryv.Filter.EQUAL,))
 
     @group.projection("Class", source=Source, purpose=purpose)
     class Selected(dryv.Schema):
@@ -46,7 +46,7 @@ def test_projection_class_and_builder_match_independent_official_declarations(
             "Source": native_schema(
                 {
                     "id": native_field(props.Text).system(),
-                    "title": native_field(props.Text).query(filter=("equal",)),
+                    "title": native_field(props.Text).find(filter=("equal",)),
                 }
             )
         }
@@ -166,6 +166,6 @@ def test_projection_rejects_other_enum_kinds_even_when_wire_values_match() -> No
     class Source(dryv.Schema):
         value = dryv.Field(text)
 
-    wrong = cast(dryv.ProjectionPurpose, dryv.SchemaRole.QUERY)
+    wrong = cast(dryv.ProjectionPurpose, dryv.SchemaRole.FIND)
     with pytest.raises(native_AuthoringError, match="ProjectionPurpose"):
         dryv.Projection(Source).purpose(wrong)

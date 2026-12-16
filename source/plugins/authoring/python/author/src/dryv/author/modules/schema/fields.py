@@ -483,7 +483,7 @@ class Field(Generic[T]):
         )
 
     @overload
-    def query(
+    def find(
         self: Field[str],
         *,
         filter: Sequence[TextFilter] | FilterSet | None = None,
@@ -494,7 +494,7 @@ class Field(Generic[T]):
     ) -> Field[T]: ...
 
     @overload
-    def query(
+    def find(
         self: Field[str | None],
         *,
         filter: Sequence[TextFilter] | FilterSet | None = None,
@@ -505,7 +505,7 @@ class Field(Generic[T]):
     ) -> Field[T]: ...
 
     @overload
-    def query(
+    def find(
         self: Field[list[str]],
         *,
         filter: Sequence[TextFilter | ArrayFilter] | FilterSet | None = None,
@@ -516,7 +516,7 @@ class Field(Generic[T]):
     ) -> Field[T]: ...
 
     @overload
-    def query(
+    def find(
         self: Field[list[str] | None],
         *,
         filter: Sequence[TextFilter | ArrayFilter] | FilterSet | None = None,
@@ -527,7 +527,7 @@ class Field(Generic[T]):
     ) -> Field[T]: ...
 
     @overload
-    def query(
+    def find(
         self: Field[int],
         *,
         filter: Sequence[NumberFilter] | FilterSet | None = None,
@@ -537,7 +537,7 @@ class Field(Generic[T]):
     ) -> Field[T]: ...
 
     @overload
-    def query(
+    def find(
         self: Field[int | None],
         *,
         filter: Sequence[NumberFilter] | FilterSet | None = None,
@@ -547,7 +547,7 @@ class Field(Generic[T]):
     ) -> Field[T]: ...
 
     @overload
-    def query(
+    def find(
         self: Field[list[int]],
         *,
         filter: Sequence[NumberFilter | ArrayFilter] | FilterSet | None = None,
@@ -557,7 +557,7 @@ class Field(Generic[T]):
     ) -> Field[T]: ...
 
     @overload
-    def query(
+    def find(
         self: Field[list[int] | None],
         *,
         filter: Sequence[NumberFilter | ArrayFilter] | FilterSet | None = None,
@@ -567,7 +567,7 @@ class Field(Generic[T]):
     ) -> Field[T]: ...
 
     @overload
-    def query(
+    def find(
         self: Field[float],
         *,
         filter: Sequence[NumberFilter] | FilterSet | None = None,
@@ -577,7 +577,7 @@ class Field(Generic[T]):
     ) -> Field[T]: ...
 
     @overload
-    def query(
+    def find(
         self: Field[float | None],
         *,
         filter: Sequence[NumberFilter] | FilterSet | None = None,
@@ -587,7 +587,7 @@ class Field(Generic[T]):
     ) -> Field[T]: ...
 
     @overload
-    def query(
+    def find(
         self: Field[list[float]],
         *,
         filter: Sequence[NumberFilter | ArrayFilter] | FilterSet | None = None,
@@ -597,7 +597,7 @@ class Field(Generic[T]):
     ) -> Field[T]: ...
 
     @overload
-    def query(
+    def find(
         self: Field[list[float] | None],
         *,
         filter: Sequence[NumberFilter | ArrayFilter] | FilterSet | None = None,
@@ -607,7 +607,7 @@ class Field(Generic[T]):
     ) -> Field[T]: ...
 
     @overload
-    def query(
+    def find(
         self: Field[bool],
         *,
         filter: Sequence[ValueFilter] | FilterSet | None = None,
@@ -617,7 +617,7 @@ class Field(Generic[T]):
     ) -> Field[T]: ...
 
     @overload
-    def query(
+    def find(
         self: Field[bool | None],
         *,
         filter: Sequence[ValueFilter] | FilterSet | None = None,
@@ -627,7 +627,7 @@ class Field(Generic[T]):
     ) -> Field[T]: ...
 
     @overload
-    def query(
+    def find(
         self: Field[list[bool]],
         *,
         filter: Sequence[ValueFilter | ArrayFilter] | FilterSet | None = None,
@@ -637,7 +637,7 @@ class Field(Generic[T]):
     ) -> Field[T]: ...
 
     @overload
-    def query(
+    def find(
         self: Field[list[bool] | None],
         *,
         filter: Sequence[ValueFilter | ArrayFilter] | FilterSet | None = None,
@@ -647,7 +647,7 @@ class Field(Generic[T]):
     ) -> Field[T]: ...
 
     @overload
-    def query(
+    def find(
         self: Field[E],
         *,
         filter: Sequence[EnumFilter] | FilterSet | None = None,
@@ -657,7 +657,7 @@ class Field(Generic[T]):
     ) -> Field[T]: ...
 
     @overload
-    def query(
+    def find(
         self: Field[E | None],
         *,
         filter: Sequence[EnumFilter] | FilterSet | None = None,
@@ -667,7 +667,7 @@ class Field(Generic[T]):
     ) -> Field[T]: ...
 
     @overload
-    def query(
+    def find(
         self: Field[list[E]],
         *,
         filter: Sequence[EnumFilter | ArrayFilter] | FilterSet | None = None,
@@ -677,7 +677,7 @@ class Field(Generic[T]):
     ) -> Field[T]: ...
 
     @overload
-    def query(
+    def find(
         self: Field[list[E] | None],
         *,
         filter: Sequence[EnumFilter | ArrayFilter] | FilterSet | None = None,
@@ -687,7 +687,7 @@ class Field(Generic[T]):
     ) -> Field[T]: ...
 
     @overload
-    def query(
+    def find(
         self: Field[list[Element]],
         *,
         filter: Sequence[ArrayFilter] | FilterSet | None = None,
@@ -697,7 +697,7 @@ class Field(Generic[T]):
     ) -> Field[T]: ...
 
     @overload
-    def query(
+    def find(
         self: Field[list[Element] | None],
         *,
         filter: Sequence[ArrayFilter] | FilterSet | None = None,
@@ -707,7 +707,7 @@ class Field(Generic[T]):
     ) -> Field[T]: ...
 
     @overload
-    def query(
+    def find(
         self,
         *,
         filter: Sequence[UsageFilter] | FilterSet | None = None,
@@ -716,7 +716,7 @@ class Field(Generic[T]):
         select: Selection | None = None,
     ) -> Field[T]: ...
 
-    def query(
+    def find(
         self,
         *,
         filter: Sequence[Filter] | FilterSet | None = None,
@@ -734,7 +734,7 @@ class Field(Generic[T]):
             else tuple(require_choice(item, Filter).value for item in filter)
         )
         return Field[T]._from_spec(
-            FieldInspection.fresh(self.spec).query(
+            FieldInspection.fresh(self.spec).find(
                 filter=selected,
                 sort=sort,
                 search=search,

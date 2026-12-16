@@ -861,7 +861,7 @@
     "source": "schemas.py",
     "status": "missing"
   },
-  "python:FieldSpec.query": {
+  "python:FieldSpec.find": {
     "capability": "schemas.field",
     "domain": "schemas",
     "evidence": [],
@@ -6108,7 +6108,7 @@
     "source": "definitions/schemas/field.ts",
     "status": "missing"
   },
-  "typescript:FieldQueryState": {
+  "typescript:FieldFindState": {
     "capability": "foundation.field-query",
     "domain": "foundation",
     "evidence": [],
@@ -8679,7 +8679,7 @@
     "source": "definitions/schemas/projection.ts",
     "status": "implemented"
   },
-  "typescript:ProjectionDeclaration.query": {
+  "typescript:ProjectionDeclaration.find": {
     "capability": "projections.projection",
     "domain": "projections",
     "evidence": ["tests/schemas/test_projections.py"],
@@ -10063,7 +10063,7 @@
     "source": "definitions/schemas/field.ts",
     "status": "missing"
   },
-  "typescript:SchemaFieldSpec.query": {
+  "typescript:SchemaFieldSpec.find": {
     "capability": "schemas.field",
     "domain": "schemas",
     "evidence": [],

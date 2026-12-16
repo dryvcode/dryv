@@ -2126,15 +2126,15 @@
       "section": 2,
       "declaration": "User",
       "field": "searchable",
-      "public_api": "Field(Text).query(filter=(dryv.Filter.EQUAL, dryv.Filter.CONTAINS), sort=True, search=True)",
+      "public_api": "Field(Text).find(filter=(dryv.Filter.EQUAL, dryv.Filter.CONTAINS), sort=True, search=True)",
       "example": "capability_examples/fieldcontracts.py",
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
       "baseline_entrypoints": [
-        "typescript:SchemaFieldSpec.query",
-        "python:FieldSpec.query",
-        "typescript:FieldQueryState",
+        "typescript:SchemaFieldSpec.find",
+        "python:FieldSpec.find",
+        "typescript:FieldFindState",
         "typescript:ArrayQueryOperator",
         "typescript:BaseQueryOperator",
         "typescript:FieldQueryOptions",
@@ -2628,7 +2628,7 @@
       "section": 2,
       "declaration": "User",
       "field": "selected_default",
-      "public_api": "Field(Text).query(select=select.DEFAULT)",
+      "public_api": "Field(Text).find(select=select.DEFAULT)",
       "example": "capability_examples/fieldcontracts.py",
       "authoring": "passing",
       "compilation": "passing",
@@ -2640,7 +2640,7 @@
       "section": 2,
       "declaration": "User",
       "field": "selected_optional",
-      "public_api": "Field(Text).query(select=select.OPTIONAL)",
+      "public_api": "Field(Text).find(select=select.OPTIONAL)",
       "example": "capability_examples/fieldcontracts.py",
       "authoring": "passing",
       "compilation": "passing",
@@ -2652,7 +2652,7 @@
       "section": 2,
       "declaration": "User",
       "field": "selected_never",
-      "public_api": "Field(Text).query(select=select.NEVER)",
+      "public_api": "Field(Text).find(select=select.NEVER)",
       "example": "capability_examples/fieldcontracts.py",
       "authoring": "passing",
       "compilation": "passing",
@@ -2875,16 +2875,16 @@
       ]
     },
     {
-      "id": "schema.UserQuery",
+      "id": "schema.UserFind",
       "section": 3,
-      "declaration": "UserQuery",
-      "public_api": "records.projection('UserQuery', source=User, purpose=QUERY)",
+      "declaration": "UserFind",
+      "public_api": "records.projection('UserFind', source=User, purpose=FIND)",
       "example": "capability_examples/schemacontracts.py",
       "authoring": "passing",
       "compilation": "passing",
       "diagnostic": null,
       "baseline_entrypoints": [
-        "typescript:ProjectionDeclaration.query"
+        "typescript:ProjectionDeclaration.find"
       ]
     },
     {

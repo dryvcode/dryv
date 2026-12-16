@@ -20,16 +20,16 @@ const schemas = users.schemas({
   User: schema({
     id: field(values.Id).system(),
     slug: field(values.Text).fixed(),
-    name: field(values.Text).query({ filter: ["contains"] }),
+    name: field(values.Text).find({ filter: ["contains"] }),
     optionalCount: field(values.Count)
       .optional()
-      .query({ filter: ["exists", "greaterThan"] }),
+      .find({ filter: ["exists", "greaterThan"] }),
     nullableCount: field(values.Count)
       .nullable()
-      .query({ filter: ["isNull", "lessThan"] }),
+      .find({ filter: ["isNull", "lessThan"] }),
     tags: field(values.Text)
       .array()
-      .query({ filter: ["containsAny"] }),
+      .find({ filter: ["containsAny"] }),
     secret: field(values.Text).sensitive(),
     plain: field(values.Text),
   }),
@@ -37,22 +37,22 @@ const schemas = users.schemas({
 
 field(values.Count)
   .optional()
-  .query({ filter: ["exists"] });
+  .find({ filter: ["exists"] });
 field(values.Count)
   .nullable()
-  .query({ filter: ["isNull"] });
+  .find({ filter: ["isNull"] });
 field(values.Count)
   .array()
-  .query({ filter: ["containsAny"] });
+  .find({ filter: ["containsAny"] });
 
 // @ts-expect-error required fields do not expose optional-presence query operators
-field(values.Count).query({ filter: ["exists"] });
+field(values.Count).find({ filter: ["exists"] });
 // @ts-expect-error non-nullable fields do not expose null query operators
-field(values.Count).query({ filter: ["isNull"] });
+field(values.Count).find({ filter: ["isNull"] });
 // @ts-expect-error scalar fields do not expose array query operators
-field(values.Count).query({ filter: ["containsAny"] });
+field(values.Count).find({ filter: ["containsAny"] });
 
-const queried = field(values.Text).query({ filter: ["equal"] });
+const queried = field(values.Text).find({ filter: ["equal"] });
 // @ts-expect-error shape-changing methods are unavailable after query is configured
 queried.optional();
 
@@ -68,7 +68,7 @@ editProjection.pick("name", "plain");
 // @ts-expect-error edit projections exclude fixed fields
 editProjection.pick("slug");
 
-const queryProjection = projection(schemas.User).query();
+const queryProjection = projection(schemas.User).find();
 queryProjection.pick("name", "optionalCount", "nullableCount", "tags");
 // @ts-expect-error query projections only expose query-capable fields
 queryProjection.pick("plain");

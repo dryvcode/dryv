@@ -100,7 +100,7 @@ def test_projection_purposes_apply_the_field_and_policy_matrix() -> None:
                     "status": field(values.Text).transition(),
                     "name": field(values.Text)
                     .policy(read=policies.ReadName, write=policies.WriteName)
-                    .query(filter=["contains"]),
+                    .find(filter=["contains"]),
                     "secret": field(values.Text).sensitive(),
                     "plain": field(values.Text),
                 }
@@ -119,7 +119,7 @@ def test_projection_purposes_apply_the_field_and_policy_matrix() -> None:
                 projection(models.User).edit().policies(policies.WriteName)
             ),
             "UserQuery": schema().projection(
-                projection(models.User).query().policies(policies.ReadName)
+                projection(models.User).find().policies(policies.ReadName)
             ),
         }
     )

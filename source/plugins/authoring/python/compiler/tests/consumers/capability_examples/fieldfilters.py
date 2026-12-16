@@ -23,7 +23,7 @@ Rank = domain.property("Rank", dryv.Property.enum(Status).ordered())
 
 @domain.schema("Selection")
 class Selection(dryv.Schema):
-    text = dryv.Field(Text).query(
+    text = dryv.Field(Text).find(
         filter=(
             filter.EQUAL,
             filter.NOT_EQUAL,
@@ -36,7 +36,7 @@ class Selection(dryv.Schema):
         sort=True,
         search=True,
     )
-    count = dryv.Field(Count).query(
+    count = dryv.Field(Count).find(
         filter=(
             filter.GREATER_THAN,
             filter.GREATER_THAN_OR_EQUAL,
@@ -45,17 +45,17 @@ class Selection(dryv.Schema):
             filter.BETWEEN,
         ),
     )
-    date = dryv.Field(Date).query(filter=(filter.BEFORE, filter.AFTER, filter.BETWEEN))
+    date = dryv.Field(Date).find(filter=(filter.BEFORE, filter.AFTER, filter.BETWEEN))
     maybe = (
         dryv.Field(Text)
         .optional()
         .nullable()
-        .query(filter=(filter.IS_NULL, filter.IS_NOT_NULL, filter.EXISTS, filter.NOT_EXISTS))
+        .find(filter=(filter.IS_NULL, filter.IS_NOT_NULL, filter.EXISTS, filter.NOT_EXISTS))
     )
     values = (
         dryv.Field(Count)
         .array(min=1)
-        .query(
+        .find(
             filter=(
                 filter.CONTAINS,
                 filter.CONTAINS_ANY,
@@ -65,9 +65,9 @@ class Selection(dryv.Schema):
             )
         )
     )
-    state = dryv.Field(State).query(filter=(filter.EQUAL, filter.IN))
-    rank = dryv.Field(Rank).query(filter=(filter.BEFORE, filter.AFTER), sort=True)
-    active = dryv.Field(Flag).query(filter=(filter.EQUAL, filter.NOT_IN))
+    state = dryv.Field(State).find(filter=(filter.EQUAL, filter.IN))
+    rank = dryv.Field(Rank).find(filter=(filter.BEFORE, filter.AFTER), sort=True)
+    active = dryv.Field(Flag).find(filter=(filter.EQUAL, filter.NOT_IN))
 
 
 app = dryv.App("fieldfilters").groups(domain)

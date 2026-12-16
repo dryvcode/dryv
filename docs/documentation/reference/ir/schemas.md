@@ -77,7 +77,7 @@ status:
 
 Computed defaults use the canonical Expression registry rather than inline expression definitions.
 
-## Mutation, query, sensitivity, and policies
+## Mutation, find, sensitivity, and policies
 
 Field mutation currently supports:
 
@@ -94,7 +94,7 @@ Query capability is explicit and resolved:
 email:
   kind: property
   $ref: "#/properties/primitives/customers.Email"
-  query:
+  find:
     filter: [contains, equal]
     sort: true
     search: true
@@ -443,7 +443,7 @@ Projection purposes are:
 - `read`;
 - `create`;
 - `edit`;
-- `query`;
+- `find`;
 - `custom`.
 
 The Runtime IR does not preserve authoring selectors such as pick/omit/capability selectors or wildcard heuristics. Authoring may offer such helpers, but the compiler must lower them into the explicit `fields` map above.
@@ -474,7 +474,7 @@ Purpose-specific restrictions are validated:
 - `read`: readable normal/system/related fields may be projected, subject to read policies;
 - `create`: system-, context- and transition-managed and reverse-related fields are excluded, and write policies apply;
 - `edit`: has create restrictions and also excludes fixed fields;
-- `query`: projected source fields must expose query capability and required read policies;
+- `find`: projected source fields must expose find capability and required read policies;
 - `custom`: explicit mappings remain structurally and referentially validated without inventing an implicit purpose.
 
 ## Query-derived result schemas
@@ -556,7 +556,7 @@ The established Schema surface includes:
 - structured state definitions;
 - flat fields and contextual usage;
 - literal/expression defaults;
-- mutation, query, sensitivity, and field policy semantics;
+- mutation, find, sensitivity, and field policy semantics;
 - deep single-parent inheritance with implicit inherited fields;
 - effective Schema-field references;
 - forward relations and reverse related fields;

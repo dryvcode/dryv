@@ -939,7 +939,7 @@ def test_operation_scope_projects_policy_value_target_and_query_alias() -> None:
     group: { $ref: '#/groups/default' }
     projection:
       source: { $ref: '#/schemas/Invoice' }
-      purpose: query
+      purpose: find
       fields:
         invoiceAmount:
           from: amount

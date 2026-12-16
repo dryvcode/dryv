@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dryv.engine.contracts.semantic.common import CanonicalValue
 from dryv.engine.contracts.semantic.definitions.schemas import (
-    FieldQuery,
+    FieldFind,
     FieldSource,
     FieldSourceBinding,
     Related,
@@ -77,13 +77,13 @@ class SemanticSchemaFieldProjector(SemanticValueProjector):
                 )
             elif child.name == "mutation":
                 fields.append(ProjectedField("mutation", _optional_scalar(source.mutation)))
-            elif child.name == "query":
+            elif child.name == "find":
                 fields.append(
                     ProjectedField(
-                        "query",
+                        "find",
                         ProjectedNull()
-                        if source.query is None
-                        else self._project_query(source.query, child),
+                        if source.find is None
+                        else self._project_find(source.find, child),
                     )
                 )
             elif child.name == "renamed_from":
@@ -449,9 +449,9 @@ class SemanticSchemaFieldProjector(SemanticValueProjector):
                 )
         return _object(fields)
 
-    def _project_query(
+    def _project_find(
         self,
-        source: FieldQuery,
+        source: FieldFind,
         request: RequestedField,
     ) -> ProjectedObject:
         fields: list[ProjectedField] = []

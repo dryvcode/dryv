@@ -36,15 +36,15 @@ const stored = userManagement.schemas({
   UserProfile: schema({
     id: field(values.UserId)
       .system()
-      .query({ filter: ["equal"] }),
-    externalCustomerId: field(values.ExternalCustomerId).query({
+      .find({ filter: ["equal"] }),
+    externalCustomerId: field(values.ExternalCustomerId).find({
       filter: ["equal"],
     }),
-    displayName: field(values.DisplayName).query({ filter: ["equal"] }),
+    displayName: field(values.DisplayName).find({ filter: ["equal"] }),
     status: field(values.UserStatus).optional(),
     createdAt: field(values.Timestamp)
       .system()
-      .query({ filter: ["equal"] }),
+      .find({ filter: ["equal"] }),
   })
     .role("entity")
     .facets({ storage: storage("UserStore").primaryKey("id") }),

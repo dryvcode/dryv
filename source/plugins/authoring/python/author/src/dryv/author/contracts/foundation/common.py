@@ -63,7 +63,7 @@ SchemaRole: TypeAlias = Literal[
     "request",
     "response",
     "command",
-    "query",
+    "find",
     "filter",
     "event",
     "view-model",

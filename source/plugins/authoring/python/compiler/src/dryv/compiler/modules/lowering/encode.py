@@ -120,7 +120,7 @@ class Encoder:
                 view["part_order"] = list(value.parts)
             return view
         if isinstance(value, SchemaFieldState):
-            encoded = self._object(value, query=self._query(value))
+            encoded = self._object(value, find=self._find(value))
             if value.default_present:
                 encoded["default"] = self.encode(value.default)
             return encoded
@@ -154,8 +154,8 @@ class Encoder:
                 result[key] = override
         return result
 
-    def _query(self, value: SchemaFieldState) -> JsonValue:
-        query = value.query
+    def _find(self, value: SchemaFieldState) -> JsonValue:
+        query = value.find
         if query is None:
             return None
         capabilities = self._index.query_capabilities(value)
@@ -298,7 +298,7 @@ class Encoder:
         required = (
             None
             if policy is None
-            else (policy.read if purpose in {"read", "query"} else policy.write)
+            else (policy.read if purpose in {"read", "find"} else policy.write)
         )
         if required is not None and id(required.identity) not in policies:
             return False
@@ -312,7 +312,7 @@ class Encoder:
             )
         if purpose == "edit":
             return spec.mutation is None and spec.related is None
-        return spec.query is not None
+        return spec.find is not None
 
     def _projection_fields(
         self, selection: ProjectionSelectionState

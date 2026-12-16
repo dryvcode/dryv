@@ -134,8 +134,8 @@ assert_type(sh.project_field(Task.id), dryv.Field[str])
 
 assert_type(Field.project(Task.id), dryv.Field[str])
 assert_type(Field.project(Task.parent_id), dryv.Field[str | None])
-assert_type(Field(Title).query(filter=(EQUAL, CONTAINS)), dryv.Field[str])
-assert_type(Field(Title).query(filter=(filter.PREFIX,)), dryv.Field[str])
+assert_type(Field(Title).find(filter=(EQUAL, CONTAINS)), dryv.Field[str])
+assert_type(Field(Title).find(filter=(filter.PREFIX,)), dryv.Field[str])
 assert_type(respond(OK), Response)
 assert_type(respond(status.OK), Response)
 
@@ -212,8 +212,8 @@ assert_type(
 InvariantRule = collaboration.expression("InvariantRule", dryv.expression.value(True))
 assert_type(dryv.Invariant("Allowed", InvariantRule), dryv.Invariant)
 
-assert_type(Field(Title).query(filter=filter.ALL, sort=True, search=True), Field[str])
-assert_type(Field(Title).nullable().query(filter=filter.ALL), Field[str | None])
+assert_type(Field(Title).find(filter=filter.ALL, sort=True, search=True), Field[str])
+assert_type(Field(Title).nullable().find(filter=filter.ALL), Field[str | None])
 
 Price = collaboration.property(
     "Price", dryv.Property.number.money(currency="KES", precision=18, scale=2)
@@ -452,22 +452,22 @@ def selective_field_filter_types(use_range: bool) -> None:
     from capability_examples.fieldfilters import Count, Flag, State, Status, Text
 
     assert Filter is dryv.Filter
-    assert_type(dryv.Field(Count).query(filter=(filter.GREATER_THAN,)), dryv.Field[int])
+    assert_type(dryv.Field(Count).find(filter=(filter.GREATER_THAN,)), dryv.Field[int])
     assert_type(
-        dryv.Field(Count).nullable().query(filter=(filter.BETWEEN, filter.IS_NULL)),
+        dryv.Field(Count).nullable().find(filter=(filter.BETWEEN, filter.IS_NULL)),
         dryv.Field[int | None],
     )
-    assert_type(dryv.Field(State).query(filter=(filter.EQUAL, filter.IN)), dryv.Field[Status])
-    assert_type(dryv.Field(Flag).query(filter=(filter.NOT_IN,)), dryv.Field[bool])
+    assert_type(dryv.Field(State).find(filter=(filter.EQUAL, filter.IN)), dryv.Field[Status])
+    assert_type(dryv.Field(Flag).find(filter=(filter.NOT_IN,)), dryv.Field[bool])
     assert_type(
-        dryv.Field(Text).array().nullable().query(filter=(filter.PREFIX,), search=True),
+        dryv.Field(Text).array().nullable().find(filter=(filter.PREFIX,), search=True),
         dryv.Field[list[str] | None],
     )
     assert_type(
-        dryv.Field(Count).array().query(filter=(filter.CONTAINS_ANY,)), dryv.Field[list[int]]
+        dryv.Field(Count).array().find(filter=(filter.CONTAINS_ANY,)), dryv.Field[list[int]]
     )
     chosen = (filter.GREATER_THAN,) if use_range else (filter.EQUAL,)
-    assert_type(dryv.Field(Count).query(filter=chosen), dryv.Field[int])
+    assert_type(dryv.Field(Count).find(filter=chosen), dryv.Field[int])
 
 
 def temporal_property_rule_types() -> None:
@@ -526,8 +526,8 @@ def field_selection_types() -> None:
 
     assert Selection is dryv.Selection
     assert select.NEVER is Selection.NEVER
-    assert_type(dryv.Field(Text).query(select=select.NEVER), dryv.Field[str])
-    assert_type(dryv.Field(Text).query(select=select.OPTIONAL), dryv.Field[str])
+    assert_type(dryv.Field(Text).find(select=select.NEVER), dryv.Field[str])
+    assert_type(dryv.Field(Text).find(select=select.OPTIONAL), dryv.Field[str])
 
 
 def projection_schema_consumer_types() -> None:

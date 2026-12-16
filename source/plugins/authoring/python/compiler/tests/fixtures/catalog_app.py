@@ -10,7 +10,7 @@ from enum import Enum
 
 from dryv.author import dryv
 from dryv.author.schema import Field, Invariant, Schema
-from dryv.author.schema.role import COMMAND, ENTITY, QUERY, REQUEST, RESPONSE, VALUE
+from dryv.author.schema.role import COMMAND, ENTITY, FIND, REQUEST, RESPONSE, VALUE
 
 shared = dryv.Group("shared")
 Id = shared.property("Id", dryv.Property.string.uuid())
@@ -72,7 +72,7 @@ class Business(Schema):
     whatsapp = Field(Text).optional()
     latitude = Field(Coordinate)
     longitude = Field(Coordinate)
-    status = Field(BusinessStatus).query(filter=dryv.FilterSet.ALL)
+    status = Field(BusinessStatus).find(filter=dryv.FilterSet.ALL)
     updatedAt = Field(Timestamp).system()
 
     @classmethod
@@ -87,7 +87,7 @@ class Business(Schema):
 @business_discovery.schema("BusinessHours", role=VALUE)
 class BusinessHours(Schema):
     id = Field(Id).system()
-    businessId = Field(Id).fixed().query(filter=dryv.FilterSet.ALL)
+    businessId = Field(Id).fixed().find(filter=dryv.FilterSet.ALL)
     day = Field(Text)
     opensAt = Field(Text)
     closesAt = Field(Text)
@@ -152,14 +152,14 @@ AvailabilityStatus = catalog.property("AvailabilityStatus", dryv.Property.enum(A
 @catalog_discovery.schema("CatalogItem", role=ENTITY)
 class CatalogItem(Schema):
     id = Field(Id).system()
-    businessId = Field(Id).fixed().query(filter=dryv.FilterSet.ALL)
-    kind = Field(CatalogKind).query(filter=dryv.FilterSet.ALL)
+    businessId = Field(Id).fixed().find(filter=dryv.FilterSet.ALL)
+    kind = Field(CatalogKind).find(filter=dryv.FilterSet.ALL)
     name = Field(Text)
     description = Field(Text).optional()
     price = Field(Money)
     currency = Field(Text)
     discountAmount = Field(Money).optional()
-    active = Field(Flag).query(filter=dryv.FilterSet.ALL)
+    active = Field(Flag).find(filter=dryv.FilterSet.ALL)
 
     @classmethod
     def facets(cls) -> dryv.SchemaFacets:
@@ -173,8 +173,8 @@ class CatalogItem(Schema):
 @catalog_merchant.schema("ItemAvailability", role=VALUE)
 class ItemAvailability(Schema):
     id = Field(Id).system()
-    itemId = Field(Id).fixed().query(filter=dryv.FilterSet.ALL)
-    status = Field(AvailabilityStatus).query(filter=dryv.FilterSet.ALL)
+    itemId = Field(Id).fixed().find(filter=dryv.FilterSet.ALL)
+    status = Field(AvailabilityStatus).find(filter=dryv.FilterSet.ALL)
     quantity = Field(Count).optional()
     updatedAt = Field(Timestamp).system()
 
@@ -258,10 +258,10 @@ QueueStatus = queue.property("QueueStatus", dryv.Property.enum(QueueStatusValues
 @queue_discovery.schema("QueueEntry", role=ENTITY)
 class QueueEntry(Schema):
     id = Field(Id).system()
-    businessId = Field(Id).fixed().query(filter=dryv.FilterSet.ALL)
+    businessId = Field(Id).fixed().find(filter=dryv.FilterSet.ALL)
     customerLabel = Field(Text)
     position = Field(Count).system()
-    status = Field(QueueStatus).query(filter=dryv.FilterSet.ALL)
+    status = Field(QueueStatus).find(filter=dryv.FilterSet.ALL)
     joinedAt = Field(Timestamp).system()
 
     @classmethod
@@ -369,7 +369,7 @@ QuantityPositive = commerce.expression(
 class Cart(Schema):
     id = Field(Id).system()
     businessId = Field(Id).fixed()
-    status = Field(CartStatus).query(filter=(dryv.Filter.EQUAL, dryv.Filter.IN))
+    status = Field(CartStatus).find(filter=(dryv.Filter.EQUAL, dryv.Filter.IN))
     totalAmount = Field(Money).system()
     createdAt = Field(Timestamp).system()
 
@@ -381,7 +381,7 @@ class Cart(Schema):
 @commerce_cart.schema("CartItem", role=ENTITY)
 class CartItem(Schema):
     id = Field(Id).system()
-    cartId = Field(Id).fixed().query(filter=(dryv.Filter.CONTAINS,))
+    cartId = Field(Id).fixed().find(filter=(dryv.Filter.CONTAINS,))
     itemId = Field(Id).fixed()
     quantity = Field(Count)
     unitPrice = Field(Money).system()
@@ -484,7 +484,7 @@ discovery = dryv.Group("DiscoveryDomain").description(
 discovery_feature = discovery.feature("Discovery")
 
 
-@discovery_feature.schema("DiscoverBusinessesRequest", role=QUERY)
+@discovery_feature.schema("DiscoverBusinessesRequest", role=FIND)
 class DiscoverBusinessesRequest(Schema):
     query = Field(Text).optional()
 

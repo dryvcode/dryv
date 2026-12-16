@@ -80,7 +80,7 @@ FieldMutation: TypeAlias = Literal["fixed", "system", "context", "transition"]
 FieldSelect: TypeAlias = Literal["default", "optional", "never"]
 RelationCardinality: TypeAlias = Literal["one-to-one", "one-to-many", "many-to-one", "many-to-many"]
 RelationLifecycle: TypeAlias = Literal["restrict", "cascade", "detach", "reset"]
-ProjectionPurpose: TypeAlias = Literal["read", "create", "edit", "query", "custom"]
+ProjectionPurpose: TypeAlias = Literal["read", "create", "edit", "find", "custom"]
 StorageKind: TypeAlias = Literal["persistent", "volatile"]
 QueryOperator: TypeAlias = Literal[
     "equal",
@@ -176,7 +176,7 @@ class FieldPolicy(ContractModel):
         return self
 
 
-class FieldQuery(ContractModel):
+class FieldFind(ContractModel):
     filter: list[QueryOperator] | None = None
     sort: Literal[True] | None = None
     search: Literal[True] | None = None
@@ -196,7 +196,7 @@ class FieldQuery(ContractModel):
         return sorted(value)
 
     @model_validator(mode="after")
-    def validate_shape(self) -> FieldQuery:
+    def validate_shape(self) -> FieldFind:
         if all(
             value is None
             for value in (self.filter, self.sort, self.search, self.allow_nested, self.select)
@@ -352,7 +352,7 @@ class SchemaField(FieldShape):
     generated: GeneratedColumn | None = None
     default: ExpressionRef | CanonicalValue | None = None
     mutation: FieldMutation | None = None
-    query: FieldQuery | None = None
+    find: FieldFind | None = None
     sensitive: Literal[True] | None = None
     # The page cursor: an optional string the next page is asked for with.
     cursor: Literal[True] | None = None
@@ -408,7 +408,7 @@ SchemaRole: TypeAlias = Literal[
     "request",
     "response",
     "command",
-    "query",
+    "find",
     "filter",
     "event",
     "view-model",

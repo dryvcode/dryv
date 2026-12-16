@@ -63,7 +63,7 @@ function fullState() {
       name: field(base.Name)
         .optional()
         .nullable()
-        .query({ filter: "*", sort: true, search: true }),
+        .find({ filter: "*", sort: true, search: true }),
       ownerId: field(base.Id).relation({
         target: () => entities.Entity.field("id"),
         cardinality: relation.manyToOne(),
@@ -166,10 +166,10 @@ describe("hardened explicit mapping", () => {
     });
   });
 
-  test("resolves query capabilities and canonical operator spelling", () => {
+  test("resolves find capabilities and canonical operator spelling", () => {
     const user = recordValue("schema", "core.User");
     const fields = user?.fields as Record<string, Record<string, unknown>>;
-    expect(fields.name?.query).toEqual({
+    expect(fields.name?.find).toEqual({
       filter: [
         "contains",
         "ends-with",

@@ -11,7 +11,7 @@ const values = domain.properties({
 });
 domain.schemas({
   Selection: schema({
-    text: field(values.Text).query({
+    text: field(values.Text).find({
       filter: [
         "equal",
         "notEqual",
@@ -24,7 +24,7 @@ domain.schemas({
       sort: true,
       search: true,
     }),
-    count: field(values.Count).query({
+    count: field(values.Count).find({
       filter: [
         "greaterThan",
         "greaterThanOrEqual",
@@ -33,14 +33,14 @@ domain.schemas({
         "between",
       ],
     }),
-    date: field(values.Date).query({ filter: ["before", "after", "between"] }),
+    date: field(values.Date).find({ filter: ["before", "after", "between"] }),
     maybe: field(values.Text)
       .optional()
       .nullable()
-      .query({ filter: ["isNull", "isNotNull", "exists", "notExists"] }),
+      .find({ filter: ["isNull", "isNotNull", "exists", "notExists"] }),
     values: field(values.Count)
       .array({ min: 1 })
-      .query({
+      .find({
         filter: [
           "contains",
           "containsAny",
@@ -49,9 +49,9 @@ domain.schemas({
           "isNotEmpty",
         ],
       }),
-    state: field(values.State).query({ filter: ["equal", "in"] }),
-    rank: field(values.Rank).query({ filter: ["before", "after"], sort: true }),
-    active: field(values.Flag).query({ filter: ["equal", "notIn"] }),
+    state: field(values.State).find({ filter: ["equal", "in"] }),
+    rank: field(values.Rank).find({ filter: ["before", "after"], sort: true }),
+    active: field(values.Flag).find({ filter: ["equal", "notIn"] }),
   }),
 });
 export default dryv.app({ name: "fieldfilters" }).groups(domain);

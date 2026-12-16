@@ -64,7 +64,7 @@ RelationCardinality: TypeAlias = Literal["one-to-one", "one-to-many", "many-to-o
 RelationLifecycle: TypeAlias = Literal["restrict", "cascade", "detach", "reset"]
 StorageKind: TypeAlias = Literal["persistent", "volatile"]
 SourcePurpose: TypeAlias = Literal["value", "resolve", "options"]
-ProjectionPurpose: TypeAlias = Literal["read", "create", "edit", "query", "custom"]
+ProjectionPurpose: TypeAlias = Literal["read", "create", "edit", "find", "custom"]
 
 
 class DefaultValueContext(ContextModel):
@@ -83,7 +83,7 @@ class DefaultValueContext(ContextModel):
         return self
 
 
-class FieldQueryContext(ContextModel):
+class FieldFindContext(ContextModel):
     filter: list[QueryOperator]
     sort: bool
     search: bool
@@ -193,7 +193,7 @@ class SchemaFieldContext(ContextModel):
     array: ArrayBoundsContext | None
     default: DefaultValueContext | None
     mutation: FieldMutation | None
-    query: FieldQueryContext | None
+    find: FieldFindContext | None
     sensitive: bool
     cursor: bool
     policy: FieldPolicyContext

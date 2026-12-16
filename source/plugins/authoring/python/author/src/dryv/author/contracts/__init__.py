@@ -310,9 +310,9 @@ from dryv.author.contracts.persistence.transaction import (
 from dryv.author.contracts.schema.fields import CompositeFieldState as CompositeFieldState
 from dryv.author.contracts.schema.fields import DeferredRelationState as DeferredRelationState
 from dryv.author.contracts.schema.fields import FieldArrayState as FieldArrayState
+from dryv.author.contracts.schema.fields import FieldFindState as FieldFindState
 from dryv.author.contracts.schema.fields import FieldKind as FieldKind
 from dryv.author.contracts.schema.fields import FieldPolicyState as FieldPolicyState
-from dryv.author.contracts.schema.fields import FieldQueryState as FieldQueryState
 from dryv.author.contracts.schema.fields import FieldSourceBindingState as FieldSourceBindingState
 from dryv.author.contracts.schema.fields import FieldSourceState as FieldSourceState
 from dryv.author.contracts.schema.fields import GeneratedColumnState as GeneratedColumnState

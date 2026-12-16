@@ -128,14 +128,14 @@ def derive_query(owner: type[Schema], chosen: tuple[Field[Any], ...]) -> type[Sc
     if not chosen:
         raise AuthoringError("A query shape names at least one field")
     names = tuple(cast("FieldInfo", item).name for item in chosen)
-    key = (owner, ProjectionPurpose.QUERY, "Query:" + ",".join(names))
+    key = (owner, ProjectionPurpose.FIND, "Query:" + ",".join(names))
     if key in _named:
         return _named[key]
     members = {
         name: Field.project(cast("Field[Any]", fields_of(owner)[name])).optional() for name in names
     }
     text = f"{owner.__name__} query. Optional filters: {', '.join(names)}"
-    return _register(owner, ProjectionPurpose.QUERY, f"{owner.__name__}Query", members, key, text)
+    return _register(owner, ProjectionPurpose.FIND, f"{owner.__name__}Query", members, key, text)
 
 
 def create(owner: type[Schema]) -> type[Schema]:

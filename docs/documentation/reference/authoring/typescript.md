@@ -193,7 +193,7 @@ const schemas = users.schemas({
     email: field(values.Email)
       .optional()
       .nullable()
-      .query({ filter: ["equal", "contains"], sort: true, search: true }),
+      .find({ filter: ["equal", "contains"], sort: true, search: true }),
     names: field(values.Name).array({ min: 1 }),
   }),
 });
@@ -206,7 +206,7 @@ Field helpers include:
 - `.array(...)`;
 - `.default(...)`;
 - `.system()` / `.fixed()`;
-- `.query(...)`;
+- `.find(...)`;
 - `.sensitive()`;
 - `.policy(...)`;
 - `.relation(...)` / `.related(...)`;

@@ -399,7 +399,7 @@
     "capability": "schemas.field",
     "source": "schemas.py"
   },
-  "python:FieldSpec.query": {
+  "python:FieldSpec.find": {
     "capability": "schemas.field",
     "source": "schemas.py"
   },
@@ -2823,7 +2823,7 @@
     "capability": "schemas.field-query-options",
     "source": "definitions/schemas/field.ts"
   },
-  "typescript:FieldQueryState": {
+  "typescript:FieldFindState": {
     "capability": "foundation.field-query",
     "source": "contracts/definitions.ts"
   },
@@ -3955,7 +3955,7 @@
     "capability": "projections.projection",
     "source": "definitions/schemas/projection.ts"
   },
-  "typescript:ProjectionDeclaration.query": {
+  "typescript:ProjectionDeclaration.find": {
     "capability": "projections.projection",
     "source": "definitions/schemas/projection.ts"
   },
@@ -4511,7 +4511,7 @@
     "capability": "schemas.field",
     "source": "definitions/schemas/field.ts"
   },
-  "typescript:SchemaFieldSpec.query": {
+  "typescript:SchemaFieldSpec.find": {
     "capability": "schemas.field",
     "source": "definitions/schemas/field.ts"
   },

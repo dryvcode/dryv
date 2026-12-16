@@ -152,7 +152,7 @@ class NewProduct(Schema):
 
 # The query string of the catalogue page. `default` and `optional` make parameters
 # omittable, so GET /products with no parameters works.
-@catalog.schema("CatalogQuery", role=dryv.SchemaRole.QUERY)
+@catalog.schema("CatalogQuery", role=dryv.SchemaRole.FIND)
 class CatalogQuery(Schema):
     # Only products whose name or description contains this text.
     search = Field(SearchText).optional()

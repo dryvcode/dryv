@@ -27,7 +27,7 @@ class ProjectionSelectionState:
     """Authored projection selection; the compiler resolves it into canonical fields."""
 
     source: DeclRef
-    purpose: Literal["read", "create", "edit", "query", "custom"]
+    purpose: Literal["read", "create", "edit", "find", "custom"]
     policies: tuple[DeclRef, ...] | None = None
     pick: tuple[str, ...] | None = None
     omit: tuple[str, ...] | None = None

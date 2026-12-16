@@ -61,10 +61,10 @@ class User(Schema):
     protected = Field(Text).policy(read=Visible)
     editable = Field(Text).policy(write=Visible)
     protected_both = Field(Text).policy(read=Visible, write=Visible)
-    selected_default = Field(Text).query(select=select.DEFAULT)
-    selected_optional = Field(Text).query(select=select.OPTIONAL)
-    selected_never = Field(Text).query(select=select.NEVER)
-    searchable = Field(Text).query(
+    selected_default = Field(Text).find(select=select.DEFAULT)
+    selected_optional = Field(Text).find(select=select.OPTIONAL)
+    selected_never = Field(Text).find(select=select.NEVER)
+    searchable = Field(Text).find(
         filter=(dryv.Filter.EQUAL, dryv.Filter.CONTAINS), sort=True, search=True
     )
     imported = Field.unknown()

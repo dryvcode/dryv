@@ -25,10 +25,10 @@ def test_enum_fields_can_select_equal_and_in_without_enabling_every_filter() -> 
 
     @domain.schema("Item")
     class Item(dryv.Schema):
-        state = dryv.Field(State).query(filter=(filter.EQUAL, filter.IN))
+        state = dryv.Field(State).find(filter=(filter.EQUAL, filter.IN))
 
     ir = compile_ir(dryv.App("selective_filters").groups(domain).snapshot())
-    query = ir.schemas["selective_filters.Item"].fields["state"].query
+    query = ir.schemas["selective_filters.Item"].fields["state"].find
     assert query is not None
     assert query.filter == ["equal", "in"]
 
@@ -43,8 +43,8 @@ def test_all_field_query_operator_values_match_independent_typescript(tmp_path: 
     selected = {
         operator
         for field in actual.schemas["fieldfilters.Selection"].fields.values()
-        if field.query is not None
-        for operator in field.query.filter or ()
+        if field.find is not None
+        for operator in field.find.filter or ()
     }
     assert selected == {operator.value for operator in dryv.Filter}
     assert semantic_ir_digest(actual) == semantic_ir_digest(compile_ir(app.snapshot()))
@@ -75,7 +75,7 @@ def test_canonical_property_eligibility_is_still_checked_after_python_value_typi
 
     @domain.schema("Item")
     class Item(dryv.Schema):
-        value = dryv.Field(Value).query(filter=(filter.BEFORE,))
+        value = dryv.Field(Value).find(filter=(filter.BEFORE,))
 
     with pytest.raises(AuthoringValidationError, match="query operator before is not supported"):
         compile_ir(dryv.App("filter_eligibility").groups(domain).snapshot())

@@ -84,12 +84,12 @@ def _base(role: RecordRole = "list") -> dict[str, Any]:
                     "tenantId": {
                         "kind": "property",
                         "$ref": "#/properties/primitives/orders.Text",
-                        "query": {"filter": ["equal"]},
+                        "find": {"filter": ["equal"]},
                     },
                     "status": {
                         "kind": "property",
                         "$ref": "#/properties/primitives/orders.Text",
-                        "query": {"filter": ["equal"]},
+                        "find": {"filter": ["equal"]},
                     },
                 },
             },
@@ -97,7 +97,7 @@ def _base(role: RecordRole = "list") -> dict[str, Any]:
                 "group": {"$ref": "#/groups/orders"},
                 "projection": {
                     "source": {"$ref": "#/schemas/orders.Order"},
-                    "purpose": "query",
+                    "purpose": "find",
                     "fields": {
                         "tenant": {"from": "tenantId"},
                         "status": {"from": "status"},

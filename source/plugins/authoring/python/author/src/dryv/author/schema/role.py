@@ -7,7 +7,7 @@ VALUE = SchemaRole.VALUE
 REQUEST = SchemaRole.REQUEST
 RESPONSE = SchemaRole.RESPONSE
 COMMAND = SchemaRole.COMMAND
-QUERY = SchemaRole.QUERY
+FIND = SchemaRole.FIND
 FILTER = SchemaRole.FILTER
 EVENT = SchemaRole.EVENT
 VIEW_MODEL = SchemaRole.VIEW_MODEL
@@ -19,7 +19,7 @@ __all__ = [
     "ENTITY",
     "EVENT",
     "FILTER",
-    "QUERY",
+    "FIND",
     "REQUEST",
     "RESPONSE",
     "VALUE",

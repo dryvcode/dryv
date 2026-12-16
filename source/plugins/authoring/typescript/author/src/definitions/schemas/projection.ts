@@ -76,7 +76,7 @@ type EligibleForPurpose<
                 : Mutation extends "system" | "fixed" | "context" | "transition"
                   ? false
                   : true
-              : P extends "query"
+              : P extends "find"
                 ? Query extends false
                   ? false
                   : true
@@ -283,11 +283,11 @@ export class ProjectionDeclaration<
     return this.purpose("edit");
   }
 
-  query(): ProjectionDeclaration<
+  find(): ProjectionDeclaration<
     TSourceFields,
-    PurposeSelection<TSelection, "query">
+    PurposeSelection<TSelection, "find">
   > {
-    return this.purpose("query");
+    return this.purpose("find");
   }
 
   custom(): ProjectionDeclaration<TSourceFields, TSelection> {

@@ -160,11 +160,11 @@ function isExpressionRef(
   );
 }
 
-function compileQuery(
+function compileFind(
   field: SchemaFieldState,
   resolver: RegistryIndex,
 ): JsonObject | undefined {
-  const query = field.query;
+  const query = field.find;
   if (query === undefined) return undefined;
 
   const capabilities = resolver.fieldQueryCapabilities(field.target, field);
@@ -177,7 +177,7 @@ function compileQuery(
       if (!allowed.has(operator)) {
         throw new CompilerError(
           ErrorCode.REPRESENTATION_INVALID,
-          `query operator ${operator} is not supported by this field target and usage`,
+          `find operator ${operator} is not supported by this field target and usage`,
         );
       }
     }
@@ -185,19 +185,19 @@ function compileQuery(
   if (query.sort === true && !capabilities.sortable) {
     throw new CompilerError(
       ErrorCode.REPRESENTATION_INVALID,
-      "query sort is not supported by this field target",
+      "find sort is not supported by this field target",
     );
   }
   if (query.search === true && !capabilities.searchable) {
     throw new CompilerError(
       ErrorCode.REPRESENTATION_INVALID,
-      "query search is only supported by string primitive properties",
+      "find search is only supported by string primitive properties",
     );
   }
   if (query.allowNested === true && !capabilities.nested) {
     throw new CompilerError(
       ErrorCode.REPRESENTATION_INVALID,
-      "query allowNested requires a schema or composite field target",
+      "find allowNested requires a schema or composite field target",
     );
   }
 
@@ -247,8 +247,8 @@ function compileField(
     };
   if (value.mutation !== undefined) result.mutation = value.mutation;
 
-  const query = compileQuery(value, resolver);
-  if (query !== undefined) result.query = query;
+  const find = compileFind(value, resolver);
+  if (find !== undefined) result.find = find;
 
   if (value.renamedFrom !== undefined) result.renamed_from = value.renamedFrom;
   if (value.copiedFrom !== undefined)

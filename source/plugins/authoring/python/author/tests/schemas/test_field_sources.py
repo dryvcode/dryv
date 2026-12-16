@@ -260,9 +260,9 @@ def test_query_selection_is_independent_of_presence_access_and_persistence() -> 
 
     @domain.schema("Example")
     class Example(dryv.Schema):
-        default = dryv.Field(text).query(select=dryv.Selection.DEFAULT)
-        optional = dryv.Field(text).query(select=dryv.Selection.OPTIONAL)
-        never = dryv.Field(text).query(select=dryv.Selection.NEVER)
+        default = dryv.Field(text).find(select=dryv.Selection.DEFAULT)
+        optional = dryv.Field(text).find(select=dryv.Selection.OPTIONAL)
+        never = dryv.Field(text).find(select=dryv.Selection.NEVER)
 
     state = next(
         item.state
@@ -273,6 +273,6 @@ def test_query_selection_is_independent_of_presence_access_and_persistence() -> 
     assert state.facets is None
     for name in ("default", "optional", "never"):
         field = state.fields[name]
-        assert field.query is not None and field.query.select == name
+        assert field.find is not None and field.find.select == name
         assert field.optional is None
         assert field.policy is None and field.sensitive is None

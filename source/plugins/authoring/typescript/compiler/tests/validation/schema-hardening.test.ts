@@ -43,7 +43,7 @@ describe("schema hardening", () => {
             read: policies.ReadName,
             write: policies.WriteName,
           })
-          .query({ filter: ["contains"] }),
+          .find({ filter: ["contains"] }),
         secret: field(values.Text).sensitive(),
         plain: field(values.Text),
       }),
@@ -60,7 +60,7 @@ describe("schema hardening", () => {
         projection(models.User).edit().policies(policies.WriteName),
       ),
       UserQuery: schema({}).projection(
-        projection(models.User).query().policies(policies.ReadName),
+        projection(models.User).find().policies(policies.ReadName),
       ),
     });
 
@@ -100,7 +100,7 @@ describe("schema hardening", () => {
     });
     expect(schemaRecord(state, "users.UserQuery")?.projection).toEqual({
       source: { $ref: "#/schemas/users.User" },
-      purpose: "query",
+      purpose: "find",
       policies: [{ $ref: "#/policies/users.ReadName" }],
       fields: {
         name: { from: "name" },

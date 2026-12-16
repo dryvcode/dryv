@@ -128,10 +128,10 @@ facets:
       - externalCustomerId
 ```
 
-Canonical query operators:
+Canonical find operators:
 
 ```yaml
-query:
+find:
   filter:
     - starts-with
     - not-equal

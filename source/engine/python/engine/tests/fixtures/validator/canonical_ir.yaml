@@ -106,7 +106,7 @@ schemas:
       name:
         kind: property
         $ref: "#/properties/primitives/name"
-        query:
+        find:
           filter:
             - equal
             - contains
@@ -156,7 +156,7 @@ schemas:
         kind: property
         $ref: "#/properties/enums/requestStatus"
         default: pending
-        query:
+        find:
           filter:
             - equal
             - in
@@ -165,7 +165,7 @@ schemas:
         kind: property
         $ref: "#/properties/temporal/CreatedAt"
         optional: true
-        query:
+        find:
           filter:
             - equal
             - before

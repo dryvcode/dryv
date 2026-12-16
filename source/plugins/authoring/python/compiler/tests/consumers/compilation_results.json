@@ -1,7 +1,7 @@
 {
   "scope": "Actual project-interpreter capture, snapshot decode, resolution, lowering and JSON serialization. Engine/IR semantic acceptance is separate.",
   "interpreter": "/home/alidante/Projects/own/org/dryvcode/products/dryv/source/plugins/authoring/python/compiler/.venv/bin/python",
-  "inputs_sha256": "fad6811c525a8d0e777caed9046dfe7d06737a78556b7ad671d8a101ffaa36a5",
+  "inputs_sha256": "353545494323c808a5c343d6cb809612053d2188be98a6ba518e97d9c6de4f2c",
   "results": [
     {
       "example": "capability_examples/choice.py",
@@ -46,7 +46,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 20,
-      "document_sha256": "11e44054c32c90b6e85be13185c72aabcdcffa154eba91e868250532b90edc43"
+      "document_sha256": "4957b70154bfe62ff79b2b6d924c8dabfae93aa9a9d027c57036777eac00c698"
     },
     {
       "example": "capability_examples/relationmatrix.py",
@@ -64,7 +64,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 58,
-      "document_sha256": "fc5de0fa0e3502fc8f771d8ab6d85b00b3def7f97e0776b7f62da3e2e626eea6"
+      "document_sha256": "033a7bafe7b004673d7cf9556e9cfd8c589f7f00bc7001c77bc319f68a6ac315"
     },
     {
       "example": "capability_examples/invariantshape.py",
@@ -82,7 +82,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 51,
-      "document_sha256": "e749395ec9dfc9631c10b4eec1463fcf355302b989457889992f3a5e049a9aa2"
+      "document_sha256": "657772fb468da0daa64ebc06e3ee8f9879c18466e253d161dbd64d52a94ce55d"
     },
     {
       "example": "capability_examples/storagecontracts.py",
@@ -262,7 +262,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 32,
-      "document_sha256": "2ae917925cee57e37311fbc0e7949f01eb053aed3ea9796cb0a306beac47bc5a"
+      "document_sha256": "20989dd02724a8f19a00e7cc1e23a1be3fbab9e129e3d3cc1cb058e73b9cace4"
     },
     {
       "example": "capability_examples/authentication.py",
@@ -370,7 +370,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 7,
-      "document_sha256": "2d574867d9b9cf4907791fc285d7130c01f213d4ceb59cda1d4fc7ac257c08cf"
+      "document_sha256": "f21368cfb08f633e0d2f0d43a023cc8af1130af5d2fd22d818a0eefccfcca770"
     },
     {
       "example": "capability_examples/inputpathlimit.py",

@@ -46,7 +46,7 @@ def _ir(
                         "name": {
                             "kind": "property",
                             "$ref": "#/properties/primitives/test.Text",
-                            "query": {"filter": ["equal"]},
+                            "find": {"filter": ["equal"]},
                         }
                     },
                 },
@@ -69,10 +69,10 @@ def _ir(
     [
         ("create", "input", "create"),
         ("update", "input", "edit"),
-        ("delete", "input", "query"),
-        ("detail", "input", "query"),
-        ("list", "input", "query"),
-        ("search", "input", "query"),
+        ("delete", "input", "find"),
+        ("detail", "input", "find"),
+        ("list", "input", "find"),
+        ("search", "input", "find"),
         ("create", "output", "read"),
         ("update", "output", "read"),
         ("delete", "output", "read"),
@@ -109,10 +109,10 @@ def test_operation_roles_accept_compatible_projection_purposes(
         ("search", "input", "edit"),
         ("create", "output", "create"),
         ("update", "output", "edit"),
-        ("delete", "output", "query"),
+        ("delete", "output", "find"),
         ("detail", "output", "create"),
         ("list", "output", "edit"),
-        ("search", "output", "query"),
+        ("search", "output", "find"),
     ],
 )
 def test_operation_roles_reject_incompatible_projection_purposes(

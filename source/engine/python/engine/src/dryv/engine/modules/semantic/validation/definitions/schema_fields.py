@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dryv.engine.contracts.semantic import (
     DryvIR,
-    FieldQuery,
+    FieldFind,
     ReferenceTypeExpression,
     SchemaField,
     SchemaFieldRef,
@@ -49,7 +49,7 @@ _ARRAY_QUERY_OPERATORS = {
 }
 
 
-def _base_query_capabilities(
+def _base_find_capabilities(
     ir: DryvIR,
     field: SchemaField,
 ) -> tuple[set[str], bool, bool]:
@@ -89,13 +89,13 @@ def _base_query_capabilities(
     return allowed, sortable, searchable
 
 
-def validate_field_query(
+def validate_field_find(
     ir: DryvIR,
     field: SchemaField,
-    query: FieldQuery,
+    find: FieldFind,
     path: str,
 ) -> list[RuntimeIRDiagnostic]:
-    allowed, sortable, searchable = _base_query_capabilities(ir, field)
+    allowed, sortable, searchable = _base_find_capabilities(ir, field)
     if field.nullable:
         allowed |= _NULLABLE_QUERY_OPERATORS
     if field.optional:
@@ -106,35 +106,35 @@ def validate_field_query(
     nested = target is not None and target[0] in {"schema", "composite"}
 
     diagnostics: list[RuntimeIRDiagnostic] = []
-    for operator in query.filter or []:
+    for operator in find.filter or []:
         if operator not in allowed:
             diagnostics.append(
                 _error(
-                    "ir.field.query_operator_invalid",
-                    f"query operator {operator!r} is not supported by this field target and usage",
+                    "ir.field.find_operator_invalid",
+                    f"find operator {operator!r} is not supported by this field target and usage",
                     _child(path, "filter"),
                 )
             )
-    if query.sort and not sortable:
+    if find.sort and not sortable:
         diagnostics.append(
             _error(
-                "ir.field.query_sort_invalid",
+                "ir.field.find_sort_invalid",
                 "sort is not supported by this field target",
                 _child(path, "sort"),
             )
         )
-    if query.search and not searchable:
+    if find.search and not searchable:
         diagnostics.append(
             _error(
-                "ir.field.query_search_invalid",
+                "ir.field.find_search_invalid",
                 "search is only supported by string primitive properties",
                 _child(path, "search"),
             )
         )
-    if query.allow_nested and not nested:
+    if find.allow_nested and not nested:
         diagnostics.append(
             _error(
-                "ir.field.query_nested_invalid",
+                "ir.field.find_nested_invalid",
                 "allow_nested requires a schema or composite field target",
                 _child(path, "allow_nested"),
             )

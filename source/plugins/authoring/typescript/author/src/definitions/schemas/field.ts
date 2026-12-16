@@ -6,7 +6,7 @@ import type {
   ExplanationKindState,
   ExplanationState,
   FieldPolicyState,
-  FieldQueryState,
+  FieldFindState,
   FieldRelationState,
   GeometrySpec,
   GeometryTargetState,
@@ -301,7 +301,7 @@ export class SchemaFieldSpec<
   private _array?: { readonly min?: number; readonly max?: number };
   private _default?: SchemaFieldState["default"];
   private _mutation?: "fixed" | "system" | "context" | "transition";
-  private _query?: FieldQueryState;
+  private _find?: FieldFindState;
   private _sensitive = false;
   private _policy?: FieldPolicyState;
   private _description?: string;
@@ -508,7 +508,7 @@ export class SchemaFieldSpec<
     return this as unknown as SchemaFieldSpec<T, D, O, N, A, "fixed", Q, S, R>;
   }
 
-  query(
+  find(
     value: FieldQueryOptions<D, O, N, A>,
   ): QueriedField<SchemaFieldSpec<T, D, O, N, A, M, true, S, R>> {
     let filter: readonly QueryOperatorState[] | "*" | undefined;
@@ -518,7 +518,7 @@ export class SchemaFieldSpec<
           ? "*"
           : ([...value.filter] as QueryOperatorState[]);
       if (filter !== "*" && new Set(filter).size !== filter.length) {
-        throw new TypeError("query filter operators must be unique");
+        throw new TypeError("find filter operators must be unique");
       }
     }
     const sort = value.sort === true ? true : undefined;
@@ -529,7 +529,7 @@ export class SchemaFieldSpec<
       select !== undefined &&
       !["default", "optional", "never"].includes(select)
     ) {
-      throw new TypeError("query select must be default, optional or never");
+      throw new TypeError("find select must be default, optional or never");
     }
     if (
       filter === undefined &&
@@ -538,9 +538,9 @@ export class SchemaFieldSpec<
       allowNested === undefined &&
       select === undefined
     ) {
-      throw new TypeError("query requires at least one enabled capability");
+      throw new TypeError("find requires at least one enabled capability");
     }
-    this._query = {
+    this._find = {
       ...(filter === undefined ? {} : { filter }),
       ...(sort === undefined ? {} : { sort }),
       ...(search === undefined ? {} : { search }),
@@ -731,7 +731,7 @@ export class SchemaFieldSpec<
       ...(this._default === undefined ? {} : { default: this._default }),
       ...(this._generated === undefined ? {} : { generated: this._generated }),
       ...(this._mutation === undefined ? {} : { mutation: this._mutation }),
-      ...(this._query === undefined ? {} : { query: { ...this._query } }),
+      ...(this._find === undefined ? {} : { find: { ...this._find } }),
       ...(this._sensitive ? { sensitive: true } : {}),
       ...(this._policy === undefined ? {} : { policy: { ...this._policy } }),
       ...(this._relation === undefined
@@ -768,7 +768,7 @@ export class SchemaFieldSpec<
       this._copiedFrom !== undefined ||
       this._default !== undefined ||
       this._mutation !== undefined ||
-      this._query !== undefined ||
+      this._find !== undefined ||
       this._sensitive ||
       this._policy !== undefined ||
       this._relation !== undefined ||

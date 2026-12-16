@@ -19,7 +19,7 @@ from support.compilation import _cart_app
 def test_rejects_query_operator_unsupported_by_target() -> None:
     core = dryv.group("core")
     values = core.properties({"Flag": prop.boolean()})
-    core.schemas({"Item": schema({"flag": field(values.Flag).query(filter=["starts_with"])})})
+    core.schemas({"Item": schema({"flag": field(values.Flag).find(filter=["starts_with"])})})
 
     with pytest.raises(AuthoringValidationError, match="starts-with"):
         compile_ir(dryv.app("test").groups(core).snapshot())

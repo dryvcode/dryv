@@ -5,7 +5,7 @@ from __future__ import annotations
 from dryv.author import dryv
 from dryv.author.schema import Field, Schema
 from dryv.author.schema import helpers as sh
-from dryv.author.schema.purpose import CREATE, CUSTOM, EDIT, QUERY, READ
+from dryv.author.schema.purpose import CREATE, CUSTOM, EDIT, FIND, READ
 from dryv.author.type import Parameter, Type
 
 schemas = dryv.Group("schemacontracts")
@@ -32,7 +32,7 @@ class Identity(Schema):
 
 @schemas.schema("Named", abstract=True)
 class Named(Identity):
-    title = Field(Text).query(filter=(dryv.Filter.EQUAL,))
+    title = Field(Text).find(filter=(dryv.Filter.EQUAL,))
 
     @classmethod
     def title_field(cls) -> Field[str]:
@@ -83,7 +83,7 @@ class UserEdit(Schema):
     title = Field.project(User.title).optional()
 
 
-@records.projection("UserQuery", source=User, purpose=QUERY)
+@records.projection("UserFind", source=User, purpose=FIND)
 class UserQuery(Schema):
     title = Field.project(User.title).optional()
 
@@ -253,7 +253,7 @@ class Command(Schema):
     text = Field(Text)
 
 
-@records.schema("Query", role=dryv.SchemaRole.QUERY)
+@records.schema("Query", role=dryv.SchemaRole.FIND)
 class Query(Schema):
     text = Field(Text)
 

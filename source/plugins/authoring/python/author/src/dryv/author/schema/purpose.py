@@ -5,7 +5,7 @@ from dryv.author.contracts.foundation.vocabulary import ProjectionPurpose
 READ = ProjectionPurpose.READ
 CREATE = ProjectionPurpose.CREATE
 EDIT = ProjectionPurpose.EDIT
-QUERY = ProjectionPurpose.QUERY
+FIND = ProjectionPurpose.FIND
 CUSTOM = ProjectionPurpose.CUSTOM
 
-__all__ = ["CREATE", "CUSTOM", "EDIT", "QUERY", "READ"]
+__all__ = ["CREATE", "CUSTOM", "EDIT", "FIND", "READ"]

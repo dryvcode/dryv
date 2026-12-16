@@ -17,17 +17,17 @@ describe("field facts", () => {
     );
   });
 
-  test("query select", () => {
-    expect(field(ids.Hash).query({ select: "never" }).toState()).toEqual(
-      expect.objectContaining({ query: { select: "never" } }),
+  test("find select", () => {
+    expect(field(ids.Hash).find({ select: "never" }).toState()).toEqual(
+      expect.objectContaining({ find: { select: "never" } }),
     );
     expect(
-      field(ids.Hash).query({ select: "default", sort: true }).toState(),
+      field(ids.Hash).find({ select: "default", sort: true }).toState(),
     ).toEqual(
-      expect.objectContaining({ query: { sort: true, select: "default" } }),
+      expect.objectContaining({ find: { sort: true, select: "default" } }),
     );
-    expect(() => field(ids.Hash).query({ select: "always" as never })).toThrow(
-      "query select",
+    expect(() => field(ids.Hash).find({ select: "always" as never })).toThrow(
+      "find select",
     );
   });
 });

@@ -61,7 +61,7 @@ class Membership(Schema):
 
 @collaboration.schema("Task", role=ENTITY)
 class Task(WorkspaceTask):
-    title = Field(Title).query(filter=(EQUAL, CONTAINS))
+    title = Field(Title).find(filter=(EQUAL, CONTAINS))
     parent_id = Field(TaskId).nullable()
     assignee_id = Field(MembershipId).nullable()
 

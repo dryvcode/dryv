@@ -45,7 +45,7 @@ class _ProjectionCompatibility:
 
 
 _READ: frozenset[ProjectionPurpose] = frozenset[ProjectionPurpose]({"read", "custom"})
-_QUERY: frozenset[ProjectionPurpose] = frozenset[ProjectionPurpose]({"query", "custom"})
+_QUERY: frozenset[ProjectionPurpose] = frozenset[ProjectionPurpose]({"find", "custom"})
 _PROJECTION_COMPATIBILITY: dict[OperationRole, _ProjectionCompatibility] = {
     "create": _ProjectionCompatibility(
         input=frozenset[ProjectionPurpose]({"create", "custom"}),
