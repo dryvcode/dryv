@@ -9,7 +9,7 @@ published, no workflow runs and no timer fires. A pack for a job queue could con
 from dryv.author import dryv
 
 # Declares an operation.
-from dryv.author.operation import Operation
+from dryv.author.operation import OperationValue as Operation
 
 # Declares a timetable.
 from dryv.author.schedule import Daily, Schedule

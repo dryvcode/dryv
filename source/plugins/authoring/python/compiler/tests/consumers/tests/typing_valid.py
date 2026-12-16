@@ -7,7 +7,15 @@ from dryv.author import dryv
 from dryv.author.app import App
 from dryv.author.http import Http, ResponseHandle, body, respond, status
 from dryv.author.http.status import OK
-from dryv.author.operation import InputField, InputPort, Operation, OutputPort, participation
+from dryv.author.operation import (
+    InputField,
+    InputPort,
+    OutputPort,
+    participation,
+)
+from dryv.author.operation import (
+    OperationValue as Operation,
+)
 from dryv.author.operation import helpers as oh
 from dryv.author.operation.participation import PARTICIPANT
 from dryv.author.property import Member

@@ -11,7 +11,7 @@ from dryv.author.app import App
 from dryv.author.contracts import AuthorState, OperationState, PolicyEitherState
 from dryv.author.group import Group
 from dryv.author.modules.foundation.core import AuthoringError
-from dryv.author.operation import Operation
+from dryv.author.operation import OperationValue as Operation
 from dryv.author.project import Project
 
 

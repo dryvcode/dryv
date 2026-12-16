@@ -1,7 +1,8 @@
 """Explicit named read parameters and typed result-envelope mappings."""
 
 from dryv.author import dryv
-from dryv.author.operation import Input, Operation
+from dryv.author.operation import Input
+from dryv.author.operation import OperationValue as Operation
 from dryv.author.query import Parameter, Parameters
 from dryv.author.read import Read
 from dryv.author.schema import Field, Schema

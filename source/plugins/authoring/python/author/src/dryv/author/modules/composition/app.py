@@ -46,6 +46,7 @@ from dryv.author.modules.composition.composition import (
 from dryv.author.modules.composition.facets import AppFacets
 from dryv.author.modules.composition.group import Group
 from dryv.author.modules.composition.registration import SourceGroup, user_origin
+from dryv.author.modules.composition.scope import Scope
 from dryv.author.modules.foundation.contexts import Context
 from dryv.author.modules.foundation.core import (
     AuthoringError,
@@ -88,6 +89,11 @@ class App:
 
     def _reference(self) -> DeclRef:
         raise NotImplementedError
+
+    @property
+    def scope(self) -> Scope:
+        """The shared settings of this app: `atlas.scope.timeout(seconds(30))`."""
+        return Scope(self)
 
     def authenticated(self, value: bool = True) -> Self:
         raise NotImplementedError
@@ -452,7 +458,7 @@ class _App(AppDeclaration, App):
         )
         return self
 
-    def scope(self) -> AppScope:
+    def app_scope(self) -> AppScope:
         return AppScope(
             self.ref(),
             tuple(self.authored_stores),

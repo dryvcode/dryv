@@ -12,7 +12,8 @@ from dryv.author.mutation import (
     increment,
     literal_assignment,
 )
-from dryv.author.operation import Input, Operation
+from dryv.author.operation import Input
+from dryv.author.operation import OperationValue as Operation
 from dryv.author.schema import Field, Schema
 
 writes = dryv.Group("mutationmatrix")

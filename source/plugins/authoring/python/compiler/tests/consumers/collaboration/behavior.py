@@ -3,7 +3,7 @@
 from dryv.author.context import Context, expression, slot
 from dryv.author.http import Http, body, respond
 from dryv.author.http.status import CONFLICT, FORBIDDEN, NOT_FOUND, OK
-from dryv.author.operation import Operation
+from dryv.author.operation import OperationValue as Operation
 from dryv.author.operation import helpers as oh
 from dryv.author.operation.participation import PARTICIPANT
 from dryv.author.read import Read, Shape, column, related, shape

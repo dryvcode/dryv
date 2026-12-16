@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Self, TypeVar, overload
+from typing import TYPE_CHECKING, Any, Self, TypeVar, cast, overload
 
 if TYPE_CHECKING:
     from dryv.author.modules.composition.app import App
+    from dryv.author.modules.composition.facets import HttpScope
     from dryv.author.modules.interface.facets import Rpc
 
 from dryv.author.contracts import DeclarationIdentity, EventDelivery, RegistryName, TrustedKeyState
@@ -44,8 +45,10 @@ from dryv.author.modules.behavior.operations import Operation
 from dryv.author.modules.behavior.policies import AuthoredPolicy
 from dryv.author.modules.behavior.workflow_steps import Flow
 from dryv.author.modules.behavior.workflows import Workflow
+from dryv.author.modules.composition import declarative
 from dryv.author.modules.composition.composition import FeatureDeclaration
 from dryv.author.modules.composition.registration import SourceGroup
+from dryv.author.modules.composition.scope import Scope
 from dryv.author.modules.foundation.contexts import (
     Context,
     Environment,
@@ -91,6 +94,7 @@ from dryv.author.modules.schema.projection import Projection
 from dryv.author.modules.schema.query_result import query_selection_path
 from dryv.author.modules.schema.schemas import projection as _projection
 from dryv.author.modules.schema.schemas import schema as _schema
+from dryv.author.modules.schema.spread import spread
 
 T = TypeVar("T")
 
@@ -107,7 +111,43 @@ Q = TypeVar("Q")
 OutputSchema = TypeVar("OutputSchema", bound=Schema)
 
 
+_FAILURE_WORDS = frozenset({"code", "payload", "tags"})
+_POLICY_WORDS = frozenset({"rule", "decides", "custom", "includes", "requires", "provides", "tags"})
+_EVENT_WORDS = frozenset({"payload", "delivery", "tags"})
+_OPERATION_WORDS = frozenset(
+    {
+        "input",
+        "output",
+        "policies",
+        "failures",
+        "emits",
+        "on",
+        "facets",
+        "tags",
+        "cache",
+        "timeout",
+        "background",
+        "audit",
+        "authenticated",
+        "across",
+        "clears",
+    }
+)
+
+
+def _seconds(value: object) -> int:
+    seconds_value = value if isinstance(value, int) else getattr(value, "seconds", None)
+    if isinstance(seconds_value, bool) or not isinstance(seconds_value, int):
+        raise AuthoringError("A duration is a number of seconds or seconds(), minutes(), hours()")
+    return seconds_value
+
+
 class _Declarations:
+    @property
+    def scope(self) -> Scope:
+        """The shared settings of this group or feature: `docs.scope.timeout(seconds(30))`."""
+        return Scope(self)
+
     def __init__(self, group: SourceGroup, owner: FeatureDeclaration | None = None) -> None:
         self.raw = group
         self.owner = owner
@@ -197,6 +237,12 @@ class _Declarations:
         return Generic(ref, parameters)
 
     @overload
+    def property(self, name: PropertySpec[T], /) -> Callable[[type], Property[T]]: ...
+
+    @overload
+    def property(self, name: EnumBuilder, /) -> Callable[[type], type]: ...
+
+    @overload
     def property(self, name: str, value: PropertySpec[T]) -> Property[T]: ...
 
     @overload
@@ -206,8 +252,42 @@ class _Declarations:
     def property(self, name: str, value: EnumBuilder) -> EnumDecorator: ...
 
     def property(
-        self, name: str, value: PropertySpec[T] | EnumBuilder | None = None
-    ) -> Property[T] | Callable[[type[P]], type[P]] | EnumDecorator:
+        self,
+        name: str | PropertySpec[T] | EnumBuilder,
+        value: PropertySpec[T] | EnumBuilder | None = None,
+    ) -> Property[T] | Callable[[type[P]], type[P]] | EnumDecorator | Callable[[type], Any]:
+        """Register a property by name, or by rule on a plain class: `@docs.property(rule) class Title`."""
+        if not isinstance(name, str):
+            rule = name
+            if value is not None:
+                raise AuthoringError("A property rule on a class takes no second value")
+            if rule is Property.enum:
+
+                def decorate_values(values: type) -> type:
+                    from enum import StrEnum
+
+                    members = {
+                        key: member
+                        for key, member in vars(values).items()
+                        if not key.startswith("_") and isinstance(member, str)
+                    }
+                    if not members:
+                        raise AuthoringError(
+                            "An enum property lists its values as class attributes"
+                        )
+                    created = cast("type[Any]", StrEnum(values.__name__, members))
+                    self.property(values.__name__, Property.enum)(created)
+                    return created
+
+                return decorate_values
+
+            def decorate_rule(holder: type) -> Property[T]:
+                registered = self.property(holder.__name__, rule)
+                if not isinstance(registered, Property):
+                    raise AuthoringError("A property rule registers one property")
+                return registered
+
+            return decorate_rule
         if value is not None and not isinstance(value, PropertySpec):
             if value is not Property.enum:
                 raise AuthoringError(
@@ -254,9 +334,13 @@ class _Declarations:
         self.raw.record(declaration)
         return Property(ref, value._shape)
 
+    @overload
+    def schema(self, name: type[S], /) -> type[S]: ...
+
+    @overload
     def schema(
         self,
-        name: str,
+        name: str | None = None,
         *,
         role: SchemaRole | None = None,
         abstract: bool = False,
@@ -266,7 +350,24 @@ class _Declarations:
         tags: tuple[str, ...] = (),
         explanations: tuple[Explanation, ...] = (),
         examples: tuple[SchemaExample, ...] = (),
-    ) -> Callable[[type[S]], type[S]]:
+    ) -> Callable[[type[S]], type[S]]: ...
+
+    def schema(
+        self,
+        name: str | type[S] | None = None,
+        *,
+        role: SchemaRole | None = None,
+        abstract: bool = False,
+        query: ReadHandle | None = None,
+        selection: tuple[Member | FieldInfo, ...] = (),
+        description: str | None = None,
+        tags: tuple[str, ...] = (),
+        explanations: tuple[Explanation, ...] = (),
+        examples: tuple[SchemaExample, ...] = (),
+    ) -> Callable[[type[S]], type[S]] | type[S]:
+        """Register a schema class; the name is the class name unless a string is given."""
+        if isinstance(name, type):
+            return self.schema(None)(name)
         metadata = SchemaMetadata(description, tags, explanations, examples)
         if selection and query is None:
             raise AuthoringError("A schema result selection requires a registered read")
@@ -282,10 +383,10 @@ class _Declarations:
         def decorate(schema: type[S]) -> type[S]:
             registered = register_schema(
                 self.raw,
-                name,
+                name if isinstance(name, str) else schema.__name__,
                 schema,
                 role=role,
-                abstract=abstract,
+                abstract=abstract or declarative.is_abstract(schema),
                 owner=self.owner,
                 query=None if query is None else query.ref,
                 selection_path=path,
@@ -389,7 +490,22 @@ class _Declarations:
 
         return decorate
 
-    def operation(self, name: str, value: Operation[P, Q]) -> Operation[P, Q]:
+    @overload
+    def operation(self, name: str, value: Operation[P, Q]) -> Operation[P, Q]: ...
+
+    @overload
+    def operation(self, name: type[declarative.Operation], /) -> Operation[Any, Any]: ...
+
+    def operation(
+        self, name: str | type[declarative.Operation], value: Operation[P, Q] | None = None
+    ) -> Operation[Any, Any]:
+        """Register an operation by name and value, or as a class: `@docs.operation class X(Operation)`."""
+        if isinstance(name, type):
+            if value is not None:
+                raise AuthoringError("A class registers by its own name")
+            return self._operation_class(name)
+        if value is None:
+            raise AuthoringError("Register an operation class or a named Operation value")
         registered = self._register("operations", name, value.raw)
         if not isinstance(registered, OperationRef):
             raise AuthoringError("Expected an operation registration")
@@ -398,13 +514,73 @@ class _Declarations:
         self.raw.record(value.raw)
         return value
 
-    def event(self, name: str, value: Event[T]) -> Event[T]:
+    def _operation_class(self, cls: type[declarative.Operation]) -> Operation[Any, Any]:
+        words = declarative.declared(cls, _OPERATION_WORDS, "operation")
+        input_value = words.get("input")
+        if isinstance(input_value, (list, tuple)):
+            members = tuple(input_value)
+            input_value = members[0] if len(members) == 1 else spread(*members)
+        output_value = words.get("output")
+        built: Operation[Any, Any] = Operation(input=input_value, output=output_value)
+        text = declarative.docstring(cls)
+        if text is not None:
+            built.description(text)
+        if "policies" in words:
+            built.requires(*words["policies"])
+        if "failures" in words:
+            built.failures(*words["failures"])
+        if "emits" in words:
+            built.emits(*words["emits"])
+        if "on" in words:
+            built.on(*words["on"])
+        if "tags" in words:
+            built.tags(*words["tags"])
+        if "across" in words:
+            built.across(*words["across"])
+        if "cache" in words:
+            built.cache(ttl=_seconds(words["cache"]))
+        if "timeout" in words:
+            built.timeout(words["timeout"])
+        if words.get("background"):
+            built.background()
+        if "audit" in words:
+            built.audit(bool(words["audit"]))
+        if "authenticated" in words:
+            built.authenticated(bool(words["authenticated"]))
+        if "facets" in words:
+            built.facets(words["facets"])
+        registered = self.operation(cls.__name__, built)
+        if "clears" in words:
+            built.invalidates(*words["clears"])
+        return registered
+
+    @overload
+    def event(self, name: str, value: Event[T]) -> Event[T]: ...
+
+    @overload
+    def event(self, name: type[declarative.Event], /) -> Event[Any]: ...
+
+    def event(
+        self, name: str | type[declarative.Event], value: Event[Any] | None = None
+    ) -> Event[Any]:
+        """Register an event by name and value, or as a class: `@docs.event class X(Event)`."""
+        if isinstance(name, type):
+            if value is not None:
+                raise AuthoringError("A class registers by its own name")
+            words = declarative.declared(name, _EVENT_WORDS, "event")
+            built: Event[Any] = Event(payload=words.get("payload"))
+            if "delivery" in words:
+                built.delivery(words["delivery"])
+            return self.event(name.__name__, built)
+        if value is None:
+            raise AuthoringError("Register an event class or a named Event value")
         if value.ref is not None:
             raise AuthoringError("Event is already registered")
         value.ref = self._register("events", name, value.raw)
         self.raw.record(value.raw)
         return value
 
+    @overload
     def failure(
         self,
         name: str,
@@ -412,7 +588,30 @@ class _Declarations:
         *,
         payload: PropertyInfo | type[Schema] | None = None,
         description: str | None = None,
+    ) -> Failure: ...
+
+    @overload
+    def failure(self, name: type[declarative.Failure], /) -> Failure: ...
+
+    def failure(
+        self,
+        name: str | type[declarative.Failure],
+        code: str | None = None,
+        *,
+        payload: PropertyInfo | type[Schema] | None = None,
+        description: str | None = None,
     ) -> Failure:
+        """Register a failure by name and code, or as a class: `@docs.failure class NotFound(Failure)`."""
+        if isinstance(name, type):
+            words = declarative.declared(name, _FAILURE_WORDS, "failure")
+            return self.failure(
+                name.__name__,
+                words.get("code", declarative.screaming(name.__name__)),
+                payload=words.get("payload"),
+                description=declarative.docstring(name),
+            )
+        if code is None:
+            raise AuthoringError("A failure needs a code, or register it as a class")
         raw = _failure(code)
         if payload is not None:
             raw.payload(payload.ref if isinstance(payload, PropertyInfo) else schema_ref(payload))
@@ -421,6 +620,9 @@ class _Declarations:
         ref = self._register("failures", name, raw)
         self.raw.record(raw)
         return Failure._of(ref)
+
+    @overload
+    def policy(self, name: type[declarative.Policy], /) -> Policy[Any]: ...
 
     @overload
     def policy(
@@ -449,7 +651,7 @@ class _Declarations:
 
     def policy(
         self,
-        name: str,
+        name: str | type[declarative.Policy],
         *,
         provides: type[ContextType] | None = None,
         requires: type[Context] | None = None,
@@ -458,6 +660,24 @@ class _Declarations:
         custom: bool = False,
         includes: tuple[Policy[Context], ...] = (),
     ) -> Policy[ContextType] | Policy[NoContext]:
+        """Register a policy by name, or as a class: `@docs.policy class Verified(Policy)`."""
+        if isinstance(name, type):
+            words = declarative.declared(name, _POLICY_WORDS, "policy")
+            declared_policy = self.policy(
+                name.__name__,
+                provides=cast("type[Any]", words.get("provides")),
+                requires=words.get("requires"),
+                rule=words.get("rule"),
+                decides=words.get("decides"),
+                custom=bool(words.get("custom", False)),
+                includes=tuple(words.get("includes", ())),
+            )
+            text = declarative.docstring(name)
+            if text is not None:
+                declared_policy.description(text)
+            if "tags" in words:
+                declared_policy.tags(*words["tags"])
+            return declared_policy
         if decides is not None and decides.ref is None:
             raise AuthoringError("A deciding operation must be registered first")
         raw = AuthoredPolicy(
@@ -671,6 +891,11 @@ class Group(_Declarations):
             raise AuthoringError("Applications require typed app declarations")
         self.raw.register("applications", name, value)
         return value
+
+    def _scope_http(self, value: HttpScope) -> None:
+        current = getattr(self.raw, "scope_facets", None)
+        storage = None if current is None else current.storage
+        self.facets(GroupFacets(http=value, storage=storage))
 
     def facets(self, facets: GroupFacets) -> Group:
         self.raw.facets(http_root=None if facets.http is None else facets.http.root)

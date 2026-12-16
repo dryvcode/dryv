@@ -4,9 +4,10 @@ from dryv.author.contracts.foundation.vocabulary import Participation as Partici
 from dryv.author.modules.behavior.operations import ArrayOutput as ArrayOutput
 from dryv.author.modules.behavior.operations import InputField as InputField
 from dryv.author.modules.behavior.operations import InputPort as InputPort
-from dryv.author.modules.behavior.operations import Operation as Operation
+from dryv.author.modules.behavior.operations import Operation as OperationValue
 from dryv.author.modules.behavior.operations import OutputPort as OutputPort
 from dryv.author.modules.behavior.operations import ValueOutput as ValueOutput
+from dryv.author.modules.composition.declarative import Operation as Operation
 from dryv.author.modules.schema.fields import Input as Input
 from dryv.author.modules.schema.spread import spread as spread
 from dryv.author.operation import helpers as helpers
@@ -19,6 +20,7 @@ __all__ = [
     "InputField",
     "InputPort",
     "Operation",
+    "OperationValue",
     "OutputPort",
     "Participation",
     "ValueOutput",

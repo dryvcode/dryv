@@ -7,7 +7,7 @@ from dryv.author import dryv
 from dryv.author.http import Http, respond
 
 # Declares an operation.
-from dryv.author.operation import Operation
+from dryv.author.operation import OperationValue as Operation
 
 # The group.
 from customers.policies import customers

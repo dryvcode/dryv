@@ -2,7 +2,8 @@
 
 from dryv.author import dryv
 from dryv.author.http.status import BAD_REQUEST, CONFLICT
-from dryv.author.operation import Input, Operation
+from dryv.author.operation import Input
+from dryv.author.operation import OperationValue as Operation
 from dryv.author.schema import Field, Schema
 
 operations = dryv.Group("operationmatrix")

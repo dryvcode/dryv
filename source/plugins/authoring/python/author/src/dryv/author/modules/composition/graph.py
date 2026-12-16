@@ -66,7 +66,7 @@ def capture_applications(
         all_stores[store.name] = store
     scopes = tuple(
         replace(
-            app.scope(),
+            app.app_scope(),
             stores=tuple(dict.fromkeys((*stores, *app.authored_stores))),
             default=app.default_store or default,
         )

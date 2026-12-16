@@ -13,8 +13,9 @@ from dryv.author.group import Group
 from dryv.author.http import Http, body, respond, status
 from dryv.author.http.status import OK
 from dryv.author.modules.composition.composition import AppDeclaration as native_AppDeclaration
-from dryv.author.operation import Operation, participation
+from dryv.author.operation import OperationValue as Operation
 from dryv.author.operation import helpers as oh
+from dryv.author.operation import participation
 from dryv.author.operation.participation import PARTICIPANT
 from dryv.author.policy import role as policy_role
 from dryv.author.property import Property

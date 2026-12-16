@@ -10,6 +10,7 @@ from functools import partial
 from inspect import isfunction, ismethod
 from typing import (
     TYPE_CHECKING,
+    Any,
     ClassVar,
     Generic,
     Literal,
@@ -130,6 +131,11 @@ class Schema:
     """A declaration, never a record instance. Subclassing maps to canonical extends."""
 
     registration: ClassVar[Registration | None] = None
+    __dryv_abstract__: ClassVar[bool] = False
+
+    def __init_subclass__(cls, abstract: bool = False, **kwargs: Any) -> None:
+        super().__init_subclass__(**kwargs)
+        cls.__dryv_abstract__ = abstract
 
     @classmethod
     def facets(cls) -> SchemaFacets:

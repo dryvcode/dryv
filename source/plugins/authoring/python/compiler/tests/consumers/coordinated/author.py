@@ -4,7 +4,8 @@ from dryv.author.app import App, Project
 from dryv.author.context import expression
 from dryv.author.group import Group
 from dryv.author.group import helpers as gh
-from dryv.author.operation import Input, Operation
+from dryv.author.operation import Input
+from dryv.author.operation import OperationValue as Operation
 from dryv.author.property import Property
 from dryv.author.schema import Field, Relation, Resolver, Schema, relation
 from dryv.author.schema import helpers as sh

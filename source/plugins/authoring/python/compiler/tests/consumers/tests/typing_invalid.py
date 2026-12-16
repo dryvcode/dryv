@@ -4,11 +4,12 @@ from enum import Enum
 
 from dryv.author import dryv
 from dryv.author.app import App
-from dryv.author.event import Emission, Event
+from dryv.author.event import Emission
+from dryv.author.event import EventValue as Event
 from dryv.author.http import Http, body
 from dryv.author.interaction import Collect, Present
 from dryv.author.mutation import assign, increment
-from dryv.author.operation import Operation
+from dryv.author.operation import OperationValue as Operation
 from dryv.author.operation import helpers as oh
 from dryv.author.operation.participation import PARTICIPANT
 from dryv.author.property import Member

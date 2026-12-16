@@ -12,7 +12,8 @@ from dryv.author import dryv
 from dryv.author.http import Http, body, query_object, respond
 
 # `Input` groups loose operation parameters; `Operation` declares one operation.
-from dryv.author.operation import Input, Operation
+from dryv.author.operation import Input
+from dryv.author.operation import OperationValue as Operation
 
 # `Field` declares an attribute of an Input.
 from dryv.author.schema import Field

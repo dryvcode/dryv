@@ -2,7 +2,7 @@
 
 from dryv.author.http import Http, named, respond
 from dryv.author.http.status import OK
-from dryv.author.operation import Operation
+from dryv.author.operation import OperationValue as Operation
 from dryv.author.operation import helpers as oh
 from dryv.author.schema import Field, Schema
 

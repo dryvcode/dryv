@@ -383,6 +383,51 @@ for the exact character set and the
 [complete family example](../../../../source/plugins/authoring/python/compiler/tests/consumers/capability_examples/propertyfamilies.py)
 for field usage and numeric alternatives.
 
+## Class-style declarations
+
+A failure, policy, event, operation, schema or property is a class whose body states it. The group
+decorator registers it under the class name, so no name is written twice. A base is a class declared
+with `abstract=True`; a child adds to the words it inherits (policies, failures, tags, emits, on),
+and only abstract classes are parents. A word an operation does not know is an error.
+
+```python
+from dryv.author import Field, Group, Property, Schema
+from dryv.author.failure import Failure
+from dryv.author.operation import Operation
+
+docs = Group("docs")
+
+
+@docs.property(Property.string().length(min=1, max=200))
+class Title: ...
+
+
+@docs.schema
+class Draft(Schema):
+    title = Field(Title)
+
+
+@docs.failure
+class NotFound(Failure):
+    """No such record."""                      # the message; the code is NOT_FOUND
+
+
+class Reading(Operation, abstract=True):
+    tags = ("read",)
+    failures = (NotFound,)
+
+
+@docs.operation
+class GetDraft(Reading):
+    """Fetch one draft."""
+    input = Draft
+    output = Draft
+```
+
+A list of schemas is one flat input (`input = [OrgPath, Paging]`, the same as `spread(...)`).
+Shared settings are written on the scope: `docs.scope.timeout(30)`, `docs.scope.http(Api)`,
+`app.scope.unknown("reject")`.
+
 ## Enum class registration
 
 Pass `Property.enum` without parentheses to register the decorated enum class directly:

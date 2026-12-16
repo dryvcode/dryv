@@ -3,7 +3,8 @@
 from dryv.author import dryv, http
 from dryv.author.http import Http, body, respond
 from dryv.author.http.status import BAD_REQUEST, OK
-from dryv.author.operation import Input, Operation
+from dryv.author.operation import Input
+from dryv.author.operation import OperationValue as Operation
 from dryv.author.rpc import Rpc
 from dryv.author.schedule import Daily, Interval, Schedule
 from dryv.author.websocket import WebSocket

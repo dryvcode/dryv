@@ -2,7 +2,7 @@
 
 from dryv.author.app import App
 from dryv.author.group import Group
-from dryv.author.operation import Operation
+from dryv.author.operation import OperationValue as Operation
 
 workspace = Group("authentication")
 # Unspecified operations inherit the application's explicit requirement.

@@ -1,7 +1,8 @@
 """Transaction call/result shapes, explicit policy values and isolation contracts."""
 
 from dryv.author import dryv
-from dryv.author.operation import Input, Operation
+from dryv.author.operation import Input
+from dryv.author.operation import OperationValue as Operation
 from dryv.author.schema import Field, Schema
 from dryv.author.transaction import Result, Transaction, bind, result
 

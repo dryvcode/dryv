@@ -11,7 +11,8 @@ from dryv.author.http import (
     query_object,
     respond,
 )
-from dryv.author.operation import Input, Operation
+from dryv.author.operation import Input
+from dryv.author.operation import OperationValue as Operation
 from dryv.author.schema import Field, Relation, Schema, relation
 from dryv.author.schema import helpers as sh
 from dryv.author.storage import Storage

@@ -50,7 +50,7 @@ Use concise domain imports:
 ```python
 from dryv.author.schema import Field, Relation, Schema, relation
 from dryv.author.schema import helpers as sh
-from dryv.author.operation import Operation
+from dryv.author.operation import OperationValue as Operation
 from dryv.author.operation import helpers as oh
 from dryv.author.http import Http, body, respond
 from dryv.author.schema.role import ENTITY
