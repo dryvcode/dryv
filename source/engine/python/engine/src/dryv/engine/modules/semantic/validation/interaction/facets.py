@@ -13,6 +13,7 @@ from dryv.engine.contracts.semantic import (
 from dryv.engine.contracts.semantic.behavior.operations import Operation
 from dryv.engine.contracts.semantic.interfaces.facets import RPC_METHOD_PATTERN
 from dryv.engine.modules.semantic.operations import (
+    guaranteed_policies,
     holds_sensitive,
     operation_input_fields,
     rpc_method,
@@ -149,6 +150,39 @@ def _validate_http(
                     _child(binding_path, "source"),
                 )
             )
+        if port.field is not None:
+            for held in guaranteed_policies(ir, operation):
+                policy = ir.policies.get(held.removeprefix("#/policies/"))
+                if (
+                    policy is not None
+                    and policy.context
+                    and port.field in (policy.context.provides or {})
+                ):
+                    diagnostics.append(
+                        _error(
+                            "ir.http.context_shadowed",
+                            f"request field {port.field!r} has the name of a value the policy "
+                            f"{held!r} provides; rename one of them",
+                            _child(binding_path, "port"),
+                        )
+                    )
+        if isinstance(source, PathInput) and source.confirmed_by is not None:
+            confirmer = source.confirmed_by.ref
+            policy = ir.policies.get(confirmer.removeprefix("#/policies/"))
+            requires = {} if policy is None or policy.context is None else policy.context.requires
+            if (
+                whole
+                or confirmer not in guaranteed_policies(ir, operation)
+                or port.field not in (requires or {})
+            ):
+                diagnostics.append(
+                    _error(
+                        "ir.http.path_confirmation_invalid",
+                        "a path value is confirmed by a policy the operation passes and that "
+                        "requires the bound input field",
+                        _child(binding_path, "source", "confirmed_by"),
+                    )
+                )
         if source.kind == "path":
             if source.name not in placeholders:
                 diagnostics.append(

@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from dryv.author.modules.foundation.core import AuthoringError
 from dryv.author.modules.interface.credentials import Credential
 
 if TYPE_CHECKING:
+    from dryv.author.modules.behavior.handles import Policy
     from dryv.author.modules.interface.facets import HttpInput, QueryStyle
     from dryv.author.modules.persistence.mutation import HttpFailure
 
@@ -27,6 +28,8 @@ class HttpScope:
     success: tuple[tuple[str, int], ...] | Mapping[str, int] = ()
     # The status when an operation answers with no body.
     empty: int | None = None
+    # The policy that confirms every address value this scope's placements put in the path.
+    confirms: Policy[Any] | None = None
     # Where a page's next cursor travels: "body" (default) or "link-header".
     paging: Literal["body", "link-header"] | None = None
     # How the query string carries arrays, objects and dates on every route in this scope.
@@ -72,6 +75,7 @@ class HttpScope:
         empty: int | None = None,
         query: QueryStyle | None = None,
         paging: Literal["body", "link-header"] | None = None,
+        confirms: Policy[Any] | None = None,
     ) -> HttpScope:
         """A nested scope: the paths join, its placements add to its parent's, and the child's
         status of a failure, success status or empty status wins."""
@@ -86,6 +90,7 @@ class HttpScope:
             tuple({**dict(self.success), **dict(success or {})}.items()),
             self.empty if empty is None else empty,
             paging=paging or self.paging,
+            confirms=confirms or self.confirms,
             query=self.query.merged(query)
             if self.query is not None and query is not None
             else (query or self.query),

@@ -434,10 +434,18 @@ def event_stream(media_type: str | None = None) -> RepresentationState:
     return representation("event-stream", media_type)
 
 
-def path(name: str, *, exposed: bool = False) -> HttpInputState:
-    """`exposed=True` allows a sensitive value here, for example an emailed link."""
+def path(name: str, *, exposed: bool = False, confirmed_by: Ref | None = None) -> HttpInputState:
+    """`exposed=True` allows a sensitive value here, for example an emailed link.
+
+    `confirmed_by` names the policy that confirms the address value is the caller's to use.
+    """
     return HttpInputState(
-        kind="path", name=require_text(name, "path parameter"), exposed=exposed or None
+        kind="path",
+        name=require_text(name, "path parameter"),
+        exposed=exposed or None,
+        confirmed_by=None
+        if confirmed_by is None
+        else as_decl_ref(confirmed_by, frozenset({"policy"}), "path confirmation"),
     )
 
 

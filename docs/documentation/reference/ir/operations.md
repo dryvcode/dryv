@@ -400,6 +400,10 @@ class Page(Schema):
 HttpScope("/v1", paging=LINK_HEADER)
 ```
 
+#### Confirmed address values
+
+A path input may name `confirmed_by`, a policy that confirms the address value is the caller's to use. The operation must pass that policy, and the policy must require the bound input field (`ir.http.path_confirmation_invalid`). A failed check answers like a missing record. A request field may not share a name with a value a passed policy provides (`ir.http.context_shadowed`). In authoring, `HttpScope(..., input=HttpInput(path=OrgPath), confirms=Member)` marks every address value the scope places.
+
 #### Credentials
 
 `auth` lists the proofs a route accepts (cookie or bearer). Each call to `issue` appends a binding to the HTTP facet's `issue` list. Raw IR authors must wrap a single binding in a list too. Each binding names a different optional string field on the output. The server sends each present value as a separate secure, HTTP-only cookie and omits all bound fields from the body. An absent value leaves that cookie alone. Use `clear` to expire it. A response may write each cookie once, and an issued field cannot supply a response header.

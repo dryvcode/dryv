@@ -444,3 +444,39 @@ def test_a_link_header_page_needs_one_optional_cursor_field() -> None:
     raw = _paged()
     raw["schemas"]["files.FileView"]["fields"]["note"].pop("optional")
     assert "ir.http.paging_invalid" in _codes(raw)
+
+
+def _confirmed() -> dict[str, Any]:
+    raw = _raw()
+    raw["policies"] = {
+        "files.Member": {
+            "group": _G,
+            "context": {"requires": {"id": {"$ref": _prop("Id")}}},
+        }
+    }
+    operation = _fetch(raw)
+    operation["access"] = {"policies": [{"$ref": "#/policies/files.Member"}]}
+    operation["facets"]["http"]["inputs"][0]["source"]["confirmed_by"] = {
+        "$ref": "#/policies/files.Member"
+    }
+    return raw
+
+
+def test_a_path_value_is_confirmed_by_a_policy_the_operation_passes() -> None:
+    codes = _codes(_confirmed())
+    assert "ir.http.path_confirmation_invalid" not in codes
+
+
+def test_a_confirming_policy_must_be_passed_and_require_the_field() -> None:
+    raw = _confirmed()
+    _fetch(raw)["access"] = {}
+    assert "ir.http.path_confirmation_invalid" in _codes(raw)
+    raw = _confirmed()
+    raw["policies"]["files.Member"]["context"]["requires"] = {"other": {"$ref": _prop("Id")}}
+    assert "ir.http.path_confirmation_invalid" in _codes(raw)
+
+
+def test_a_request_field_may_not_share_a_name_with_provided_context() -> None:
+    raw = _confirmed()
+    raw["policies"]["files.Member"]["context"]["provides"] = {"id": {"$ref": _prop("Id")}}
+    assert "ir.http.context_shadowed" in _codes(raw)

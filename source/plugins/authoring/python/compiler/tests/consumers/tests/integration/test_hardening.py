@@ -427,7 +427,7 @@ def test_main_example_preserves_field_paths_through_the_subprocess() -> None:
     assert http is not None
     assert [(item.port.field, item.source.kind) for item in http.inputs] == [
         ("task_id", "path"),
-        ("workspace_id", "query"),
+        ("claimed_workspace_id", "query"),
         ("trace", "header"),
     ]
     assert ir.schemas["collaboration.Task"].extends is not None

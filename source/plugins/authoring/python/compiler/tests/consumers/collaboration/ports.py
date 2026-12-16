@@ -19,7 +19,7 @@ ProvideTaskKey = collaboration.operation("ProvideTaskKey", Operation(output=Task
 @collaboration.schema("TaskLookupInput")
 class TaskLookupInput(Schema):
     task_id = Field(TaskId)
-    workspace_id = Field(WorkspaceId)
+    claimed_workspace_id = Field(WorkspaceId)
     trace = Field(Title)
 
 
@@ -28,7 +28,7 @@ LookupTask.facets(
     oh.Facets(
         http=Http.get("/tasks/{task_id}")
         .input(
-            query=TaskLookupInput.workspace_id,
+            query=TaskLookupInput.claimed_workspace_id,
             headers=named(TaskLookupInput.trace, "X-Trace"),
         )
         .output(LookupTask.output, respond(OK))

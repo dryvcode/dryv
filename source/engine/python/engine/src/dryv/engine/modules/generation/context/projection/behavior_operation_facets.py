@@ -275,6 +275,20 @@ class BehaviorOperationFacetProjector(BehaviorOperationResponseProjector):
                     else None
                 )
                 fields.append(ProjectedField("name", _optional(name)))
+            elif child.name == "confirmed_by":
+                confirmer = (
+                    source.confirmed_by.ref
+                    if isinstance(source, PathInput) and source.confirmed_by
+                    else None
+                )
+                fields.append(
+                    ProjectedField(
+                        "confirmed_by",
+                        _optional(
+                            None if confirmer is None else confirmer.removeprefix("#/policies/")
+                        ),
+                    )
+                )
             elif child.name == "representation":
                 representation = source.representation if isinstance(source, BodyInput) else None
                 fields.append(

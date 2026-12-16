@@ -893,6 +893,12 @@ class Http:
             for value in (part.path, part.query)
             for name in _exposed_names(value)
         }
+        confirmer = None if self._scope is None else self._scope.confirms
+        confirmed: set[str] = set()
+        if self._scope is not None and confirmer is not None:
+            confirmed = {
+                name for part in self._scope.inputs for name, _wire in _wire_names(part.path)
+            }
         own = [item for part in self._parts for item in entries(part)]
         dropped = {name for part in self._parts for name, _ in _wire_names(part.drop)}
         replaced = {kind for part in self._parts for kind in part.replace}
@@ -923,7 +929,15 @@ class Http:
             if kind == "query":
                 sources[name] = self._query_source(members.get(name), wire, name in exposed)
             elif kind == "path":
-                sources[name] = InputSource._of(_path(wire, exposed=name in exposed))
+                sources[name] = InputSource._of(
+                    _path(
+                        wire,
+                        exposed=name in exposed,
+                        confirmed_by=confirmer.ref
+                        if confirmer is not None and name in confirmed
+                        else None,
+                    )
+                )
             elif kind == "headers":
                 sources[name] = InputSource._of(_header(wire))
             elif kind == "cookies":

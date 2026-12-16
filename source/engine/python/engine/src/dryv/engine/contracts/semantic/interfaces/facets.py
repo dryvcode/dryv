@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pydantic import Field, field_validator, model_validator
 
 from dryv.engine.contracts.semantic.foundation.common import ContractModel
-from dryv.engine.contracts.semantic.foundation.refs import FailureRef, OperationPortRef
+from dryv.engine.contracts.semantic.foundation.refs import FailureRef, OperationPortRef, PolicyRef
 from dryv.engine.contracts.semantic.foundation.usage import Duration
 
 HttpMethod: TypeAlias = Literal[
@@ -42,6 +42,9 @@ class PathInput(ContractModel):
     name: str = Field(min_length=1)
     # A sensitive value is allowed in the address only when this says so.
     exposed: Literal[True] | None = None
+    # The policy that confirms this address value is the caller's to use: the operation must pass
+    # it, and it requires the bound input field. A failed check answers like a missing record.
+    confirmed_by: PolicyRef | None = None
 
 
 class QueryInput(ContractModel):

@@ -30,6 +30,7 @@ class HttpInputState:
     name: str | None = None
     representation: RepresentationState | None = None
     exposed: Literal[True] | None = None
+    confirmed_by: DeclRef | None = None
 
 
 @dataclass(frozen=True, slots=True)

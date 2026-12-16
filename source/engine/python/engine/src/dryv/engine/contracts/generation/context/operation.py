@@ -204,6 +204,7 @@ class HttpInputBindingContext(ContextModel):
     port: OperationPortLinkContext
     kind: HttpInputKind
     name: str | None
+    confirmed_by: str | None
     representation: RepresentationContext | None
 
 

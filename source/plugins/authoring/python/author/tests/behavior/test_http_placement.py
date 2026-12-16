@@ -231,3 +231,37 @@ def test_a_page_cursor_travels_in_a_link_header_when_the_scope_says_so() -> None
     )
     assert isinstance(state, OperationState) and state.facets.http is not None
     assert state.facets.http.outputs[0].response.paging == "link-header"
+
+
+def test_a_scope_names_the_policy_that_confirms_its_address_values() -> None:
+    from dryv.author.http import HttpInput
+
+    group = dryv.Group("confirming")
+    text = group.property("Text", dryv.Property.string())
+    member = group.policy("Member", custom=True)
+
+    class Open(dryv.Input):
+        organization_id = dryv.field(text)
+        note = dryv.field(text)
+
+    operation = group.operation("Open", dryv.Operation(input=Open).requires(member))
+    group.facets(
+        dryv.GroupFacets(
+            http=HttpScope(
+                "/organizations/{organization_id}",
+                input=HttpInput(path=Open.organization_id),
+                confirms=member,
+            )
+        )
+    )
+    operation.facets(
+        dryv.OperationFacets(http=Http.post("/open/{organization_id}", HttpInput(body=Open.note)))
+    )
+    state = next(
+        item.state
+        for item in dryv.App("confirming").groups(group).snapshot().declarations
+        if item.name == "Open"
+    )
+    assert isinstance(state, OperationState) and state.facets.http is not None
+    paths = [item.source for item in state.facets.http.inputs if item.source.kind == "path"]
+    assert [item.confirmed_by is not None for item in paths] == [True]
