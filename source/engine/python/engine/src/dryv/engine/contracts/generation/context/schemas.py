@@ -195,6 +195,7 @@ class SchemaFieldContext(ContextModel):
     mutation: FieldMutation | None
     query: FieldQueryContext | None
     sensitive: bool
+    cursor: bool
     policy: FieldPolicyContext
     relation: RelationContext | None
     related: RelatedContext | None

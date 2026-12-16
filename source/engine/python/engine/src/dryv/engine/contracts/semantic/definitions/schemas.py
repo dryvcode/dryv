@@ -354,6 +354,8 @@ class SchemaField(FieldShape):
     mutation: FieldMutation | None = None
     query: FieldQuery | None = None
     sensitive: Literal[True] | None = None
+    # The page cursor: an optional string the next page is asked for with.
+    cursor: Literal[True] | None = None
     policy: FieldPolicy | None = None
     relation: Relation | None = None
     deferred_relation: DeferredRelation | None = None

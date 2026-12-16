@@ -150,6 +150,9 @@ class HttpOutput(ContractModel):
     # The required string output field sent as the `ETag`; a read whose `If-None-Match` matches
     # it answers 304 with no body.
     entity_tag: str | None = Field(default=None, min_length=1)
+    # Where the next page's cursor travels: in the body (default) or as the `Link: rel=next`
+    # header, which then leaves the cursor field out of the body.
+    paging: Literal["body", "link-header"] | None = None
     # A file download; the response then has no representations.
     file: HttpFile | None = None
     # Optional output fields that are never written to the response body.

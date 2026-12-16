@@ -226,6 +226,7 @@ class HttpOutputBindingContext(ContextModel):
     representations: list[RepresentationContext]
     headers: list[HttpResponseHeaderContext]
     entity_tag: str | None
+    paging: Literal["body", "link-header"]
     file: HttpFileContext | None
     exclude: list[str]
 

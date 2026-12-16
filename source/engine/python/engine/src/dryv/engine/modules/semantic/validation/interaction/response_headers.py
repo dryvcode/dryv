@@ -44,6 +44,18 @@ def validate_response_headers(
                     _child(path, "response", "exclude", str(index)),
                 )
             )
+    if response.paging == "link-header":
+        cursors = [name for name, field in fields.items() if field.cursor is True]
+        primitive_ok = len(cursors) == 1 and fields[cursors[0]].optional
+        if not primitive_ok:
+            diagnostics.append(
+                _error(
+                    "ir.http.paging_invalid",
+                    "a link-header page needs exactly one optional cursor field in the output "
+                    "schema",
+                    _child(path, "response", "paging"),
+                )
+            )
     if response.file is not None:
         file_path = _child(path, "response", "file")
         content = fields.get(response.file.content)

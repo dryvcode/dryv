@@ -427,3 +427,20 @@ def test_union_answers_are_checked(change: Any, code: str) -> None:
     raw = _answers()
     change(_fetch(raw)["facets"]["http"]["outputs"])
     assert code in _codes(raw)
+
+
+def _paged() -> dict[str, Any]:
+    raw = _raw()
+    raw["schemas"]["files.FileView"]["fields"]["note"]["cursor"] = True
+    _fetch(raw)["facets"]["http"]["outputs"][0]["response"]["paging"] = "link-header"
+    return raw
+
+
+def test_a_link_header_page_needs_one_optional_cursor_field() -> None:
+    assert "ir.http.paging_invalid" not in _codes(_paged())
+    raw = _paged()
+    del raw["schemas"]["files.FileView"]["fields"]["note"]["cursor"]
+    assert "ir.http.paging_invalid" in _codes(raw)
+    raw = _paged()
+    raw["schemas"]["files.FileView"]["fields"]["note"].pop("optional")
+    assert "ir.http.paging_invalid" in _codes(raw)

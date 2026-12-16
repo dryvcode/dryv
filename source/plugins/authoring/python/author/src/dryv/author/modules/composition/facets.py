@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from dryv.author.modules.foundation.core import AuthoringError
 from dryv.author.modules.interface.credentials import Credential
@@ -27,6 +27,8 @@ class HttpScope:
     success: tuple[tuple[str, int], ...] | Mapping[str, int] = ()
     # The status when an operation answers with no body.
     empty: int | None = None
+    # Where a page's next cursor travels: "body" (default) or "link-header".
+    paging: Literal["body", "link-header"] | None = None
     # How the query string carries arrays, objects and dates on every route in this scope.
     query: QueryStyle | None = None
     # Placements of the parent scopes, outermost first. Set by child(), not written by hand.
@@ -69,6 +71,7 @@ class HttpScope:
         success: Mapping[str, int] | None = None,
         empty: int | None = None,
         query: QueryStyle | None = None,
+        paging: Literal["body", "link-header"] | None = None,
     ) -> HttpScope:
         """A nested scope: the paths join, its placements add to its parent's, and the child's
         status of a failure, success status or empty status wins."""
@@ -82,10 +85,11 @@ class HttpScope:
             input,
             tuple({**dict(self.success), **dict(success or {})}.items()),
             self.empty if empty is None else empty,
-            self.query.merged(query)
+            paging=paging or self.paging,
+            query=self.query.merged(query)
             if self.query is not None and query is not None
             else (query or self.query),
-            self.inputs,
+            inherited=self.inputs,
         )
 
     def success_status(self, method: str) -> int | None:

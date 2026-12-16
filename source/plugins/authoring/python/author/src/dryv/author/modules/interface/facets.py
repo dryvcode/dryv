@@ -67,7 +67,14 @@ from dryv.author.modules.composition.facets import HttpScope
 from dryv.author.modules.foundation.core import AuthoringError
 from dryv.author.modules.foundation.property import Property
 from dryv.author.modules.interface.credentials import Credential
-from dryv.author.modules.schema.fields import Field, FieldInfo, Schema, field_shape, fields_of
+from dryv.author.modules.schema.fields import (
+    Field,
+    FieldInfo,
+    FieldInspection,
+    Schema,
+    field_shape,
+    fields_of,
+)
 
 S = TypeVar("S", bound=Schema)
 T = TypeVar("T")
@@ -214,6 +221,7 @@ def respond(
     *representations: Representation,
     headers: tuple[ResponseHeader, ...] = (),
     entity_tag: Field[Any] | None = None,
+    paging: PagingStyle | None = None,
     file: File | None = None,
     exclude: tuple[Field[Any], ...] = (),
     body: bool = True,
@@ -224,6 +232,7 @@ def respond(
             *(item._state for item in representations),
             headers=tuple(item._state for item in headers),
             entity_tag=None if entity_tag is None else entity_tag.reference().field,
+            paging=paging,
             file=None
             if file is None
             else HttpFileState(
@@ -284,6 +293,9 @@ ArrayStyle = Literal["repeat", "comma", "brackets"]
 ObjectStyle = Literal["flat", "deep"]
 DateStyle = Literal["iso", "epoch"]
 
+PagingStyle = Literal["body", "link-header"]
+BODY: PagingStyle = "body"
+LINK_HEADER: PagingStyle = "link-header"
 REPEAT: ArrayStyle = "repeat"
 COMMA: ArrayStyle = "comma"
 BRACKETS: ArrayStyle = "brackets"
@@ -450,6 +462,7 @@ class HttpOutput:
     schema: type[Schema] | Property[Any] | None
     headers: tuple[ResponseHeader, ...]
     entity_tag: object | None
+    paging: PagingStyle | None
     file: File | None
     member: str | None
     alternatives: tuple[HttpOutput, ...]
@@ -468,6 +481,7 @@ class HttpOutput:
         stream: Representation | None = None,
         file: File | None = None,
         member: str | None = None,
+        paging: PagingStyle | None = None,
     ) -> None:
         status: int | None = None
         schema: type[Schema] | Property[Any] | None = None
@@ -499,6 +513,7 @@ class HttpOutput:
         )
         object.__setattr__(self, "entity_tag", tags[0].field if tags else None)
         object.__setattr__(self, "file", file)
+        object.__setattr__(self, "paging", paging)
         object.__setattr__(self, "member", member)
         object.__setattr__(self, "alternatives", ())
         object.__setattr__(self, "cookies", tuple(cookies))
@@ -530,6 +545,7 @@ class HttpOutput:
             "schema",
             "headers",
             "entity_tag",
+            "paging",
             "file",
             "cookies",
             "location",
@@ -960,6 +976,18 @@ class Http:
             return
         self._resolve_answer(item, port)
 
+    def _paging_for(self, item: HttpOutput) -> PagingStyle | None:
+        """The written paging, else the scope's when the answer's schema has a cursor field."""
+        if item.paging is not None:
+            return item.paging
+        scope = None if self._scope is None else self._scope.paging
+        if scope != "link-header" or not isinstance(item.schema, type):
+            return None
+        has_cursor = any(
+            FieldInspection.cursor_usage(field.spec) for field in fields_of(item.schema).values()
+        )
+        return scope if has_cursor else None
+
     def _resolve_answer(
         self, item: HttpOutput, port: OutputPort[Any] | ValueOutput[Any] | ArrayOutput[Any]
     ) -> None:
@@ -989,6 +1017,7 @@ class Http:
             headers=tuple(extra),
             entity_tag=None if item.entity_tag is None else cast("Field[Any]", item.entity_tag),
             file=item.file,
+            paging=self._paging_for(item),
             body=body_allowed,
         )
         for credential, field in item.cookies:

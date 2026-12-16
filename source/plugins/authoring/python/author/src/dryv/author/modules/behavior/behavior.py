@@ -498,6 +498,7 @@ def respond(
     *representations: RepresentationState,
     headers: Sequence[HttpResponseHeaderState] = (),
     entity_tag: str | None = None,
+    paging: Literal["body", "link-header"] | None = None,
     file: HttpFileState | None = None,
     exclude: Sequence[str] = (),
     body: bool = True,
@@ -510,6 +511,7 @@ def respond(
         (tuple(representations) or (json(),)) if body and file is None else (),
         tuple(headers),
         entity_tag,
+        paging,
         file,
         tuple(exclude) or None,
     )

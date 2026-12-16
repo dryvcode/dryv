@@ -90,6 +90,12 @@ class BehaviorOperationResponseProjector(BehaviorOperationProjector):
                     output_fields.append(
                         ProjectedField("entity_tag", _optional(output_binding.response.entity_tag))
                     )
+                elif requested.name == "paging":
+                    output_fields.append(
+                        ProjectedField(
+                            "paging", ProjectedScalar(output_binding.response.paging or "body")
+                        )
+                    )
                 elif requested.name == "file":
                     output_fields.append(
                         ProjectedField("file", self._http_file(output_binding, requested))

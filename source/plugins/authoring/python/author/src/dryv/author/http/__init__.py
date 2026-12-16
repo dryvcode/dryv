@@ -5,12 +5,14 @@ from dryv.author.modules.composition.facets import HttpScope as Scope
 from dryv.author.modules.interface.credentials import Bearer as Bearer
 from dryv.author.modules.interface.credentials import Cookie as Cookie
 from dryv.author.modules.interface.credentials import Credential as Credential
+from dryv.author.modules.interface.facets import BODY as BODY
 from dryv.author.modules.interface.facets import BRACKETS as BRACKETS
 from dryv.author.modules.interface.facets import COMMA as COMMA
 from dryv.author.modules.interface.facets import DEEP as DEEP
 from dryv.author.modules.interface.facets import EPOCH as EPOCH
 from dryv.author.modules.interface.facets import FLAT as FLAT
 from dryv.author.modules.interface.facets import ISO as ISO
+from dryv.author.modules.interface.facets import LINK_HEADER as LINK_HEADER
 from dryv.author.modules.interface.facets import REMAINING as REMAINING
 from dryv.author.modules.interface.facets import REPEAT as REPEAT
 from dryv.author.modules.interface.facets import Etag as Etag
@@ -49,12 +51,14 @@ from dryv.author.modules.interface.facets import text as text
 from dryv.author.modules.interface.facets import xml as xml
 
 __all__ = [
+    "BODY",
     "BRACKETS",
     "COMMA",
     "DEEP",
     "EPOCH",
     "FLAT",
     "ISO",
+    "LINK_HEADER",
     "REMAINING",
     "REPEAT",
     "Bearer",

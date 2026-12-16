@@ -152,6 +152,7 @@ class SchemaFieldState:
     mutation: Literal["create-only", "system", "context", "transition"] | None = None
     query: FieldQueryState | None = None
     sensitive: Literal[True] | None = None
+    cursor: Literal[True] | None = None
     policy: FieldPolicyState | None = None
     relation: RelationState | None = None
     related: RelatedState | None = None

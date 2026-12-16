@@ -217,6 +217,7 @@ class FieldSpec(MetadataMixin):
         self._mutation: Literal["create-only", "system", "context", "transition"] | None = None
         self._query: FieldQueryState | None = None
         self._sensitive = False
+        self._cursor = False
         self._hidden = False
         self._copied_from: Callable[[], SchemaFieldRefState] | None = None
         self._policy: FieldPolicyState | None = None
@@ -322,6 +323,11 @@ class FieldSpec(MetadataMixin):
             allow_nested=True if allow_nested else None,
             select=select,
         )
+        return self
+
+    def cursor(self) -> FieldSpec:
+        """The page cursor: the optional string the next page is asked for with."""
+        self._cursor = True
         return self
 
     def sensitive(self) -> FieldSpec:
@@ -448,6 +454,7 @@ class FieldSpec(MetadataMixin):
             mutation=self._mutation,
             query=self._query,
             sensitive=True if self._sensitive else None,
+            cursor=True if self._cursor else None,
             copied_from=None if self._copied_from is None else self._copied_from(),
             policy=self._policy,
             relation=None if self._relation is None else self._relation(),
@@ -468,6 +475,7 @@ class FieldSpec(MetadataMixin):
             or self._mutation is not None
             or self._query is not None
             or self._sensitive
+            or self._cursor
             or self._policy is not None
             or self._relation is not None
             or self._related is not None

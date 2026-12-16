@@ -108,6 +108,8 @@ class SemanticSchemaFieldProjector(SemanticValueProjector):
                 fields.append(
                     ProjectedField("sensitive", ProjectedScalar(source.sensitive is True))
                 )
+            elif child.name == "cursor":
+                fields.append(ProjectedField("cursor", ProjectedScalar(source.cursor is True)))
             elif child.name == "policy":
                 fields.append(
                     ProjectedField(

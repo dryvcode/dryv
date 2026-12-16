@@ -208,3 +208,26 @@ def test_a_group_scope_gives_its_routes_placements_statuses_and_query_style() ->
     assert sorted(item.source.kind for item in http.inputs) == ["body", "header"]
     assert http.outputs[0].response.status == 202
     assert http.query_style is not None and http.query_style.objects == "deep"
+
+
+def test_a_page_cursor_travels_in_a_link_header_when_the_scope_says_so() -> None:
+    from dryv.author.http import LINK_HEADER, HttpOutput
+
+    group = dryv.Group("paging")
+    text = group.property("Text", dryv.Property.string())
+
+    @group.schema("Page")
+    class Page(dryv.Schema):
+        title = dryv.field(text)
+        next = dryv.field(text).optional().cursor()
+
+    operation = group.operation("List", dryv.Operation(output=Page))
+    group.facets(dryv.GroupFacets(http=HttpScope("/v1", paging=LINK_HEADER)))
+    operation.facets(dryv.OperationFacets(http=Http.get("/pages", HttpOutput(Page))))
+    state = next(
+        item.state
+        for item in dryv.App("paging").groups(group).snapshot().declarations
+        if item.name == "List"
+    )
+    assert isinstance(state, OperationState) and state.facets.http is not None
+    assert state.facets.http.outputs[0].response.paging == "link-header"

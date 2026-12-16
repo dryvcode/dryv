@@ -111,6 +111,10 @@ class FieldInspection(FieldSpec):
         return value._hidden
 
     @staticmethod
+    def cursor_usage(value: FieldSpec) -> bool:
+        return value._cursor
+
+    @staticmethod
     def set_sources(spec: FieldSpec, values: tuple[SchemaFieldRefState, ...]) -> None:
         spec._expression_sources = values
 
@@ -797,6 +801,10 @@ class Field(Generic[T]):
         return Field[T]._from_spec(
             FieldInspection.fresh(self.spec).renamed_from(value), shape=self._shape
         )
+
+    def cursor(self) -> Field[T]:
+        self.require_modifiable()
+        return Field[T]._from_spec(FieldInspection.fresh(self.spec).cursor(), shape=self._shape)
 
     def sensitive(self) -> Field[T]:
         self.require_modifiable()

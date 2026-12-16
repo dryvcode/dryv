@@ -58,6 +58,7 @@ class HttpOutputState:
     representations: tuple[RepresentationState, ...]
     headers: tuple[HttpResponseHeaderState, ...] = ()
     entity_tag: str | None = None
+    paging: Literal["body", "link-header"] | None = None
     file: HttpFileState | None = None
     exclude: tuple[str, ...] | None = None
 
