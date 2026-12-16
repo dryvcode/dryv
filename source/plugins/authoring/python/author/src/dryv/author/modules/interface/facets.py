@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
+from enum import Enum
 from http import HTTPStatus
 from typing import Any, ClassVar, Generic, Literal, Protocol, Self, TypeVar, cast
 
@@ -61,7 +62,7 @@ from dryv.author.modules.behavior.operations import (
 )
 from dryv.author.modules.foundation.core import AuthoringError
 from dryv.author.modules.interface.credentials import Credential
-from dryv.author.modules.schema.fields import Field, FieldInfo, Schema, fields_of
+from dryv.author.modules.schema.fields import Field, FieldInfo, Schema, field_shape, fields_of
 
 S = TypeVar("S", bound=Schema)
 T = TypeVar("T")
@@ -235,6 +236,143 @@ def empty(status: int = 204) -> Response:
     return respond(status, body=False)
 
 
+class Remaining(Enum):
+    """Written as `body=REMAINING`: every input field not placed elsewhere goes to the body."""
+
+    REMAINING = "remaining"
+
+
+REMAINING = Remaining.REMAINING
+
+
+@dataclass(frozen=True)
+class Named:
+    """A field placed under a wire name that differs from its own."""
+
+    field: FieldInfo
+    name: str
+
+
+def named(field: Field[Any], name: str) -> Named:
+    """Write a different wire name at the placement, never inside the schema."""
+    if not isinstance(name, str) or not name.strip():
+        raise AuthoringError("named() needs a nonempty wire name")
+    field.reference()
+    return Named(field, name)
+
+
+PlaceItem = Field[Any] | Named | type[Schema]
+Place = PlaceItem | Sequence[PlaceItem]
+BodyPlace = Place | Remaining
+
+
+@dataclass(frozen=True, init=False)
+class HttpInput:
+    """Where the parts of an operation input travel. A reusable value, or written inline.
+
+    The placements are kept untyped because a field handle stored as an attribute would be read
+    as a descriptor; their types are checked where they are given.
+    """
+
+    path: object | None
+    query: object | None
+    headers: object | None
+    cookies: object | None
+    body: object | None
+
+    def __init__(
+        self,
+        *,
+        path: Place | None = None,
+        query: Place | None = None,
+        headers: Place | None = None,
+        cookies: Place | None = None,
+        body: BodyPlace | None = None,
+    ) -> None:
+        object.__setattr__(self, "path", path)
+        object.__setattr__(self, "query", query)
+        object.__setattr__(self, "headers", headers)
+        object.__setattr__(self, "cookies", cookies)
+        object.__setattr__(self, "body", body)
+
+    def used(self) -> bool:
+        return any(
+            item is not None
+            for item in (self.path, self.query, self.headers, self.cookies, self.body)
+        )
+
+
+@dataclass(frozen=True, init=False)
+class HttpOutput:
+    """The answer: an optional status, the schema, and what rides beside it."""
+
+    status: int | None
+    schema: type[Schema] | None
+    headers: tuple[ResponseHeader, ...]
+    cookies: tuple[tuple[Credential, object], ...]
+    location: object | None
+    redirect: str | None
+    stream: Representation | None
+
+    def __init__(
+        self,
+        *values: int | type[Schema],
+        headers: Sequence[ResponseHeader] = (),
+        cookies: Sequence[tuple[Credential, Field[Any]]] = (),
+        location: str | Field[Any] | None = None,
+        redirect: str | None = None,
+        stream: Representation | None = None,
+    ) -> None:
+        status: int | None = None
+        schema: type[Schema] | None = None
+        for index, value in enumerate(values):
+            if isinstance(value, (int, HTTPStatus)) and not isinstance(value, bool):
+                if index != 0:
+                    raise AuthoringError("HttpOutput takes the status first, then the schema")
+                status = int(value)
+            elif isinstance(value, type) and issubclass(value, Schema):
+                if schema is not None:
+                    raise AuthoringError("HttpOutput takes one schema")
+                schema = value
+            else:
+                raise AuthoringError("HttpOutput takes a status number and a schema class")
+        if redirect is not None and (schema is not None or location is not None):
+            raise AuthoringError("A redirect has no body and sets its own Location")
+        object.__setattr__(self, "status", status)
+        object.__setattr__(self, "schema", schema)
+        object.__setattr__(self, "headers", tuple(headers))
+        object.__setattr__(self, "cookies", tuple(cookies))
+        object.__setattr__(self, "location", location)
+        object.__setattr__(self, "redirect", redirect)
+        object.__setattr__(self, "stream", stream)
+
+
+_DEFAULT_STATUS: dict[str, int] = {
+    "GET": 200,
+    "HEAD": 200,
+    "PUT": 200,
+    "PATCH": 200,
+    "POST": 201,
+    "DELETE": 200,
+    "OPTIONS": 200,
+    "TRACE": 200,
+}
+
+
+def _wire_names(value: object | None) -> list[tuple[str, str]]:
+    """(field name, wire name) for each field a placement names."""
+    if value is None:
+        return []
+    if isinstance(value, (list, tuple)):
+        return [pair for item in value for pair in _wire_names(item)]
+    if isinstance(value, Named):
+        return [(value.field.name, value.name)]
+    if isinstance(value, type):
+        return [(name, name) for name in fields_of(value)]
+    field = cast("FieldInfo", value)
+    return [(field.name, field.name)]
+
+
 class DescribedFacet(Protocol):
     def description(self, value: str) -> object: ...
 
@@ -337,6 +475,10 @@ class Http:
         self.raw = _http(method, path)
         self.owner: OperationPortRefState | None = None
         self.attached: OperationDeclaration | None = None
+        self._parts: list[HttpInput] = []
+        self._answers: list[HttpOutput] = []
+        self._resolved = False
+        self._whole = False
 
     def ensure_mutable(self) -> None:
         if self.attached is not None:
@@ -350,59 +492,155 @@ class Http:
         if self.attached is not None and port.operation != self.attached.ref():
             raise AuthoringError("HTTP binding belongs to a different operation")
 
-    def input(self, port: InputPort[S] | InputField[T], source: InputSource) -> Http:
+    def bind(self, port: InputPort[S], source: InputSource) -> Http:
+        """Bind the whole input once, as `body()` or `query_object()`."""
         require_input(port)
-        self.claim(port.port if isinstance(port, InputField) else port.ref)
-        self.raw.input(port.port if isinstance(port, InputField) else port.ref, source._state)
+        self._whole = True
+        self._bind(port.ref, source)
         return self
 
-    def place(
+    def _bind(self, port: OperationPortRefState, source: InputSource) -> None:
+        self.claim(port)
+        self.raw.input(port, source._state)
+
+    def input(
         self,
-        port: InputPort[S],
+        first: HttpInput | InputPort[S] | None = None,
+        source: InputSource | None = None,
         *,
-        path: Mapping[str, Field[Any]] | None = None,
-        query: Sequence[Field[Any]] = (),
-        headers: Mapping[str, Field[Any]] | None = None,
-        cookies: Mapping[str, Field[Any]] | None = None,
+        path: Place | None = None,
+        query: Place | None = None,
+        headers: Place | None = None,
+        cookies: Place | None = None,
+        body: BodyPlace | None = None,
     ) -> Http:
-        """Binds every field of an input. In order: what is written here, a name in the address,
-        then the method's place (query for get, head and delete; JSON body for the rest)."""
+        """Place the operation input: `.input(path=..., query=..., body=REMAINING)`.
+
+        Takes exactly what `HttpInput` takes, as keywords or as one `HttpInput` value, and may be
+        called more than once. Placements are expanded when the facet is attached to its
+        operation. A whole input is bound once with `.input(Op.input, body())`; a field is never
+        named by a string.
+        """
+        self.ensure_mutable()
+        if isinstance(first, InputPort):
+            if source is None:
+                raise AuthoringError("input(port) needs a source such as body() or query_object()")
+            if any(item is not None for item in (path, query, headers, cookies, body)):
+                raise AuthoringError("Bind a whole input or place its fields, not both in one call")
+            return self.bind(first, source)
+        if source is not None:
+            raise AuthoringError("A source is given only with a whole input port")
+        if first is not None and not isinstance(first, HttpInput):
+            raise AuthoringError("input() takes an HttpInput or placements as keywords")
+        if first is not None:
+            self._parts.append(first)
+        inline = HttpInput(path=path, query=query, headers=headers, cookies=cookies, body=body)
+        if inline.used():
+            self._parts.append(inline)
+        return self
+
+    def resolve(self, input_port: object | None, output_port: object | None) -> None:
+        """Turn written placements into the per-field bindings the contract records."""
+        if self._resolved:
+            return
+        self._resolved = True
+        if self._parts or (not self._whole and "{" in self.raw.path):
+            self._resolve_input(input_port)
+        for item in self._answers:
+            self._resolve_output(item, output_port)
+
+    def _resolve_input(self, port: object | None) -> None:
+        if not isinstance(port, InputPort):
+            raise AuthoringError("Placements need an operation with an input")
         schema = port.schema
         if not isinstance(schema, type):
-            raise AuthoringError(
-                "place() needs a schema or inline input; bind a projection by hand"
-            )
-        fields = fields_of(schema)
-        written: dict[str, InputSource] = {}
+            raise AuthoringError("Place a schema or inline input; bind a projection with bind()")
+        members = fields_of(schema)
+        sources: dict[str, InputSource] = {}
+        wanted_rest = False
 
-        def put(field: Field[Any], source: InputSource) -> None:
-            name = port.field(field).field.name
-            if name in written:
-                raise AuthoringError(f"input {name!r} is placed twice")
-            written[name] = source
+        def put(name: str, source: InputSource) -> None:
+            if name not in members:
+                raise AuthoringError(f"input has no field {name!r}")
+            if name in sources:
+                raise AuthoringError(f"input field {name!r} is placed twice")
+            sources[name] = source
 
-        for name, field in (path or {}).items():
-            put(field, InputSource._of(_path(name)))
-        for field in query:
-            put(field, InputSource._of(_query(port.field(field).field.name)))
-        for name, field in (headers or {}).items():
-            put(field, InputSource._of(_header(name)))
-        for name, field in (cookies or {}).items():
-            put(field, InputSource._of(_cookie(name)))
-        address = set(re.findall(r"\{([A-Za-z_][A-Za-z0-9_]*)\}", self.raw.path))
-        for name, info in fields.items():
-            source = written.get(name)
-            if source is None:
-                if name in address:
-                    source = InputSource._of(_path(name))
-                elif self.raw.method in {"GET", "HEAD", "DELETE"}:
-                    source = InputSource._of(_query(name))
-                elif self.raw.method in {"POST", "PUT", "PATCH"}:
-                    source = InputSource._of(_body(None))
-                else:
-                    raise AuthoringError(f"input {name!r} has no place for {self.raw.method}")
-            self.input(port.field(cast(Field[Any], info)), source)
-        return self
+        for part in self._parts:
+            for name, wire in _wire_names(part.path):
+                put(name, InputSource._of(_path(wire)))
+            for name, wire in _wire_names(part.query):
+                put(name, self._query_source(members.get(name), wire))
+            for name, wire in _wire_names(part.headers):
+                put(name, InputSource._of(_header(wire)))
+            for name, wire in _wire_names(part.cookies):
+                put(name, InputSource._of(_cookie(wire)))
+            if part.body is REMAINING:
+                wanted_rest = True
+            elif part.body is not None:
+                for name, _wire in _wire_names(part.body):
+                    put(name, InputSource._of(_body(None)))
+        address = re.findall(r"\{([A-Za-z_][A-Za-z0-9_]*)\}", self.raw.path)
+        for name in address:
+            if name not in members:
+                raise AuthoringError(f"address name {{{name}}} matches no input field")
+            if name not in sources:
+                sources[name] = InputSource._of(_path(name))
+        leftover = [name for name in members if name not in sources]
+        if leftover:
+            if not wanted_rest:
+                raise AuthoringError(
+                    f"input field(s) {', '.join(leftover)} are not placed; place them or write "
+                    "body=REMAINING"
+                )
+            if self.raw.method in {"GET", "HEAD", "DELETE"}:
+                raise AuthoringError(
+                    f"{self.raw.method} has no body; place {', '.join(leftover)} in the query"
+                )
+            for name in leftover:
+                sources[name] = InputSource._of(_body(None))
+        elif wanted_rest and self.raw.method in {"GET", "HEAD", "DELETE"}:
+            raise AuthoringError(f"body=REMAINING is refused on {self.raw.method}")
+        for name in members:
+            self._bind(port.field(cast("Field[Any]", members[name])).port, sources[name])
+
+    @staticmethod
+    def _query_source(field: FieldInfo | None, wire: str) -> InputSource:
+        """A field that holds a schema is read from the query as an object, not as one value."""
+        if field is not None and field_shape(field) is not None:
+            return InputSource._of(_query_object())
+        return InputSource._of(_query(wire))
+
+    def _resolve_output(self, item: HttpOutput, port: object | None) -> None:
+        if not isinstance(port, (OutputPort, ValueOutput, ArrayOutput)):
+            raise AuthoringError("An answer needs an operation with an output")
+        if (
+            item.schema is not None
+            and isinstance(port, OutputPort)
+            and item.schema is not port.schema
+        ):
+            raise AuthoringError("HttpOutput names a schema that is not the operation output")
+        status = item.status
+        extra: list[ResponseHeader] = list(item.headers)
+        body_allowed = True
+        if item.redirect is not None:
+            status = status or 302
+            extra.append(response_header("Location", value=item.redirect))
+            body_allowed = False
+        if item.location is not None:
+            if isinstance(item.location, str):
+                extra.append(response_header("Location", value=item.location))
+            else:
+                extra.append(response_header("Location", field=cast("FieldInfo", item.location)))
+        response = respond(
+            status or _DEFAULT_STATUS[self.raw.method],
+            *(() if item.stream is None else (item.stream,)),
+            headers=tuple(extra),
+            body=body_allowed,
+        )
+        for credential, field in item.cookies:
+            self.issue(credential, cast("Field[Any]", field))
+        self.output(port, response)
 
     def auth(self, *values: Credential) -> Http:
         """Accepts only these proofs; they must be among those its scope accepts."""
@@ -445,6 +683,50 @@ class Http:
         return self
 
     def output(
+        self,
+        first: OutputPort[S] | ValueOutput[T] | ArrayOutput[T] | HttpOutput | int | type[Schema],
+        response: Response | type[Schema] | None = None,
+        *,
+        headers: Sequence[ResponseHeader] = (),
+        cookies: Sequence[tuple[Credential, Field[Any]]] = (),
+        location: str | Field[Any] | None = None,
+        redirect: str | None = None,
+        stream: Representation | None = None,
+    ) -> Http:
+        """The answer: `.output(200, Draft)`, `.output(HttpOutput(...))`, or a port and `respond(...)`.
+
+        Takes exactly what `HttpOutput` takes. A written answer is bound when the facet is attached.
+        """
+        self.ensure_mutable()
+        if isinstance(first, (OutputPort, ValueOutput, ArrayOutput)):
+            if not isinstance(response, Response):
+                raise AuthoringError("An output port is bound with respond(...)")
+            return self._bind_output(first, response)
+        if isinstance(first, HttpOutput):
+            if response is not None or any(
+                item for item in (headers, cookies, location, redirect, stream)
+            ):
+                raise AuthoringError("An HttpOutput value stands alone")
+            self._answers.append(first)
+            return self
+        values: list[int | type[Schema]] = [first]
+        if response is not None:
+            if isinstance(response, Response):
+                raise AuthoringError("Pass a schema, or an output port with respond(...)")
+            values.append(response)
+        self._answers.append(
+            HttpOutput(
+                *values,
+                headers=headers,
+                cookies=cookies,
+                location=location,
+                redirect=redirect,
+                stream=stream,
+            )
+        )
+        return self
+
+    def _bind_output(
         self, port: OutputPort[S] | ValueOutput[T] | ArrayOutput[T], response: Response
     ) -> Http:
         require_output(port)

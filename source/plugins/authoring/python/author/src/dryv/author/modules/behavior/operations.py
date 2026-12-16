@@ -742,6 +742,7 @@ class Operation(Generic[P, Q]):
             if value is not None:
                 value._validate_attachment(self.raw)
         if facets.http is not None:
+            facets.http.resolve(self.input, self.output)
             facets.http.attach(self.raw)
         for value in (facets.websocket, rpc, facets.schedule):
             if value is not None:

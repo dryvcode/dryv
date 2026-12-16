@@ -121,11 +121,7 @@ UpdateBusinessStatus = business_merchant.operation(
 UpdateBusinessStatus.facets(
     dryv.OperationFacets(
         http=dryv.Http.patch("/businesses/{businessId}/status")
-        .input(
-            UpdateBusinessStatus.input.field(UpdateBusinessInput.businessId),
-            dryv.path("businessId"),
-        )
-        .input(UpdateBusinessStatus.input.field(UpdateBusinessInput.update), dryv.body())
+        .input(body=UpdateBusinessInput.update)
         .output(UpdateBusinessStatus.output, dryv.respond(200))
         .failure(NotFound, status=404)
     )
@@ -212,9 +208,9 @@ ListCatalog = catalog_discovery.operation(
 )
 ListCatalog.facets(
     dryv.OperationFacets(
-        http=dryv.Http.get("/businesses/{businessId}/catalog")
-        .input(ListCatalog.input.field(ListCatalogInput.businessId), dryv.path("businessId"))
-        .output(ListCatalog.output, dryv.respond(200))
+        http=dryv.Http.get("/businesses/{businessId}/catalog").output(
+            ListCatalog.output, dryv.respond(200)
+        )
     )
 )
 
@@ -236,9 +232,9 @@ UpdateAvailability = catalog_merchant.operation(
 )
 UpdateAvailability.facets(
     dryv.OperationFacets(
-        http=dryv.Http.patch("/catalog/{itemId}/availability")
-        .input(UpdateAvailability.input.field(UpdateAvailabilityInput.itemId), dryv.path("itemId"))
-        .input(UpdateAvailability.input.field(UpdateAvailabilityInput.update), dryv.body())
+        http=dryv.Http.patch("/catalog/{itemId}/availability").input(
+            body=UpdateAvailabilityInput.update
+        )
     )
 )
 
@@ -308,8 +304,7 @@ JoinQueue = queue_discovery.operation(
 JoinQueue.facets(
     dryv.OperationFacets(
         http=dryv.Http.post("/businesses/{businessId}/queue")
-        .input(JoinQueue.input.field(JoinQueueInput.businessId), dryv.path("businessId"))
-        .input(JoinQueue.input.field(JoinQueueInput.request), dryv.body())
+        .input(body=JoinQueueInput.request)
         .output(JoinQueue.output, dryv.respond(201))
     )
 )
@@ -330,11 +325,7 @@ AdvanceQueue = queue_merchant.operation(
     .requires(ManageBusiness),
 )
 AdvanceQueue.facets(
-    dryv.OperationFacets(
-        http=dryv.Http.post("/businesses/{businessId}/queue/advance").input(
-            AdvanceQueue.input.field(AdvanceQueueInput.businessId), dryv.path("businessId")
-        )
-    )
+    dryv.OperationFacets(http=dryv.Http.post("/businesses/{businessId}/queue/advance"))
 )
 
 commerce = (
@@ -440,8 +431,7 @@ AddCartItem = commerce_cart.operation(
 AddCartItem.facets(
     dryv.OperationFacets(
         http=dryv.Http.post("/carts/{cartId}/items")
-        .input(AddCartItem.input.field(AddCartInput.cartId), dryv.path("cartId"))
-        .input(AddCartItem.input.field(AddCartInput.request), dryv.body())
+        .input(body=AddCartInput.request)
         .output(AddCartItem.output, dryv.respond(200))
     )
 )
@@ -461,9 +451,9 @@ CheckoutCart = commerce_cart.operation(
 )
 CheckoutCart.facets(
     dryv.OperationFacets(
-        http=dryv.Http.post("/carts/{cartId}/checkout")
-        .input(CheckoutCart.input.field(CheckoutInput.cartId), dryv.path("cartId"))
-        .output(CheckoutCart.output, dryv.respond(200))
+        http=dryv.Http.post("/carts/{cartId}/checkout").output(
+            CheckoutCart.output, dryv.respond(200)
+        )
     )
 )
 
@@ -517,7 +507,7 @@ DiscoverBusinesses = discovery_feature.operation(
 DiscoverBusinesses.facets(
     dryv.OperationFacets(
         http=dryv.Http.get("/businesses")
-        .input(DiscoverBusinesses.input.field(DiscoverInput.query), dryv.query_object())
+        .input(query=DiscoverInput.query)
         .output(DiscoverBusinesses.output, dryv.respond(200))
     )
 )
@@ -537,7 +527,6 @@ GetBusiness = discovery_feature.operation(
 GetBusiness.facets(
     dryv.OperationFacets(
         http=dryv.Http.get("/businesses/{businessId}")
-        .input(GetBusiness.input.field(GetBusinessInput.businessId), dryv.path("businessId"))
         .output(GetBusiness.output, dryv.respond(200))
         .failure(NotFound, status=404)
     )

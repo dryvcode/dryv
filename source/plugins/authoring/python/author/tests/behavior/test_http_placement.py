@@ -2,10 +2,10 @@
 
 from dryv.author import HttpScope, dryv
 from dryv.author.contracts import OperationState
-from dryv.author.http import Http, status
+from dryv.author.http import REMAINING, Http, status
 
 
-def test_placement_takes_the_address_then_what_is_written_then_the_method() -> None:
+def test_placement_takes_the_address_then_what_is_written_then_the_remaining_fields() -> None:
     group = dryv.Group("placement")
     text = group.property("Text", dryv.Property.string())
 
@@ -15,7 +15,7 @@ def test_placement_takes_the_address_then_what_is_written_then_the_method() -> N
         title = dryv.Field(text)
 
     operation = group.operation("Change", dryv.Operation(input=Change))
-    facet = Http.patch("/reports/{report_id}").place(operation.input, query=[Change.dry_run])
+    facet = Http.patch("/reports/{report_id}").input(query=Change.dry_run, body=REMAINING)
     operation.facets(dryv.OperationFacets(http=facet))
     state = next(
         item.state

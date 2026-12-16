@@ -5,7 +5,12 @@ from dryv.author.modules.composition.facets import HttpScope as Scope
 from dryv.author.modules.interface.credentials import Bearer as Bearer
 from dryv.author.modules.interface.credentials import Cookie as Cookie
 from dryv.author.modules.interface.credentials import Credential as Credential
+from dryv.author.modules.interface.facets import REMAINING as REMAINING
 from dryv.author.modules.interface.facets import Http as Http
+from dryv.author.modules.interface.facets import HttpInput as HttpInput
+from dryv.author.modules.interface.facets import HttpOutput as HttpOutput
+from dryv.author.modules.interface.facets import Named as Named
+from dryv.author.modules.interface.facets import Remaining as Remaining
 from dryv.author.modules.interface.facets import Representation as Representation
 from dryv.author.modules.interface.facets import Response as Response
 from dryv.author.modules.interface.facets import ResponseHeader as ResponseHeader
@@ -21,6 +26,7 @@ from dryv.author.modules.interface.facets import json as json
 from dryv.author.modules.interface.facets import json_lines as json_lines
 from dryv.author.modules.interface.facets import json_seq as json_seq
 from dryv.author.modules.interface.facets import multipart as multipart
+from dryv.author.modules.interface.facets import named as named
 from dryv.author.modules.interface.facets import path as path
 from dryv.author.modules.interface.facets import problem as problem
 from dryv.author.modules.interface.facets import query as query
@@ -32,10 +38,15 @@ from dryv.author.modules.interface.facets import text as text
 from dryv.author.modules.interface.facets import xml as xml
 
 __all__ = [
+    "REMAINING",
     "Bearer",
     "Cookie",
     "Credential",
     "Http",
+    "HttpInput",
+    "HttpOutput",
+    "Named",
+    "Remaining",
     "Representation",
     "Response",
     "ResponseHeader",
@@ -52,6 +63,7 @@ __all__ = [
     "json_lines",
     "json_seq",
     "multipart",
+    "named",
     "path",
     "problem",
     "query",

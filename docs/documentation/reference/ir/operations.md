@@ -333,13 +333,13 @@ facets:
 
 HTTP path/query/header/cookie/body/form/multipart semantics are transport mappings. They do not redefine Operation input meaning.
 
-A `GET` or `HEAD` request has no body, so `body`, `multipart` and `form` bindings are rejected. The Python author can place a whole input, recording one explicit binding per field. What is written wins, then a name in the address, then the method: query for `get`, `head` and `delete`, JSON body for the rest.
+A `GET` or `HEAD` request has no body, so `body`, `multipart` and `form` bindings are rejected. The Python author places a whole input, recording one explicit binding per field. A name in the address places that field in the path, `path=`, `query=`, `headers=` and `cookies=` place named fields or whole schemas, and `body=REMAINING` sends every other field in the JSON body. A field left unplaced is an error, and `REMAINING` is refused on `get`, `head` and `delete`.
 
 A request uses one body encoding. Send a single required file as a bytes body, or send files and metadata together as multipart with each file bound directly to its own field. A streamed bytes input also occupies the whole body. Each multipart name must be unique in the request and free of double quotes, backslashes and control characters.
 
 ```python
-Http.patch("/reports/{report_id}").place(operation.input, query=[Change.dry_run])
-# report_id: path, dry_run: query, every other field: body
+Http.patch("/reports/{report_id}").input(query=Change.dry_run, body=REMAINING)
+# report_id: path (from the address), dry_run: query, every other field: body
 ```
 
 `HttpScope("/v1").child("/auth")` is the scope `/v1/auth`; it keeps the parent's failure statuses unless it restates them.

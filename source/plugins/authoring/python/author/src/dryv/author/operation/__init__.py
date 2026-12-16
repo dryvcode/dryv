@@ -8,6 +8,7 @@ from dryv.author.modules.behavior.operations import Operation as Operation
 from dryv.author.modules.behavior.operations import OutputPort as OutputPort
 from dryv.author.modules.behavior.operations import ValueOutput as ValueOutput
 from dryv.author.modules.schema.fields import Input as Input
+from dryv.author.modules.schema.spread import spread as spread
 from dryv.author.operation import helpers as helpers
 from dryv.author.operation import participation as participation
 from dryv.author.operation import role as role
@@ -24,4 +25,5 @@ __all__ = [
     "helpers",
     "participation",
     "role",
+    "spread",
 ]
