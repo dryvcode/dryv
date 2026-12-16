@@ -256,7 +256,7 @@ for runnable declarations, current authoring checks and separate compilation sta
 An HTTP route places the fields of the operation input by name. `{name}` in the address places that field in the path. Anything else is written with `HttpInput` keywords, and `body=REMAINING` takes every field written nowhere else (a field left over without it is an error, and it is refused on `GET`, `DELETE` and `HEAD`).
 
 ```python
-from dryv.author.http import REMAINING, Http, HttpOutput, named
+from dryv.author.http import REMAINING, Http, HttpInput, HttpOutput, named
 
 Http.patch(
     "/reports/{report_id}",
