@@ -36,6 +36,7 @@ from dryv.engine.contracts.semantic import (
 )
 from dryv.engine.contracts.semantic.definitions.queries import (
     Query,
+    QueryAggregateSelection,
     QueryColumn,
     QueryExpressionSelection,
     QueryFieldSelection,
@@ -246,6 +247,8 @@ def _query_schema_refs(query: Query, target: set[SubjectIdentity]) -> None:
             else:
                 for relation in selection.path:
                     _add_schema_field_ref(target, relation.field)
+                if isinstance(selection, QueryAggregateSelection):
+                    _add_schema_field_ref(target, selection.field)
                 predicates(selection.where)
 
     _add_reference(target, query.root)

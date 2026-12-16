@@ -123,6 +123,42 @@ class Count(Member):
         self.reverse, self.where = reverse, where
 
 
+class AggregateMember(Member):
+    """A sum, minimum, maximum or average of one field over the records of a relation."""
+
+    def __init__(
+        self,
+        function: Literal["sum", "min", "max", "average"],
+        field: FieldInfo,
+        target: type[Schema],
+        of: FieldInfo,
+        value: Property[T],
+        *,
+        reverse: bool,
+        where: Callable[[Row, Arguments], Sequence[Predicate]] | None,
+    ) -> None:
+        super().__init__()
+        self.function, self.field, self.target, self.of = function, field, target, of
+        self.value, self.reverse, self.where = value, reverse, where
+
+
+class ExistsMember(Member):
+    """Whether any record of a relation matches."""
+
+    def __init__(
+        self,
+        field: FieldInfo,
+        target: type[Schema],
+        value: Property[bool],
+        *,
+        reverse: bool,
+        where: Callable[[Row, Arguments], Sequence[Predicate]] | None,
+    ) -> None:
+        super().__init__()
+        self.field, self.target, self.value = field, target, value
+        self.reverse, self.where = reverse, where
+
+
 @overload
 def computed(rule: Computation[C, T]) -> Computed[T]: ...
 
@@ -150,6 +186,84 @@ def count(
     where: Callable[[Row, Arguments], Sequence[Predicate]] | None = None,
 ) -> Count:
     return Count(field, target, value, reverse=reverse, where=where)
+
+
+def _aggregate(
+    function: Literal["sum", "min", "max", "average"],
+    field: FieldInfo,
+    target: type[Schema],
+    of: FieldInfo,
+    value: Property[T],
+    reverse: bool,
+    where: Callable[[Row, Arguments], Sequence[Predicate]] | None,
+) -> AggregateMember:
+    if of.owner is not target:
+        raise AuthoringError("The aggregated field belongs to another schema")
+    return AggregateMember(function, field, target, of, value, reverse=reverse, where=where)
+
+
+def Sum(
+    field: FieldInfo,
+    *,
+    target: type[Schema],
+    of: FieldInfo,
+    value: Property[T],
+    reverse: bool = False,
+    where: Callable[[Row, Arguments], Sequence[Predicate]] | None = None,
+) -> AggregateMember:
+    """The sum of `of` over the records `field` reaches; empty when none match."""
+    return _aggregate("sum", field, target, of, value, reverse, where)
+
+
+def Average(
+    field: FieldInfo,
+    *,
+    target: type[Schema],
+    of: FieldInfo,
+    value: Property[T],
+    reverse: bool = False,
+    where: Callable[[Row, Arguments], Sequence[Predicate]] | None = None,
+) -> AggregateMember:
+    """The average of `of` over the records `field` reaches; empty when none match."""
+    return _aggregate("average", field, target, of, value, reverse, where)
+
+
+def Min(
+    field: FieldInfo,
+    *,
+    target: type[Schema],
+    of: FieldInfo,
+    value: Property[T],
+    reverse: bool = False,
+    where: Callable[[Row, Arguments], Sequence[Predicate]] | None = None,
+) -> AggregateMember:
+    """The smallest `of`; `value` is the field's own property."""
+    return _aggregate("min", field, target, of, value, reverse, where)
+
+
+def Max(
+    field: FieldInfo,
+    *,
+    target: type[Schema],
+    of: FieldInfo,
+    value: Property[T],
+    reverse: bool = False,
+    where: Callable[[Row, Arguments], Sequence[Predicate]] | None = None,
+) -> AggregateMember:
+    """The largest `of`; `value` is the field's own property."""
+    return _aggregate("max", field, target, of, value, reverse, where)
+
+
+def Exists(
+    field: FieldInfo,
+    *,
+    target: type[Schema],
+    value: Property[bool],
+    reverse: bool = False,
+    where: Callable[[Row, Arguments], Sequence[Predicate]] | None = None,
+) -> ExistsMember:
+    """True when at least one record `field` reaches matches."""
+    return ExistsMember(field, target, value, reverse=reverse, where=where)
 
 
 def column(field: Field[T]) -> Column[T]:
@@ -205,7 +319,7 @@ def selection(
         elif isinstance(member, ComputedMember):
             require_expression_source(member.context, member.sources, source)
             result[name] = row.compute(member.rule, member.reference())
-        elif isinstance(member, Count):
+        elif isinstance(member, Count | AggregateMember | ExistsMember):
             require_field(member.field, member.target if member.reverse else source)
             child = (
                 row.reverse(member.field.reference(), schema_ref(member.target))
@@ -213,18 +327,25 @@ def selection(
                 else row.follow(member.field.reference(), schema_ref(member.target))
             )
             callback = member.where
-            if callback is None:
-                result[name] = child.count(member.value.ref)
+
+            def filtered(
+                local: QueryRow,
+                configured: Callable[[Row, Arguments], Sequence[Predicate]] | None = callback,
+                target_schema: type[Schema] = member.target,
+            ) -> tuple[QueryPredicateState, ...]:
+                if configured is None:
+                    return ()
+                return predicates(configured, target_schema, local, declaration)
+
+            where = None if callback is None else filtered
+            if isinstance(member, AggregateMember):
+                result[name] = child.aggregate(
+                    member.function, member.of.reference(), member.value.ref, where=where
+                )
+            elif isinstance(member, ExistsMember):
+                result[name] = child.exists(member.value.ref, where=where)
             else:
-
-                def filtered(
-                    local: QueryRow,
-                    configured: Callable[[Row, Arguments], Sequence[Predicate]] = callback,
-                    target_schema: type[Schema] = member.target,
-                ) -> tuple[QueryPredicateState, ...]:
-                    return predicates(configured, target_schema, local, declaration)
-
-                result[name] = child.count(member.value.ref, where=filtered)
+                result[name] = child.count(member.value.ref, where=where)
         elif isinstance(member, Related):
             relation = cast(Related[Shape], member)
             field = relation.field

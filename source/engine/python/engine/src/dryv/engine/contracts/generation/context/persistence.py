@@ -125,7 +125,9 @@ class OrderPlan(ContractModel):
 class SelectionPlan(ContractModel):
     rule: RulePlan | None = None
     name: str
-    kind: Literal["field", "related", "count", "expression"]
+    kind: Literal["field", "related", "count", "aggregate", "exists", "expression"]
+    function: Literal["sum", "min", "max", "average"] | None = None
+    target_field: str | None = None
     column: ColumnPlan | None = None
     path: list[PathStepPlan] = Field(default_factory=list)
     select: list[SelectionPlan] = Field(default_factory=list)

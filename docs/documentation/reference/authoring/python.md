@@ -578,6 +578,20 @@ found = group.read(
 
 An empty `AllOf()` or `AnyOf()` is an error. See [read conditions](../ir/operations.md#read-conditions).
 
+## Aggregates
+
+A read shape selects totals over a relation with `dryv.Sum`, `dryv.Min`, `dryv.Max`, `dryv.Average` and `dryv.Exists`, next to `dryv.count`. Each names the relation field, the `target` schema, the field to aggregate (`of`) and the property of the result.
+
+```python
+@dryv.shape(source=Account)
+class AccountRow(dryv.Shape):
+    name = dryv.column(Account.name)
+    balance = dryv.Sum(Entry.account, target=Entry, of=Entry.amount, value=Amount, reverse=True)
+    used = dryv.Exists(Entry.account, target=Entry, value=Flag, reverse=True)
+```
+
+See [aggregates and exists](../ir/operations.md#aggregates-and-exists).
+
 ## Ranked search
 
 Use a text parameter and the root entity's searchable fields. Here `Params.sort` is a

@@ -147,8 +147,37 @@ class QueryCountSelection(ContractModel):
     where: list[QueryPredicate] = Field(default_factory=list)
 
 
+class QueryAggregateSelection(ContractModel):
+    """A sum, minimum, maximum or average of one field over the records at the end of a path.
+
+    `value` is the property of the result: a number for `sum` and `average`, the field's own
+    property for `min` and `max`. The result is empty when no record matches.
+    """
+
+    kind: Literal["aggregate"]
+    function: Literal["sum", "min", "max", "average"]
+    path: list[QueryRelation] = Field(min_length=1)
+    field: SchemaFieldRef
+    value: PropertyRef
+    where: list[QueryPredicate] = Field(default_factory=list)
+
+
+class QueryExistsSelection(ContractModel):
+    """Whether any record at the end of a path matches. `value` is a boolean property."""
+
+    kind: Literal["exists"]
+    path: list[QueryRelation] = Field(min_length=1)
+    value: PropertyRef
+    where: list[QueryPredicate] = Field(default_factory=list)
+
+
 QuerySelection: TypeAlias = Annotated[
-    QueryFieldSelection | QueryRelatedSelection | QueryCountSelection | QueryExpressionSelection,
+    QueryFieldSelection
+    | QueryRelatedSelection
+    | QueryCountSelection
+    | QueryAggregateSelection
+    | QueryExistsSelection
+    | QueryExpressionSelection,
     Field(discriminator="kind"),
 ]
 QueryRelatedSelection.model_rebuild()

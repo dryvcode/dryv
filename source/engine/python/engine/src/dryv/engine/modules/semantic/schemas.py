@@ -14,8 +14,10 @@ from dryv.engine.contracts.semantic import (
 )
 from dryv.engine.contracts.semantic.definitions.expressions import SpatialExpression
 from dryv.engine.contracts.semantic.definitions.queries import (
+    QueryAggregateSelection,
     QueryColumn,
     QueryCountSelection,
+    QueryExistsSelection,
     QueryExpressionSelection,
     QueryFieldSelection,
     QueryRelatedSelection,
@@ -133,8 +135,10 @@ def _query_field(ir: DryvIR, source: QueryResultSource, name: str) -> SchemaFiel
                 kind="schema" if item.value.ref.startswith("#/schemas/") else "property",
                 ref=item.value.ref,
             )
-        if isinstance(item, QueryCountSelection):
+        if isinstance(item, QueryCountSelection | QueryExistsSelection):
             return SchemaField(kind="property", ref=item.value.ref)
+        if isinstance(item, QueryAggregateSelection):
+            return SchemaField(kind="property", ref=item.value.ref, nullable=True)
         if isinstance(item, QueryRelatedSelection):
             path = resolve_query_path(ir, root, item.path)
             children = query_result_children(ir, source, name)

@@ -1,9 +1,14 @@
 """Public domain imports; configuration namespaces contain no app state."""
 
+from dryv.author.modules.persistence.reads import Average as Average
 from dryv.author.modules.persistence.reads import Computed as Computed
+from dryv.author.modules.persistence.reads import Exists as Exists
+from dryv.author.modules.persistence.reads import Max as Max
+from dryv.author.modules.persistence.reads import Min as Min
 from dryv.author.modules.persistence.reads import ObjectComputed as ObjectComputed
 from dryv.author.modules.persistence.reads import Read as Read
 from dryv.author.modules.persistence.reads import Shape as Shape
+from dryv.author.modules.persistence.reads import Sum as Sum
 from dryv.author.modules.persistence.reads import column as column
 from dryv.author.modules.persistence.reads import computed as computed
 from dryv.author.modules.persistence.reads import count as count
@@ -12,10 +17,15 @@ from dryv.author.modules.persistence.reads import reverse as reverse
 from dryv.author.modules.persistence.reads import shape as shape
 
 __all__ = [
+    "Average",
     "Computed",
+    "Exists",
+    "Max",
+    "Min",
     "ObjectComputed",
     "Read",
     "Shape",
+    "Sum",
     "column",
     "computed",
     "count",

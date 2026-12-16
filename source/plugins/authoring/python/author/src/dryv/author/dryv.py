@@ -162,6 +162,11 @@ from dryv.author.modules.persistence.reads import Related as Related
 from dryv.author.modules.persistence.reads import Shape as Shape
 from dryv.author.modules.persistence.reads import column as column
 from dryv.author.modules.persistence.reads import computed as computed
+from dryv.author.modules.persistence.reads import Average as Average
+from dryv.author.modules.persistence.reads import Exists as Exists
+from dryv.author.modules.persistence.reads import Max as Max
+from dryv.author.modules.persistence.reads import Min as Min
+from dryv.author.modules.persistence.reads import Sum as Sum
 from dryv.author.modules.persistence.reads import count as count
 from dryv.author.modules.persistence.reads import related as related
 from dryv.author.modules.persistence.reads import reverse as reverse
@@ -361,6 +366,11 @@ __all__ = [
     "bytes_",
     "column",
     "computed",
+    "Average",
+    "Exists",
+    "Max",
+    "Min",
+    "Sum",
     "count",
     "csv",
     "current_instant",

@@ -608,6 +608,38 @@ where:
 
 Comparison operators are `equal`, `not-equal`, `less-than`, `less-than-or-equal`, `greater-than`, `greater-than-or-equal` and the text operators `contains`, `starts-with` and `ends-with`. A text operator needs a string parameter. A fixed `constant` is allowed only with `equal` and `not-equal`. A group needs at least one item. Every column inside a group is checked like a top-level one, including its access policies. A backend pack declares `conditions` for groups and `text-match` for the text operators in its query capabilities; a read using either fails to plan on a pack that does not declare it. In the generation context a group is a predicate with operator `all`, `any` or `not` and an `items` list, and no column.
 
+## Aggregates and exists
+
+Besides `count`, a read can select `aggregate` and `exists` over a relation path. An `aggregate` has a `function` (`sum`, `min`, `max` or `average`), a `field` of the schema the path reaches, a `value` property for the result and an optional `where`. `sum` and `average` need a number field and a number result property; `min` and `max` need a number, string or temporal field and use the field's own property as the result. The result is empty when no record matches, so the derived output field is nullable. A sensitive field cannot be aggregated. `exists` has a boolean `value` property and an optional `where`, and is true when at least one record matches.
+
+```yaml
+select:
+  balance:
+    kind: aggregate
+    function: sum
+    path:
+      [
+        {
+          field: { $ref: "#/schemas/bank.Entry", field: account },
+          direction: reverse,
+        },
+      ]
+    field: { $ref: "#/schemas/bank.Entry", field: amount }
+    value: { $ref: "#/properties/primitives/bank.Amount" }
+  used:
+    kind: exists
+    path:
+      [
+        {
+          field: { $ref: "#/schemas/bank.Entry", field: account },
+          direction: reverse,
+        },
+      ]
+    value: { $ref: "#/properties/primitives/bank.Flag" }
+```
+
+A backend pack declares `aggregates` in its query capabilities; a read using either selection fails to plan on a pack that does not. The generation context gives each one as a selection with `kind` `aggregate` or `exists`, `function`, `target_field`, `path` and `where`.
+
 ## Keyset paging
 
 A keyset read follows its declared order, with the primary key ascending breaking ties and empty

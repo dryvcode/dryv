@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dryv.engine.contracts.generation.context.persistence import RulePlan
 from dryv.engine.contracts.semantic import (
+    BooleanProperty,
     DryvIR,
     NumberProperty,
     Operation,
@@ -11,9 +12,11 @@ from dryv.engine.contracts.semantic.behavior.operations import QueryInputBinding
 from dryv.engine.contracts.semantic.definitions.queries import (
     TEXT_MATCH_OPERATORS,
     Query,
+    QueryAggregateSelection,
     QueryColumn,
     QueryComparison,
     QueryCountSelection,
+    QueryExistsSelection,
     QueryExpressionSelection,
     QueryFieldSelection,
     QueryOrder,
@@ -95,6 +98,24 @@ def _validate_order(
             )
 
 
+def _validate_aggregate(ir: DryvIR, selection: QueryAggregateSelection, target: str) -> None:
+    _, field = resolve_query_column(ir, target, QueryColumn(field=selection.field))
+    if field.sensitive:
+        raise ValueError(f"sensitive field cannot be aggregated: {selection.field.field!r}")
+    field_ref = field.ref or ""
+    column = primitive(ir, field_ref)
+    if selection.function in ("sum", "average"):
+        if not isinstance(column, NumberProperty):
+            raise ValueError(f"{selection.function} requires a number field")
+        if not isinstance(primitive(ir, selection.value.ref), NumberProperty):
+            raise ValueError(f"{selection.function} requires a number property for its result")
+    else:
+        if selection.value.ref != field_ref:
+            raise ValueError(f"{selection.function} must use the field's own property")
+        if column is None and not field_ref.startswith("#/properties/temporal/"):
+            raise ValueError(f"{selection.function} requires a number, string or temporal field")
+
+
 def _validate_selection(
     ir: DryvIR, query: Query, root: str, select: dict[str, QuerySelection]
 ) -> None:
@@ -124,6 +145,18 @@ def _validate_selection(
                 raise ValueError(
                     "count requires a signed 64-bit integer property with minimum zero"
                 )
+            _validate_predicates(ir, query, target.schema, selection.where)
+        elif isinstance(selection, QueryAggregateSelection):
+            _validate_aggregate(ir, selection, target.schema)
+            _validate_predicates(ir, query, target.schema, selection.where)
+        elif isinstance(selection, QueryExistsSelection):
+            if not isinstance(
+                ir.properties.primitives.get(
+                    _registry_name(selection.value.ref, "properties/primitives") or ""
+                ),
+                BooleanProperty,
+            ):
+                raise ValueError("exists requires a boolean property")
             _validate_predicates(ir, query, target.schema, selection.where)
         else:
             _validate_order(
@@ -388,7 +421,7 @@ def _validate_query_policies(
     for item in selection.values():
         if isinstance(item, QueryFieldSelection):
             _validate_column_policy(ir, root, item.column, policies)
-        elif isinstance(item, QueryCountSelection):
+        elif isinstance(item, QueryCountSelection | QueryAggregateSelection | QueryExistsSelection):
             target = resolve_query_path(ir, root, item.path)
             for predicate in leaf_conditions(item.where):
                 _validate_column_policy(ir, target.schema, predicate.column, policies)

@@ -28,10 +28,12 @@ from dryv.engine.contracts.semantic.behavior.operations import (
     QueryInputBinding,
 )
 from dryv.engine.contracts.semantic.definitions.queries import (
+    QueryAggregateSelection,
     QueryAllOf,
     QueryAnyOf,
     QueryColumn,
     QueryCountSelection,
+    QueryExistsSelection,
     QueryExpressionSelection,
     QueryFieldSelection,
     QueryNot,
@@ -90,27 +92,34 @@ def selections(ir: DryvIR, root: str, select: dict[str, QuerySelection]) -> list
             result.append(
                 SelectionPlan(name=name, kind="field", column=column_plan(ir, root, item.column))
             )
+        elif isinstance(item, QueryAggregateSelection | QueryExistsSelection | QueryCountSelection):
+            target = resolve_query_path(ir, root, item.path).schema
+            result.append(
+                SelectionPlan(
+                    name=name,
+                    kind=item.kind,
+                    function=item.function if isinstance(item, QueryAggregateSelection) else None,
+                    target_field=item.field.field
+                    if isinstance(item, QueryAggregateSelection)
+                    else None,
+                    path=path_plan(ir, root, item.path),
+                    where=predicates(ir, target, item.where),
+                )
+            )
         else:
             target = resolve_query_path(ir, root, item.path).schema
             result.append(
                 SelectionPlan(
                     name=name,
-                    kind="count" if isinstance(item, QueryCountSelection) else "related",
+                    kind="related",
                     path=path_plan(ir, root, item.path),
-                    select=[]
-                    if isinstance(item, QueryCountSelection)
-                    else selections(ir, target, item.select),
-                    order=[]
-                    if isinstance(item, QueryCountSelection)
-                    else [
+                    select=selections(ir, target, item.select),
+                    order=[
                         OrderPlan(
                             column=column_plan(ir, target, order.column), direction=order.direction
                         )
                         for order in item.order
                     ],
-                    where=predicates(ir, target, item.where)
-                    if isinstance(item, QueryCountSelection)
-                    else [],
                 )
             )
     return result

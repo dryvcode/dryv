@@ -7,8 +7,10 @@ from collections.abc import Sequence
 from dryv.engine.contracts.semantic import DryvIR, SchemaStorageIndex
 from dryv.engine.contracts.semantic.definitions.queries import (
     Query,
+    QueryAggregateSelection,
     QueryComparison,
     QueryCountSelection,
+    QueryExistsSelection,
     QueryNullCheck,
     QueryParameter,
     QueryPredicate,
@@ -75,7 +77,9 @@ def validate_absent(
     nested = [
         item
         for selection in query.select.values()
-        if isinstance(selection, QueryCountSelection)
+        if isinstance(
+            selection, QueryCountSelection | QueryAggregateSelection | QueryExistsSelection
+        )
         for item in selection.where
         if isinstance(item, QueryComparison) and item.parameter == name
     ]

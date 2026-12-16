@@ -178,11 +178,13 @@ from dryv.author.contracts.interface.http import (
     RepresentationState,
 )
 from dryv.author.contracts.persistence.read import (
+    QueryAggregateSelectionState,
     QueryAllOfState,
     QueryAnyOfState,
     QueryColumnState,
     QueryComparisonState,
     QueryCountSelectionState,
+    QueryExistsSelectionState,
     QueryExpressionSelectionState,
     QueryFieldSelectionState,
     QueryFullTextState,
@@ -352,6 +354,8 @@ SNAPSHOT_CONTRACTS: tuple[type[object], ...] = (
     QueryFieldSelectionState,
     QueryRelatedSelectionState,
     QueryCountSelectionState,
+    QueryAggregateSelectionState,
+    QueryExistsSelectionState,
     QueryExpressionSelectionState,
     QueryParameterState,
     QueryPageState,

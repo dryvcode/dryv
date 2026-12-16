@@ -11,8 +11,10 @@ from dryv.engine.contracts.semantic import DryvIR
 from dryv.engine.contracts.semantic.definitions.queries import (
     TEXT_MATCH_OPERATORS,
     Query,
+    QueryAggregateSelection,
     QueryComparison,
     QueryCountSelection,
+    QueryExistsSelection,
     QueryExpressionSelection,
     QueryFieldSelection,
     QueryNullCheck,
@@ -51,6 +53,10 @@ def validate_backend_operation(
                 selections(value.select, subject)
             elif isinstance(value, QueryCountSelection):
                 require("counts" in capabilities.queries, subject, "counts")
+            elif isinstance(value, QueryAggregateSelection):
+                require("aggregates" in capabilities.queries, subject, f"{value.function}")
+            elif isinstance(value, QueryExistsSelection):
+                require("aggregates" in capabilities.queries, subject, "exists checks")
             elif isinstance(value, QueryFieldSelection):
                 require("fields" in capabilities.queries, subject, "field selections")
                 if value.column.path:

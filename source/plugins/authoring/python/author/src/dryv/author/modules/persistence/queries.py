@@ -9,9 +9,11 @@ from typing import Literal, Self, TypeAlias
 from dryv.author.contracts import (
     PROPERTY_KINDS,
     DeclRef,
+    QueryAggregateSelectionState,
     QueryColumnState,
     QueryComparisonState,
     QueryCountSelectionState,
+    QueryExistsSelectionState,
     QueryExpressionSelectionState,
     QueryFieldSelectionState,
     QueryFullTextState,
@@ -104,6 +106,34 @@ class QueryRow:
         row = QueryRow(self.schema)
         return QueryRelatedSelectionState(
             self.path, _selection(configure(row)), () if order is None else tuple(order(row))
+        )
+
+    def aggregate(
+        self,
+        function: Literal["sum", "min", "max", "average"],
+        field: SchemaFieldRefState,
+        value: Ref,
+        *,
+        where: Callable[[QueryRow], Sequence[QueryPredicateState]] | None = None,
+    ) -> QueryAggregateSelectionState:
+        return QueryAggregateSelectionState(
+            self.path,
+            function,
+            field,
+            as_decl_ref(value, PROPERTY_KINDS, "aggregate property"),
+            () if where is None else tuple(where(QueryRow(self.schema))),
+        )
+
+    def exists(
+        self,
+        value: Ref,
+        *,
+        where: Callable[[QueryRow], Sequence[QueryPredicateState]] | None = None,
+    ) -> QueryExistsSelectionState:
+        return QueryExistsSelectionState(
+            self.path,
+            as_decl_ref(value, PROPERTY_KINDS, "exists property"),
+            () if where is None else tuple(where(QueryRow(self.schema))),
         )
 
     def count(

@@ -101,6 +101,24 @@ class QueryCountSelectionState:
 
 
 @dataclass(frozen=True, slots=True)
+class QueryAggregateSelectionState:
+    path: tuple[QueryRelationState, ...]
+    function: Literal["sum", "min", "max", "average"]
+    field: SchemaFieldRefState
+    value: DeclRef
+    where: tuple[QueryPredicateState, ...]
+    kind: Literal["aggregate"] = "aggregate"
+
+
+@dataclass(frozen=True, slots=True)
+class QueryExistsSelectionState:
+    path: tuple[QueryRelationState, ...]
+    value: DeclRef
+    where: tuple[QueryPredicateState, ...]
+    kind: Literal["exists"] = "exists"
+
+
+@dataclass(frozen=True, slots=True)
 class QueryExpressionSelectionState:
     rule: DeclRef
     value: DeclRef
@@ -112,6 +130,8 @@ QuerySelectionState: TypeAlias = (
     | QueryFieldSelectionState
     | QueryRelatedSelectionState
     | QueryCountSelectionState
+    | QueryAggregateSelectionState
+    | QueryExistsSelectionState
 )
 
 
