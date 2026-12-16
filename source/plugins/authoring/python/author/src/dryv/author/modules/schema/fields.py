@@ -28,7 +28,6 @@ from dryv.author.contracts import (
 from dryv.author.contracts.foundation.vocabulary import (
     Filter,
     FilterSet,
-    ProjectionPurpose,
     SchemaRole,
     Selection,
     require_choice,
@@ -127,28 +126,10 @@ class FieldInspection(FieldSpec):
         return value._has_default
 
 
-class _Shape:
-    """`Record.create`, `.edit` and `.read`: the projection a record derives for one purpose."""
-
-    def __init__(self, purpose: str) -> None:
-        self.purpose = purpose
-
-    def __get__(self, instance: object, owner: type[Schema]) -> type[Schema]:
-        from dryv.author.modules.schema.shapes import derive
-
-        return derive(owner, ProjectionPurpose(self.purpose))
-
-
 class Schema:
     """A declaration, never a record instance. Subclassing maps to canonical extends."""
 
     registration: ClassVar[Registration | None] = None
-
-    # Standard shapes by purpose, named `<Record>Create`, `<Record>Edit` and `<Record>Read`.
-    # A field of the same name takes their place.
-    create: ClassVar[type[Schema]] = cast("type[Schema]", _Shape("create"))
-    edit: ClassVar[type[Schema]] = cast("type[Schema]", _Shape("edit"))
-    read: ClassVar[type[Schema]] = cast("type[Schema]", _Shape("read"))
 
     @classmethod
     def facets(cls) -> SchemaFacets:
