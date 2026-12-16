@@ -19,7 +19,7 @@ The starter Client lives in `source/cli`, uses TypeScript/Bun and runs as `bun r
 
 Published Platform clients and editor extensions are separate products. Their implementations are not part of this repository's architecture reference. A proposed agent adapter would remain a Client; see [agent connectivity planning](../../../../design/planning/agent-connectivity.md).
 
-A Client presents Engine evidence without reconstructing semantic explanations from generated text. It may export accepted Runtime IR for explicit build output or checkpoints; Runtime still owns acceptance and meaning.
+A Client presents Engine evidence without reconstructing semantic notes from generated text. It may export accepted Runtime IR for explicit build output or checkpoints; Runtime still owns acceptance and meaning.
 
 ## Failure
 

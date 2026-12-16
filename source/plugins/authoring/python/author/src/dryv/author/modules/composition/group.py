@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from dryv.author.modules.interface.facets import Rpc
 
 from dryv.author.contracts import DeclarationIdentity, EventDelivery, RegistryName, TrustedKeyState
-from dryv.author.contracts.foundation.metadata import Explanation, KindChoice
+from dryv.author.contracts.foundation.metadata import KindChoice, Note
 from dryv.author.contracts.foundation.vocabulary import (
     Isolation,
     ProjectionPurpose,
@@ -220,9 +220,9 @@ class _Declarations:
         target.tags(*values)
         return self
 
-    def explain(self, kind: KindChoice, text: str) -> Self:
+    def note(self, kind: KindChoice, text: str) -> Self:
         target = self.raw if self.owner is None else self.owner
-        target.explain(explanation_kind(kind), text)
+        target.note(explanation_kind(kind), text)
         return self
 
     def _register(self, registry: RegistryName, name: str, value: Declaration) -> Ref:
@@ -348,7 +348,7 @@ class _Declarations:
         selection: tuple[Member | FieldInfo, ...] = (),
         description: str | None = None,
         tags: tuple[str, ...] = (),
-        explanations: tuple[Explanation, ...] = (),
+        notes: tuple[Note, ...] = (),
         examples: tuple[SchemaExample, ...] = (),
     ) -> Callable[[type[S]], type[S]]: ...
 
@@ -362,13 +362,13 @@ class _Declarations:
         selection: tuple[Member | FieldInfo, ...] = (),
         description: str | None = None,
         tags: tuple[str, ...] = (),
-        explanations: tuple[Explanation, ...] = (),
+        notes: tuple[Note, ...] = (),
         examples: tuple[SchemaExample, ...] = (),
     ) -> Callable[[type[S]], type[S]] | type[S]:
         """Register a schema class; the name is the class name unless a string is given."""
         if isinstance(name, type):
             return self.schema(None)(name)
-        metadata = SchemaMetadata(description, tags, explanations, examples)
+        metadata = SchemaMetadata(description, tags, notes, examples)
         if selection and query is None:
             raise AuthoringError("A schema result selection requires a registered read")
         path: tuple[str, ...] | Callable[[], tuple[str, ...]] = ()
@@ -406,7 +406,7 @@ class _Declarations:
         policies: tuple[Policy[ContextType], ...] = (),
         description: str | None = None,
         tags: tuple[str, ...] = (),
-        explanations: tuple[Explanation, ...] = (),
+        notes: tuple[Note, ...] = (),
         examples: tuple[SchemaExample, ...] = (),
     ) -> Callable[[type[S]], type[S]]: ...
 
@@ -418,7 +418,7 @@ class _Declarations:
         *,
         description: str | None = None,
         tags: tuple[str, ...] = (),
-        explanations: tuple[Explanation, ...] = (),
+        notes: tuple[Note, ...] = (),
         examples: tuple[SchemaExample, ...] = (),
     ) -> ProjectionSchema: ...
 
@@ -432,10 +432,10 @@ class _Declarations:
         policies: tuple[Policy[ContextType], ...] = (),
         description: str | None = None,
         tags: tuple[str, ...] = (),
-        explanations: tuple[Explanation, ...] = (),
+        notes: tuple[Note, ...] = (),
         examples: tuple[SchemaExample, ...] = (),
     ) -> Callable[[type[S]], type[S]] | ProjectionSchema:
-        metadata = SchemaMetadata(description, tags, explanations, examples)
+        metadata = SchemaMetadata(description, tags, notes, examples)
         if value is not None:
             if source is not None or purpose is not None or policies:
                 raise AuthoringError("Use a builder or class projection configuration")

@@ -593,29 +593,29 @@
   },
   "behavior.metadata": {
     "blocker": null,
-    "canonical": "Policy.role/description/tags/explanations; Failure and Event description/tags/explanations",
+    "canonical": "Policy.role/description/tags/notes; Failure and Event description/tags/notes",
     "checks": "Owning declarations only; metadata text/tag validation; detached snapshots and recovery; independent TypeScript semantics and actual subprocess/Engine validation.",
     "covered_variants": [
       "python:PolicyDeclaration.description",
       "python:PolicyDeclaration.tags",
-      "python:PolicyDeclaration.explain",
+      "python:PolicyDeclaration.note",
       "python:PolicyDeclaration.role",
       "python:FailureDeclaration.description",
       "python:FailureDeclaration.tags",
-      "python:FailureDeclaration.explain",
+      "python:FailureDeclaration.note",
       "python:EventDeclaration.description",
       "python:EventDeclaration.tags",
-      "python:EventDeclaration.explain",
+      "python:EventDeclaration.note",
       "typescript:PolicyDeclaration.description",
       "typescript:PolicyDeclaration.tags",
-      "typescript:PolicyDeclaration.explain",
+      "typescript:PolicyDeclaration.note",
       "typescript:PolicyDeclaration.role",
       "typescript:FailureDeclaration.description",
       "typescript:FailureDeclaration.tags",
-      "typescript:FailureDeclaration.explain",
+      "typescript:FailureDeclaration.note",
       "typescript:EventDeclaration.description",
       "typescript:EventDeclaration.tags",
-      "typescript:EventDeclaration.explain"
+      "typescript:EventDeclaration.note"
     ],
     "defaults": "No new role or metadata inferred. Metadata does not provide authorization, authentication, provision, effects, access or delivery.",
     "evidence": [
@@ -636,24 +636,24 @@
     "variants": [
       "python:PolicyDeclaration.description",
       "python:PolicyDeclaration.tags",
-      "python:PolicyDeclaration.explain",
+      "python:PolicyDeclaration.note",
       "python:PolicyDeclaration.role",
       "python:FailureDeclaration.description",
       "python:FailureDeclaration.tags",
-      "python:FailureDeclaration.explain",
+      "python:FailureDeclaration.note",
       "python:EventDeclaration.description",
       "python:EventDeclaration.tags",
-      "python:EventDeclaration.explain",
+      "python:EventDeclaration.note",
       "typescript:PolicyDeclaration.description",
       "typescript:PolicyDeclaration.tags",
-      "typescript:PolicyDeclaration.explain",
+      "typescript:PolicyDeclaration.note",
       "typescript:PolicyDeclaration.role",
       "typescript:FailureDeclaration.description",
       "typescript:FailureDeclaration.tags",
-      "typescript:FailureDeclaration.explain",
+      "typescript:FailureDeclaration.note",
       "typescript:EventDeclaration.description",
       "typescript:EventDeclaration.tags",
-      "typescript:EventDeclaration.explain"
+      "typescript:EventDeclaration.note"
     ]
   },
   "behavior.minutes": {
@@ -764,7 +764,7 @@
       "python:OperationDeclaration.effects",
       "python:OperationDeclaration.emission",
       "python:OperationDeclaration.emits",
-      "python:OperationDeclaration.explain",
+      "python:OperationDeclaration.note",
       "python:OperationDeclaration.facets",
       "python:OperationDeclaration.failures",
       "python:OperationDeclaration.idempotent_by",
@@ -802,7 +802,7 @@
       "typescript:OperationDeclaration.effects",
       "typescript:OperationDeclaration.emission",
       "typescript:OperationDeclaration.emits",
-      "typescript:OperationDeclaration.explain",
+      "typescript:OperationDeclaration.note",
       "typescript:OperationDeclaration.facets",
       "typescript:OperationDeclaration.failures",
       "typescript:OperationDeclaration.idempotentBy",
@@ -1502,7 +1502,7 @@
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
     "covered_variants": [
       "python:AppDeclaration.description",
-      "python:AppDeclaration.explain",
+      "python:AppDeclaration.note",
       "python:AppDeclaration.info",
       "python:AppDeclaration.tags",
       "python:ApplicationDeclaration.consumes",
@@ -1535,7 +1535,7 @@
       "App.consumes",
       "App.provides",
       "App.relays",
-      "Typed declaration metadata; Explanation; App.info"
+      "Typed declaration metadata; Note; App.info"
     ],
     "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
@@ -1546,7 +1546,7 @@
       "python:AppDeclaration.description",
       "python:AppDeclaration.destination",
       "python:AppDeclaration.execution",
-      "python:AppDeclaration.explain",
+      "python:AppDeclaration.note",
       "python:AppDeclaration.facets",
       "python:AppDeclaration.group",
       "python:AppDeclaration.groups",
@@ -1567,7 +1567,7 @@
       "python:ApplicationDeclaration.description",
       "python:ApplicationDeclaration.destination",
       "python:ApplicationDeclaration.execution",
-      "python:ApplicationDeclaration.explain",
+      "python:ApplicationDeclaration.note",
       "python:ApplicationDeclaration.facets",
       "python:ApplicationDeclaration.groups",
       "python:ApplicationDeclaration.policies",
@@ -1594,7 +1594,7 @@
       "typescript:ApplicationDeclaration.description",
       "typescript:ApplicationDeclaration.destination",
       "typescript:ApplicationDeclaration.execution",
-      "typescript:ApplicationDeclaration.explain",
+      "typescript:ApplicationDeclaration.note",
       "typescript:ApplicationDeclaration.facets",
       "typescript:ApplicationDeclaration.groups",
       "typescript:ApplicationDeclaration.policies",
@@ -1719,10 +1719,10 @@
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
     "covered_variants": [
       "python:FeatureDeclaration.description",
-      "python:FeatureDeclaration.explain",
+      "python:FeatureDeclaration.note",
       "python:FeatureDeclaration.tags",
       "typescript:FeatureDeclaration.description",
-      "typescript:FeatureDeclaration.explain",
+      "typescript:FeatureDeclaration.note",
       "typescript:FeatureDeclaration.tags"
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
@@ -1742,7 +1742,7 @@
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
     "prototype": [
-      "Typed declaration metadata; Explanation; App.info",
+      "Typed declaration metadata; Note; App.info",
       "feature-owned typed singular registrations"
     ],
     "status": "partial",
@@ -1751,7 +1751,7 @@
       "python:FeatureDeclaration",
       "python:FeatureDeclaration.description",
       "python:FeatureDeclaration.events",
-      "python:FeatureDeclaration.explain",
+      "python:FeatureDeclaration.note",
       "python:FeatureDeclaration.expressions",
       "python:FeatureDeclaration.failure_defaults",
       "python:FeatureDeclaration.failures",
@@ -1771,7 +1771,7 @@
       "typescript:FeatureDeclaration._failureProfiles",
       "typescript:FeatureDeclaration.description",
       "typescript:FeatureDeclaration.events",
-      "typescript:FeatureDeclaration.explain",
+      "typescript:FeatureDeclaration.note",
       "typescript:FeatureDeclaration.expressions",
       "typescript:FeatureDeclaration.failureDefaults",
       "typescript:FeatureDeclaration.failures",
@@ -1795,7 +1795,7 @@
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
     "covered_variants": [
       "python:GroupDeclaration.description",
-      "python:GroupDeclaration.explain",
+      "python:GroupDeclaration.note",
       "python:GroupDeclaration.tags"
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
@@ -1813,7 +1813,7 @@
       "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": ["Typed declaration metadata; Explanation; App.info"],
+    "prototype": ["Typed declaration metadata; Note; App.info"],
     "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
@@ -1821,7 +1821,7 @@
       "python:GroupDeclaration.description",
       "python:GroupDeclaration.entries",
       "python:GroupDeclaration.events",
-      "python:GroupDeclaration.explain",
+      "python:GroupDeclaration.note",
       "python:GroupDeclaration.expressions",
       "python:GroupDeclaration.facets",
       "python:GroupDeclaration.failures",
@@ -1954,7 +1954,7 @@
     "variants": [
       "typescript:ThemeDeclaration",
       "typescript:ThemeDeclaration.description",
-      "typescript:ThemeDeclaration.explain",
+      "typescript:ThemeDeclaration.note",
       "typescript:ThemeDeclaration.tags",
       "typescript:ThemeDeclaration.toState",
       "typescript:theme"
@@ -2066,7 +2066,7 @@
     "variants": [
       "python:ExpressionDeclaration",
       "python:ExpressionDeclaration.description",
-      "python:ExpressionDeclaration.explain",
+      "python:ExpressionDeclaration.note",
       "python:ExpressionDeclaration.node",
       "python:ExpressionDeclaration.ref",
       "python:ExpressionDeclaration.tags",
@@ -2098,7 +2098,7 @@
       "python:expression.year_month",
       "typescript:ExpressionDeclaration",
       "typescript:ExpressionDeclaration.description",
-      "typescript:ExpressionDeclaration.explain",
+      "typescript:ExpressionDeclaration.note",
       "typescript:ExpressionDeclaration.expressionValueState",
       "typescript:ExpressionDeclaration.tags",
       "typescript:ExpressionDeclaration.toState",
@@ -2787,7 +2787,7 @@
     "prototype": [],
     "status": "missing",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
-    "variants": ["typescript:ExplanationState", "typescript:explanation"]
+    "variants": ["typescript:NoteState", "typescript:explanation"]
   },
   "foundation.explanation-kind": {
     "blocker": null,
@@ -2801,7 +2801,7 @@
     "prototype": [],
     "status": "missing",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
-    "variants": ["typescript:ExplanationKindState"]
+    "variants": ["typescript:NoteLabelState"]
   },
   "foundation.expression-ref": {
     "blocker": null,
@@ -3103,7 +3103,7 @@
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
     "covered_variants": [
       "typescript:GroupDeclaration.description",
-      "typescript:GroupDeclaration.explain",
+      "typescript:GroupDeclaration.note",
       "typescript:GroupDeclaration.tags"
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
@@ -3121,7 +3121,7 @@
       "tests/schemas/test_schema_parity.py"
     ],
     "owner": "Author; Compiler lowers and Engine validates canonical meaning",
-    "prototype": ["Typed declaration metadata; Explanation; App.info"],
+    "prototype": ["Typed declaration metadata; Note; App.info"],
     "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
     "variants": [
@@ -3132,7 +3132,7 @@
       "typescript:GroupDeclaration.description",
       "typescript:GroupDeclaration.event",
       "typescript:GroupDeclaration.events",
-      "typescript:GroupDeclaration.explain",
+      "typescript:GroupDeclaration.note",
       "typescript:GroupDeclaration.expression",
       "typescript:GroupDeclaration.expressions",
       "typescript:GroupDeclaration.facets",
@@ -5014,7 +5014,7 @@
       "typescript:PartDeclaration",
       "typescript:PartDeclaration.attach",
       "typescript:PartDeclaration.description",
-      "typescript:PartDeclaration.explain",
+      "typescript:PartDeclaration.note",
       "typescript:PartDeclaration.tags",
       "typescript:PartDeclaration.toState",
       "typescript:PartState",
@@ -5084,7 +5084,7 @@
     "variants": [
       "python:SurfaceDeclaration",
       "python:SurfaceDeclaration.description",
-      "python:SurfaceDeclaration.explain",
+      "python:SurfaceDeclaration.note",
       "python:SurfaceDeclaration.ref",
       "python:SurfaceDeclaration.tags",
       "python:SurfaceDeclaration.to_state",
@@ -5122,7 +5122,7 @@
     "variants": [
       "python:ThemeDeclaration",
       "python:ThemeDeclaration.description",
-      "python:ThemeDeclaration.explain",
+      "python:ThemeDeclaration.note",
       "python:ThemeDeclaration.ref",
       "python:ThemeDeclaration.tags",
       "python:ThemeDeclaration.to_state",
@@ -5298,7 +5298,7 @@
       "python:ViewDeclaration.context_ref",
       "python:ViewDeclaration.contexts",
       "python:ViewDeclaration.description",
-      "python:ViewDeclaration.explain",
+      "python:ViewDeclaration.note",
       "python:ViewDeclaration.has_context",
       "python:ViewDeclaration.parts",
       "python:ViewDeclaration.presentation",
@@ -5312,7 +5312,7 @@
       "typescript:ViewDeclaration.context",
       "typescript:ViewDeclaration.contexts",
       "typescript:ViewDeclaration.description",
-      "typescript:ViewDeclaration.explain",
+      "typescript:ViewDeclaration.note",
       "typescript:ViewDeclaration.hasContext",
       "typescript:ViewDeclaration.part",
       "typescript:ViewDeclaration.parts",
@@ -6084,7 +6084,7 @@
     "variants": [
       "typescript:SurfaceDeclaration",
       "typescript:SurfaceDeclaration.description",
-      "typescript:SurfaceDeclaration.explain",
+      "typescript:SurfaceDeclaration.note",
       "typescript:SurfaceDeclaration.tags",
       "typescript:SurfaceDeclaration.toState",
       "typescript:SurfaceState",
@@ -7826,14 +7826,14 @@
     "covered_variants": [
       "python:FieldSpec.fixed",
       "python:FieldSpec.description",
-      "python:FieldSpec.explain",
+      "python:FieldSpec.note",
       "python:FieldSpec.nullable",
       "python:FieldSpec.optional",
       "python:FieldSpec.required",
       "python:FieldSpec.system",
       "python:FieldSpec.tags",
       "typescript:SchemaFieldSpec.description",
-      "typescript:SchemaFieldSpec.explain",
+      "typescript:SchemaFieldSpec.note",
       "typescript:SchemaFieldSpec.tags"
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
@@ -7863,7 +7863,7 @@
       "Field.optional",
       "Field.required",
       "Field.system",
-      "Typed declaration metadata; Explanation; App.info"
+      "Typed declaration metadata; Note; App.info"
     ],
     "status": "partial",
     "typing": "Only explicit typed prototype contracts advertise static guarantees; unresolved variants advertise none.",
@@ -7876,7 +7876,7 @@
       "python:FieldSpec.fixed",
       "python:FieldSpec.default",
       "python:FieldSpec.description",
-      "python:FieldSpec.explain",
+      "python:FieldSpec.note",
       "python:FieldSpec.generated",
       "python:FieldSpec.inline_type",
       "python:FieldSpec.is_optional",
@@ -7901,7 +7901,7 @@
       "typescript:SchemaFieldSpec.default",
       "typescript:SchemaFieldSpec.deferredRelation",
       "typescript:SchemaFieldSpec.description",
-      "typescript:SchemaFieldSpec.explain",
+      "typescript:SchemaFieldSpec.note",
       "typescript:SchemaFieldSpec.generated",
       "typescript:SchemaFieldSpec.intrinsic",
       "typescript:SchemaFieldSpec.isOptional",
@@ -8226,13 +8226,13 @@
     "covered_variants": [
       "python:SchemaDeclaration.abstract",
       "python:SchemaDeclaration.description",
-      "python:SchemaDeclaration.explain",
+      "python:SchemaDeclaration.note",
       "python:SchemaDeclaration.extends",
       "python:SchemaDeclaration.invariant",
       "python:SchemaDeclaration.tags",
       "typescript:SchemaDeclaration.abstract",
       "typescript:SchemaDeclaration.description",
-      "typescript:SchemaDeclaration.explain",
+      "typescript:SchemaDeclaration.note",
       "typescript:SchemaDeclaration.extends",
       "typescript:SchemaDeclaration.invariant",
       "typescript:SchemaDeclaration.tags"
@@ -8264,7 +8264,7 @@
     "prototype": [
       "Group.schema(abstract=True)",
       "Python subclass syntax",
-      "Typed declaration metadata; Explanation; App.info",
+      "Typed declaration metadata; Note; App.info",
       "schema.Invariant and Schema.invariants local hook"
     ],
     "status": "partial",
@@ -8276,7 +8276,7 @@
       "python:SchemaDeclaration.as_ref",
       "python:SchemaDeclaration.description",
       "python:SchemaDeclaration.examples",
-      "python:SchemaDeclaration.explain",
+      "python:SchemaDeclaration.note",
       "python:SchemaDeclaration.extends",
       "python:SchemaDeclaration.facets",
       "python:SchemaDeclaration.invariant",
@@ -8294,7 +8294,7 @@
       "typescript:SchemaDeclaration.check",
       "typescript:SchemaDeclaration.description",
       "typescript:SchemaDeclaration.examples",
-      "typescript:SchemaDeclaration.explain",
+      "typescript:SchemaDeclaration.note",
       "typescript:SchemaDeclaration.extends",
       "typescript:SchemaDeclaration.facets",
       "typescript:SchemaDeclaration.field",
@@ -9233,7 +9233,7 @@
       "python:WorkflowDeclaration",
       "python:WorkflowDeclaration.bind_output",
       "python:WorkflowDeclaration.description",
-      "python:WorkflowDeclaration.explain",
+      "python:WorkflowDeclaration.note",
       "python:WorkflowDeclaration.input",
       "python:WorkflowDeclaration.inputs",
       "python:WorkflowDeclaration.on_cancel",
@@ -9251,7 +9251,7 @@
       "typescript:WorkflowDeclaration",
       "typescript:WorkflowDeclaration.bindOutput",
       "typescript:WorkflowDeclaration.description",
-      "typescript:WorkflowDeclaration.explain",
+      "typescript:WorkflowDeclaration.note",
       "typescript:WorkflowDeclaration.input",
       "typescript:WorkflowDeclaration.inputs",
       "typescript:WorkflowDeclaration.onCancel",

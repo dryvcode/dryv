@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from typing import Literal, TypeAlias
 
 from dryv.author.contracts import (
-    ExplanationState,
+    NoteState,
     ThemeDimensionState,
     ThemeModeState,
     ThemeRoleRefState,
@@ -139,7 +139,7 @@ class ThemeDeclaration(Declaration, MetadataMixin):
         self._modes = dict(modes or {})
         self._description: str | None = None
         self._tags: tuple[str, ...] = ()
-        self._explanations: list[ExplanationState] = []
+        self._explanations: list[NoteState] = []
 
     def description(self, value: str) -> ThemeDeclaration:
         self._description = require_text(value, "theme description")
@@ -149,7 +149,7 @@ class ThemeDeclaration(Declaration, MetadataMixin):
         return ThemeState(
             group=self._owner_group(),
             tags=self._metadata_tags(),
-            explanations=self._metadata_explanations(),
+            notes=self._metadata_explanations(),
             description=self._description,
             tokens=dict(sorted(self._tokens.items())),
             roles=dict(sorted(self._roles.items())),

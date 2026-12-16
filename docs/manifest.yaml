@@ -1515,7 +1515,7 @@ documents:
       - source/engine/python/engine/tests/modules/generation/context/test_invariant_form_flags.py
   - id: documentation.reference.context.shared.explanation
     path: docs/documentation/reference/context/shared/explanation.md
-    title: ExplanationContext
+    title: NoteContext
     audience: public
     state: current
     route: /docs/reference/context/shared/explanation

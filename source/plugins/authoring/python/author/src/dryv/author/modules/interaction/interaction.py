@@ -10,8 +10,8 @@ from dryv.author.contracts import (
     CollectPartState,
     CollectTargetState,
     DeclRef,
-    ExplanationState,
     InvokePartState,
+    NoteState,
     OperationInputBindingState,
     OperationPortRefState,
     PartState,
@@ -41,7 +41,7 @@ class SurfaceDeclaration(Declaration, MetadataMixin):
         super().__init__("surface")
         self._surface_kind: SurfaceKind = kind
         self._tags: tuple[str, ...] = ()
-        self._explanations: list[ExplanationState] = []
+        self._explanations: list[NoteState] = []
         self._description: str | None = None
 
     def description(self, value: str) -> SurfaceDeclaration:
@@ -51,7 +51,7 @@ class SurfaceDeclaration(Declaration, MetadataMixin):
     def to_state(self) -> SurfaceState:
         return SurfaceState(
             tags=self._metadata_tags(),
-            explanations=self._metadata_explanations(),
+            notes=self._metadata_explanations(),
             kind=self._surface_kind,
             group=self._owner_group(),
             description=self._description,
@@ -151,7 +151,7 @@ def input_from(
 class PartDeclaration(MetadataMixin):
     def __init__(self) -> None:
         self._tags: tuple[str, ...] = ()
-        self._explanations: list[ExplanationState] = []
+        self._explanations: list[NoteState] = []
         self._description: str | None = None
         self._view: ViewDeclaration | None = None
 
@@ -201,7 +201,7 @@ class PresentPart(PartDeclaration):
         )
         return PresentPartState(
             tags=self._metadata_tags(),
-            explanations=self._metadata_explanations(),
+            notes=self._metadata_explanations(),
             source=source,
             description=self._description,
             collection=self._collection,
@@ -222,7 +222,7 @@ class CollectPart(PartDeclaration):
     def to_state(self) -> CollectPartState:
         return CollectPartState(
             tags=self._metadata_tags(),
-            explanations=self._metadata_explanations(),
+            notes=self._metadata_explanations(),
             target=self._target.to_state(self._owner()),
             description=self._description,
             flow=self._flow,
@@ -250,7 +250,7 @@ class InvokePart(PartDeclaration):
         )
         return InvokePartState(
             tags=self._metadata_tags(),
-            explanations=self._metadata_explanations(),
+            notes=self._metadata_explanations(),
             operation=self._operation,
             context=bindings or None,
             description=self._description,
@@ -280,7 +280,7 @@ class ViewDeclaration(Declaration, MetadataMixin):
         super().__init__("view")
         self._role: ViewRole | None = None
         self._tags: tuple[str, ...] = ()
-        self._explanations: list[ExplanationState] = []
+        self._explanations: list[NoteState] = []
         self._description: str | None = None
         self._context: dict[str, DeclRef] = {}
         self._parts: dict[str, PartDeclaration] = {}
@@ -350,7 +350,7 @@ class ViewDeclaration(Declaration, MetadataMixin):
         return ViewState(
             role=self._role,
             tags=self._metadata_tags(),
-            explanations=self._metadata_explanations(),
+            notes=self._metadata_explanations(),
             group=self._owner_group(),
             feature=self._owner_feature(),
             description=self._description,

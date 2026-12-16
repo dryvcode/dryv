@@ -146,7 +146,7 @@ def test_property_and_field_modifiers_preserve_named_composite_paths() -> None:
     variants = (
         base.description("A city"),
         base.tags("location"),
-        base.explain(dryv.Explanation.Kind.HINT, "Use a city name"),
+        base.note(dryv.Note.Kind.ADVICE, "Use a city name"),
         base.deprecated(since="0.1.0", reason="Example"),
         base.removed(since="0.1.0", reason="Example"),
     )

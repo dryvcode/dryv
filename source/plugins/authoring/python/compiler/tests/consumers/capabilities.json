@@ -45,7 +45,7 @@
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "composition.py",
     "status": "implemented"
   },
@@ -65,13 +65,13 @@
     "source": "composition.py",
     "status": "missing"
   },
-  "python:AppDeclaration.explain": {
+  "python:AppDeclaration.note": {
     "capability": "composition.application",
     "domain": "composition",
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "composition.py",
     "status": "implemented"
   },
@@ -105,7 +105,7 @@
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "composition.py",
     "status": "implemented"
   },
@@ -163,7 +163,7 @@
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "composition.py",
     "status": "implemented"
   },
@@ -239,7 +239,7 @@
     "source": "composition.py",
     "status": "missing"
   },
-  "python:ApplicationDeclaration.explain": {
+  "python:ApplicationDeclaration.note": {
     "capability": "composition.application",
     "domain": "composition",
     "evidence": [],
@@ -363,7 +363,7 @@
     "source": "behavior.py",
     "status": "implemented"
   },
-  "python:EventDeclaration.explain": {
+  "python:EventDeclaration.note": {
     "capability": "behavior.metadata",
     "domain": "behavior",
     "evidence": [
@@ -443,7 +443,7 @@
     "source": "expressions.py",
     "status": "missing"
   },
-  "python:ExpressionDeclaration.explain": {
+  "python:ExpressionDeclaration.note": {
     "capability": "expressions.expression",
     "domain": "expressions",
     "evidence": [],
@@ -503,7 +503,7 @@
     "source": "behavior.py",
     "status": "implemented"
   },
-  "python:FailureDeclaration.explain": {
+  "python:FailureDeclaration.note": {
     "capability": "behavior.metadata",
     "domain": "behavior",
     "evidence": [
@@ -591,7 +591,7 @@
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "composition.py",
     "status": "implemented"
   },
@@ -605,13 +605,13 @@
     "source": "composition.py",
     "status": "partial"
   },
-  "python:FeatureDeclaration.explain": {
+  "python:FeatureDeclaration.note": {
     "capability": "composition.feature",
     "domain": "composition",
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "composition.py",
     "status": "implemented"
   },
@@ -715,7 +715,7 @@
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "composition.py",
     "status": "implemented"
   },
@@ -799,17 +799,17 @@
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "schemas.py",
     "status": "implemented"
   },
-  "python:FieldSpec.explain": {
+  "python:FieldSpec.note": {
     "capability": "schemas.field",
     "domain": "schemas",
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "schemas.py",
     "status": "implemented"
   },
@@ -923,7 +923,7 @@
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "schemas.py",
     "status": "implemented"
   },
@@ -977,7 +977,7 @@
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "composition.py",
     "status": "implemented"
   },
@@ -997,13 +997,13 @@
     "source": "composition.py",
     "status": "missing"
   },
-  "python:GroupDeclaration.explain": {
+  "python:GroupDeclaration.note": {
     "capability": "composition.group",
     "domain": "composition",
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "composition.py",
     "status": "implemented"
   },
@@ -1125,7 +1125,7 @@
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "composition.py",
     "status": "implemented"
   },
@@ -1349,7 +1349,7 @@
     "source": "behavior.py",
     "status": "missing"
   },
-  "python:OperationDeclaration.explain": {
+  "python:OperationDeclaration.note": {
     "capability": "behavior.operation",
     "domain": "behavior",
     "evidence": [],
@@ -1612,7 +1612,7 @@
     "source": "behavior.py",
     "status": "implemented"
   },
-  "python:PolicyDeclaration.explain": {
+  "python:PolicyDeclaration.note": {
     "capability": "behavior.metadata",
     "domain": "behavior",
     "evidence": [
@@ -1919,7 +1919,7 @@
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "schemas.py",
     "status": "implemented"
   },
@@ -1931,13 +1931,13 @@
     "source": "schemas.py",
     "status": "missing"
   },
-  "python:SchemaDeclaration.explain": {
+  "python:SchemaDeclaration.note": {
     "capability": "schemas.schema",
     "domain": "schemas",
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "schemas.py",
     "status": "implemented"
   },
@@ -2002,7 +2002,7 @@
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "schemas.py",
     "status": "implemented"
   },
@@ -2078,7 +2078,7 @@
     "source": "interaction.py",
     "status": "missing"
   },
-  "python:SurfaceDeclaration.explain": {
+  "python:SurfaceDeclaration.note": {
     "capability": "interaction.surface",
     "domain": "interaction",
     "evidence": [],
@@ -2126,7 +2126,7 @@
     "source": "theme.py",
     "status": "missing"
   },
-  "python:ThemeDeclaration.explain": {
+  "python:ThemeDeclaration.note": {
     "capability": "interaction.theme",
     "domain": "interaction",
     "evidence": [],
@@ -2374,7 +2374,7 @@
     "source": "interaction.py",
     "status": "missing"
   },
-  "python:ViewDeclaration.explain": {
+  "python:ViewDeclaration.note": {
     "capability": "interaction.view",
     "domain": "interaction",
     "evidence": [],
@@ -2522,7 +2522,7 @@
     "source": "orchestration.py",
     "status": "missing"
   },
-  "python:WorkflowDeclaration.explain": {
+  "python:WorkflowDeclaration.note": {
     "capability": "workflows.workflow",
     "domain": "workflows",
     "evidence": [],
@@ -4770,7 +4770,7 @@
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "project/project.ts",
     "status": "implemented"
   },
@@ -4846,7 +4846,7 @@
     "source": "composition/application.ts",
     "status": "missing"
   },
-  "typescript:ApplicationDeclaration.explain": {
+  "typescript:ApplicationDeclaration.note": {
     "capability": "composition.application",
     "domain": "composition",
     "evidence": [],
@@ -5518,7 +5518,7 @@
     "source": "behavior/event.ts",
     "status": "implemented"
   },
-  "typescript:EventDeclaration.explain": {
+  "typescript:EventDeclaration.note": {
     "capability": "behavior.metadata",
     "domain": "behavior",
     "evidence": [
@@ -5654,7 +5654,7 @@
     "source": "contracts/execution.ts",
     "status": "missing"
   },
-  "typescript:ExplanationKindState": {
+  "typescript:NoteLabelState": {
     "capability": "foundation.explanation-kind",
     "domain": "foundation",
     "evidence": [],
@@ -5662,7 +5662,7 @@
     "source": "contracts/foundation.ts",
     "status": "missing"
   },
-  "typescript:ExplanationState": {
+  "typescript:NoteState": {
     "capability": "foundation.explanation",
     "domain": "foundation",
     "evidence": [],
@@ -5686,7 +5686,7 @@
     "source": "definitions/expressions/expression.ts",
     "status": "missing"
   },
-  "typescript:ExpressionDeclaration.explain": {
+  "typescript:ExpressionDeclaration.note": {
     "capability": "expressions.expression",
     "domain": "expressions",
     "evidence": [],
@@ -5786,7 +5786,7 @@
     "source": "behavior/failure.ts",
     "status": "implemented"
   },
-  "typescript:FailureDeclaration.explain": {
+  "typescript:FailureDeclaration.note": {
     "capability": "behavior.metadata",
     "domain": "behavior",
     "evidence": [
@@ -5898,7 +5898,7 @@
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "composition/feature.ts",
     "status": "implemented"
   },
@@ -5912,13 +5912,13 @@
     "source": "composition/feature.ts",
     "status": "partial"
   },
-  "typescript:FeatureDeclaration.explain": {
+  "typescript:FeatureDeclaration.note": {
     "capability": "composition.feature",
     "domain": "composition",
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "composition/feature.ts",
     "status": "implemented"
   },
@@ -6014,7 +6014,7 @@
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "composition/feature.ts",
     "status": "implemented"
   },
@@ -6430,7 +6430,7 @@
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "foundation/group.ts",
     "status": "implemented"
   },
@@ -6450,13 +6450,13 @@
     "source": "foundation/group.ts",
     "status": "missing"
   },
-  "typescript:GroupDeclaration.explain": {
+  "typescript:GroupDeclaration.note": {
     "capability": "foundation.group",
     "domain": "foundation",
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "foundation/group.ts",
     "status": "implemented"
   },
@@ -6618,7 +6618,7 @@
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "foundation/group.ts",
     "status": "implemented"
   },
@@ -7687,7 +7687,7 @@
     "source": "behavior/operation.ts",
     "status": "missing"
   },
-  "typescript:OperationDeclaration.explain": {
+  "typescript:OperationDeclaration.note": {
     "capability": "behavior.operation",
     "domain": "behavior",
     "evidence": [],
@@ -8177,7 +8177,7 @@
     "source": "interaction/part.ts",
     "status": "missing"
   },
-  "typescript:PartDeclaration.explain": {
+  "typescript:PartDeclaration.note": {
     "capability": "interaction.part",
     "domain": "interaction",
     "evidence": [],
@@ -8314,7 +8314,7 @@
     "source": "behavior/policy.ts",
     "status": "implemented"
   },
-  "typescript:PolicyDeclaration.explain": {
+  "typescript:PolicyDeclaration.note": {
     "capability": "behavior.metadata",
     "domain": "behavior",
     "evidence": [
@@ -9682,7 +9682,7 @@
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "definitions/schemas/schema.ts",
     "status": "implemented"
   },
@@ -9694,13 +9694,13 @@
     "source": "definitions/schemas/schema.ts",
     "status": "missing"
   },
-  "typescript:SchemaDeclaration.explain": {
+  "typescript:SchemaDeclaration.note": {
     "capability": "schemas.schema",
     "domain": "schemas",
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "definitions/schemas/schema.ts",
     "status": "implemented"
   },
@@ -9813,7 +9813,7 @@
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "definitions/schemas/schema.ts",
     "status": "implemented"
   },
@@ -9961,17 +9961,17 @@
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "definitions/schemas/field.ts",
     "status": "implemented"
   },
-  "typescript:SchemaFieldSpec.explain": {
+  "typescript:SchemaFieldSpec.note": {
     "capability": "schemas.field",
     "domain": "schemas",
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "definitions/schemas/field.ts",
     "status": "implemented"
   },
@@ -10133,7 +10133,7 @@
     "evidence": [
       "tests/ownership/test_declaration_parity.py::test_metadata_owners_and_document_info_match_typescript"
     ],
-    "prototype": "Typed declaration metadata; Explanation; App.info",
+    "prototype": "Typed declaration metadata; Note; App.info",
     "source": "definitions/schemas/field.ts",
     "status": "implemented"
   },
@@ -10683,7 +10683,7 @@
     "source": "interfaces/surface.ts",
     "status": "missing"
   },
-  "typescript:SurfaceDeclaration.explain": {
+  "typescript:SurfaceDeclaration.note": {
     "capability": "interfaces.surface",
     "domain": "interfaces",
     "evidence": [],
@@ -10923,7 +10923,7 @@
     "source": "composition/theme.ts",
     "status": "missing"
   },
-  "typescript:ThemeDeclaration.explain": {
+  "typescript:ThemeDeclaration.note": {
     "capability": "composition.theme",
     "domain": "composition",
     "evidence": [],
@@ -11563,7 +11563,7 @@
     "source": "interaction/view.ts",
     "status": "missing"
   },
-  "typescript:ViewDeclaration.explain": {
+  "typescript:ViewDeclaration.note": {
     "capability": "interaction.view",
     "domain": "interaction",
     "evidence": [],
@@ -11775,7 +11775,7 @@
     "source": "orchestration/workflow.ts",
     "status": "missing"
   },
-  "typescript:WorkflowDeclaration.explain": {
+  "typescript:WorkflowDeclaration.note": {
     "capability": "workflows.workflow",
     "domain": "workflows",
     "evidence": [],

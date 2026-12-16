@@ -30,7 +30,7 @@ For `collects.<dimension>`, the singular collector is added beside the plural se
 | `property.union.name`           | `NameContext`               | Stable semantic identity and finite naming variants. |
 | `property.union.description`    | `string\|null`              | Human semantic description.                          |
 | `property.union.tags`           | `string[]`                  | Semantic classifiers; empty when none.               |
-| `property.union.explanations`   | `ExplanationContext[]`      | Advisory usage/security/implementation notes.        |
+| `property.union.notes`          | `NoteContext[]`             | Advisory usage/security/implementation notes.        |
 | `property.union.group`          | `SemanticLinkContext\|null` | Owning semantic group.                               |
 | `property.union.feature`        | `SemanticLinkContext\|null` | Canonical owning feature, when present.              |
 | `property.union.lifecycle`      | `LifecycleContext`          | Deprecation/removal semantics.                       |

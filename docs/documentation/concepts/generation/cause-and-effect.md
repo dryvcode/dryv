@@ -196,14 +196,14 @@ Responsibilities stay separated:
 
 - **Engine** decides semantic, selection, planning, context and generation cause/effect relationships.
 - **API** transports those contracts without reinterpreting them.
-- **Client** reads the real workspace, detects current file state, presents explanations and applies approved output.
+- **Client** reads the real workspace, detects current file state, presents notes and applies approved output.
 - **Template Server** analyses and renders its template syntax; it does not decide causes, paths or ownership.
 
-The Client may contribute workspace facts such as current file hashes, but it does not invent semantic explanations.
+The Client may contribute workspace facts such as current file hashes, but it does not invent semantic notes.
 
 ## User-facing goal
 
-Normal generation should remain concise, while preserving deeper explanations on demand.
+Normal generation should remain concise, while preserving deeper notes on demand.
 
 The starter Client currently exposes `why`, `explain change` and `status`. A proposed additional semantic-inspection command is shown separately:
 

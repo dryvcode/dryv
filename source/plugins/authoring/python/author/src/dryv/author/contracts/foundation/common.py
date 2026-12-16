@@ -80,8 +80,18 @@ EventRole: TypeAlias = Literal["domain", "integration", "notification"]
 
 WorkflowRole: TypeAlias = Literal["saga", "process", "approval", "scheduled"]
 
-ExplanationKind: TypeAlias = Literal[
-    "info", "hint", "security", "usage", "implementation", "warning", "example"
+NoteLabel: TypeAlias = Literal[
+    "summary",
+    "explanation",
+    "note",
+    "warning",
+    "important",
+    "advice",
+    "comment",
+    "example",
+    "security",
+    "usage",
+    "implementation",
 ]
 
 StringFormat: TypeAlias = Literal[
@@ -190,8 +200,8 @@ class SourceLocation:
 
 
 @dataclass(frozen=True, slots=True)
-class ExplanationState:
-    kind: ExplanationKind
+class NoteState:
+    kind: NoteLabel
     text: str
 
 

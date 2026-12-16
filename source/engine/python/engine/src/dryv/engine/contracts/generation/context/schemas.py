@@ -14,8 +14,8 @@ from dryv.engine.contracts.generation.context.classification import (
 )
 from dryv.engine.contracts.generation.context.common import (
     ContextModel,
-    ExplanationContext,
     NameContext,
+    NoteContext,
     OwnedSemanticContext,
     SemanticLinkContext,
 )
@@ -187,7 +187,7 @@ class SchemaFieldContext(ContextModel):
     copied_from: SchemaFieldLinkContext | None = None
     value: SemanticValueContext
     tags: list[str]
-    explanations: list[ExplanationContext]
+    notes: list[NoteContext]
     optional: bool
     nullable: bool
     array: ArrayBoundsContext | None

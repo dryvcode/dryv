@@ -17,8 +17,8 @@ import type {
   DeclarationRef,
   ExecutionMode,
   ExecutionState,
-  ExplanationKindState,
-  ExplanationState,
+  NoteLabelState,
+  NoteState,
   HttpFacetState,
   OperationInputState,
   OperationQueryState,
@@ -146,7 +146,7 @@ export class OperationDeclaration<
   private _description?: string;
   private _role?: OperationRoleState;
   private _tags: string[] = [];
-  private _explanations: ExplanationState[] = [];
+  private _explanations: NoteState[] = [];
   private _input?: OperationInputState;
   private readonly _sensitive = new Set<string>();
   private _output?: ValueRef;
@@ -213,7 +213,7 @@ export class OperationDeclaration<
     return this;
   }
 
-  explain(kind: ExplanationKindState, text: string): this {
+  note(kind: NoteLabelState, text: string): this {
     this._explanations.push(explanation(kind, text, "operation explanation"));
     return this;
   }

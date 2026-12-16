@@ -51,7 +51,7 @@ class SemanticSchemaFieldProjector(SemanticValueProjector):
                 fields.append(ProjectedField("description", _optional_scalar(source.description)))
             elif child.name == "value":
                 fields.append(ProjectedField("value", self.project_field_value(source, child)))
-            elif child.name in {"tags", "explanations"}:
+            elif child.name in {"tags", "notes"}:
                 fields.append(project_semantic_metadata(child.name, source, child))
             elif child.name == "optional":
                 fields.append(ProjectedField("optional", ProjectedScalar(source.optional is True)))

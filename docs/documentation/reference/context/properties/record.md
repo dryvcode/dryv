@@ -24,18 +24,18 @@ For `collects.<dimension>`, the singular collector is added beside the plural se
 
 ## Context tree
 
-| Context path                   | Type                        | Meaning / template use                               |
-| ------------------------------ | --------------------------- | ---------------------------------------------------- |
-| `property.record.id`           | `string`                    | Opaque stable semantic identity.                     |
-| `property.record.name`         | `NameContext`               | Stable semantic identity and finite naming variants. |
-| `property.record.description`  | `string\|null`              | Human semantic description.                          |
-| `property.record.tags`         | `string[]`                  | Semantic classifiers; empty when none.               |
-| `property.record.explanations` | `ExplanationContext[]`      | Advisory usage/security/implementation notes.        |
-| `property.record.group`        | `SemanticLinkContext\|null` | Owning semantic group.                               |
-| `property.record.feature`      | `SemanticLinkContext\|null` | Canonical owning feature, when present.              |
-| `property.record.lifecycle`    | `LifecycleContext`          | Deprecation/removal semantics.                       |
-| `property.record.keys`         | `TypeContext`               | Allowed key type.                                    |
-| `property.record.values`       | `TypeContext`               | Mapped value type.                                   |
+| Context path                  | Type                        | Meaning / template use                               |
+| ----------------------------- | --------------------------- | ---------------------------------------------------- |
+| `property.record.id`          | `string`                    | Opaque stable semantic identity.                     |
+| `property.record.name`        | `NameContext`               | Stable semantic identity and finite naming variants. |
+| `property.record.description` | `string\|null`              | Human semantic description.                          |
+| `property.record.tags`        | `string[]`                  | Semantic classifiers; empty when none.               |
+| `property.record.notes`       | `NoteContext[]`             | Advisory usage/security/implementation notes.        |
+| `property.record.group`       | `SemanticLinkContext\|null` | Owning semantic group.                               |
+| `property.record.feature`     | `SemanticLinkContext\|null` | Canonical owning feature, when present.              |
+| `property.record.lifecycle`   | `LifecycleContext`          | Deprecation/removal semantics.                       |
+| `property.record.keys`        | `TypeContext`               | Allowed key type.                                    |
+| `property.record.values`      | `TypeContext`               | Mapped value type.                                   |
 
 ## Usage rules
 

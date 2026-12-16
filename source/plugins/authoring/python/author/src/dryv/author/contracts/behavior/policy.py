@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from dryv.author.contracts.foundation.common import DeclRef, ExplanationState, PolicyRole
+from dryv.author.contracts.foundation.common import DeclRef, NoteState, PolicyRole
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -20,7 +20,7 @@ class PolicyState:
     group: DeclRef | None = None
     feature: DeclRef | None = None
     tags: tuple[str, ...] | None = None
-    explanations: tuple[ExplanationState, ...] | None = None
+    notes: tuple[NoteState, ...] | None = None
     description: str | None = None
     context: PolicyContextState | None = None
     rule: DeclRef | None = None

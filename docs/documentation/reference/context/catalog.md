@@ -6,21 +6,21 @@ It is intentionally organized by root and nested collection. The subject files r
 
 ## Always Available Metadata
 
-| Path                       | Type                                                   | Contract                                                |
-| -------------------------- | ------------------------------------------------------ | ------------------------------------------------------- |
-| `application`              | `ApplicationContext`                                   | [metadata/application.md](metadata/application.md)      |
-| `application.name`         | [`NameContext`](shared/name.md)                        | Active application name.                                |
-| `application.description`  | `string\|null`                                         | Application description.                                |
-| `application.tags`         | `string[]`                                             | Application tags.                                       |
-| `application.explanations` | [`ExplanationContext[]`](shared/explanation.md)        | Advisory metadata.                                      |
-| `application.group`        | [`SemanticLinkContext\|null`](shared/semantic-link.md) | Optional root/owning group link.                        |
-| `file`                     | `FileContext`                                          | [metadata/file.md](metadata/file.md)                    |
-| `file.path`                | `FilePathContext`                                      | Planned output path metadata.                           |
-| `file.symbol`              | `string\|null`                                         | Single generated symbol when the template declares one. |
-| `file.symbols`             | `map<string,string>`                                   | Named generated symbols.                                |
-| `file.dependencies[]`      | `GeneratedArtifactReferenceContext[]`                  | Planned generated dependencies.                         |
-| `file.exports[]`           | `GeneratedArtifactReferenceContext[]`                  | Planned generated exports.                              |
-| `pack`                     | `PackContext`                                          | [metadata/pack.md](metadata/pack.md)                    |
+| Path                      | Type                                                   | Contract                                                |
+| ------------------------- | ------------------------------------------------------ | ------------------------------------------------------- |
+| `application`             | `ApplicationContext`                                   | [metadata/application.md](metadata/application.md)      |
+| `application.name`        | [`NameContext`](shared/name.md)                        | Active application name.                                |
+| `application.description` | `string\|null`                                         | Application description.                                |
+| `application.tags`        | `string[]`                                             | Application tags.                                       |
+| `application.notes`       | [`NoteContext[]`](shared/explanation.md)               | Advisory metadata.                                      |
+| `application.group`       | [`SemanticLinkContext\|null`](shared/semantic-link.md) | Optional root/owning group link.                        |
+| `file`                    | `FileContext`                                          | [metadata/file.md](metadata/file.md)                    |
+| `file.path`               | `FilePathContext`                                      | Planned output path metadata.                           |
+| `file.symbol`             | `string\|null`                                         | Single generated symbol when the template declares one. |
+| `file.symbols`            | `map<string,string>`                                   | Named generated symbols.                                |
+| `file.dependencies[]`     | `GeneratedArtifactReferenceContext[]`                  | Planned generated dependencies.                         |
+| `file.exports[]`          | `GeneratedArtifactReferenceContext[]`                  | Planned generated exports.                              |
+| `pack`                    | `PackContext`                                          | [metadata/pack.md](metadata/pack.md)                    |
 
 ## Scope Metadata
 
@@ -61,16 +61,16 @@ It is intentionally organized by root and nested collection. The subject files r
 
 Most selectable subjects expose these paths:
 
-| Path suffix     | Type                                                   | Contract                                        |
-| --------------- | ------------------------------------------------------ | ----------------------------------------------- |
-| `.id`           | `string`                                               | Opaque semantic identity.                       |
-| `.name`         | [`NameContext`](shared/name.md)                        | Semantic naming variants.                       |
-| `.description`  | `string\|null`                                         | Human description.                              |
-| `.tags`         | `string[]`                                             | Semantic tags.                                  |
-| `.explanations` | [`ExplanationContext[]`](shared/explanation.md)        | Advisory notes.                                 |
-| `.group`        | [`SemanticLinkContext\|null`](shared/semantic-link.md) | Owning group link.                              |
-| `.feature`      | [`SemanticLinkContext\|null`](shared/semantic-link.md) | Canonical owning feature link.                  |
-| `.lifecycle`    | [`LifecycleContext`](shared/lifecycle.md)              | Deprecation/removal metadata, where applicable. |
+| Path suffix    | Type                                                   | Contract                                        |
+| -------------- | ------------------------------------------------------ | ----------------------------------------------- |
+| `.id`          | `string`                                               | Opaque semantic identity.                       |
+| `.name`        | [`NameContext`](shared/name.md)                        | Semantic naming variants.                       |
+| `.description` | `string\|null`                                         | Human description.                              |
+| `.tags`        | `string[]`                                             | Semantic tags.                                  |
+| `.notes`       | [`NoteContext[]`](shared/explanation.md)               | Advisory notes.                                 |
+| `.group`       | [`SemanticLinkContext\|null`](shared/semantic-link.md) | Owning group link.                              |
+| `.feature`     | [`SemanticLinkContext\|null`](shared/semantic-link.md) | Canonical owning feature link.                  |
+| `.lifecycle`   | [`LifecycleContext`](shared/lifecycle.md)              | Deprecation/removal metadata, where applicable. |
 
 ## Schema Paths
 
@@ -84,7 +84,7 @@ Most selectable subjects expose these paths:
 | `schema.fields[].renamed_from`       | `NameContext\|null`                                |
 | `schema.fields[].value`              | [`SemanticValueContext`](shared/semantic-value.md) |
 | `schema.fields[].tags`               | `string[]`                                         |
-| `schema.fields[].explanations`       | [`ExplanationContext[]`](shared/explanation.md)    |
+| `schema.fields[].notes`              | [`NoteContext[]`](shared/explanation.md)           |
 | `schema.fields[].optional`           | `boolean`                                          |
 | `schema.fields[].nullable`           | `boolean`                                          |
 | `schema.fields[].array`              | `ArrayBoundsContext\|null`                         |

@@ -43,7 +43,7 @@ Changed = domain.event(
     .role("domain")
     .description("An authored domain event")
     .tags("domain")
-    .explain(dryv.Explanation.Kind.INFO, "Listeners require downstream implementations"),
+    .note(dryv.Note.Kind.NOTE, "Listeners require downstream implementations"),
 )
 TextChanged = domain.event(
     "TextChanged", dryv.Event(payload=Text).delivery(dryv.GUARANTEED).role("integration")
@@ -57,7 +57,7 @@ Await = (
     .role("approval")
     .description("An explicitly correlated event wait")
     .tags("approval")
-    .explain(dryv.Explanation.Kind.INFO, "A contract rather than a running process")
+    .note(dryv.Note.Kind.NOTE, "A contract rather than a running process")
 )
 echo = Call(Echo).input(Echo.input, Await.input(Inputs.request))
 wait = Wait(Changed, timeout=60)

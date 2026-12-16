@@ -89,15 +89,15 @@ def test_metadata_owners_and_document_info_match_typescript(tmp_path: Path) -> N
 
     source = tmp_path / "author.py"
     source.write_text(
-        "from dryv.author import dryv, Explanation\n"
-        "Kind = Explanation.Kind\n"
-        "group = dryv.group('metadata').description('A domain').tags('domain').explain(Kind.HINT, 'Domain guidance')\n"
-        "feature = group.feature('Entries').description('An entry feature').tags('feature').explain(Kind.HINT, 'Feature guidance')\n"
-        "Text = feature.property('Text', dryv.Property.string().description('Text value').tags('value').explain(Kind.HINT, 'Value guidance'))\n"
-        "@feature.schema('Entry', description='An entry', tags=('record',), explanations=(Explanation(Kind.HINT, 'Entry guidance'),))\n"
+        "from dryv.author import dryv, Note\n"
+        "Kind = Note.Kind\n"
+        "group = dryv.group('metadata').description('A domain').tags('domain').note(Kind.ADVICE, 'Domain guidance')\n"
+        "feature = group.feature('Entries').description('An entry feature').tags('feature').note(Kind.ADVICE, 'Feature guidance')\n"
+        "Text = feature.property('Text', dryv.Property.string().description('Text value').tags('value').note(Kind.ADVICE, 'Value guidance'))\n"
+        "@feature.schema('Entry', description='An entry', tags=('record',), notes=(Note(Kind.ADVICE, 'Entry guidance'),))\n"
         "class Entry(dryv.Schema):\n"
-        "    title = dryv.Field(Text).description('Title field').tags('field').explain(Kind.WARNING, 'Field guidance')\n"
-        "app = dryv.App('metadata').groups(group).description('An application').tags('app').explain(Kind.HINT, 'Application guidance').info(title='Metadata', version='1.2.3', description='Document metadata')\n"
+        "    title = dryv.Field(Text).description('Title field').tags('field').note(Kind.WARNING, 'Field guidance')\n"
+        "app = dryv.App('metadata').groups(group).description('An application').tags('app').note(Kind.ADVICE, 'Application guidance').info(title='Metadata', version='1.2.3', description='Document metadata')\n"
     )
     actual = compile_ir(
         capture_author_entrypoint(str(source), python_executable=sys.executable).state

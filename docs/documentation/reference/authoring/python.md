@@ -196,7 +196,7 @@ explicit field/operation annotations under standard Python typing.
 ## Schema and projection registration
 
 Schema decorators and both projection registration forms accept explicit descriptions, tags,
-explanations and JSON examples. Examples are copied at registration; class names do not become
+notes and JSON examples. Examples are copied at registration; class names do not become
 canonical identities automatically. Inheritance uses ordinary single subclass syntax and canonical
 `extends`; only local fields and hooks are emitted for a child.
 

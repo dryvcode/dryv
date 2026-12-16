@@ -30,7 +30,7 @@ For `collects.<dimension>`, the singular collector is added beside the plural se
 | `surface.name`         | `NameContext`                         | Stable semantic identity and finite naming variants. |
 | `surface.description`  | `string\|null`                        | Human semantic description.                          |
 | `surface.tags`         | `string[]`                            | Semantic classifiers; empty when none.               |
-| `surface.explanations` | `ExplanationContext[]`                | Advisory usage/security/implementation notes.        |
+| `surface.notes`        | `NoteContext[]`                       | Advisory usage/security/implementation notes.        |
 | `surface.group`        | `SemanticLinkContext\|null`           | Owning semantic group.                               |
 | `surface.kind`         | `web\|mobile\|desktop\|cli\|embedded` | Structural kind.                                     |
 | `surface.views`        | `SemanticLinkContext[]`               | Derived views presented on the surface.              |

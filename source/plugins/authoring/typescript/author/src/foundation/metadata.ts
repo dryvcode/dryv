@@ -1,8 +1,8 @@
 import type {
   AuthorSourceLocation,
   DeclarationRef,
-  ExplanationKindState,
-  ExplanationState,
+  NoteLabelState,
+  NoteState,
   SemanticMetadataState,
 } from "#/contracts/index";
 
@@ -34,22 +34,22 @@ export function normalizeTags(
 }
 
 export function explanation(
-  kind: ExplanationKindState,
+  kind: NoteLabelState,
   text: string,
   field = "explanation",
-): ExplanationState {
+): NoteState {
   return { kind, text: requireText(text, field) };
 }
 
 export function optionalSemanticMetadata(
   tags: readonly string[],
-  explanations: readonly ExplanationState[],
+  notes: readonly NoteState[],
 ): SemanticMetadataState {
   return {
     ...(tags.length === 0 ? {} : { tags: [...tags].sort() }),
-    ...(explanations.length === 0
+    ...(notes.length === 0
       ? {}
-      : { explanations: explanations.map((value) => ({ ...value })) }),
+      : { notes: notes.map((value) => ({ ...value })) }),
   };
 }
 

@@ -80,11 +80,11 @@ class BehaviorProjectionBase:
                         ),
                     )
                 )
-            elif child.name == "explanations":
+            elif child.name == "notes":
                 if not isinstance(source, SemanticMetadata):
-                    self._gap(identity, "explanations")
+                    self._gap(identity, "notes")
                 items: list[ProjectedValue] = []
-                for explanation in source.explanations or []:
+                for explanation in source.notes or []:
                     item_fields: list[ProjectedField] = []
                     for requested in child.children:
                         if requested.name == "kind":
@@ -96,7 +96,7 @@ class BehaviorProjectionBase:
                                 ProjectedField("text", ProjectedScalar(explanation.text))
                             )
                     items.append(_object(item_fields))
-                fields.append(ProjectedField("explanations", ProjectedCollection(tuple(items))))
+                fields.append(ProjectedField("notes", ProjectedCollection(tuple(items))))
             elif child.name == "group":
                 group_ref = self.session.semantic.ownership.group_for(identity)
                 fields.append(

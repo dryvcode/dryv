@@ -56,7 +56,7 @@ class User(Schema):
         Field(Text)
         .description("A display label")
         .tags("public")
-        .explain(dryv.Explanation.Kind.HINT, "Use a concise label")
+        .note(dryv.Note.Kind.ADVICE, "Use a concise label")
     )
     protected = Field(Text).policy(read=Visible)
     editable = Field(Text).policy(write=Visible)

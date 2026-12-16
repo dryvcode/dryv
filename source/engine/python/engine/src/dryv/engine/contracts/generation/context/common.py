@@ -9,14 +9,18 @@ from dryv.engine.contracts.semantic.common import ContractModel
 
 SemanticId: TypeAlias = Annotated[str, StringConstraints(min_length=1)]
 SemanticSubjectName: TypeAlias = SelectionSubject | Literal["application", "group", "feature"]
-ExplanationKind: TypeAlias = Literal[
-    "info",
-    "hint",
+NoteLabel: TypeAlias = Literal[
+    "summary",
+    "explanation",
+    "note",
+    "warning",
+    "important",
+    "advice",
+    "comment",
+    "example",
     "security",
     "usage",
     "implementation",
-    "warning",
-    "example",
 ]
 
 
@@ -42,8 +46,8 @@ class SemanticLinkContext(ContextModel):
     name: NameContext
 
 
-class ExplanationContext(ContextModel):
-    kind: ExplanationKind
+class NoteContext(ContextModel):
+    kind: NoteLabel
     text: str = Field(min_length=1)
 
 
@@ -72,7 +76,7 @@ class GroupedSemanticContext(ContextModel):
     name: NameContext
     description: str | None
     tags: list[str]
-    explanations: list[ExplanationContext]
+    notes: list[NoteContext]
     group: SemanticLinkContext | None
 
 

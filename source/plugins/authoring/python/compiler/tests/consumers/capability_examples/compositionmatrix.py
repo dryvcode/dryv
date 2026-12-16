@@ -16,7 +16,7 @@ parent = (
     Group("compositionmatrix")
     .description("Shared contracts")
     .tags("domain")
-    .explain(dryv.Explanation.Kind.INFO, "Composition preserves authored ownership")
+    .note(dryv.Note.Kind.NOTE, "Composition preserves authored ownership")
 )
 child = (
     Group("compositionmatrix.child")
@@ -27,7 +27,7 @@ feature = (
     child.feature("Records")
     .description("Record contracts")
     .tags("records")
-    .explain(dryv.Explanation.Kind.INFO, "Feature ownership does not supply implementations")
+    .note(dryv.Note.Kind.NOTE, "Feature ownership does not supply implementations")
 )
 Text = feature.property("Text", dryv.Property.string())
 
@@ -82,7 +82,7 @@ api = (
     App("composition_api")
     .description("Public contracts")
     .tags("api")
-    .explain(dryv.Explanation.Kind.INFO, "Provision is an implementation promise")
+    .note(dryv.Note.Kind.NOTE, "Provision is an implementation promise")
     .groups(parent, child)
     .stores(Database)
     .provides(Get, Change)

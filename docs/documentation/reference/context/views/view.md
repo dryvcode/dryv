@@ -30,7 +30,7 @@ For `collects.<dimension>`, the singular collector is added beside the plural se
 | `view.name`                    | `NameContext`               | Stable semantic identity and finite naming variants. |
 | `view.description`             | `string\|null`              | Human semantic description.                          |
 | `view.tags`                    | `string[]`                  | Semantic classifiers; empty when none.               |
-| `view.explanations`            | `ExplanationContext[]`      | Advisory usage/security/implementation notes.        |
+| `view.notes`                   | `NoteContext[]`             | Advisory usage/security/implementation notes.        |
 | `view.group`                   | `SemanticLinkContext\|null` | Owning semantic group.                               |
 | `view.feature`                 | `SemanticLinkContext\|null` | Canonical owning feature, when present.              |
 | `view.context`                 | `NamedValueContext[]`       | Named semantic values available to the view.         |

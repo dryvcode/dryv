@@ -30,7 +30,7 @@ For `collects.<dimension>`, the singular collector is added beside the plural se
 | `workflow.name`                    | `NameContext`                              | Stable semantic identity and finite naming variants.              |
 | `workflow.description`             | `string\|null`                             | Human semantic description.                                       |
 | `workflow.tags`                    | `string[]`                                 | Semantic classifiers; empty when none.                            |
-| `workflow.explanations`            | `ExplanationContext[]`                     | Advisory usage/security/implementation notes.                     |
+| `workflow.notes`                   | `NoteContext[]`                            | Advisory usage/security/implementation notes.                     |
 | `workflow.group`                   | `SemanticLinkContext\|null`                | Owning semantic group.                                            |
 | `workflow.feature`                 | `SemanticLinkContext\|null`                | Canonical owning feature.                                         |     |
 | `workflow.role`                    | `saga\|process\|approval\|scheduled\|null` | Semantic workflow role.                                           |

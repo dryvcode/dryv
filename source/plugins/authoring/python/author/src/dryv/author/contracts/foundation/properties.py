@@ -11,8 +11,8 @@ from dryv.author.contracts.foundation.common import (
     CanonicalValue,
     DeclRef,
     DeprecationState,
-    ExplanationState,
     LengthState,
+    NoteState,
     PatternState,
     RangeState,
     StringFormat,
@@ -26,7 +26,7 @@ from dryv.author.contracts.schema.fields import CompositeFieldState
 @dataclass(frozen=True, slots=True, kw_only=True)
 class PropertyBaseState:
     tags: tuple[str, ...] | None = None
-    explanations: tuple[ExplanationState, ...] | None = None
+    notes: tuple[NoteState, ...] | None = None
     group: DeclRef | None = None
     feature: DeclRef | None = None
     description: str | None = None

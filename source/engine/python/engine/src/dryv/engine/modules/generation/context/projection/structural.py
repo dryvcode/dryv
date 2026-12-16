@@ -11,7 +11,7 @@ from dryv.engine.contracts.semantic.composition.theme import (
     ThemeShadowValue,
     ThemeTokenAlias,
 )
-from dryv.engine.contracts.semantic.foundation.common import Explanation
+from dryv.engine.contracts.semantic.foundation.common import Note
 from dryv.engine.contracts.semantic.foundation.groups import Group
 from dryv.engine.modules.generation.context.models import ContextTypeRef
 
@@ -120,13 +120,13 @@ class StructuralContextProjector:
         name: str,
         description: str | None,
         tags: list[str] | None,
-        explanations: list[Explanation] | None,
+        notes: list[Note] | None,
         request: RequestedRoot | RequestedField,
         context_type: str,
     ) -> tuple[list[ProjectedField], set[str]]:
         fields: list[ProjectedField] = []
         handled: set[str] = set()
-        explanation_values = explanations
+        explanation_values = notes
         for child in requested_children(request, ContextTypeRef(context_type)):
             if child.name == "id":
                 fields.append(ProjectedField("id", ProjectedScalar(id_value)))
@@ -141,7 +141,7 @@ class StructuralContextProjector:
                 )
             elif child.name == "tags":
                 fields.append(ProjectedField("tags", _strings(tags or [])))
-            elif child.name == "explanations":
+            elif child.name == "notes":
                 items = []
                 for explanation in explanation_values or []:
                     item_fields: list[ProjectedField] = []
@@ -155,7 +155,7 @@ class StructuralContextProjector:
                                 ProjectedField("text", ProjectedScalar(explanation.text))
                             )
                     items.append(_object(item_fields))
-                fields.append(ProjectedField("explanations", ProjectedCollection(tuple(items))))
+                fields.append(ProjectedField("notes", ProjectedCollection(tuple(items))))
             else:
                 continue
             handled.add(child.name)
@@ -173,7 +173,7 @@ class StructuralContextProjector:
             name=key,
             description=source.description,
             tags=source.tags,
-            explanations=source.explanations,
+            notes=source.notes,
             request=request,
             context_type="application",
         )
@@ -344,7 +344,7 @@ class StructuralContextProjector:
             name=key,
             description=source.description,
             tags=source.tags,
-            explanations=source.explanations,
+            notes=source.notes,
             request=request,
             context_type="group",
         )
@@ -390,7 +390,7 @@ class StructuralContextProjector:
             name=key,
             description=source.description,
             tags=source.tags,
-            explanations=source.explanations,
+            notes=source.notes,
             request=request,
             context_type="feature",
         )

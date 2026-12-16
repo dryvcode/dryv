@@ -3,7 +3,7 @@ import {
   normalizeTags,
   optionalSemanticMetadata,
 } from "#/foundation/metadata";
-import type { ExplanationKindState, ExplanationState } from "#/contracts/index";
+import type { NoteLabelState, NoteState } from "#/contracts/index";
 import type { FailureState } from "#/contracts/index";
 import type { TypeSpec } from "#/definitions/types/spec";
 import { Declaration } from "#/foundation/declaration";
@@ -18,7 +18,7 @@ export class FailureDeclaration extends Declaration<"failure"> {
   readonly #code: string;
   private _description?: string;
   private _tags: string[] = [];
-  private _explanations: ExplanationState[] = [];
+  private _explanations: NoteState[] = [];
   private _payload?: TypeSpec<unknown>;
 
   constructor(code: string) {
@@ -36,7 +36,7 @@ export class FailureDeclaration extends Declaration<"failure"> {
     return this;
   }
 
-  explain(kind: ExplanationKindState, text: string): this {
+  note(kind: NoteLabelState, text: string): this {
     this._explanations.push(explanation(kind, text, "explanation"));
     return this;
   }

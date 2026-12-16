@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Generic, Literal, Self, TypeVar, overload
 
-from dryv.author.contracts import DeclRef, ExplanationState, ViewRole, ViewState
+from dryv.author.contracts import DeclRef, NoteState, ViewRole, ViewState
 from dryv.author.contracts.foundation.metadata import KindChoice
 from dryv.author.modules.behavior.operations import (
     ArrayOutput,
@@ -85,8 +85,8 @@ class Surface:
         self.raw.tags(*values)
         return self
 
-    def explain(self, kind: KindChoice, text: str) -> Self:
-        self.raw.explain(explanation_kind(kind), text)
+    def note(self, kind: KindChoice, text: str) -> Self:
+        self.raw.note(explanation_kind(kind), text)
         return self
 
     def reference(self) -> Ref:
@@ -112,7 +112,7 @@ class Part:
         self.owner: View | None = None
         self.description_text: str | None = None
         self._tags: tuple[str, ...] = ()
-        self._explanations: list[ExplanationState] = []
+        self._explanations: list[NoteState] = []
 
     def description(self, text: str) -> Self:
         self.description_text = text
@@ -122,9 +122,9 @@ class Part:
         self._tags = normalize_tags(values, "part tags")
         return self
 
-    def explain(self, kind: KindChoice, text: str) -> Self:
+    def note(self, kind: KindChoice, text: str) -> Self:
         self._explanations.append(
-            ExplanationState(explanation_kind(kind), require_text(text, "part explanation"))
+            NoteState(explanation_kind(kind), require_text(text, "part explanation"))
         )
         return self
 
@@ -311,8 +311,8 @@ class View:
         self.raw.tags(*values)
         return self
 
-    def explain(self, kind: KindChoice, text: str) -> Self:
-        self.raw.explain(explanation_kind(kind), text)
+    def note(self, kind: KindChoice, text: str) -> Self:
+        self.raw.note(explanation_kind(kind), text)
         return self
 
     def reference(self) -> Ref:
@@ -340,7 +340,7 @@ class ViewDeclaration(_ViewDeclaration):
                 built.description(part.description_text)
             built.tags(*part._tags)
             for explanation in part._explanations:
-                built.explain(explanation.kind, explanation.text)
+                built.note(explanation.kind, explanation.text)
             raw.parts({name: built})
         state = super().to_state()
         return replace(state, context=raw.to_state().context, parts=raw.to_state().parts)

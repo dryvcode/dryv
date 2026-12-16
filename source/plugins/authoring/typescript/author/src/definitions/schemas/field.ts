@@ -3,8 +3,8 @@ import type {
   CanonicalValue,
   CompositeFieldState,
   DeferredRelationState,
-  ExplanationKindState,
-  ExplanationState,
+  NoteLabelState,
+  NoteState,
   FieldPolicyState,
   FieldFindState,
   FieldRelationState,
@@ -313,7 +313,7 @@ export class SchemaFieldSpec<
   private _sources?: Readonly<Record<string, FieldSourceDeclaration>>;
   private _generated?: DeclarationRef<"expression">;
   private _tags: string[] = [];
-  private _explanations: ExplanationState[] = [];
+  private _explanations: NoteState[] = [];
 
   private constructor(origin: {
     readonly target?: AnyRegisteredTarget;
@@ -669,7 +669,7 @@ export class SchemaFieldSpec<
     return this;
   }
 
-  explain(kind: ExplanationKindState, text: string): this {
+  note(kind: NoteLabelState, text: string): this {
     this._explanations.push({
       kind,
       text: requireText(text, "field explanation"),
@@ -698,14 +698,14 @@ export class SchemaFieldSpec<
 
   private semanticMetadata(): {
     readonly tags?: readonly string[];
-    readonly explanations?: readonly ExplanationState[];
+    readonly notes?: readonly NoteState[];
   } {
     return {
       ...(this._tags.length === 0 ? {} : { tags: [...this._tags] }),
       ...(this._explanations.length === 0
         ? {}
         : {
-            explanations: this._explanations.map((value) => ({ ...value })),
+            notes: this._explanations.map((value) => ({ ...value })),
           }),
     };
   }

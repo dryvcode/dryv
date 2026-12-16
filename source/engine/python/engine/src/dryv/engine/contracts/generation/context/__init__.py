@@ -17,11 +17,11 @@ from .classification import (
 )
 from .common import (
     ContextModel,
-    ExplanationContext,
     GroupedSemanticContext,
     LifecycleContext,
     NameContext,
     NamedValueContext,
+    NoteContext,
     OwnedSemanticContext,
     SemanticId,
     SemanticLinkContext,
@@ -248,7 +248,6 @@ __all__ = [
     "EnumValueContext",
     "EventContext",
     "EventListenerContext",
-    "ExplanationContext",
     "ExpressionContext",
     "ExpressionNodeContext",
     "FailureContext",
@@ -303,6 +302,7 @@ __all__ = [
     "MoneyContext",
     "NameContext",
     "NamedValueContext",
+    "NoteContext",
     "NullableTypeContext",
     "ObjectTypeContext",
     "ObjectTypeFieldContext",

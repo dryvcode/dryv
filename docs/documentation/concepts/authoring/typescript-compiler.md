@@ -316,7 +316,7 @@ For hardened Runtime contracts that support it, the compiler lowers:
 
 ```text
 tags
-explanations: [{ kind, text }]
+notes: [{ kind, text }]
 ```
 
 This currently applies to Application, Group, Policy, Schema, Schema fields, and composite fields. Empty metadata is omitted. The compiler does not fabricate universal metadata support for Properties or Expressions.

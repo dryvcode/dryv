@@ -253,7 +253,7 @@ def _explain_selections(pack: DryvPack, project: EngineProject) -> list[PackDeve
     ir = load_workspace_document(project.workspace, f"{_SYNTHETIC_ROOT}/dryv.ir.yaml")
     assert isinstance(ir, DryvIR)
     indexes = build_semantic_indexes(ir)
-    explanations: list[PackDeveloperSelection] = []
+    notes: list[PackDeveloperSelection] = []
     for key, selection in sorted(pack.selections.items()):
         context = next(item for item in SUBJECT_CONTEXTS if item.subject == selection.subject)
         root = context.singular_root if selection.scope == "each" else context.plural_root
@@ -267,7 +267,7 @@ def _explain_selections(pack: DryvPack, project: EngineProject) -> list[PackDeve
                     failed_predicate=failed,
                 )
             )
-        explanations.append(
+        notes.append(
             PackDeveloperSelection(
                 key=key,
                 subject=selection.subject,
@@ -289,7 +289,7 @@ def _explain_selections(pack: DryvPack, project: EngineProject) -> list[PackDeve
                 subjects=subjects,
             )
         )
-    return explanations
+    return notes
 
 
 def prepare_pack_developer_project(

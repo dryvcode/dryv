@@ -9,12 +9,12 @@ from dryv.author.contracts import (
     ContextExpressionState,
     ConvertExpressionState,
     DurationExpressionState,
-    ExplanationState,
     ExpressionNodeState,
     ExpressionState,
     InTimeZoneExpressionState,
     LiteralExpressionState,
     LogicalExpressionState,
+    NoteState,
     NowExpressionState,
     SpatialExpressionState,
     SpatialFunction,
@@ -39,7 +39,7 @@ class ExpressionDeclaration(Declaration, MetadataMixin):
         self._node = node
         self._description: str | None = None
         self._tags: tuple[str, ...] = ()
-        self._explanations: list[ExplanationState] = []
+        self._explanations: list[NoteState] = []
 
     def description(self, value: str) -> ExpressionDeclaration:
         self._description = require_text(value, "expression description")
@@ -54,7 +54,7 @@ class ExpressionDeclaration(Declaration, MetadataMixin):
             group=self._owner_group(),
             feature=self._owner_feature(),
             tags=self._metadata_tags(),
-            explanations=self._metadata_explanations(),
+            notes=self._metadata_explanations(),
             description=self._description,
         )
 

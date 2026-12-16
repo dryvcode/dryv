@@ -9,7 +9,7 @@ from dryv.author.contracts.behavior.operation import ValuePortState
 from dryv.author.contracts.foundation.common import (
     DeclRef,
     DurationState,
-    ExplanationState,
+    NoteState,
     WorkflowPortRefState,
     WorkflowStepRefState,
 )
@@ -107,7 +107,7 @@ class WorkflowState:
     group: DeclRef | None = None
     feature: DeclRef | None = None
     tags: tuple[str, ...] | None = None
-    explanations: tuple[ExplanationState, ...] | None = None
+    notes: tuple[NoteState, ...] | None = None
     description: str | None = None
     inputs: tuple[ValuePortState, ...] = ()
     outputs: tuple[ValuePortState, ...] = ()

@@ -2,8 +2,8 @@ import type {
   ApplicationState,
   ConsumedOperationState,
   DeclarationRef,
-  ExplanationKindState,
-  ExplanationState,
+  NoteLabelState,
+  NoteState,
   ScopeFacetsState,
 } from "#/contracts/index";
 import { ExecutionScope } from "#/foundation/execution-scope";
@@ -59,7 +59,7 @@ export class ApplicationDeclaration extends ExecutionScope<"application"> {
     }
   > = {};
   private _tags: string[] = [];
-  private _explanations: ExplanationState[] = [];
+  private _explanations: NoteState[] = [];
 
   constructor(options: ApplicationOptions = {}) {
     super("application");
@@ -88,7 +88,7 @@ export class ApplicationDeclaration extends ExecutionScope<"application"> {
     return this;
   }
 
-  explain(kind: ExplanationKindState, text: string): this {
+  note(kind: NoteLabelState, text: string): this {
     this._explanations.push(explanation(kind, text, "application explanation"));
     return this;
   }

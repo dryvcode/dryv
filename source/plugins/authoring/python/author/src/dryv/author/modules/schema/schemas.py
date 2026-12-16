@@ -16,8 +16,6 @@ from dryv.author.contracts import (
     CompositeFieldState,
     DeclRef,
     DeferredRelationState,
-    ExplanationKind,
-    ExplanationState,
     FieldArrayState,
     FieldFindState,
     FieldKind,
@@ -30,6 +28,8 @@ from dryv.author.contracts import (
     GeometryState,
     IndexMethod,
     LengthState,
+    NoteLabel,
+    NoteState,
     NullableTypeState,
     OperationPortRefState,
     ProjectionSelectionState,
@@ -226,7 +226,7 @@ class FieldSpec(MetadataMixin):
         self._deferred_relation: DeferredRelationState | None = None
         self._sources: dict[str, FieldSource] | None = None
         self._tags: tuple[str, ...] = ()
-        self._explanations: list[ExplanationState] = []
+        self._explanations: list[NoteState] = []
 
     def description(self, value: str) -> FieldSpec:
         self._description = require_text(value, "field description")
@@ -401,8 +401,8 @@ class FieldSpec(MetadataMixin):
         self._tags = normalize_tags(values, "field tags")
         return self
 
-    def explain(self, kind: ExplanationKind, text: str) -> FieldSpec:
-        self._explanations.append(ExplanationState(kind, require_text(text, "field explanation")))
+    def note(self, kind: NoteLabel, text: str) -> FieldSpec:
+        self._explanations.append(NoteState(kind, require_text(text, "field explanation")))
         return self
 
     def generated(self, expression: Ref) -> FieldSpec:
@@ -449,7 +449,7 @@ class FieldSpec(MetadataMixin):
             ref=ref,
             geometry=self._target if isinstance(self._target, GeometryState) else None,
             tags=self._tags or None,
-            explanations=tuple(self._explanations) or None,
+            notes=tuple(self._explanations) or None,
             optional=True if self._optional else None,
             nullable=True if self._nullable else None,
             array=self._array,
@@ -496,7 +496,7 @@ class FieldSpec(MetadataMixin):
             ref=ref,
             geometry=self._target if isinstance(self._target, GeometryState) else None,
             tags=self._tags or None,
-            explanations=tuple(self._explanations) or None,
+            notes=tuple(self._explanations) or None,
             optional=True if self._optional else None,
             nullable=True if self._nullable else None,
             array=self._array,
@@ -887,7 +887,7 @@ class SchemaDeclaration(Declaration, MetadataMixin):
         self._examples: tuple[CanonicalValue, ...] | None = None
         self._invariants: list[SchemaInvariantState] = []
         self._tags: tuple[str, ...] = ()
-        self._explanations: list[ExplanationState] = []
+        self._explanations: list[NoteState] = []
 
     def as_ref(self) -> SchemaRef:
         if self._group is None:
@@ -972,7 +972,7 @@ class SchemaDeclaration(Declaration, MetadataMixin):
             group=self._owner_group(),
             feature=self._owner_feature(),
             tags=self._metadata_tags(),
-            explanations=self._metadata_explanations(),
+            notes=self._metadata_explanations(),
             description=self._description,
             abstract=True if self._abstract else None,
             extends=self._extends,

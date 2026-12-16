@@ -46,7 +46,7 @@ class Named(Identity):
     description="A named account",
     tags=("public",),
     examples=({"title": "Ada"},),
-    explanations=(dryv.Explanation(dryv.Explanation.Kind.HINT, "Use a display title"),),
+    notes=(dryv.Note(dryv.Note.Kind.ADVICE, "Use a display title"),),
 )
 class User(Named):
     secret = Field(Text).policy(read=Reader, write=Writer)

@@ -4,8 +4,8 @@ import {
   optionalSemanticMetadata,
 } from "#/foundation/metadata";
 import type {
-  ExplanationKindState,
-  ExplanationState,
+  NoteLabelState,
+  NoteState,
   ViewRoleState,
 } from "#/contracts/index";
 import type {
@@ -42,7 +42,7 @@ export class ViewDeclaration<
   declare readonly __parts?: TParts;
   private _description?: string;
   private _tags: string[] = [];
-  private _explanations: ExplanationState[] = [];
+  private _explanations: NoteState[] = [];
   private _role?: ViewRoleState;
   private _context: ViewContextMap = {};
   private _parts: PartMap = {};
@@ -62,7 +62,7 @@ export class ViewDeclaration<
     return this;
   }
 
-  explain(kind: ExplanationKindState, text: string): this {
+  note(kind: NoteLabelState, text: string): this {
     this._explanations.push(explanation(kind, text, "explanation"));
     return this;
   }

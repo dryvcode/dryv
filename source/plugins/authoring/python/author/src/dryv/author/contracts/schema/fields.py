@@ -9,7 +9,7 @@ from dryv.author.contracts.foundation.common import (
     REF_KEY,
     CanonicalValue,
     DeclRef,
-    ExplanationState,
+    NoteState,
     OperationPortRefState,
     SchemaFieldRefState,
 )
@@ -121,7 +121,7 @@ class CompositeFieldState:
     geometry: GeometryState | None = None
     ref: DeclRef | None = field(default=None, metadata=REF_KEY)
     tags: tuple[str, ...] | None = None
-    explanations: tuple[ExplanationState, ...] | None = None
+    notes: tuple[NoteState, ...] | None = None
     optional: Literal[True] | None = None
     nullable: Literal[True] | None = None
     array: FieldArrayState | None = None
@@ -143,7 +143,7 @@ class SchemaFieldState:
     geometry: GeometryState | None = None
     ref: DeclRef | None = field(default=None, metadata=REF_KEY)
     tags: tuple[str, ...] | None = None
-    explanations: tuple[ExplanationState, ...] | None = None
+    notes: tuple[NoteState, ...] | None = None
     optional: Literal[True] | None = None
     nullable: Literal[True] | None = None
     array: FieldArrayState | None = None

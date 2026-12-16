@@ -21,7 +21,7 @@ If Runtime IR contains multiple applications, usage/runtime resolution must iden
 | `application.name`             | `NameContext`               | Active application identity/naming. |
 | `application.description`      | `string\|null`              | Human purpose.                      |
 | `application.tags`             | `string[]`                  | Semantic metadata.                  |
-| `application.explanations`     | `ExplanationContext[]`      | Advisory metadata.                  |
+| `application.notes`            | `NoteContext[]`             | Advisory metadata.                  |
 | `application.group`            | `SemanticLinkContext\|null` | Optional root/owning group link.    |
 | `application.facets.http.root` | `string\|null`              | Application HTTP scope root.        |
 

@@ -1,7 +1,7 @@
 import type {
   ArithmeticOperatorState,
-  ExplanationKindState,
-  ExplanationState,
+  NoteLabelState,
+  NoteState,
   CanonicalValue,
   ComparisonOperatorState,
   ExpressionState,
@@ -116,7 +116,7 @@ export class ExpressionDeclaration<
   readonly #value: ExpressionValueState;
   private _description?: string;
   private _tags: string[] = [];
-  private _explanations: ExplanationState[] = [];
+  private _explanations: NoteState[] = [];
 
   constructor(value: ExpressionValueState) {
     super("expression");
@@ -133,7 +133,7 @@ export class ExpressionDeclaration<
     return this;
   }
 
-  explain(kind: ExplanationKindState, text: string): this {
+  note(kind: NoteLabelState, text: string): this {
     this._explanations.push(explanation(kind, text, "expression explanation"));
     return this;
   }

@@ -28,6 +28,6 @@ class BehaviorMetadata:
         self._metadata().tags(*values)
         return self
 
-    def explain(self, kind: KindChoice, text: str) -> Self:
-        self._metadata().explain(explanation_kind(kind), text)
+    def note(self, kind: KindChoice, text: str) -> Self:
+        self._metadata().note(explanation_kind(kind), text)
         return self

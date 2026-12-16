@@ -12,9 +12,9 @@ from dryv.author.contracts import (
     DeclarationKind,
     DeclarationState,
     DeclRef,
-    ExplanationKind,
-    ExplanationState,
     GroupState,
+    NoteLabel,
+    NoteState,
     OperationPortRefState,
     PortDirection,
     SchemaFieldRefState,
@@ -74,23 +74,23 @@ def caller_origin(depth: int = 2) -> SourceLocation | None:
 
 
 class MetadataMixin:
-    """Universal semantic metadata: tags and explanations."""
+    """Universal semantic metadata: tags and notes."""
 
     _tags: tuple[str, ...]
-    _explanations: list[ExplanationState]
+    _explanations: list[NoteState]
 
     def tags(self, *values: str) -> Self:
         self._tags = normalize_tags(values, "tags")
         return self
 
-    def explain(self, kind: ExplanationKind, text: str) -> Self:
-        self._explanations.append(ExplanationState(kind, require_text(text, "explanation")))
+    def note(self, kind: NoteLabel, text: str) -> Self:
+        self._explanations.append(NoteState(kind, require_text(text, "explanation")))
         return self
 
     def _metadata_tags(self) -> tuple[str, ...] | None:
         return self._tags or None
 
-    def _metadata_explanations(self) -> tuple[ExplanationState, ...] | None:
+    def _metadata_explanations(self) -> tuple[NoteState, ...] | None:
         return tuple(self._explanations) or None
 
 

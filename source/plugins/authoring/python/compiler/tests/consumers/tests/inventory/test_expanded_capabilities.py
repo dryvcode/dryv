@@ -424,9 +424,9 @@ def test_named_ports_never_discard_schema_field_semantics() -> None:
 
 def test_property_metadata_builders_do_not_mutate_their_source() -> None:
     original = dryv.Property.string()
-    explained = original.explain("info", "Explanation for the derived declaration")
+    explained = original.note("note", "Note for the derived declaration")
     group = dryv.Group("metadatacopy")
     group.property("Plain", original)
     actual = compile_ir(dryv.App("metadatacopy").groups(group).snapshot())
-    assert not actual.properties.primitives["metadatacopy.Plain"].explanations
+    assert not actual.properties.primitives["metadatacopy.Plain"].notes
     assert explained is not original

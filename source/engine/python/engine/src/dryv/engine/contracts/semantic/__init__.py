@@ -161,10 +161,10 @@ from .definitions.types import (
 from .document import DryvIR
 from .foundation.common import (
     CanonicalValue,
-    Explanation,
-    ExplanationKind,
     Info,
     LiteralValue,
+    Note,
+    NoteLabel,
     Scalar,
     SemanticMetadata,
 )
@@ -306,8 +306,6 @@ __all__ = [
     "EventWorkflowListener",
     "Execution",
     "ExecutionMode",
-    "Explanation",
-    "ExplanationKind",
     "Expression",
     "ExpressionNode",
     "ExpressionRef",
@@ -361,6 +359,8 @@ __all__ = [
     "LogicalOperator",
     "MobileSurface",
     "MultipartInput",
+    "Note",
+    "NoteLabel",
     "NowExpression",
     "NullableTypeExpression",
     "NumberKind",

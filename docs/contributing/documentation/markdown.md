@@ -1,6 +1,6 @@
 # Markdown profile
 
-Use plain `.md` without required frontmatter. One H1 names the page; use descriptive ATX H2/H3 headings without skipped levels. Prefer short task-focused pages and precise tables over repeated explanations.
+Use plain `.md` without required frontmatter. One H1 names the page; use descriptive ATX H2/H3 headings without skipped levels. Prefer short task-focused pages and precise tables over repeated notes.
 
 Use [CommonMark](https://spec.commonmark.org/0.31.2/) and [GitHub Flavored Markdown](https://github.github.com/gfm/) links, lists, tables and fenced code. Give every public code fence a language (`text` for console output), and keep copyable examples distinct from partial illustrations. Code titles (`title="file.py"`) and adjacent language tabs (`tab="Python"`) are optional enhancements; all alternatives must remain readable in raw Markdown.
 

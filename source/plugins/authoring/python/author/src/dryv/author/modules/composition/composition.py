@@ -20,11 +20,11 @@ from dryv.author.contracts import (
     DurationState,
     EventDelivery,
     ExecutionStorageState,
-    ExplanationState,
     FeatureState,
     GroupState,
     HttpScopeState,
     InfoState,
+    NoteState,
     RateLimitState,
     RegisteredApplication,
     RegisteredDeclaration,
@@ -175,7 +175,7 @@ class GroupDeclaration(Declaration, MetadataMixin):
             name: {} for name in REGISTRY_KINDS
         }
         self._tags: tuple[str, ...] = ()
-        self._explanations: list[ExplanationState] = []
+        self._explanations: list[NoteState] = []
         self._origin = caller_origin()
 
     def group_name(self) -> str:
@@ -330,7 +330,7 @@ class GroupDeclaration(Declaration, MetadataMixin):
         return GroupState(
             parent=None if self._parent is None else self._parent.ref(),
             tags=self._metadata_tags(),
-            explanations=self._metadata_explanations(),
+            notes=self._metadata_explanations(),
             description=self._description,
             policies=self._scope_policies,
             facets=self._exposures,
@@ -354,7 +354,7 @@ class FeatureDeclaration(Declaration, MetadataMixin):
         self._scope_policies: tuple[DeclRef, ...] = ()
         self._description: str | None = None
         self._tags: tuple[str, ...] = ()
-        self._explanations: list[ExplanationState] = []
+        self._explanations: list[NoteState] = []
 
     def scope_policies(self, *values: Ref) -> Self:
         self._scope_policies = tuple(
@@ -423,7 +423,7 @@ class FeatureDeclaration(Declaration, MetadataMixin):
         return FeatureState(
             group=self._group.ref(),
             tags=self._metadata_tags(),
-            explanations=self._metadata_explanations(),
+            notes=self._metadata_explanations(),
             description=self._description,
         )
 
@@ -449,7 +449,7 @@ class ApplicationDeclaration(Declaration, MetadataMixin):
         self._destinations: dict[str, ApplicationDestinationState] = {}
         self._transitions: dict[str, ApplicationTransitionState] = {}
         self._tags: tuple[str, ...] = ()
-        self._explanations: list[ExplanationState] = []
+        self._explanations: list[NoteState] = []
 
     def description(self, value: str) -> Self:
         self._description = require_text(value, "application description")
@@ -582,7 +582,7 @@ class ApplicationDeclaration(Declaration, MetadataMixin):
             relays=tuple(self._relays) or None,
             group=self._owner_group(),
             tags=self._metadata_tags(),
-            explanations=self._metadata_explanations(),
+            notes=self._metadata_explanations(),
             description=self._description,
             groups=tuple(
                 group.ref() for group in sorted(self._groups, key=lambda g: g.group_name())

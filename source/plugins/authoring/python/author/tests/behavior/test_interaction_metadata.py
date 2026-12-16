@@ -11,12 +11,12 @@ def test_surface_view_part_and_theme_metadata_survives_fresh_capture() -> None:
     text = domain.property("Text", dryv.Property.string())
     read = domain.operation("Read", dryv.Operation(output=text))
     surface = domain.surface(
-        "Web", dryv.Surface("web").tags("web").explain(dryv.Explanation.Kind.INFO, "Surface")
+        "Web", dryv.Surface("web").tags("web").note(dryv.Note.Kind.NOTE, "Surface")
     )
-    part = dryv.Present(read.output).tags("value").explain(dryv.Explanation.Kind.HINT, "Part")
+    part = dryv.Present(read.output).tags("value").note(dryv.Note.Kind.ADVICE, "Part")
     view = domain.view(
         "Detail",
-        dryv.View().tags("detail").explain(dryv.Explanation.Kind.INFO, "View").part("value", part),
+        dryv.View().tags("detail").note(dryv.Note.Kind.NOTE, "View").part("value", part),
     )
     view.presentation("web", surface)
 
@@ -27,7 +27,7 @@ def test_surface_view_part_and_theme_metadata_survives_fresh_capture() -> None:
         "Brand",
         dryv.Theme(Brand, roles={"surface.background": Brand.background})
         .tags("brand")
-        .explain(dryv.Explanation.Kind.INFO, "Theme"),
+        .note(dryv.Note.Kind.NOTE, "Theme"),
     )
     app = dryv.App("metadata").groups(domain).surfaces(surface).theme(theme)
     captured = app.snapshot()
@@ -37,12 +37,12 @@ def test_surface_view_part_and_theme_metadata_survives_fresh_capture() -> None:
         if isinstance(item.state, (SurfaceState, ViewState, ThemeState))
     }
     assert states["Web"].tags == ("web",)
-    assert states["Detail"].explanations is not None
+    assert states["Detail"].notes is not None
     detail = states["Detail"]
     assert isinstance(detail, ViewState)
     assert detail.parts["value"].tags == ("value",)
-    assert detail.parts["value"].explanations is not None
-    assert len(detail.parts["value"].explanations) == 1
+    assert detail.parts["value"].notes is not None
+    assert len(detail.parts["value"].notes) == 1
     assert states["Brand"].tags == ("brand",)
     assert app.snapshot() == captured
     part.tags("updated")

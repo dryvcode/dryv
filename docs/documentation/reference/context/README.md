@@ -134,7 +134,7 @@ SemanticLinkContext
 SemanticValueContext
     → shared/semantic-value.md
 
-ExplanationContext
+NoteContext
     → shared/explanation.md
 
 LifecycleContext
@@ -225,7 +225,7 @@ Ports carry an optional canonical `name`; unnamed ports project as `input_0`, `o
 
 ## First-class metadata consistency
 
-The pack contract allows `tags` on every selectable subject. Therefore every selectable subject context should consistently expose `id`, `name`, `description`, `tags`, and `explanations` where meaningful.
+The pack contract allows `tags` on every selectable subject. Therefore every selectable subject context should consistently expose `id`, `name`, `description`, `tags`, and `notes` where meaningful.
 
 Owned semantic items expose at most one canonical `feature: SemanticLinkContext|null`. Cross-feature usage is represented through normal semantic references, not `features[]`.
 

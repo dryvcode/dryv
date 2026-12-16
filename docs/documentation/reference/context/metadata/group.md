@@ -23,7 +23,7 @@ scope: collects.feature
 | `group.name`             | `NameContext`               | Group identity/naming.                    |
 | `group.description`      | `string\|null`              | Scope purpose.                            |
 | `group.tags`             | `string[]`                  | Semantic metadata.                        |
-| `group.explanations`     | `ExplanationContext[]`      | Advisory metadata.                        |
+| `group.notes`            | `NoteContext[]`             | Advisory metadata.                        |
 | `group.parent`           | `SemanticLinkContext\|null` | Parent group link.                        |
 | `group.facets.http.root` | `string\|null`              | HTTP scope root contributed by the group. |
 

@@ -1,4 +1,4 @@
-import type { ExplanationKindState, ExplanationState } from "#/contracts/index";
+import type { NoteLabelState, NoteState } from "#/contracts/index";
 import {
   explanation,
   normalizeTags,
@@ -43,7 +43,7 @@ export abstract class PropertyDeclarationBase<
   declare readonly __queryDomain?: D;
   private _description?: string;
   private _tags: string[] = [];
-  private _explanations: ExplanationState[] = [];
+  private _explanations: NoteState[] = [];
   protected _examples: CanonicalValue[] = [];
   private _deprecated?: PropertyDefinitionMetadataState["deprecated"];
   private _removed = false;
@@ -62,7 +62,7 @@ export abstract class PropertyDeclarationBase<
     return this;
   }
 
-  explain(kind: ExplanationKindState, text: string): this {
+  note(kind: NoteLabelState, text: string): this {
     this._explanations.push(explanation(kind, text, "explanation"));
     return this;
   }

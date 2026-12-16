@@ -111,14 +111,14 @@ class SemanticProjectionBase:
                         "current Runtime IR does not represent tags for this subject",
                     )
                 fields.append(ProjectedField("tags", _strings(source.tags or [])))
-            elif child.name == "explanations":
+            elif child.name == "notes":
                 if not isinstance(source, SemanticMetadata):
                     raise ContextProjectionError(
                         "context.projection.runtime_gap",
-                        "current Runtime IR does not represent explanations for this subject",
+                        "current Runtime IR does not represent notes for this subject",
                     )
                 items = []
-                for explanation in source.explanations or []:
+                for explanation in source.notes or []:
                     item_fields: list[ProjectedField] = []
                     for requested in child.children:
                         if requested.name == "kind":
@@ -130,7 +130,7 @@ class SemanticProjectionBase:
                                 ProjectedField("text", ProjectedScalar(explanation.text))
                             )
                     items.append(_object(item_fields))
-                fields.append(ProjectedField("explanations", ProjectedCollection(tuple(items))))
+                fields.append(ProjectedField("notes", ProjectedCollection(tuple(items))))
             elif child.name == "group":
                 group_ref = self.session.semantic.ownership.group_for(identity)
                 fields.append(
@@ -413,12 +413,12 @@ class SemanticProjectionBase:
 def project_semantic_metadata(
     name: str, source: SemanticMetadata, request: RequestedField
 ) -> ProjectedField:
-    """Project universal ``tags`` or ``explanations`` metadata (decision 0012)."""
+    """Project universal ``tags`` or ``notes`` metadata (decision 0012)."""
 
     if name == "tags":
         return ProjectedField("tags", _strings(source.tags or []))
     items = []
-    for explanation in source.explanations or []:
+    for explanation in source.notes or []:
         item_fields: list[ProjectedField] = []
         for requested in request.children:
             if requested.name == "kind":
@@ -426,4 +426,4 @@ def project_semantic_metadata(
             elif requested.name == "text":
                 item_fields.append(ProjectedField("text", ProjectedScalar(explanation.text)))
         items.append(_object(item_fields))
-    return ProjectedField("explanations", ProjectedCollection(tuple(items)))
+    return ProjectedField("notes", ProjectedCollection(tuple(items)))

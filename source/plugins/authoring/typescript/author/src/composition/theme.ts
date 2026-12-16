@@ -1,6 +1,6 @@
 import type {
-  ExplanationKindState,
-  ExplanationState,
+  NoteLabelState,
+  NoteState,
   ThemeDimensionState,
   ThemeModeState,
   ThemeRoleState,
@@ -82,7 +82,7 @@ export function themeMode(
 export class ThemeDeclaration extends Declaration<"theme"> {
   private _description?: string;
   private _tags: string[] = [];
-  private _explanations: ExplanationState[] = [];
+  private _explanations: NoteState[] = [];
 
   readonly tokens: Readonly<Record<string, ThemeTokenState>>;
   readonly roles: Readonly<Partial<Record<ThemeRoleState, string>>>;
@@ -110,7 +110,7 @@ export class ThemeDeclaration extends Declaration<"theme"> {
     return this;
   }
 
-  explain(kind: ExplanationKindState, text: string): this {
+  note(kind: NoteLabelState, text: string): this {
     this._explanations.push(explanation(kind, text, "theme explanation"));
     return this;
   }

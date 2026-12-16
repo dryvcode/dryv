@@ -1,6 +1,6 @@
-# ExplanationContext
+# NoteContext
 
-`ExplanationContext` carries advisory notes attached to semantic subjects or structural metadata.
+`NoteContext` carries advisory notes attached to semantic subjects or structural metadata.
 
 ## Fields
 

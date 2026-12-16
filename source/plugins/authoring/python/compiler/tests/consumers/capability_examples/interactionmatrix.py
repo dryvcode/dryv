@@ -32,7 +32,7 @@ Get = domain.operation("Get", dryv.Operation(input=Arguments, output=Message))
 Update = domain.operation("Update", dryv.Operation(input=Message, output=Message))
 Archive = domain.operation("Archive", dryv.Operation(input=Arguments))
 Web = domain.surface(
-    "Web", Surface("web").description("Web contracts").tags("web").explain("info", "Web surface")
+    "Web", Surface("web").description("Web contracts").tags("web").note("note", "Web surface")
 )
 Mobile = domain.surface("Mobile", Surface("mobile"))
 Desktop = domain.surface("Desktop", Surface("desktop"))
@@ -44,7 +44,7 @@ Detail = (
     .role("detail")
     .description("Detail view")
     .tags("detail")
-    .explain("info", "View metadata")
+    .note("note", "View metadata")
 )
 Detail.part(
     "display",
@@ -54,7 +54,7 @@ Detail.part(
     .collection("table")
     .description("Record presentation")
     .tags("display")
-    .explain("hint", "Display metadata"),
+    .note("advice", "Display metadata"),
 )
 Detail.part(
     "form",
@@ -144,7 +144,7 @@ BrandTheme = domain.theme(
     )
     .description("All supported token kinds")
     .tags("brand")
-    .explain("info", "Theme metadata"),
+    .note("note", "Theme metadata"),
 )
 app = (
     dryv.App("interactionmatrix")

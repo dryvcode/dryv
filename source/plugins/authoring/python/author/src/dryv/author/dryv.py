@@ -1,7 +1,7 @@
 """Complete typed authoring facade, shared with domain imports."""
 
 from dryv.author.contracts.diagnostics import AuthoringError as AuthoringError
-from dryv.author.contracts.foundation.metadata import Explanation as Explanation
+from dryv.author.contracts.foundation.metadata import Note as Note
 from dryv.author.contracts.foundation.vocabulary import Filter as Filter
 from dryv.author.contracts.foundation.vocabulary import FilterSet as FilterSet
 from dryv.author.contracts.foundation.vocabulary import Isolation as Isolation
@@ -247,7 +247,6 @@ __all__ = [
     "EmissionValue",
     "Environment",
     "Event",
-    "Explanation",
     "Expr",
     "Expression",
     "Failure",
@@ -289,6 +288,7 @@ __all__ = [
     "Mutation",
     "MutationField",
     "Nested",
+    "Note",
     "Number",
     "ObjectComputation",
     "ObjectComputed",

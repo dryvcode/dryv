@@ -59,13 +59,13 @@ def test_field_array_cardinality_is_preserved_without_changing_element_types() -
 
 
 def test_field_metadata_modifiers_leave_the_original_declaration_unchanged() -> None:
-    from dryv.author import Explanation
+    from dryv.author import Note
     from dryv.author.contracts import SchemaState
 
     domain = Group("fieldcopy")
     title = domain.property("Title", Property.string())
     original = Field(title)
-    annotated = original.explain(Explanation.Kind.HINT, "A useful title")
+    annotated = original.note(Note.Kind.ADVICE, "A useful title")
 
     @domain.schema("Plain")
     class Plain(Schema):
@@ -82,9 +82,9 @@ def test_field_metadata_modifiers_leave_the_original_declaration_unchanged() -> 
     }
     assert isinstance(states["Plain"], SchemaState)
     assert isinstance(states["Annotated"], SchemaState)
-    assert states["Plain"].fields["title"].explanations is None
-    assert states["Annotated"].fields["title"].explanations is not None
-    assert len(states["Annotated"].fields["title"].explanations) == 1
+    assert states["Plain"].fields["title"].notes is None
+    assert states["Annotated"].fields["title"].notes is not None
+    assert len(states["Annotated"].fields["title"].notes) == 1
 
 
 def test_registered_handles_cannot_be_built_from_internal_references() -> None:

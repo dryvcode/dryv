@@ -558,7 +558,7 @@ def test_interaction_matrix_includes_every_token_kind_and_keeps_metadata() -> No
     detail = next(item.state for item in snapshot.declarations if item.name == "Detail")
     assert isinstance(detail, ViewState)
     assert detail.tags == ("detail",)
-    assert detail.parts["display"].explanations
+    assert detail.parts["display"].notes
     assert theme.tags == ("brand",)
     assert set(theme.modes) == {"light", "dark"}
     assert app.snapshot() == snapshot

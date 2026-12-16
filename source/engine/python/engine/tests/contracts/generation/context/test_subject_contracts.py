@@ -85,7 +85,7 @@ def test_structural_metadata_stays_bounded() -> None:
         "name",
         "description",
         "tags",
-        "explanations",
+        "notes",
         "group",
         "facets",
         "theme",
@@ -97,7 +97,7 @@ def test_structural_metadata_stays_bounded() -> None:
         "name",
         "description",
         "tags",
-        "explanations",
+        "notes",
         "parent",
         "facets",
     }
@@ -106,7 +106,7 @@ def test_structural_metadata_stays_bounded() -> None:
         "name",
         "description",
         "tags",
-        "explanations",
+        "notes",
         "group",
     }
 

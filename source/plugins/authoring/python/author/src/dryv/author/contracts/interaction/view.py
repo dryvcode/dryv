@@ -7,7 +7,7 @@ from typing import Literal, TypeAlias
 
 from dryv.author.contracts.foundation.common import (
     DeclRef,
-    ExplanationState,
+    NoteState,
     OperationPortRefState,
     ViewContextRefState,
 )
@@ -17,7 +17,7 @@ from dryv.author.contracts.foundation.common import (
 class SurfaceState:
     kind: Literal["web", "mobile", "desktop", "cli", "embedded"]
     tags: tuple[str, ...] | None = None
-    explanations: tuple[ExplanationState, ...] | None = None
+    notes: tuple[NoteState, ...] | None = None
     group: DeclRef | None = None
     description: str | None = None
 
@@ -32,7 +32,7 @@ class PresentSourceState:
 class PresentPartState:
     source: PresentSourceState
     tags: tuple[str, ...] | None = None
-    explanations: tuple[ExplanationState, ...] | None = None
+    notes: tuple[NoteState, ...] | None = None
     description: str | None = None
     collection: Literal["list", "table"] | None = None
     context: tuple[OperationInputBindingState, ...] | None = None
@@ -56,7 +56,7 @@ class CollectTargetState:
 class CollectPartState:
     target: CollectTargetState
     tags: tuple[str, ...] | None = None
-    explanations: tuple[ExplanationState, ...] | None = None
+    notes: tuple[NoteState, ...] | None = None
     description: str | None = None
     flow: Literal["inline", "overlay", "destination"] | None = None
     kind: Literal["collect"] = "collect"
@@ -73,7 +73,7 @@ class InvokePartState:
     operation: DeclRef
     context: tuple[OperationInputBindingState, ...] | None = None
     tags: tuple[str, ...] | None = None
-    explanations: tuple[ExplanationState, ...] | None = None
+    notes: tuple[NoteState, ...] | None = None
     description: str | None = None
     emphasis: Literal["normal", "primary", "danger"] | None = None
     kind: Literal["invoke"] = "invoke"
@@ -92,7 +92,7 @@ class ViewPresentationState:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ViewState:
     tags: tuple[str, ...] | None = None
-    explanations: tuple[ExplanationState, ...] | None = None
+    notes: tuple[NoteState, ...] | None = None
     role: str | None = None
     group: DeclRef | None = None
     feature: DeclRef | None = None

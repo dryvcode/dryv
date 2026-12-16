@@ -31,7 +31,7 @@
     "capability": "composition.application",
     "source": "composition.py"
   },
-  "python:AppDeclaration.explain": {
+  "python:AppDeclaration.note": {
     "capability": "composition.application",
     "source": "composition.py"
   },
@@ -115,7 +115,7 @@
     "capability": "composition.application",
     "source": "composition.py"
   },
-  "python:ApplicationDeclaration.explain": {
+  "python:ApplicationDeclaration.note": {
     "capability": "composition.application",
     "source": "composition.py"
   },
@@ -175,7 +175,7 @@
     "capability": "behavior.event",
     "source": "behavior.py"
   },
-  "python:EventDeclaration.explain": {
+  "python:EventDeclaration.note": {
     "capability": "behavior.event",
     "source": "behavior.py"
   },
@@ -211,7 +211,7 @@
     "capability": "expressions.expression",
     "source": "expressions.py"
   },
-  "python:ExpressionDeclaration.explain": {
+  "python:ExpressionDeclaration.note": {
     "capability": "expressions.expression",
     "source": "expressions.py"
   },
@@ -239,7 +239,7 @@
     "capability": "behavior.failure",
     "source": "behavior.py"
   },
-  "python:FailureDeclaration.explain": {
+  "python:FailureDeclaration.note": {
     "capability": "behavior.failure",
     "source": "behavior.py"
   },
@@ -283,7 +283,7 @@
     "capability": "composition.feature",
     "source": "composition.py"
   },
-  "python:FeatureDeclaration.explain": {
+  "python:FeatureDeclaration.note": {
     "capability": "composition.feature",
     "source": "composition.py"
   },
@@ -371,7 +371,7 @@
     "capability": "schemas.field",
     "source": "schemas.py"
   },
-  "python:FieldSpec.explain": {
+  "python:FieldSpec.note": {
     "capability": "schemas.field",
     "source": "schemas.py"
   },
@@ -459,7 +459,7 @@
     "capability": "composition.group",
     "source": "composition.py"
   },
-  "python:GroupDeclaration.explain": {
+  "python:GroupDeclaration.note": {
     "capability": "composition.group",
     "source": "composition.py"
   },
@@ -631,7 +631,7 @@
     "capability": "behavior.operation",
     "source": "behavior.py"
   },
-  "python:OperationDeclaration.explain": {
+  "python:OperationDeclaration.note": {
     "capability": "behavior.operation",
     "source": "behavior.py"
   },
@@ -751,7 +751,7 @@
     "capability": "behavior.policy",
     "source": "behavior.py"
   },
-  "python:PolicyDeclaration.explain": {
+  "python:PolicyDeclaration.note": {
     "capability": "behavior.policy",
     "source": "behavior.py"
   },
@@ -879,7 +879,7 @@
     "capability": "schemas.schema",
     "source": "schemas.py"
   },
-  "python:SchemaDeclaration.explain": {
+  "python:SchemaDeclaration.note": {
     "capability": "schemas.schema",
     "source": "schemas.py"
   },
@@ -947,7 +947,7 @@
     "capability": "interaction.surface",
     "source": "interaction.py"
   },
-  "python:SurfaceDeclaration.explain": {
+  "python:SurfaceDeclaration.note": {
     "capability": "interaction.surface",
     "source": "interaction.py"
   },
@@ -971,7 +971,7 @@
     "capability": "interaction.theme",
     "source": "theme.py"
   },
-  "python:ThemeDeclaration.explain": {
+  "python:ThemeDeclaration.note": {
     "capability": "interaction.theme",
     "source": "theme.py"
   },
@@ -1055,7 +1055,7 @@
     "capability": "interaction.view",
     "source": "interaction.py"
   },
-  "python:ViewDeclaration.explain": {
+  "python:ViewDeclaration.note": {
     "capability": "interaction.view",
     "source": "interaction.py"
   },
@@ -1127,7 +1127,7 @@
     "capability": "workflows.workflow",
     "source": "orchestration.py"
   },
-  "python:WorkflowDeclaration.explain": {
+  "python:WorkflowDeclaration.note": {
     "capability": "workflows.workflow",
     "source": "orchestration.py"
   },
@@ -2247,7 +2247,7 @@
     "capability": "composition.application",
     "source": "composition/application.ts"
   },
-  "typescript:ApplicationDeclaration.explain": {
+  "typescript:ApplicationDeclaration.note": {
     "capability": "composition.application",
     "source": "composition/application.ts"
   },
@@ -2559,7 +2559,7 @@
     "capability": "behavior.event",
     "source": "behavior/event.ts"
   },
-  "typescript:EventDeclaration.explain": {
+  "typescript:EventDeclaration.note": {
     "capability": "behavior.event",
     "source": "behavior/event.ts"
   },
@@ -2615,11 +2615,11 @@
     "capability": "behavior.execution-value",
     "source": "contracts/execution.ts"
   },
-  "typescript:ExplanationKindState": {
+  "typescript:NoteLabelState": {
     "capability": "foundation.explanation-kind",
     "source": "contracts/foundation.ts"
   },
-  "typescript:ExplanationState": {
+  "typescript:NoteState": {
     "capability": "foundation.explanation",
     "source": "contracts/foundation.ts"
   },
@@ -2631,7 +2631,7 @@
     "capability": "expressions.expression",
     "source": "definitions/expressions/expression.ts"
   },
-  "typescript:ExpressionDeclaration.explain": {
+  "typescript:ExpressionDeclaration.note": {
     "capability": "expressions.expression",
     "source": "definitions/expressions/expression.ts"
   },
@@ -2679,7 +2679,7 @@
     "capability": "behavior.failure",
     "source": "behavior/failure.ts"
   },
-  "typescript:FailureDeclaration.explain": {
+  "typescript:FailureDeclaration.note": {
     "capability": "behavior.failure",
     "source": "behavior/failure.ts"
   },
@@ -2735,7 +2735,7 @@
     "capability": "composition.feature",
     "source": "composition/feature.ts"
   },
-  "typescript:FeatureDeclaration.explain": {
+  "typescript:FeatureDeclaration.note": {
     "capability": "composition.feature",
     "source": "composition/feature.ts"
   },
@@ -2975,7 +2975,7 @@
     "capability": "foundation.group",
     "source": "foundation/group.ts"
   },
-  "typescript:GroupDeclaration.explain": {
+  "typescript:GroupDeclaration.note": {
     "capability": "foundation.group",
     "source": "foundation/group.ts"
   },
@@ -3543,7 +3543,7 @@
     "capability": "behavior.operation",
     "source": "behavior/operation.ts"
   },
-  "typescript:OperationDeclaration.explain": {
+  "typescript:OperationDeclaration.note": {
     "capability": "behavior.operation",
     "source": "behavior/operation.ts"
   },
@@ -3759,7 +3759,7 @@
     "capability": "interaction.part",
     "source": "interaction/part.ts"
   },
-  "typescript:PartDeclaration.explain": {
+  "typescript:PartDeclaration.note": {
     "capability": "interaction.part",
     "source": "interaction/part.ts"
   },
@@ -3811,7 +3811,7 @@
     "capability": "behavior.policy",
     "source": "behavior/policy.ts"
   },
-  "typescript:PolicyDeclaration.explain": {
+  "typescript:PolicyDeclaration.note": {
     "capability": "behavior.policy",
     "source": "behavior/policy.ts"
   },
@@ -4363,7 +4363,7 @@
     "capability": "schemas.schema",
     "source": "definitions/schemas/schema.ts"
   },
-  "typescript:SchemaDeclaration.explain": {
+  "typescript:SchemaDeclaration.note": {
     "capability": "schemas.schema",
     "source": "definitions/schemas/schema.ts"
   },
@@ -4467,7 +4467,7 @@
     "capability": "schemas.field",
     "source": "definitions/schemas/field.ts"
   },
-  "typescript:SchemaFieldSpec.explain": {
+  "typescript:SchemaFieldSpec.note": {
     "capability": "schemas.field",
     "source": "definitions/schemas/field.ts"
   },
@@ -4811,7 +4811,7 @@
     "capability": "interfaces.surface",
     "source": "interfaces/surface.ts"
   },
-  "typescript:SurfaceDeclaration.explain": {
+  "typescript:SurfaceDeclaration.note": {
     "capability": "interfaces.surface",
     "source": "interfaces/surface.ts"
   },
@@ -4931,7 +4931,7 @@
     "capability": "composition.theme",
     "source": "composition/theme.ts"
   },
-  "typescript:ThemeDeclaration.explain": {
+  "typescript:ThemeDeclaration.note": {
     "capability": "composition.theme",
     "source": "composition/theme.ts"
   },
@@ -5211,7 +5211,7 @@
     "capability": "interaction.view",
     "source": "interaction/view.ts"
   },
-  "typescript:ViewDeclaration.explain": {
+  "typescript:ViewDeclaration.note": {
     "capability": "interaction.view",
     "source": "interaction/view.ts"
   },
@@ -5315,7 +5315,7 @@
     "capability": "workflows.workflow",
     "source": "orchestration/workflow.ts"
   },
-  "typescript:WorkflowDeclaration.explain": {
+  "typescript:WorkflowDeclaration.note": {
     "capability": "workflows.workflow",
     "source": "orchestration/workflow.ts"
   },

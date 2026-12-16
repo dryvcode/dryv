@@ -27,23 +27,27 @@ export interface AuthorSourceLocation {
   readonly column?: number;
 }
 
-export type ExplanationKindState =
-  | "info"
-  | "hint"
+export type NoteLabelState =
+  | "summary"
+  | "explanation"
+  | "note"
+  | "warning"
+  | "important"
+  | "advice"
+  | "comment"
+  | "example"
   | "security"
   | "usage"
-  | "implementation"
-  | "warning"
-  | "example";
+  | "implementation";
 
-export interface ExplanationState {
-  readonly kind: ExplanationKindState;
+export interface NoteState {
+  readonly kind: NoteLabelState;
   readonly text: string;
 }
 
 export interface SemanticMetadataState {
   readonly tags?: readonly string[];
-  readonly explanations?: readonly ExplanationState[];
+  readonly notes?: readonly NoteState[];
 }
 
 export type PropertyDeclarationKind =

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
 from dryv.author.contracts.composition.application import ExecutionValueState
-from dryv.author.contracts.foundation.common import DeclRef, ExplanationState
+from dryv.author.contracts.foundation.common import DeclRef, NoteState
 
 if TYPE_CHECKING:
     from dryv.author.contracts.behavior.operation import OperationScopeState, PolicyEitherState
@@ -40,7 +40,7 @@ class EventState:
     group: DeclRef | None = None
     feature: DeclRef | None = None
     tags: tuple[str, ...] | None = None
-    explanations: tuple[ExplanationState, ...] | None = None
+    notes: tuple[NoteState, ...] | None = None
     description: str | None = None
     payload: DeclRef | None = None
     delivery: EventDelivery | None = None

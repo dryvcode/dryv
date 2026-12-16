@@ -1,7 +1,7 @@
 import type { PolicyRoleState } from "#/contracts/index";
 import type {
-  ExplanationKindState,
-  ExplanationState,
+  NoteLabelState,
+  NoteState,
   PolicyContextState,
   PolicyState,
   PropertyDeclarationKind,
@@ -59,7 +59,7 @@ export class PolicyDeclaration extends Declaration<"policy"> {
   private _custom = false;
   private _includes: PolicyRef[] = [];
   private _tags: string[] = [];
-  private _explanations: ExplanationState[] = [];
+  private _explanations: NoteState[] = [];
 
   constructor(options: PolicyOptions = {}) {
     super("policy");
@@ -83,7 +83,7 @@ export class PolicyDeclaration extends Declaration<"policy"> {
     return this;
   }
 
-  explain(kind: ExplanationKindState, text: string): this {
+  note(kind: NoteLabelState, text: string): this {
     this._explanations.push(explanation(kind, text, "policy explanation"));
     return this;
   }

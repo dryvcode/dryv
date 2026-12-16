@@ -3,8 +3,8 @@ import type { FailureRef, PolicyRef } from "#/foundation/ref";
 import type {
   DeclarationRef,
   CanonicalValue,
-  ExplanationKindState,
-  ExplanationState,
+  NoteLabelState,
+  NoteState,
   SchemaFieldState,
   SchemaInvariantState,
   SchemaState,
@@ -85,7 +85,7 @@ export class SchemaDeclaration<
   private _invariants: SchemaInvariantState[] = [];
   private _facets?: SchemaFacetsInput<string>;
   private _tags: string[] = [];
-  private _explanations: ExplanationState[] = [];
+  private _explanations: NoteState[] = [];
 
   constructor(fieldsValue: TLocal, fromQuery?: SchemaState["fromQuery"]) {
     super("schema");
@@ -186,7 +186,7 @@ export class SchemaDeclaration<
     return this;
   }
 
-  explain(kind: ExplanationKindState, text: string): this {
+  note(kind: NoteLabelState, text: string): this {
     this._explanations.push(explanation(kind, text, "schema explanation"));
     return this;
   }

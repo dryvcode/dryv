@@ -30,7 +30,7 @@ For `collects.<dimension>`, the singular collector is added beside the plural se
 | `property.tuple.name`          | `NameContext`               | Stable semantic identity and finite naming variants. |
 | `property.tuple.description`   | `string\|null`              | Human semantic description.                          |
 | `property.tuple.tags`          | `string[]`                  | Semantic classifiers; empty when none.               |
-| `property.tuple.explanations`  | `ExplanationContext[]`      | Advisory usage/security/implementation notes.        |
+| `property.tuple.notes`         | `NoteContext[]`             | Advisory usage/security/implementation notes.        |
 | `property.tuple.group`         | `SemanticLinkContext\|null` | Owning semantic group.                               |
 | `property.tuple.feature`       | `SemanticLinkContext\|null` | Canonical owning feature, when present.              |
 | `property.tuple.lifecycle`     | `LifecycleContext`          | Deprecation/removal semantics.                       |

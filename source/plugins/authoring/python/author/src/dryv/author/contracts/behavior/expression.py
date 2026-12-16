@@ -8,7 +8,7 @@ from typing import Literal, TypeAlias
 from dryv.author.contracts.foundation.common import (
     CanonicalValue,
     DeclRef,
-    ExplanationState,
+    NoteState,
     TemporalDurationState,
 )
 
@@ -103,5 +103,5 @@ class ExpressionState:
     group: DeclRef | None = None
     feature: DeclRef | None = None
     tags: tuple[str, ...] | None = None
-    explanations: tuple[ExplanationState, ...] | None = None
+    notes: tuple[NoteState, ...] | None = None
     description: str | None = None

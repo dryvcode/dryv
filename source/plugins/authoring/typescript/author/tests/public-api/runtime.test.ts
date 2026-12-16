@@ -134,7 +134,7 @@ describe("TypeScript Author hardened authoring", () => {
           .nullable()
           .array({ min: 1, max: 2 })
           .tags("coordinate")
-          .explain("usage", "Optional coordinate values"),
+          .note("usage", "Optional coordinate values"),
         opaque: field(unknown()),
       }),
     });
@@ -146,7 +146,7 @@ describe("TypeScript Author hardened authoring", () => {
       nullable: true,
       array: { min: 1, max: 2 },
       tags: ["coordinate"],
-      explanations: [{ kind: "usage", text: "Optional coordinate values" }],
+      notes: [{ kind: "usage", text: "Optional coordinate values" }],
     });
     expect(state.composites.shared?.Coordinates?.fields.opaque).toEqual({
       target: { kind: "unknown" },
@@ -287,30 +287,30 @@ describe("TypeScript Author hardened authoring", () => {
     const shared = dryv
       .group({ name: "shared" })
       .tags("scope")
-      .explain("info", "Shared scope");
+      .note("note", "Shared scope");
     const values = shared.properties({ Id: property.string.uuid() });
     const policies = shared.policies({
       CanRead: policy()
         .custom()
         .tags("authorization")
-        .explain("security", "Read guard"),
+        .note("security", "Read guard"),
     });
     shared.schemas({
       User: schema({ id: field(values.Id) })
         .tags("entity")
-        .explain("info", "User meaning"),
+        .note("note", "User meaning"),
     });
 
     const state = dryv
       .app({ name: "metadata" })
       .tags("application")
-      .explain("info", "Root app")
+      .note("note", "Root app")
       .groups(shared)
       .policies(policies.CanRead)
       .snapshot();
 
     expect(state.groups.shared?.tags).toEqual(["scope"]);
-    expect(state.policies.shared?.CanRead?.explanations).toEqual([
+    expect(state.policies.shared?.CanRead?.notes).toEqual([
       { kind: "security", text: "Read guard" },
     ]);
     expect(state.schemas.shared?.User?.tags).toEqual(["entity"]);

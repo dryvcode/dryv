@@ -795,7 +795,7 @@ def _derived_schema_project() -> EngineProject:
         (
             "      amount:\n"
             "        kind: property\n"
-            "        explanations: [{ kind: usage, text: Use the invoiced amount. }]\n"
+            "        notes: [{ kind: usage, text: Use the invoiced amount. }]\n"
         ),
     )
     return project.model_copy(
@@ -857,16 +857,16 @@ def test_projector_exposes_effective_schema_field_metadata() -> None:
     paths = (
         "schema.fields[].name.raw",
         "schema.fields[].tags",
-        "schema.fields[].explanations[].kind",
-        "schema.fields[].explanations[].text",
+        "schema.fields[].notes[].kind",
+        "schema.fields[].notes[].text",
     )
     explanation = {"kind": "usage", "text": "Use the invoiced amount."}
     assert _schema_context(project, "Invoice", *paths)["fields"] == [
-        {"name": {"raw": "amount"}, "tags": [], "explanations": [explanation]},
-        {"name": {"raw": "balance"}, "tags": ["scheme:invoice.balance"], "explanations": []},
+        {"name": {"raw": "amount"}, "tags": [], "notes": [explanation]},
+        {"name": {"raw": "balance"}, "tags": ["scheme:invoice.balance"], "notes": []},
     ]
     assert _schema_context(project, "InvoiceSummary", *paths)["fields"] == [
-        {"name": {"raw": "total"}, "tags": [], "explanations": [explanation]},
+        {"name": {"raw": "total"}, "tags": [], "notes": [explanation]},
     ]
 
 

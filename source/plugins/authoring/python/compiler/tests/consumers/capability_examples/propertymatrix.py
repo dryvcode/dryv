@@ -247,7 +247,7 @@ Annotated = properties.property(
     .description("An authored label")
     .examples("alpha", "beta")
     .tags("public")
-    .explain(dryv.Explanation.Kind.HINT, "Use a concise label"),
+    .note(dryv.Note.Kind.ADVICE, "Use a concise label"),
 )
 Deprecated = properties.property(
     "Deprecated",

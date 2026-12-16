@@ -531,7 +531,7 @@ schemas:
 
 ## Metadata
 
-Schemas and fields may use universal semantic metadata such as `tags` and structured `explanations`. Metadata does not create hidden behavior.
+Schemas and fields may use universal semantic metadata such as `tags` and structured `notes`. Metadata does not create hidden behavior.
 
 ## Boundaries
 

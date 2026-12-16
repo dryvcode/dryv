@@ -4,8 +4,8 @@ import {
   optionalSemanticMetadata,
 } from "#/foundation/metadata";
 import type {
-  ExplanationKindState,
-  ExplanationState,
+  NoteLabelState,
+  NoteState,
   EventRoleState,
   EventDeliveryState,
   LiveDeliveryState,
@@ -42,7 +42,7 @@ export class EventDeclaration<TPayload = never> extends Declaration<"event"> {
   declare readonly __payload?: TPayload;
   private _description?: string;
   private _tags: string[] = [];
-  private _explanations: ExplanationState[] = [];
+  private _explanations: NoteState[] = [];
   private _role?: EventRoleState;
   private _payload?: ValueRef;
   private _delivery?: EventDeliveryState;
@@ -63,7 +63,7 @@ export class EventDeclaration<TPayload = never> extends Declaration<"event"> {
     return this;
   }
 
-  explain(kind: ExplanationKindState, text: string): this {
+  note(kind: NoteLabelState, text: string): this {
     this._explanations.push(explanation(kind, text, "explanation"));
     return this;
   }

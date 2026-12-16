@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from dryv.author.contracts.composition.scopes import ScopeFacetsState
-from dryv.author.contracts.foundation.common import CanonicalValue, DeclRef, ExplanationState
+from dryv.author.contracts.foundation.common import CanonicalValue, DeclRef, NoteState
 from dryv.author.contracts.persistence.stores import StoreAccessState, StoreReferenceState
 
 
@@ -46,7 +46,7 @@ class ApplicationState:
     relays: tuple[ApplicationRelayState, ...] | None = None
     group: DeclRef | None = None
     tags: tuple[str, ...] | None = None
-    explanations: tuple[ExplanationState, ...] | None = None
+    notes: tuple[NoteState, ...] | None = None
     description: str | None = None
     groups: tuple[DeclRef, ...] = ()
     policies: tuple[DeclRef, ...] = ()

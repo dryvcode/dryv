@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from dryv.author.contracts.foundation.common import CanonicalValue, DeclRef, ExplanationState
+from dryv.author.contracts.foundation.common import CanonicalValue, DeclRef, NoteState
 from dryv.author.contracts.persistence.read import QueryResultSourceState
 from dryv.author.contracts.persistence.storage import StorageViewState
 from dryv.author.contracts.schema.fields import SchemaFieldState
@@ -20,7 +20,7 @@ class SchemaState:
     group: DeclRef | None = None
     feature: DeclRef | None = None
     tags: tuple[str, ...] | None = None
-    explanations: tuple[ExplanationState, ...] | None = None
+    notes: tuple[NoteState, ...] | None = None
     description: str | None = None
     abstract: Literal[True] | None = None
     extends: DeclRef | None = None

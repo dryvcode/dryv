@@ -30,7 +30,7 @@ For `collects.<dimension>`, the singular collector is added beside the plural se
 | `event.name`               | `NameContext`                 | Stable semantic identity and finite naming variants.              |
 | `event.description`        | `string\|null`                | Human semantic description.                                       |
 | `event.tags`               | `string[]`                    | Semantic classifiers; empty when none.                            |
-| `event.explanations`       | `ExplanationContext[]`        | Advisory usage/security/implementation notes.                     |
+| `event.notes`              | `NoteContext[]`               | Advisory usage/security/implementation notes.                     |
 | `event.group`              | `SemanticLinkContext\|null`   | Owning semantic group.                                            |
 | `event.feature`            | `SemanticLinkContext\|null`   | Canonical owning feature.                                         |     |
 | `event.payload`            | `SemanticValueContext\|null`  | Property/schema payload using the shared semantic-value contract. |

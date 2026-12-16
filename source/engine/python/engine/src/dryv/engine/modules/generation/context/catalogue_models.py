@@ -18,9 +18,9 @@ from dryv.engine.contracts.generation.context.classification import (
     TemporalClassificationContext,
 )
 from dryv.engine.contracts.generation.context.common import (
-    ExplanationContext,
     LifecycleContext,
     NamedValueContext,
+    NoteContext,
     SemanticLinkContext,
     SemanticPathContext,
 )
@@ -246,7 +246,7 @@ SEMANTIC_CONTEXT_MODELS: tuple[type[BaseModel], ...] = (
     RepresentationClassificationContext,
     TemporalClassificationContext,
     ObjectTypeFieldContext,
-    ExplanationContext,
+    NoteContext,
     LifecycleContext,
     NamedValueContext,
     SemanticLinkContext,

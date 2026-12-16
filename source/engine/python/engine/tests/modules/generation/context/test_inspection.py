@@ -57,7 +57,7 @@ def test_invalid_paths_have_stable_codes(path: str, code: str) -> None:
         "schema.fields[].value.property.primitive.constraints.length.has_min",
         "schema.fields[].default.value_json",
         "schema.fields[].tags",
-        "schema.fields[].explanations[].text",
+        "schema.fields[].notes[].text",
         "schema.fields[].value.generated.all[].symbol",
         "file.dependency_groups.schema_validation[].is_self",
         "schema.invariants[].form.comparisons[].left.value_json",

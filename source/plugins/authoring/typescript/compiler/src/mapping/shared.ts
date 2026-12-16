@@ -68,8 +68,8 @@ export function semanticMetadata(
   if (value.tags !== undefined) {
     result.tags = [...value.tags].sort();
   }
-  if (value.explanations !== undefined) {
-    result.explanations = value.explanations.map((item) => ({
+  if (value.notes !== undefined) {
+    result.notes = value.notes.map((item) => ({
       kind: item.kind,
       text: item.text,
     }));

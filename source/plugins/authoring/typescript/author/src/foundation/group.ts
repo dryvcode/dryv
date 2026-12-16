@@ -1,8 +1,8 @@
 import { FeatureDeclaration } from "#/composition/feature";
 import type {
   DeclarationKind,
-  ExplanationKindState,
-  ExplanationState,
+  NoteLabelState,
+  NoteState,
   GroupState,
   ScopeFacetsState,
 } from "#/contracts/index";
@@ -94,7 +94,7 @@ export class GroupDeclaration extends ExecutionScope<"group"> {
   private _policies: PolicyRef[] = [];
   private _scopeFacets?: ScopeFacetsState;
   private _tags: string[] = [];
-  private _explanations: ExplanationState[] = [];
+  private _explanations: NoteState[] = [];
   readonly #registries: {
     [R in GroupRegistryName]: Map<string, RegistrySpec[R]>;
   };
@@ -155,7 +155,7 @@ export class GroupDeclaration extends ExecutionScope<"group"> {
     return this;
   }
 
-  explain(kind: ExplanationKindState, text: string): this {
+  note(kind: NoteLabelState, text: string): this {
     this._explanations.push(explanation(kind, text, "group explanation"));
     return this;
   }

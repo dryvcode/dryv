@@ -52,7 +52,7 @@ class ExperienceSurfaceProjector:
                         else ProjectedScalar(source.description),
                     )
                 )
-            elif child.name in {"tags", "explanations"}:
+            elif child.name in {"tags", "notes"}:
                 fields.append(project_semantic_metadata(child.name, source, child))
             elif child.name == "group":
                 fields.append(

@@ -1,7 +1,7 @@
 {
   "scope": "Actual project-interpreter capture, snapshot decode, resolution, lowering and JSON serialization. Engine/IR semantic acceptance is separate.",
   "interpreter": "/home/alidante/Projects/own/org/dryvcode/products/dryv/source/plugins/authoring/python/compiler/.venv/bin/python",
-  "inputs_sha256": "01d3bee4605ebe8544a219f642c1c90f0561fd83b7719fa3f2685fc70d547a2b",
+  "inputs_sha256": "e160bbf873a50b0620e60b0a748b809334e6b4d52077122b10f15529110832e4",
   "results": [
     {
       "example": "capability_examples/choice.py",
@@ -28,7 +28,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 126,
-      "document_sha256": "0dad574a088a148cbec8e2781980c77a3ed7ee5f2719fbecef24a834a2795827"
+      "document_sha256": "921356fe1f8c07d02f44de9eee403b55610fb2425e3bbfdb0141c1212275f918"
     },
     {
       "example": "capability_examples/typeprimitives.py",
@@ -46,7 +46,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 20,
-      "document_sha256": "4957b70154bfe62ff79b2b6d924c8dabfae93aa9a9d027c57036777eac00c698"
+      "document_sha256": "b4fcd22e9f6318364744e32b379b916324d352ebc010ae7cda96146a58129af5"
     },
     {
       "example": "capability_examples/relationmatrix.py",
@@ -82,7 +82,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 51,
-      "document_sha256": "657772fb468da0daa64ebc06e3ee8f9879c18466e253d161dbd64d52a94ce55d"
+      "document_sha256": "fac41439da84381060449b7350c9fa808568ef0d726fae25a6c39237cae72621"
     },
     {
       "example": "capability_examples/storagecontracts.py",
@@ -109,7 +109,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 49,
-      "document_sha256": "16425e09e5c419999bd8e276513f81bfa5520006294fd9021ac63c4468e7ec69"
+      "document_sha256": "95998d992b19f1f64dc08abb370ddc941068f0a0a6092ae0bb45cfc4ee0a99a1"
     },
     {
       "example": "capability_examples/mixednumeric.py",
@@ -136,7 +136,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 38,
-      "document_sha256": "2998e07baec1135adc731f50d06ece23f6ad0973525fe43c80dc9a0faca9cad2"
+      "document_sha256": "be4a1971f4e7255f7813680e89cd74e94a6a3ad6f082029fd615bfcbca3cb039"
     },
     {
       "example": "capability_examples/lookup.py",
@@ -280,7 +280,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 18,
-      "document_sha256": "fb945109f3808d77e0a99b836d086486b70a36c8c901646b97e3112c9490965b"
+      "document_sha256": "6c788b2606c75ddc0e9f9b441b210ba036762da654c4f038f8003404dacf0cf9"
     },
     {
       "example": "capability_examples/groupapps.py",
@@ -334,7 +334,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 17,
-      "document_sha256": "d46561db344f63cf85bdb0c8b530d12254b41c38587523ecefd1d728533a6083"
+      "document_sha256": "d22af19c17e4012f0ce63f944356739fb85ffabbefeecacee7ab7038f8de383d"
     },
     {
       "example": "capability_examples/interfacematrix.py",
@@ -361,7 +361,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 4,
-      "document_sha256": "9a7a87903b5e85e7bfe9e54c34347c11618211a00ec769c68dcde9a86c891efd"
+      "document_sha256": "7826cc275664483d4d5cb9464ba615ee567269e2bc652bd4d5aea8f99f30f443"
     },
     {
       "example": "capability_examples/fieldfilters.py",
@@ -397,7 +397,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 18,
-      "document_sha256": "6507a788ced90d150d74799c51006276897d536c23454b5e896e60c941c00b42"
+      "document_sha256": "d9fd76718583186af83b901b13cce38c57098f32b91720a5d0148bf39c59835a"
     },
     {
       "example": "capability_examples/policycontexts.py",

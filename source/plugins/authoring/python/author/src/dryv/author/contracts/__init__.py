@@ -134,9 +134,9 @@ from dryv.author.contracts.foundation.common import DeclRef as DeclRef
 from dryv.author.contracts.foundation.common import DeprecationState as DeprecationState
 from dryv.author.contracts.foundation.common import DurationState as DurationState
 from dryv.author.contracts.foundation.common import EventRole as EventRole
-from dryv.author.contracts.foundation.common import ExplanationKind as ExplanationKind
-from dryv.author.contracts.foundation.common import ExplanationState as ExplanationState
 from dryv.author.contracts.foundation.common import LengthState as LengthState
+from dryv.author.contracts.foundation.common import NoteLabel as NoteLabel
+from dryv.author.contracts.foundation.common import NoteState as NoteState
 from dryv.author.contracts.foundation.common import OperationPortRefState as OperationPortRefState
 from dryv.author.contracts.foundation.common import PatternState as PatternState
 from dryv.author.contracts.foundation.common import PolicyRole as PolicyRole

@@ -30,6 +30,6 @@ Run `bun run check:docs`, formatting, owning tests and affected example checks. 
 
 ## Organize by subject
 
-Keep the three root groups: public `documentation/`, shared `contributing/`, and repository-only `design/`. Inside product docs, separate tutorials, task guides, explanations and exact reference; group related pages by subject rather than flattening those folders. Use a short README for reading order and links, not a duplicate specification. Avoid deep chains or filler pages merely to populate a group.
+Keep the three root groups: public `documentation/`, shared `contributing/`, and repository-only `design/`. Inside product docs, separate tutorials, task guides, notes and exact reference; group related pages by subject rather than flattening those folders. Use a short README for reading order and links, not a duplicate specification. Avoid deep chains or filler pages merely to populate a group.
 
 Use descriptive filenames for current documentation. Navigation order belongs in indexes and the manifest, not `00-`/`01-` filename prefixes. Preserve existing numbered decisions and historical series. A source move preserves document IDs and public routes; new paths do not rename semantic subjects or package namespaces.

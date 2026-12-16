@@ -4,7 +4,7 @@
 
 **Decision.**
 
-- Every feature-ownable declaration (property, schema, expression, policy, failure, event, operation, workflow, view) has a **required `group`** and an **optional `feature`**. Expressions become declarations for this: `{group, feature?, description?, tags?, explanations?, value}` where `value` is the expression tree.
+- Every feature-ownable declaration (property, schema, expression, policy, failure, event, operation, workflow, view) has a **required `group`** and an **optional `feature`**. Expressions become declarations for this: `{group, feature?, description?, tags?, notes?, value}` where `value` is the expression tree.
 - When `feature` is set, the feature's `group` must equal the declaration's `group`. Validation rejects a mismatch.
 - A declaration with no `feature` is owned directly by its group.
 - Features are flat inside one group. `Feature.parent` is removed. Groups can still nest.

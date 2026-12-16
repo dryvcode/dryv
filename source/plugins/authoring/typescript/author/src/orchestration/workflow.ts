@@ -4,8 +4,8 @@ import {
   optionalSemanticMetadata,
 } from "#/foundation/metadata";
 import type {
-  ExplanationKindState,
-  ExplanationState,
+  NoteLabelState,
+  NoteState,
   WorkflowRoleState,
 } from "#/contracts/index";
 import type {
@@ -60,7 +60,7 @@ export class WorkflowDeclaration<
   }
   private _description?: string;
   private _tags: string[] = [];
-  private _explanations: ExplanationState[] = [];
+  private _explanations: NoteState[] = [];
   private _role?: WorkflowRoleState;
   private _inputs: ValueRefTuple = [];
   private _outputs: ValueRefTuple = [];
@@ -86,7 +86,7 @@ export class WorkflowDeclaration<
     return this;
   }
 
-  explain(kind: ExplanationKindState, text: string): this {
+  note(kind: NoteLabelState, text: string): this {
     this._explanations.push(explanation(kind, text, "explanation"));
     return this;
   }

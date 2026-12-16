@@ -191,8 +191,8 @@ class Theme:
         self.raw.tags(*values)
         return self
 
-    def explain(self, kind: KindChoice, text: str) -> Self:
-        self.raw.explain(explanation_kind(kind), text)
+    def note(self, kind: KindChoice, text: str) -> Self:
+        self.raw.note(explanation_kind(kind), text)
         return self
 
     def reference(self) -> Ref:
@@ -241,7 +241,7 @@ class ThemeDeclaration(_ThemeDeclaration):
             raw.to_state(),
             group=self._owner_group(),
             tags=self._metadata_tags(),
-            explanations=self._metadata_explanations(),
+            notes=self._metadata_explanations(),
             description=self._description,
         )
 

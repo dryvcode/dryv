@@ -63,7 +63,7 @@ def test_property_value_requires_matching_property_subtype_branch() -> None:
             ),
             "description": None,
             "tags": [],
-            "explanations": [],
+            "notes": [],
             "group": None,
             "feature": None,
             "lifecycle": {
@@ -146,7 +146,7 @@ def test_schema_backed_value_is_distinct_from_property_backed_value() -> None:
             ),
             "description": None,
             "tags": [],
-            "explanations": [],
+            "notes": [],
             "group": None,
             "feature": None,
             "role": None,

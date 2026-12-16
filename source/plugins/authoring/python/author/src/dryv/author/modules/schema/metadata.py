@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from typing import TypeAlias
 
 from dryv.author.contracts import CanonicalValue
-from dryv.author.contracts.foundation.metadata import Explanation
+from dryv.author.contracts.foundation.metadata import Note
 from dryv.author.modules.foundation.core import normalize_tags, require_text
 from dryv.author.modules.foundation.metadata import explanation_kind
 from dryv.author.modules.foundation.values import canonical_literal
@@ -18,7 +18,7 @@ SchemaExample: TypeAlias = CanonicalValue | Mapping[str, CanonicalValue]
 class SchemaMetadata:
     description: str | None
     tags: tuple[str, ...]
-    explanations: tuple[Explanation, ...]
+    notes: tuple[Note, ...]
     examples: tuple[SchemaExample, ...]
     _examples: tuple[CanonicalValue, ...] = field(init=False, repr=False)
 
@@ -27,7 +27,7 @@ class SchemaMetadata:
             require_text(self.description, "schema description")
         if self.tags:
             normalize_tags(self.tags, "schema tags")
-        for explanation in self.explanations:
+        for explanation in self.notes:
             explanation_kind(explanation.kind)
             require_text(explanation.text, "schema explanation")
         object.__setattr__(
@@ -44,7 +44,7 @@ class SchemaMetadata:
             declaration.description(self.description)
         if self.tags:
             declaration.tags(*self.tags)
-        for explanation in self.explanations:
-            declaration.explain(explanation_kind(explanation.kind), explanation.text)
+        for explanation in self.notes:
+            declaration.note(explanation_kind(explanation.kind), explanation.text)
         if self._examples:
             declaration.examples(*self._examples)

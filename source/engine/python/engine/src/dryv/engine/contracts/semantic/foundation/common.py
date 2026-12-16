@@ -6,14 +6,18 @@ from pydantic import BaseModel, ConfigDict, Field, RootModel, field_validator
 
 Scalar: TypeAlias = str | int | float | bool
 LiteralValue: TypeAlias = str | int | float | bool | None
-ExplanationKind: TypeAlias = Literal[
-    "info",
-    "hint",
+NoteLabel: TypeAlias = Literal[
+    "summary",
+    "explanation",
+    "note",
+    "warning",
+    "important",
+    "advice",
+    "comment",
+    "example",
     "security",
     "usage",
     "implementation",
-    "warning",
-    "example",
 ]
 
 
@@ -29,10 +33,10 @@ class ContractModel(BaseModel):
     )
 
 
-class Explanation(ContractModel):
+class Note(ContractModel):
     """Structured advisory context that never replaces canonical semantics."""
 
-    kind: ExplanationKind
+    kind: NoteLabel
     text: str = Field(min_length=1)
 
 
@@ -40,7 +44,7 @@ class SemanticMetadata(ContractModel):
     """Universal optional metadata shared by first-class semantic declarations."""
 
     tags: list[str] | None = None
-    explanations: list[Explanation] | None = None
+    notes: list[Note] | None = None
 
     @field_validator("tags")
     @classmethod
@@ -55,14 +59,14 @@ class SemanticMetadata(ContractModel):
             raise ValueError("tags must be unique")
         return sorted(value)
 
-    @field_validator("explanations")
+    @field_validator("notes")
     @classmethod
     def validate_explanations(
         cls,
-        value: list[Explanation] | None,
-    ) -> list[Explanation] | None:
+        value: list[Note] | None,
+    ) -> list[Note] | None:
         if value is not None and not value:
-            raise ValueError("explanations must be omitted when empty")
+            raise ValueError("notes must be omitted when empty")
         return value
 
 

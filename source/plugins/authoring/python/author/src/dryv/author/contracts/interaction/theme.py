@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal, TypeAlias
 
-from dryv.author.contracts.foundation.common import DeclRef, ExplanationState
+from dryv.author.contracts.foundation.common import DeclRef, NoteState
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,7 +72,7 @@ class ThemeModeState:
 class ThemeState:
     group: DeclRef | None = None
     tags: tuple[str, ...] | None = None
-    explanations: tuple[ExplanationState, ...] | None = None
+    notes: tuple[NoteState, ...] | None = None
     description: str | None = None
     tokens: dict[str, ThemeTokenState]
     roles: dict[str, ThemeRoleRefState]

@@ -26,19 +26,19 @@ For `collects.<dimension>`, the singular collector is added beside the plural se
 
 This file defines the unique composite-property context. Its nested fields reuse the shared field-value contract.
 
-| Context path                      | Type                        | Meaning / template use                                                 |
-| --------------------------------- | --------------------------- | ---------------------------------------------------------------------- |
-| `property.composite.id`           | `string`                    | Opaque stable semantic identity.                                       |
-| `property.composite.name`         | `NameContext`               | Shared naming context from [README.md](../README.md).                  |
-| `property.composite.description`  | `string\|null`              | Semantic description.                                                  |
-| `property.composite.tags`         | `string[]`                  | Semantic tags.                                                         |
-| `property.composite.explanations` | `ExplanationContext[]`      | Shared explanation context.                                            |
-| `property.composite.group`        | `SemanticLinkContext\|null` | Owning group link.                                                     |
-| `property.composite.feature`      | `SemanticLinkContext\|null` | Canonical owning feature.                                              |
-| `property.composite.lifecycle`    | `LifecycleContext`          | Shared lifecycle context.                                              |
-| `property.composite.examples`     | `CanonicalValue[]`          | Examples.                                                              |
-| `property.composite.fields`       | `CompositeFieldContext[]`   | Deterministic named fields.                                            |
-| `property.composite.invariants`   | `ExpressionContext[]`       | Full contexts from [expression.md](../expression.md), demand-resolved. |
+| Context path                     | Type                        | Meaning / template use                                                 |
+| -------------------------------- | --------------------------- | ---------------------------------------------------------------------- |
+| `property.composite.id`          | `string`                    | Opaque stable semantic identity.                                       |
+| `property.composite.name`        | `NameContext`               | Shared naming context from [README.md](../README.md).                  |
+| `property.composite.description` | `string\|null`              | Semantic description.                                                  |
+| `property.composite.tags`        | `string[]`                  | Semantic tags.                                                         |
+| `property.composite.notes`       | `NoteContext[]`             | Shared explanation context.                                            |
+| `property.composite.group`       | `SemanticLinkContext\|null` | Owning group link.                                                     |
+| `property.composite.feature`     | `SemanticLinkContext\|null` | Canonical owning feature.                                              |
+| `property.composite.lifecycle`   | `LifecycleContext`          | Shared lifecycle context.                                              |
+| `property.composite.examples`    | `CanonicalValue[]`          | Examples.                                                              |
+| `property.composite.fields`      | `CompositeFieldContext[]`   | Deterministic named fields.                                            |
+| `property.composite.invariants`  | `ExpressionContext[]`       | Full contexts from [expression.md](../expression.md), demand-resolved. |
 
 ### CompositeFieldContext
 

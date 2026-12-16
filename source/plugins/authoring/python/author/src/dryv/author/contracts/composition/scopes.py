@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from dryv.author.contracts.foundation.common import DeclRef, ExplanationState
+from dryv.author.contracts.foundation.common import DeclRef, NoteState
 from dryv.author.contracts.persistence.stores import StoreReferenceState
 
 
@@ -29,7 +29,7 @@ class ScopeFacetsState:
 class GroupState:
     parent: DeclRef | None = None
     tags: tuple[str, ...] | None = None
-    explanations: tuple[ExplanationState, ...] | None = None
+    notes: tuple[NoteState, ...] | None = None
     description: str | None = None
     policies: tuple[DeclRef, ...] = ()
     facets: ScopeFacetsState | None = None
@@ -39,5 +39,5 @@ class GroupState:
 class FeatureState:
     group: DeclRef
     tags: tuple[str, ...] | None = None
-    explanations: tuple[ExplanationState, ...] | None = None
+    notes: tuple[NoteState, ...] | None = None
     description: str | None = None

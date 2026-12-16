@@ -1,6 +1,6 @@
 # Finer cause attribution
 
-Status: proposal; implementation scope requires approval. Current tracing, artifact explanations, cross-run analysis and explicit checkpoints remain implemented and must be preserved.
+Status: proposal; implementation scope requires approval. Current tracing, artifact notes, cross-run analysis and explicit checkpoints remain implemented and must be preserved.
 
 Potential follow-up work includes finer fingerprints where a combined digest cannot isolate a cause, a persisted evaluated `ChangePlan`, and semantic inspection such as `explain ir`. Any persisted plan must derive from the existing deterministic GenerationPlan and generation evidence rather than replacing planning or introducing another semantic authority.
 

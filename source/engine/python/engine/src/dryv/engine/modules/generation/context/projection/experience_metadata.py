@@ -50,7 +50,7 @@ def _owned_metadata(
                     ProjectedNull() if description is None else ProjectedScalar(description),
                 )
             )
-        elif child.name in {"tags", "explanations"}:
+        elif child.name in {"tags", "notes"}:
             fields.append(project_semantic_metadata(child.name, metadata, child))
         elif child.name == "role" and isinstance(metadata, View):
             fields.append(ProjectedField("role", _optional_role(metadata.role)))

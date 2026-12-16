@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from dryv.engine.contracts.generation.context.common import (
     ContextModel,
-    ExplanationContext,
     NameContext,
+    NoteContext,
     SemanticId,
     SemanticLinkContext,
 )
@@ -85,7 +85,7 @@ class ApplicationContext(ContextModel):
     name: NameContext
     description: str | None
     tags: list[str]
-    explanations: list[ExplanationContext]
+    notes: list[NoteContext]
     group: SemanticLinkContext | None
     facets: StructuralFacetsContext
     theme: ThemeContext | None
@@ -98,7 +98,7 @@ class GroupContext(ContextModel):
     name: NameContext
     description: str | None
     tags: list[str]
-    explanations: list[ExplanationContext]
+    notes: list[NoteContext]
     parent: SemanticLinkContext | None
     facets: StructuralFacetsContext
 
@@ -108,5 +108,5 @@ class FeatureContext(ContextModel):
     name: NameContext
     description: str | None
     tags: list[str]
-    explanations: list[ExplanationContext]
+    notes: list[NoteContext]
     group: SemanticLinkContext

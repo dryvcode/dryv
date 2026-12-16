@@ -30,7 +30,7 @@ For `collects.<dimension>`, the singular collector is added beside the plural se
 | `expression.name`            | `NameContext`                                                                             | Stable semantic identity and finite naming variants. |
 | `expression.description`     | `string\|null`                                                                            | Human semantic description.                          |
 | `expression.tags`            | `string[]`                                                                                | Semantic classifiers; empty when none.               |
-| `expression.explanations`    | `ExplanationContext[]`                                                                    | Advisory usage/security/implementation notes.        |
+| `expression.notes`           | `NoteContext[]`                                                                           | Advisory usage/security/implementation notes.        |
 | `expression.group`           | `SemanticLinkContext\|null`                                                               | Owning semantic group.                               |
 | `expression.feature`         | `SemanticLinkContext\|null`                                                               | Canonical owning feature, when present.              |
 | `expression.node`            | `ExpressionNodeContext`                                                                   | Normalized recursive AST root.                       |

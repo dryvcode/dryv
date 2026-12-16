@@ -23,7 +23,7 @@ function fullState() {
     .group({ name: "core" })
     .description("core domain")
     .tags("domain", "backend")
-    .explain("info", "Core authored scope");
+    .note("note", "Core authored scope");
 
   const base = core.properties({
     Id: property.string.uuid(),
@@ -37,7 +37,7 @@ function fullState() {
       x: field(base.Count)
         .optional()
         .tags("coordinate")
-        .explain("usage", "Optional horizontal coordinate"),
+        .note("usage", "Optional horizontal coordinate"),
       opaque: field(unknown()).optional(),
     }),
   });
@@ -54,7 +54,7 @@ function fullState() {
     CanRead: policy()
       .custom()
       .tags("authorization")
-      .explain("security", "Controls read access"),
+      .note("security", "Controls read access"),
   });
 
   const users = core.schemas({
@@ -76,7 +76,7 @@ function fullState() {
     })
       .description("User schema")
       .tags("entity")
-      .explain("info", "Canonical user meaning")
+      .note("note", "Canonical user meaning")
       .facets({
         storage: storage("users")
           .primaryKey("id")
@@ -100,7 +100,7 @@ function fullState() {
   return dryv
     .app({ name: "all" })
     .tags("application")
-    .explain("info", "Root application")
+    .note("note", "Root application")
     .groups(core)
     .snapshot();
 }
@@ -159,9 +159,7 @@ describe("hardened explicit mapping", () => {
         $ref: "#/properties/primitives/core.Count",
         optional: true,
         tags: ["coordinate"],
-        explanations: [
-          { kind: "usage", text: "Optional horizontal coordinate" },
-        ],
+        notes: [{ kind: "usage", text: "Optional horizontal coordinate" }],
       },
     });
   });
@@ -236,13 +234,13 @@ describe("hardened explicit mapping", () => {
     expect(recordValue("group", "core")).toEqual(
       expect.objectContaining({
         tags: ["backend", "domain"],
-        explanations: [{ kind: "info", text: "Core authored scope" }],
+        notes: [{ kind: "note", text: "Core authored scope" }],
       }),
     );
     expect(recordValue("policy", "core.CanRead")).toEqual(
       expect.objectContaining({
         tags: ["authorization"],
-        explanations: [{ kind: "security", text: "Controls read access" }],
+        notes: [{ kind: "security", text: "Controls read access" }],
       }),
     );
   });

@@ -10,7 +10,7 @@ from dryv.author.contracts.foundation.common import (
     CanonicalValue,
     DeclRef,
     DurationState,
-    ExplanationState,
+    NoteState,
     OperationPortRefState,
     SchemaFieldRefState,
 )
@@ -212,7 +212,7 @@ class OperationState:
     group: DeclRef | None = None
     feature: DeclRef | None = None
     tags: tuple[str, ...] | None = None
-    explanations: tuple[ExplanationState, ...] | None = None
+    notes: tuple[NoteState, ...] | None = None
     description: str | None = None
     role: str | None = None
     inputs: tuple[ValuePortState, ...] = ()

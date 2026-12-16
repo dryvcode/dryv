@@ -149,7 +149,7 @@ def test_expression_and_calculation_metadata_use_owned_declarations() -> None:
     group = dryv.Group("expression_metadata")
     allowed = group.expression("Allowed", dryv.expression.value(True))
     count = group.computation("Count", dryv.expression.value(3))
-    allowed.description("A condition").tags("public").explain(dryv.Explanation.Kind.HINT, "A rule")
+    allowed.description("A condition").tags("public").note(dryv.Note.Kind.ADVICE, "A rule")
     count.description("A calculation").tags("before")
     app = dryv.App("metadata").groups(group)
     before = app.snapshot()

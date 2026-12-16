@@ -1,4 +1,4 @@
-import type { ExplanationKindState, ExplanationState } from "#/contracts/index";
+import type { NoteLabelState, NoteState } from "#/contracts/index";
 import {
   explanation,
   normalizeTags,
@@ -122,7 +122,7 @@ export function inputFrom<T>(
 export abstract class PartDeclaration {
   private _description?: string;
   private _tags: string[] = [];
-  private _explanations: ExplanationState[] = [];
+  private _explanations: NoteState[] = [];
   private _view?: ViewOwner;
 
   description(value: string): this {
@@ -135,7 +135,7 @@ export abstract class PartDeclaration {
     return this;
   }
 
-  explain(kind: ExplanationKindState, text: string): this {
+  note(kind: NoteLabelState, text: string): this {
     this._explanations.push(explanation(kind, text, "explanation"));
     return this;
   }
@@ -157,7 +157,7 @@ export abstract class PartDeclaration {
   protected descriptionState(): {
     readonly description?: string;
     readonly tags?: readonly string[];
-    readonly explanations?: readonly ExplanationState[];
+    readonly notes?: readonly NoteState[];
   } {
     return {
       ...optionalDescription(this._description),

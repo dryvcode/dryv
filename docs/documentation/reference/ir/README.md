@@ -135,7 +135,7 @@ There is no root Source or Storage registry.
 
 ## Expressions
 
-Expressions are reusable named semantic computations/conditions. Each is an owned declaration (`group`, optional `feature`, description, tags, explanations) whose `value` holds the expression tree. Consumers reference canonical Expression declarations rather than embedding competing rule models.
+Expressions are reusable named semantic computations/conditions. Each is an owned declaration (`group`, optional `feature`, description, tags, notes) whose `value` holds the expression tree. Consumers reference canonical Expression declarations rather than embedding competing rule models.
 
 ## Policies
 

@@ -1,7 +1,7 @@
 """Typed Python authoring; use domain imports or the complete dryv facade."""
 
 from dryv.author.contracts.diagnostics import AuthoringError as AuthoringError
-from dryv.author.contracts.foundation.metadata import Explanation as Explanation
+from dryv.author.contracts.foundation.metadata import Note as Note
 from dryv.author.contracts.foundation.vocabulary import FilterSet as FilterSet
 from dryv.author.contracts.foundation.vocabulary import Selection as Selection
 from dryv.author.contracts.schema.geometry import GeometryAxes as GeometryAxes
@@ -250,7 +250,6 @@ __all__ = [
     "EmissionValue",
     "Environment",
     "Event",
-    "Explanation",
     "Expr",
     "Expression",
     "Failure",
@@ -292,6 +291,7 @@ __all__ = [
     "MutationField",
     "Nested",
     "Normalize",
+    "Note",
     "Number",
     "ObjectComputation",
     "ObjectComputed",

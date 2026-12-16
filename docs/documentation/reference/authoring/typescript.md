@@ -133,7 +133,7 @@ shared.properties({
 });
 ```
 
-Properties may carry their property-specific description/examples/lifecycle semantics. Universal `tags` and structured `explanations` are only exposed where the Runtime contract supports them; they are not silently accepted on Properties or Expressions.
+Properties may carry their property-specific description/examples/lifecycle semantics. Universal `tags` and structured `notes` are only exposed where the Runtime contract supports them; they are not silently accepted on Properties or Expressions.
 
 ## Expressions
 

@@ -7,13 +7,13 @@ const policies = domain.policies({
     .role("authorization")
     .description("May manage the resource")
     .tags("security")
-    .explain("security", "Requires a downstream implementation"),
+    .note("security", "Requires a downstream implementation"),
 });
 const failures = domain.failures({
   Denied: failure("DENIED")
     .description("Access denied")
     .tags("public")
-    .explain("hint", "Request access"),
+    .note("advice", "Request access"),
 });
 const events = domain.events({
   Changed: event()
@@ -21,7 +21,7 @@ const events = domain.events({
     .live({ path: "/changes", policies: [policies.Manage], across: true })
     .description("Resource changed")
     .tags("audit")
-    .explain("info", "Delivered downstream"),
+    .note("note", "Delivered downstream"),
 });
 domain.operations({
   Change: operation()

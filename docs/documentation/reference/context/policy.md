@@ -30,7 +30,7 @@ For `collects.<dimension>`, the singular collector is added beside the plural se
 | `policy.name`                     | `NameContext`               | Stable semantic identity and finite naming variants. |
 | `policy.description`              | `string\|null`              | Human semantic description.                          |
 | `policy.tags`                     | `string[]`                  | Semantic classifiers; empty when none.               |
-| `policy.explanations`             | `ExplanationContext[]`      | Advisory usage/security/implementation notes.        |
+| `policy.notes`                    | `NoteContext[]`             | Advisory usage/security/implementation notes.        |
 | `policy.group`                    | `SemanticLinkContext\|null` | Owning semantic group.                               |
 | `policy.feature`                  | `SemanticLinkContext\|null` | Canonical owning feature, when present.              |
 | `policy.context.requires`         | `NamedValueContext[]`       | Named values the policy expects.                     |

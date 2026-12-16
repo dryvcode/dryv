@@ -9,7 +9,7 @@ A subject file must reference these contracts rather than copy their tables.
 | `NameContext`          | [name.md](name.md)                     | Every named semantic subject, field, port, enum value, generated metadata label and scoped owner.                                                       |
 | `SemanticLinkContext`  | [semantic-link.md](semantic-link.md)   | Bounded references to another semantic subject without recursively embedding it.                                                                        |
 | `SemanticValueContext` | [semantic-value.md](semantic-value.md) | Schema/composite fields, operation/workflow ports, event payloads, and other semantic value carriers. Failure payloads intentionally use `TypeContext`. |
-| `ExplanationContext`   | [explanation.md](explanation.md)       | Advisory notes exposed on semantic subjects and structural metadata.                                                                                    |
+| `NoteContext`          | [explanation.md](explanation.md)       | Advisory notes exposed on semantic subjects and structural metadata.                                                                                    |
 | `LifecycleContext`     | [lifecycle.md](lifecycle.md)           | Deprecation, removal and replacement metadata.                                                                                                          |
 | `SemanticPathContext`  | [semantic-path.md](semantic-path.md)   | Renderer-friendly semantic paths.                                                                                                                       |
 

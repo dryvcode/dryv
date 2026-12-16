@@ -30,7 +30,7 @@ For `collects.<dimension>`, the singular collector is added beside the plural se
 | `property.enum.name`                 | `NameContext`               | Stable semantic identity and finite naming variants. |
 | `property.enum.description`          | `string\|null`              | Human semantic description.                          |
 | `property.enum.tags`                 | `string[]`                  | Semantic classifiers; empty when none.               |
-| `property.enum.explanations`         | `ExplanationContext[]`      | Advisory usage/security/implementation notes.        |
+| `property.enum.notes`                | `NoteContext[]`             | Advisory usage/security/implementation notes.        |
 | `property.enum.group`                | `SemanticLinkContext\|null` | Owning semantic group.                               |
 | `property.enum.feature`              | `SemanticLinkContext\|null` | Canonical owning feature, when present.              |
 | `property.enum.lifecycle`            | `LifecycleContext`          | Deprecation/removal semantics.                       |

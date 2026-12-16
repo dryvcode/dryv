@@ -21,7 +21,6 @@ from dryv.author.contracts import (
     EventState,
     ExecutionState,
     ExecutionValueState,
-    ExplanationState,
     FailureState,
     HttpCredentialIssueState,
     HttpCredentialState,
@@ -37,6 +36,7 @@ from dryv.author.contracts import (
     IntervalScheduleState,
     LiveDeliveryState,
     MutationState,
+    NoteState,
     OperationCheckState,
     OperationEffectsState,
     OperationFacetsState,
@@ -197,7 +197,7 @@ class PolicyDeclaration(Declaration, MetadataMixin):
         self._provides: dict[str, DeclRef] | None = None
         self._rule: DeclRef | None = None
         self._tags: tuple[str, ...] = ()
-        self._explanations: list[ExplanationState] = []
+        self._explanations: list[NoteState] = []
 
     def description(self, value: str) -> PolicyDeclaration:
         self._description = require_text(value, "policy description")
@@ -235,7 +235,7 @@ class PolicyDeclaration(Declaration, MetadataMixin):
             group=self._owner_group(),
             feature=self._owner_feature(),
             tags=self._metadata_tags(),
-            explanations=self._metadata_explanations(),
+            notes=self._metadata_explanations(),
             description=self._description,
             context=context,
             rule=self._rule,
@@ -258,7 +258,7 @@ class FailureDeclaration(Declaration, MetadataMixin):
         super().__init__("failure")
         self._code = require_text(code, "failure code")
         self._tags: tuple[str, ...] = ()
-        self._explanations: list[ExplanationState] = []
+        self._explanations: list[NoteState] = []
         self._description: str | None = None
         self._payload: TypeExpressionState | None = None
 
@@ -277,7 +277,7 @@ class FailureDeclaration(Declaration, MetadataMixin):
     def to_state(self) -> FailureState:
         return FailureState(
             tags=self._metadata_tags(),
-            explanations=self._metadata_explanations(),
+            notes=self._metadata_explanations(),
             code=self._code,
             group=self._owner_group(),
             feature=self._owner_feature(),
@@ -300,7 +300,7 @@ class EventDeclaration(Declaration, MetadataMixin):
         self._payload: DeclRef | None = None
         self._listeners: tuple[OperationListenerState | WorkflowListenerState, ...] = ()
         self._tags: tuple[str, ...] = ()
-        self._explanations: list[ExplanationState] = []
+        self._explanations: list[NoteState] = []
 
     def description(self, value: str) -> EventDeclaration:
         self._description = require_text(value, "event description")
@@ -368,7 +368,7 @@ class EventDeclaration(Declaration, MetadataMixin):
             group=self._owner_group(),
             feature=self._owner_feature(),
             tags=self._metadata_tags(),
-            explanations=self._metadata_explanations(),
+            notes=self._metadata_explanations(),
             description=self._description,
             payload=self._payload,
             delivery=self._delivery,
@@ -760,7 +760,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         self._facets = OperationFacetsState()
         self.rpc_excluded = False
         self._tags: tuple[str, ...] = ()
-        self._explanations: list[ExplanationState] = []
+        self._explanations: list[NoteState] = []
 
     def effects(
         self,
@@ -1081,7 +1081,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
             group=self._owner_group(),
             feature=self._owner_feature(),
             tags=self._metadata_tags(),
-            explanations=self._metadata_explanations(),
+            notes=self._metadata_explanations(),
             description=self._description,
             role=self._role,
             inputs=tuple(

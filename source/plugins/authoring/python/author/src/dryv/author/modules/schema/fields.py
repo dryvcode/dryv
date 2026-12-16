@@ -805,10 +805,10 @@ class Field(Generic[T]):
             FieldInspection.fresh(self.spec).description(value), shape=self._shape
         )
 
-    def explain(self, kind: KindChoice, text: str) -> Field[T]:
+    def note(self, kind: KindChoice, text: str) -> Field[T]:
         self.require_modifiable()
         return Field[T]._from_spec(
-            FieldInspection.fresh(self.spec).explain(explanation_kind(kind), text),
+            FieldInspection.fresh(self.spec).note(explanation_kind(kind), text),
             shape=self._shape,
         )
 

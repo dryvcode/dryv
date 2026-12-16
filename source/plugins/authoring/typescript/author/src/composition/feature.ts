@@ -3,8 +3,8 @@ import {
   FailureProfile,
 } from "#/behavior/failure-profile";
 import type {
-  ExplanationKindState,
-  ExplanationState,
+  NoteLabelState,
+  NoteState,
   FeatureState,
 } from "#/contracts/index";
 import type { SchemaFieldMap } from "#/definitions/schemas/field";
@@ -47,7 +47,7 @@ type PropertyDeclaration =
 export class FeatureDeclaration extends ExecutionScope<"feature"> {
   private _description?: string;
   private _tags: string[] = [];
-  private _explanations: ExplanationState[] = [];
+  private _explanations: NoteState[] = [];
 
   private readonly profiles: FailureProfile[] = [];
   private readonly writeProfiles: FailureProfile[] = [];
@@ -80,7 +80,7 @@ export class FeatureDeclaration extends ExecutionScope<"feature"> {
     return this;
   }
 
-  explain(kind: ExplanationKindState, text: string): this {
+  note(kind: NoteLabelState, text: string): this {
     this._explanations.push(explanation(kind, text, "feature explanation"));
     return this;
   }

@@ -170,10 +170,10 @@ export function compileComposite(
       ...(field.nullable === true ? { nullable: true } : {}),
       ...(field.array === undefined ? {} : { array: { ...field.array } }),
       ...(field.tags === undefined ? {} : { tags: [...field.tags].sort() }),
-      ...(field.explanations === undefined
+      ...(field.notes === undefined
         ? {}
         : {
-            explanations: field.explanations.map((value) => ({
+            notes: field.notes.map((value) => ({
               kind: value.kind,
               text: value.text,
             })),
