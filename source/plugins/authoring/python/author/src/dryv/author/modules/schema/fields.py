@@ -99,6 +99,18 @@ class FieldInspection(FieldSpec):
         return value._optional
 
     @staticmethod
+    def role_words(value: FieldSpec) -> tuple[str, ...]:
+        return value._roles
+
+    @staticmethod
+    def origin(value: FieldSpec) -> tuple[type, str] | None:
+        return value._origin
+
+    @staticmethod
+    def find_filter(value: FieldSpec) -> bool:
+        return value._find is not None and bool(value._find.filter)
+
+    @staticmethod
     def mutation_role(value: FieldSpec) -> str | None:
         return value._mutation
 
@@ -332,6 +344,7 @@ class Field(Generic[T]):
             raise AuthoringError("A field descriptor cannot be reused; construct Field(...) again")
         self.owner = owner
         self.name = name
+        self.spec._origin = (owner, name)
 
     def __get__(self, instance: object, owner: type[Schema]) -> Field[T]:
         if owner is self.owner:

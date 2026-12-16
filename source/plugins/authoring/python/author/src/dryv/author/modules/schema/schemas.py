@@ -228,6 +228,8 @@ class FieldSpec(MetadataMixin):
         self._tags: tuple[str, ...] = ()
         self._roles: tuple[str, ...] = ()
         self._explanations: list[NoteState] = []
+        # The schema and field name this spec was written for; copies keep it.
+        self._origin: tuple[type, str] | None = None
 
     def description(self, value: str) -> FieldSpec:
         self._description = require_text(value, "field description")
@@ -399,13 +401,15 @@ class FieldSpec(MetadataMixin):
     def tags(self, *values: str) -> FieldSpec:
         if not values:
             raise AuthoringError("field tags requires at least one tag")
-        self._tags = normalize_tags(values, "field tags")
+        self._tags = normalize_tags((*self._tags, *values), "field tags")
         return self
 
     def roles(self, *values: str) -> FieldSpec:
         if not values:
             raise AuthoringError("field roles requires at least one role")
-        self._roles = normalize_tags(tuple(str(value) for value in values), "field roles")
+        self._roles = normalize_tags(
+            (*self._roles, *(str(value) for value in values)), "field roles"
+        )
         return self
 
     def notes(self, kind: NoteLabel, text: str) -> FieldSpec:

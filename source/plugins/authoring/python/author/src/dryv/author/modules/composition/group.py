@@ -81,6 +81,7 @@ from dryv.author.modules.persistence.transaction import (
     build_transaction,
 )
 from dryv.author.modules.persistence.transaction_values import Result
+from dryv.author.modules.schema.derivation import derive_projection
 from dryv.author.modules.schema.fields import (
     FieldInfo,
     ProjectionSchema,
@@ -405,6 +406,9 @@ class _Declarations:
         return decorate
 
     @overload
+    def projection(self, name: type[Schema], /) -> Callable[[type], type[Schema]]: ...
+
+    @overload
     def projection(
         self,
         name: str,
@@ -432,7 +436,7 @@ class _Declarations:
 
     def projection(
         self,
-        name: str,
+        name: str | type[Schema],
         value: Projection | None = None,
         *,
         source: type[Schema] | None = None,
@@ -442,7 +446,15 @@ class _Declarations:
         tags: tuple[str, ...] = (),
         notes: tuple[Note, ...] = (),
         examples: tuple[SchemaExample, ...] = (),
-    ) -> Callable[[type[S]], type[S]] | ProjectionSchema:
+    ) -> Callable[..., Any] | ProjectionSchema:
+        """A named projection: `@docs.projection(Draft) class DraftCreate: purpose = CREATE`."""
+        if isinstance(name, type):
+            owner = name
+
+            def derive(holder: type) -> type[Schema]:
+                return derive_projection(owner, holder, self.projection)
+
+            return derive
         metadata = SchemaMetadata(description, tags, notes, examples)
         if value is not None:
             if source is not None or purpose is not None or policies:

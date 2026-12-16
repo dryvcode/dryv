@@ -268,7 +268,28 @@ Http.patch(
 
 `named(field, "wire-name")` writes a different wire name at the placement, and `named(field, exposed=True)` allows a sensitive value in the address. `spread(A, B)` joins schemas flat and refuses a field name in both. A scope (`HttpScope`) can carry shared placements (`input=`), success statuses by method (`success={"POST": 201}`) and an `empty` status; `child()` inherits them, and a route leaves one out with `drop=` or a whole kind with `replace=`.
 
-A registered record derives standard shapes as named projections, reached through the `shapes` module so a field named `key` or `query` never clashes: `shapes.create(Draft)`, `shapes.edit(Draft)`, `shapes.read(Draft)`, `shapes.key(Draft)` and `shapes.query(Draft, Draft.language)` are the projections `DraftCreate`, `DraftEdit`, `DraftRead`, `DraftKey` and `DraftQuery`. A field is out of the create and edit shapes by `.system()`, generated or context roles, out of edit by `.fixed()`, and out of read by `.hidden()`. `key` is the fields of the record's `Storage().identity(...)`, and `query` makes the chosen fields optional filters. The projection description lists the reason for every field that is out.
+A projection is a class: `@docs.projection(Draft)` over a plain class whose name is the projection's name. `purpose` is `READ`, `CREATE`, `EDIT`, `FIND`, `CUSTOM` or `KEY` (from `dryv.author.projection`); the purpose picks the fields, `pick = (...)` or `roles = (...)` picks them for `CUSTOM`, and `modify = (...)` changes them with `drop(field)`, `named(field, "name")` and a field written with usage words, tags, notes or roles (these add to the source field's). A field is out of create and edit by `.system()`, generated or context roles, out of edit by `.fixed()`, and out of read by `.hidden()`; `FIND` takes the fields with a filter, `EDIT` and `FIND` make every field optional, and `KEY` takes the identity fields of `Storage().identity(...)`. The projection description lists the reason for every field that is out.
+
+```python
+from dryv.author.facets import drop, named
+from dryv.author.projection import CREATE, CUSTOM, FIND, KEY
+
+
+@docs.projection(Draft)
+class DraftCard:
+    purpose = CREATE
+    modify = (
+        drop(Draft.secret),
+        named(Draft.title, "name"),
+        Draft.language.optional(),
+    )
+
+
+@docs.projection(Draft)
+class DraftRow:
+    purpose = CUSTOM
+    roles = (FieldRole.LISTED,)
+```
 
 `query=RestOf(Search)` sends the leftover fields in the query string, the same way `body=RestOf(...)` sends them in the body; one field cannot be in both. `media=` names the media types a body travels as: `Req(body=RestOf(Upload), media=XML)` for a request, `Res(200, Report, media=(JSON, CSV))` for an answer. The constants `JSON`, `XML`, `CSV`, `TEXT`, `BYTES`, `JSON_LINES`, `JSON_SEQ`, `PROBLEM` and `EVENT_STREAM` come from `dryv.author.http.io`. `Res(200, SignInResult, drop=(SignInResult.session_token,))` leaves fields out of the body, and `Res(204)` (also 205 and 304) with no schema sends no body.
 
