@@ -332,3 +332,46 @@ def test_a_required_or_whole_precondition_is_refused() -> None:
         {"port": {"$ref": _OP, "direction": "input"}, "source": {"kind": "precondition"}}
     ]
     assert "ir.http.precondition_invalid" in _codes(raw)
+
+
+def _download() -> dict[str, Any]:
+    raw = _raw()
+    raw["properties"]["primitives"]["files.Bytes"] = {
+        "group": _G,
+        "type": "file",
+        "media_types": ["application/pdf"],
+    }
+    raw["schemas"]["files.FileView"]["fields"]["bytes"] = {
+        "kind": "property",
+        "$ref": _prop("Bytes"),
+    }
+    response = _fetch(raw)["facets"]["http"]["outputs"][0]["response"]
+    response["headers"] = []
+    response["representations"] = []
+    response["file"] = {"content": "bytes", "file_name": "tag", "content_type": "tag"}
+    return raw
+
+
+def test_a_file_answer_reads_a_file_field_with_its_name_and_type() -> None:
+    assert _codes(_download()) == []
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda f: f.update({"content": "tag"}),
+        lambda f: f.update({"content": "missing"}),
+        lambda f: f.update({"file_name": "size"}),
+        lambda f: f.update({"content_type": "note"}),
+    ],
+)
+def test_a_file_answer_is_checked(change: Any) -> None:
+    raw = _download()
+    change(_fetch(raw)["facets"]["http"]["outputs"][0]["response"]["file"])
+    assert "ir.http.file_response_invalid" in _codes(raw)
+
+
+def test_a_file_answer_sends_no_body() -> None:
+    raw = _download()
+    _fetch(raw)["facets"]["http"]["outputs"][0]["response"]["representations"] = [{"kind": "json"}]
+    assert "ir.http.file_response_invalid" in _codes(raw)

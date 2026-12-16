@@ -88,3 +88,45 @@ def test_a_revision_is_sent_as_the_etag_and_checked_as_if_match() -> None:
     assert sorted(item.source.kind for item in state.facets.http.inputs) == ["path", "precondition"]
     assert state.facets.http.outputs[0].response.entity_tag == "revision"
     assert state.facets.http.outputs[0].response.headers == ()
+
+
+def test_a_download_names_its_file_field_name_and_type() -> None:
+    from dryv.author.http import File, HttpOutput
+
+    group = dryv.Group("download")
+    text = group.property("Text", dryv.Property.string())
+    data = group.property("Data", dryv.Property.file("application/pdf"))
+
+    @group.schema("Export")
+    class Export(dryv.Schema):
+        bytes = dryv.field(data)
+        name = dryv.field(text)
+        kind = dryv.field(text)
+
+    operation = group.operation("Download", dryv.Operation(output=Export))
+    operation.facets(
+        dryv.OperationFacets(
+            http=Http.get(
+                "/export",
+                HttpOutput(
+                    200,
+                    Export,
+                    file=File(Export.bytes, file_name=Export.name, content_type=Export.kind),
+                ),
+            )
+        )
+    )
+    state = next(
+        item.state
+        for item in dryv.App("download").groups(group).snapshot().declarations
+        if item.name == "Download"
+    )
+    assert isinstance(state, OperationState) and state.facets.http is not None
+    response = state.facets.http.outputs[0].response
+    assert response.file is not None
+    assert (response.file.content, response.file.file_name, response.file.content_type) == (
+        "bytes",
+        "name",
+        "kind",
+    )
+    assert response.representations == ()

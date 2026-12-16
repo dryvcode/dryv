@@ -364,6 +364,14 @@ Http.put(
 )
 ```
 
+#### File answers
+
+`file` on a response names the output field that holds the bytes (`content`, a required file field) and, optionally, required string fields for the suggested `file_name` and the `content_type`. A file answer has no representations and no entity tag (`ir.http.file_response_invalid`).
+
+```python
+Http.get("/export", HttpOutput(200, Export, file=File(Export.bytes, file_name=Export.name, content_type=Export.kind)))
+```
+
 #### Credentials
 
 `auth` lists the proofs a route accepts (cookie or bearer). Each call to `issue` appends a binding to the HTTP facet's `issue` list. Raw IR authors must wrap a single binding in a list too. Each binding names a different optional string field on the output. The server sends each present value as a separate secure, HTTP-only cookie and omits all bound fields from the body. An absent value leaves that cookie alone. Use `clear` to expire it. A response may write each cookie once, and an issued field cannot supply a response header.

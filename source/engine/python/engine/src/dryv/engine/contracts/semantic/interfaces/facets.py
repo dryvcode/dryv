@@ -129,6 +129,16 @@ class HttpResponseHeader(ContractModel):
         return self
 
 
+class HttpFile(ContractModel):
+    """A download: the answer is the bytes of a file field, not a body of representations."""
+
+    # The required file field of the output schema that holds the bytes.
+    content: str = Field(min_length=1)
+    # Optional required string fields of the output schema: the suggested name and the media type.
+    file_name: str | None = Field(default=None, min_length=1)
+    content_type: str | None = Field(default=None, min_length=1)
+
+
 class HttpOutput(ContractModel):
     """An empty `representations` list sends no body: the result is not sent."""
 
@@ -140,6 +150,8 @@ class HttpOutput(ContractModel):
     # The required string output field sent as the `ETag`; a read whose `If-None-Match` matches
     # it answers 304 with no body.
     entity_tag: str | None = Field(default=None, min_length=1)
+    # A file download; the response then has no representations.
+    file: HttpFile | None = None
     # Optional output fields that are never written to the response body.
     exclude: list[str] = Field(default_factory=list)
 

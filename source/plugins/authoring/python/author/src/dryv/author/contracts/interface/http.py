@@ -46,11 +46,19 @@ class HttpResponseHeaderState:
 
 
 @dataclass(frozen=True, slots=True)
+class HttpFileState:
+    content: str
+    file_name: str | None = None
+    content_type: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class HttpOutputState:
     status: int
     representations: tuple[RepresentationState, ...]
     headers: tuple[HttpResponseHeaderState, ...] = ()
     entity_tag: str | None = None
+    file: HttpFileState | None = None
     exclude: tuple[str, ...] | None = None
 
 

@@ -27,6 +27,7 @@ from dryv.author.contracts import (
     HttpCredentialState,
     HttpFacetState,
     HttpFailureState,
+    HttpFileState,
     HttpInputBindingState,
     HttpInputState,
     HttpOutputBindingState,
@@ -496,6 +497,7 @@ def respond(
     *representations: RepresentationState,
     headers: Sequence[HttpResponseHeaderState] = (),
     entity_tag: str | None = None,
+    file: HttpFileState | None = None,
     exclude: Sequence[str] = (),
     body: bool = True,
 ) -> HttpOutputState:
@@ -504,9 +506,10 @@ def respond(
         raise AuthoringError("duplicate response header")
     return HttpOutputState(
         _status(status, "HTTP status"),
-        (tuple(representations) or (json(),)) if body else (),
+        (tuple(representations) or (json(),)) if body and file is None else (),
         tuple(headers),
         entity_tag,
+        file,
         tuple(exclude) or None,
     )
 

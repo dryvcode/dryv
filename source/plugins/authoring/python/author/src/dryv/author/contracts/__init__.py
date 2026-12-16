@@ -227,6 +227,7 @@ from dryv.author.contracts.interface.http import (
 from dryv.author.contracts.interface.http import HttpCredentialState as HttpCredentialState
 from dryv.author.contracts.interface.http import HttpFacetState as HttpFacetState
 from dryv.author.contracts.interface.http import HttpFailureState as HttpFailureState
+from dryv.author.contracts.interface.http import HttpFileState as HttpFileState
 from dryv.author.contracts.interface.http import HttpInputBindingState as HttpInputBindingState
 from dryv.author.contracts.interface.http import HttpInputState as HttpInputState
 from dryv.author.contracts.interface.http import HttpOutputBindingState as HttpOutputBindingState

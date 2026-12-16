@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 from dryv.engine.contracts.semantic.behavior.operations import Operation
-from dryv.engine.contracts.semantic.interfaces.facets import HttpFacet, Representation
+from dryv.engine.contracts.semantic.interfaces.facets import (
+    HttpFacet,
+    HttpOutputBinding,
+    Representation,
+)
 from dryv.engine.modules.generation.context.models import ContextTypeRef
 
 from .behavior_base import _object, _optional
@@ -13,6 +17,7 @@ from .classification import project_flags
 from .models import (
     ProjectedCollection,
     ProjectedField,
+    ProjectedNull,
     ProjectedObject,
     ProjectedScalar,
 )
@@ -28,6 +33,21 @@ def success_status(facet: HttpFacet, operation: Operation) -> int:
 
 
 class BehaviorOperationResponseProjector(BehaviorOperationProjector):
+    @staticmethod
+    def _http_file(
+        binding: HttpOutputBinding, request: RequestedField
+    ) -> ProjectedObject | ProjectedNull:
+        """The download of a file answer, or null when the answer is not a file."""
+        file = binding.response.file
+        if file is None:
+            return ProjectedNull()
+        return _object(
+            [
+                ProjectedField(child.name, _optional(getattr(file, child.name)))
+                for child in requested_children(request, ContextTypeRef("http-file"))
+            ]
+        )
+
     def _http_outputs(self, source: HttpFacet, child: RequestedField) -> ProjectedCollection:
         items = []
         for output_binding in source.outputs:
@@ -67,6 +87,10 @@ class BehaviorOperationResponseProjector(BehaviorOperationProjector):
                 elif requested.name == "entity_tag":
                     output_fields.append(
                         ProjectedField("entity_tag", _optional(output_binding.response.entity_tag))
+                    )
+                elif requested.name == "file":
+                    output_fields.append(
+                        ProjectedField("file", self._http_file(output_binding, requested))
                     )
                 elif requested.name == "headers":
                     output_fields.append(

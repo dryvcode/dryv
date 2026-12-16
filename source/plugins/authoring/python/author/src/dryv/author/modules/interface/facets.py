@@ -12,6 +12,7 @@ from typing import Any, ClassVar, Generic, Literal, Protocol, Self, TypeVar, cas
 from dryv.author.contracts import (
     DailyScheduleState,
     DeclRef,
+    HttpFileState,
     HttpInputState,
     HttpOutputState,
     HttpResponseHeaderState,
@@ -211,6 +212,7 @@ def respond(
     *representations: Representation,
     headers: tuple[ResponseHeader, ...] = (),
     entity_tag: Field[Any] | None = None,
+    file: File | None = None,
     exclude: tuple[Field[Any], ...] = (),
     body: bool = True,
 ) -> Response:
@@ -220,6 +222,13 @@ def respond(
             *(item._state for item in representations),
             headers=tuple(item._state for item in headers),
             entity_tag=None if entity_tag is None else entity_tag.reference().field,
+            file=None
+            if file is None
+            else HttpFileState(
+                file.content.reference().field,
+                None if file.file_name is None else file.file_name.reference().field,
+                None if file.content_type is None else file.content_type.reference().field,
+            ),
             exclude=tuple(item.reference().field for item in exclude),
             body=body,
         )
@@ -230,6 +239,13 @@ def respond(
         (
             *(item._field for item in headers if item._field is not None),
             *(() if entity_tag is None else (cast("FieldInfo", entity_tag),)),
+            *(
+                ()
+                if file is None
+                else tuple(
+                    item for item in (file.content, file.file_name, file.content_type) if item
+                )
+            ),
             *cast("tuple[FieldInfo, ...]", exclude),
         ),
     )
@@ -260,6 +276,19 @@ class Named:
     exposed: bool = False
     # The `If-Match` precondition rather than an ordinary header.
     precondition: bool = False
+
+
+@dataclass(frozen=True)
+class File:
+    """A download: the answer is the bytes of one file field, with an optional name and type.
+
+    Written `HttpOutput(200, file=File(Export.data, file_name=Export.name))`. Every field is a
+    required field of the operation output.
+    """
+
+    content: FieldInfo
+    file_name: FieldInfo | None = None
+    content_type: FieldInfo | None = None
 
 
 @dataclass(frozen=True)
@@ -385,6 +414,7 @@ class HttpOutput:
     schema: type[Schema] | None
     headers: tuple[ResponseHeader, ...]
     entity_tag: object | None
+    file: File | None
     cookies: tuple[tuple[Credential, object], ...]
     location: object | None
     redirect: str | None
@@ -398,6 +428,7 @@ class HttpOutput:
         location: str | Field[Any] | None = None,
         redirect: str | None = None,
         stream: Representation | None = None,
+        file: File | None = None,
     ) -> None:
         status: int | None = None
         schema: type[Schema] | None = None
@@ -412,6 +443,8 @@ class HttpOutput:
                 schema = value
             else:
                 raise AuthoringError("HttpOutput takes a status number and a schema class")
+        if file is not None and (redirect is not None or stream is not None):
+            raise AuthoringError("A file answer is neither a redirect nor a stream")
         if redirect is not None and (schema is not None or location is not None):
             raise AuthoringError("A redirect has no body and sets its own Location")
         object.__setattr__(self, "status", status)
@@ -424,6 +457,7 @@ class HttpOutput:
             self, "headers", tuple(item for item in listed if isinstance(item, ResponseHeader))
         )
         object.__setattr__(self, "entity_tag", tags[0].field if tags else None)
+        object.__setattr__(self, "file", file)
         object.__setattr__(self, "cookies", tuple(cookies))
         object.__setattr__(self, "location", location)
         object.__setattr__(self, "redirect", redirect)
@@ -831,6 +865,7 @@ class Http:
             *(() if item.stream is None else (item.stream,)),
             headers=tuple(extra),
             entity_tag=None if item.entity_tag is None else cast("Field[Any]", item.entity_tag),
+            file=item.file,
             body=body_allowed,
         )
         for credential, field in item.cookies:
@@ -893,6 +928,7 @@ class Http:
         location: str | Field[Any] | None = None,
         redirect: str | None = None,
         stream: Representation | None = None,
+        file: File | None = None,
     ) -> Http: ...
 
     def output(
@@ -905,6 +941,7 @@ class Http:
         location: str | Field[Any] | None = None,
         redirect: str | None = None,
         stream: Representation | None = None,
+        file: File | None = None,
     ) -> Http:
         """The answer: `.output(200, Draft)`, `.output(HttpOutput(...))`, or a port and `respond(...)`.
 
@@ -917,7 +954,7 @@ class Http:
             return self._bind_output(first, response)
         if isinstance(first, HttpOutput):
             if response is not None or any(
-                item for item in (headers, cookies, location, redirect, stream)
+                item for item in (headers, cookies, location, redirect, stream, file)
             ):
                 raise AuthoringError("An HttpOutput value stands alone")
             self._answers.append(first)
@@ -935,6 +972,7 @@ class Http:
                 location=location,
                 redirect=redirect,
                 stream=stream,
+                file=file,
             )
         )
         return self

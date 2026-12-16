@@ -213,12 +213,19 @@ class HttpResponseHeaderContext(ContextModel):
     field: str | None
 
 
+class HttpFileContext(ContextModel):
+    content: str
+    file_name: str | None
+    content_type: str | None
+
+
 class HttpOutputBindingContext(ContextModel):
     port: OperationPortLinkContext
     status: int
     representations: list[RepresentationContext]
     headers: list[HttpResponseHeaderContext]
     entity_tag: str | None
+    file: HttpFileContext | None
     exclude: list[str]
 
 

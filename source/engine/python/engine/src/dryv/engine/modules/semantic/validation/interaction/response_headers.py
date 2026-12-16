@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dryv.engine.contracts.semantic import DryvIR, SchemaField, StringProperty
 from dryv.engine.contracts.semantic.behavior.operations import Operation
+from dryv.engine.contracts.semantic.definitions.properties import FileProperty
 from dryv.engine.contracts.semantic.interfaces.facets import HttpOutputBinding
 from dryv.engine.modules.semantic.schemas import effective_fields
 from dryv.engine.modules.semantic.validation.common import _child, _error, _registry_name
@@ -41,6 +42,63 @@ def validate_response_headers(
                     f"excluded response field {name!r} must be a distinct optional field of the "
                     "operation's output schema, so its absence stays a legal value",
                     _child(path, "response", "exclude", str(index)),
+                )
+            )
+    if response.file is not None:
+        file_path = _child(path, "response", "file")
+        content = fields.get(response.file.content)
+        content_primitive = (
+            None
+            if content is None or content.ref is None
+            else ir.properties.primitives.get(content.ref.removeprefix("#/properties/primitives/"))
+        )
+        if (
+            content is None
+            or not isinstance(content_primitive, FileProperty)
+            or content.array is not None
+            or content.nullable
+            or content.optional
+        ):
+            diagnostics.append(
+                _error(
+                    "ir.http.file_response_invalid",
+                    "a file answer reads a required file field of the operation's output schema",
+                    _child(file_path, "content"),
+                )
+            )
+        for part in ("file_name", "content_type"):
+            name = getattr(response.file, part)
+            if name is None:
+                continue
+            source = fields.get(name)
+            primitive = (
+                None
+                if source is None or source.ref is None
+                else ir.properties.primitives.get(
+                    source.ref.removeprefix("#/properties/primitives/")
+                )
+            )
+            if (
+                source is None
+                or not isinstance(primitive, StringProperty)
+                or source.array is not None
+                or source.nullable
+                or source.optional
+            ):
+                diagnostics.append(
+                    _error(
+                        "ir.http.file_response_invalid",
+                        f"the {part.replace('_', ' ')} of a file answer reads a required string "
+                        "field of the operation's output schema",
+                        _child(file_path, part),
+                    )
+                )
+        if response.representations or response.entity_tag is not None:
+            diagnostics.append(
+                _error(
+                    "ir.http.file_response_invalid",
+                    "a file answer has no representations and no entity tag",
+                    file_path,
                 )
             )
     if response.entity_tag is not None:

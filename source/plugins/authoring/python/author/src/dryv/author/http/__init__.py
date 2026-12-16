@@ -7,6 +7,7 @@ from dryv.author.modules.interface.credentials import Cookie as Cookie
 from dryv.author.modules.interface.credentials import Credential as Credential
 from dryv.author.modules.interface.facets import REMAINING as REMAINING
 from dryv.author.modules.interface.facets import Etag as Etag
+from dryv.author.modules.interface.facets import File as File
 from dryv.author.modules.interface.facets import Http as Http
 from dryv.author.modules.interface.facets import HttpInput as HttpInput
 from dryv.author.modules.interface.facets import HttpOutput as HttpOutput
@@ -45,6 +46,7 @@ __all__ = [
     "Cookie",
     "Credential",
     "Etag",
+    "File",
     "Http",
     "HttpInput",
     "HttpOutput",
