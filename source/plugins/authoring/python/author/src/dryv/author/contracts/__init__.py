@@ -233,6 +233,7 @@ from dryv.author.contracts.interface.http import HttpInputState as HttpInputStat
 from dryv.author.contracts.interface.http import HttpOutputBindingState as HttpOutputBindingState
 from dryv.author.contracts.interface.http import HttpOutputState as HttpOutputState
 from dryv.author.contracts.interface.http import HttpResponseHeaderState as HttpResponseHeaderState
+from dryv.author.contracts.interface.http import QueryStyleState as QueryStyleState
 from dryv.author.contracts.interface.http import RepresentationState as RepresentationState
 from dryv.author.contracts.persistence.read import QueryColumnState as QueryColumnState
 from dryv.author.contracts.persistence.read import QueryComparisonState as QueryComparisonState

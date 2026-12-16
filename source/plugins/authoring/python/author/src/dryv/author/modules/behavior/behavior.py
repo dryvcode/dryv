@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from enum import Enum
 from typing import Literal, get_args
@@ -55,6 +55,7 @@ from dryv.author.contracts import (
     QueryEnvelopeMember,
     QueryInputBindingState,
     QueryPolicyBindingState,
+    QueryStyleState,
     RateLimitState,
     RepresentationState,
     RequiredState,
@@ -529,6 +530,8 @@ class HttpFacet:
         self._issue: list[HttpCredentialIssueState] = []
         self._clear: list[HttpCredentialState] = []
         self._origin: Literal["any"] | None = None
+        self._query_style: QueryStyleState | None = None
+        self._deferred: list[Callable[[], None]] = []
 
     def auth(self, *values: HttpCredentialState) -> HttpFacet:
         self._auth = values
@@ -542,6 +545,15 @@ class HttpFacet:
 
     def clear(self, cookie_value: HttpCredentialState) -> HttpFacet:
         self._clear.append(cookie_value)
+        return self
+
+    def defer(self, step: Callable[[], None]) -> HttpFacet:
+        """Run once, just before this facet becomes a state, when its scope is known."""
+        self._deferred.append(step)
+        return self
+
+    def query_style(self, value: QueryStyleState) -> HttpFacet:
+        self._query_style = value
         return self
 
     def any_origin(self) -> HttpFacet:
@@ -586,6 +598,9 @@ class HttpFacet:
         return self
 
     def to_state(self) -> HttpFacetState:
+        pending, self._deferred = self._deferred, []
+        for step in pending:
+            step()
         return HttpFacetState(
             method=self._method,
             path=self._path,
@@ -597,6 +612,7 @@ class HttpFacet:
             issue=tuple(self._issue) or None,
             clear=tuple(self._clear) or None,
             origin=self._origin,
+            query_style=self._query_style,
         )
 
 

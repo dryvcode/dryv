@@ -91,6 +91,13 @@ class HttpCredentialIssueState:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class QueryStyleState:
+    arrays: Literal["repeat", "comma", "brackets"] | None = None
+    objects: Literal["flat", "deep"] | None = None
+    dates: Literal["iso", "epoch"] | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class HttpFacetState:
     method: str
     path: str
@@ -102,3 +109,4 @@ class HttpFacetState:
     issue: tuple[HttpCredentialIssueState, ...] | None = None
     clear: tuple[HttpCredentialState, ...] | None = None
     origin: Literal["any"] | None = None
+    query_style: QueryStyleState | None = None

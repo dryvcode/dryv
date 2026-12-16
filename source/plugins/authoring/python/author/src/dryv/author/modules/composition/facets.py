@@ -10,7 +10,7 @@ from dryv.author.modules.foundation.core import AuthoringError
 from dryv.author.modules.interface.credentials import Credential
 
 if TYPE_CHECKING:
-    from dryv.author.modules.interface.facets import HttpInput
+    from dryv.author.modules.interface.facets import HttpInput, QueryStyle
     from dryv.author.modules.persistence.mutation import HttpFailure
 
 
@@ -27,6 +27,8 @@ class HttpScope:
     success: tuple[tuple[str, int], ...] | Mapping[str, int] = ()
     # The status when an operation answers with no body.
     empty: int | None = None
+    # How the query string carries arrays, objects and dates on every route in this scope.
+    query: QueryStyle | None = None
     # Placements of the parent scopes, outermost first. Set by child(), not written by hand.
     inherited: tuple[HttpInput, ...] = ()
 
@@ -66,6 +68,7 @@ class HttpScope:
         input: HttpInput | None = None,
         success: Mapping[str, int] | None = None,
         empty: int | None = None,
+        query: QueryStyle | None = None,
     ) -> HttpScope:
         """A nested scope: the paths join, its placements add to its parent's, and the child's
         status of a failure, success status or empty status wins."""
@@ -79,6 +82,9 @@ class HttpScope:
             input,
             tuple({**dict(self.success), **dict(success or {})}.items()),
             self.empty if empty is None else empty,
+            self.query.merged(query)
+            if self.query is not None and query is not None
+            else (query or self.query),
             self.inputs,
         )
 

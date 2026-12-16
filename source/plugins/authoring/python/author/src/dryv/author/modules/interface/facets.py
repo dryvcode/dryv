@@ -18,6 +18,7 @@ from dryv.author.contracts import (
     HttpResponseHeaderState,
     IntervalScheduleState,
     OperationPortRefState,
+    QueryStyleState,
     RepresentationState,
 )
 from dryv.author.modules.behavior.behavior import (
@@ -64,6 +65,7 @@ from dryv.author.modules.behavior.operations import (
 )
 from dryv.author.modules.composition.facets import HttpScope
 from dryv.author.modules.foundation.core import AuthoringError
+from dryv.author.modules.foundation.property import Property
 from dryv.author.modules.interface.credentials import Credential
 from dryv.author.modules.schema.fields import Field, FieldInfo, Schema, field_shape, fields_of
 
@@ -278,6 +280,40 @@ class Named:
     precondition: bool = False
 
 
+ArrayStyle = Literal["repeat", "comma", "brackets"]
+ObjectStyle = Literal["flat", "deep"]
+DateStyle = Literal["iso", "epoch"]
+
+REPEAT: ArrayStyle = "repeat"
+COMMA: ArrayStyle = "comma"
+BRACKETS: ArrayStyle = "brackets"
+FLAT: ObjectStyle = "flat"
+DEEP: ObjectStyle = "deep"
+ISO: DateStyle = "iso"
+EPOCH: DateStyle = "epoch"
+
+
+@dataclass(frozen=True)
+class QueryStyle:
+    """How a query string carries arrays, objects and dates; unset means repeat, flat and iso.
+
+    Written once on a scope (`HttpScope("/v1", query=QueryStyle(arrays=REPEAT, objects=DEEP))`) or
+    on one route (`Http.get(...).query_style(...)`).
+    """
+
+    arrays: ArrayStyle | None = None
+    objects: ObjectStyle | None = None
+    dates: DateStyle | None = None
+
+    def merged(self, over: QueryStyle | None) -> QueryStyle:
+        """This style with the settings of `over` written on top."""
+        if over is None:
+            return self
+        return QueryStyle(
+            over.arrays or self.arrays, over.objects or self.objects, over.dates or self.dates
+        )
+
+
 @dataclass(frozen=True)
 class File:
     """A download: the answer is the bytes of one file field, with an optional name and type.
@@ -411,7 +447,7 @@ class HttpOutput:
     """The answer: an optional status, the schema, and what rides beside it."""
 
     status: int | None
-    schema: type[Schema] | None
+    schema: type[Schema] | Property[Any] | None
     headers: tuple[ResponseHeader, ...]
     entity_tag: object | None
     file: File | None
@@ -424,7 +460,7 @@ class HttpOutput:
 
     def __init__(
         self,
-        *values: int | type[Schema],
+        *values: int | type[Schema] | Property[Any],
         headers: Sequence[ResponseHeader | EntityTag] | EntityTag = (),
         cookies: Sequence[tuple[Credential, Field[Any]]] = (),
         location: str | Field[Any] | None = None,
@@ -434,13 +470,15 @@ class HttpOutput:
         member: str | None = None,
     ) -> None:
         status: int | None = None
-        schema: type[Schema] | None = None
+        schema: type[Schema] | Property[Any] | None = None
         for index, value in enumerate(values):
             if isinstance(value, (int, HTTPStatus)) and not isinstance(value, bool):
                 if index != 0:
                     raise AuthoringError("HttpOutput takes the status first, then the schema")
                 status = int(value)
-            elif isinstance(value, type) and issubclass(value, Schema):
+            elif isinstance(value, Property) or (
+                isinstance(value, type) and issubclass(value, Schema)
+            ):
                 if schema is not None:
                     raise AuthoringError("HttpOutput takes one schema")
                 schema = value
@@ -469,7 +507,7 @@ class HttpOutput:
         object.__setattr__(self, "stream", stream)
 
     @staticmethod
-    def of(*values: int | type[Schema], member: str, **keywords: Any) -> HttpOutput:
+    def of(*values: int | type[Schema] | Property[Any], member: str, **keywords: Any) -> HttpOutput:
         """The first of several answers: `HttpOutput.of(200, Draft, member="draft")`.
 
         The operation output is a union property, and each answer names the union member it is
@@ -477,7 +515,9 @@ class HttpOutput:
         """
         return HttpOutput(*values, member=member, **keywords)
 
-    def or_(self, *values: int | type[Schema], member: str, **keywords: Any) -> HttpOutput:
+    def or_(
+        self, *values: int | type[Schema] | Property[Any], member: str, **keywords: Any
+    ) -> HttpOutput:
         """Another answer for another member of the union output."""
         other = HttpOutput(*values, member=member, **keywords)
         if self.member is None:
@@ -647,8 +687,10 @@ class Http:
         self._parts: list[HttpInput] = []
         self._answers: list[HttpOutput] = []
         self._resolved = False
+        self._resolving = False
         self._whole = False
         self._scope: HttpScope | None = None
+        self._query_style: QueryStyle | None = None
         self._scope = scope
         for part in parts:
             if isinstance(part, HttpInput):
@@ -657,7 +699,7 @@ class Http:
                 self.output(part)
 
     def ensure_mutable(self) -> None:
-        if self.attached is not None:
+        if self.attached is not None and not self._resolving:
             raise AuthoringError("An attached HTTP facet cannot be mutated; build a new facet")
 
     def claim(self, port: OperationPortRefState) -> None:
@@ -667,6 +709,12 @@ class Http:
         self.owner = port
         if self.attached is not None and port.operation != self.attached.ref():
             raise AuthoringError("HTTP binding belongs to a different operation")
+
+    def query_style(self, value: QueryStyle) -> Http:
+        """How this route's query string carries arrays, objects and dates."""
+        self.ensure_mutable()
+        self._query_style = value
+        return self
 
     def scope(self, value: HttpScope) -> Http:
         """Inherit the placements and success statuses of an HTTP scope on this route."""
@@ -757,11 +805,39 @@ class Http:
             self._parts.append(inline)
         return self
 
-    def resolve(self, input_port: object | None, output_port: object | None) -> None:
-        """Turn written placements into the per-field bindings the contract records."""
+    def resolve(
+        self,
+        input_port: object | None,
+        output_port: object | None,
+        scope: HttpScope | None = None,
+    ) -> None:
+        """Turn written placements into the per-field bindings the contract records.
+
+        A scope written on the route wins over the one the operation's group gives.
+        """
         if self._resolved:
             return
         self._resolved = True
+        self._resolving = True
+        try:
+            self._resolve(input_port, output_port, scope)
+        finally:
+            self._resolving = False
+
+    def _resolve(
+        self, input_port: object | None, output_port: object | None, scope: HttpScope | None
+    ) -> None:
+        if self._scope is None:
+            self._scope = scope
+        style = (
+            QueryStyle()
+            .merged(None if self._scope is None else self._scope.query)
+            .merged(self._query_style)
+        )
+        if style != QueryStyle():
+            self.raw.query_style(
+                QueryStyleState(arrays=style.arrays, objects=style.objects, dates=style.dates)
+            )
         scoped = self._scope is not None and bool(self._scope.inputs)
         if self._parts or scoped or (not self._whole and "{" in self.raw.path):
             self._resolve_input(input_port)
@@ -888,7 +964,7 @@ class Http:
         self, item: HttpOutput, port: OutputPort[Any] | ValueOutput[Any] | ArrayOutput[Any]
     ) -> None:
         if (
-            item.schema is not None
+            isinstance(item.schema, type)
             and isinstance(port, OutputPort)
             and item.schema is not port.schema
         ):

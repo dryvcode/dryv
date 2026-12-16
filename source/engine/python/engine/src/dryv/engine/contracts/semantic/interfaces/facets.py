@@ -200,6 +200,17 @@ class HttpCredentialIssue(ContractModel):
     field: str = Field(min_length=1)
 
 
+class QueryStyle(ContractModel):
+    """How the query string carries arrays, objects and dates. Unset means the default."""
+
+    # repeat: `a=1&a=2` (default); comma: `a=1,2`; brackets: `a[]=1&a[]=2`.
+    arrays: Literal["repeat", "comma", "brackets"] | None = None
+    # flat: one parameter per top-level field (default); deep: `filter[name]=x`.
+    objects: Literal["flat", "deep"] | None = None
+    # iso: ISO-8601 text (default); epoch: whole seconds since 1970.
+    dates: Literal["iso", "epoch"] | None = None
+
+
 class HttpFacet(ContractModel):
     """How an Operation is reachable over HTTP."""
 
@@ -215,6 +226,8 @@ class HttpFacet(ContractModel):
     clear: list[HttpCredential] = Field(default_factory=list)
     # Cookie requests that change something are checked for their origin unless this is "any".
     origin: Literal["any"] | None = None
+    # How the query string is encoded; unset means the defaults.
+    query_style: QueryStyle | None = None
 
 
 class WebSocketFacet(ContractModel):

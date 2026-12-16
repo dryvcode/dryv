@@ -276,6 +276,12 @@ class HttpCredentialIssueContext(ContextModel):
     field: str
 
 
+class QueryStyleContext(ContextModel):
+    arrays: Literal["repeat", "comma", "brackets"]
+    objects: Literal["flat", "deep"]
+    dates: Literal["iso", "epoch"]
+
+
 class HttpFacetContext(ContextModel):
     is_: HttpMethodClassificationContext = Field(
         default_factory=HttpMethodClassificationContext,
@@ -294,6 +300,7 @@ class HttpFacetContext(ContextModel):
     issue: list[HttpCredentialIssueContext]
     clear: list[HttpCredentialContext]
     origin: Literal["any"] | None
+    query_style: QueryStyleContext
 
 
 class WebSocketFacetContext(ContextModel):

@@ -5,7 +5,14 @@ from dryv.author.modules.composition.facets import HttpScope as Scope
 from dryv.author.modules.interface.credentials import Bearer as Bearer
 from dryv.author.modules.interface.credentials import Cookie as Cookie
 from dryv.author.modules.interface.credentials import Credential as Credential
+from dryv.author.modules.interface.facets import BRACKETS as BRACKETS
+from dryv.author.modules.interface.facets import COMMA as COMMA
+from dryv.author.modules.interface.facets import DEEP as DEEP
+from dryv.author.modules.interface.facets import EPOCH as EPOCH
+from dryv.author.modules.interface.facets import FLAT as FLAT
+from dryv.author.modules.interface.facets import ISO as ISO
 from dryv.author.modules.interface.facets import REMAINING as REMAINING
+from dryv.author.modules.interface.facets import REPEAT as REPEAT
 from dryv.author.modules.interface.facets import Etag as Etag
 from dryv.author.modules.interface.facets import File as File
 from dryv.author.modules.interface.facets import Http as Http
@@ -13,6 +20,7 @@ from dryv.author.modules.interface.facets import HttpInput as HttpInput
 from dryv.author.modules.interface.facets import HttpOutput as HttpOutput
 from dryv.author.modules.interface.facets import IfMatch as IfMatch
 from dryv.author.modules.interface.facets import Named as Named
+from dryv.author.modules.interface.facets import QueryStyle as QueryStyle
 from dryv.author.modules.interface.facets import Remaining as Remaining
 from dryv.author.modules.interface.facets import Representation as Representation
 from dryv.author.modules.interface.facets import Response as Response
@@ -41,7 +49,14 @@ from dryv.author.modules.interface.facets import text as text
 from dryv.author.modules.interface.facets import xml as xml
 
 __all__ = [
+    "BRACKETS",
+    "COMMA",
+    "DEEP",
+    "EPOCH",
+    "FLAT",
+    "ISO",
     "REMAINING",
+    "REPEAT",
     "Bearer",
     "Cookie",
     "Credential",
@@ -52,6 +67,7 @@ __all__ = [
     "HttpOutput",
     "IfMatch",
     "Named",
+    "QueryStyle",
     "Remaining",
     "Representation",
     "Response",

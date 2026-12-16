@@ -172,3 +172,39 @@ def test_an_operation_answers_once_per_union_member() -> None:
         ("draft", 200),
         ("job", 202),
     ]
+
+
+def test_a_group_scope_gives_its_routes_placements_statuses_and_query_style() -> None:
+    from dryv.author.http import DEEP, HttpInput, HttpOutput, QueryStyle
+
+    group = dryv.Group("scoped")
+    text = group.property("Text", dryv.Property.string())
+
+    class Send(dryv.Input):
+        trace = dryv.field(text)
+        note = dryv.field(text)
+
+    operation = group.operation("Send", dryv.Operation(input=Send, output=text))
+    group.facets(
+        dryv.GroupFacets(
+            http=HttpScope(
+                "/v1",
+                input=HttpInput(headers=Send.trace),
+                success={"POST": 202},
+                query=QueryStyle(objects=DEEP),
+            )
+        )
+    )
+    operation.facets(
+        dryv.OperationFacets(http=Http.post("/send", HttpInput(body=Send.note), HttpOutput(text)))
+    )
+    state = next(
+        item.state
+        for item in dryv.App("scoped").groups(group).snapshot().declarations
+        if item.name == "Send"
+    )
+    assert isinstance(state, OperationState) and state.facets.http is not None
+    http = state.facets.http
+    assert sorted(item.source.kind for item in http.inputs) == ["body", "header"]
+    assert http.outputs[0].response.status == 202
+    assert http.query_style is not None and http.query_style.objects == "deep"

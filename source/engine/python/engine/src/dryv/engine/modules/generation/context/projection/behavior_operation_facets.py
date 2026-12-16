@@ -177,6 +177,24 @@ class BehaviorOperationFacetProjector(BehaviorOperationResponseProjector):
                 fields.append(ProjectedField("issue", ProjectedCollection(issued)))
             elif child.name == "origin":
                 fields.append(ProjectedField("origin", _optional(source.origin)))
+            elif child.name == "query_style":
+                style = source.query_style
+                encodings = {
+                    "arrays": (style and style.arrays) or "repeat",
+                    "objects": (style and style.objects) or "flat",
+                    "dates": (style and style.dates) or "iso",
+                }
+                fields.append(
+                    ProjectedField(
+                        "query_style",
+                        _object(
+                            [
+                                ProjectedField(item.name, ProjectedScalar(encodings[item.name]))
+                                for item in requested_children(child, ContextTypeRef("query-style"))
+                            ]
+                        ),
+                    )
+                )
             elif child.name == "failures":
                 items = []
                 for failure_binding in source.failures:

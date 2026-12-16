@@ -380,6 +380,14 @@ An operation whose output is a union property can answer differently by outcome.
 Http.post("/export", HttpOutput.of(200, Draft, member="draft").or_(202, Job, member="job"))
 ```
 
+#### Query encoding
+
+`query_style` on an HTTP facet says how the query string carries arrays (`repeat`, `comma` or `brackets`), objects (`flat` or `deep`) and dates (`iso` or `epoch`). Unset means `repeat`, `flat` and `iso`; packs read the effective values. A scope sets it once, and a route may override single settings.
+
+```python
+HttpScope("/v1", query=QueryStyle(arrays=REPEAT, objects=DEEP, dates=ISO))
+```
+
 #### Credentials
 
 `auth` lists the proofs a route accepts (cookie or bearer). Each call to `issue` appends a binding to the HTTP facet's `issue` list. Raw IR authors must wrap a single binding in a list too. Each binding names a different optional string field on the output. The server sends each present value as a separate secure, HTTP-only cookie and omits all bound fields from the body. An absent value leaves that cookie alone. Use `clear` to expire it. A response may write each cookie once, and an issued field cannot supply a response header.

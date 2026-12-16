@@ -394,6 +394,7 @@ class _Declarations:
         if not isinstance(registered, OperationRef):
             raise AuthoringError("Expected an operation registration")
         value.ref = registered
+        value.group = self.raw
         self.raw.record(value.raw)
         return value
 

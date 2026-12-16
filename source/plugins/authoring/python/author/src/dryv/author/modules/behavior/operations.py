@@ -54,6 +54,8 @@ from dryv.author.modules.schema.fields import (
 
 if TYPE_CHECKING:
     from dryv.author.modules.behavior.events import EmissionValue, Event
+    from dryv.author.modules.composition.facets import HttpScope
+    from dryv.author.modules.composition.registration import SourceGroup
     from dryv.author.modules.interface.facets import OperationFacets
     from dryv.author.modules.persistence.bindings import ParameterBinding
     from dryv.author.modules.persistence.envelope import ReadEnvelope
@@ -483,6 +485,7 @@ class Operation(Generic[P, Q]):
             ),
         )
         self.ref: OperationRef | None = None
+        self.group: SourceGroup | None = None
 
     @overload
     def query(
@@ -734,6 +737,11 @@ class Operation(Generic[P, Q]):
         self.raw.invalidates(*refs)
         return self
 
+    def _http_scope(self) -> HttpScope | None:
+        """The HTTP scope of the group this operation was registered in."""
+        group = self.group
+        return None if group is None or group.scope_facets is None else group.scope_facets.http
+
     def facets(self, facets: OperationFacets) -> Self:
         if facets.http is not None:
             facets.http._validate_attachment(self.raw)
@@ -742,8 +750,11 @@ class Operation(Generic[P, Q]):
             if value is not None:
                 value._validate_attachment(self.raw)
         if facets.http is not None:
-            facets.http.resolve(self.input, self.output)
-            facets.http.attach(self.raw)
+            http = facets.http
+            # Placements are resolved when the facet becomes a state, so a scope written on the
+            # operation's group after this call still applies.
+            http.raw.defer(lambda: http.resolve(self.input, self.output, self._http_scope()))
+            http.attach(self.raw)
         for value in (facets.websocket, rpc, facets.schedule):
             if value is not None:
                 value._attach(self.raw)

@@ -174,6 +174,7 @@ from dryv.author.contracts.interface.http import (
     HttpOutputBindingState,
     HttpOutputState,
     HttpResponseHeaderState,
+    QueryStyleState,
     RepresentationState,
 )
 from dryv.author.contracts.persistence.read import (
@@ -405,6 +406,7 @@ SNAPSHOT_CONTRACTS: tuple[type[object], ...] = (
     HttpInputState,
     HttpInputBindingState,
     HttpFileState,
+    QueryStyleState,
     HttpResponseHeaderState,
     HttpCredentialState,
     HttpCredentialIssueState,
