@@ -33,6 +33,7 @@ from dryv.author.contracts import (
 from dryv.author.modules.foundation.core import (
     AuthoringError,
     Declaration,
+    MetadataMixin,
     Ref,
     SchemaRef,
     as_decl_ref,
@@ -149,7 +150,7 @@ class QueryRow:
         )
 
 
-class ReadQuery(Declaration):
+class ReadQuery(Declaration, MetadataMixin):
     _rules: tuple[DeclRef, ...]
 
     def rules(self, *values: Ref) -> Self:
@@ -160,6 +161,9 @@ class ReadQuery(Declaration):
 
     def __init__(self, root: SchemaRef) -> None:
         super().__init__("query")
+        self._tags = ()
+        self._roles = ()
+        self._explanations = []
         self._rules = ()
         self._row = QueryRow(root)
         self._parameters: dict[str, QueryParameterState] = {}
@@ -252,6 +256,9 @@ class ReadQuery(Declaration):
             keyset=self._keyset,
             full_text=self._full_text,
             include_deleted=self._include_deleted,
+            tags=self._metadata_tags(),
+            roles=self._metadata_roles(),
+            notes=self._metadata_explanations(),
         )
 
 

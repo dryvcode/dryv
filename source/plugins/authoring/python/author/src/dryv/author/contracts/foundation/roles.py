@@ -72,3 +72,14 @@ class ExpressionRole(StrEnum):
     DEFAULT = "default"
     CHECK = "check"
     CALCULATION = "calculation"
+
+
+class CostRole(StrEnum):
+    """How much an operation or a read costs to run; one or the other."""
+
+    CHEAP = "cheap"
+    COSTLY = "costly"
+
+
+CHEAP = CostRole.CHEAP
+COSTLY = CostRole.COSTLY

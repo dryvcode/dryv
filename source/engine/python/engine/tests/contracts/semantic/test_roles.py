@@ -35,3 +35,15 @@ def test_the_role_sets_name_each_concept_words() -> None:
 def test_a_theme_has_its_own_roles_map_and_no_role_words() -> None:
     assert "roles" in Theme.model_fields
     assert not hasattr(Theme, "role_words")
+
+
+def test_cost_words_replace_through_a_base_and_never_combine() -> None:
+    from dryv.engine.contracts.semantic.foundation.roles import merge_roles
+
+    assert merge_roles(["costly", "list"], ["cheap"]) == ["cheap", "list"]
+    assert merge_roles(["costly"], ["detail"]) == ["costly", "detail"]
+    from dryv.engine.contracts.semantic.definitions.queries import Query
+
+    assert "cheap" in Query.role_words and "costly" in Query.role_words
+    with pytest.raises(ValueError, match="cheap or costly"):
+        Query.validate_roles(["cheap", "costly"])

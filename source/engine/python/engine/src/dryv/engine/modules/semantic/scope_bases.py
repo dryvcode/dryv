@@ -13,6 +13,7 @@ from typing import Any, TypeVar
 from dryv.engine.contracts.semantic import DryvIR
 from dryv.engine.contracts.semantic.composition.application import Feature
 from dryv.engine.contracts.semantic.foundation.groups import Group
+from dryv.engine.contracts.semantic.foundation.roles import merge_roles
 
 S = TypeVar("S", Group, Feature)
 
@@ -47,7 +48,7 @@ def _add(base: list[Any] | None, child: list[Any] | None) -> list[Any] | None:
 def _merge(base: S, child: S) -> S:
     update: dict[str, Any] = {
         "tags": _add(base.tags, child.tags),
-        "roles": _add(base.roles, child.roles),
+        "roles": merge_roles(base.roles, child.roles),
         "notes": _add(base.notes, child.notes),
         "description": child.description if child.description is not None else base.description,
     }

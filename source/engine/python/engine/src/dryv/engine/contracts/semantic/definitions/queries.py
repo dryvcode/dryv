@@ -18,6 +18,7 @@ from dryv.engine.contracts.semantic.foundation.refs import (
     SchemaRef,
     ValueRef,
 )
+from dryv.engine.contracts.semantic.foundation.roles import QUERY_ROLES
 
 TEXT_MATCH_OPERATORS = frozenset({"contains", "starts-with", "ends-with"})
 
@@ -215,7 +216,7 @@ class FullTextSearch(ContractModel):
 class Query(RoledMetadata):
     """A named read over authored storage relations, independent of any SQL dialect."""
 
-    role_words: ClassVar[frozenset[str]] = frozenset({"lookup", "report", "search", "export"})
+    role_words: ClassVar[frozenset[str]] = QUERY_ROLES
 
     group: GroupRef
     feature: FeatureRef | None = None

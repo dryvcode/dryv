@@ -73,6 +73,9 @@ def caller_origin(depth: int = 2) -> SourceLocation | None:
         del frame
 
 
+COST_WORDS = frozenset({"cheap", "costly"})
+
+
 class MetadataMixin:
     """Universal semantic metadata: tags and notes."""
 
@@ -85,8 +88,21 @@ class MetadataMixin:
         return self
 
     def roles(self, *values: str) -> Self:
-        """Descriptive words from this concept's own role set; unique and kept sorted."""
-        self._roles = normalize_tags(tuple(str(value) for value in values), "roles")
+        """Descriptive words from this concept's own role set; unique and kept sorted.
+
+        A cost word set by `cost` stays; `roles` replaces the other words.
+        """
+        kept = tuple(role for role in getattr(self, "_roles", ()) if role in COST_WORDS)
+        self._roles = normalize_tags((*(str(value) for value in values), *kept), "roles")
+        return self
+
+    def cost(self, value: str) -> Self:
+        """How much this costs to run: `CHEAP` or `COSTLY`; the last one wins."""
+        word = str(value)
+        if word not in COST_WORDS:
+            raise AuthoringError(f"cost is {' or '.join(sorted(COST_WORDS))}, not {word!r}")
+        others = tuple(role for role in getattr(self, "_roles", ()) if role not in COST_WORDS)
+        self._roles = normalize_tags((*others, word), "roles")
         return self
 
     def notes(self, kind: NoteLabel, text: str) -> Self:

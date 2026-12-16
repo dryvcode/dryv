@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal, TypeAlias
 
-from dryv.author.contracts.foundation.common import DeclRef, SchemaFieldRefState
+from dryv.author.contracts.foundation.common import DeclRef, NoteState, SchemaFieldRefState
 
 
 @dataclass(frozen=True, slots=True)
@@ -180,6 +180,9 @@ class QueryState:
     keyset: QueryKeysetState | None = None
     full_text: QueryFullTextState | None = None
     include_deleted: Literal[True] | None = None
+    tags: tuple[str, ...] | None = None
+    roles: tuple[str, ...] | None = None
+    notes: tuple[NoteState, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)

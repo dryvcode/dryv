@@ -129,6 +129,7 @@ _OPERATION_WORDS = frozenset(
         "facets",
         *_META_WORDS,
         "cache",
+        "cost",
         "timeout",
         "background",
         "audit",
@@ -577,6 +578,8 @@ class _Declarations:
             built.across(*words["across"])
         if "cache" in words:
             built.cache(ttl=_seconds(words["cache"]))
+        if "cost" in words:
+            built.cost(words["cost"])
         if "timeout" in words:
             built.timeout(words["timeout"])
         if words.get("background"):

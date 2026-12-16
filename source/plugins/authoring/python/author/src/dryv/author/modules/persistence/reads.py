@@ -13,9 +13,12 @@ from dryv.author.contracts import (
     QueryPredicateState,
     QuerySelectionState,
 )
+from dryv.author.contracts.foundation.metadata import KindChoice
+from dryv.author.contracts.foundation.roles import CostRole
 from dryv.author.modules.behavior.handles import Computation, Expression, ObjectComputation
 from dryv.author.modules.foundation.contexts import Context, ObjectSlot, slots
 from dryv.author.modules.foundation.core import AuthoringError, Ref
+from dryv.author.modules.foundation.metadata import explanation_kind
 from dryv.author.modules.foundation.property import Property
 from dryv.author.modules.persistence.envelope import ReadEnvelope
 from dryv.author.modules.persistence.queries import QueryRow, ReadQuery, read_query
@@ -138,7 +141,8 @@ class AggregateMember(Member):
         where: Callable[[Row, Arguments], Sequence[Predicate]] | None,
     ) -> None:
         super().__init__()
-        self.function, self.field, self.target, self.of = function, field, target, of
+        self.function: Literal["sum", "min", "max", "average"] = function
+        self.field, self.target, self.of = field, target, of
         self.value, self.reverse, self.where = value, reverse, where
 
 
@@ -438,6 +442,23 @@ class Read:
             self.raw.select(lambda row: selected)
             self._result_shape = None
             self._result_fields = tuple(item for item in fields if not isinstance(item, type))
+        return self
+
+    def cost(self, value: CostRole) -> Read:
+        """How much this read costs to run: `CHEAP` or `COSTLY`."""
+        self.raw.cost(value)
+        return self
+
+    def tags(self, *values: str) -> Read:
+        self.raw.tags(*values)
+        return self
+
+    def roles(self, *values: str) -> Read:
+        self.raw.roles(*values)
+        return self
+
+    def notes(self, kind: KindChoice, text: str) -> Read:
+        self.raw.notes(explanation_kind(kind), text)
         return self
 
     def include_deleted(self) -> Read:

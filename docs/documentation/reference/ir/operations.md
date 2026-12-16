@@ -52,6 +52,8 @@ When an operation directly references a projected Schema, Runtime validation che
 
 `custom` is compatible in either direction as an explicit exception. `validate`, `transform` and `action` impose no projection-purpose constraint. Ordinary non-projected Schemas remain valid for every role; roles do not cause hidden projection derivation. Validation applies to a whole-schema input, each named schema-valued input field and a schema-valued output. Nested Schemas inside a wrapper are validated through their own declarations rather than recursively assigned an Operation role.
 
+Operations and queries also accept the cost role words `cheap` and `costly` in `roles`. A concept is one or the other, and a child's cost replaces its base's. Packs may use them; the Engine does not act on them.
+
 An incompatible direct reference produces `ir.operation.projection_purpose_incompatible` at the input or output reference. Authors and compilers preserve the explicit role and projection purpose; the Engine owns this compatibility decision.
 
 ## Bases

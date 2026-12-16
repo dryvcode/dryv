@@ -421,7 +421,7 @@ def test_query_expression_types_lower_to_the_shared_read_plan(execution_ir: Dryv
     from dryv.engine.contracts.semantic.definitions.queries import Query, QueryExpressionSelection
     from dryv.engine.contracts.semantic.foundation.refs import ExpressionRef, PrimitivePropertyRef
     from dryv.engine.modules.generation.persistence.planning import persistence_plan
-    from dryv.engine.modules.semantic.validation.definitions.queries import (
+    from dryv.engine.modules.semantic.validation.definitions.query_selection import (
         validate_query_expression,
     )
 

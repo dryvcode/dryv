@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 from dryv.engine.contracts.semantic import DryvIR, Operation
+from dryv.engine.contracts.semantic.foundation.roles import merge_roles
 
 
 def parent_name(ref: str) -> str | None:
@@ -73,7 +74,7 @@ def merge_operation(base: Operation, child: Operation) -> Operation:
         "database_failures": _merge_lists(base.database_failures, child.database_failures) or [],
         "tags": _merge_lists(base.tags, child.tags),
         "notes": _merge_lists(base.notes, child.notes),
-        "roles": _merge_lists(base.roles, child.roles),
+        "roles": merge_roles(base.roles, child.roles),
         "role": child.role if child.role is not None else base.role,
         "description": child.description if child.description is not None else base.description,
         "scope": child.scope if child.scope is not None else base.scope,

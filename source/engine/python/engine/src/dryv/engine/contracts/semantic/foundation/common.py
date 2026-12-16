@@ -4,6 +4,8 @@ from typing import ClassVar, Literal, TypeAlias
 
 from pydantic import BaseModel, ConfigDict, Field, RootModel, field_validator
 
+from dryv.engine.contracts.semantic.foundation.roles import COST_ROLES
+
 Scalar: TypeAlias = str | int | float | bool
 LiteralValue: TypeAlias = str | int | float | bool | None
 NoteLabel: TypeAlias = Literal[
@@ -91,6 +93,8 @@ class RoledMetadata(SemanticMetadata):
         if unknown:
             accepted = ", ".join(sorted(cls.role_words)) or "none"
             raise ValueError(f"unknown role {', '.join(unknown)}; this concept takes: {accepted}")
+        if all(role in value for role in COST_ROLES):
+            raise ValueError("a concept is cheap or costly, not both")
         return sorted(value)
 
 

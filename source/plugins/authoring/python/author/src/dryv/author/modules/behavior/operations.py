@@ -18,6 +18,7 @@ from dryv.author.contracts import (
     ValuePortState,
 )
 from dryv.author.contracts.foundation.metadata import KindChoice
+from dryv.author.contracts.foundation.roles import CostRole
 from dryv.author.contracts.foundation.vocabulary import OperationRole, Participation, require_choice
 from dryv.author.modules.behavior.behavior import (
     DurationInput,
@@ -671,6 +672,10 @@ class Operation(Generic[P, Q]):
 
     def roles(self, *values: str) -> Self:
         self.raw.roles(*values)
+        return self
+
+    def cost(self, value: CostRole) -> Self:
+        self.raw.cost(value)
         return self
 
     def notes(self, kind: KindChoice, text: str) -> Self:

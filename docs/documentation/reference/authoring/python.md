@@ -484,6 +484,21 @@ class Gone(Failure):
 title = Field(Text).roles(FieldRole.TITLE).tags("search").notes(NOTE, "Shown on every card.")
 ```
 
+### Cost
+
+An operation or a read says how much it costs to run with `cost = CHEAP` or `cost = COSTLY` (or `.cost(CHEAP)` on the value form). Packs and docs may use it, for example to cache or to queue. It is stored as the role word `cheap` or `costly`, so it shows up in `roles` in the Runtime IR and the pack context. A child's cost replaces its base's, and one concept is never both.
+
+```python
+from dryv.author.roles import CHEAP, COSTLY
+
+
+@docs.operation
+class ExportDrafts(Reading):
+    """Every draft of the organisation as one file."""
+
+    cost = COSTLY
+```
+
 ## Enum class registration
 
 Pass `Property.enum` without parentheses to register the decorated enum class directly:
