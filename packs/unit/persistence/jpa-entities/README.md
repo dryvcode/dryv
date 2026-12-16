@@ -7,7 +7,7 @@ Generates a reusable Maven package containing portable Jakarta Persistence 3.2 e
 - primary keys → `@Id`, with standard UUID/IDENTITY generation only for simple system-generated keys;
 - composite primary keys → generated `@IdClass` key types;
 - nullability and string/decimal column metadata → `@Column`;
-- create-only fields → `updatable = false`;
+- fixed fields → `updatable = false`;
 - owning relations keep the scalar FK column and add a read-only `@ManyToOne` / `@OneToOne` navigation;
 - inverse one-to-one / one-to-many relations use `mappedBy`;
 - nested/record/array/unknown structures use a portable JSON-string `AttributeConverter` backed by Jackson.

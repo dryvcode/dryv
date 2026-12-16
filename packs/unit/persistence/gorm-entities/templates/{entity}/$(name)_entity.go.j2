@@ -52,7 +52,7 @@ column:{{ field.name.snake }}
 {%- if not (field.value.is.integer and field.mutation == 'system') %};autoIncrement:false{%- endif -%}
 {%- endif -%}
 {%- if not field.optional and not field.nullable %};not null{%- endif -%}
-{%- if field.mutation == 'create-only' %};<-:create{%- endif -%}
+{%- if field.mutation == 'fixed' %};<-:create{%- endif -%}
 {%- if field.array is not none or field.value.is.schema or field.value.is.record or field.value.is.unknown or field.value.is.dynamic or field.value.is.generic or field.value.is.composite or field.value.is.union or field.value.is.tuple or field.value.is.literal %};serializer:json{%- endif -%}
 {%- if field.value.is.decimal or field.value.is.money -%}
 {%- set constraints = field.value.property.primitive.constraints -%}

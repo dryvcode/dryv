@@ -126,11 +126,11 @@ def validate_projection(
                     mapping_path,
                 )
             )
-        if purpose == "edit" and source_field.mutation == "create-only":
+        if purpose == "edit" and source_field.mutation == "fixed":
             diagnostics.append(
                 _error(
                     "ir.projection.purpose_field_invalid",
-                    "edit projection cannot include create-only fields",
+                    "edit projection cannot include fixed fields",
                     mapping_path,
                 )
             )

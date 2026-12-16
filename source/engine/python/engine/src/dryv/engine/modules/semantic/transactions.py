@@ -180,8 +180,8 @@ def validate_data_step(
             else:
                 raise ValueError("generated value does not fit its field")
             if not selected:
-                if step.kind == "update" and target.mutation == "create-only":
-                    raise ValueError("updates cannot change create-only fields")
+                if step.kind == "update" and target.mutation == "fixed":
+                    raise ValueError("updates cannot change fixed fields")
                 if step.kind == "update" and item.field == marker:
                     raise ValueError("only a delete writes the deletion marker")
     if step.kind == "create":

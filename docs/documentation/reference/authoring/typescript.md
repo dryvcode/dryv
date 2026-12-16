@@ -205,7 +205,7 @@ Field helpers include:
 - `.nullable()`;
 - `.array(...)`;
 - `.default(...)`;
-- `.system()` / `.createOnly()`;
+- `.system()` / `.fixed()`;
 - `.query(...)`;
 - `.sensitive()`;
 - `.policy(...)`;

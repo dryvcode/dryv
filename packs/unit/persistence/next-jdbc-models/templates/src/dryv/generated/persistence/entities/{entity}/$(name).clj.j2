@@ -42,7 +42,7 @@
 (def mutable-columns
   #{
 {%- for field in schema.fields %}
-{%- if field.related is none and field.mutation != 'create-only' and field.mutation != 'system' %}
+{%- if field.related is none and field.mutation != 'fixed' and field.mutation != 'system' %}
    :{{ field.name.snake }}
 {%- endif %}
 {%- endfor %}

@@ -13,7 +13,7 @@ Mappings are intentionally SQLite-specific:
 - scalar FK fields remain authoritative and become real sqlite_orm foreign-key constraints;
 - inverse relation fields are not duplicated as stored columns.
 
-SQLite has no independent schema namespace, so a Dryv storage namespace is not fabricated into a table prefix. Defaults/check expressions and create-only enforcement remain migration/schema-layer concerns when their semantics are not portably representable by sqlite_orm's table declaration.
+SQLite has no independent schema namespace, so a Dryv storage namespace is not fabricated into a table prefix. Defaults/check expressions and fixed enforcement remain migration/schema-layer concerns when their semantics are not portably representable by sqlite_orm's table declaration.
 
 **Provides:** `schema.persistence`.
 

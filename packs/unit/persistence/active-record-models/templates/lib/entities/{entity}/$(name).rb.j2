@@ -45,7 +45,7 @@ module {{ pack.inputs.module_name }}
 {%- for field in schema.fields %}
 {%- if field.related is none %}
     attribute :{{ ruby_ident(field.name.snake) }}, {{ ar_type(field) }}{% if field.value.is.decimal or field.value.is.money %}{% set constraints = field.value.property.primitive.constraints %}{% if constraints.has_precision %}, precision: {{ constraints.precision }}{% endif %}{% if constraints.has_scale %}, scale: {{ constraints.scale }}{% endif %}{% endif %}
-{%- if field.mutation == 'create-only' %}
+{%- if field.mutation == 'fixed' %}
     attr_readonly :{{ ruby_ident(field.name.snake) }}
 {%- endif %}
 {%- if field.relation is not none and symbol_for(field.relation.target.schema) %}

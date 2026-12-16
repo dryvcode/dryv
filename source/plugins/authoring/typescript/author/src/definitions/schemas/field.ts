@@ -38,7 +38,7 @@ import {
 
 export type FieldMutationMode =
   | "mutable"
-  | "create-only"
+  | "fixed"
   | "system"
   | "context"
   | "transition";
@@ -300,7 +300,7 @@ export class SchemaFieldSpec<
   private _nullable = false;
   private _array?: { readonly min?: number; readonly max?: number };
   private _default?: SchemaFieldState["default"];
-  private _mutation?: "create-only" | "system" | "context" | "transition";
+  private _mutation?: "fixed" | "system" | "context" | "transition";
   private _query?: FieldQueryState;
   private _sensitive = false;
   private _policy?: FieldPolicyState;
@@ -503,19 +503,9 @@ export class SchemaFieldSpec<
     >;
   }
 
-  createOnly(): SchemaFieldSpec<T, D, O, N, A, "create-only", Q, S, R> {
-    this._mutation = "create-only";
-    return this as unknown as SchemaFieldSpec<
-      T,
-      D,
-      O,
-      N,
-      A,
-      "create-only",
-      Q,
-      S,
-      R
-    >;
+  fixed(): SchemaFieldSpec<T, D, O, N, A, "fixed", Q, S, R> {
+    this._mutation = "fixed";
+    return this as unknown as SchemaFieldSpec<T, D, O, N, A, "fixed", Q, S, R>;
   }
 
   query(

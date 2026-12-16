@@ -214,7 +214,7 @@ class FieldSpec(MetadataMixin):
         self._default: CanonicalValue | DeclRef = None
         self._has_default = False
         self._generated: GeneratedColumnState | None = None
-        self._mutation: Literal["create-only", "system", "context", "transition"] | None = None
+        self._mutation: Literal["fixed", "system", "context", "transition"] | None = None
         self._query: FieldQueryState | None = None
         self._sensitive = False
         self._cursor = False
@@ -282,8 +282,8 @@ class FieldSpec(MetadataMixin):
         self._hidden = True
         return self
 
-    def create_only(self) -> FieldSpec:
-        self._mutation = "create-only"
+    def fixed(self) -> FieldSpec:
+        self._mutation = "fixed"
         return self
 
     def context(self) -> FieldSpec:

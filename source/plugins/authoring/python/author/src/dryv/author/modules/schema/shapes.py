@@ -24,8 +24,8 @@ def _reason(purpose: ProjectionPurpose, field: FieldInfo) -> str | None:
             return f"role {role}"
         if FieldInspection.generated_usage(spec):
             return "generated"
-    if purpose is ProjectionPurpose.EDIT and role == "create-only":
-        return "role create-only"
+    if purpose is ProjectionPurpose.EDIT and role == "fixed":
+        return "role fixed"
     if purpose is ProjectionPurpose.READ and FieldInspection.hidden_usage(spec):
         return "role hidden"
     return None

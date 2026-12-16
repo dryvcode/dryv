@@ -73,11 +73,7 @@ type EligibleForPurpose<
             : P extends "edit"
               ? Related extends true
                 ? false
-                : Mutation extends
-                      | "system"
-                      | "create-only"
-                      | "context"
-                      | "transition"
+                : Mutation extends "system" | "fixed" | "context" | "transition"
                   ? false
                   : true
               : P extends "query"

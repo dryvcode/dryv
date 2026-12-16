@@ -149,7 +149,7 @@ class SchemaFieldState:
     array: FieldArrayState | None = None
     default: CanonicalValue | DeclRef = None
     default_present: bool = field(default=False, metadata={"internal": True})
-    mutation: Literal["create-only", "system", "context", "transition"] | None = None
+    mutation: Literal["fixed", "system", "context", "transition"] | None = None
     query: FieldQueryState | None = None
     sensitive: Literal[True] | None = None
     cursor: Literal[True] | None = None

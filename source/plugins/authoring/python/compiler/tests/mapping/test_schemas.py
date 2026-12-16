@@ -95,7 +95,7 @@ def test_projection_purposes_apply_the_field_and_policy_matrix() -> None:
             "User": schema(
                 {
                     "id": field(values.Id).system(),
-                    "slug": field(values.Text).create_only(),
+                    "slug": field(values.Text).fixed(),
                     "tenant": field(values.Text).context(),
                     "status": field(values.Text).transition(),
                     "name": field(values.Text)

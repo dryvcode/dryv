@@ -1,7 +1,7 @@
 {
   "scope": "Actual project-interpreter capture, snapshot decode, resolution, lowering and JSON serialization. Engine/IR semantic acceptance is separate.",
   "interpreter": "/home/alidante/Projects/own/org/dryvcode/products/dryv/source/plugins/authoring/python/compiler/.venv/bin/python",
-  "inputs_sha256": "7a4a394bb1c45e42083d50073a3835f3b887e30427f8ab543424a197ea15514f",
+  "inputs_sha256": "fad6811c525a8d0e777caed9046dfe7d06737a78556b7ad671d8a101ffaa36a5",
   "results": [
     {
       "example": "capability_examples/choice.py",
@@ -46,7 +46,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 20,
-      "document_sha256": "71c9f70021b2e1c5bd8475a46a9d71d8c109bf9dec2d91f7af1720362e28e3aa"
+      "document_sha256": "11e44054c32c90b6e85be13185c72aabcdcffa154eba91e868250532b90edc43"
     },
     {
       "example": "capability_examples/relationmatrix.py",
@@ -64,7 +64,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 58,
-      "document_sha256": "28b08155863fd0ade9785291be47dad9aa34b0adfe9905e2f04058207a64eeb6"
+      "document_sha256": "fc5de0fa0e3502fc8f771d8ab6d85b00b3def7f97e0776b7f62da3e2e626eea6"
     },
     {
       "example": "capability_examples/invariantshape.py",
@@ -82,7 +82,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 51,
-      "document_sha256": "4c912c1ca47313e5612a886c35074f539675b2ee1178bd976edd7576aa236f22"
+      "document_sha256": "e749395ec9dfc9631c10b4eec1463fcf355302b989457889992f3a5e049a9aa2"
     },
     {
       "example": "capability_examples/storagecontracts.py",

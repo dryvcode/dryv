@@ -116,7 +116,7 @@ Canonical schema field:
 externalCustomerId:
   kind: property
   $ref: "#/properties/primitives/CustomerId"
-  mutation: create-only
+  mutation: fixed
 ```
 
 Canonical storage facet:

@@ -35,7 +35,7 @@ describe("schema hardening", () => {
     const models = users.schemas({
       User: schema({
         id: field(values.Id).system(),
-        slug: field(values.Text).createOnly(),
+        slug: field(values.Text).fixed(),
         tenant: field(values.Text).context(),
         status: field(values.Text).transition(),
         name: field(values.Text)

@@ -119,7 +119,7 @@ business_schemas = business_discovery.schemas(
         "BusinessHours": schema(
             {
                 "id": field(Id).system(),
-                "businessId": field(Id).create_only().query(filter="*"),
+                "businessId": field(Id).fixed().query(filter="*"),
                 "day": field(Text),
                 "opensAt": field(Text),
                 "closesAt": field(Text),
@@ -178,7 +178,7 @@ catalog_schemas = catalog_discovery.schemas(
         "CatalogItem": schema(
             {
                 "id": field(Id).system(),
-                "businessId": field(Id).create_only().query(filter="*"),
+                "businessId": field(Id).fixed().query(filter="*"),
                 "kind": field(catalog_properties.CatalogKind).query(filter="*"),
                 "name": field(Text),
                 "description": field(Text).optional(),
@@ -200,7 +200,7 @@ catalog_schemas = catalog_discovery.schemas(
         "ItemAvailability": schema(
             {
                 "id": field(Id).system(),
-                "itemId": field(Id).create_only().query(filter="*"),
+                "itemId": field(Id).fixed().query(filter="*"),
                 "status": field(catalog_properties.AvailabilityStatus).query(filter="*"),
                 "quantity": field(Count).optional(),
                 "updatedAt": field(Timestamp).system(),
@@ -280,7 +280,7 @@ queue_schemas = queue_discovery.schemas(
         "QueueEntry": schema(
             {
                 "id": field(Id).system(),
-                "businessId": field(Id).create_only().query(filter="*"),
+                "businessId": field(Id).fixed().query(filter="*"),
                 "customerLabel": field(Text),
                 "position": field(Count).system(),
                 "status": field(queue_properties.QueueStatus).query(filter="*"),
@@ -372,7 +372,7 @@ commerce_schemas = commerce_cart.schemas(
         "Cart": schema(
             {
                 "id": field(Id).system(),
-                "businessId": field(Id).create_only(),
+                "businessId": field(Id).fixed(),
                 "status": field(commerce_properties.CartStatus).query(filter=["equal", "in"]),
                 "totalAmount": field(Money).system(),
                 "createdAt": field(Timestamp).system(),
@@ -383,8 +383,8 @@ commerce_schemas = commerce_cart.schemas(
         "CartItem": schema(
             {
                 "id": field(Id).system(),
-                "cartId": field(Id).create_only().query(filter=["contains"]),
-                "itemId": field(Id).create_only(),
+                "cartId": field(Id).fixed().query(filter=["contains"]),
+                "itemId": field(Id).fixed(),
                 "quantity": field(Count),
                 "unitPrice": field(Money).system(),
             }

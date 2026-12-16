@@ -34,7 +34,7 @@ if TYPE_CHECKING:
         SemanticValueContext,
     )
 
-FieldMutation: TypeAlias = Literal["create-only", "system", "context", "transition"]
+FieldMutation: TypeAlias = Literal["fixed", "system", "context", "transition"]
 FieldSelect: TypeAlias = Literal["default", "optional", "never"]
 QueryOperator: TypeAlias = Literal[
     "equal",

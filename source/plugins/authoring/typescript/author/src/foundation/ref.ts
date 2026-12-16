@@ -66,12 +66,7 @@ export interface RefFieldMeta {
   readonly optional: boolean;
   readonly nullable: boolean;
   readonly array: boolean;
-  readonly mutation:
-    | "mutable"
-    | "create-only"
-    | "system"
-    | "context"
-    | "transition";
+  readonly mutation: "mutable" | "fixed" | "system" | "context" | "transition";
   readonly query: boolean;
   readonly sensitive: boolean;
   readonly related: boolean;

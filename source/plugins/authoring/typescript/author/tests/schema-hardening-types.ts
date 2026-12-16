@@ -19,7 +19,7 @@ const values = users.properties({
 const schemas = users.schemas({
   User: schema({
     id: field(values.Id).system(),
-    slug: field(values.Text).createOnly(),
+    slug: field(values.Text).fixed(),
     name: field(values.Text).query({ filter: ["contains"] }),
     optionalCount: field(values.Count)
       .optional()
@@ -65,7 +65,7 @@ createProjection.pick("secret");
 
 const editProjection = projection(schemas.User).edit();
 editProjection.pick("name", "plain");
-// @ts-expect-error edit projections exclude create-only fields
+// @ts-expect-error edit projections exclude fixed fields
 editProjection.pick("slug");
 
 const queryProjection = projection(schemas.User).query();

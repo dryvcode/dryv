@@ -50,7 +50,7 @@ class Named(Identity):
 )
 class User(Named):
     secret = Field(Text).policy(read=Reader, write=Writer)
-    created = Field(Text).create_only()
+    created = Field(Text).fixed()
     maybe = Field(Text).nullable()
     labels = Field(Text).array()
 

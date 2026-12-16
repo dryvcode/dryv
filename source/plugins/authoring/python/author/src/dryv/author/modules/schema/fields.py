@@ -763,11 +763,9 @@ class Field(Generic[T]):
         value.usage = replace(self.usage, optional=False) if self.source is not None else self.usage
         return value
 
-    def create_only(self) -> Field[T]:
+    def fixed(self) -> Field[T]:
         self.require_modifiable()
-        return Field[T]._from_spec(
-            FieldInspection.fresh(self.spec).create_only(), shape=self._shape
-        )
+        return Field[T]._from_spec(FieldInspection.fresh(self.spec).fixed(), shape=self._shape)
 
     def context(self) -> Field[T]:
         self.require_modifiable()

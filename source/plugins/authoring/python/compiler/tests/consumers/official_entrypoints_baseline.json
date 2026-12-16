@@ -359,7 +359,7 @@
     "capability": "schemas.field",
     "source": "schemas.py"
   },
-  "python:FieldSpec.create_only": {
+  "python:FieldSpec.fixed": {
     "capability": "schemas.field",
     "source": "schemas.py"
   },
@@ -4451,7 +4451,7 @@
     "capability": "schemas.field",
     "source": "definitions/schemas/field.ts"
   },
-  "typescript:SchemaFieldSpec.createOnly": {
+  "typescript:SchemaFieldSpec.fixed": {
     "capability": "schemas.field",
     "source": "definitions/schemas/field.ts"
   },

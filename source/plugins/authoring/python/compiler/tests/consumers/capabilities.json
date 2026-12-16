@@ -777,11 +777,11 @@
     "source": "schemas.py",
     "status": "missing"
   },
-  "python:FieldSpec.create_only": {
+  "python:FieldSpec.fixed": {
     "capability": "schemas.field",
     "domain": "schemas",
     "evidence": ["tests/schemas/test_projections.py"],
-    "prototype": "Field.create_only",
+    "prototype": "Field.fixed",
     "source": "schemas.py",
     "status": "implemented"
   },
@@ -9931,7 +9931,7 @@
     "source": "definitions/schemas/field.ts",
     "status": "implemented"
   },
-  "typescript:SchemaFieldSpec.createOnly": {
+  "typescript:SchemaFieldSpec.fixed": {
     "capability": "schemas.field",
     "domain": "schemas",
     "evidence": [],

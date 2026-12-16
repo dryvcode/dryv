@@ -1,4 +1,4 @@
-"""How a field may change. Absent means editable. create-only: set once on creation. system: set by
+"""How a field may change. Absent means editable. fixed: set once on creation. system: set by
 the system. context: set from the request context (signed-in user, app). transition: changed only
 by state transitions."""
 
@@ -76,7 +76,7 @@ class Geometry(ContractModel):
         return None if value == "xy" else value
 
 
-FieldMutation: TypeAlias = Literal["create-only", "system", "context", "transition"]
+FieldMutation: TypeAlias = Literal["fixed", "system", "context", "transition"]
 FieldSelect: TypeAlias = Literal["default", "optional", "never"]
 RelationCardinality: TypeAlias = Literal["one-to-one", "one-to-many", "many-to-one", "many-to-many"]
 RelationLifecycle: TypeAlias = Literal["restrict", "cascade", "detach", "reset"]

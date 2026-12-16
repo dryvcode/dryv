@@ -48,7 +48,7 @@ class User(Schema):
     optional_labels = Field(Text).optional().array()
     nullable_labels = Field(Text).array().nullable()
     system_value = Field(Text).system()
-    initial_value = Field(Text).create_only()
+    initial_value = Field(Text).fixed()
     context_value = Field(Text).context()
     transition_value = Field(Text).transition()
     private_value = Field(Text).sensitive()

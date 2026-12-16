@@ -152,7 +152,7 @@ usersGroup.sources({});
 source.resolve(operations.GetUser).output().input("missing", source.value());
 // @ts-expect-error field references must name real schema fields
 users.User.field("banana");
-// @ts-expect-error mutation is expressed through semantic helpers such as system/createOnly
+// @ts-expect-error mutation is expressed through semantic helpers such as system/fixed
 field(sharedProperties.Id).mutation("system");
 // @ts-expect-error storage is a Schema facet, not a SchemaDeclaration shortcut
 schema({ id: field(sharedProperties.Id) }).storage("users");

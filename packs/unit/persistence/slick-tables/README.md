@@ -15,7 +15,7 @@ Mappings include:
 - JSON-backed enum/structural/array values;
 - relation foreign keys with canonical update/delete actions where Slick can express them.
 
-Defaults, create-only enforcement and database check constraints remain migration/schema concerns. System UUID generation is not guessed at the generic Slick layer.
+Defaults, fixed enforcement and database check constraints remain migration/schema concerns. System UUID generation is not guessed at the generic Slick layer.
 
 **Provides:** `schema.persistence`.
 

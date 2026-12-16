@@ -8,7 +8,7 @@ Mappings include storage table/schema names, scalar and JSON columns, single/com
 
 Arbitrary enums and structural values use JSON storage so canonical scalar enum values are not replaced by Kotlin member names. Decimal/money values without explicit precision+scale fall back to text to preserve exact values instead of choosing an arbitrary database precision.
 
-Portable defaults, create-only enforcement and database check expressions remain migration/schema concerns where Exposed's table DSL cannot represent the authored semantics without target-specific assumptions.
+Portable defaults, fixed enforcement and database check expressions remain migration/schema concerns where Exposed's table DSL cannot represent the authored semantics without target-specific assumptions.
 
 **Provides:** `schema.persistence`.
 

@@ -102,7 +102,7 @@ schemas:
       id:
         kind: property
         $ref: "#/properties/primitives/uuid"
-        mutation: create-only
+        mutation: fixed
       name:
         kind: property
         $ref: "#/properties/primitives/name"

@@ -89,7 +89,7 @@ Most selectable subjects expose these paths:
 | `schema.fields[].nullable`           | `boolean`                                          |
 | `schema.fields[].array`              | `ArrayBoundsContext\|null`                         |
 | `schema.fields[].default`            | `DefaultValueContext\|null`                        |
-| `schema.fields[].mutation`           | `create-only\|system\|null`                        |
+| `schema.fields[].mutation`           | `fixed\|system\|null`                              |
 | `schema.fields[].query`              | `FieldQueryContext\|null`                          |
 | `schema.fields[].sensitive`          | `boolean`                                          |
 | `schema.fields[].policy.read`        | `PolicyContext\|null`                              |

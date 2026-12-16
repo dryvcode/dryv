@@ -96,7 +96,7 @@ public sealed class {{ file.symbol }}Configuration : IEntityTypeConfiguration<{{
 {%- if field.storage is not none and field.storage.primary_key and field.mutation == 'system' and (field.value.is.integer or field.value.is.uuid) %}
         property{{ field.name.pascal }}.ValueGeneratedOnAdd();
 {%- endif %}
-{%- if field.mutation == 'create-only' %}
+{%- if field.mutation == 'fixed' %}
         property{{ field.name.pascal }}.Metadata.SetAfterSaveBehavior(Microsoft.EntityFrameworkCore.Metadata.PropertySaveBehavior.Throw);
 {%- endif %}
 

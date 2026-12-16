@@ -6,7 +6,7 @@ The pack preserves authored storage field names, explicit single/composite prima
 
 Structural values, arrays and arbitrary enum values use JSON text storage. Decimal/money use exact text rather than floating-point persistence. Temporal values remain text where Runtime IR does not prescribe a timezone/database representation.
 
-Persistent's implicit ID would hide an authored key field, so this pack keeps canonical keys explicit. Portable system-generated key defaults, storage namespaces, non-unique indexes, database defaults/check expressions and create-only enforcement remain migration/schema concerns.
+Persistent's implicit ID would hide an authored key field, so this pack keeps canonical keys explicit. Portable system-generated key defaults, storage namespaces, non-unique indexes, database defaults/check expressions and fixed enforcement remain migration/schema concerns.
 
 **Provides:** `schema.persistence`.
 

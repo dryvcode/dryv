@@ -88,7 +88,7 @@ with `field` and `is_null`. The source table is the schema that owns the view.
 | `schema.fields[].nullable`     | `boolean`                   | Field-local nullable value.                                                           |
 | `schema.fields[].array`        | `ArrayBoundsContext\|null`  | Field-local array cardinality.                                                        |
 | `schema.fields[].default`      | `DefaultValueContext\|null` | Canonical value or expression default.                                                |
-| `schema.fields[].mutation`     | `create-only\|system\|null` | Mutation rule.                                                                        |
+| `schema.fields[].mutation`     | `fixed\|system\|null`       | Mutation rule.                                                                        |
 | `schema.fields[].query`        | `FieldQueryContext\|null`   | Filter/sort/search/nesting capabilities.                                              |
 | `schema.fields[].sensitive`    | `boolean`                   | Sensitive-data marker.                                                                |
 | `schema.fields[].policy.read`  | `PolicyContext\|null`       | Full policy context from [policy.md](policy.md), demand-resolved.                     |

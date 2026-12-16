@@ -36,7 +36,7 @@
 {%- set value = field.value -%}
     @Column(
         name = "{{ field.name.snake }}",
-        nullable = {% if field.optional or field.nullable %}true{% else %}false{% endif %}{% if field.mutation == 'create-only' %},
+        nullable = {% if field.optional or field.nullable %}true{% else %}false{% endif %}{% if field.mutation == 'fixed' %},
         updatable = false{% endif %}{% if value is not none and value.is.string and value.property.primitive.constraints.length is not none and value.property.primitive.constraints.length.has_exact %},
         length = {{ value.property.primitive.constraints.length.exact }}{% elif value is not none and value.is.string and value.property.primitive.constraints.length is not none and value.property.primitive.constraints.length.has_max %},
         length = {{ value.property.primitive.constraints.length.max }}{% endif %}{% if value is not none and (value.is.decimal or value.is.money) and value.property.primitive.constraints.has_precision %},

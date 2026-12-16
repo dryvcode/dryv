@@ -278,11 +278,7 @@ export interface SchemaFieldRefState {
 }
 
 /** Absent means editable. context: set from the request context. transition: changed only by state transitions. */
-export type FieldMutationState =
-  | "create-only"
-  | "system"
-  | "context"
-  | "transition";
+export type FieldMutationState = "fixed" | "system" | "context" | "transition";
 /** default: selected unless narrowed. optional: selectable on request. never: never selectable. */
 export type FieldSelectState = "default" | "optional" | "never";
 

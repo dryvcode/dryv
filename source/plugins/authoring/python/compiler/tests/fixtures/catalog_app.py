@@ -87,7 +87,7 @@ class Business(Schema):
 @business_discovery.schema("BusinessHours", role=VALUE)
 class BusinessHours(Schema):
     id = Field(Id).system()
-    businessId = Field(Id).create_only().query(filter=dryv.FilterSet.ALL)
+    businessId = Field(Id).fixed().query(filter=dryv.FilterSet.ALL)
     day = Field(Text)
     opensAt = Field(Text)
     closesAt = Field(Text)
@@ -152,7 +152,7 @@ AvailabilityStatus = catalog.property("AvailabilityStatus", dryv.Property.enum(A
 @catalog_discovery.schema("CatalogItem", role=ENTITY)
 class CatalogItem(Schema):
     id = Field(Id).system()
-    businessId = Field(Id).create_only().query(filter=dryv.FilterSet.ALL)
+    businessId = Field(Id).fixed().query(filter=dryv.FilterSet.ALL)
     kind = Field(CatalogKind).query(filter=dryv.FilterSet.ALL)
     name = Field(Text)
     description = Field(Text).optional()
@@ -173,7 +173,7 @@ class CatalogItem(Schema):
 @catalog_merchant.schema("ItemAvailability", role=VALUE)
 class ItemAvailability(Schema):
     id = Field(Id).system()
-    itemId = Field(Id).create_only().query(filter=dryv.FilterSet.ALL)
+    itemId = Field(Id).fixed().query(filter=dryv.FilterSet.ALL)
     status = Field(AvailabilityStatus).query(filter=dryv.FilterSet.ALL)
     quantity = Field(Count).optional()
     updatedAt = Field(Timestamp).system()
@@ -258,7 +258,7 @@ QueueStatus = queue.property("QueueStatus", dryv.Property.enum(QueueStatusValues
 @queue_discovery.schema("QueueEntry", role=ENTITY)
 class QueueEntry(Schema):
     id = Field(Id).system()
-    businessId = Field(Id).create_only().query(filter=dryv.FilterSet.ALL)
+    businessId = Field(Id).fixed().query(filter=dryv.FilterSet.ALL)
     customerLabel = Field(Text)
     position = Field(Count).system()
     status = Field(QueueStatus).query(filter=dryv.FilterSet.ALL)
@@ -368,7 +368,7 @@ QuantityPositive = commerce.expression(
 @commerce_cart.schema("Cart", role=ENTITY)
 class Cart(Schema):
     id = Field(Id).system()
-    businessId = Field(Id).create_only()
+    businessId = Field(Id).fixed()
     status = Field(CartStatus).query(filter=(dryv.Filter.EQUAL, dryv.Filter.IN))
     totalAmount = Field(Money).system()
     createdAt = Field(Timestamp).system()
@@ -381,8 +381,8 @@ class Cart(Schema):
 @commerce_cart.schema("CartItem", role=ENTITY)
 class CartItem(Schema):
     id = Field(Id).system()
-    cartId = Field(Id).create_only().query(filter=(dryv.Filter.CONTAINS,))
-    itemId = Field(Id).create_only()
+    cartId = Field(Id).fixed().query(filter=(dryv.Filter.CONTAINS,))
+    itemId = Field(Id).fixed()
     quantity = Field(Count)
     unitPrice = Field(Money).system()
 

@@ -185,7 +185,7 @@ schemas:
       externalCustomerId:
         kind: property
         $ref: "#/properties/primitives/UserId"
-        mutation: create-only
+        mutation: fixed
         query:
           filter:
             - equal

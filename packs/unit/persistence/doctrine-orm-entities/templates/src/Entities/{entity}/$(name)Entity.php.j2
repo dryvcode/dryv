@@ -85,7 +85,7 @@ final class {{ file.symbol }}
         name: "{{ field.name.snake }}",
         type: {{ dbal_type(field) }},
         nullable: {% if field.optional or field.nullable %}true{% else %}false{% endif %},
-        updatable: {% if field.mutation == 'create-only' %}false{% else %}true{% endif %}
+        updatable: {% if field.mutation == 'fixed' %}false{% else %}true{% endif %}
 {%- if field.value.is.string %}
 {%- set length = field.value.property.primitive.constraints.length %}
 {%- if length is not none and length.has_exact %},

@@ -127,7 +127,7 @@ def test_projection_policies_follow_purpose_and_modifiers_remain_local() -> None
     @group.schema("Source")
     class Source(dryv.Schema):
         name = dryv.Field(text).policy(read=reader, write=writer)
-        created = dryv.Field(text).create_only()
+        created = dryv.Field(text).fixed()
 
     @group.projection(
         "Read", source=Source, purpose=dryv.ProjectionPurpose.READ, policies=(reader,)

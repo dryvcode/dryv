@@ -81,7 +81,7 @@ Computed defaults use the canonical Expression registry rather than inline expre
 
 Field mutation currently supports:
 
-- `create-only`;
+- `fixed`;
 - `system`;
 - `context`;
 - `transition`.
@@ -473,7 +473,7 @@ Purpose-specific restrictions are validated:
 
 - `read`: readable normal/system/related fields may be projected, subject to read policies;
 - `create`: system-, context- and transition-managed and reverse-related fields are excluded, and write policies apply;
-- `edit`: has create restrictions and also excludes create-only fields;
+- `edit`: has create restrictions and also excludes fixed fields;
 - `query`: projected source fields must expose query capability and required read policies;
 - `custom`: explicit mappings remain structurally and referentially validated without inventing an implicit purpose.
 

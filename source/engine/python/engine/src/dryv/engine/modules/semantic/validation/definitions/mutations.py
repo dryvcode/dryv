@@ -175,8 +175,8 @@ def _validate_mutation(ir: DryvIR, name: str, op: Operation) -> None:
                 and target.mutation in {"system", "context", "transition"}
             ):
                 raise ValueError("caller input cannot assign a managed field")
-            if not selector and mutation.kind != "create" and target.mutation == "create-only":
-                raise ValueError("updates cannot change create-only fields")
+            if not selector and mutation.kind != "create" and target.mutation == "fixed":
+                raise ValueError("updates cannot change fixed fields")
     if mutation.kind != "create":
         selected = {item.field.field for item in mutation.select}
         keys = [set(effective_primary_key(ir, root) or ())]
