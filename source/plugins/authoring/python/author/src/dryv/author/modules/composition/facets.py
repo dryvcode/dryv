@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -9,6 +10,7 @@ from dryv.author.modules.foundation.core import AuthoringError
 from dryv.author.modules.interface.credentials import Credential
 
 if TYPE_CHECKING:
+    from dryv.author.modules.interface.facets import HttpInput
     from dryv.author.modules.persistence.mutation import HttpFailure
 
 
@@ -19,8 +21,31 @@ class HttpScope:
     statuses: tuple[HttpFailure, ...] = ()
     # The proofs a route in this scope accepts.
     auth: tuple[Credential, ...] = ()
+    # Placements every route that names this scope inherits.
+    input: HttpInput | None = None
+    # The success status by method when a route writes none, for example (("POST", 201),).
+    success: tuple[tuple[str, int], ...] | Mapping[str, int] = ()
+    # The status when an operation answers with no body.
+    empty: int | None = None
+    # Placements of the parent scopes, outermost first. Set by child(), not written by hand.
+    inherited: tuple[HttpInput, ...] = ()
+
+    @property
+    def inputs(self) -> tuple[HttpInput, ...]:
+        """Every placement a route in this scope inherits, outermost scope first."""
+        return (*self.inherited, *(() if self.input is None else (self.input,)))
 
     def __post_init__(self) -> None:
+        pairs = dict(self.success)
+        normalized = tuple((str(method).upper(), int(code)) for method, code in pairs.items())
+        object.__setattr__(self, "success", normalized)
+        for method, code in normalized:
+            if method not in {"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE"}:
+                raise AuthoringError(
+                    f"Unknown HTTP method {method!r} in a scope's success statuses"
+                )
+            if not 100 <= code <= 599:
+                raise AuthoringError("A scope's success status must be between 100 and 599")
         if (
             not self.root.startswith("/")
             or "?" in self.root
@@ -38,8 +63,12 @@ class HttpScope:
         *,
         statuses: tuple[HttpFailure, ...] = (),
         auth: tuple[Credential, ...] = (),
+        input: HttpInput | None = None,
+        success: Mapping[str, int] | None = None,
+        empty: int | None = None,
     ) -> HttpScope:
-        """A nested scope: the paths join, and the child's status of a failure wins."""
+        """A nested scope: the paths join, its placements add to its parent's, and the child's
+        status of a failure, success status or empty status wins."""
         if self.auth and not set(auth) <= set(self.auth):
             raise AuthoringError("A child scope may accept fewer credentials, never a new kind")
         own = {item.raw.failure for item in statuses}
@@ -47,7 +76,14 @@ class HttpScope:
             path if self.root == "/" else self.root + path,
             (*(item for item in self.statuses if item.raw.failure not in own), *statuses),
             auth or self.auth,
+            input,
+            tuple({**dict(self.success), **dict(success or {})}.items()),
+            self.empty if empty is None else empty,
+            self.inputs,
         )
+
+    def success_status(self, method: str) -> int | None:
+        return dict(self.success).get(method)
 
 
 @dataclass(frozen=True, kw_only=True)

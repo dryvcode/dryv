@@ -60,6 +60,7 @@ from dryv.author.modules.behavior.operations import (
     OutputPort,
     ValueOutput,
 )
+from dryv.author.modules.composition.facets import HttpScope
 from dryv.author.modules.foundation.core import AuthoringError
 from dryv.author.modules.interface.credentials import Credential
 from dryv.author.modules.schema.fields import Field, FieldInfo, Schema, field_shape, fields_of
@@ -279,6 +280,9 @@ class HttpInput:
     headers: object | None
     cookies: object | None
     body: object | None
+    # Written on a route to leave out an inherited field, or a whole inherited kind of place.
+    drop: object | None
+    replace: tuple[str, ...]
 
     def __init__(
         self,
@@ -288,7 +292,11 @@ class HttpInput:
         headers: Place | None = None,
         cookies: Place | None = None,
         body: BodyPlace | None = None,
+        drop: Place | None = None,
+        replace: Sequence[Literal["path", "query", "headers", "cookies", "body"]] = (),
     ) -> None:
+        if any(kind not in {"path", "query", "headers", "cookies", "body"} for kind in replace):
+            raise AuthoringError("replace= names path, query, headers, cookies or body")
         object.__setattr__(self, "path", path)
         object.__setattr__(self, "query", query)
         object.__setattr__(self, "headers", headers)
@@ -436,41 +444,55 @@ class Http:
     Status: ClassVar[type[HTTPStatus]] = HTTPStatus
 
     @classmethod
-    def get(cls, path: str) -> Http:
-        return cls("GET", path)
+    def get(cls, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None) -> Http:
+        return cls("GET", path, *parts, scope=scope)
 
     @classmethod
-    def post(cls, path: str) -> Http:
-        return cls("POST", path)
+    def post(
+        cls, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
+    ) -> Http:
+        return cls("POST", path, *parts, scope=scope)
 
     @classmethod
-    def put(cls, path: str) -> Http:
-        return cls("PUT", path)
+    def put(cls, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None) -> Http:
+        return cls("PUT", path, *parts, scope=scope)
 
     @classmethod
-    def patch(cls, path: str) -> Http:
-        return cls("PATCH", path)
+    def patch(
+        cls, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
+    ) -> Http:
+        return cls("PATCH", path, *parts, scope=scope)
 
     @classmethod
-    def delete(cls, path: str) -> Http:
-        return cls("DELETE", path)
+    def delete(
+        cls, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
+    ) -> Http:
+        return cls("DELETE", path, *parts, scope=scope)
 
     @classmethod
-    def head(cls, path: str) -> Http:
-        return cls("HEAD", path)
+    def head(
+        cls, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
+    ) -> Http:
+        return cls("HEAD", path, *parts, scope=scope)
 
     @classmethod
-    def options(cls, path: str) -> Http:
-        return cls("OPTIONS", path)
+    def options(
+        cls, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
+    ) -> Http:
+        return cls("OPTIONS", path, *parts, scope=scope)
 
     @classmethod
-    def trace(cls, path: str) -> Http:
-        return cls("TRACE", path)
+    def trace(
+        cls, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
+    ) -> Http:
+        return cls("TRACE", path, *parts, scope=scope)
 
     def __init__(
         self,
         method: Literal["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "TRACE"],
         path: str,
+        *parts: HttpInput | HttpOutput,
+        scope: HttpScope | None = None,
     ) -> None:
         self.raw = _http(method, path)
         self.owner: OperationPortRefState | None = None
@@ -479,6 +501,13 @@ class Http:
         self._answers: list[HttpOutput] = []
         self._resolved = False
         self._whole = False
+        self._scope: HttpScope | None = None
+        self._scope = scope
+        for part in parts:
+            if isinstance(part, HttpInput):
+                self.input(part)
+            else:
+                self.output(part)
 
     def ensure_mutable(self) -> None:
         if self.attached is not None:
@@ -491,6 +520,12 @@ class Http:
         self.owner = port
         if self.attached is not None and port.operation != self.attached.ref():
             raise AuthoringError("HTTP binding belongs to a different operation")
+
+    def scope(self, value: HttpScope) -> Http:
+        """Inherit the placements and success statuses of an HTTP scope on this route."""
+        self.ensure_mutable()
+        self._scope = value
+        return self
 
     def bind(self, port: InputPort[S], source: InputSource) -> Http:
         """Bind the whole input once, as `body()` or `query_object()`."""
@@ -513,6 +548,8 @@ class Http:
         headers: Place | None = None,
         cookies: Place | None = None,
         body: BodyPlace | None = None,
+        drop: Place | None = None,
+        replace: Sequence[Literal["path", "query", "headers", "cookies", "body"]] = (),
     ) -> Http:
         """Place the operation input: `.input(path=..., query=..., body=REMAINING)`.
 
@@ -525,7 +562,10 @@ class Http:
         if isinstance(first, InputPort):
             if source is None:
                 raise AuthoringError("input(port) needs a source such as body() or query_object()")
-            if any(item is not None for item in (path, query, headers, cookies, body)):
+            if (
+                any(item is not None for item in (path, query, headers, cookies, body, drop))
+                or replace
+            ):
                 raise AuthoringError("Bind a whole input or place its fields, not both in one call")
             return self.bind(first, source)
         if source is not None:
@@ -534,7 +574,15 @@ class Http:
             raise AuthoringError("input() takes an HttpInput or placements as keywords")
         if first is not None:
             self._parts.append(first)
-        inline = HttpInput(path=path, query=query, headers=headers, cookies=cookies, body=body)
+        inline = HttpInput(
+            path=path,
+            query=query,
+            headers=headers,
+            cookies=cookies,
+            body=body,
+            drop=drop,
+            replace=replace,
+        )
         if inline.used():
             self._parts.append(inline)
         return self
@@ -544,7 +592,8 @@ class Http:
         if self._resolved:
             return
         self._resolved = True
-        if self._parts or (not self._whole and "{" in self.raw.path):
+        scoped = self._scope is not None and bool(self._scope.inputs)
+        if self._parts or scoped or (not self._whole and "{" in self.raw.path):
             self._resolve_input(input_port)
         for item in self._answers:
             self._resolve_output(item, output_port)
@@ -559,27 +608,57 @@ class Http:
         sources: dict[str, InputSource] = {}
         wanted_rest = False
 
-        def put(name: str, source: InputSource) -> None:
+        def entries(part: HttpInput) -> list[tuple[str, str, str]]:
+            """(field name, kind of place, wire name) for each field a part places."""
+            found: list[tuple[str, str, str]] = []
+            for kind, value in (
+                ("path", part.path),
+                ("query", part.query),
+                ("headers", part.headers),
+                ("cookies", part.cookies),
+            ):
+                found.extend((name, kind, wire) for name, wire in _wire_names(value))
+            if part.body is not None and part.body is not REMAINING:
+                found.extend((name, "body", wire) for name, wire in _wire_names(part.body))
+            return found
+
+        own = [item for part in self._parts for item in entries(part)]
+        dropped = {name for part in self._parts for name, _ in _wire_names(part.drop)}
+        replaced = {kind for part in self._parts for kind in part.replace}
+        inherited: list[tuple[str, str, str]] = []
+        for part in () if self._scope is None else self._scope.inputs:
+            if part.body is REMAINING:
+                raise AuthoringError(
+                    "A scope places named fields; body=REMAINING is written on a route"
+                )
+            for item in entries(part):
+                if item[0] not in members:
+                    raise AuthoringError(
+                        f"scope placement names {item[0]!r}, which this operation input does not have"
+                    )
+                if item[0] not in dropped and item[1] not in replaced:
+                    inherited.append(item)
+        merged: dict[str, tuple[str, str]] = {}
+        for name, kind, wire in (*inherited, *own):
             if name not in members:
                 raise AuthoringError(f"input has no field {name!r}")
-            if name in sources:
+            if name in merged and merged[name] != (kind, wire):
                 raise AuthoringError(f"input field {name!r} is placed twice")
-            sources[name] = source
-
+            merged[name] = (kind, wire)
         for part in self._parts:
-            for name, wire in _wire_names(part.path):
-                put(name, InputSource._of(_path(wire)))
-            for name, wire in _wire_names(part.query):
-                put(name, self._query_source(members.get(name), wire))
-            for name, wire in _wire_names(part.headers):
-                put(name, InputSource._of(_header(wire)))
-            for name, wire in _wire_names(part.cookies):
-                put(name, InputSource._of(_cookie(wire)))
             if part.body is REMAINING:
                 wanted_rest = True
-            elif part.body is not None:
-                for name, _wire in _wire_names(part.body):
-                    put(name, InputSource._of(_body(None)))
+        for name, (kind, wire) in merged.items():
+            if kind == "query":
+                sources[name] = self._query_source(members.get(name), wire)
+            elif kind == "path":
+                sources[name] = InputSource._of(_path(wire))
+            elif kind == "headers":
+                sources[name] = InputSource._of(_header(wire))
+            elif kind == "cookies":
+                sources[name] = InputSource._of(_cookie(wire))
+            else:
+                sources[name] = InputSource._of(_body(None))
         address = re.findall(r"\{([A-Za-z_][A-Za-z0-9_]*)\}", self.raw.path)
         for name in address:
             if name not in members:
@@ -633,7 +712,9 @@ class Http:
             else:
                 extra.append(response_header("Location", field=cast("FieldInfo", item.location)))
         response = respond(
-            status or _DEFAULT_STATUS[self.raw.method],
+            status
+            or (None if self._scope is None else self._scope.success_status(self.raw.method))
+            or _DEFAULT_STATUS[self.raw.method],
             *(() if item.stream is None else (item.stream,)),
             headers=tuple(extra),
             body=body_allowed,
@@ -780,29 +861,45 @@ def require_output(value: object) -> None:
 
 
 class HttpFactory:
-    def get(self, path: str) -> Http:
-        return Http.get(path)
+    def get(
+        self, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
+    ) -> Http:
+        return Http.get(path, *parts, scope=scope)
 
-    def post(self, path: str) -> Http:
-        return Http.post(path)
+    def post(
+        self, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
+    ) -> Http:
+        return Http.post(path, *parts, scope=scope)
 
-    def put(self, path: str) -> Http:
-        return Http.put(path)
+    def put(
+        self, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
+    ) -> Http:
+        return Http.put(path, *parts, scope=scope)
 
-    def patch(self, path: str) -> Http:
-        return Http.patch(path)
+    def patch(
+        self, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
+    ) -> Http:
+        return Http.patch(path, *parts, scope=scope)
 
-    def delete(self, path: str) -> Http:
-        return Http.delete(path)
+    def delete(
+        self, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
+    ) -> Http:
+        return Http.delete(path, *parts, scope=scope)
 
-    def head(self, path: str) -> Http:
-        return Http.head(path)
+    def head(
+        self, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
+    ) -> Http:
+        return Http.head(path, *parts, scope=scope)
 
-    def options(self, path: str) -> Http:
-        return Http.options(path)
+    def options(
+        self, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
+    ) -> Http:
+        return Http.options(path, *parts, scope=scope)
 
-    def trace(self, path: str) -> Http:
-        return Http.trace(path)
+    def trace(
+        self, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
+    ) -> Http:
+        return Http.trace(path, *parts, scope=scope)
 
 
 http = HttpFactory()
