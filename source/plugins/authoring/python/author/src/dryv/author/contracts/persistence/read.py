@@ -183,6 +183,8 @@ class QueryState:
     tags: tuple[str, ...] | None = None
     roles: tuple[str, ...] | None = None
     notes: tuple[NoteState, ...] | None = None
+    group_by: tuple[QueryColumnState, ...] | None = None
+    distinct: Literal[True] | None = None
 
 
 @dataclass(frozen=True, slots=True)

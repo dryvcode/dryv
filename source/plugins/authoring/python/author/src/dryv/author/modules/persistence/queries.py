@@ -175,11 +175,27 @@ class ReadQuery(Declaration, MetadataMixin):
         self._include_deleted: Literal[True] | None = None
         self._keyset: QueryKeysetState | None = None
         self._full_text: QueryFullTextState | None = None
+        self._group_by: tuple[QueryColumnState, ...] | None = None
+        self._distinct: Literal[True] | None = None
 
     def full_text(self, value: QueryFullTextState) -> Self:
         if self._full_text is not None:
             raise AuthoringError("Configure full-text search only once")
         self._full_text = value
+        return self
+
+    def group_by(self, columns: Sequence[QueryColumnState]) -> Self:
+        """One row per distinct combination of these root fields."""
+        if self._group_by is not None:
+            raise AuthoringError("Group a read only once")
+        if not columns:
+            raise AuthoringError("A group needs at least one field")
+        self._group_by = tuple(columns)
+        return self
+
+    def distinct(self) -> Self:
+        """Each distinct row of the selection once."""
+        self._distinct = True
         return self
 
     def include_deleted(self) -> Self:
@@ -256,6 +272,8 @@ class ReadQuery(Declaration, MetadataMixin):
             keyset=self._keyset,
             full_text=self._full_text,
             include_deleted=self._include_deleted,
+            group_by=self._group_by,
+            distinct=self._distinct,
             tags=self._metadata_tags(),
             roles=self._metadata_roles(),
             notes=self._metadata_explanations(),

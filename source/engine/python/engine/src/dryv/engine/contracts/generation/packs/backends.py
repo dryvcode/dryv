@@ -23,6 +23,8 @@ class BackendCapabilities(ContractModel):
             "conditions",
             "text-match",
             "aggregates",
+            "grouping",
+            "distinct",
         ]
     ] = Field(default_factory=list)
     foreign_keys: bool = False

@@ -142,8 +142,10 @@ class QueryRelatedSelection(ContractModel):
 
 
 class QueryCountSelection(ContractModel):
+    """Count the records at the end of a path; with no path, the rows of each group of a grouped read."""
+
     kind: Literal["count"]
-    path: list[QueryRelation] = Field(min_length=1)
+    path: list[QueryRelation] = Field(default_factory=list)
     value: PropertyRef
     where: list[QueryPredicate] = Field(default_factory=list)
 
@@ -157,7 +159,7 @@ class QueryAggregateSelection(ContractModel):
 
     kind: Literal["aggregate"]
     function: Literal["sum", "min", "max", "average"]
-    path: list[QueryRelation] = Field(min_length=1)
+    path: list[QueryRelation] = Field(default_factory=list)
     field: SchemaFieldRef
     value: PropertyRef
     where: list[QueryPredicate] = Field(default_factory=list)
@@ -231,6 +233,11 @@ class Query(RoledMetadata):
     keyset: QueryKeyset | None = None
     full_text: FullTextSearch | None = None
     include_deleted: bool = False
+    # One row per distinct combination of these root fields. The selection is then these fields and
+    # count or aggregate selections with no path, which summarise each group.
+    group_by: list[QueryColumn] | None = Field(default=None, min_length=1)
+    # Each distinct row of the selection once; the selection is plain fields.
+    distinct: bool = False
 
     @model_validator(mode="after")
     def one_paging_mode(self) -> Query:

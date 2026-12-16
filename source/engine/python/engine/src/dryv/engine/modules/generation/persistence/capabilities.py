@@ -133,6 +133,10 @@ def validate_backend_operation(
                 for item in leaves
             ):
                 require("text-match" in capabilities.queries, ref, "text matching")
+            if query.group_by:
+                require("grouping" in capabilities.queries, ref, "grouped reads")
+            if query.distinct:
+                require("distinct" in capabilities.queries, ref, "distinct reads")
             selections(query.select, ref)
 
     walk(operation)

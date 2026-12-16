@@ -642,6 +642,33 @@ select:
 
 A backend pack declares `aggregates` in its query capabilities; a read using either selection fails to plan on a pack that does not. The generation context gives each one as a selection with `kind` `aggregate` or `exists`, `function`, `target_field`, `path` and `where`.
 
+## Group and distinct
+
+`group_by` lists root fields; the read returns one row per distinct combination of them. The selection is then only those fields (as field selections) and `count` or `aggregate` selections with no `path`, which summarise each group. A count or aggregate with no path is an error on a read with no `group_by`. A grouped read returns many rows, has no keyset or search, orders only by its `group_by` fields, and cannot group by a sensitive field or a field of a related schema.
+
+```yaml
+queries:
+  shop.ByStatus:
+    root: { $ref: "#/schemas/shop.Order" }
+    group_by:
+      - field: { $ref: "#/schemas/shop.Order", field: status }
+    select:
+      status:
+        kind: field
+        column: { field: { $ref: "#/schemas/shop.Order", field: status } }
+      orders:
+        { kind: count, value: { $ref: "#/properties/primitives/shop.Total" } }
+      largest:
+        kind: aggregate
+        function: max
+        field: { $ref: "#/schemas/shop.Order", field: amount }
+        value: { $ref: "#/properties/primitives/shop.Amount" }
+```
+
+`distinct: true` returns each distinct row of a plain field selection once, for example the values a filter picker offers. A distinct read selects fields of its root only and cannot also group.
+
+A backend pack declares `grouping` and `distinct` in its query capabilities; a read using either fails to plan on a pack that does not. The generation context gives the read plan `group_by` (columns) and `distinct`, and the summaries as selections with `kind` `count` or `aggregate` and an empty `path`.
+
 ## Keyset paging
 
 A keyset read follows its declared order, with the primary key ascending breaking ties and empty

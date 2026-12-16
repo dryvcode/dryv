@@ -259,6 +259,8 @@ def persistence_plan(
             select=selections(ir, root, query.select),
             order=order_plans(ir, root, query),
             many=query.cardinality == "many",
+            group_by=[column_plan(ir, root, column) for column in query.group_by or []],
+            distinct=query.distinct,
             page=None
             if query.page is None
             else PagePlan(

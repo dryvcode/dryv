@@ -188,6 +188,8 @@ class ReadPlan(ContractModel):
     select: list[SelectionPlan]
     order: list[OrderPlan]
     many: bool
+    group_by: list[ColumnPlan] = Field(default_factory=list)
+    distinct: bool = False
     page: PagePlan | None = None
     keyset: KeysetPlan | None = None
     envelope: dict[str, str] | None = None

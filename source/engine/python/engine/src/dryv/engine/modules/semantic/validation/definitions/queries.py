@@ -50,6 +50,7 @@ from dryv.engine.modules.semantic.validation.common.refs import _reference_kind
 from dryv.engine.modules.semantic.validation.common.schema import _property_exists
 from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 
+from .query_grouping import validate_grouping
 from .query_lookups import warn_without_lookup
 from .query_paging import primitive, validate_keyset
 from .query_rules import unique_sets, validate_absent
@@ -84,6 +85,7 @@ def _validate_query(ir: DryvIR, query: Query) -> None:
     validate_predicates(ir, query, root, query.where)
     for rule in query.rules:
         validate_query_expression(ir, root, rule, None)
+    validate_grouping(ir, query, root)
     validate_selection(ir, query, root, query.select)
     validate_order(
         ir,

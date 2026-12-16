@@ -114,8 +114,8 @@ class ObjectComputed(ComputedMember, Generic[ComputedSchema]):
 class Count(Member):
     def __init__(
         self,
-        field: FieldInfo,
-        target: type[Schema],
+        field: FieldInfo | None,
+        target: type[Schema] | None,
         value: Property[int],
         *,
         reverse: bool,
@@ -132,8 +132,8 @@ class AggregateMember(Member):
     def __init__(
         self,
         function: Literal["sum", "min", "max", "average"],
-        field: FieldInfo,
-        target: type[Schema],
+        field: FieldInfo | None,
+        target: type[Schema] | None,
         of: FieldInfo,
         value: Property[T],
         *,
@@ -182,9 +182,9 @@ def reverse(field: FieldInfo, target: type[S]) -> Related[S]:
 
 
 def count(
-    field: FieldInfo,
+    field: FieldInfo | None = None,
     *,
-    target: type[Schema],
+    target: type[Schema] | None = None,
     value: Property[int],
     reverse: bool = False,
     where: Callable[[Row, Arguments], Sequence[Predicate]] | None = None,
@@ -194,22 +194,24 @@ def count(
 
 def _aggregate(
     function: Literal["sum", "min", "max", "average"],
-    field: FieldInfo,
-    target: type[Schema],
+    field: FieldInfo | None,
+    target: type[Schema] | None,
     of: FieldInfo,
     value: Property[T],
     reverse: bool,
     where: Callable[[Row, Arguments], Sequence[Predicate]] | None,
 ) -> AggregateMember:
-    if of.owner is not target:
+    if (field is None) != (target is None) and field is not None:
+        raise AuthoringError("A related aggregate names its target schema")
+    if target is not None and of.owner is not target:
         raise AuthoringError("The aggregated field belongs to another schema")
     return AggregateMember(function, field, target, of, value, reverse=reverse, where=where)
 
 
 def Sum(
-    field: FieldInfo,
+    field: FieldInfo | None = None,
     *,
-    target: type[Schema],
+    target: type[Schema] | None = None,
     of: FieldInfo,
     value: Property[T],
     reverse: bool = False,
@@ -220,9 +222,9 @@ def Sum(
 
 
 def Average(
-    field: FieldInfo,
+    field: FieldInfo | None = None,
     *,
-    target: type[Schema],
+    target: type[Schema] | None = None,
     of: FieldInfo,
     value: Property[T],
     reverse: bool = False,
@@ -233,9 +235,9 @@ def Average(
 
 
 def Min(
-    field: FieldInfo,
+    field: FieldInfo | None = None,
     *,
-    target: type[Schema],
+    target: type[Schema] | None = None,
     of: FieldInfo,
     value: Property[T],
     reverse: bool = False,
@@ -246,9 +248,9 @@ def Min(
 
 
 def Max(
-    field: FieldInfo,
+    field: FieldInfo | None = None,
     *,
-    target: type[Schema],
+    target: type[Schema] | None = None,
     of: FieldInfo,
     value: Property[T],
     reverse: bool = False,
@@ -323,7 +325,12 @@ def selection(
         elif isinstance(member, ComputedMember):
             require_expression_source(member.context, member.sources, source)
             result[name] = row.compute(member.rule, member.reference())
+        elif isinstance(member, Count | AggregateMember) and member.field is None:
+            raise AuthoringError(
+                "A count or aggregate with no relation summarises a group: use Read.group"
+            )
         elif isinstance(member, Count | AggregateMember | ExistsMember):
+            assert member.field is not None and member.target is not None
             require_field(member.field, member.target if member.reverse else source)
             child = (
                 row.reverse(member.field.reference(), schema_ref(member.target))
@@ -459,6 +466,63 @@ class Read:
 
     def notes(self, kind: KindChoice, text: str) -> Read:
         self.raw.notes(explanation_kind(kind), text)
+        return self
+
+    def group(self, *fields: FieldInfo, **summaries: Count | AggregateMember) -> Read:
+        """One row per distinct combination of `fields`, with a summary of each group.
+
+        `Read(Draft).group(Draft.status, drafts=count(value=Total), latest=Max(of=Draft.updated_at, value=Instant))`
+        selects `status`, `drafts` and `latest`.
+        """
+        if not fields:
+            raise AuthoringError("A group needs at least one field")
+        row = QueryRow(schema_ref(self.schema))
+        selected: dict[str, QuerySelectionState] = {}
+        columns = []
+        for field in fields:
+            require_field(field, self.schema)
+            if field.name in selected:
+                raise AuthoringError("Group by each field once")
+            column = row.column(field.reference()).state
+            columns.append(column)
+            selected[field.name] = QueryFieldSelectionState(column)
+        for name, member in summaries.items():
+            if name in selected:
+                raise AuthoringError(f"The summary {name!r} repeats a group field name")
+            if member.field is not None:
+                raise AuthoringError(
+                    f"{name!r} reaches a relation; a group summary counts or aggregates the group"
+                )
+            callback = member.where
+
+            def filtered(
+                local: QueryRow,
+                configured: Callable[[Row, Arguments], Sequence[Predicate]] | None = callback,
+            ) -> tuple[QueryPredicateState, ...]:
+                if configured is None:
+                    return ()
+                return predicates(configured, self.schema, local, self.parameters)
+
+            where = None if callback is None else filtered
+            if isinstance(member, AggregateMember):
+                require_field(member.of, self.schema)
+                selected[name] = row.aggregate(
+                    member.function, member.of.reference(), member.value.ref, where=where
+                )
+            else:
+                selected[name] = row.count(member.value.ref, where=where)
+        self.raw.select(lambda _: selected)
+        self.raw.group_by(columns)
+        self._result_shape = None
+        self._result_fields = tuple(fields)
+        return self
+
+    def distinct(self, *fields: FieldInfo) -> Read:
+        """The distinct values of `fields`, each combination once."""
+        if not fields:
+            raise AuthoringError("Distinct needs at least one field")
+        self.select(*fields)
+        self.raw.distinct()
         return self
 
     def include_deleted(self) -> Read:

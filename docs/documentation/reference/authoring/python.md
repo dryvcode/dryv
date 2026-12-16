@@ -484,6 +484,10 @@ class Gone(Failure):
 title = Field(Text).roles(FieldRole.TITLE).tags("search").notes(NOTE, "Shown on every card.")
 ```
 
+### Group and distinct
+
+`Read(Entry).group(Entry.status, entries=count(value=Total), largest=Max(of=Entry.amount, value=Amount))` returns one row per status with a summary of each group; the keywords are the output names. `count`, `Sum`, `Average`, `Min`, `Max` take no relation field inside a group. `Read(Entry).distinct(Entry.status)` returns each status once. A pack must declare the `grouping` or `distinct` capability.
+
 ### Lookups
 
 `Storage().lookup(by=(Draft.organization_id, Draft.status), order=Draft.created_at)` says how drafts are looked up. It is intent only: a pack chooses the index, sort key or partition. Once a Schema declares a lookup, a read of it that filters by no leading key, index or lookup field gets the warning `ir.query.no_lookup`.
