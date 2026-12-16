@@ -508,6 +508,23 @@ the foreign-key field and its owning schema. Runtime checks that the chosen
 path agrees with the authored relations. Register a schema for each nested
 selection with `schema.fromQuerySelection(queryRef, ...selectionPath)`.
 
+Summarise related records with `sum`, `average`, `min`, `max` and `exists` on a related row. Each takes a
+field of that row and the property of the result (`min` and `max` use the field's own property, `sum` and
+`average` a number property; `exists` takes a boolean property), plus an optional filter.
+
+```ts
+{
+  Accounts: readQuery.from(Account.asRef()).select((row) => {
+    const entries = row.reverse(Entry.field("account"), Entry.asRef());
+    return {
+      id: row.fields.id,
+      balance: entries.sum(entries.fields.amount, Amount),
+      used: entries.exists(Flag),
+    };
+  });
+}
+```
+
 Query-derived schemas describe result shapes. Executing a bound query requires
 a repository generator or a service implementation.
 

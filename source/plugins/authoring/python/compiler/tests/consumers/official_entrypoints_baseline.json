@@ -4187,6 +4187,26 @@
     "capability": "reads.query-row",
     "source": "definitions/queries.ts"
   },
+  "typescript:QueryRow.average": {
+    "capability": "reads.query-row",
+    "source": "definitions/queries.ts"
+  },
+  "typescript:QueryRow.exists": {
+    "capability": "reads.query-row",
+    "source": "definitions/queries.ts"
+  },
+  "typescript:QueryRow.max": {
+    "capability": "reads.query-row",
+    "source": "definitions/queries.ts"
+  },
+  "typescript:QueryRow.min": {
+    "capability": "reads.query-row",
+    "source": "definitions/queries.ts"
+  },
+  "typescript:QueryRow.sum": {
+    "capability": "reads.query-row",
+    "source": "definitions/queries.ts"
+  },
   "typescript:QueryRow.follow": {
     "capability": "reads.query-row",
     "source": "definitions/queries.ts"

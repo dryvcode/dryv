@@ -9316,6 +9316,46 @@
     "source": "definitions/queries.ts",
     "status": "missing"
   },
+  "typescript:QueryRow.average": {
+    "capability": "reads.query-row",
+    "domain": "reads",
+    "evidence": [],
+    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "source": "definitions/queries.ts",
+    "status": "missing"
+  },
+  "typescript:QueryRow.exists": {
+    "capability": "reads.query-row",
+    "domain": "reads",
+    "evidence": [],
+    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "source": "definitions/queries.ts",
+    "status": "missing"
+  },
+  "typescript:QueryRow.max": {
+    "capability": "reads.query-row",
+    "domain": "reads",
+    "evidence": [],
+    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "source": "definitions/queries.ts",
+    "status": "missing"
+  },
+  "typescript:QueryRow.min": {
+    "capability": "reads.query-row",
+    "domain": "reads",
+    "evidence": [],
+    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "source": "definitions/queries.ts",
+    "status": "missing"
+  },
+  "typescript:QueryRow.sum": {
+    "capability": "reads.query-row",
+    "domain": "reads",
+    "evidence": [],
+    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "source": "definitions/queries.ts",
+    "status": "missing"
+  },
   "typescript:QueryRow.follow": {
     "capability": "reads.query-row",
     "domain": "reads",

@@ -69,6 +69,20 @@ export type QuerySelectionState =
       readonly path: readonly QueryRelationState[];
       readonly value: DeclarationRef<PropertyDeclarationKind>;
       readonly where: readonly QueryPredicateState[];
+    }
+  | {
+      readonly kind: "aggregate";
+      readonly function: "sum" | "min" | "max" | "average";
+      readonly path: readonly QueryRelationState[];
+      readonly field: SchemaFieldRefState;
+      readonly value: DeclarationRef<PropertyDeclarationKind>;
+      readonly where: readonly QueryPredicateState[];
+    }
+  | {
+      readonly kind: "exists";
+      readonly path: readonly QueryRelationState[];
+      readonly value: DeclarationRef<PropertyDeclarationKind>;
+      readonly where: readonly QueryPredicateState[];
     };
 
 export interface ReadQueryState {

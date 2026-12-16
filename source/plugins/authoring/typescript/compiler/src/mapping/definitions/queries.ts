@@ -181,6 +181,28 @@ export function compileQuery(
                 where: predicates(item.where),
               },
             ];
+          case "aggregate":
+            return [
+              name,
+              {
+                kind: item.kind,
+                function: item.function,
+                path: relationPath(item.path),
+                field: field(item.field),
+                value: ref(resolver.valuePointer(item.value)),
+                where: predicates(item.where),
+              },
+            ];
+          case "exists":
+            return [
+              name,
+              {
+                kind: item.kind,
+                path: relationPath(item.path),
+                value: ref(resolver.valuePointer(item.value)),
+                where: predicates(item.where),
+              },
+            ];
           default:
             throw new Error("Unsupported query selection");
         }

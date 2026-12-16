@@ -212,7 +212,81 @@ export class QueryRow<F extends RefFieldMap> {
       where: where?.(row) ?? [],
     });
   }
+
+  private aggregate<T>(
+    fn: AggregateFunction,
+    field: QueryColumn<unknown>,
+    value: PropertyRef,
+    where?: Where<F>,
+  ): QuerySelection<T | null> {
+    return new QuerySelection({
+      kind: "aggregate",
+      function: fn,
+      path: this.path,
+      field: field.column.field,
+      value: value.ref(),
+      where: where?.(new QueryRow(this.schema)) ?? [],
+    });
+  }
+
+  /** The sum of a number field over the related records; empty when none match. */
+  sum(
+    field: QueryColumn<number | null | undefined>,
+    value: PropertyRef<"primitive", number>,
+    where?: Where<F>,
+  ): QuerySelection<number | null> {
+    return this.aggregate("sum", field, value, where);
+  }
+
+  /** The average of a number field over the related records; empty when none match. */
+  average(
+    field: QueryColumn<number | null | undefined>,
+    value: PropertyRef<"primitive", number>,
+    where?: Where<F>,
+  ): QuerySelection<number | null> {
+    return this.aggregate("average", field, value, where);
+  }
+
+  /** The smallest value of a field; `value` is the field's own property. */
+  min<T>(
+    field: QueryColumn<T>,
+    value: PropertyRef,
+    where?: Where<F>,
+  ): QuerySelection<NonNullable<T> | null> {
+    return this.aggregate("min", field, value, where);
+  }
+
+  /** The largest value of a field; `value` is the field's own property. */
+  max<T>(
+    field: QueryColumn<T>,
+    value: PropertyRef,
+    where?: Where<F>,
+  ): QuerySelection<NonNullable<T> | null> {
+    return this.aggregate("max", field, value, where);
+  }
+
+  /** Whether any related record matches. */
+  exists(
+    value: PropertyRef<"primitive", boolean>,
+    where?: Where<F>,
+  ): QuerySelection<boolean> {
+    return new QuerySelection({
+      kind: "exists",
+      path: this.path,
+      value: value.ref(),
+      where: where?.(new QueryRow(this.schema)) ?? [],
+    });
+  }
 }
+
+type Where<F extends RefFieldMap> = (
+  row: QueryRow<F>,
+) => readonly QueryPredicateState[];
+
+type AggregateFunction = Extract<
+  QuerySelectionState,
+  { readonly kind: "aggregate" }
+>["function"];
 
 type TextColumn = QueryColumn<string | null | undefined>;
 type FullTextOptions = {

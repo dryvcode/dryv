@@ -344,3 +344,48 @@ test("full-text fields cannot silently lose a relation path", () => {
     })),
   ).toThrow("only declare fullText once");
 });
+
+test("aggregate and exists selections lower to the canonical read selections", () => {
+  const group = dryv.dryv.group({ name: "totals" });
+  const props = group.properties({
+    Id: dryv.property.string(),
+    Amount: dryv.property.number.double(),
+    Flag: dryv.property.boolean(),
+  });
+  const account = group.schema("Account", { id: dryv.field(props.Id) }).asRef();
+  const entry = group
+    .schema("Entry", {
+      account: dryv.field(props.Id),
+      amount: dryv.field(props.Amount),
+    })
+    .asRef();
+  group.queries({
+    Balances: dryv.readQuery.from(account).select((row) => {
+      const entries = row.reverse(entry.field("account"), entry);
+      return {
+        id: row.fields.id,
+        balance: entries.sum(entries.fields.amount, props.Amount),
+        largest: entries.max(entries.fields.amount, props.Amount),
+        used: entries.exists(props.Flag),
+      };
+    }),
+  });
+  const records = recordsFromState(
+    dryv.dryv.app({ name: "totals" }).groups(group).snapshot(),
+    "totals.ts",
+  );
+  const select = records.find((record) => record.kind === "query")?.value
+    .select as Record<string, unknown>;
+  expect(select.balance).toMatchObject({
+    kind: "aggregate",
+    function: "sum",
+    field: { $ref: "#/schemas/totals.Entry", field: "amount" },
+    value: { $ref: "#/properties/primitives/totals.Amount" },
+    path: [{ direction: "reverse" }],
+  });
+  expect(select.largest).toMatchObject({ kind: "aggregate", function: "max" });
+  expect(select.used).toMatchObject({
+    kind: "exists",
+    value: { $ref: "#/properties/primitives/totals.Flag" },
+  });
+});

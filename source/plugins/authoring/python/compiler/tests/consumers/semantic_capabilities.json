@@ -7605,6 +7605,11 @@
     "variants": [
       "typescript:QueryRow",
       "typescript:QueryRow.count",
+      "typescript:QueryRow.average",
+      "typescript:QueryRow.exists",
+      "typescript:QueryRow.max",
+      "typescript:QueryRow.min",
+      "typescript:QueryRow.sum",
       "typescript:QueryRow.follow",
       "typescript:QueryRow.relevance",
       "typescript:QueryRow.reverse",
