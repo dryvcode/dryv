@@ -13,20 +13,21 @@ from dryv.author.modules.interface.facets import EPOCH as EPOCH
 from dryv.author.modules.interface.facets import FLAT as FLAT
 from dryv.author.modules.interface.facets import ISO as ISO
 from dryv.author.modules.interface.facets import LINK_HEADER as LINK_HEADER
-from dryv.author.modules.interface.facets import REMAINING as REMAINING
 from dryv.author.modules.interface.facets import REPEAT as REPEAT
 from dryv.author.modules.interface.facets import Etag as Etag
 from dryv.author.modules.interface.facets import File as File
 from dryv.author.modules.interface.facets import Http as Http
-from dryv.author.modules.interface.facets import HttpInput as HttpInput
-from dryv.author.modules.interface.facets import HttpOutput as HttpOutput
 from dryv.author.modules.interface.facets import IfMatch as IfMatch
 from dryv.author.modules.interface.facets import Named as Named
 from dryv.author.modules.interface.facets import QueryStyle as QueryStyle
-from dryv.author.modules.interface.facets import Remaining as Remaining
 from dryv.author.modules.interface.facets import Representation as Representation
+from dryv.author.modules.interface.facets import Req as Req
+from dryv.author.modules.interface.facets import Request as Request
+from dryv.author.modules.interface.facets import Res as Res
 from dryv.author.modules.interface.facets import Response as Response
+from dryv.author.modules.interface.facets import ResponseHandle as ResponseHandle
 from dryv.author.modules.interface.facets import ResponseHeader as ResponseHeader
+from dryv.author.modules.interface.facets import RestOf as RestOf
 from dryv.author.modules.interface.facets import body as body
 from dryv.author.modules.interface.facets import bytes_ as bytes_
 from dryv.author.modules.interface.facets import cookie as cookie
@@ -59,7 +60,6 @@ __all__ = [
     "FLAT",
     "ISO",
     "LINK_HEADER",
-    "REMAINING",
     "REPEAT",
     "Bearer",
     "Cookie",
@@ -67,15 +67,17 @@ __all__ = [
     "Etag",
     "File",
     "Http",
-    "HttpInput",
-    "HttpOutput",
     "IfMatch",
     "Named",
     "QueryStyle",
-    "Remaining",
     "Representation",
+    "Req",
+    "Request",
+    "Res",
     "Response",
+    "ResponseHandle",
     "ResponseHeader",
+    "RestOf",
     "Scope",
     "body",
     "bytes_",

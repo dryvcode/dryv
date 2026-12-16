@@ -122,7 +122,7 @@ from .dryv import Related as Related
 from .dryv import Relation as Relation
 from .dryv import Representation as Representation
 from .dryv import Resolver as Resolver
-from .dryv import Response as Response
+from .dryv import ResponseHandle as ResponseHandle
 from .dryv import ResponseHeader as ResponseHeader
 from .dryv import Result as Result
 from .dryv import Row as Row
@@ -333,7 +333,7 @@ __all__ = [
     "Relation",
     "Representation",
     "Resolver",
-    "Response",
+    "ResponseHandle",
     "ResponseHeader",
     "Result",
     "Row",

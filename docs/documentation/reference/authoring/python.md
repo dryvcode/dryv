@@ -253,15 +253,16 @@ for runnable declarations, current authoring checks and separate compilation sta
 
 ## HTTP placement, scopes and standard shapes
 
-An HTTP route places the fields of the operation input by name. `{name}` in the address places that field in the path. Anything else is written with `HttpInput` keywords, and `body=REMAINING` takes every field written nowhere else (a field left over without it is an error, and it is refused on `GET`, `DELETE` and `HEAD`).
+An HTTP route places the fields of the operation input by name. `{name}` in the address places that field in the path. Anything else is written with `Request` keywords, and `body=RestOf(Change)` takes every field written nowhere else (a field left over without it is an error, and it is refused on `GET`, `DELETE` and `HEAD`).
 
 ```python
-from dryv.author.http import REMAINING, Http, HttpInput, HttpOutput, named
+from dryv.author.facets import RestOf
+from dryv.author.http import Http, Request, Response, named
 
 Http.patch(
     "/reports/{report_id}",
-    HttpInput(query=Change.dry_run, headers=named(Change.trace, "X-Trace"), body=REMAINING),
-    HttpOutput(200, Report),
+    Request(query=Change.dry_run, headers=named(Change.trace, "X-Trace"), body=RestOf(Change)),
+    Response(200, Report),
 )
 ```
 

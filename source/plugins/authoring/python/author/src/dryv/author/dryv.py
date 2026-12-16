@@ -107,7 +107,7 @@ from dryv.author.modules.interface.facets import Http as Http
 from dryv.author.modules.interface.facets import Interval as Interval
 from dryv.author.modules.interface.facets import OperationFacets as OperationFacets
 from dryv.author.modules.interface.facets import Representation as Representation
-from dryv.author.modules.interface.facets import Response as Response
+from dryv.author.modules.interface.facets import ResponseHandle as ResponseHandle
 from dryv.author.modules.interface.facets import ResponseHeader as ResponseHeader
 from dryv.author.modules.interface.facets import Rpc as Rpc
 from dryv.author.modules.interface.facets import Schedule as Schedule
@@ -330,7 +330,7 @@ __all__ = [
     "Relation",
     "Representation",
     "Resolver",
-    "Response",
+    "ResponseHandle",
     "ResponseHeader",
     "Result",
     "Row",

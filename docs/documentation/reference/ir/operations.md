@@ -333,12 +333,12 @@ facets:
 
 HTTP path/query/header/cookie/body/form/multipart semantics are transport mappings. They do not redefine Operation input meaning.
 
-A `GET` or `HEAD` request has no body, so `body`, `multipart` and `form` bindings are rejected. The Python author places a whole input, recording one explicit binding per field. A name in the address places that field in the path, `path=`, `query=`, `headers=` and `cookies=` place named fields or whole schemas, and `body=REMAINING` sends every other field in the JSON body. A field left unplaced is an error, and `REMAINING` is refused on `get`, `head` and `delete`.
+A `GET` or `HEAD` request has no body, so `body`, `multipart` and `form` bindings are rejected. The Python author places a whole input, recording one explicit binding per field. A name in the address places that field in the path, `path=`, `query=`, `headers=` and `cookies=` place named fields or whole schemas, and `body=RestOf(Change)` sends every other field in the JSON body. A field left unplaced is an error, and `REMAINING` is refused on `get`, `head` and `delete`.
 
 A request uses one body encoding. Send a single required file as a bytes body, or send files and metadata together as multipart with each file bound directly to its own field. A streamed bytes input also occupies the whole body. Each multipart name must be unique in the request and free of double quotes, backslashes and control characters.
 
 ```python
-Http.patch("/reports/{report_id}").input(query=Change.dry_run, body=REMAINING)
+Http.patch("/reports/{report_id}").req(query=Change.dry_run, body=RestOf(Change))
 # report_id: path (from the address), dry_run: query, every other field: body
 ```
 
@@ -359,8 +359,8 @@ facet.output(operation.output, respond(200, json(), exclude=(SignInResult.sessio
 ```python
 Http.put(
     "/drafts/{id}",
-    HttpInput(headers=IfMatch(Save.expected)),
-    HttpOutput(200, Draft, headers=Etag(Draft.revision)),
+    Request(headers=IfMatch(Save.expected)),
+    Response(200, Draft, headers=Etag(Draft.revision)),
 )
 ```
 
@@ -369,7 +369,7 @@ Http.put(
 `file` on a response names the output field that holds the bytes (`content`, a required file field) and, optionally, required string fields for the suggested `file_name` and the `content_type`. A file answer has no representations and no entity tag (`ir.http.file_response_invalid`).
 
 ```python
-Http.get("/export", HttpOutput(200, Export, file=File(Export.bytes, file_name=Export.name, content_type=Export.kind)))
+Http.get("/export", Response(200, Export, file=File(Export.bytes, file_name=Export.name, content_type=Export.kind)))
 ```
 
 #### Several answers
@@ -377,7 +377,7 @@ Http.get("/export", HttpOutput(200, Export, file=File(Export.bytes, file_name=Ex
 An operation whose output is a union property can answer differently by outcome. Each output binding then names the union `member` it answers; every member is answered once, and a binding without a member cannot be mixed with bindings that have one (`ir.http.answer_member_invalid`, `answer_member_duplicate`, `answer_member_missing`, `answer_member_mixed`).
 
 ```python
-Http.post("/export", HttpOutput.of(200, Draft, member="draft").or_(202, Job, member="job"))
+Http.post("/export", Response.of(200, Draft, member="draft").or_(202, Job, member="job"))
 ```
 
 #### Query encoding
@@ -402,7 +402,7 @@ HttpScope("/v1", paging=LINK_HEADER)
 
 #### Confirmed address values
 
-A path input may name `confirmed_by`, a policy that confirms the address value is the caller's to use. The operation must pass that policy, and the policy must require the bound input field (`ir.http.path_confirmation_invalid`). A failed check answers like a missing record. A request field may not share a name with a value a passed policy provides (`ir.http.context_shadowed`). In authoring, `HttpScope(..., input=HttpInput(path=OrgPath), confirms=Member)` marks every address value the scope places.
+A path input may name `confirmed_by`, a policy that confirms the address value is the caller's to use. The operation must pass that policy, and the policy must require the bound input field (`ir.http.path_confirmation_invalid`). A failed check answers like a missing record. A request field may not share a name with a value a passed policy provides (`ir.http.context_shadowed`). In authoring, `HttpScope(..., input=Request(path=OrgPath), confirms=Member)` marks every address value the scope places.
 
 #### Credentials
 

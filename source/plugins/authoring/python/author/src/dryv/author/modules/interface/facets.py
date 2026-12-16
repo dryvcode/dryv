@@ -5,7 +5,6 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
-from enum import Enum
 from http import HTTPStatus
 from typing import Any, ClassVar, Generic, Literal, Protocol, Self, TypeVar, cast, overload
 
@@ -103,7 +102,7 @@ class InputSource(_TransportHandle[HttpInputState]):
 
 
 @dataclass(frozen=True, init=False)
-class Response(_TransportHandle[HttpOutputState]):
+class ResponseHandle(_TransportHandle[HttpOutputState]):
     _fields: tuple[FieldInfo, ...] = ()
 
     @property
@@ -225,8 +224,8 @@ def respond(
     file: File | None = None,
     exclude: tuple[Field[Any], ...] = (),
     body: bool = True,
-) -> Response:
-    result = Response._of(
+) -> ResponseHandle:
+    result = ResponseHandle._of(
         _respond(
             int(status) if isinstance(status, HTTPStatus) else status,
             *(item._state for item in representations),
@@ -263,18 +262,20 @@ def respond(
     return result
 
 
-def empty(status: int = 204) -> Response:
+def empty(status: int = 204) -> ResponseHandle:
     """Sends no body, even when the operation has an output."""
     return respond(status, body=False)
 
 
-class Remaining(Enum):
-    """Written as `body=REMAINING`: every input field not placed elsewhere goes to the body."""
+@dataclass(frozen=True)
+class RestOf:
+    """Written as `body=RestOf(SaveInput)`: every field of that input not placed elsewhere goes to the body."""
 
-    REMAINING = "remaining"
+    schema: type[Schema]
 
-
-REMAINING = Remaining.REMAINING
+    def __post_init__(self) -> None:
+        if not (isinstance(self.schema, type) and issubclass(self.schema, Schema)):
+            raise AuthoringError("RestOf takes the input schema whose remaining fields it names")
 
 
 @dataclass(frozen=True)
@@ -330,7 +331,7 @@ class QueryStyle:
 class File:
     """A download: the answer is the bytes of one file field, with an optional name and type.
 
-    Written `HttpOutput(200, file=File(Export.data, file_name=Export.name))`. Every field is a
+    Written `Response(200, file=File(Export.data, file_name=Export.name))`. Every field is a
     required field of the operation output.
     """
 
@@ -389,11 +390,11 @@ PlaceKind = Literal["path", "query", "headers", "cookies", "body", "form", "mult
 _PLACE_KINDS = frozenset({"path", "query", "headers", "cookies", "body", "form", "multipart"})
 PlaceItem = Field[Any] | Named | type[Schema]
 Place = PlaceItem | Sequence[PlaceItem]
-BodyPlace = Place | Remaining
+BodyPlace = Place | RestOf
 
 
 @dataclass(frozen=True, init=False)
-class HttpInput:
+class Request:
     """Where the parts of an operation input travel. A reusable value, or written inline.
 
     The placements are kept untyped because a field handle stored as an attribute would be read
@@ -455,7 +456,7 @@ class HttpInput:
 
 
 @dataclass(frozen=True, init=False)
-class HttpOutput:
+class Response:
     """The answer: an optional status, the schema, and what rides beside it."""
 
     status: int | None
@@ -465,7 +466,7 @@ class HttpOutput:
     paging: PagingStyle | None
     file: File | None
     member: str | None
-    alternatives: tuple[HttpOutput, ...]
+    alternatives: tuple[Response, ...]
     cookies: tuple[tuple[Credential, object], ...]
     location: object | None
     redirect: str | None
@@ -488,16 +489,16 @@ class HttpOutput:
         for index, value in enumerate(values):
             if isinstance(value, (int, HTTPStatus)) and not isinstance(value, bool):
                 if index != 0:
-                    raise AuthoringError("HttpOutput takes the status first, then the schema")
+                    raise AuthoringError("Response takes the status first, then the schema")
                 status = int(value)
             elif isinstance(value, Property) or (
                 isinstance(value, type) and issubclass(value, Schema)
             ):
                 if schema is not None:
-                    raise AuthoringError("HttpOutput takes one schema")
+                    raise AuthoringError("Response takes one schema")
                 schema = value
             else:
-                raise AuthoringError("HttpOutput takes a status number and a schema class")
+                raise AuthoringError("Response takes a status number and a schema class")
         if file is not None and (redirect is not None or stream is not None):
             raise AuthoringError("A file answer is neither a redirect nor a stream")
         if redirect is not None and (schema is not None or location is not None):
@@ -522,24 +523,24 @@ class HttpOutput:
         object.__setattr__(self, "stream", stream)
 
     @staticmethod
-    def of(*values: int | type[Schema] | Property[Any], member: str, **keywords: Any) -> HttpOutput:
-        """The first of several answers: `HttpOutput.of(200, Draft, member="draft")`.
+    def of(*values: int | type[Schema] | Property[Any], member: str, **keywords: Any) -> Response:
+        """The first of several answers: `Response.of(200, Draft, member="draft")`.
 
         The operation output is a union property, and each answer names the union member it is
         for; chain the others with `.or_(...)`.
         """
-        return HttpOutput(*values, member=member, **keywords)
+        return Response(*values, member=member, **keywords)
 
     def or_(
         self, *values: int | type[Schema] | Property[Any], member: str, **keywords: Any
-    ) -> HttpOutput:
+    ) -> Response:
         """Another answer for another member of the union output."""
-        other = HttpOutput(*values, member=member, **keywords)
+        other = Response(*values, member=member, **keywords)
         if self.member is None:
-            raise AuthoringError("Name the member of the first answer with HttpOutput.of(...)")
+            raise AuthoringError("Name the member of the first answer with Response.of(...)")
         if member == self.member or any(member == item.member for item in self.alternatives):
             raise AuthoringError(f"The union member {member!r} is answered twice")
-        result = HttpOutput(member=self.member)
+        result = Response(member=self.member)
         for name in (
             "status",
             "schema",
@@ -582,6 +583,10 @@ def _wire_names(value: object | None) -> list[tuple[str, str]]:
         return [(name, name) for name in fields_of(value)]
     field = cast("FieldInfo", value)
     return [(field.name, field.name)]
+
+
+Req = Request
+Res = Response
 
 
 class DescribedFacet(Protocol):
@@ -647,61 +652,49 @@ class Http:
     Status: ClassVar[type[HTTPStatus]] = HTTPStatus
 
     @classmethod
-    def get(cls, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None) -> Http:
+    def get(cls, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
         return cls("GET", path, *parts, scope=scope)
 
     @classmethod
-    def post(
-        cls, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
-    ) -> Http:
+    def post(cls, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
         return cls("POST", path, *parts, scope=scope)
 
     @classmethod
-    def put(cls, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None) -> Http:
+    def put(cls, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
         return cls("PUT", path, *parts, scope=scope)
 
     @classmethod
-    def patch(
-        cls, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
-    ) -> Http:
+    def patch(cls, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
         return cls("PATCH", path, *parts, scope=scope)
 
     @classmethod
-    def delete(
-        cls, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
-    ) -> Http:
+    def delete(cls, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
         return cls("DELETE", path, *parts, scope=scope)
 
     @classmethod
-    def head(
-        cls, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
-    ) -> Http:
+    def head(cls, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
         return cls("HEAD", path, *parts, scope=scope)
 
     @classmethod
-    def options(
-        cls, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
-    ) -> Http:
+    def options(cls, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
         return cls("OPTIONS", path, *parts, scope=scope)
 
     @classmethod
-    def trace(
-        cls, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
-    ) -> Http:
+    def trace(cls, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
         return cls("TRACE", path, *parts, scope=scope)
 
     def __init__(
         self,
         method: Literal["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "TRACE"],
         path: str,
-        *parts: HttpInput | HttpOutput,
+        *parts: Request | Response,
         scope: HttpScope | None = None,
     ) -> None:
         self.raw = _http(method, path)
         self.owner: OperationPortRefState | None = None
         self.attached: OperationDeclaration | None = None
-        self._parts: list[HttpInput] = []
-        self._answers: list[HttpOutput] = []
+        self._parts: list[Request] = []
+        self._answers: list[Response] = []
         self._resolved = False
         self._resolving = False
         self._whole = False
@@ -709,7 +702,7 @@ class Http:
         self._query_style: QueryStyle | None = None
         self._scope = scope
         for part in parts:
-            if isinstance(part, HttpInput):
+            if isinstance(part, Request):
                 self.input(part)
             else:
                 self.output(part)
@@ -755,7 +748,7 @@ class Http:
     @overload
     def input(
         self,
-        first: HttpInput | None = None,
+        first: Request | None = None,
         *,
         path: Place | None = None,
         query: Place | None = None,
@@ -770,7 +763,7 @@ class Http:
 
     def input(
         self,
-        first: HttpInput | InputPort[S] | None = None,
+        first: Request | InputPort[S] | None = None,
         source: InputSource | None = None,
         *,
         path: Place | None = None,
@@ -783,9 +776,9 @@ class Http:
         drop: Place | None = None,
         replace: Sequence[PlaceKind] = (),
     ) -> Http:
-        """Place the operation input: `.input(path=..., query=..., body=REMAINING)`.
+        """Place the operation input: `.req(path=..., query=..., body=RestOf(Input))`.
 
-        Takes exactly what `HttpInput` takes, as keywords or as one `HttpInput` value, and may be
+        Takes exactly what `Request` takes, as keywords or as one `Request` value, and may be
         called more than once. Placements are expanded when the facet is attached to its
         operation. A whole input is bound once with `.input(Op.input, body())`; a field is never
         named by a string.
@@ -802,11 +795,11 @@ class Http:
             return self.bind(first, source)
         if source is not None:
             raise AuthoringError("A source is given only with a whole input port")
-        if first is not None and not isinstance(first, HttpInput):
-            raise AuthoringError("input() takes an HttpInput or placements as keywords")
+        if first is not None and not isinstance(first, Request):
+            raise AuthoringError("input() takes an Request or placements as keywords")
         if first is not None:
             self._parts.append(first)
-        inline = HttpInput(
+        inline = Request(
             path=path,
             query=query,
             headers=headers,
@@ -820,6 +813,14 @@ class Http:
         if inline.used():
             self._parts.append(inline)
         return self
+
+    def req(self, first: Request | None = None, **placements: Any) -> Http:
+        """The request, written as `Req(...)` or as keywords: the short name of `input`."""
+        return self.input(first, **placements)
+
+    def res(self, *values: Any, **kwargs: Any) -> Http:
+        """An answer, written as `Res(...)` or as `.res(200, Schema)`: the short name of `output`."""
+        return self.output(*values, **kwargs)
 
     def resolve(
         self,
@@ -870,7 +871,7 @@ class Http:
         sources: dict[str, InputSource] = {}
         wanted_rest = False
 
-        def entries(part: HttpInput) -> list[tuple[str, str, str]]:
+        def entries(part: Request) -> list[tuple[str, str, str]]:
             """(field name, kind of place, wire name) for each field a part places."""
             found: list[tuple[str, str, str]] = []
             for kind, value in (
@@ -883,7 +884,7 @@ class Http:
                 ("multipart", part.multipart),
             ):
                 found.extend((name, kind, wire) for name, wire in _wire_names(value))
-            if part.body is not None and part.body is not REMAINING:
+            if part.body is not None and not isinstance(part.body, RestOf):
                 found.extend((name, "body", wire) for name, wire in _wire_names(part.body))
             return found
 
@@ -904,9 +905,9 @@ class Http:
         replaced = {kind for part in self._parts for kind in part.replace}
         inherited: list[tuple[str, str, str]] = []
         for part in () if self._scope is None else self._scope.inputs:
-            if part.body is REMAINING:
+            if isinstance(part.body, RestOf):
                 raise AuthoringError(
-                    "A scope places named fields; body=REMAINING is written on a route"
+                    "A scope places named fields; body=RestOf(...) is written on a route"
                 )
             for item in entries(part):
                 if item[0] not in members:
@@ -922,9 +923,11 @@ class Http:
             if name in merged and merged[name] != (kind, wire):
                 raise AuthoringError(f"input field {name!r} is placed twice")
             merged[name] = (kind, wire)
+        rest_names: set[str] = set()
         for part in self._parts:
-            if part.body is REMAINING:
+            if isinstance(part.body, RestOf):
                 wanted_rest = True
+                rest_names |= {name for name in fields_of(part.body.schema) if name in members}
         for name, (kind, wire) in merged.items():
             if kind == "query":
                 sources[name] = self._query_source(members.get(name), wire, name in exposed)
@@ -961,7 +964,12 @@ class Http:
             if not wanted_rest:
                 raise AuthoringError(
                     f"input field(s) {', '.join(leftover)} are not placed; place them or write "
-                    "body=REMAINING"
+                    "body=RestOf(...)"
+                )
+            outside = [name for name in leftover if name not in rest_names]
+            if outside:
+                raise AuthoringError(
+                    f"input field(s) {', '.join(outside)} are not placed and are not in RestOf(...)"
                 )
             if self.raw.method in {"GET", "HEAD", "DELETE"}:
                 raise AuthoringError(
@@ -970,7 +978,7 @@ class Http:
             for name in leftover:
                 sources[name] = InputSource._of(_body(None))
         elif wanted_rest and self.raw.method in {"GET", "HEAD", "DELETE"}:
-            raise AuthoringError(f"body=REMAINING is refused on {self.raw.method}")
+            raise AuthoringError(f"body=RestOf(...) is refused on {self.raw.method}")
         for name in members:
             self._bind(port.field(cast("Field[Any]", members[name])).port, sources[name])
 
@@ -981,7 +989,7 @@ class Http:
             return InputSource._of(_query_object(exposed=exposed))
         return InputSource._of(_query(wire, exposed=exposed))
 
-    def _resolve_output(self, item: HttpOutput, port: object | None) -> None:
+    def _resolve_output(self, item: Response, port: object | None) -> None:
         if not isinstance(port, (OutputPort, ValueOutput, ArrayOutput)):
             raise AuthoringError("An answer needs an operation with an output")
         if item.alternatives:
@@ -990,7 +998,7 @@ class Http:
             return
         self._resolve_answer(item, port)
 
-    def _paging_for(self, item: HttpOutput) -> PagingStyle | None:
+    def _paging_for(self, item: Response) -> PagingStyle | None:
         """The written paging, else the scope's when the answer's schema has a cursor field."""
         if item.paging is not None:
             return item.paging
@@ -1003,14 +1011,14 @@ class Http:
         return scope if has_cursor else None
 
     def _resolve_answer(
-        self, item: HttpOutput, port: OutputPort[Any] | ValueOutput[Any] | ArrayOutput[Any]
+        self, item: Response, port: OutputPort[Any] | ValueOutput[Any] | ArrayOutput[Any]
     ) -> None:
         if (
             isinstance(item.schema, type)
             and isinstance(port, OutputPort)
             and item.schema is not port.schema
         ):
-            raise AuthoringError("HttpOutput names a schema that is not the operation output")
+            raise AuthoringError("Response names a schema that is not the operation output")
         status = item.status
         extra: list[ResponseHeader] = list(item.headers)
         body_allowed = True
@@ -1080,13 +1088,13 @@ class Http:
 
     @overload
     def output(
-        self, first: OutputPort[S] | ValueOutput[T] | ArrayOutput[T], response: Response, /
+        self, first: OutputPort[S] | ValueOutput[T] | ArrayOutput[T], response: ResponseHandle, /
     ) -> Http: ...
 
     @overload
     def output(
         self,
-        first: HttpOutput | int | type[Schema],
+        first: Response | int | type[Schema],
         response: type[Schema] | None = None,
         *,
         headers: Sequence[ResponseHeader] = (),
@@ -1099,8 +1107,8 @@ class Http:
 
     def output(
         self,
-        first: OutputPort[S] | ValueOutput[T] | ArrayOutput[T] | HttpOutput | int | type[Schema],
-        response: Response | type[Schema] | None = None,
+        first: OutputPort[S] | ValueOutput[T] | ArrayOutput[T] | Response | int | type[Schema],
+        response: ResponseHandle | type[Schema] | None = None,
         *,
         headers: Sequence[ResponseHeader] = (),
         cookies: Sequence[tuple[Credential, Field[Any]]] = (),
@@ -1109,29 +1117,29 @@ class Http:
         stream: Representation | None = None,
         file: File | None = None,
     ) -> Http:
-        """The answer: `.output(200, Draft)`, `.output(HttpOutput(...))`, or a port and `respond(...)`.
+        """The answer: `.output(200, Draft)`, `.output(Response(...))`, or a port and `respond(...)`.
 
-        Takes exactly what `HttpOutput` takes. A written answer is bound when the facet is attached.
+        Takes exactly what `Response` takes. A written answer is bound when the facet is attached.
         """
         self.ensure_mutable()
         if isinstance(first, (OutputPort, ValueOutput, ArrayOutput)):
-            if not isinstance(response, Response):
+            if not isinstance(response, ResponseHandle):
                 raise AuthoringError("An output port is bound with respond(...)")
             return self._bind_output(first, response)
-        if isinstance(first, HttpOutput):
+        if isinstance(first, Response):
             if response is not None or any(
                 item for item in (headers, cookies, location, redirect, stream, file)
             ):
-                raise AuthoringError("An HttpOutput value stands alone")
+                raise AuthoringError("An Response value stands alone")
             self._answers.append(first)
             return self
         values: list[int | type[Schema]] = [first]
         if response is not None:
-            if isinstance(response, Response):
+            if isinstance(response, ResponseHandle):
                 raise AuthoringError("Pass a schema, or an output port with respond(...)")
             values.append(response)
         self._answers.append(
-            HttpOutput(
+            Response(
                 *values,
                 headers=headers,
                 cookies=cookies,
@@ -1146,7 +1154,7 @@ class Http:
     def _bind_output(
         self,
         port: OutputPort[S] | ValueOutput[T] | ArrayOutput[T],
-        response: Response,
+        response: ResponseHandle,
         member: str | None = None,
     ) -> Http:
         require_output(port)
@@ -1163,7 +1171,7 @@ class Http:
             any(field.owner is not schema for field in fields)
             or (many and response._state.headers and any(h.field for h in response._state.headers))
         ):
-            raise AuthoringError("Response field belongs to a different output schema")
+            raise AuthoringError("ResponseHandle field belongs to a different output schema")
         self.claim(port.ref)
         self.raw.output(port.ref, response._state, member)
         return self
@@ -1200,44 +1208,30 @@ def require_output(value: object) -> None:
 
 
 class HttpFactory:
-    def get(
-        self, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
-    ) -> Http:
+    def get(self, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
         return Http.get(path, *parts, scope=scope)
 
-    def post(
-        self, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
-    ) -> Http:
+    def post(self, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
         return Http.post(path, *parts, scope=scope)
 
-    def put(
-        self, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
-    ) -> Http:
+    def put(self, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
         return Http.put(path, *parts, scope=scope)
 
-    def patch(
-        self, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
-    ) -> Http:
+    def patch(self, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
         return Http.patch(path, *parts, scope=scope)
 
-    def delete(
-        self, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
-    ) -> Http:
+    def delete(self, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
         return Http.delete(path, *parts, scope=scope)
 
-    def head(
-        self, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
-    ) -> Http:
+    def head(self, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
         return Http.head(path, *parts, scope=scope)
 
     def options(
-        self, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
+        self, path: str, *parts: Request | Response, scope: HttpScope | None = None
     ) -> Http:
         return Http.options(path, *parts, scope=scope)
 
-    def trace(
-        self, path: str, *parts: HttpInput | HttpOutput, scope: HttpScope | None = None
-    ) -> Http:
+    def trace(self, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
         return Http.trace(path, *parts, scope=scope)
 
 

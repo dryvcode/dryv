@@ -11,7 +11,7 @@ from dryv.author.modules.interface.credentials import Credential
 
 if TYPE_CHECKING:
     from dryv.author.modules.behavior.handles import Policy
-    from dryv.author.modules.interface.facets import HttpInput, QueryStyle
+    from dryv.author.modules.interface.facets import QueryStyle, Request
     from dryv.author.modules.persistence.mutation import HttpFailure
 
 
@@ -23,7 +23,7 @@ class HttpScope:
     # The proofs a route in this scope accepts.
     auth: tuple[Credential, ...] = ()
     # Placements every route that names this scope inherits.
-    input: HttpInput | None = None
+    input: Request | None = None
     # The success status by method when a route writes none, for example (("POST", 201),).
     success: tuple[tuple[str, int], ...] | Mapping[str, int] = ()
     # The status when an operation answers with no body.
@@ -35,10 +35,10 @@ class HttpScope:
     # How the query string carries arrays, objects and dates on every route in this scope.
     query: QueryStyle | None = None
     # Placements of the parent scopes, outermost first. Set by child(), not written by hand.
-    inherited: tuple[HttpInput, ...] = ()
+    inherited: tuple[Request, ...] = ()
 
     @property
-    def inputs(self) -> tuple[HttpInput, ...]:
+    def inputs(self) -> tuple[Request, ...]:
         """Every placement a route in this scope inherits, outermost scope first."""
         return (*self.inherited, *(() if self.input is None else (self.input,)))
 
@@ -70,7 +70,7 @@ class HttpScope:
         *,
         statuses: tuple[HttpFailure, ...] = (),
         auth: tuple[Credential, ...] = (),
-        input: HttpInput | None = None,
+        input: Request | None = None,
         success: Mapping[str, int] | None = None,
         empty: int | None = None,
         query: QueryStyle | None = None,

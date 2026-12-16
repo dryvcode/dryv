@@ -2,7 +2,7 @@
 
 from dryv.author import HttpScope, dryv
 from dryv.author.contracts import OperationState
-from dryv.author.http import REMAINING, Http, status
+from dryv.author.http import Http, RestOf, status
 
 
 def test_placement_takes_the_address_then_what_is_written_then_the_remaining_fields() -> None:
@@ -15,7 +15,7 @@ def test_placement_takes_the_address_then_what_is_written_then_the_remaining_fie
         title = dryv.Field(text)
 
     operation = group.operation("Change", dryv.Operation(input=Change))
-    facet = Http.patch("/reports/{report_id}").input(query=Change.dry_run, body=REMAINING)
+    facet = Http.patch("/reports/{report_id}").req(query=Change.dry_run, body=RestOf(Change))
     operation.facets(dryv.OperationFacets(http=facet))
     state = next(
         item.state
@@ -55,7 +55,7 @@ def test_streams_mark_the_named_input_and_the_output() -> None:
 
 
 def test_a_revision_is_sent_as_the_etag_and_checked_as_if_match() -> None:
-    from dryv.author.http import Etag, HttpInput, HttpOutput, IfMatch
+    from dryv.author.http import Etag, IfMatch, Request, Response
 
     group = dryv.Group("conditional")
     text = group.property("Text", dryv.Property.string())
@@ -74,8 +74,8 @@ def test_a_revision_is_sent_as_the_etag_and_checked_as_if_match() -> None:
         dryv.OperationFacets(
             http=Http.put(
                 "/drafts/{id}",
-                HttpInput(headers=IfMatch(Save.expected)),
-                HttpOutput(200, Draft, headers=Etag(Draft.revision)),
+                Request(headers=IfMatch(Save.expected)),
+                Response(200, Draft, headers=Etag(Draft.revision)),
             )
         )
     )
@@ -91,7 +91,7 @@ def test_a_revision_is_sent_as_the_etag_and_checked_as_if_match() -> None:
 
 
 def test_a_download_names_its_file_field_name_and_type() -> None:
-    from dryv.author.http import File, HttpOutput
+    from dryv.author.http import File, Response
 
     group = dryv.Group("download")
     text = group.property("Text", dryv.Property.string())
@@ -108,7 +108,7 @@ def test_a_download_names_its_file_field_name_and_type() -> None:
         dryv.OperationFacets(
             http=Http.get(
                 "/export",
-                HttpOutput(
+                Response(
                     200,
                     Export,
                     file=File(Export.bytes, file_name=Export.name, content_type=Export.kind),
@@ -133,7 +133,7 @@ def test_a_download_names_its_file_field_name_and_type() -> None:
 
 
 def test_an_operation_answers_once_per_union_member() -> None:
-    from dryv.author.http import HttpOutput
+    from dryv.author.http import Response
 
     group = dryv.Group("answers")
     text = group.property("Text", dryv.Property.string())
@@ -158,7 +158,7 @@ def test_an_operation_answers_once_per_union_member() -> None:
         dryv.OperationFacets(
             http=Http.post(
                 "/export",
-                HttpOutput.of(200, Draft, member="draft").or_(202, Job, member="job"),
+                Response.of(200, Draft, member="draft").or_(202, Job, member="job"),
             )
         )
     )
@@ -175,7 +175,7 @@ def test_an_operation_answers_once_per_union_member() -> None:
 
 
 def test_a_group_scope_gives_its_routes_placements_statuses_and_query_style() -> None:
-    from dryv.author.http import DEEP, HttpInput, HttpOutput, QueryStyle
+    from dryv.author.http import DEEP, QueryStyle, Request, Response
 
     group = dryv.Group("scoped")
     text = group.property("Text", dryv.Property.string())
@@ -189,14 +189,14 @@ def test_a_group_scope_gives_its_routes_placements_statuses_and_query_style() ->
         dryv.GroupFacets(
             http=HttpScope(
                 "/v1",
-                input=HttpInput(headers=Send.trace),
+                input=Request(headers=Send.trace),
                 success={"POST": 202},
                 query=QueryStyle(objects=DEEP),
             )
         )
     )
     operation.facets(
-        dryv.OperationFacets(http=Http.post("/send", HttpInput(body=Send.note), HttpOutput(text)))
+        dryv.OperationFacets(http=Http.post("/send", Request(body=Send.note), Response(text)))
     )
     state = next(
         item.state
@@ -211,7 +211,7 @@ def test_a_group_scope_gives_its_routes_placements_statuses_and_query_style() ->
 
 
 def test_a_page_cursor_travels_in_a_link_header_when_the_scope_says_so() -> None:
-    from dryv.author.http import LINK_HEADER, HttpOutput
+    from dryv.author.http import LINK_HEADER, Response
 
     group = dryv.Group("paging")
     text = group.property("Text", dryv.Property.string())
@@ -223,7 +223,7 @@ def test_a_page_cursor_travels_in_a_link_header_when_the_scope_says_so() -> None
 
     operation = group.operation("List", dryv.Operation(output=Page))
     group.facets(dryv.GroupFacets(http=HttpScope("/v1", paging=LINK_HEADER)))
-    operation.facets(dryv.OperationFacets(http=Http.get("/pages", HttpOutput(Page))))
+    operation.facets(dryv.OperationFacets(http=Http.get("/pages", Response(Page))))
     state = next(
         item.state
         for item in dryv.App("paging").groups(group).snapshot().declarations
@@ -234,7 +234,7 @@ def test_a_page_cursor_travels_in_a_link_header_when_the_scope_says_so() -> None
 
 
 def test_a_scope_names_the_policy_that_confirms_its_address_values() -> None:
-    from dryv.author.http import HttpInput
+    from dryv.author.http import Request
 
     group = dryv.Group("confirming")
     text = group.property("Text", dryv.Property.string())
@@ -249,13 +249,13 @@ def test_a_scope_names_the_policy_that_confirms_its_address_values() -> None:
         dryv.GroupFacets(
             http=HttpScope(
                 "/organizations/{organization_id}",
-                input=HttpInput(path=Open.organization_id),
+                input=Request(path=Open.organization_id),
                 confirms=member,
             )
         )
     )
     operation.facets(
-        dryv.OperationFacets(http=Http.post("/open/{organization_id}", HttpInput(body=Open.note)))
+        dryv.OperationFacets(http=Http.post("/open/{organization_id}", Request(body=Open.note)))
     )
     state = next(
         item.state

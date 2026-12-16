@@ -5,7 +5,7 @@ from typing import assert_type
 
 from dryv.author import dryv
 from dryv.author.app import App
-from dryv.author.http import Http, Response, body, respond, status
+from dryv.author.http import Http, ResponseHandle, body, respond, status
 from dryv.author.http.status import OK
 from dryv.author.operation import InputField, InputPort, Operation, OutputPort, participation
 from dryv.author.operation import helpers as oh
@@ -126,7 +126,7 @@ assert_type(
 assert_type(sh.Facets(), dryv.SchemaFacets)
 assert_type(oh.Facets(), dryv.OperationFacets)
 assert_type(Http.post("/tasks").input(MoveTask.input, body()), Http)
-assert_type(respond(Http.Status.OK), Response)
+assert_type(respond(Http.Status.OK), ResponseHandle)
 assert_type(App("typed"), App)
 
 assert_type(sh.project_field(Task.id), dryv.Field[str])
@@ -136,8 +136,8 @@ assert_type(Field.project(Task.id), dryv.Field[str])
 assert_type(Field.project(Task.parent_id), dryv.Field[str | None])
 assert_type(Field(Title).find(filter=(EQUAL, CONTAINS)), dryv.Field[str])
 assert_type(Field(Title).find(filter=(filter.PREFIX,)), dryv.Field[str])
-assert_type(respond(OK), Response)
-assert_type(respond(status.OK), Response)
+assert_type(respond(OK), ResponseHandle)
+assert_type(respond(status.OK), ResponseHandle)
 
 
 def accepts_role(value: dryv.SchemaRole) -> None:
