@@ -28,6 +28,7 @@ from dryv.author.contracts import (
 from dryv.author.contracts.foundation.vocabulary import (
     Filter,
     FilterSet,
+    ProjectionPurpose,
     SchemaRole,
     Selection,
     require_choice,
@@ -98,6 +99,18 @@ class FieldInspection(FieldSpec):
         return value._optional
 
     @staticmethod
+    def mutation_role(value: FieldSpec) -> str | None:
+        return value._mutation
+
+    @staticmethod
+    def generated_usage(value: FieldSpec) -> bool:
+        return value._generated is not None
+
+    @staticmethod
+    def hidden_usage(value: FieldSpec) -> bool:
+        return value._hidden
+
+    @staticmethod
     def set_sources(spec: FieldSpec, values: tuple[SchemaFieldRefState, ...]) -> None:
         spec._expression_sources = values
 
@@ -110,10 +123,28 @@ class FieldInspection(FieldSpec):
         return value._has_default
 
 
+class _Shape:
+    """`Record.create`, `.edit` and `.read`: the projection a record derives for one purpose."""
+
+    def __init__(self, purpose: str) -> None:
+        self.purpose = purpose
+
+    def __get__(self, instance: object, owner: type[Schema]) -> type[Schema]:
+        from dryv.author.modules.schema.shapes import derive
+
+        return derive(owner, ProjectionPurpose(self.purpose))
+
+
 class Schema:
     """A declaration, never a record instance. Subclassing maps to canonical extends."""
 
     registration: ClassVar[Registration | None] = None
+
+    # Standard shapes by purpose, named `<Record>Create`, `<Record>Edit` and `<Record>Read`.
+    # A field of the same name takes their place.
+    create: ClassVar[type[Schema]] = cast("type[Schema]", _Shape("create"))
+    edit: ClassVar[type[Schema]] = cast("type[Schema]", _Shape("edit"))
+    read: ClassVar[type[Schema]] = cast("type[Schema]", _Shape("read"))
 
     @classmethod
     def facets(cls) -> SchemaFacets:
@@ -453,6 +484,12 @@ class Field(Generic[T]):
         spec = FieldInspection.fresh(self.spec).generated(value.ref)
         FieldInspection.set_sources(spec, tuple(field.reference() for field in value._sources))
         return Field[T]._from_spec(spec, source=self.source, shape=self._shape)
+
+    def hidden(self) -> Field[T]:
+        self.require_modifiable()
+        return Field[T]._from_spec(
+            FieldInspection.fresh(self.spec).hidden(), source=self.source, shape=self._shape
+        )
 
     def system(self) -> Field[T]:
         self.require_modifiable()

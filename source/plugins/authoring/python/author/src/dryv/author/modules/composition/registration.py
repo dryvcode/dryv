@@ -64,6 +64,8 @@ class SourceGroup(GroupDeclaration):
         self.rate_limit_defaults: tuple[RateLimitState, ...] = ()
         self.unknown_default: UnknownProperties | None = None
         self.scope_facets: GroupFacets | None = None
+        # The public Group that declares into this one, for shapes a record derives itself.
+        self.facade: object | None = None
         self.schemas_by_class: dict[type[Schema], SchemaDeclaration] = {}
         self.origins: dict[DeclarationIdentity, SourceLocation | None] = {}
         self.expression_dependencies: dict[DeclarationIdentity, ExpressionDependencies] = {}

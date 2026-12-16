@@ -217,6 +217,7 @@ class FieldSpec(MetadataMixin):
         self._mutation: Literal["create-only", "system", "context", "transition"] | None = None
         self._query: FieldQueryState | None = None
         self._sensitive = False
+        self._hidden = False
         self._copied_from: Callable[[], SchemaFieldRefState] | None = None
         self._policy: FieldPolicyState | None = None
         self._relation: Callable[[], RelationState] | None = None
@@ -273,6 +274,11 @@ class FieldSpec(MetadataMixin):
 
     def system(self) -> FieldSpec:
         self._mutation = "system"
+        return self
+
+    def hidden(self) -> FieldSpec:
+        """Left out of every derived read shape. Author-only: it never reaches the contract."""
+        self._hidden = True
         return self
 
     def create_only(self) -> FieldSpec:

@@ -111,6 +111,8 @@ class _Declarations:
     def __init__(self, group: SourceGroup, owner: FeatureDeclaration | None = None) -> None:
         self.raw = group
         self.owner = owner
+        if owner is None and group.facade is None:
+            group.facade = self
 
     def description(self, value: str) -> Self:
         target = self.raw if self.owner is None else self.owner
