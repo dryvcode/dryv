@@ -184,7 +184,6 @@ from dryv.author.modules.persistence.storage import Storage as Storage
 from dryv.author.modules.persistence.storage import Storage as storage
 from dryv.author.modules.persistence.storage import Unique as Unique
 from dryv.author.modules.persistence.storage import relation as relation
-from dryv.author.modules.persistence.stores import GroupFacets as GroupFacets
 from dryv.author.modules.persistence.stores import StorageScope as StorageScope
 from dryv.author.modules.persistence.stores import Store as Store
 from dryv.author.modules.persistence.stores import Store as store
@@ -266,7 +265,6 @@ __all__ = [
     "GeometryKind",
     "GeometryValue",
     "Group",
-    "GroupFacets",
     "HookBinding",
     "Http",
     "HttpFailure",

@@ -18,11 +18,9 @@ parent = (
     .tags("domain")
     .note(dryv.Note.Kind.NOTE, "Composition preserves authored ownership")
 )
-child = (
-    Group("compositionmatrix.child")
-    .parent(parent)
-    .facets(gh.Facets(http=Scope("/records"), storage=gh.Storage(namespace="records")))
-)
+child = Group("compositionmatrix.child").parent(parent)
+child.scope.http(Scope("/records"))
+child.scope.storage(gh.Storage(namespace="records"))
 feature = (
     child.feature("Records")
     .description("Record contracts")

@@ -97,9 +97,8 @@ def test_multiple_stores_are_only_an_error_when_a_default_is_needed() -> None:
 
 
 def test_nested_group_and_schema_overrides_win_over_app_default() -> None:
-    parent = dryv.group("parent").facets(
-        dryv.GroupFacets(storage=dryv.StorageScope(store=Both.history))
-    )
+    parent = dryv.group("parent")
+    parent.scope.storage(dryv.StorageScope(store=Both.history))
     child = dryv.group("child").parent(parent)
     text = parent.property("Text", dryv.property.string())
 
@@ -144,7 +143,7 @@ def test_store_resolution_is_recomputed_after_composition_changes_and_failure() 
     app.stores(Audit)
     with pytest.raises(native_AuthoringError, match="unambiguous default"):
         app.snapshot()
-    group.facets(dryv.GroupFacets(storage=dryv.StorageScope(store=Main.main)))
+    group.scope.storage(dryv.StorageScope(store=Main.main))
     assert (
         compile_ir(app.snapshot()).operations["recompute.Read"].effects
         == first.operations["recompute.Read"].effects
@@ -188,7 +187,7 @@ def test_shared_group_defaults_are_checked_in_a_project_without_leaking_between_
     with pytest.raises(native_AuthoringError, match="conflicting app defaults"):
         project.snapshot()
     second.stores(Main, default=Audit.audit)
-    group.facets(dryv.GroupFacets(storage=dryv.StorageScope(store=Main.main)))
+    group.scope.storage(dryv.StorageScope(store=Main.main))
     assert validate_runtime_ir(compile_ir(project.snapshot())).valid
 
 

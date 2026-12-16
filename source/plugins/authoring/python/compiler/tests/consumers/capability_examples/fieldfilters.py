@@ -2,8 +2,7 @@
 
 from enum import Enum
 
-from dryv.author import dryv
-from dryv.author.query import filter
+from dryv.author import dryv, find
 
 domain = dryv.Group("fieldfilters")
 Text = domain.property("Text", dryv.Property.string())
@@ -25,49 +24,49 @@ Rank = domain.property("Rank", dryv.Property.enum(Status).ordered())
 class Selection(dryv.Schema):
     text = dryv.Field(Text).find(
         filter=(
-            filter.EQUAL,
-            filter.NOT_EQUAL,
-            filter.IN,
-            filter.NOT_IN,
-            filter.CONTAINS,
-            filter.PREFIX,
-            filter.ENDS_WITH,
+            find.EQUAL,
+            find.NOT_EQUAL,
+            find.IN,
+            find.NOT_IN,
+            find.CONTAINS,
+            find.PREFIX,
+            find.ENDS_WITH,
         ),
         sort=True,
         search=True,
     )
     count = dryv.Field(Count).find(
         filter=(
-            filter.GREATER_THAN,
-            filter.GREATER_THAN_OR_EQUAL,
-            filter.LESS_THAN,
-            filter.LESS_THAN_OR_EQUAL,
-            filter.BETWEEN,
+            find.GREATER_THAN,
+            find.GREATER_THAN_OR_EQUAL,
+            find.LESS_THAN,
+            find.LESS_THAN_OR_EQUAL,
+            find.BETWEEN,
         ),
     )
-    date = dryv.Field(Date).find(filter=(filter.BEFORE, filter.AFTER, filter.BETWEEN))
+    date = dryv.Field(Date).find(filter=(find.BEFORE, find.AFTER, find.BETWEEN))
     maybe = (
         dryv.Field(Text)
         .optional()
         .nullable()
-        .find(filter=(filter.IS_NULL, filter.IS_NOT_NULL, filter.EXISTS, filter.NOT_EXISTS))
+        .find(filter=(find.IS_NULL, find.IS_NOT_NULL, find.EXISTS, find.NOT_EXISTS))
     )
     values = (
         dryv.Field(Count)
         .array(min=1)
         .find(
             filter=(
-                filter.CONTAINS,
-                filter.CONTAINS_ANY,
-                filter.CONTAINS_ALL,
-                filter.IS_EMPTY,
-                filter.IS_NOT_EMPTY,
+                find.CONTAINS,
+                find.CONTAINS_ANY,
+                find.CONTAINS_ALL,
+                find.IS_EMPTY,
+                find.IS_NOT_EMPTY,
             )
         )
     )
-    state = dryv.Field(State).find(filter=(filter.EQUAL, filter.IN))
-    rank = dryv.Field(Rank).find(filter=(filter.BEFORE, filter.AFTER), sort=True)
-    active = dryv.Field(Flag).find(filter=(filter.EQUAL, filter.NOT_IN))
+    state = dryv.Field(State).find(filter=(find.EQUAL, find.IN))
+    rank = dryv.Field(Rank).find(filter=(find.BEFORE, find.AFTER), sort=True)
+    active = dryv.Field(Flag).find(filter=(find.EQUAL, find.NOT_IN))
 
 
 app = dryv.App("fieldfilters").groups(domain)

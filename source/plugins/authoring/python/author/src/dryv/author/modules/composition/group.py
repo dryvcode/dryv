@@ -75,7 +75,7 @@ from dryv.author.modules.persistence.mutation import (
 )
 from dryv.author.modules.persistence.reads import Member
 from dryv.author.modules.persistence.reads import Read as read
-from dryv.author.modules.persistence.stores import GroupFacets, Store
+from dryv.author.modules.persistence.stores import GroupFacets, StorageScope, Store
 from dryv.author.modules.persistence.transaction import (
     Transaction,
     build_transaction,
@@ -895,9 +895,14 @@ class Group(_Declarations):
     def _scope_http(self, value: HttpScope) -> None:
         current = getattr(self.raw, "scope_facets", None)
         storage = None if current is None else current.storage
-        self.facets(GroupFacets(http=value, storage=storage))
+        self._set_scope(GroupFacets(http=value, storage=storage))
 
-    def facets(self, facets: GroupFacets) -> Group:
+    def _scope_storage(self, value: StorageScope) -> None:
+        current = getattr(self.raw, "scope_facets", None)
+        http = None if current is None else current.http
+        self._set_scope(GroupFacets(http=http, storage=value))
+
+    def _set_scope(self, facets: GroupFacets) -> Group:
         self.raw.facets(http_root=None if facets.http is None else facets.http.root)
         self.raw.scope_facets = facets
         return self

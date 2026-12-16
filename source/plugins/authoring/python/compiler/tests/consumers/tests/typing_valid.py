@@ -3,8 +3,9 @@
 from enum import Enum
 from typing import assert_type
 
-from dryv.author import dryv
+from dryv.author import dryv, find
 from dryv.author.app import App
+from dryv.author.find import CONTAINS, EQUAL
 from dryv.author.http import Http, ResponseHandle, body, respond, status
 from dryv.author.http.status import OK
 from dryv.author.operation import (
@@ -19,8 +20,7 @@ from dryv.author.operation import (
 from dryv.author.operation import helpers as oh
 from dryv.author.operation.participation import PARTICIPANT
 from dryv.author.property import Member
-from dryv.author.query import Argument, Arguments, QueryValue, filter
-from dryv.author.query.filter import CONTAINS, EQUAL
+from dryv.author.query import Argument, Arguments, QueryValue
 from dryv.author.schema import Field, role
 from dryv.author.schema import helpers as sh
 from dryv.author.schema.role import ENTITY
@@ -143,7 +143,7 @@ assert_type(sh.project_field(Task.id), dryv.Field[str])
 assert_type(Field.project(Task.id), dryv.Field[str])
 assert_type(Field.project(Task.parent_id), dryv.Field[str | None])
 assert_type(Field(Title).find(filter=(EQUAL, CONTAINS)), dryv.Field[str])
-assert_type(Field(Title).find(filter=(filter.PREFIX,)), dryv.Field[str])
+assert_type(Field(Title).find(filter=(find.PREFIX,)), dryv.Field[str])
 assert_type(respond(OK), ResponseHandle)
 assert_type(respond(status.OK), ResponseHandle)
 
@@ -220,8 +220,8 @@ assert_type(
 InvariantRule = collaboration.expression("InvariantRule", dryv.expression.value(True))
 assert_type(dryv.Invariant("Allowed", InvariantRule), dryv.Invariant)
 
-assert_type(Field(Title).find(filter=filter.ALL, sort=True, search=True), Field[str])
-assert_type(Field(Title).nullable().find(filter=filter.ALL), Field[str | None])
+assert_type(Field(Title).find(filter=find.ALL, sort=True, search=True), Field[str])
+assert_type(Field(Title).nullable().find(filter=find.ALL), Field[str | None])
 
 Price = collaboration.property(
     "Price", dryv.Property.number.money(currency="KES", precision=18, scale=2)
@@ -455,26 +455,25 @@ def policy_context_values() -> None:
 
 
 def selective_field_filter_types(use_range: bool) -> None:
-    from dryv.author.query import Filter, filter
+    from dryv.author import find
+    from dryv.author.query import Filter
 
     from capability_examples.fieldfilters import Count, Flag, State, Status, Text
 
     assert Filter is dryv.Filter
-    assert_type(dryv.Field(Count).find(filter=(filter.GREATER_THAN,)), dryv.Field[int])
+    assert_type(dryv.Field(Count).find(filter=(find.GREATER_THAN,)), dryv.Field[int])
     assert_type(
-        dryv.Field(Count).nullable().find(filter=(filter.BETWEEN, filter.IS_NULL)),
+        dryv.Field(Count).nullable().find(filter=(find.BETWEEN, find.IS_NULL)),
         dryv.Field[int | None],
     )
-    assert_type(dryv.Field(State).find(filter=(filter.EQUAL, filter.IN)), dryv.Field[Status])
-    assert_type(dryv.Field(Flag).find(filter=(filter.NOT_IN,)), dryv.Field[bool])
+    assert_type(dryv.Field(State).find(filter=(find.EQUAL, find.IN)), dryv.Field[Status])
+    assert_type(dryv.Field(Flag).find(filter=(find.NOT_IN,)), dryv.Field[bool])
     assert_type(
-        dryv.Field(Text).array().nullable().find(filter=(filter.PREFIX,), search=True),
+        dryv.Field(Text).array().nullable().find(filter=(find.PREFIX,), search=True),
         dryv.Field[list[str] | None],
     )
-    assert_type(
-        dryv.Field(Count).array().find(filter=(filter.CONTAINS_ANY,)), dryv.Field[list[int]]
-    )
-    chosen = (filter.GREATER_THAN,) if use_range else (filter.EQUAL,)
+    assert_type(dryv.Field(Count).array().find(filter=(find.CONTAINS_ANY,)), dryv.Field[list[int]])
+    chosen = (find.GREATER_THAN,) if use_range else (find.EQUAL,)
     assert_type(dryv.Field(Count).find(filter=chosen), dryv.Field[int])
 
 

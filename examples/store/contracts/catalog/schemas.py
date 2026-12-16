@@ -29,9 +29,8 @@ from shared.values import (
 
 # Everything about the catalogue is named "catalog.*", and its HTTP routes start with
 # /catalog (the application adds its own prefix in front).
-catalog = dryv.Group("catalog").facets(
-    dryv.GroupFacets(http=dryv.HttpScope("/catalog"))
-)
+catalog = dryv.Group("catalog")
+catalog.scope.http(dryv.HttpScope("/catalog"))
 
 
 # An abstract base: it has no model of its own use and no table, but whatever inherits it

@@ -7,8 +7,9 @@ from pathlib import Path
 from types import ModuleType
 
 import pytest
-from dryv.author import dryv
+from dryv.author import dryv, find
 from dryv.author.app import App
+from dryv.author.find import CONTAINS
 from dryv.author.group import Group
 from dryv.author.http import Http, body, respond, status
 from dryv.author.http.status import OK
@@ -19,8 +20,6 @@ from dryv.author.operation import participation
 from dryv.author.operation.participation import PARTICIPANT
 from dryv.author.policy import role as policy_role
 from dryv.author.property import Property
-from dryv.author.query import filter
-from dryv.author.query.filter import CONTAINS
 from dryv.author.schema import Field, Schema, role
 from dryv.author.schema import helpers as sh
 from dryv.author.schema.role import ENTITY
@@ -137,7 +136,7 @@ def test_public_import_surface_is_covered_by_design_review() -> None:
     [
         (role, dryv.SchemaRole),
         (policy_role, dryv.PolicyRole),
-        (filter, dryv.Filter),
+        (find, dryv.Filter),
         (participation, dryv.Participation),
         (isolation, dryv.Isolation),
         (status, HTTPStatus),
@@ -146,7 +145,7 @@ def test_public_import_surface_is_covered_by_design_review() -> None:
 def test_enum_modules_export_original_typed_members(module: ModuleType, enum: type[Enum]) -> None:
     exported = {getattr(module, name) for name in module.__all__}
     expected = set(enum)
-    if module is filter:
+    if module is find:
         expected.update(dryv.FilterSet)
     assert exported == expected
     for member in expected:
@@ -155,7 +154,7 @@ def test_enum_modules_export_original_typed_members(module: ModuleType, enum: ty
 
 def test_direct_constants_and_namespace_constants_are_identical() -> None:
     assert ENTITY is role.ENTITY is dryv.SchemaRole.ENTITY
-    assert CONTAINS is filter.CONTAINS is dryv.Filter.CONTAINS
+    assert CONTAINS is find.CONTAINS is dryv.Filter.CONTAINS
     assert PARTICIPANT is participation.PARTICIPANT is dryv.Participation.PARTICIPANT
     assert SERIALIZABLE is isolation.SERIALIZABLE is dryv.Isolation.SERIALIZABLE
     assert OK is status.OK is Http.Status.OK

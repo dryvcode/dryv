@@ -9,9 +9,8 @@ app/auth.py does. Kept in its own file because both catalogue and order operatio
 from dryv.author import dryv
 
 # The group of everything about people: names are "customers.*", routes start /customers.
-customers = dryv.Group("customers").facets(
-    dryv.GroupFacets(http=dryv.HttpScope("/customers"))
-)
+customers = dryv.Group("customers")
+customers.scope.http(dryv.HttpScope("/customers"))
 
 # A placeholder rule. The real decision is hand-written, so the contract claims nothing.
 DecidedByTheApplication = customers.expression(

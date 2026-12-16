@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dryv.author.query.filter import CONTAINS, EQUAL
+from dryv.author.find import CONTAINS, EQUAL
 from dryv.author.schema import Field, Relation, Schema, relation
 from dryv.author.schema import helpers as sh
 from dryv.author.schema.purpose import READ

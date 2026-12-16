@@ -6,9 +6,8 @@ from dryv.author.schema import Field, Relation, Schema, relation
 from dryv.author.schema import helpers as sh
 from dryv.author.storage import Change, Storage, bind
 
-records = dryv.Group("storagevariants").facets(
-    dryv.GroupFacets(storage=dryv.StorageScope(namespace="records"))
-)
+records = dryv.Group("storagevariants")
+records.scope.storage(dryv.StorageScope(namespace="records"))
 audit = dryv.Group("storageaudit").parent(records)
 Text = records.property("Text", dryv.Property.string())
 Count = records.property("Count", dryv.Property.integer())
@@ -27,7 +26,7 @@ class Database(dryv.Stores):
     audit = dryv.Store("audit", description="Audit history")
 
 
-audit.facets(dryv.GroupFacets(storage=dryv.StorageScope(store=Database.audit)))
+audit.scope.storage(dryv.StorageScope(store=Database.audit))
 
 
 @records.schema("Notice")

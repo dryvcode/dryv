@@ -6,6 +6,7 @@ from dryv.author import dryv
 from dryv.author.app import App
 from dryv.author.event import Emission
 from dryv.author.event import EventValue as Event
+from dryv.author.find import CONTAINS
 from dryv.author.http import Http, body
 from dryv.author.interaction import Collect, Present
 from dryv.author.mutation import assign, increment
@@ -14,7 +15,6 @@ from dryv.author.operation import helpers as oh
 from dryv.author.operation.participation import PARTICIPANT
 from dryv.author.property import Member
 from dryv.author.query import Arguments, QueryValue
-from dryv.author.query.filter import CONTAINS
 from dryv.author.read import Read
 from dryv.author.schema import Field, role
 from dryv.author.schema import helpers as sh
@@ -370,14 +370,14 @@ collaboration.policy("WrongRule", rule=TaskList)  # EXPECT_ERROR: policy-rule-de
 
 
 def incompatible_field_filter_types() -> None:
-    from dryv.author.query import filter
+    from dryv.author import find
 
     from capability_examples.fieldfilters import Count, Flag, State
 
-    dryv.Field(State).find(filter=(filter.CONTAINS,))  # EXPECT_ERROR: enum-text-filter
+    dryv.Field(State).find(filter=(find.CONTAINS,))  # EXPECT_ERROR: enum-text-filter
     values = dryv.Field(Count).array()
-    values.find(filter=(filter.PREFIX,))  # EXPECT_ERROR: numeric-array-text-filter
-    dryv.Field(Flag).find(filter=(filter.GREATER_THAN,))  # EXPECT_ERROR: boolean-number-filter
+    values.find(filter=(find.PREFIX,))  # EXPECT_ERROR: numeric-array-text-filter
+    dryv.Field(Flag).find(filter=(find.GREATER_THAN,))  # EXPECT_ERROR: boolean-number-filter
     dryv.Field(Title).find(filter=("equal",))  # EXPECT_ERROR: filter-enum-required
 
 
@@ -533,8 +533,7 @@ def required_mutation_fields_still_reject_null() -> None:
 
 
 def scope_facet_kinds_remain_distinct() -> None:
-    dryv.App("bad_scope").facets(dryv.GroupFacets())  # EXPECT_ERROR: app-facet-kind
-    dryv.Group("bad_scope").facets(dryv.AppFacets())  # EXPECT_ERROR: group-facet-kind
+    dryv.Group("bad_scope").scope.http(dryv.AppFacets())  # EXPECT_ERROR: group-facet-kind
     dryv.HttpScope(10)  # EXPECT_ERROR: scope-root-value
 
 

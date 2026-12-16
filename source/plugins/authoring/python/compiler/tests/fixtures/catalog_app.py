@@ -328,11 +328,8 @@ AdvanceQueue.facets(
     dryv.OperationFacets(http=dryv.Http.post("/businesses/{businessId}/queue/advance"))
 )
 
-commerce = (
-    dryv.Group("CommerceDomain")
-    .description("Carts and customer purchase flow.")
-    .facets(dryv.GroupFacets(storage=dryv.StorageScope(namespace="commerce")))
-)
+commerce = dryv.Group("CommerceDomain").description("Carts and customer purchase flow.")
+commerce.scope.storage(dryv.StorageScope(namespace="commerce"))
 commerce_cart = commerce.feature("Commerce")
 
 

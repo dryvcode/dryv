@@ -171,7 +171,7 @@ def test_transaction_scalar_operation_results_match_official_sdk() -> None:
 
 
 def test_query_capability_defaults_expand_against_typed_targets(tmp_path: Path) -> None:
-    from dryv.author.query.filter import ALL, PREFIX
+    from dryv.author.find import ALL, PREFIX
 
     group = dryv.Group("querycapability")
     text = group.property("Text", dryv.Property.string())

@@ -61,12 +61,12 @@ def test_groups_cannot_widen_the_application_or_a_parent_group() -> None:
     )
     app = dryv.App("service").groups(parent, child)
     app.facets(dryv.AppFacets(http=dryv.HttpScope("/", auth=(session, Bearer()))))
-    parent.facets(dryv.GroupFacets(http=dryv.HttpScope("/teams", auth=(session,))))
+    parent.scope.http(dryv.HttpScope("/teams", auth=(session,)))
     assert credentials(app.snapshot()) == (session.state,)
-    child.facets(dryv.GroupFacets(http=dryv.HttpScope("/members", auth=(Bearer(),))))
+    child.scope.http(dryv.HttpScope("/members", auth=(Bearer(),)))
     with pytest.raises(dryv.AuthoringError, match="credentials"):
         app.snapshot()
-    child.facets(dryv.GroupFacets(http=dryv.HttpScope("/members")))
+    child.scope.http(dryv.HttpScope("/members"))
     app.facets(dryv.AppFacets(http=dryv.HttpScope("/", auth=(Bearer(),))))
     with pytest.raises(dryv.AuthoringError, match="credentials"):
         app.snapshot()

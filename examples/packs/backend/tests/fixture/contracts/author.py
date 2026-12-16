@@ -19,7 +19,8 @@ from dryv.author.storage import Storage
 from dryv.author.type import Parameter, Type
 
 # Every route of the group is served below /library.
-library = dryv.Group("library").facets(dryv.GroupFacets(http=Scope("/library")))
+library = dryv.Group("library")
+library.scope.http(Scope("/library"))
 # One feature becomes one service and one router.
 books = library.feature("Books")
 # A second feature with no access requirement: its router takes no authorization hook.

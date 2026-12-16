@@ -185,14 +185,12 @@ def test_a_group_scope_gives_its_routes_placements_statuses_and_query_style() ->
         note = dryv.field(text)
 
     operation = group.operation("Send", dryv.Operation(input=Send, output=text))
-    group.facets(
-        dryv.GroupFacets(
-            http=HttpScope(
-                "/v1",
-                input=Request(headers=Send.trace),
-                success={"POST": 202},
-                query=QueryStyle(objects=DEEP),
-            )
+    group.scope.http(
+        HttpScope(
+            "/v1",
+            input=Request(headers=Send.trace),
+            success={"POST": 202},
+            query=QueryStyle(objects=DEEP),
         )
     )
     operation.facets(
@@ -222,7 +220,7 @@ def test_a_page_cursor_travels_in_a_link_header_when_the_scope_says_so() -> None
         next = dryv.field(text).optional().cursor()
 
     operation = group.operation("List", dryv.Operation(output=Page))
-    group.facets(dryv.GroupFacets(http=HttpScope("/v1", paging=LINK_HEADER)))
+    group.scope.http(HttpScope("/v1", paging=LINK_HEADER))
     operation.facets(dryv.OperationFacets(http=Http.get("/pages", Response(Page))))
     state = next(
         item.state
@@ -245,13 +243,11 @@ def test_a_scope_names_the_policy_that_confirms_its_address_values() -> None:
         note = dryv.field(text)
 
     operation = group.operation("Open", dryv.Operation(input=Open).requires(member))
-    group.facets(
-        dryv.GroupFacets(
-            http=HttpScope(
-                "/organizations/{organization_id}",
-                input=Request(path=Open.organization_id),
-                confirms=member,
-            )
+    group.scope.http(
+        HttpScope(
+            "/organizations/{organization_id}",
+            input=Request(path=Open.organization_id),
+            confirms=member,
         )
     )
     operation.facets(

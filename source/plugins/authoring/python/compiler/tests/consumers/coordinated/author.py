@@ -23,12 +23,10 @@ class Databases(Stores):
 database = App("database")
 api = App("api")
 web = App("web")
-domain = Group("domain").facets(
-    gh.Facets(storage=gh.Storage(store=Databases.main, namespace="domain"))
-)
-operational = Group("operational").facets(
-    gh.Facets(storage=gh.Storage(store=Databases.operations, namespace="operational"))
-)
+domain = Group("domain")
+domain.scope.storage(gh.Storage(store=Databases.main, namespace="domain"))
+operational = Group("operational")
+operational.scope.storage(gh.Storage(store=Databases.operations, namespace="operational"))
 Id = domain.property("Id", Property.string.uuid())
 Name = domain.property("Name", Property.string())
 

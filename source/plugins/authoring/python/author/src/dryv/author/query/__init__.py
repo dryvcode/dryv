@@ -11,7 +11,6 @@ from dryv.author.modules.persistence.query import Parameters as Parameters
 from dryv.author.modules.persistence.query import Predicate as Predicate
 from dryv.author.modules.persistence.query import QueryValue as QueryValue
 from dryv.author.modules.persistence.query import Row as Row
-from dryv.author.query import filter as filter
 from dryv.author.query import select as select
 
 __all__ = [
@@ -26,6 +25,5 @@ __all__ = [
     "QueryValue",
     "Row",
     "Selection",
-    "filter",
     "select",
 ]

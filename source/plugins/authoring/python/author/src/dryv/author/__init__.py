@@ -69,7 +69,6 @@ from .dryv import Font as Font
 from .dryv import Fork as Fork
 from .dryv import Generic as Generic
 from .dryv import Group as Group
-from .dryv import GroupFacets as GroupFacets
 from .dryv import HookBinding as HookBinding
 from .dryv import Http as Http
 from .dryv import HttpFailure as HttpFailure
@@ -268,7 +267,6 @@ __all__ = [
     "GeometryKind",
     "GeometryValue",
     "Group",
-    "GroupFacets",
     "HookBinding",
     "Http",
     "HttpFailure",

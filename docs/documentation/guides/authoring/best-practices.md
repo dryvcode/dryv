@@ -50,7 +50,7 @@ Do not wrap Dryv in your own functions. A helper hides what an operation is, los
 | The same statuses for failures on many operations | `dryv.FailureProfile().http(dryv.map_failure(NotFound, 404))`, then `feature.failure_defaults(profile)` |
 | Sign-in required everywhere                       | `dryv.App(...).authenticated()`, then `.authenticated(False)` on public operations                      |
 | A policy the application decides                  | `group.policy("Name")`, with no rule                                                                    |
-| One database schema name for a group              | `group.facets(dryv.GroupFacets(storage=dryv.StorageScope(namespace="…")))`                              |
+| One database schema name for a group              | `group.scope.storage(dryv.StorageScope(namespace="…"))`                                                 |
 | The same columns on many tables                   | A base `dryv.Schema` class                                                                              |
 | One field of another schema                       | `dryv.Field.project(Other.name)`                                                                        |
 | A page or list envelope                           | A generic: `group.generic(...)` (see the Store example)                                                 |

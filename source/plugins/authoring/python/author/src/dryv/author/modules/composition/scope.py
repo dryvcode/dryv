@@ -8,6 +8,7 @@ from dryv.author.modules.foundation.core import AuthoringError
 
 if TYPE_CHECKING:
     from dryv.author.modules.composition.facets import HttpScope
+    from dryv.author.modules.persistence.stores import StorageScope
 
 
 class Scope:
@@ -53,5 +54,13 @@ class Scope:
         setter = getattr(self._owner, "_scope_http", None)
         if setter is None:
             raise AuthoringError("An HTTP scope is set on a group")
+        setter(value)
+        return self
+
+    def storage(self, value: StorageScope) -> Scope:
+        """The store or namespace this group's declarations use."""
+        setter = getattr(self._owner, "_scope_storage", None)
+        if setter is None:
+            raise AuthoringError("A storage scope is set on a group")
         setter(value)
         return self

@@ -5,8 +5,7 @@ from enum import Enum
 from pathlib import Path
 
 import pytest
-from dryv.author import dryv
-from dryv.author.query import filter
+from dryv.author import dryv, find
 from dryv.compiler.modules.execution.project import capture_author_entrypoint
 from dryv.compiler.modules.lowering import compile_ir
 from dryv.engine.modules.semantic.serialization import semantic_ir_digest
@@ -25,7 +24,7 @@ def test_enum_fields_can_select_equal_and_in_without_enabling_every_filter() -> 
 
     @domain.schema("Item")
     class Item(dryv.Schema):
-        state = dryv.Field(State).find(filter=(filter.EQUAL, filter.IN))
+        state = dryv.Field(State).find(filter=(find.EQUAL, find.IN))
 
     ir = compile_ir(dryv.App("selective_filters").groups(domain).snapshot())
     query = ir.schemas["selective_filters.Item"].fields["state"].find
@@ -75,7 +74,7 @@ def test_canonical_property_eligibility_is_still_checked_after_python_value_typi
 
     @domain.schema("Item")
     class Item(dryv.Schema):
-        value = dryv.Field(Value).find(filter=(filter.BEFORE,))
+        value = dryv.Field(Value).find(filter=(find.BEFORE,))
 
     with pytest.raises(AuthoringValidationError, match="query operator before is not supported"):
         compile_ir(dryv.App("filter_eligibility").groups(domain).snapshot())

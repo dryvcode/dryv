@@ -31,7 +31,8 @@ from shared.values import (
 )
 
 # Names are "orders.*" and routes start with /orders.
-orders = dryv.Group("orders").facets(dryv.GroupFacets(http=dryv.HttpScope("/orders")))
+orders = dryv.Group("orders")
+orders.scope.http(dryv.HttpScope("/orders"))
 
 
 # One order.
