@@ -17,6 +17,9 @@ class Group(RoledMetadata):
     )
 
     parent: GroupRef | None = None
+    # One abstract parent of the same kind; a base owns no declarations.
+    extends: GroupRef | None = None
+    abstract: bool = False
     description: str | None = None
     policies: list[PolicyRef] = Field(default_factory=list)
     facets: ScopeFacets | None = None

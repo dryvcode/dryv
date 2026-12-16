@@ -107,3 +107,53 @@ def test_base_rules_are_diagnosed() -> None:
         }
     )
     assert "ir.operation.base_body" in _codes(body)
+
+
+def _scopes(groups: dict[str, Any], features: dict[str, Any] | None = None) -> DryvIR:
+    return DryvIR.model_validate(
+        {
+            "version": "dryv.ir/v1alpha1",
+            "key": "test",
+            "info": {"title": "Test", "version": "1"},
+            "groups": groups,
+            "features": features or {},
+        }
+    )
+
+
+def test_group_and_feature_bases_are_resolved_and_checked() -> None:
+    from dryv.engine.modules.semantic.scope_bases import resolve_scope_bases
+
+    ir = _scopes(
+        {
+            "Base": {"abstract": True, "tags": ["shared"], "description": "base"},
+            "Docs": {"extends": {"$ref": "#/groups/Base"}, "tags": ["docs"]},
+        },
+        {
+            "Mark": {"group": {"$ref": "#/groups/Docs"}, "abstract": True, "tags": ["m"]},
+            "Save": {
+                "group": {"$ref": "#/groups/Docs"},
+                "extends": {"$ref": "#/features/Mark"},
+            },
+        },
+    )
+    effective = resolve_scope_bases(ir)
+    assert list(effective.groups) == ["Docs"] and list(effective.features) == ["Save"]
+    assert effective.groups["Docs"].tags == ["docs", "shared"]
+    assert effective.groups["Docs"].description == "base"
+    assert effective.features["Save"].tags == ["m"]
+    assert _codes(ir) == set()
+
+
+def test_scope_base_rules_are_diagnosed() -> None:
+    concrete = _scopes({"A": {}, "B": {"extends": {"$ref": "#/groups/A"}}})
+    assert "ir.group.parent_concrete" in _codes(concrete)
+    member = _scopes({"A": {"abstract": True}}, {"F": {"group": {"$ref": "#/groups/A"}}})
+    assert "ir.group.base_member" in _codes(member)
+    cycle = _scopes(
+        {
+            "A": {"abstract": True, "extends": {"$ref": "#/groups/B"}},
+            "B": {"abstract": True, "extends": {"$ref": "#/groups/A"}},
+        }
+    )
+    assert "ir.group.inheritance_cycle" in _codes(cycle)

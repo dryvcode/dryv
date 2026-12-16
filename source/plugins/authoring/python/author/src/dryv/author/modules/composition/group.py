@@ -921,11 +921,23 @@ class _Declarations:
 
 
 class Group(_Declarations):
-    def __init__(self, name: str) -> None:
+    def __init__(self, name: str, *, extends: Group | None = None, abstract: bool = False) -> None:
+        """A group; `abstract=True` makes it a base that owns nothing, `extends=` names its base."""
         super().__init__(SourceGroup(name))
+        if extends is not None and not extends.raw._abstract:
+            raise AuthoringError(
+                f"group {extends.raw.group_name()} is not abstract; only an abstract group is a parent"
+            )
+        self.raw.base(None if extends is None else extends.raw, abstract=abstract)
 
-    def feature(self, name: str) -> Feature:
+    def feature(
+        self, name: str, *, extends: Feature | None = None, abstract: bool = False
+    ) -> Feature:
+        """A feature of this group; the same `extends=` and `abstract=` words as a group."""
         raw = self.raw.feature(name)
+        if extends is not None and not extends.declaration._abstract:
+            raise AuthoringError(f"feature {name} extends a feature that is not abstract")
+        raw.base(None if extends is None else extends.declaration, abstract=abstract)
         self.raw.record(raw)
         return Feature(self.raw, raw)
 

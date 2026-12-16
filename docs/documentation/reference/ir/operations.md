@@ -75,6 +75,8 @@ operations:
 
 Only an abstract operation is a parent; a concrete operation is a leaf. A base carries policies, failures, events, execution settings, tags, roles and notes, and no input, output, query, mutation, effects or facet (`ir.operation.base_body`). The Engine checks cycles (`ir.operation.inheritance_cycle`), that the parent exists (`ir.operation.unresolved_parent`) and that it is abstract (`ir.operation.parent_concrete`), then resolves each concrete operation once: single settings take the closest value, and policies, failures, events, checks, rate limits, tags, roles and notes add up. An abstract operation has no route and is not generated or called.
 
+Groups and features follow the same rule: `extends` names one abstract parent and `abstract: true` marks a base. A base group or feature owns no declarations (`ir.group.base_member`, `ir.feature.base_member`) and carries policies, facets, tags, roles and notes. In Python, `Group("docs", extends=base)`, `Group("base", abstract=True)` and `group.feature("Save", extends=mark)` write them.
+
 ## Input and output
 
 An Operation takes **one input** and returns **one output**, like a component that takes one props object. Every value it receives has a name, so bindings and generated code use names, never positions.

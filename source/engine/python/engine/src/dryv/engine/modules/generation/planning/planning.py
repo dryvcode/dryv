@@ -16,6 +16,7 @@ from dryv.engine.modules.semantic.loading import (
     load_workspace_document,
 )
 from dryv.engine.modules.semantic.operation_bases import resolve_operation_bases
+from dryv.engine.modules.semantic.scope_bases import resolve_scope_bases
 
 from .graph.collisions import validate_artifact_collisions
 from .graph.dependencies import resolve_generated_dependencies
@@ -119,7 +120,7 @@ def plan_project(project: EngineProject) -> GenerationPlan:
                     source="runtime",
                 )
             source_indexes[source_name] = build_semantic_indexes(
-                resolve_operation_bases(ir_document)
+                resolve_scope_bases(resolve_operation_bases(ir_document))
             )
 
         try:

@@ -168,6 +168,8 @@ class GroupDeclaration(Declaration, MetadataMixin):
             require_scoped_key(part, "group name component") for part in name.split(".")
         )
         self._parent: GroupDeclaration | None = None
+        self._base: GroupDeclaration | None = None
+        self._abstract = False
         self._description: str | None = None
         self._scope_policies: tuple[DeclRef, ...] = ()
         self._exposures: ScopeFacetsState | None = None
@@ -181,6 +183,12 @@ class GroupDeclaration(Declaration, MetadataMixin):
 
     def group_name(self) -> str:
         return self._name
+
+    def base(self, parent: GroupDeclaration | None, *, abstract: bool) -> None:
+        if parent is self:
+            raise AuthoringError("a group cannot extend itself")
+        self._base = parent
+        self._abstract = abstract
 
     def parent(self, value: GroupDeclaration) -> GroupDeclaration:
         if value is self:
@@ -330,6 +338,8 @@ class GroupDeclaration(Declaration, MetadataMixin):
     def to_state(self) -> GroupState:
         return GroupState(
             parent=None if self._parent is None else self._parent.ref(),
+            extends=None if self._base is None else self._base.ref(),
+            abstract=True if self._abstract else None,
             tags=self._metadata_tags(),
             roles=self._metadata_roles(),
             notes=self._metadata_explanations(),
@@ -344,6 +354,8 @@ class FeatureDeclaration(Declaration, MetadataMixin):
 
     def __init__(self) -> None:
         super().__init__("feature")
+        self._base: FeatureDeclaration | None = None
+        self._abstract = False
         self._failure_profiles: list[FailureProfile] = []
         self._write_failure_profiles: list[FailureProfile] = []
         self.authentication_default: bool | None = None
@@ -420,11 +432,17 @@ class FeatureDeclaration(Declaration, MetadataMixin):
     def workflows(self, values: Mapping[str, Declaration]) -> Refs[WorkflowRef]:
         return cast(Refs[WorkflowRef], self._owner()._register_owned("workflows", values, self))
 
+    def base(self, parent: FeatureDeclaration | None, *, abstract: bool) -> None:
+        self._base = parent
+        self._abstract = abstract
+
     def to_state(self) -> FeatureState:
         if self._group is None:
             raise AuthoringError("Feature must be registered on a Group")
         return FeatureState(
             group=self._group.ref(),
+            extends=None if self._base is None else self._base.ref(),
+            abstract=True if self._abstract else None,
             tags=self._metadata_tags(),
             roles=self._metadata_roles(),
             notes=self._metadata_explanations(),

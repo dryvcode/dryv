@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal
 
 from dryv.author.contracts.foundation.common import DeclRef, NoteState
 from dryv.author.contracts.persistence.stores import StoreReferenceState
@@ -28,6 +29,8 @@ class ScopeFacetsState:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class GroupState:
     parent: DeclRef | None = None
+    extends: DeclRef | None = None
+    abstract: Literal[True] | None = None
     tags: tuple[str, ...] | None = None
     roles: tuple[str, ...] | None = None
     notes: tuple[NoteState, ...] | None = None
@@ -39,6 +42,8 @@ class GroupState:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class FeatureState:
     group: DeclRef
+    extends: DeclRef | None = None
+    abstract: Literal[True] | None = None
     tags: tuple[str, ...] | None = None
     roles: tuple[str, ...] | None = None
     notes: tuple[NoteState, ...] | None = None

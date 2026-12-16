@@ -11,6 +11,7 @@ from dryv.engine.contracts.semantic.foundation.common import (
 )
 from dryv.engine.contracts.semantic.foundation.refs import (
     ApplicationRef,
+    FeatureRef,
     GroupRef,
     OperationRef,
     PolicyRef,
@@ -82,6 +83,9 @@ class Feature(RoledMetadata):
     role_words: ClassVar[frozenset[str]] = frozenset({"user", "admin", "system"})
 
     group: GroupRef
+    # One abstract parent of the same kind; a base owns no declarations.
+    extends: FeatureRef | None = None
+    abstract: bool = False
     description: str | None = None
 
 
