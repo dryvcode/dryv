@@ -222,12 +222,16 @@ class Query(RoledMetadata):
 
     group: GroupRef
     feature: FeatureRef | None = None
+    # One abstract parent over the same root. A base supplies parameters, rules, filters, order and
+    # paging and has no selection; the child writes the selection and the cardinality.
+    extends: QueryRef | None = None
+    abstract: bool = False
     root: SchemaRef
     rules: list[ExpressionRef] = Field(default_factory=list)
     parameters: dict[str, QueryParameter] = Field(default_factory=dict)
     where: list[QueryPredicate] = Field(default_factory=list)
-    select: dict[str, QuerySelection] = Field(min_length=1)
-    cardinality: Literal["many", "zero-or-one"]
+    select: dict[str, QuerySelection] = Field(default_factory=dict)
+    cardinality: Literal["many", "zero-or-one"] = "many"
     order: list[QueryOrder] = Field(default_factory=list)
     page: QueryPage | None = None
     keyset: QueryKeyset | None = None
@@ -238,6 +242,14 @@ class Query(RoledMetadata):
     group_by: list[QueryColumn] | None = Field(default=None, min_length=1)
     # Each distinct row of the selection once; the selection is plain fields.
     distinct: bool = False
+
+    @model_validator(mode="after")
+    def selection_unless_base(self) -> Query:
+        if self.abstract and self.select:
+            raise ValueError("an abstract query is a base and selects nothing; its children do")
+        if not self.abstract and not self.select:
+            raise ValueError("a query selects at least one output")
+        return self
 
     @model_validator(mode="after")
     def one_paging_mode(self) -> Query:

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
+from typing import Any
+
 from dryv.engine.contracts.semantic import DryvIR
 from dryv.engine.modules.semantic.scope_bases import _name
 from dryv.engine.modules.semantic.validation.common import _child, _error
@@ -10,14 +13,21 @@ from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 MAX_DEPTH = 16
 
 
-def _walk(items: dict, registry: str, kind: str) -> list[RuntimeIRDiagnostic]:  # type: ignore[type-arg]
+def walk_parents(
+    items: Mapping[str, Any],
+    registry: str,
+    kind: str,
+    resolve: Callable[[str], str | None] | None = None,
+) -> list[RuntimeIRDiagnostic]:
+    """One abstract parent of the same kind, no cycle, bounded depth; any base-carrying registry."""
+    name_of = resolve or (lambda ref: _name(ref, registry))
     diagnostics: list[RuntimeIRDiagnostic] = []
     for name in sorted(items):
         seen = [name]
         current = name
         while items[current].extends is not None:
             ref = items[current].extends.ref
-            parent = _name(ref, registry)
+            parent = name_of(ref)
             path = _child(f"#/{registry}", current, "extends")
             if parent is None or parent not in items:
                 diagnostics.append(
@@ -59,7 +69,10 @@ def _walk(items: dict, registry: str, kind: str) -> list[RuntimeIRDiagnostic]:  
 
 
 def validate_scope_bases(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
-    diagnostics = [*_walk(ir.groups, "groups", "group"), *_walk(ir.features, "features", "feature")]
+    diagnostics = [
+        *walk_parents(ir.groups, "groups", "group"),
+        *walk_parents(ir.features, "features", "feature"),
+    ]
     abstract_groups = {f"#/groups/{n}" for n, g in ir.groups.items() if g.abstract}
     abstract_features = {f"#/features/{n}" for n, f in ir.features.items() if f.abstract}
     for registry in (

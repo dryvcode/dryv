@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import TypeAlias
 
@@ -127,6 +127,8 @@ class SemanticIndexes:
     selection: SemanticSelectionIndex
     ownership: OwnershipIndexes
     relay_operations: frozenset[str] = frozenset()
+    # Each base-extending operation, group and feature ref with its parents, nearest first.
+    lineage: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
 
 def subject_identity_from_ref(value: str) -> SubjectIdentity | None:

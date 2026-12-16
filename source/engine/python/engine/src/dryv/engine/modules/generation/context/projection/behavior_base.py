@@ -9,6 +9,7 @@ from dryv.engine.contracts.semantic.foundation.common import SemanticMetadata
 from dryv.engine.modules.generation.context.models import ContextTypeRef
 from dryv.engine.modules.generation.planning.models import SubjectIdentity
 
+from .lineage import project_lineage
 from .links import project_semantic_link, semantic_link_source
 from .models import (
     ProjectedCollection,
@@ -109,6 +110,9 @@ class BehaviorProjectionBase:
                             )
                     items.append(_object(item_fields))
                 fields.append(ProjectedField("notes", ProjectedCollection(tuple(items))))
+            elif child.name in ("extends", "lineage") and isinstance(source, Operation):
+                if line := project_lineage(self.session, self.names, identity.ref, child):
+                    fields.append(line)
             elif child.name == "group":
                 group_ref = self.session.semantic.ownership.group_for(identity)
                 fields.append(

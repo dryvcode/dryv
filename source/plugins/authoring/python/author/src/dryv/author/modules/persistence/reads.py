@@ -15,7 +15,12 @@ from dryv.author.contracts import (
 )
 from dryv.author.contracts.foundation.metadata import KindChoice
 from dryv.author.contracts.foundation.roles import CostRole
-from dryv.author.modules.behavior.handles import Computation, Expression, ObjectComputation
+from dryv.author.modules.behavior.handles import (
+    Computation,
+    Expression,
+    ObjectComputation,
+    ReadHandle,
+)
 from dryv.author.modules.foundation.contexts import Context, ObjectSlot, slots
 from dryv.author.modules.foundation.core import AuthoringError, Ref
 from dryv.author.modules.foundation.metadata import explanation_kind
@@ -420,6 +425,8 @@ class Read:
         self.pagination: str | None = None
         self._result_shape: type[Shape] | None = None
         self._result_fields: tuple[FieldInfo, ...] = ()
+        self._parent: Ref | None = None
+        self._abstract = False
 
     @overload
     def select(self, shape: type[Shape], /) -> Read: ...
@@ -428,6 +435,8 @@ class Read:
     def select(self, *fields: FieldInfo) -> Read: ...
 
     def select(self, *fields: FieldInfo | type[Shape]) -> Read:
+        if self._abstract:
+            raise AuthoringError("An abstract read selects nothing; its children do")
         if len(fields) == 1 and isinstance(fields[0], type):
             target = fields[0]
             self.raw.select(lambda row: selection(row, target, declaration=self.parameters))
@@ -466,6 +475,30 @@ class Read:
 
     def notes(self, kind: KindChoice, text: str) -> Read:
         self.raw.notes(explanation_kind(kind), text)
+        return self
+
+    def abstract(self) -> Read:
+        """Make this read a base: shared parameters, filters, order and paging, and no selection."""
+        if self._result_shape is not None or self._result_fields:
+            raise AuthoringError("An abstract read selects nothing; its children do")
+        self._abstract = True
+        self.raw.base(self._parent, abstract=True)
+        return self
+
+    def extends(self, parent: ReadHandle) -> Read:
+        """Extend one abstract read over the same schema; its parameters are this read's too."""
+        declaration = parent._declaration
+        if declaration is None or not declaration._abstract:
+            raise AuthoringError("A read extends a registered abstract read")
+        if declaration.schema is not self.schema:
+            raise AuthoringError("A read extends a base that reads the same schema")
+        if self.parameters is not None:
+            raise AuthoringError(
+                "Declare the parameters in the base; a child uses them as they are"
+            )
+        self._parent = parent.ref
+        self.parameters = declaration.parameters
+        self.raw.base(parent.ref, abstract=self._abstract)
         return self
 
     def group(self, *fields: FieldInfo, **summaries: Count | AggregateMember) -> Read:

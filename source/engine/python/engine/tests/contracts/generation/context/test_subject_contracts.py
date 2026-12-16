@@ -101,6 +101,8 @@ def test_structural_metadata_stays_bounded() -> None:
         "roles",
         "notes",
         "parent",
+        "extends",
+        "lineage",
         "facets",
     }
     assert set(FeatureContext.model_fields) == {
@@ -111,6 +113,8 @@ def test_structural_metadata_stays_bounded() -> None:
         "roles",
         "notes",
         "group",
+        "extends",
+        "lineage",
     }
 
 

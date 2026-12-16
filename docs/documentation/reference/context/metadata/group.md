@@ -25,6 +25,8 @@ scope: collects.feature
 | `group.tags`             | `string[]`                  | Semantic metadata.                                                   |
 | `group.roles`            | `string[]`                  | Descriptive role words from this concept's own set; empty when none. |
 | `group.notes`            | `NoteContext[]`             | Advisory metadata.                                                   |
+| `group.extends`          | `SemanticLinkContext\|null` | The nearest base this group extends, or null.                        |
+| `group.lineage`          | `SemanticLinkContext[]`     | Every base this group extends, nearest first; empty when none.       |
 | `group.parent`           | `SemanticLinkContext\|null` | Parent group link.                                                   |
 | `group.facets.http.root` | `string\|null`              | HTTP scope root contributed by the group.                            |
 

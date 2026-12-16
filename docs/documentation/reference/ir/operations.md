@@ -669,6 +669,24 @@ queries:
 
 A backend pack declares `grouping` and `distinct` in its query capabilities; a read using either fails to plan on a pack that does not. The generation context gives the read plan `group_by` (columns) and `distinct`, and the summaries as selections with `kind` `count` or `aggregate` and an empty `path`.
 
+## Read bases
+
+A read extends one abstract read of the same root with `extends: { $ref: "#/queries/shop.Visible" }`; `abstract: true` marks a base. A base carries conditions, parameters, order, tags, roles and notes and selects nothing; a concrete read selects. The Engine resolves bases once before validation, planning and the generation context: the child gets the base's conditions and parameters first, its own order replaces the base's, and abstract reads are not part of the effective IR. The codes are `ir.query.unresolved_parent`, `ir.query.inheritance_cycle`, `ir.query.parent_concrete`, `ir.query.inheritance_depth_exceeded`, `ir.query.base_root` (a different root) and `ir.query.base_used` (a base used as a read).
+
+```yaml
+queries:
+  shop.Visible:
+    abstract: true
+    root: { $ref: "#/schemas/shop.Order" }
+  shop.VisibleOrders:
+    extends: { $ref: "#/queries/shop.Visible" }
+    root: { $ref: "#/schemas/shop.Order" }
+    select:
+      status:
+        kind: field
+        column: { field: { $ref: "#/schemas/shop.Order", field: status } }
+```
+
 ## Keyset paging
 
 A keyset read follows its declared order, with the primary key ascending breaking ties and empty

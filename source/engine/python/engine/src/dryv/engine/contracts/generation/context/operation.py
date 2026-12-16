@@ -362,6 +362,8 @@ class OperationFailureFieldContext(ContextModel):
 
 
 class OperationContext(OwnedSemanticContext):
+    extends: SemanticLinkContext | None
+    lineage: list[SemanticLinkContext]
     relay: ApplicationRelayContext | None
     role: OperationRole | None
     input: OperationInputContext | None

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from dryv.engine.contracts.engine import EngineProject
 from dryv.engine.contracts.generation.packs import DryvPack
@@ -16,9 +16,8 @@ from dryv.engine.modules.generation.planning.selection import (
     SemanticIndexes,
     build_semantic_indexes,
 )
+from dryv.engine.modules.semantic.base_resolution import base_lineage, resolve_bases
 from dryv.engine.modules.semantic.loading import load_project_entrypoint, load_workspace_document
-from dryv.engine.modules.semantic.operation_bases import resolve_operation_bases
-from dryv.engine.modules.semantic.scope_bases import resolve_scope_bases
 
 from .cross_artifact_cache import ProjectionCache
 from .session_error import ContextProjectionError
@@ -100,9 +99,10 @@ def _shared_inputs(project: EngineProject, plan: GenerationPlan) -> _SharedInput
                 "context.projection.ir_invalid",
                 "usage source does not resolve to canonical Runtime IR",
             )
-        ir = resolve_scope_bases(resolve_operation_bases(ir))
+        chains = base_lineage(ir)
+        ir = resolve_bases(ir)
         ir_by_source[source_name] = ir
-        semantic_by_source[source_name] = build_semantic_indexes(ir)
+        semantic_by_source[source_name] = replace(build_semantic_indexes(ir), lineage=chains)
 
     _shared = _SharedInputs(
         project=project,

@@ -185,6 +185,8 @@ class QueryState:
     notes: tuple[NoteState, ...] | None = None
     group_by: tuple[QueryColumnState, ...] | None = None
     distinct: Literal[True] | None = None
+    extends: DeclRef | None = None
+    abstract: Literal[True] | None = None
 
 
 @dataclass(frozen=True, slots=True)

@@ -102,6 +102,8 @@ class GroupContext(ContextModel):
     roles: list[str]
     notes: list[NoteContext]
     parent: SemanticLinkContext | None
+    extends: SemanticLinkContext | None
+    lineage: list[SemanticLinkContext]
     facets: StructuralFacetsContext
 
 
@@ -112,4 +114,6 @@ class FeatureContext(ContextModel):
     tags: list[str]
     roles: list[str]
     notes: list[NoteContext]
+    extends: SemanticLinkContext | None
+    lineage: list[SemanticLinkContext]
     group: SemanticLinkContext

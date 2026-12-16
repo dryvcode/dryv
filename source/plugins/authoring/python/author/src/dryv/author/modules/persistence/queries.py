@@ -177,6 +177,8 @@ class ReadQuery(Declaration, MetadataMixin):
         self._full_text: QueryFullTextState | None = None
         self._group_by: tuple[QueryColumnState, ...] | None = None
         self._distinct: Literal[True] | None = None
+        self._parent: DeclRef | None = None
+        self._abstract = False
 
     def full_text(self, value: QueryFullTextState) -> Self:
         if self._full_text is not None:
@@ -191,6 +193,14 @@ class ReadQuery(Declaration, MetadataMixin):
         if not columns:
             raise AuthoringError("A group needs at least one field")
         self._group_by = tuple(columns)
+        return self
+
+    def base(self, parent: Ref | None, *, abstract: bool) -> Self:
+        """Record the one abstract parent over the same root, and whether this read is itself a base."""
+        self._parent = (
+            None if parent is None else as_decl_ref(parent, frozenset({"query"}), "read parent")
+        )
+        self._abstract = abstract
         return self
 
     def distinct(self) -> Self:
@@ -274,6 +284,8 @@ class ReadQuery(Declaration, MetadataMixin):
             include_deleted=self._include_deleted,
             group_by=self._group_by,
             distinct=self._distinct,
+            extends=self._parent,
+            abstract=True if self._abstract else None,
             tags=self._metadata_tags(),
             roles=self._metadata_roles(),
             notes=self._metadata_explanations(),

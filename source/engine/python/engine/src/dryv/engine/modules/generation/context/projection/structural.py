@@ -18,6 +18,7 @@ from dryv.engine.modules.generation.context.models import ContextTypeRef
 from . import structural_theme
 from .application_navigation import project_connections, project_destinations, project_transitions
 from .application_scope import active_application
+from .lineage import project_lineage
 from .links import project_semantic_link, semantic_link_source
 from .models import (
     ProjectedCollection,
@@ -356,7 +357,10 @@ class StructuralContextProjector:
         for child in children:
             if child.name in handled:
                 continue
-            if child.name == "parent":
+            if child.name in ("extends", "lineage"):
+                if line := project_lineage(self.session, self.names, f"#/groups/{key}", child):
+                    fields.append(line)
+            elif child.name == "parent":
                 fields.append(
                     ProjectedField(
                         "parent",
@@ -403,7 +407,10 @@ class StructuralContextProjector:
         for child in children:
             if child.name in handled:
                 continue
-            if child.name == "group":
+            if child.name in ("extends", "lineage"):
+                if line := project_lineage(self.session, self.names, f"#/features/{key}", child):
+                    fields.append(line)
+            elif child.name == "group":
                 fields.append(
                     ProjectedField(
                         "group",
