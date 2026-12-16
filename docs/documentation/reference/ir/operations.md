@@ -352,6 +352,18 @@ A response with no `representations` sends no body (`http.empty()`). `exclude` n
 facet.output(operation.output, respond(200, json(), exclude=(SignInResult.session_token,)))
 ```
 
+#### Conditional requests
+
+`entity_tag` on a response names a required string output field that is sent as the `ETag`; a read whose `If-None-Match` matches it answers 304 with no body. The input source `precondition` binds one optional string input field to the `If-Match` header; a different current value answers 412. A response declares an entity tag or an `ETag` header, not both (`ir.http.entity_tag_duplicate`). A bad field is `ir.http.entity_tag_invalid` or `ir.http.precondition_invalid`.
+
+```python
+Http.put(
+    "/drafts/{id}",
+    HttpInput(headers=IfMatch(Save.expected)),
+    HttpOutput(200, Draft, headers=Etag(Draft.revision)),
+)
+```
+
 #### Credentials
 
 `auth` lists the proofs a route accepts (cookie or bearer). Each call to `issue` appends a binding to the HTTP facet's `issue` list. Raw IR authors must wrap a single binding in a list too. Each binding names a different optional string field on the output. The server sends each present value as a separate secure, HTTP-only cookie and omits all bound fields from the body. An absent value leaves that cookie alone. Use `clear` to expire it. A response may write each cookie once, and an issued field cannot supply a response header.

@@ -262,3 +262,73 @@ def test_multipart_must_bind_file_fields_directly() -> None:
     operation["input"]["fields"][1]["value"]["$ref"] = "#/schemas/files.Draft"
     operation["facets"]["http"]["inputs"][1]["source"] = {"kind": "multipart", "name": "content"}
     assert "ir.http.multipart_field_invalid" in _codes(raw)
+
+
+def _fetch(raw: dict[str, Any]) -> dict[str, Any]:
+    return cast(dict[str, Any], raw["operations"]["files.Fetch"])
+
+
+def _tagged() -> dict[str, Any]:
+    raw = _raw()
+    response = _fetch(raw)["facets"]["http"]["outputs"][0]["response"]
+    response["headers"] = [{"name": "Cache-Control", "value": "private"}]
+    response["entity_tag"] = "tag"
+    return raw
+
+
+def test_an_entity_tag_reads_a_required_string_output_field() -> None:
+    assert _codes(_tagged()) == []
+
+
+@pytest.mark.parametrize("field", ["missing", "size", "note"])
+def test_an_entity_tag_field_is_checked(field: str) -> None:
+    raw = _tagged()
+    _fetch(raw)["facets"]["http"]["outputs"][0]["response"]["entity_tag"] = field
+    assert "ir.http.entity_tag_invalid" in _codes(raw)
+
+
+def test_an_entity_tag_and_an_etag_header_are_not_both_declared() -> None:
+    raw = _tagged()
+    _fetch(raw)["facets"]["http"]["outputs"][0]["response"]["headers"].append(
+        {"name": "ETag", "field": "tag"}
+    )
+    assert "ir.http.entity_tag_duplicate" in _codes(raw)
+
+
+def _conditional() -> dict[str, Any]:
+    raw = _raw()
+    raw["schemas"]["files.Edit"] = {
+        "group": _G,
+        "fields": {
+            "id": {"kind": "property", "$ref": _prop("Id")},
+            "revision": {"kind": "property", "$ref": _prop("Tag"), "optional": True},
+        },
+    }
+    operation = _fetch(raw)
+    operation["input"] = {"schema": {"$ref": "#/schemas/files.Edit"}}
+    operation["facets"]["http"]["inputs"] = [
+        {
+            "port": {"$ref": _OP, "direction": "input", "field": "id"},
+            "source": {"kind": "path", "name": "id"},
+        },
+        {
+            "port": {"$ref": _OP, "direction": "input", "field": "revision"},
+            "source": {"kind": "precondition"},
+        },
+    ]
+    return raw
+
+
+def test_a_precondition_binds_one_optional_string_field() -> None:
+    assert _codes(_conditional()) == []
+
+
+def test_a_required_or_whole_precondition_is_refused() -> None:
+    raw = _conditional()
+    raw["schemas"]["files.Edit"]["fields"]["revision"].pop("optional")
+    assert "ir.http.precondition_invalid" in _codes(raw)
+    raw = _conditional()
+    raw["operations"]["files.Fetch"]["facets"]["http"]["inputs"] = [
+        {"port": {"$ref": _OP, "direction": "input"}, "source": {"kind": "precondition"}}
+    ]
+    assert "ir.http.precondition_invalid" in _codes(raw)

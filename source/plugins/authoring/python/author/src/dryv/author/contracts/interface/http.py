@@ -16,7 +16,17 @@ class RepresentationState:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class HttpInputState:
-    kind: Literal["path", "query", "query-object", "header", "cookie", "body", "multipart", "form"]
+    kind: Literal[
+        "path",
+        "query",
+        "query-object",
+        "header",
+        "cookie",
+        "precondition",
+        "body",
+        "multipart",
+        "form",
+    ]
     name: str | None = None
     representation: RepresentationState | None = None
     exposed: Literal[True] | None = None
@@ -40,6 +50,7 @@ class HttpOutputState:
     status: int
     representations: tuple[RepresentationState, ...]
     headers: tuple[HttpResponseHeaderState, ...] = ()
+    entity_tag: str | None = None
     exclude: tuple[str, ...] | None = None
 
 

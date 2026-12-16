@@ -64,6 +64,7 @@ HttpInputKind: TypeAlias = Literal[
     "query-object",
     "header",
     "cookie",
+    "precondition",
     "body",
     "multipart",
     "form",
@@ -217,6 +218,7 @@ class HttpOutputBindingContext(ContextModel):
     status: int
     representations: list[RepresentationContext]
     headers: list[HttpResponseHeaderContext]
+    entity_tag: str | None
     exclude: list[str]
 
 

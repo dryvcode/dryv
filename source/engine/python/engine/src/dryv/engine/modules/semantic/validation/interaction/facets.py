@@ -8,6 +8,7 @@ from dryv.engine.contracts.semantic import (
     PathInput,
     QueryInput,
     QueryObjectInput,
+    StringProperty,
 )
 from dryv.engine.contracts.semantic.interfaces.facets import RPC_METHOD_PATTERN
 from dryv.engine.modules.semantic.operations import (
@@ -95,6 +96,32 @@ def _validate_http(
                     _child(binding_path, "source"),
                 )
             )
+        if source.kind == "precondition":
+            item = fields.get(key)
+            value = None if item is None else item.value
+            primitive = (
+                None
+                if value is None or value.ref is None
+                else ir.properties.primitives.get(
+                    value.ref.removeprefix("#/properties/primitives/")
+                )
+            )
+            if (
+                whole
+                or item is None
+                or not isinstance(primitive, StringProperty)
+                or not (item.optional or (item.field is not None and item.field.optional is True))
+                or (
+                    item.field is not None and (item.field.array is not None or item.field.nullable)
+                )
+            ):
+                diagnostics.append(
+                    _error(
+                        "ir.http.precondition_invalid",
+                        "a precondition binds one optional string input field, never the whole input",
+                        _child(binding_path, "source"),
+                    )
+                )
         if (
             isinstance(source, (PathInput, QueryInput, QueryObjectInput))
             and source.exposed is None

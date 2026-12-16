@@ -73,6 +73,13 @@ class BodyInput(ContractModel):
     representation: Representation = Field(default_factory=lambda: Representation(kind="json"))
 
 
+class PreconditionInput(ContractModel):
+    """The `If-Match` request header: the caller names the revision it expects, and a different
+    current one answers 412. Bound to one optional string field of the operation input."""
+
+    kind: Literal["precondition"] = "precondition"
+
+
 class MultipartInput(ContractModel):
     kind: Literal["multipart"] = "multipart"
     name: str = Field(min_length=1)
@@ -89,6 +96,7 @@ HttpInput: TypeAlias = Annotated[
     | QueryObjectInput
     | HeaderInput
     | CookieInput
+    | PreconditionInput
     | BodyInput
     | MultipartInput
     | FormInput,
@@ -129,6 +137,9 @@ class HttpOutput(ContractModel):
         default_factory=lambda: [Representation(kind="json")]
     )
     headers: list[HttpResponseHeader] = Field(default_factory=list)
+    # The required string output field sent as the `ETag`; a read whose `If-None-Match` matches
+    # it answers 304 with no body.
+    entity_tag: str | None = Field(default=None, min_length=1)
     # Optional output fields that are never written to the response body.
     exclude: list[str] = Field(default_factory=list)
 

@@ -41,6 +41,7 @@ from dryv.author.modules.behavior.behavior import json_lines as _json_lines
 from dryv.author.modules.behavior.behavior import json_seq as _json_seq
 from dryv.author.modules.behavior.behavior import multipart as _multipart
 from dryv.author.modules.behavior.behavior import path as _path
+from dryv.author.modules.behavior.behavior import precondition as _precondition
 from dryv.author.modules.behavior.behavior import problem as _problem
 from dryv.author.modules.behavior.behavior import query as _query
 from dryv.author.modules.behavior.behavior import query_object as _query_object
@@ -209,6 +210,7 @@ def respond(
     status: int,
     *representations: Representation,
     headers: tuple[ResponseHeader, ...] = (),
+    entity_tag: Field[Any] | None = None,
     exclude: tuple[Field[Any], ...] = (),
     body: bool = True,
 ) -> Response:
@@ -217,6 +219,7 @@ def respond(
             int(status) if isinstance(status, HTTPStatus) else status,
             *(item._state for item in representations),
             headers=tuple(item._state for item in headers),
+            entity_tag=None if entity_tag is None else entity_tag.reference().field,
             exclude=tuple(item.reference().field for item in exclude),
             body=body,
         )
@@ -226,6 +229,7 @@ def respond(
         "_fields",
         (
             *(item._field for item in headers if item._field is not None),
+            *(() if entity_tag is None else (cast("FieldInfo", entity_tag),)),
             *cast("tuple[FieldInfo, ...]", exclude),
         ),
     )
@@ -254,6 +258,25 @@ class Named:
     name: str
     # Allows a sensitive value in the address, for example an emailed link.
     exposed: bool = False
+    # The `If-Match` precondition rather than an ordinary header.
+    precondition: bool = False
+
+
+@dataclass(frozen=True)
+class EntityTag:
+    """The output field sent as the `ETag`, written `headers=Etag(Draft.revision)`."""
+
+    field: FieldInfo
+
+
+def Etag(field: Field[Any]) -> EntityTag:
+    """Send this required string output field as the `ETag`; a matching `If-None-Match` answers 304."""
+    return EntityTag(cast("FieldInfo", field))
+
+
+def IfMatch(field: Field[Any]) -> Named:
+    """Place this optional string field as the `If-Match` precondition; a stale one answers 412."""
+    return Named(cast("FieldInfo", field), "If-Match", precondition=True)
 
 
 def named(field: Field[Any], name: str | None = None, *, exposed: bool = False) -> Named:
@@ -263,6 +286,18 @@ def named(field: Field[Any], name: str | None = None, *, exposed: bool = False) 
     if not isinstance(name, str) or not name.strip():
         raise AuthoringError("named() needs a nonempty wire name")
     return Named(cast("FieldInfo", field), name, exposed)
+
+
+def _precondition_values(value: object | None) -> list[Named]:
+    if isinstance(value, (list, tuple)):
+        return [item for entry in value for item in _precondition_values(entry)]
+    return [value] if isinstance(value, Named) and value.precondition else []
+
+
+def _plain_headers(value: object | None) -> object | None:
+    if isinstance(value, (list, tuple)):
+        return [item for entry in value if (item := _plain_headers(entry)) is not None]
+    return None if isinstance(value, Named) and value.precondition else value
 
 
 def _exposed_names(value: object | None) -> set[str]:
@@ -349,6 +384,7 @@ class HttpOutput:
     status: int | None
     schema: type[Schema] | None
     headers: tuple[ResponseHeader, ...]
+    entity_tag: object | None
     cookies: tuple[tuple[Credential, object], ...]
     location: object | None
     redirect: str | None
@@ -357,7 +393,7 @@ class HttpOutput:
     def __init__(
         self,
         *values: int | type[Schema],
-        headers: Sequence[ResponseHeader] = (),
+        headers: Sequence[ResponseHeader | EntityTag] | EntityTag = (),
         cookies: Sequence[tuple[Credential, Field[Any]]] = (),
         location: str | Field[Any] | None = None,
         redirect: str | None = None,
@@ -380,7 +416,14 @@ class HttpOutput:
             raise AuthoringError("A redirect has no body and sets its own Location")
         object.__setattr__(self, "status", status)
         object.__setattr__(self, "schema", schema)
-        object.__setattr__(self, "headers", tuple(headers))
+        listed = (headers,) if isinstance(headers, EntityTag) else tuple(headers)
+        tags = [item for item in listed if isinstance(item, EntityTag)]
+        if len(tags) > 1:
+            raise AuthoringError("An answer has one entity tag")
+        object.__setattr__(
+            self, "headers", tuple(item for item in listed if isinstance(item, ResponseHeader))
+        )
+        object.__setattr__(self, "entity_tag", tags[0].field if tags else None)
         object.__setattr__(self, "cookies", tuple(cookies))
         object.__setattr__(self, "location", location)
         object.__setattr__(self, "redirect", redirect)
@@ -667,9 +710,10 @@ class Http:
             """(field name, kind of place, wire name) for each field a part places."""
             found: list[tuple[str, str, str]] = []
             for kind, value in (
+                ("precondition", _precondition_values(part.headers)),
                 ("path", part.path),
                 ("query", part.query),
-                ("headers", part.headers),
+                ("headers", _plain_headers(part.headers)),
                 ("cookies", part.cookies),
                 ("form", part.form),
                 ("multipart", part.multipart),
@@ -720,6 +764,8 @@ class Http:
                 sources[name] = InputSource._of(_header(wire))
             elif kind == "cookies":
                 sources[name] = InputSource._of(_cookie(wire))
+            elif kind == "precondition":
+                sources[name] = InputSource._of(_precondition())
             elif kind == "form":
                 sources[name] = InputSource._of(_form(wire))
             elif kind == "multipart":
@@ -784,6 +830,7 @@ class Http:
             or _DEFAULT_STATUS[self.raw.method],
             *(() if item.stream is None else (item.stream,)),
             headers=tuple(extra),
+            entity_tag=None if item.entity_tag is None else cast("Field[Any]", item.entity_tag),
             body=body_allowed,
         )
         for credential, field in item.cookies:

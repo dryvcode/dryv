@@ -159,6 +159,7 @@ class HttpInputClassificationContext(ContextModel):
     query_object: bool = False
     header: bool = False
     cookie: bool = False
+    precondition: bool = False
     body: bool = False
     multipart: bool = False
     form: bool = False

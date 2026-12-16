@@ -52,3 +52,39 @@ def test_streams_mark_the_named_input_and_the_output() -> None:
     )
     assert isinstance(state, OperationState) and state.output_stream
     assert [port.stream for port in state.inputs] == [None, True]
+
+
+def test_a_revision_is_sent_as_the_etag_and_checked_as_if_match() -> None:
+    from dryv.author.http import Etag, HttpInput, HttpOutput, IfMatch
+
+    group = dryv.Group("conditional")
+    text = group.property("Text", dryv.Property.string())
+
+    @group.schema("Draft")
+    class Draft(dryv.Schema):
+        id = dryv.field(text)
+        revision = dryv.field(text)
+
+    class Save(dryv.Input):
+        id = dryv.field(text)
+        expected = dryv.field(text).optional()
+
+    operation = group.operation("Save", dryv.Operation(input=Save, output=Draft))
+    operation.facets(
+        dryv.OperationFacets(
+            http=Http.put(
+                "/drafts/{id}",
+                HttpInput(headers=IfMatch(Save.expected)),
+                HttpOutput(200, Draft, headers=Etag(Draft.revision)),
+            )
+        )
+    )
+    state = next(
+        item.state
+        for item in dryv.App("conditional").groups(group).snapshot().declarations
+        if item.name == "Save"
+    )
+    assert isinstance(state, OperationState) and state.facets.http is not None
+    assert sorted(item.source.kind for item in state.facets.http.inputs) == ["path", "precondition"]
+    assert state.facets.http.outputs[0].response.entity_tag == "revision"
+    assert state.facets.http.outputs[0].response.headers == ()

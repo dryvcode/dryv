@@ -64,6 +64,10 @@ class BehaviorOperationResponseProjector(BehaviorOperationProjector):
                             ),
                         )
                     )
+                elif requested.name == "entity_tag":
+                    output_fields.append(
+                        ProjectedField("entity_tag", _optional(output_binding.response.entity_tag))
+                    )
                 elif requested.name == "headers":
                     output_fields.append(
                         ProjectedField(

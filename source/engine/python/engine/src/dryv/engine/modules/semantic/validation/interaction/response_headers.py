@@ -43,6 +43,37 @@ def validate_response_headers(
                     _child(path, "response", "exclude", str(index)),
                 )
             )
+    if response.entity_tag is not None:
+        tag_path = _child(path, "response", "entity_tag")
+        source = fields.get(response.entity_tag)
+        primitive = (
+            None
+            if source is None or source.ref is None
+            else ir.properties.primitives.get(source.ref.removeprefix("#/properties/primitives/"))
+        )
+        if (
+            source is None
+            or not isinstance(primitive, StringProperty)
+            or source.array is not None
+            or source.nullable
+            or source.optional
+        ):
+            diagnostics.append(
+                _error(
+                    "ir.http.entity_tag_invalid",
+                    "the entity tag must read a required string field of the operation's output "
+                    "schema",
+                    tag_path,
+                )
+            )
+        if any(header.name.lower() == "etag" for header in response.headers):
+            diagnostics.append(
+                _error(
+                    "ir.http.entity_tag_duplicate",
+                    "the response declares an ETag header and an entity tag; use the entity tag",
+                    tag_path,
+                )
+            )
     for index, header in enumerate(binding.response.headers):
         header_path = _child(path, "response", "headers", str(index))
         key = header.name.lower()

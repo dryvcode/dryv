@@ -457,6 +457,11 @@ def cookie(name: str) -> HttpInputState:
     return HttpInputState(kind="cookie", name=require_text(name, "cookie name"))
 
 
+def precondition() -> HttpInputState:
+    """The `If-Match` request header: the revision the caller expects."""
+    return HttpInputState(kind="precondition")
+
+
 def body(value: RepresentationState | None = None) -> HttpInputState:
     return HttpInputState(kind="body", representation=value or json())
 
@@ -490,6 +495,7 @@ def respond(
     status: int = 200,
     *representations: RepresentationState,
     headers: Sequence[HttpResponseHeaderState] = (),
+    entity_tag: str | None = None,
     exclude: Sequence[str] = (),
     body: bool = True,
 ) -> HttpOutputState:
@@ -500,6 +506,7 @@ def respond(
         _status(status, "HTTP status"),
         (tuple(representations) or (json(),)) if body else (),
         tuple(headers),
+        entity_tag,
         tuple(exclude) or None,
     )
 
