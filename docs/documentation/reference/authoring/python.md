@@ -22,7 +22,7 @@ Choose small domain imports or the complete facade:
 ```python
 from dryv.author.schema import Field, Relation, Schema
 from dryv.author.schema import helpers as sh
-from dryv.author.http import Http, body, respond
+from dryv.author.http import Http, RestOf
 
 # The same underlying definitions are also available through one import.
 from dryv.author import dryv
@@ -38,7 +38,7 @@ Save this as `author.py`:
 ```python
 from dryv.author import dryv
 from dryv.author.app import App
-from dryv.author.http import Http, body, respond
+from dryv.author.http import Http, RestOf
 from dryv.author.http.status import OK
 from dryv.author.operation import Operation
 from dryv.author.operation import helpers as oh
@@ -57,7 +57,7 @@ class User(Schema):
 Echo = accounts.operation("Echo", Operation(input=User, output=User))
 Echo.facets(
     oh.Facets(
-        http=Http.post("/users/echo").input(Echo.input, body()).output(Echo.output, respond(OK))
+        http=Http.post("/users/echo").req(body=RestOf(User)).res(OK)
     )
 )
 
@@ -269,6 +269,15 @@ Http.patch(
 `named(field, "wire-name")` writes a different wire name at the placement, and `named(field, exposed=True)` allows a sensitive value in the address. `spread(A, B)` joins schemas flat and refuses a field name in both. A scope (`HttpScope`) can carry shared placements (`input=`), success statuses by method (`success={"POST": 201}`) and an `empty` status; `child()` inherits them, and a route leaves one out with `drop=` or a whole kind with `replace=`.
 
 A registered record derives standard shapes as named projections, reached through the `shapes` module so a field named `key` or `query` never clashes: `shapes.create(Draft)`, `shapes.edit(Draft)`, `shapes.read(Draft)`, `shapes.key(Draft)` and `shapes.query(Draft, Draft.language)` are the projections `DraftCreate`, `DraftEdit`, `DraftRead`, `DraftKey` and `DraftQuery`. A field is out of the create and edit shapes by `.system()`, generated or context roles, out of edit by `.fixed()`, and out of read by `.hidden()`. `key` is the fields of the record's `Storage().identity(...)`, and `query` makes the chosen fields optional filters. The projection description lists the reason for every field that is out.
+
+`query=RestOf(Search)` sends the leftover fields in the query string, the same way `body=RestOf(...)` sends them in the body; one field cannot be in both. `media=` names the media types a body travels as: `Req(body=RestOf(Upload), media=XML)` for a request, `Res(200, Report, media=(JSON, CSV))` for an answer. The constants `JSON`, `XML`, `CSV`, `TEXT`, `BYTES`, `JSON_LINES`, `JSON_SEQ`, `PROBLEM` and `EVENT_STREAM` come from `dryv.author.http.io`. `Res(200, SignInResult, drop=(SignInResult.session_token,))` leaves fields out of the body, and `Res(204)` (also 205 and 304) with no schema sends no body.
+
+```python
+from dryv.author.http import Http, RestOf
+from dryv.author.http.io import CSV, JSON, Req, Res
+
+Http.get("/reports").req(query=RestOf(ReportSearch)).res(200, Report, media=(JSON, CSV))
+```
 
 ## Authentication defaults
 

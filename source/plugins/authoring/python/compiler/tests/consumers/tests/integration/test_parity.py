@@ -4,6 +4,7 @@ from http import HTTPStatus
 
 from dryv.author import dryv
 from dryv.author.contracts import TransactionValueState
+from dryv.author.facets import RestOf
 from dryv.author.modules.behavior.behavior import body as native_body
 from dryv.author.modules.behavior.behavior import failure as native_failure
 from dryv.author.modules.behavior.behavior import http as native_http
@@ -122,8 +123,8 @@ def test_contexts_reads_and_defaults_match_both_existing_sdks() -> None:
     run.facets(
         dryv.OperationFacets(
             http=dryv.http.post("/tasks")
-            .input(run.input, dryv.body())
-            .output(run.output, dryv.respond(HTTPStatus.OK))
+            .req(body=RestOf(Request))
+            .res(HTTPStatus.OK)
             .failure(forbidden, status=HTTPStatus.FORBIDDEN)
         )
     )

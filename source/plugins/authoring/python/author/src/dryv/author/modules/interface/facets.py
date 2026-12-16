@@ -6,7 +6,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from http import HTTPStatus
-from typing import Any, ClassVar, Generic, Literal, Protocol, Self, TypeVar, cast, overload
+from typing import Any, ClassVar, Generic, Literal, Protocol, Self, TypeVar, cast
 
 from dryv.author.contracts import (
     DailyScheduleState,
@@ -170,6 +170,17 @@ def event_stream(media_type: str | None = None) -> Representation:
     return Representation._of(_event_stream(media_type))
 
 
+JSON = json()
+XML = xml()
+CSV = csv()
+TEXT = text()
+BYTES = bytes_()
+JSON_LINES = json_lines()
+JSON_SEQ = json_seq()
+PROBLEM = problem()
+EVENT_STREAM = event_stream()
+
+
 def body(value: Representation | None = None) -> InputSource:
     return InputSource._of(_body(None if value is None else value._state))
 
@@ -260,11 +271,6 @@ def respond(
         ),
     )
     return result
-
-
-def empty(status: int = 204) -> ResponseHandle:
-    """Sends no body, even when the operation has an output."""
-    return respond(status, body=False)
 
 
 @dataclass(frozen=True)
@@ -406,6 +412,7 @@ class Request:
     headers: object | None
     cookies: object | None
     body: object | None
+    media: Representation | None
     form: object | None
     multipart: object | None
     # Written on a route to leave out an inherited field, or a whole inherited kind of place.
@@ -416,10 +423,11 @@ class Request:
         self,
         *,
         path: Place | None = None,
-        query: Place | None = None,
+        query: BodyPlace | None = None,
         headers: Place | None = None,
         cookies: Place | None = None,
         body: BodyPlace | None = None,
+        media: Representation | None = None,
         form: Place | None = None,
         multipart: Place | None = None,
         drop: Place | None = None,
@@ -434,6 +442,7 @@ class Request:
         object.__setattr__(self, "headers", headers)
         object.__setattr__(self, "cookies", cookies)
         object.__setattr__(self, "body", body)
+        object.__setattr__(self, "media", media)
         object.__setattr__(self, "form", form)
         object.__setattr__(self, "multipart", multipart)
         object.__setattr__(self, "drop", drop)
@@ -448,6 +457,7 @@ class Request:
                 self.headers,
                 self.cookies,
                 self.body,
+                self.media,
                 self.form,
                 self.multipart,
                 self.drop,
@@ -465,6 +475,8 @@ class Response:
     entity_tag: object | None
     paging: PagingStyle | None
     file: File | None
+    media: tuple[Representation, ...]
+    drop: tuple[Field[Any], ...]
     member: str | None
     alternatives: tuple[Response, ...]
     cookies: tuple[tuple[Credential, object], ...]
@@ -481,6 +493,8 @@ class Response:
         redirect: str | None = None,
         stream: Representation | None = None,
         file: File | None = None,
+        media: Representation | Sequence[Representation] = (),
+        drop: Sequence[Field[Any]] = (),
         member: str | None = None,
         paging: PagingStyle | None = None,
     ) -> None:
@@ -514,6 +528,10 @@ class Response:
         )
         object.__setattr__(self, "entity_tag", tags[0].field if tags else None)
         object.__setattr__(self, "file", file)
+        object.__setattr__(
+            self, "media", (media,) if isinstance(media, Representation) else tuple(media)
+        )
+        object.__setattr__(self, "drop", tuple(drop))
         object.__setattr__(self, "paging", paging)
         object.__setattr__(self, "member", member)
         object.__setattr__(self, "alternatives", ())
@@ -548,6 +566,8 @@ class Response:
             "entity_tag",
             "paging",
             "file",
+            "media",
+            "drop",
             "cookies",
             "location",
             "redirect",
@@ -558,6 +578,9 @@ class Response:
         object.__setattr__(result, "alternatives", (*self.alternatives, other))
         return result
 
+
+# An answer with one of these statuses and no schema sends no body.
+_NO_BODY_STATUS = frozenset({204, 205, 304})
 
 _DEFAULT_STATUS: dict[str, int] = {
     "GET": 200,
@@ -573,7 +596,7 @@ _DEFAULT_STATUS: dict[str, int] = {
 
 def _wire_names(value: object | None) -> list[tuple[str, str]]:
     """(field name, wire name) for each field a placement names."""
-    if value is None:
+    if value is None or isinstance(value, RestOf):
         return []
     if isinstance(value, (list, tuple)):
         return [pair for item in value for pair in _wire_names(item)]
@@ -731,46 +754,20 @@ class Http:
         self._scope = value
         return self
 
-    def bind(self, port: InputPort[S], source: InputSource) -> Http:
-        """Bind the whole input once, as `body()` or `query_object()`."""
-        require_input(port)
-        self._whole = True
-        self._bind(port.ref, source)
-        return self
-
     def _bind(self, port: OperationPortRefState, source: InputSource) -> None:
         self.claim(port)
         self.raw.input(port, source._state)
 
-    @overload
-    def input(self, first: InputPort[S], source: InputSource, /) -> Http: ...
-
-    @overload
     def input(
         self,
         first: Request | None = None,
         *,
         path: Place | None = None,
-        query: Place | None = None,
+        query: BodyPlace | None = None,
         headers: Place | None = None,
         cookies: Place | None = None,
         body: BodyPlace | None = None,
-        form: Place | None = None,
-        multipart: Place | None = None,
-        drop: Place | None = None,
-        replace: Sequence[PlaceKind] = (),
-    ) -> Http: ...
-
-    def input(
-        self,
-        first: Request | InputPort[S] | None = None,
-        source: InputSource | None = None,
-        *,
-        path: Place | None = None,
-        query: Place | None = None,
-        headers: Place | None = None,
-        cookies: Place | None = None,
-        body: BodyPlace | None = None,
+        media: Representation | None = None,
         form: Place | None = None,
         multipart: Place | None = None,
         drop: Place | None = None,
@@ -780,21 +777,10 @@ class Http:
 
         Takes exactly what `Request` takes, as keywords or as one `Request` value, and may be
         called more than once. Placements are expanded when the facet is attached to its
-        operation. A whole input is bound once with `.input(Op.input, body())`; a field is never
-        named by a string.
+        operation. The leftover fields of an input are placed with `RestOf(Input)`; a field is
+        never named by a string.
         """
         self.ensure_mutable()
-        if isinstance(first, InputPort):
-            if source is None:
-                raise AuthoringError("input(port) needs a source such as body() or query_object()")
-            if (
-                any(item is not None for item in (path, query, headers, cookies, body, drop))
-                or replace
-            ):
-                raise AuthoringError("Bind a whole input or place its fields, not both in one call")
-            return self.bind(first, source)
-        if source is not None:
-            raise AuthoringError("A source is given only with a whole input port")
         if first is not None and not isinstance(first, Request):
             raise AuthoringError("input() takes an Request or placements as keywords")
         if first is not None:
@@ -805,6 +791,7 @@ class Http:
             headers=headers,
             cookies=cookies,
             body=body,
+            media=media,
             form=form,
             multipart=multipart,
             drop=drop,
@@ -892,6 +879,7 @@ class Http:
             name
             for part in (*self._parts, *(() if self._scope is None else self._scope.inputs))
             for value in (part.path, part.query)
+            if not isinstance(value, RestOf)
             for name in _exposed_names(value)
         }
         confirmer = None if self._scope is None else self._scope.confirms
@@ -924,10 +912,19 @@ class Http:
                 raise AuthoringError(f"input field {name!r} is placed twice")
             merged[name] = (kind, wire)
         rest_names: set[str] = set()
+        query_rest: set[str] = set()
         for part in self._parts:
             if isinstance(part.body, RestOf):
                 wanted_rest = True
                 rest_names |= {name for name in fields_of(part.body.schema) if name in members}
+            if isinstance(part.query, RestOf):
+                query_rest |= {name for name in fields_of(part.query.schema) if name in members}
+        if query_rest & rest_names:
+            raise AuthoringError(
+                f"input field(s) {', '.join(sorted(query_rest & rest_names))} are in both "
+                "query=RestOf(...) and body=RestOf(...)"
+            )
+        media = next((part.media for part in self._parts if part.media is not None), None)
         for name, (kind, wire) in merged.items():
             if kind == "query":
                 sources[name] = self._query_source(members.get(name), wire, name in exposed)
@@ -952,19 +949,21 @@ class Http:
             elif kind == "multipart":
                 sources[name] = InputSource._of(_multipart(wire))
             else:
-                sources[name] = InputSource._of(_body(None))
+                sources[name] = InputSource._of(_body(None if media is None else media._state))
         address = re.findall(r"\{([A-Za-z_][A-Za-z0-9_]*)\}", self.raw.path)
         for name in address:
             if name not in members:
                 raise AuthoringError(f"address name {{{name}}} matches no input field")
             if name not in sources:
                 sources[name] = InputSource._of(_path(name))
+        for name in [item for item in members if item not in sources and item in query_rest]:
+            sources[name] = self._query_source(members.get(name), name)
         leftover = [name for name in members if name not in sources]
         if leftover:
             if not wanted_rest:
                 raise AuthoringError(
                     f"input field(s) {', '.join(leftover)} are not placed; place them or write "
-                    "body=RestOf(...)"
+                    "body=RestOf(...) or query=RestOf(...)"
                 )
             outside = [name for name in leftover if name not in rest_names]
             if outside:
@@ -976,9 +975,22 @@ class Http:
                     f"{self.raw.method} has no body; place {', '.join(leftover)} in the query"
                 )
             for name in leftover:
-                sources[name] = InputSource._of(_body(None))
+                sources[name] = InputSource._of(_body(None if media is None else media._state))
         elif wanted_rest and self.raw.method in {"GET", "HEAD", "DELETE"}:
             raise AuthoringError(f"body=RestOf(...) is refused on {self.raw.method}")
+        if not merged and not address and len(self._parts) == 1:
+            # One RestOf carries the whole input: record it as a single binding.
+            part = self._parts[0]
+            if isinstance(part.body, RestOf) and set(fields_of(part.body.schema)) == set(members):
+                self._whole = True
+                self._bind(
+                    port.ref, InputSource._of(_body(None if media is None else media._state))
+                )
+                return
+            if isinstance(part.query, RestOf) and set(fields_of(part.query.schema)) == set(members):
+                self._whole = True
+                self._bind(port.ref, InputSource._of(_query_object()))
+                return
         for name in members:
             self._bind(port.field(cast("Field[Any]", members[name])).port, sources[name])
 
@@ -1035,12 +1047,14 @@ class Http:
             status
             or (None if self._scope is None else self._scope.success_status(self.raw.method))
             or _DEFAULT_STATUS[self.raw.method],
+            *item.media,
             *(() if item.stream is None else (item.stream,)),
             headers=tuple(extra),
             entity_tag=None if item.entity_tag is None else cast("Field[Any]", item.entity_tag),
             file=item.file,
             paging=self._paging_for(item),
-            body=body_allowed,
+            exclude=item.drop,
+            body=body_allowed and not (item.schema is None and status in _NO_BODY_STATUS),
         )
         for credential, field in item.cookies:
             self.issue(credential, cast("Field[Any]", field))
@@ -1086,12 +1100,6 @@ class Http:
         )
         return self
 
-    @overload
-    def output(
-        self, first: OutputPort[S] | ValueOutput[T] | ArrayOutput[T], response: ResponseHandle, /
-    ) -> Http: ...
-
-    @overload
     def output(
         self,
         first: Response | int | type[Schema],
@@ -1103,40 +1111,23 @@ class Http:
         redirect: str | None = None,
         stream: Representation | None = None,
         file: File | None = None,
-    ) -> Http: ...
-
-    def output(
-        self,
-        first: OutputPort[S] | ValueOutput[T] | ArrayOutput[T] | Response | int | type[Schema],
-        response: ResponseHandle | type[Schema] | None = None,
-        *,
-        headers: Sequence[ResponseHeader] = (),
-        cookies: Sequence[tuple[Credential, Field[Any]]] = (),
-        location: str | Field[Any] | None = None,
-        redirect: str | None = None,
-        stream: Representation | None = None,
-        file: File | None = None,
+        media: Representation | Sequence[Representation] = (),
+        drop: Sequence[Field[Any]] = (),
     ) -> Http:
-        """The answer: `.output(200, Draft)`, `.output(Response(...))`, or a port and `respond(...)`.
+        """The answer: `.output(200, Draft)` or `.output(Response(...))`.
 
         Takes exactly what `Response` takes. A written answer is bound when the facet is attached.
         """
         self.ensure_mutable()
-        if isinstance(first, (OutputPort, ValueOutput, ArrayOutput)):
-            if not isinstance(response, ResponseHandle):
-                raise AuthoringError("An output port is bound with respond(...)")
-            return self._bind_output(first, response)
         if isinstance(first, Response):
             if response is not None or any(
-                item for item in (headers, cookies, location, redirect, stream, file)
+                item for item in (headers, cookies, location, redirect, stream, file, media, drop)
             ):
                 raise AuthoringError("An Response value stands alone")
             self._answers.append(first)
             return self
         values: list[int | type[Schema]] = [first]
         if response is not None:
-            if isinstance(response, ResponseHandle):
-                raise AuthoringError("Pass a schema, or an output port with respond(...)")
             values.append(response)
         self._answers.append(
             Response(
@@ -1147,6 +1138,8 @@ class Http:
                 redirect=redirect,
                 stream=stream,
                 file=file,
+                media=media,
+                drop=drop,
             )
         )
         return self

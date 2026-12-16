@@ -2,6 +2,7 @@
 
 import pytest
 from dryv.author import dryv
+from dryv.author.facets import RestOf
 from dryv.author.modules.behavior.behavior import operation as native_operation
 from dryv.author.modules.foundation.core import AuthoringError as native_AuthoringError
 from dryv.author.modules.schema.fields import declaration
@@ -355,11 +356,7 @@ def test_http_facets_preserve_contract_and_require_one_owner() -> None:
     operation = dryv.operation(input=Payload, output=Payload)
     other = dryv.operation(input=Payload, output=Payload)
     before = operation.raw.to_state()
-    http = (
-        dryv.http.post("/payload")
-        .input(operation.input, dryv.body())
-        .output(operation.output, dryv.respond(201))
-    )
+    http = dryv.http.post("/payload").req(body=RestOf(Payload)).res(201)
     operation.facets(dryv.OperationFacets(http=http))
     after = operation.raw.to_state()
     assert before.inputs == after.inputs and before.outputs == after.outputs
@@ -399,7 +396,7 @@ def test_explicit_http_field_sources_use_existing_canonical_paths() -> None:
                 query=named(Input.search, "q"),
                 headers=named(Input.agent, "X-Agent"),
             )
-            .output(operation.output, dryv.respond(200))
+            .res(200)
         )
     )
     group.feature("Endpoint").operation("Search", operation)

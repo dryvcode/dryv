@@ -2,9 +2,10 @@
 
 # The authoring entry point.
 from dryv.author import dryv
+from dryv.author.facets import RestOf
 
 # HTTP helpers.
-from dryv.author.http import Http, body, respond
+from dryv.author.http import Http
 
 # Declares operations and loose inputs.
 from dryv.author.operation import Input
@@ -120,9 +121,9 @@ PlaceOrder.facets(
     dryv.OperationFacets(
         http=Http.post("/checkout")
         # The order is the JSON body.
-        .input(PlaceOrder.input, body())
+        .req(body=RestOf(NewOrder))
         # 201 Created with the receipt.
-        .output(PlaceOrder.output, respond(201))
+        .res(201)
         # Not enough stock is a conflict.
         .failure(OutOfStock, status=409)
         # An unknown product is "not found".
@@ -143,11 +144,7 @@ ListMyOrders = checkout.operation(
 )
 
 # GET /shop/orders/mine
-ListMyOrders.facets(
-    dryv.OperationFacets(
-        http=Http.get("/mine").output(ListMyOrders.output, respond(200))
-    )
-)
+ListMyOrders.facets(dryv.OperationFacets(http=Http.get("/mine").res(200)))
 
 # Every order, for the warehouse. Staff only.
 ListOrders = fulfilment.operation(
@@ -159,11 +156,7 @@ ListOrders = fulfilment.operation(
 )
 
 # GET /office/orders/queue
-ListOrders.facets(
-    dryv.OperationFacets(
-        http=Http.get("/queue").output(ListOrders.output, respond(200))
-    )
-)
+ListOrders.facets(dryv.OperationFacets(http=Http.get("/queue").res(200)))
 
 
 # Which order to ship.
@@ -192,7 +185,7 @@ ShipOrder.facets(
         http=Http.post("/{id}/ship")
         # The id comes from the path: `{id}` in the address places the field `id`.
         # 200 with the updated order.
-        .output(ShipOrder.output, respond(200))
+        .res(200)
         # Unknown order.
         .failure(OrderNotFound, status=404)
         # Shipping twice is a conflict.

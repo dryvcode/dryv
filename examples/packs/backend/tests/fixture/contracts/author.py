@@ -3,13 +3,11 @@
 from enum import Enum
 
 from dryv.author import dryv
+from dryv.author.facets import RestOf
 from dryv.author.http import (
     Http,
     Scope,
-    body,
     named,
-    query_object,
-    respond,
 )
 from dryv.author.operation import Input
 from dryv.author.operation import OperationValue as Operation
@@ -232,8 +230,8 @@ CreateBook = books.operation(
 CreateBook.facets(
     dryv.OperationFacets(
         http=Http.post("/books")
-        .input(CreateBook.input, body())
-        .output(CreateBook.output, respond(201))
+        .req(body=RestOf(BookCreate))
+        .res(201)
         .failure(DuplicateCode, status=409)
     )
 )
@@ -248,9 +246,7 @@ GetBook = books.operation(
 )
 GetBook.facets(
     dryv.OperationFacets(
-        http=Http.get("/books/{id}")
-        .output(GetBook.output, respond(200))
-        .failure(BookNotFound, status=404)
+        http=Http.get("/books/{id}").res(200).failure(BookNotFound, status=404)
     )
 )
 
@@ -273,7 +269,7 @@ SearchBooks.facets(
             headers=named(SearchInput.traceId, "X-Trace-Id"),
             cookies=named(SearchInput.session, "session"),
         )
-        .output(SearchBooks.output, respond(200))
+        .res(200)
     )
 )
 
@@ -281,11 +277,7 @@ FilterBooks = books.operation(
     "FilterBooks", Operation(input=BookFilter, output=Book, array=True)
 )
 FilterBooks.facets(
-    dryv.OperationFacets(
-        http=Http.get("/books")
-        .input(FilterBooks.input, query_object())
-        .output(FilterBooks.output, respond(200))
-    )
+    dryv.OperationFacets(http=Http.get("/books").req(query=RestOf(BookFilter)).res(200))
 )
 
 
@@ -304,7 +296,7 @@ RenameBook.facets(
     dryv.OperationFacets(
         http=Http.patch("/books/{id}")
         .input(body=RenameInput.title)
-        .output(RenameBook.output, respond(200))
+        .res(200)
         .failure(BookNotFound, status=404)
     )
 )
@@ -314,20 +306,14 @@ DeleteBook.facets(dryv.OperationFacets(http=Http.delete("/books/{id}")))
 
 EchoShapes = shelf.operation("EchoShapes", Operation(input=Shapes, output=Shapes))
 EchoShapes.facets(
-    dryv.OperationFacets(
-        http=Http.post("/shapes")
-        .input(EchoShapes.input, body())
-        .output(EchoShapes.output, respond(200))
-    )
+    dryv.OperationFacets(http=Http.post("/shapes").req(body=RestOf(Shapes)).res(200))
 )
 EchoPresence = shelf.operation(
     "EchoPresence", Operation(input=Presence, output=Presence)
 )
 EchoPresence.facets(
     dryv.OperationFacets(
-        http=Http.post("/presence")
-        .input(EchoPresence.input, body())
-        .output(EchoPresence.output, respond(200))
+        http=Http.post("/presence").req(body=RestOf(Presence)).res(200)
     )
 )
 

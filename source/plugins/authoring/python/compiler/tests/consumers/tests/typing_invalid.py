@@ -7,7 +7,6 @@ from dryv.author.app import App
 from dryv.author.event import Emission
 from dryv.author.event import EventValue as Event
 from dryv.author.find import CONTAINS
-from dryv.author.http import Http, body
 from dryv.author.interaction import Collect, Present
 from dryv.author.mutation import assign, increment
 from dryv.author.operation import OperationValue as Operation
@@ -51,7 +50,6 @@ missing = Task.nonexistent  # EXPECT_ERROR: unknown-field
 dryv.field(Title).default(42)  # EXPECT_ERROR: wrong-default
 dryv.field(Title).nullable().default(42)  # EXPECT_ERROR: nullable-default
 dryv.field(Title).array().default(["task", 42])  # EXPECT_ERROR: array-item
-dryv.http.post("/tasks").input(MoveTask.output, dryv.body())  # EXPECT_ERROR: reversed-port
 Count = collaboration.property("Count", dryv.property.integer())
 dryv.field(Count).find(filter=(dryv.Filter.CONTAINS,))  # EXPECT_ERROR: query-domain
 
@@ -65,7 +63,6 @@ dryv.SchemaFacets(storage=Task.id)  # EXPECT_ERROR: wrong-facet
 
 Signal.input.field(TaskKey.id)  # EXPECT_ERROR: absent-input
 absent_schema = Signal.output.schema  # EXPECT_ERROR: absent-output
-dryv.http.get("/signal").input(Signal.input, dryv.body())  # EXPECT_ERROR: absent-binding
 dryv.http.post("/tasks").input(MoveTask.input)  # EXPECT_ERROR: missing-source
 dryv.http.post("/tasks").output(MoveTask.output)  # EXPECT_ERROR: missing-response
 MoveTask.query(WorkspaceMember)  # EXPECT_ERROR: query-kind
@@ -116,7 +113,6 @@ Operation().input.field(TaskKey.id)  # EXPECT_ERROR: constructor-absent-input
 input_only = Operation(input=TaskKey)
 missing_output = input_only.output.schema  # EXPECT_ERROR: constructor-absent-output
 output_only = Operation(output=TaskKey)
-Http.post("/tasks").input(output_only.output, body())  # EXPECT_ERROR: constructor-port-direction
 sh.Facets(storage=Task.id)  # EXPECT_ERROR: schema-helper-facet-type
 oh.Facets(http=Task.facets().storage)  # EXPECT_ERROR: operation-helper-facet-type
 App("bad").stores(CollaborationStores, default="main")  # EXPECT_ERROR: constructor-default-store
@@ -223,7 +219,6 @@ def invalid_read_binding(tx: dryv.Transaction[MoveTaskInput]) -> None:
 
 
 listed = dryv.Operation(output=Task, array=True)
-Http.get("/wrong").input(listed.output, body())  # EXPECT_ERROR: array-port-direction
 dryv.Operation(array=True)  # EXPECT_ERROR: absent-array-output
 Call(listed).output(listed.output).field(Task.id)  # EXPECT_ERROR: array-item-field
 

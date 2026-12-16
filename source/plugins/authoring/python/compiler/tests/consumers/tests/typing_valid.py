@@ -5,8 +5,9 @@ from typing import assert_type
 
 from dryv.author import dryv, find
 from dryv.author.app import App
+from dryv.author.facets import RestOf
 from dryv.author.find import CONTAINS, EQUAL
-from dryv.author.http import Http, ResponseHandle, body, respond, status
+from dryv.author.http import Http, Response, status
 from dryv.author.http.status import OK
 from dryv.author.operation import (
     InputField,
@@ -133,8 +134,8 @@ assert_type(
 )
 assert_type(sh.Facets(), dryv.SchemaFacets)
 assert_type(oh.Facets(), dryv.OperationFacets)
-assert_type(Http.post("/tasks").input(MoveTask.input, body()), Http)
-assert_type(respond(Http.Status.OK), ResponseHandle)
+assert_type(Http.post("/tasks").req(body=RestOf(MoveTaskInput)), Http)
+assert_type(Response(Http.Status.OK), Response)
 assert_type(App("typed"), App)
 
 assert_type(sh.project_field(Task.id), dryv.Field[str])
@@ -144,8 +145,8 @@ assert_type(Field.project(Task.id), dryv.Field[str])
 assert_type(Field.project(Task.parent_id), dryv.Field[str | None])
 assert_type(Field(Title).find(filter=(EQUAL, CONTAINS)), dryv.Field[str])
 assert_type(Field(Title).find(filter=(find.PREFIX,)), dryv.Field[str])
-assert_type(respond(OK), ResponseHandle)
-assert_type(respond(status.OK), ResponseHandle)
+assert_type(Response(OK), Response)
+assert_type(Response(status.OK), Response)
 
 
 def accepts_role(value: dryv.SchemaRole) -> None:

@@ -122,7 +122,7 @@ UpdateBusinessStatus.facets(
     dryv.OperationFacets(
         http=dryv.Http.patch("/businesses/{businessId}/status")
         .input(body=UpdateBusinessInput.update)
-        .output(UpdateBusinessStatus.output, dryv.respond(200))
+        .res(200)
         .failure(NotFound, status=404)
     )
 )
@@ -207,11 +207,7 @@ ListCatalog = catalog_discovery.operation(
     .tags("public"),
 )
 ListCatalog.facets(
-    dryv.OperationFacets(
-        http=dryv.Http.get("/businesses/{businessId}/catalog").output(
-            ListCatalog.output, dryv.respond(200)
-        )
-    )
+    dryv.OperationFacets(http=dryv.Http.get("/businesses/{businessId}/catalog").res(200))
 )
 
 
@@ -305,7 +301,7 @@ JoinQueue.facets(
     dryv.OperationFacets(
         http=dryv.Http.post("/businesses/{businessId}/queue")
         .input(body=JoinQueueInput.request)
-        .output(JoinQueue.output, dryv.respond(201))
+        .res(201)
     )
 )
 
@@ -427,9 +423,7 @@ AddCartItem = commerce_cart.operation(
 )
 AddCartItem.facets(
     dryv.OperationFacets(
-        http=dryv.Http.post("/carts/{cartId}/items")
-        .input(body=AddCartInput.request)
-        .output(AddCartItem.output, dryv.respond(200))
+        http=dryv.Http.post("/carts/{cartId}/items").input(body=AddCartInput.request).res(200)
     )
 )
 
@@ -446,13 +440,7 @@ CheckoutCart = commerce_cart.operation(
     .failures(NotFound, Unavailable)
     .emits(CartSubmitted),
 )
-CheckoutCart.facets(
-    dryv.OperationFacets(
-        http=dryv.Http.post("/carts/{cartId}/checkout").output(
-            CheckoutCart.output, dryv.respond(200)
-        )
-    )
-)
+CheckoutCart.facets(dryv.OperationFacets(http=dryv.Http.post("/carts/{cartId}/checkout").res(200)))
 
 
 class CheckoutPorts(dryv.Ports):
@@ -503,9 +491,7 @@ DiscoverBusinesses = discovery_feature.operation(
 )
 DiscoverBusinesses.facets(
     dryv.OperationFacets(
-        http=dryv.Http.get("/businesses")
-        .input(query=DiscoverInput.query)
-        .output(DiscoverBusinesses.output, dryv.respond(200))
+        http=dryv.Http.get("/businesses").input(query=DiscoverInput.query).res(200)
     )
 )
 
@@ -523,9 +509,7 @@ GetBusiness = discovery_feature.operation(
 )
 GetBusiness.facets(
     dryv.OperationFacets(
-        http=dryv.Http.get("/businesses/{businessId}")
-        .output(GetBusiness.output, dryv.respond(200))
-        .failure(NotFound, status=404)
+        http=dryv.Http.get("/businesses/{businessId}").res(200).failure(NotFound, status=404)
     )
 )
 DiscoveryView = discovery_feature.view(

@@ -6,6 +6,7 @@ from typing import cast
 
 import pytest
 from dryv.author import dryv
+from dryv.author.http import Response
 from dryv.author.modules.foundation.core import AuthoringError as native_AuthoringError
 from dryv.author.modules.persistence.stores import current
 from dryv.author.modules.persistence.transaction import Transaction
@@ -266,9 +267,9 @@ def test_http_factories_keep_canonical_verbs_and_validate_status_values() -> Non
         (dryv.http.trace, "TRACE"),
     ]:
         assert builder("/items").raw.to_state().method == method
-    assert dryv.respond(299).status == 299
-    with pytest.raises(native_AuthoringError, match="between"):
-        dryv.respond(True)
+    assert Response(299).status == 299
+    with pytest.raises(dryv.AuthoringError, match="status number"):
+        Response(True)
 
 
 def test_recursive_shapes_are_rejected_before_lowering() -> None:

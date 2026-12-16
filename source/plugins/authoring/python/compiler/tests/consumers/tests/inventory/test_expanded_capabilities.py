@@ -4,6 +4,7 @@ from enum import StrEnum
 
 import pytest
 from dryv.author import dryv
+from dryv.author.facets import RestOf
 from dryv.author.modules.behavior.behavior import body as native_body
 from dryv.author.modules.behavior.behavior import event as native_event
 from dryv.author.modules.behavior.behavior import http as native_http
@@ -89,12 +90,11 @@ def test_http_representations_response_headers_and_other_facets_match_official_s
     endpoint.facets(
         dryv.OperationFacets(
             http=dryv.Http.post("/echo")
-            .input(endpoint.input, dryv.body(dryv.xml()))
-            .output(
-                endpoint.output,
-                dryv.respond(
-                    200, dryv.xml(), headers=(dryv.response_header("X-Value", field=Message.value),)
-                ),
+            .req(body=RestOf(Message), media=dryv.xml())
+            .res(
+                200,
+                headers=(dryv.response_header("X-Value", field=Message.value),),
+                media=dryv.xml(),
             ),
             websocket=dryv.WebSocket("/echo"),
             rpc=dryv.Rpc("echo"),
@@ -252,10 +252,16 @@ def test_input_and_response_ownership_are_rejected() -> None:
 
     first = dryv.Operation(input=One, output=One)
     second = dryv.Operation(input=Two, output=Two)
-    with pytest.raises(native_AuthoringError, match="different output schema"):
-        dryv.Http.get("/").output(
-            first.output, dryv.respond(200, headers=(dryv.response_header("X", field=Two.value),))
+    group.operation("First", first)
+    with pytest.raises(native_AuthoringError, match="belongs to a different output schema"):
+        first.facets(
+            dryv.OperationFacets(
+                http=dryv.Http.get("/").res(
+                    200, headers=(dryv.response_header("X", field=Two.value),)
+                )
+            )
         )
+        dryv.App("owners").groups(group).snapshot()
     with pytest.raises(native_AuthoringError, match="different operation"):
         first.idempotent_by(second.input.field(Two.value), boundary="caller", retention=60)
 

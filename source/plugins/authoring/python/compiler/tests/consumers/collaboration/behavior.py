@@ -1,7 +1,8 @@
 """Operation contracts and a symbolic transaction, not executable application handlers."""
 
 from dryv.author.context import Context, expression, slot
-from dryv.author.http import Http, body, respond
+from dryv.author.facets import RestOf
+from dryv.author.http import Http
 from dryv.author.http.status import CONFLICT, FORBIDDEN, NOT_FOUND, OK
 from dryv.author.operation import OperationValue as Operation
 from dryv.author.operation import helpers as oh
@@ -109,8 +110,8 @@ tasks.operation("MoveTask", MoveTask)
 MoveTask.facets(
     oh.Facets(
         http=Http.post("/tasks/move")
-        .input(MoveTask.input, body())
-        .output(MoveTask.output, respond(OK))
+        .req(body=RestOf(MoveTaskInput))
+        .res(OK)
         .failure(Forbidden, status=FORBIDDEN)
         .failure(TaskMissing, status=NOT_FOUND)
         .failure(InvalidParent, status=CONFLICT),

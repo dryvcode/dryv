@@ -1,7 +1,7 @@
 """A contract the pack must refuse: a form parameter."""
 
 from dryv.author import dryv
-from dryv.author.http import Http, respond
+from dryv.author.http import Http
 from dryv.author.operation import Input
 from dryv.author.operation import OperationValue as Operation
 from dryv.author.schema import Field
@@ -19,11 +19,7 @@ class Upload(Input):
 # An operation reachable only through a form post.
 Send = files.operation("Send", Operation(input=Upload, output=Text))
 Send.facets(
-    dryv.OperationFacets(
-        http=Http.post("/files")
-        .input(form=Upload.name)
-        .output(Send.output, respond(200))
-    )
+    dryv.OperationFacets(http=Http.post("/files").input(form=Upload.name).res(200))
 )
 
 # The application that provides the operation.

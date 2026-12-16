@@ -4,7 +4,7 @@
 from dryv.author import dryv
 
 # HTTP helpers.
-from dryv.author.http import Http, respond
+from dryv.author.http import Http
 
 # Declares an operation.
 from dryv.author.operation import OperationValue as Operation
@@ -34,6 +34,6 @@ GetMyProfile.facets(
     dryv.OperationFacets(
         http=Http.get("/me")
         # 200 with the profile.
-        .output(GetMyProfile.output, respond(200))
+        .res(200)
     )
 )

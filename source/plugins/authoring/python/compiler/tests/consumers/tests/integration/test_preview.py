@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 from dryv.author import dryv
+from dryv.author.facets import RestOf
 from dryv.author.modules.behavior.behavior import body as native_body
 from dryv.author.modules.behavior.behavior import http as native_http
 from dryv.author.modules.behavior.behavior import operation as native_operation
@@ -358,11 +359,7 @@ def test_hardened_api_matches_independent_python_and_typescript_declarations() -
         reads=(Main.main,), writes=(Main.main,), transaction=dryv.Participation.PARTICIPANT
     )
     echo.facets(
-        dryv.OperationFacets(
-            http=dryv.http.post("/echo")
-            .input(echo.input, dryv.body())
-            .output(echo.output, dryv.respond(201))
-        )
+        dryv.OperationFacets(http=dryv.http.post("/echo").req(body=RestOf(Payload)).res(201))
     )
     domain.feature("Endpoint").operation("Echo", echo)
     preview = compile_ir(

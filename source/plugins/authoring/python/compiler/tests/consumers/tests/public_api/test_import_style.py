@@ -9,9 +9,10 @@ from types import ModuleType
 import pytest
 from dryv.author import dryv, find
 from dryv.author.app import App
+from dryv.author.facets import RestOf
 from dryv.author.find import CONTAINS
 from dryv.author.group import Group
-from dryv.author.http import Http, body, respond, status
+from dryv.author.http import Http, Response, status
 from dryv.author.http.status import OK
 from dryv.author.modules.composition.composition import AppDeclaration as native_AppDeclaration
 from dryv.author.operation import OperationValue as Operation
@@ -84,18 +85,12 @@ def test_facade_and_domain_imports_have_identical_canonical_meaning() -> None:
         domain.feature("Endpoint").operation("Echo", endpoint)
         if direct:
             endpoint.facets(
-                oh.Facets(
-                    http=Http.post("/echo")
-                    .input(endpoint.input, body())
-                    .output(endpoint.output, respond(Http.Status.OK))
-                )
+                oh.Facets(http=Http.post("/echo").req(body=RestOf(Message)).res(Http.Status.OK))
             )
         else:
             endpoint.facets(
                 dryv.OperationFacets(
-                    http=dryv.http.post("/echo")
-                    .input(endpoint.input, dryv.body())
-                    .output(endpoint.output, dryv.respond(200))
+                    http=dryv.http.post("/echo").req(body=RestOf(Message)).res(200)
                 )
             )
         app = App("choice") if direct else dryv.app("choice")
@@ -158,7 +153,7 @@ def test_direct_constants_and_namespace_constants_are_identical() -> None:
     assert PARTICIPANT is participation.PARTICIPANT is dryv.Participation.PARTICIPANT
     assert SERIALIZABLE is isolation.SERIALIZABLE is dryv.Isolation.SERIALIZABLE
     assert OK is status.OK is Http.Status.OK
-    assert respond(OK) == dryv.respond(200)
+    assert Response(OK) == Response(200)
 
 
 @pytest.mark.parametrize(
@@ -174,7 +169,7 @@ def test_standard_http_status_names_preserve_identity(name: str, original: str, 
     member = getattr(status, name)
     assert name in status.__all__
     assert member is getattr(status, original) is HTTPStatus(code)
-    assert respond(member) == dryv.respond(code)
+    assert Response(member) == Response(code)
 
 
 def test_field_project_preserves_source_and_nullability_without_mutating_descriptors() -> None:

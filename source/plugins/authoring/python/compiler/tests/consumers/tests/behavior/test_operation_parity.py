@@ -335,7 +335,7 @@ def test_query_derived_classes_do_not_silently_discard_declared_fields() -> None
 
 
 def test_array_operation_outputs_preserve_direction_and_canonical_meaning(tmp_path: Path) -> None:
-    from dryv.author.http import Http, respond
+    from dryv.author.http import Http
 
     group = dryv.Group("arrayoutputs")
     text = group.property("Text", dryv.Property.string())
@@ -347,8 +347,8 @@ def test_array_operation_outputs_preserve_direction_and_canonical_meaning(tmp_pa
     endpoints = group.feature("Endpoints")
     listed = endpoints.operation("List", dryv.Operation(output=Item, array=True))
     codes = endpoints.operation("Codes", dryv.Operation(output=text, array=True))
-    listed.facets(dryv.OperationFacets(http=Http.get("/items").output(listed.output, respond(200))))
-    codes.facets(dryv.OperationFacets(http=Http.get("/codes").output(codes.output, respond(200))))
+    listed.facets(dryv.OperationFacets(http=Http.get("/items").res(200)))
+    codes.facets(dryv.OperationFacets(http=Http.get("/codes").res(200)))
     app = dryv.App("arrayoutputs").groups(group).provides(listed, codes)
     actual = compile_ir(app.snapshot())
     assert semantic_ir_digest(actual) == semantic_ir_digest(

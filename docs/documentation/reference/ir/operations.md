@@ -346,10 +346,10 @@ Http.patch("/reports/{report_id}").req(query=Change.dry_run, body=RestOf(Change)
 
 #### Responses
 
-A response with no `representations` sends no body (`http.empty()`). `exclude` names optional output fields that are never written to the body; a server pack that does it declares `response-exclusion`. Without a written response the status is 204 with no output, 201 for a `create`, else 200. Representation kinds include `json-lines`, `json-seq` and `problem`.
+A response with no `representations` sends no body (`Res(204)`). `exclude` names optional output fields that are never written to the body (`Res(200, drop=(...))`); a server pack that does it declares `response-exclusion`. Without a written response the status is 204 with no output, 201 for a `create`, else 200. Representation kinds include `json-lines`, `json-seq` and `problem`.
 
 ```python
-facet.output(operation.output, respond(200, json(), exclude=(SignInResult.session_token,)))
+facet.res(200, media=JSON, drop=(SignInResult.session_token,))
 ```
 
 #### Conditional requests

@@ -1,7 +1,8 @@
 """Explicit transport mappings preserve operation contracts and implementation promises."""
 
 from dryv.author import dryv, http
-from dryv.author.http import Http, body, respond
+from dryv.author.facets import RestOf
+from dryv.author.http import Http
 from dryv.author.http.status import BAD_REQUEST, OK
 from dryv.author.operation import Input
 from dryv.author.operation import OperationValue as Operation
@@ -32,18 +33,14 @@ Echo.facets(
     dryv.OperationFacets(
         http=Http.post("/messages")
         .description("Explicit whole-schema body and response")
-        .input(Echo.input, body())
-        .output(
-            Echo.output,
-            respond(
-                OK,
-                http.json(),
-                http.xml(),
-                headers=(
-                    http.response_header("X-Id", field=Message.id),
-                    http.response_header("X-Service", value="messages"),
-                ),
+        .req(body=RestOf(Message))
+        .res(
+            OK,
+            headers=(
+                http.response_header("X-Id", field=Message.id),
+                http.response_header("X-Service", value="messages"),
             ),
+            media=(http.json(), http.xml()),
         )
         .failure(
             Invalid,
@@ -63,23 +60,17 @@ Search.facets(
             headers=http.named(SearchInput.token, "X-Token"),
             cookies=http.named(SearchInput.session, "session"),
         )
-        .output(Search.output, respond(OK, http.json(), http.csv()))
+        .res(OK, media=(http.json(), http.csv()))
     )
 )
 ObjectSearch = domain.operation("ObjectSearch", Operation(input=Message, output=Message))
 ObjectSearch.facets(
-    dryv.OperationFacets(
-        http=Http.get("/object-search")
-        .input(ObjectSearch.input, http.query_object())
-        .output(ObjectSearch.output, respond(OK))
-    )
+    dryv.OperationFacets(http=Http.get("/object-search").req(query=RestOf(Message)).res(OK))
 )
 FieldSearch = domain.operation("FieldSearch", Operation(input=Message, output=Message))
 FieldSearch.facets(
     dryv.OperationFacets(
-        http=Http.get("/field-search")
-        .input(query=[Message.id, Message.title])
-        .output(FieldSearch.output, respond(OK))
+        http=Http.get("/field-search").input(query=[Message.id, Message.title]).res(OK)
     )
 )
 
@@ -91,9 +82,7 @@ class TextInput(Input):
 Form = domain.operation("Form", Operation(input=TextInput, output=Text))
 Form.facets(
     dryv.OperationFacets(
-        http=Http.post("/form")
-        .input(form=TextInput.value)
-        .output(Form.output, respond(OK, http.text()))
+        http=Http.post("/form").input(form=TextInput.value).res(OK, media=http.text())
     )
 )
 Multipart = domain.operation("Multipart", Operation(input=TextInput, output=Text))
@@ -101,21 +90,17 @@ Multipart.facets(
     dryv.OperationFacets(
         http=Http.post("/multipart")
         .input(multipart=http.named(TextInput.value, "attachment"))
-        .output(Multipart.output, respond(OK, http.bytes_()))
+        .res(OK, media=http.bytes_())
     )
 )
 Stream = domain.operation("Stream", Operation(output=Text))
-Stream.facets(
-    dryv.OperationFacets(
-        http=Http.get("/events").output(Stream.output, respond(OK, http.event_stream()))
-    )
-)
+Stream.facets(dryv.OperationFacets(http=Http.get("/events").res(OK, media=http.event_stream())))
 Binary = domain.operation("Binary", Operation(input=TextInput, output=Text))
 Binary.facets(
     dryv.OperationFacets(
         http=Http.put("/binary")
         .input(body=TextInput.value)
-        .output(Binary.output, respond(299, http.bytes_("application/octet-stream")))
+        .res(299, media=http.bytes_("application/octet-stream"))
     )
 )
 

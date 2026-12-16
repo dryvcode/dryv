@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from dryv.author import PDF, AppFacets, dryv
-from dryv.author.http import Bearer, Cookie, Http, empty, json_lines, json_seq, problem, respond
+from dryv.author.http import Bearer, Cookie, Http, json_lines, json_seq, problem
 from dryv.compiler.modules.lowering import compile_ir
 from dryv.engine.modules.semantic.serialization import semantic_ir_digest
 
@@ -29,7 +29,7 @@ def test_the_http_surface_matches_typescript(tmp_path: Path) -> None:
     sign_in.facets(
         dryv.OperationFacets(
             http=Http.post("/sign-in")
-            .output(sign_in.output, respond(200, exclude=(Result.hidden,)))
+            .res(200, drop=(Result.hidden,))
             .auth(session, Bearer())
             .issue(session, Result.session)
             .issue(Cookie("device", maxage=86400), Result.device)
@@ -39,17 +39,13 @@ def test_the_http_surface_matches_typescript(tmp_path: Path) -> None:
     )
     tail = sessions.operation("Tail", dryv.Operation(output=token))
     tail.streams(tail.output)
-    tail.facets(
-        dryv.OperationFacets(http=Http.get("/tail").output(tail.output, respond(200, json_lines())))
-    )
+    tail.facets(dryv.OperationFacets(http=Http.get("/tail").res(200, media=json_lines())))
     drop = sessions.operation("Drop", dryv.Operation(output=token))
-    drop.facets(dryv.OperationFacets(http=Http.delete("/drop").output(drop.output, empty())))
+    drop.facets(dryv.OperationFacets(http=Http.delete("/drop").res(204)))
 
     report = sessions.operation("Report", dryv.Operation(output=token))
     report.facets(
-        dryv.OperationFacets(
-            http=Http.get("/report").output(report.output, respond(200, json_seq(), problem()))
-        )
+        dryv.OperationFacets(http=Http.get("/report").res(200, media=(json_seq(), problem())))
     )
 
     app = dryv.App("edge").groups(group).facets(AppFacets())

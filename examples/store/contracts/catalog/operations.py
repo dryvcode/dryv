@@ -7,9 +7,10 @@ function. The body of the method (the SQL) is written by hand in app/services/ca
 
 # The authoring entry point.
 from dryv.author import dryv
+from dryv.author.facets import RestOf
 
 # HTTP binding helpers: where each input comes from and what status is returned.
-from dryv.author.http import Http, body, query_object, respond
+from dryv.author.http import Http
 
 # `Input` groups loose operation parameters; `Operation` declares one operation.
 from dryv.author.operation import Input
@@ -58,9 +59,9 @@ ListProducts.facets(
     dryv.OperationFacets(
         http=Http.get("/products")
         # The whole input schema is read from the query string.
-        .input(ListProducts.input, query_object())
+        .req(query=RestOf(CatalogQuery))
         # Success is 200 with the page as JSON.
-        .output(ListProducts.output, respond(200))
+        .res(200)
     )
 )
 
@@ -87,7 +88,7 @@ GetProduct.facets(
         http=Http.get("/products/{id}")
         # `id` comes from the URL path: `{id}` in the address places the field `id`.
         # Success is 200.
-        .output(GetProduct.output, respond(200))
+        .res(200)
         # The failure is answered with 404.
         .failure(ProductNotFound, status=404)
     )
@@ -109,9 +110,9 @@ AddProduct.facets(
     dryv.OperationFacets(
         http=Http.post("/products")
         # The new product is the JSON request body.
-        .input(AddProduct.input, body())
+        .req(body=RestOf(NewProduct))
         # 201 Created.
-        .output(AddProduct.output, respond(201))
+        .res(201)
         # A taken SKU is a conflict.
         .failure(DuplicateSku, status=409)
     )
