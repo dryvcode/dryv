@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
 from http import HTTPStatus
-from typing import Any, ClassVar, Generic, Literal, Protocol, Self, TypeVar, cast
+from typing import Any, ClassVar, Generic, Literal, Protocol, Self, TypeVar, cast, overload
 
 from dryv.author.contracts import (
     DailyScheduleState,
@@ -570,6 +570,25 @@ class Http:
         self.claim(port)
         self.raw.input(port, source._state)
 
+    @overload
+    def input(self, first: InputPort[S], source: InputSource, /) -> Http: ...
+
+    @overload
+    def input(
+        self,
+        first: HttpInput | None = None,
+        *,
+        path: Place | None = None,
+        query: Place | None = None,
+        headers: Place | None = None,
+        cookies: Place | None = None,
+        body: BodyPlace | None = None,
+        form: Place | None = None,
+        multipart: Place | None = None,
+        drop: Place | None = None,
+        replace: Sequence[PlaceKind] = (),
+    ) -> Http: ...
+
     def input(
         self,
         first: HttpInput | InputPort[S] | None = None,
@@ -810,6 +829,24 @@ class Http:
             None if representation is None else representation._state,
         )
         return self
+
+    @overload
+    def output(
+        self, first: OutputPort[S] | ValueOutput[T] | ArrayOutput[T], response: Response, /
+    ) -> Http: ...
+
+    @overload
+    def output(
+        self,
+        first: HttpOutput | int | type[Schema],
+        response: type[Schema] | None = None,
+        *,
+        headers: Sequence[ResponseHeader] = (),
+        cookies: Sequence[tuple[Credential, Field[Any]]] = (),
+        location: str | Field[Any] | None = None,
+        redirect: str | None = None,
+        stream: Representation | None = None,
+    ) -> Http: ...
 
     def output(
         self,

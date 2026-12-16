@@ -308,11 +308,7 @@ RenameBook.facets(
 )
 
 DeleteBook = books.operation("DeleteBook", Operation(input=BookId).requires(Librarian))
-DeleteBook.facets(
-    dryv.OperationFacets(
-        http=Http.delete("/books/{id}")
-    )
-)
+DeleteBook.facets(dryv.OperationFacets(http=Http.delete("/books/{id}")))
 
 EchoShapes = shelf.operation("EchoShapes", Operation(input=Shapes, output=Shapes))
 EchoShapes.facets(

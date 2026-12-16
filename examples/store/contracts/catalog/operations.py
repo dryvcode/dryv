@@ -9,7 +9,7 @@ function. The body of the method (the SQL) is written by hand in app/services/ca
 from dryv.author import dryv
 
 # HTTP binding helpers: where each input comes from and what status is returned.
-from dryv.author.http import Http, body, path, query_object, respond
+from dryv.author.http import Http, body, query_object, respond
 
 # `Input` groups loose operation parameters; `Operation` declares one operation.
 from dryv.author.operation import Input, Operation

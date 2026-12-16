@@ -4,7 +4,7 @@
 from dryv.author import dryv
 
 # HTTP helpers.
-from dryv.author.http import Http, body, path, respond
+from dryv.author.http import Http, body, respond
 
 # Declares operations and loose inputs.
 from dryv.author.operation import Input, Operation
