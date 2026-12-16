@@ -23,7 +23,6 @@ from dryv.engine.contracts.semantic.foundation.refs import (
     QueryRef,
     SchemaFieldRef,
     SchemaRef,
-    StoreRef,
 )
 from dryv.engine.contracts.semantic.foundation.roles import FIELD_ROLES, SCHEMA_ROLES
 
@@ -33,9 +32,10 @@ from .field_sources import FieldSourceInput as FieldSourceInput
 from .field_sources import SourceFieldInput as SourceFieldInput
 from .field_sources import SourcePurpose as SourcePurpose
 from .field_sources import SourceValueInput as SourceValueInput
-from .hooks import StorageHook
-from .partitioning import PostgresPartitioning
 from .queries import QueryResultSource
+from .schema_facets import SchemaFacets as SchemaFacets
+from .schema_facets import SchemaStorage as SchemaStorage
+from .schema_facets import StorageKind as StorageKind
 from .schema_invariants import SchemaInvariant as SchemaInvariant
 from .schema_owner import SchemaOwner as SchemaOwner
 from .schema_storage import (
@@ -46,6 +46,9 @@ from .schema_storage import (
 )
 from .schema_storage import (
     SchemaStorageIndex as SchemaStorageIndex,
+)
+from .schema_storage import (
+    SchemaStorageLookup as SchemaStorageLookup,
 )
 from .schema_storage import check_renames
 from .schema_unique import SchemaUnique as SchemaUnique
@@ -82,7 +85,6 @@ FieldSelect: TypeAlias = Literal["default", "optional", "never"]
 RelationCardinality: TypeAlias = Literal["one-to-one", "one-to-many", "many-to-one", "many-to-many"]
 RelationLifecycle: TypeAlias = Literal["restrict", "cascade", "detach", "reset"]
 ProjectionPurpose: TypeAlias = Literal["read", "create", "edit", "find", "custom"]
-StorageKind: TypeAlias = Literal["persistent", "volatile"]
 QueryOperator: TypeAlias = Literal[
     "equal",
     "not-equal",
@@ -252,81 +254,6 @@ class Projection(ContractModel):
             raise ValueError("projection policies must be omitted when empty")
         unique = {item.ref: item for item in value}
         return [unique[ref] for ref in sorted(unique)]
-
-
-class SchemaStorage(ContractModel):
-    hooks: list[StorageHook] = Field(default_factory=list)
-    """Storage facet. Abstract Schemas may contribute rules without identity."""
-
-    name: str | None = Field(default=None, min_length=1)
-    renamed_from: str | None = Field(default=None, min_length=1)
-    """The table name this storage had before, so that its rows move to the current name."""
-    store: StoreRef | None = None
-    namespace: str | None = Field(default=None, pattern=r"^[A-Za-z][A-Za-z0-9_]*$")
-    """Logical storage namespace, such as a database schema. Defaults from the owning group."""
-    partitioning: PostgresPartitioning | None = None
-    kind: StorageKind = "persistent"
-    primary_key: list[str] | None = Field(default=None, min_length=1)
-    indexes: list[SchemaStorageIndex] | None = None
-    constraints: list[SchemaStorageConstraint] | None = None
-
-    @model_validator(mode="after")
-    def validate_rename(self) -> SchemaStorage:
-        if self.renamed_from is not None and self.renamed_from == self.name:
-            raise ValueError("storage renamed_from must differ from name")
-        return self
-
-    @field_validator("constraints")
-    @classmethod
-    def validate_constraints(
-        cls, value: list[SchemaStorageConstraint] | None
-    ) -> list[SchemaStorageConstraint] | None:
-        if value is None:
-            return None
-        if not value:
-            raise ValueError("storage constraints must be omitted when empty")
-        names = [item.name for item in value]
-        if len(set(names)) != len(names):
-            raise ValueError("schema storage constraint names must be unique")
-        return value
-
-    @field_validator("primary_key")
-    @classmethod
-    def validate_primary_key(cls, value: list[str] | None) -> list[str] | None:
-        if value is None:
-            return None
-        if any(not field for field in value):
-            raise ValueError("primary key fields must not be empty")
-        if len(set(value)) != len(value):
-            raise ValueError("primary key fields must be unique")
-        return value
-
-    @field_validator("indexes")
-    @classmethod
-    def validate_indexes(
-        cls, value: list[SchemaStorageIndex] | None
-    ) -> list[SchemaStorageIndex] | None:
-        if value is None:
-            return None
-        if not value:
-            raise ValueError("storage indexes must be omitted when empty")
-        names = [index.name for index in value if index.name is not None]
-        if len(set(names)) != len(names):
-            raise ValueError("schema storage index names must be unique")
-        signatures = [index.signature() for index in value]
-        if len(set(signatures)) != len(signatures):
-            raise ValueError("schema storage indexes must be unique")
-        return value
-
-
-class SchemaFacets(ContractModel):
-    storage: SchemaStorage | None = None
-
-    @model_validator(mode="after")
-    def validate_shape(self) -> SchemaFacets:
-        if self.storage is None:
-            raise ValueError("facets requires at least one semantic facet")
-        return self
 
 
 class DeferredRelation(ContractModel):

@@ -484,6 +484,18 @@ class Gone(Failure):
 title = Field(Text).roles(FieldRole.TITLE).tags("search").notes(NOTE, "Shown on every card.")
 ```
 
+### Lookups
+
+`Storage().lookup(by=(Draft.organization_id, Draft.status), order=Draft.created_at)` says how drafts are looked up. It is intent only: a pack chooses the index, sort key or partition. Once a Schema declares a lookup, a read of it that filters by no leading key, index or lookup field gets the warning `ir.query.no_lookup`.
+
+```python
+@classmethod
+def facets(cls):
+    return SchemaFacets(storage=Storage("drafts").identity(cls.id)
+                        .lookup(by=(cls.organization_id, cls.status), order=cls.created_at)
+                        .lookup(by=(cls.organization_id, cls.title)))
+```
+
 ### Cost
 
 An operation or a read says how much it costs to run with `cost = CHEAP` or `cost = COSTLY` (or `.cost(CHEAP)` on the value form). Packs and docs may use it, for example to cache or to queue. It is stored as the role word `cheap` or `costly`, so it shows up in `roles` in the Runtime IR and the pack context. A child's cost replaces its base's, and one concept is never both.

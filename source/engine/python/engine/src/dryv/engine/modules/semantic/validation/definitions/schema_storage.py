@@ -9,6 +9,7 @@ from dryv.engine.contracts.semantic import (
     SchemaStorageIndex,
 )
 from dryv.engine.contracts.semantic.definitions.partitioning import PostgresPartitioning
+from dryv.engine.contracts.semantic.definitions.schema_storage import SchemaStorageLookup
 from dryv.engine.contracts.semantic.definitions.schemas import SchemaUnique
 from dryv.engine.modules.semantic.validation.common import (
     _child,
@@ -101,6 +102,16 @@ def effective_storage_indexes(
             for name, rule in effective_uniques(ir, schema_name)
         )
     return tuple(indexes)
+
+
+def effective_storage_lookups(ir: DryvIR, schema_name: str) -> tuple[SchemaStorageLookup, ...]:
+    lookups: list[SchemaStorageLookup] = []
+    for _, storage in _storage_ancestors(ir, schema_name):
+        lookups.extend(storage.lookups or [])
+    local = _local_storage(ir, schema_name)
+    if local is not None:
+        lookups.extend(local.lookups or [])
+    return tuple(lookups)
 
 
 def effective_storage_constraints(
@@ -342,6 +353,19 @@ def validate_storage(
                         _child(index_path, "fields", str(field_position)),
                     )
                 )
+    for position, lookup in enumerate((local.lookups if local is not None else None) or []):
+        for slot in ("by", "order"):
+            for field_position, field_name in enumerate(getattr(lookup, slot)):
+                if field_name not in field_names:
+                    diagnostics.append(
+                        _error(
+                            "ir.storage.field_unresolved",
+                            f"lookup {slot} field {field_name!r} does not resolve on the effective schema",
+                            _child(
+                                storage_path, "lookups", str(position), slot, str(field_position)
+                            ),
+                        )
+                    )
     for position, constraint in enumerate((local.constraints if local is not None else None) or []):
         constraint_path = _child(storage_path, "constraints", str(position))
         slots: list[tuple[str, str]] = [("scope", name) for name in constraint.scope]

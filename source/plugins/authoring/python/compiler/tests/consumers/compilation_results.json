@@ -1,7 +1,7 @@
 {
   "scope": "Actual project-interpreter capture, snapshot decode, resolution, lowering and JSON serialization. Engine/IR semantic acceptance is separate.",
   "interpreter": "/home/alidante/Projects/own/org/dryvcode/products/dryv/source/plugins/authoring/python/compiler/.venv/bin/python",
-  "inputs_sha256": "3b06cf9ba825f270776ea35a98bb4b7a40ea16ef1050d9a127fe21b044ccaee2",
+  "inputs_sha256": "507e11cb98d3e293c514cee8f65c0c51e45b34e1cb992faab40cd48243e3b6fb",
   "results": [
     {
       "example": "capability_examples/choice.py",

@@ -356,6 +356,8 @@ installed extensions after a requirement is removed.
 
 An index may also declare `operator_class` (applied to every column) or `text_search` (a full-text configuration; needs method `gin` or `gist`, one field and no `unique`). A geometry field may set `geography: true`. The PostgreSQL migration planner reports an index with either option, and a geography column, as needing a reviewed mapping instead of dropping them; packs read the options from the context.
 
+`lookups` say how records of the schema are looked up: `by` lists the fields a read filters by and `order` the fields it returns them in. A lookup is intent only; a pack chooses the index, sort key or partition that serves it. The fields must resolve on the effective schema, and a lookup is unique by its `by` and `order`. Once a schema declares lookups, a read of it that filters by no field that leads a key, an index or a lookup gets the warning `ir.query.no_lookup`. A schema with no lookups is not checked. Python authors write `Storage("drafts").lookup(by=(cls.organization_id, cls.status), order=cls.created_at)`.
+
 `constraints` are named storage rules that are neither column checks nor indexes. `no-overlap` means rows with equal `scope` values (null equals null) must not have overlapping half-open windows `[start, end)`; a null `end` is an open window. `scope`, `start` and `end` must resolve to effective fields. Packs lower it (PostgreSQL: an exclusion constraint) or report it unsupported. Constraints are projected to generators with inherited ones first, like indexes.
 
 `kind` defaults to `persistent`; `volatile` is also allowed.

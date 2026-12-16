@@ -168,6 +168,7 @@ from .schemas import (
     SchemaStorageConstraintContext,
     SchemaStorageContext,
     SchemaStorageIndexContext,
+    SchemaStorageLookupContext,
 )
 from .types import (
     ArrayTypeContext,
@@ -370,6 +371,7 @@ __all__ = [
     "SchemaStorageConstraintContext",
     "SchemaStorageContext",
     "SchemaStorageIndexContext",
+    "SchemaStorageLookupContext",
     "SecondsContext",
     "SemanticId",
     "SemanticLinkContext",

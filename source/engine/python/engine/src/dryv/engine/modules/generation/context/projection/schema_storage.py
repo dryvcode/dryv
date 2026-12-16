@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from dryv.engine.contracts.semantic.definitions.schema_storage import SchemaStorageLookup
 from dryv.engine.contracts.semantic.definitions.schemas import (
     SchemaStorage,
     SchemaStorageConstraint,
@@ -31,6 +32,7 @@ def project_schema_storage(
     store: str | None,
     primary_key: tuple[str, ...] | None,
     indexes: tuple[SchemaStorageIndex, ...],
+    lookups: tuple[SchemaStorageLookup, ...],
     constraints: tuple[SchemaStorageConstraint, ...],
     request: RequestedField,
 ) -> ProjectedObject:
@@ -132,6 +134,29 @@ def project_schema_storage(
                         )
                 items.append(_object(item_fields))
             fields.append(ProjectedField("indexes", ProjectedCollection(tuple(items))))
+        elif child.name == "lookups":
+            lookup_items = []
+            for lookup in lookups:
+                lookup_fields: list[ProjectedField] = []
+                for requested in requested_children(child, ContextTypeRef("schema-storage-lookup")):
+                    if requested.name == "description":
+                        lookup_fields.append(
+                            ProjectedField("description", _optional_scalar(lookup.description))
+                        )
+                    elif requested.name in ("by", "order"):
+                        lookup_fields.append(
+                            ProjectedField(
+                                requested.name,
+                                ProjectedCollection(
+                                    tuple(
+                                        self.names.project(name, requested)
+                                        for name in getattr(lookup, requested.name)
+                                    )
+                                ),
+                            )
+                        )
+                lookup_items.append(_object(lookup_fields))
+            fields.append(ProjectedField("lookups", ProjectedCollection(tuple(lookup_items))))
         elif child.name == "constraints":
             constraint_items = []
             for constraint in constraints:

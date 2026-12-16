@@ -50,6 +50,7 @@ from dryv.engine.modules.semantic.validation.common.refs import _reference_kind
 from dryv.engine.modules.semantic.validation.common.schema import _property_exists
 from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 
+from .query_lookups import warn_without_lookup
 from .query_paging import primitive, validate_keyset
 from .query_rules import unique_sets, validate_absent
 from .query_search import search_columns, validate_facet_output, validate_full_text
@@ -343,6 +344,7 @@ def validate_queries(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
                 validate_transaction(ir, query)
             else:
                 _validate_query(ir, query)
+                diagnostics.extend(warn_without_lookup(ir, name, query, path))
         except ValueError as error:
             diagnostics.append(_error("ir.query.invalid", str(error), path))
     for name, schema in ir.schemas.items():

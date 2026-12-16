@@ -298,6 +298,12 @@ class SchemaStorageIndexContext(ContextModel):
     where: SchemaStoragePredicateContext | None
 
 
+class SchemaStorageLookupContext(ContextModel):
+    description: str | None = None
+    by: list[NameContext]
+    order: list[NameContext]
+
+
 class SchemaStorageConstraintContext(ContextModel):
     description: str | None = None
     name: NameContext
@@ -322,6 +328,7 @@ class SchemaStorageContext(ContextModel):
     kind: StorageKind
     primary_key: list[NameContext]
     indexes: list[SchemaStorageIndexContext]
+    lookups: list[SchemaStorageLookupContext]
     constraints: list[SchemaStorageConstraintContext]
 
 

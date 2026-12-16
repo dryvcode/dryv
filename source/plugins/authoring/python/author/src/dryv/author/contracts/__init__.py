@@ -294,6 +294,7 @@ from dryv.author.contracts.persistence.storage import (
 )
 from dryv.author.contracts.persistence.storage import StorageHookState as StorageHookState
 from dryv.author.contracts.persistence.storage import StorageIndexState as StorageIndexState
+from dryv.author.contracts.persistence.storage import StorageLookupState as StorageLookupState
 from dryv.author.contracts.persistence.storage import (
     StoragePartitioningState as StoragePartitioningState,
 )

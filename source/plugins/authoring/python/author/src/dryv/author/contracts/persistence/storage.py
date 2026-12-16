@@ -25,6 +25,13 @@ class StorageIndexState:
     text_search: str | None = None
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StorageLookupState:
+    description: str | None = None
+    by: tuple[str, ...]
+    order: tuple[str, ...] = ()
+
+
 PartitionScalarState: TypeAlias = str | int | float | bool | None
 
 
@@ -129,6 +136,7 @@ class StorageState:
     kind: Literal["persistent", "volatile"] = "persistent"
     primary_key: tuple[str, ...] | None = None
     indexes: tuple[StorageIndexState, ...] | None = None
+    lookups: tuple[StorageLookupState, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

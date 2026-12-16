@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dryv.engine.contracts.semantic.definitions.schema_storage import SchemaStorageLookup
 from dryv.engine.contracts.semantic.definitions.schemas import (
     Schema,
     SchemaStorageConstraint,
@@ -21,6 +22,7 @@ from dryv.engine.modules.semantic.validation.definitions.schema_storage import (
     effective_primary_key,
     effective_storage_constraints,
     effective_storage_indexes,
+    effective_storage_lookups,
 )
 
 from . import schema_views
@@ -131,6 +133,7 @@ class SemanticSchemaProjector(SchemaInvariantProjector):
                 primary_key = effective_primary_key(self.session.ir, facet_schema)
                 indexes = effective_storage_indexes(self.session.ir, facet_schema)
                 constraints = effective_storage_constraints(self.session.ir, facet_schema)
+                lookups = effective_storage_lookups(self.session.ir, facet_schema)
                 fields.append(
                     ProjectedField(
                         "facets",
@@ -140,6 +143,7 @@ class SemanticSchemaProjector(SchemaInvariantProjector):
                             effective_storage_store(self.session.ir, facet_schema),
                             primary_key,
                             indexes,
+                            lookups,
                             constraints,
                             child,
                         ),
@@ -253,6 +257,7 @@ class SemanticSchemaProjector(SchemaInvariantProjector):
         store: str | None,
         primary_key: tuple[str, ...] | None,
         indexes: tuple[SchemaStorageIndex, ...],
+        lookups: tuple[SchemaStorageLookup, ...],
         constraints: tuple[SchemaStorageConstraint, ...],
         request: RequestedField,
     ) -> ProjectedObject:
@@ -267,7 +272,15 @@ class SemanticSchemaProjector(SchemaInvariantProjector):
                     ProjectedNull()
                     if storage is None
                     else project_schema_storage(
-                        self, storage, namespace, store, primary_key, indexes, constraints, child
+                        self,
+                        storage,
+                        namespace,
+                        store,
+                        primary_key,
+                        indexes,
+                        lookups,
+                        constraints,
+                        child,
                     ),
                 )
             )

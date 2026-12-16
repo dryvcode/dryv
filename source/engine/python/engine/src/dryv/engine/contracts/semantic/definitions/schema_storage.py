@@ -72,6 +72,29 @@ class SchemaStorageIndex(ContractModel):
         return value
 
 
+class SchemaStorageLookup(ContractModel):
+    """How records are looked up: the fields a read filters by and the order it returns them in.
+
+    Intent only. A pack chooses the index, sort key or partition that serves it.
+    """
+
+    description: str | None = None
+    by: list[str] = Field(min_length=1)
+    order: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_fields(self) -> SchemaStorageLookup:
+        for label, names in (("by", self.by), ("order", self.order)):
+            if any(not name for name in names):
+                raise ValueError(f"storage lookup {label} fields must not be empty")
+            if len(set(names)) != len(names):
+                raise ValueError(f"storage lookup {label} fields must be unique")
+        return self
+
+    def signature(self) -> tuple[tuple[str, ...], tuple[str, ...]]:
+        return (tuple(self.by), tuple(self.order))
+
+
 class SchemaStorageConstraint(ContractModel):
     """A named storage-level rule that is not a column check or an index.
 

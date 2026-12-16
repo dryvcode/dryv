@@ -50,6 +50,7 @@ from dryv.author.contracts import (
     StorageConstraintState,
     StorageHookState,
     StorageIndexState,
+    StorageLookupState,
     StoragePartitioningState,
     StorageState,
     StorageViewState,
@@ -571,6 +572,7 @@ class StorageFacet:
         self._store: StoreReferenceState | None = None
         self._primary_key: tuple[str, ...] | None = None
         self._indexes: list[StorageIndexState] = []
+        self._lookups: list[StorageLookupState] = []
 
     def hook(
         self,
@@ -633,6 +635,16 @@ class StorageFacet:
         if not fields:
             raise AuthoringError("primary key requires at least one field")
         self._primary_key = tuple(fields)
+        return self
+
+    def lookups(self, *values: StorageLookupState) -> StorageFacet:
+        """How records are looked up; intent only, a pack chooses the index or sort key."""
+        for value in values:
+            if not value.by:
+                raise AuthoringError("a storage lookup needs at least one field to look up by")
+            if any(item in value.by for item in value.order):
+                raise AuthoringError("a lookup orders by fields other than those it looks up by")
+            self._lookups.append(value)
         return self
 
     def indexes(self, *values: StorageIndexInput) -> StorageFacet:
@@ -794,6 +806,7 @@ class StorageFacet:
             kind=self._kind,
             primary_key=self._primary_key,
             indexes=tuple(self._indexes) or None,
+            lookups=tuple(self._lookups) or None,
         )
 
 

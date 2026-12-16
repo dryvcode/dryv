@@ -18,6 +18,7 @@ from dryv.author.contracts import (
     SchemaState,
     SchemaUniqueState,
     StorageConstraintState,
+    StorageLookupState,
     StorageViewState,
 )
 from dryv.author.modules.behavior.handles import Expression, Failure, PolicyValue, ReadHandle
@@ -333,6 +334,27 @@ class Storage:
         if nulls_not_distinct:
             specification["nulls_not_distinct"] = True
         self.raw.indexes(specification)
+        return self
+
+    def lookup(
+        self,
+        *,
+        by: FieldInfo | tuple[FieldInfo, ...],
+        order: FieldInfo | tuple[FieldInfo, ...] = (),
+        description: str | None = None,
+    ) -> Storage:
+        """Say how records are looked up: filtered by `by`, returned in `order`.
+
+        Intent only. A pack chooses the index, sort key or partition. A read of this Schema that
+        filters by none of its keys, indexes or lookups gets a warning.
+        """
+        fields = by if isinstance(by, tuple) else (by,)
+        ordering = order if isinstance(order, tuple) else (order,)
+        self.raw.lookups(
+            StorageLookupState(
+                by=self._names(fields), order=self._names(ordering), description=description
+            )
+        )
         return self
 
     def partitioning(self, value: Partitioning) -> Storage:
