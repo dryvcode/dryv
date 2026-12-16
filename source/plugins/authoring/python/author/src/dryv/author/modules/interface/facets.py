@@ -258,7 +258,6 @@ class Named:
 
 def named(field: Field[Any], name: str | None = None, *, exposed: bool = False) -> Named:
     """Write a different wire name, or `exposed=True`, at the placement, never inside the schema."""
-    field.reference()
     if name is None:
         name = cast("FieldInfo", field).name
     if not isinstance(name, str) or not name.strip():

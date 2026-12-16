@@ -375,6 +375,7 @@ def test_http_facets_preserve_contract_and_require_one_owner() -> None:
 
 
 def test_explicit_http_field_sources_use_existing_canonical_paths() -> None:
+    from dryv.author.http import named
     from dryv.compiler.modules.lowering import compile_ir
 
     group = dryv.group("httpfields")
@@ -395,8 +396,8 @@ def test_explicit_http_field_sources_use_existing_canonical_paths() -> None:
         dryv.OperationFacets(
             http=dryv.http.get("/items/{id}")
             .input(
-                query=dryv.http.named(Input.search, "q"),
-                headers=dryv.http.named(Input.agent, "X-Agent"),
+                query=named(Input.search, "q"),
+                headers=named(Input.agent, "X-Agent"),
             )
             .output(operation.output, dryv.respond(200))
         )
