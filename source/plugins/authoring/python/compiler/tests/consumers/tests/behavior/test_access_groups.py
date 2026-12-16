@@ -76,7 +76,7 @@ def test_explicit_cross_owner_access(tmp_path: Path) -> None:
 
 def test_sensitive_query_requires_deliberate_exposure() -> None:
     import pytest
-    from dryv.author.http import query
+    from dryv.author.http import named
     from dryv.compiler.modules.resolution.index import AuthoringValidationError
 
     for allow in (False, True):
@@ -87,9 +87,7 @@ def test_sensitive_query_requires_deliberate_exposure() -> None:
             code = dryv.Field(text).sensitive()
 
         op = g.feature("Search").operation("Lookup", dryv.Operation(input=Input))
-        http = dryv.http.get("/find").input(
-            op.input.field(Input.code), query("code", exposed=allow)
-        )
+        http = dryv.http.get("/find").input(query=named(Input.code, exposed=allow))
         op.facets(dryv.OperationFacets(http=http))
         state = dryv.App("address").groups(g).snapshot()
         if allow:

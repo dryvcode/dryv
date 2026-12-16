@@ -251,6 +251,24 @@ Review the [transaction matrix](../../../../source/plugins/authoring/python/comp
 and the [capability/limitation ledger](../../../../source/plugins/authoring/python/compiler/tests/consumers/authoring_checklist.json)
 for runnable declarations, current authoring checks and separate compilation status.
 
+## HTTP placement, scopes and standard shapes
+
+An HTTP route places the fields of the operation input by name. `{name}` in the address places that field in the path. Anything else is written with `HttpInput` keywords, and `body=REMAINING` takes every field written nowhere else (a field left over without it is an error, and it is refused on `GET`, `DELETE` and `HEAD`).
+
+```python
+from dryv.author.http import REMAINING, Http, HttpOutput, named
+
+Http.patch(
+    "/reports/{report_id}",
+    HttpInput(query=Change.dry_run, headers=named(Change.trace, "X-Trace"), body=REMAINING),
+    HttpOutput(200, Report),
+)
+```
+
+`named(field, "wire-name")` writes a different wire name at the placement, and `named(field, exposed=True)` allows a sensitive value in the address. `spread(A, B)` joins schemas flat and refuses a field name in both. A scope (`HttpScope`) can carry shared placements (`input=`), success statuses by method (`success={"POST": 201}`) and an `empty` status; `child()` inherits them, and a route leaves one out with `drop=` or a whole kind with `replace=`.
+
+A registered record derives standard shapes as named projections: `Draft.create`, `Draft.edit` and `Draft.read` are `DraftCreate`, `DraftEdit` and `DraftRead`. A field is out of the create and edit shapes by `.system()`, generated or context roles, out of edit by `.create_only()`, and out of read by `.hidden()`. The projection description lists the reason for every field that is out.
+
 ## Authentication defaults
 
 Declare a requirement once on an application, or on a group when only that domain needs it:

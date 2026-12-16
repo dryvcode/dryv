@@ -18,12 +18,14 @@ SignUp = sign_in.operation(
     .rate_limit(limit=20, window=HOUR, key=trusted("client_address"))
     .failures(HandleTaken, RateLimited),
 )
+from dryv.author.http import REMAINING
+
 SignUp.facets(
-    dryv.OperationFacets(http=dryv.http.post("/auth/sign-up").input(SignUp.input.field(SignUpInput.email), dryv.body()))
+    dryv.OperationFacets(http=dryv.http.post("/auth/sign-up").input(body=REMAINING))
 )
 ```
 
-(A real operation binds every required input field.)
+(Every input field is placed: `body=REMAINING` takes the fields written nowhere else.)
 
 ## 2. Core meaning and facets
 

@@ -252,14 +252,26 @@ class Named:
 
     field: FieldInfo
     name: str
+    # Allows a sensitive value in the address, for example an emailed link.
+    exposed: bool = False
 
 
-def named(field: Field[Any], name: str) -> Named:
-    """Write a different wire name at the placement, never inside the schema."""
+def named(field: Field[Any], name: str | None = None, *, exposed: bool = False) -> Named:
+    """Write a different wire name, or `exposed=True`, at the placement, never inside the schema."""
+    field.reference()
+    if name is None:
+        name = cast("FieldInfo", field).name
     if not isinstance(name, str) or not name.strip():
         raise AuthoringError("named() needs a nonempty wire name")
-    field.reference()
-    return Named(field, name)
+    return Named(cast("FieldInfo", field), name, exposed)
+
+
+def _exposed_names(value: object | None) -> set[str]:
+    if isinstance(value, (list, tuple)):
+        return {name for item in value for name in _exposed_names(item)}
+    if isinstance(value, Named) and value.exposed:
+        return {value.field.name}
+    return set()
 
 
 PlaceKind = Literal["path", "query", "headers", "cookies", "body", "form", "multipart"]
@@ -636,6 +648,12 @@ class Http:
                 found.extend((name, "body", wire) for name, wire in _wire_names(part.body))
             return found
 
+        exposed = {
+            name
+            for part in (*self._parts, *(() if self._scope is None else self._scope.inputs))
+            for value in (part.path, part.query)
+            for name in _exposed_names(value)
+        }
         own = [item for part in self._parts for item in entries(part)]
         dropped = {name for part in self._parts for name, _ in _wire_names(part.drop)}
         replaced = {kind for part in self._parts for kind in part.replace}
@@ -664,9 +682,9 @@ class Http:
                 wanted_rest = True
         for name, (kind, wire) in merged.items():
             if kind == "query":
-                sources[name] = self._query_source(members.get(name), wire)
+                sources[name] = self._query_source(members.get(name), wire, name in exposed)
             elif kind == "path":
-                sources[name] = InputSource._of(_path(wire))
+                sources[name] = InputSource._of(_path(wire, exposed=name in exposed))
             elif kind == "headers":
                 sources[name] = InputSource._of(_header(wire))
             elif kind == "cookies":
@@ -702,11 +720,11 @@ class Http:
             self._bind(port.field(cast("Field[Any]", members[name])).port, sources[name])
 
     @staticmethod
-    def _query_source(field: FieldInfo | None, wire: str) -> InputSource:
+    def _query_source(field: FieldInfo | None, wire: str, exposed: bool = False) -> InputSource:
         """A field that holds a schema is read from the query as an object, not as one value."""
         if field is not None and field_shape(field) is not None:
-            return InputSource._of(_query_object())
-        return InputSource._of(_query(wire))
+            return InputSource._of(_query_object(exposed=exposed))
+        return InputSource._of(_query(wire, exposed=exposed))
 
     def _resolve_output(self, item: HttpOutput, port: object | None) -> None:
         if not isinstance(port, (OutputPort, ValueOutput, ArrayOutput)):
