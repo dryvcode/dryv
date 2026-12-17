@@ -1,5 +1,7 @@
 """A read derived from a FIND projection: one input field per operator."""
 
+from typing import Any, cast
+
 import pytest
 from dryv.author import dryv
 from dryv.author.contracts.diagnostics import AuthoringError
@@ -55,7 +57,7 @@ def test_find_derives_a_condition_and_an_optional_parameter_per_operator() -> No
 
     @group.schema("Page")
     class Page(dryv.Schema):
-        items = dryv.Field(DraftCard).array()
+        items = dryv.Field(cast("Any", DraftCard)).array()
         next = dryv.Field(Cursor).optional()
 
     class Scope(dryv.Parameters):
@@ -70,7 +72,7 @@ def test_find_derives_a_condition_and_an_optional_parameter_per_operator() -> No
         reads = (
             dryv.Read(Draft)
             .params(Scope)
-            .find(DraftFind)
+            .find(cast("Any", DraftFind))
             .where(
                 lambda row, args: (
                     row.field(Draft.organization_id).equal(args.field(Scope.organization_id)),
