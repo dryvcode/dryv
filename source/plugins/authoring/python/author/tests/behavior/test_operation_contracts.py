@@ -74,7 +74,7 @@ def test_inline_inputs_inherit_fields_and_keep_optionality() -> None:
     dryv.Operation(input=Listed)
 
     class Hidden(dryv.Input):
-        values = dryv.Field(text).hidden()
+        values = dryv.Field(text).cursor()
 
     with pytest.raises(dryv.AuthoringError, match="'values'"):
         dryv.Operation(input=Hidden)
