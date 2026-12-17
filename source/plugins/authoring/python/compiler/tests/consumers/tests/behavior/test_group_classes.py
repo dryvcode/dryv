@@ -17,15 +17,13 @@ def test_a_group_class_registers_what_it_is_given() -> None:
 
         tags = ("docs",)
 
-    # A type checker sees the methods of `Group` unbound, so the class is typed as `Any` here.
-    docs: Any = Docs
-    Text = docs.property("Text", dryv.Property.string())
+    Text = Docs.property("Text", dryv.Property.string())
 
-    @docs.schema("Chunk")
+    @Docs.schema("Chunk")
     class Chunk(dryv.Schema):
         line = dryv.Field(Text)
 
-    @docs.operation
+    @Docs.operation
     class Tail(Operation):
         output = Chunk
 
