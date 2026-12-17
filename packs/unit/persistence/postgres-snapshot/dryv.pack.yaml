@@ -4,7 +4,7 @@ layout: unit
 source: templates
 info:
   title: Store-scoped PostgreSQL snapshots
-  version: 0.3.0
+  version: 0.3.1
   description: Complete PostgreSQL schema snapshot for the selected canonical store. The Bun database CLI assembles immutable releases from the snapshot.
   summary: Generates contract-driven foundation artifacts with explicit preview behavior.
   purpose: persistence

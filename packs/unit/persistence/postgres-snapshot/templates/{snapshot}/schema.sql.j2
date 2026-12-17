@@ -316,7 +316,22 @@ CREATE TABLE "{{ ns }}"."{{ part.name }}" PARTITION OF "{{ ns }}"."{{ part.paren
 {%- set suffix = ('' if index.method == 'btree' else '_' ~ index.method) ~ ('' if index.where is none else '_partial_' ~ loop.index) -%}
 {%- set prefix = ("uq_" if index.unique else "ix_") ~ table_of(schema) ~ "__" ~ (cols.items | join("_")) -%}
 {%- set generated_name = prefix[:63 - suffix|length] ~ suffix -%}
-{{ "\n" }}CREATE {% if index.unique %}UNIQUE {% endif %}INDEX "{{ index.name if index.name is not none else generated_name }}" ON "{{ ns }}"."{{ table_of(schema) }}" USING {{ index.method }} ({% for item in index.fields %}"{{ item.snake }}"{% if index.method == 'gin' %}{% for f in schema.fields %}{% if f.name.raw == item.raw %}{% set tl = (sql_type(schema, f) | trim | lower) %}{% if tl[:7] == 'varchar' or tl == 'text' %} gin_trgm_ops{% endif %}{% endif %}{% endfor %}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}){% if index.nulls_not_distinct %} NULLS NOT DISTINCT{% endif %}{% if index.where is not none %} WHERE {{ x5(index.where.rule.node, schema.id ~ '.index') }}{% endif %};
+{{ "\n" }}CREATE {% if index.unique %}UNIQUE {% endif %}INDEX "{{ index.name if index.name is not none else generated_name }}" ON "{{ ns }}"."{{ table_of(schema) }}" USING {{ index.method }} ({% for item in index.fields %}"{{ item.snake }}"{% if index.method == 'gin' %}{% for f in schema.fields %}{% if f.name.raw == item.raw %}{% set tl = (sql_type(schema, f) | trim | lower) %}{% if tl[:7] == 'varchar' or tl == 'text' %} gin_trgm_ops{% endif %}{% endif %}{% endfor %}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}){% if index.nulls_not_distinct %} NULLS NOT DISTINCT{% endif %}{% if index.where is not none %} WHERE {{ x5(index.where.rule.node, schema.id ~ '.index') }}{% elif index.unique and schema.soft_delete %} WHERE {% for f in schema.fields %}{% if f.name.raw == schema.soft_delete %}"{{ f.name.snake }}"{% endif %}{% endfor %} IS NULL{% endif %};
+{%- endfor %}
+{#- A lookup is an index over its `by` then `order` fields, over live records when the schema soft-deletes. One that an index on the same columns already serves adds nothing. -#}
+{%- for lookup in schema.facets.storage.lookups %}
+{%- set lk = namespace(cols=[], served=false) -%}
+{%- for item in lookup.by %}{% if item.snake not in lk.cols %}{% set lk.cols = lk.cols + [item.snake] %}{% endif %}{% endfor -%}
+{%- for item in lookup.order %}{% if item.snake not in lk.cols %}{% set lk.cols = lk.cols + [item.snake] %}{% endif %}{% endfor -%}
+{%- for index in schema.facets.storage.indexes %}
+{%- set ic = namespace(items=[]) -%}
+{%- for item in index.fields %}{% set ic.items = ic.items + [item.snake] %}{% endfor -%}
+{%- if ic.items == lk.cols and index.where is none and not index.unique %}{% set lk.served = true %}{% endif -%}
+{%- endfor %}
+{%- if not lk.served %}
+{%- set lk_prefix = "ix_" ~ table_of(schema) ~ "__lk_" ~ (lk.cols | join("_")) -%}
+{{ "\n" }}CREATE INDEX "{{ lk_prefix[:63] }}" ON "{{ ns }}"."{{ table_of(schema) }}" ({% for name in lk.cols %}"{{ name }}"{% if not loop.last %}, {% endif %}{% endfor %}){% if schema.soft_delete %} WHERE {% for f in schema.fields %}{% if f.name.raw == schema.soft_delete %}"{{ f.name.snake }}"{% endif %}{% endfor %} IS NULL{% endif %};
+{%- endif %}
 {%- endfor %}
 {%- endif %}{% endfor %}
 {%- endfor %}

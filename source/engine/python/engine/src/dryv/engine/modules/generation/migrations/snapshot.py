@@ -40,7 +40,7 @@ from dryv.engine.modules.semantic.validation.definitions.schema_storage import (
 
 from .checks import check_rule
 from .field_checks import field_check
-from .predicates import index_predicate
+from .predicates import index_predicate, lookup_indexes
 from .snapshot_indexes import full_text_indexes
 from .snapshot_names import constraint_name as constraint_name
 from .snapshot_names import content_digest as content_digest
@@ -352,6 +352,7 @@ def storage_snapshot(ir: DryvIR, store: str) -> StorageSnapshot:
                     where=predicate,
                 )
             )
+        indexes.extend(lookup_indexes(ir, name, indexes))
         if any(
             constraint.kind not in {"references", "same-as"}
             for constraint in effective_storage_constraints(ir, name)
