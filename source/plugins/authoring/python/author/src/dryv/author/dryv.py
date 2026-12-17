@@ -45,6 +45,7 @@ from dryv.author.modules.behavior.operations import Operation as Operation
 from dryv.author.modules.behavior.operations import OutputPort as OutputPort
 from dryv.author.modules.behavior.operations import ValueOutput as ValueOutput
 from dryv.author.modules.behavior.operations import operation as operation
+from dryv.author.modules.behavior.stream import Stream as Stream
 from dryv.author.modules.behavior.workflow_steps import Flow as Flow
 from dryv.author.modules.behavior.workflow_steps import days as days
 from dryv.author.modules.behavior.workflows import Call as Call
@@ -352,6 +353,7 @@ __all__ = [
     "StorageScope",
     "Store",
     "Stores",
+    "Stream",
     "Sum",
     "Surface",
     "Theme",

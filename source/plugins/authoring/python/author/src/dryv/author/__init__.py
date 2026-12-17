@@ -141,6 +141,7 @@ from .dryv import Storage as Storage
 from .dryv import StorageScope as StorageScope
 from .dryv import Store as Store
 from .dryv import Stores as Stores
+from .dryv import Stream as Stream
 from .dryv import Surface as Surface
 from .dryv import Theme as Theme
 from .dryv import Token as Token
@@ -347,6 +348,7 @@ __all__ = [
     "StorageScope",
     "Store",
     "Stores",
+    "Stream",
     "Surface",
     "Theme",
     "Token",

@@ -234,7 +234,7 @@ pub async fn execute(
     if read
         .envelope
         .as_ref()
-        .is_some_and(|members| members.values().any(|name| name == "total"))
+        .is_some_and(|members| members.values().any(|name| name == "total" || name == "pages"))
     {
         let mut count = query.clone();
         count
@@ -250,24 +250,33 @@ pub async fn execute(
     }
     let mut limit = 0_u64;
     let mut offset = 0_u64;
+    let mut page_number = 0_u64;
+    // A limit the caller left out takes the plan's default; a missing one without a default is an error.
+    let integer = |name: &str, default: Option<u64>| -> Result<i64, ApiError> {
+        match params.get(name) {
+            Some(Wire::Number(value)) => value.as_i64().ok_or_else(ApiError::internal),
+            Some(Wire::Null) | None if default.is_some() => Ok(default.unwrap_or_default() as i64),
+            _ => Err(ApiError::validation(name, "Expected an integer.")),
+        }
+    };
     if let Some(page) = &read.page {
-        let integer = |name: &str| -> Result<i64, ApiError> {
-            match params.get(name) {
-                Some(Wire::Number(value)) => value.as_i64().ok_or_else(ApiError::internal),
-                _ => Err(ApiError::validation(name, "Expected an integer.")),
-            }
+        limit = integer(&page.limit, page.default_limit)?.clamp(1, page.max_limit as i64) as u64;
+        offset = if params.contains_key(&page.offset) {
+            std::cmp::max(integer(&page.offset, Some(0))?, 0) as u64
+        } else {
+            0
         };
-        limit = integer(&page.limit)?.clamp(1, page.max_limit as i64) as u64;
-        offset = std::cmp::max(integer(&page.offset)?, 0) as u64;
+        query.limit(limit).offset(offset);
+    }
+    if let Some(pages) = &read.pages {
+        limit = integer(&pages.size, pages.default_size)?.clamp(1, pages.max_size as i64) as u64;
+        page_number = std::cmp::max(integer(&pages.page, Some(1))?, 1) as u64;
+        offset = (page_number - 1) * limit;
         query.limit(limit).offset(offset);
     }
     let mut next = Wire::Null;
     let rows = if let Some(keyset) = &read.keyset {
-        limit = match params.get(&keyset.limit) {
-            Some(Wire::Number(value)) => value.as_i64().ok_or_else(ApiError::internal)?,
-            _ => return Err(ApiError::validation(&keyset.limit, "Expected an integer.")),
-        }
-        .clamp(1, keyset.max_limit as i64) as u64;
+        limit = integer(&keyset.limit, keyset.default_limit)?.clamp(1, keyset.max_limit as i64) as u64;
         let page = cursor::Page {
             plan,
             read,
@@ -313,6 +322,9 @@ pub async fn execute(
                             "total" => Wire::from(total),
                             "limit" => Wire::from(limit),
                             "offset" => Wire::from(offset),
+                            "page" => Wire::from(page_number),
+                            "size" => Wire::from(limit),
+                            "pages" => Wire::from(if limit == 0 { 0 } else { (total + limit as i64 - 1) / limit as i64 }),
                             "next" => next.clone(),
                             "facets" => facets.clone(),
                             _ => Wire::Null,

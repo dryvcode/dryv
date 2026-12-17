@@ -519,6 +519,16 @@ class ListDrafts(Operation):
 
 `Keyset(after=, limit=, items=, next=, default=, most=)` and `Offset(offset=, limit=, items=, total=, echo_limit=, echo_offset=, default=, most=)` and `Pages(page=, size=, items=, total=, pages=, echo_page=, echo_size=, default=, most=)` point at fields of the input (`after`, `limit`, `offset`) and the output (`items`, `next`, `total`, `echo_limit`, `echo_offset`; the last three are the count and the page size and position that were used). The read's parameters of those names become its paging parameters, `most` is the largest page, and `default`, which needs an optional limit, the page size when the caller sends none. The output schema holds exactly the mapped fields. A bare read that selects nothing returns the projection the operation's rows are: the output, its list, or the items of the page (`items = Field(DraftCard).array()`); each projection field is read from the field it was projected from. An abstract operation may write `paging` once for its children; `reads` is written on the child. `BODY` and `LINK_HEADER` on an HTTP scope decide where the next cursor travels, and the `.cursor()` role marks the cursor field.
 
+### Streams
+
+`output = Stream(LogLine)` on a class operation says the result is a sequence that arrives over time; each facet picks the form. A streamed input is not written yet.
+
+```python
+@group.operation
+class TailLogs(Operation):
+    output = Stream(LogLine)
+```
+
 ### Class words on a schema
 
 A schema class can say these things as class attributes, in place of `facets()`:

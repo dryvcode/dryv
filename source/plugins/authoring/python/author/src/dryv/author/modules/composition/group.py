@@ -43,6 +43,7 @@ from dryv.author.modules.behavior.handles import (
 )
 from dryv.author.modules.behavior.operations import Operation
 from dryv.author.modules.behavior.policies import AuthoredPolicy
+from dryv.author.modules.behavior.stream import Stream
 from dryv.author.modules.behavior.workflow_steps import Flow
 from dryv.author.modules.behavior.workflows import Workflow
 from dryv.author.modules.composition import declarative
@@ -589,6 +590,9 @@ class _Declarations:
             members = tuple(input_value)
             input_value = members[0] if len(members) == 1 else spread(*members)
         output_value = words.get("output")
+        streamed = False
+        if isinstance(output_value, Stream):
+            streamed, output_value = True, output_value.value
         array = isinstance(output_value, (list, tuple))
         if isinstance(output_value, (list, tuple)):
             if len(output_value) != 1:
@@ -600,6 +604,8 @@ class _Declarations:
         built: Operation[Any, Any] = cast("Any", Operation)(
             input=input_value, output=output_value, array=array
         )
+        if streamed:
+            built.streams(built.output)
         text = declarative.docstring(cls)
         if text is not None:
             built.description(text)
