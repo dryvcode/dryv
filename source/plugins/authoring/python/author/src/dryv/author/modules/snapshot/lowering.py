@@ -4,7 +4,13 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from dryv.author.contracts import AuthorState, DeclarationIdentity, SchemaState
+from dryv.author.contracts import (
+    AuthorState,
+    DeclarationIdentity,
+    DeclRef,
+    PolicyState,
+    SchemaState,
+)
 from dryv.author.modules.composition.registration import SourceGroup
 from dryv.author.modules.foundation.contexts import slots
 from dryv.author.modules.foundation.core import AuthoringError, Ref
@@ -44,6 +50,49 @@ def validate_expression_dependencies(state: AuthorState, groups: tuple[SourceGro
                 )
 
 
+def infer_owner_policies(
+    state: AuthorState, completed: dict[DeclarationIdentity, SchemaState]
+) -> dict[DeclarationIdentity, SchemaState]:
+    """An owner written as a field alone takes the policy value named like it.
+
+    A field that is a relation says whose the record is through the owned schema it points at, so
+    it stays as it is. Any other takes the one policy slot with the field's name and property.
+    """
+    providers: dict[str, list[tuple[PolicyState, DeclRef]]] = {}
+    for item in state.declarations:
+        if isinstance(item.state, PolicyState) and item.state.context is not None:
+            for slot in item.state.context.provides or {}:
+                providers.setdefault(slot, []).append(
+                    (item.state, DeclRef("policy", item.identity))
+                )
+    result = dict(completed)
+    for identity, schema in completed.items():
+        if not schema.owner or all(entry.policy is not None for entry in schema.owner):
+            continue
+        entries = []
+        for entry in schema.owner:
+            field = schema.fields.get(entry.field)
+            if entry.policy is not None or field is None or field.relation is not None:
+                entries.append(entry)
+                continue
+            found = [
+                ref
+                for policy, ref in providers.get(entry.field, ())
+                if policy.context is not None
+                and (policy.context.provides or {})[entry.field] == field.ref
+            ]
+            if len(found) != 1:
+                raise AuthoringError(
+                    f"owner {entry.field!r} names "
+                    + ("no policy slot" if not found else f"{len(found)} policy slots")
+                    + f" called {entry.field!r} of its type; write Owner({entry.field}, "
+                    "Policy.field(Context.slot))"
+                )
+            entries.append(replace(entry, policy=found[0], name=entry.field))
+        result[identity] = replace(schema, owner=tuple(entries))
+    return result
+
+
 def lower_snapshot(state: AuthorState, groups: tuple[SourceGroup, ...]) -> AuthorState:
     validate_expression_dependencies(state, groups)
     schemas = {
@@ -60,6 +109,7 @@ def lower_snapshot(state: AuthorState, groups: tuple[SourceGroup, ...]) -> Autho
         if item.identity in schemas and isinstance(item.state, SchemaState)
     }
     completed = complete_storage(schemas, local_states, pending)
+    completed = infer_owner_policies(state, completed)
     lowered = replace(
         state,
         declarations=tuple(

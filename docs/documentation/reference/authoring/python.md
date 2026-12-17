@@ -557,7 +557,7 @@ class Draft(dryv.Schema):
         return (Unique(cls.organization_id, cls.title, failure=TitleTaken),)
 ```
 
-- `owner` is an `Owner(field, policy value)`, a field alone (ownership through a relation to an owned schema), or two of them in a tuple for a record that belongs to one of two owners.
+- `owner` is an `Owner(field, policy value)`, a field alone, or two of them in a tuple for a record that belongs to one of two owners. A field alone that is a relation to an owned schema is ownership through that relation. Any other field takes the one policy slot with the same name and property (`owner = organization_id` with a policy providing `organization_id`); none or several is an error that asks for the explicit `Owner(...)`.
 - `soft_delete` names the nullable instant that marks a record deleted; write it once on a base.
 - `unknown` is `REJECT`, `STRIP` or `KEEP` (from `dryv.author.unknown`) and replaces the operation's choice wherever the schema is the input.
 - `rules()` returns `Unique(...)` rules and adds to the ones in `facets()`.
