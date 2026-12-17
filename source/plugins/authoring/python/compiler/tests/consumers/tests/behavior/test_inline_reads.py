@@ -180,7 +180,7 @@ def test_a_bare_read_without_projection_rows_is_an_error() -> None:
 
 
 def test_a_style_checks_its_bounds() -> None:
-    group, Draft, Text, _ = _group("inline_rules")
+    _, Draft, _, _ = _group("inline_rules")
     with pytest.raises(AuthoringError, match="at most most"):
         dryv.Keyset(
             after=Draft.title,  # type: ignore[arg-type]
