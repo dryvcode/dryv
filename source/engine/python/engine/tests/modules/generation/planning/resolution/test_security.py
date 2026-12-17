@@ -84,11 +84,25 @@ def test_server_rules_apply_to_backends_only() -> None:
 
 
 def test_a_bound_use_case_pack_counts_as_enforcing_its_rules() -> None:
-    from types import SimpleNamespace
-
+    from dryv.engine.contracts.generation.packs import DryvPack
+    from dryv.engine.contracts.generation.usage.packs import PackActivation
     from dryv.engine.modules.generation.planning.resolution.security import delegated_rules
 
-    usecase = SimpleNamespace(capabilities=SimpleNamespace(security=["read-bound", "list-filters"]))
-    activation = SimpleNamespace(bind={"operation.usecase": SimpleNamespace(name="orm")})
-    assert delegated_rules(activation, {"orm": usecase}) == {"read-bound", "list-filters"}  # type: ignore[arg-type]
-    assert delegated_rules(activation, {}) == frozenset()  # type: ignore[arg-type]
+    usecase = DryvPack.model_validate(
+        {
+            "version": "dryv.pack/v1alpha1",
+            "key": "test.orm",
+            "source": "templates",
+            "info": {"title": "Orm", "version": "1.0.0", "purpose": "persistence"},
+            "capabilities": {"security": ["read-bound", "list-filters"]},
+        }
+    )
+    activation = PackActivation.model_validate(
+        {
+            "source": {"ref": "#/sources/packs/orm", "path": "."},
+            "destination": {"ref": "#/destinations/out"},
+            "bind": {"operation.usecase": {"ref": "#/packs/orm"}},
+        }
+    )
+    assert delegated_rules(activation, {"orm": usecase}) == {"read-bound", "list-filters"}
+    assert delegated_rules(activation, {}) == frozenset()

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dryv.engine.contracts.generation.context.persistence import PersistencePlan, SelectionPlan
+from dryv.engine.contracts.generation.context.read_plan import ReadPlanQueryContext
 from dryv.engine.contracts.semantic import DryvIR, SchemaField
 from dryv.engine.modules.generation.context.projection.behavior_operations import (
     persistence_selections,
@@ -89,6 +90,7 @@ def test_a_read_plan_mirrors_into_typed_context() -> None:
     plan = persistence_plan(ir, "reference.List", ir.operations["reference.List"])
     assert plan.read is not None
     context = mirror(plan.read)
+    assert isinstance(context, ReadPlanQueryContext)
     assert context.root == plan.read.root
     assert [item.name for item in context.parameters] == [
         item.name for item in plan.read.parameters
