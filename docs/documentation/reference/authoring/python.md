@@ -533,6 +533,10 @@ class Docs(Domain):
     """Everything about documents."""
 ```
 
+### Caller-chosen sort, search and select
+
+`Read(...).dynamic(sort=(Params.sort, (Item.title,)), search=(Params.q, (Item.title,)), select=(Params.fields, (Item.id, Item.title)))` lets the caller sort (`title` or `-title`), search and select at request time from the fields listed. Each input is an optional parameter, `select` a list. A caller-chosen sort cannot be combined with keyset paging. A facet (`Http`, `WebSocket`, `Rpc`, `Schedule`) takes `.tags(...)`, `.roles(...)` and `.notes(kind, text)` like an operation does.
+
 ### Conditions
 
 `@condition` names a fact about a record. Inside it `cls` is the record, so `cls.archived_at` is its field; compare with `==`, `!=`, `<`, `<=`, `>` and `>=` against `EMPTY` (null or missing), `NOW` (the time of the request) or a plain value, and combine with `&`, `|` and `~`. The result is recorded as an expression named after the schema and the method (`InvitePending`), and `cls.pending` is that expression, so `Unique(cls.email, when=cls.pending, failure=Taken)` names it. A unique rule's condition is one empty-or-not test of a stored field, which is what an index can enforce.
