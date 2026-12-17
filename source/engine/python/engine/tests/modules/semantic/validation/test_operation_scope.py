@@ -162,7 +162,7 @@ def test_unscoped_operations_keep_existing_behavior() -> None:
     assert result.valid, result.diagnostics
 
 
-def test_operation_scope_rejects_create_role() -> None:
+def test_a_handwritten_operation_may_scope_under_any_role() -> None:
     data = _base("delete")
     operation = data["operations"]["orders.FindOrders"]
     operation["role"] = "create"
@@ -171,7 +171,7 @@ def test_operation_scope_rejects_create_role() -> None:
     }
     operation.pop("output", None)
 
-    assert "ir.operation.scope_role_invalid" in _diagnostic_codes(data)
+    assert "ir.operation.scope_role_invalid" not in _diagnostic_codes(data)
 
 
 def test_operation_scope_requires_persistent_target_schema() -> None:
