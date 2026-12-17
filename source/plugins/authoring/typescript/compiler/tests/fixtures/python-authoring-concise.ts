@@ -48,12 +48,15 @@ const rules = domain.expressions({
   ),
 });
 domain.queries({
-  TaskList: readQuery.from(models.Task).select((row) => ({
-    id: row.fields.id,
-    user: row
-      .follow(models.Task.fields.user_id, users.User)
-      .select((user) => ({ display_name: user.fields.display_name })),
-  })),
+  TaskList: readQuery
+    .from(models.Task)
+    .most(100)
+    .select((row) => ({
+      id: row.fields.id,
+      user: row
+        .follow(models.Task.fields.user_id, users.User)
+        .select((user) => ({ display_name: user.fields.display_name })),
+    })),
 });
 const lookup = domain.operations({
   Lookup: operation()

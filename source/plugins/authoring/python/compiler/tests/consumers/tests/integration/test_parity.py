@@ -93,7 +93,7 @@ def test_contexts_reads_and_defaults_match_both_existing_sdks() -> None:
         id = dryv.column(Task.id)
         user = dryv.related(Task.user_id, UserView)
 
-    domain.read("TaskList", dryv.read(Task).select(TaskView))
+    domain.read("TaskList", dryv.read(Task).most(100).select(TaskView))
     lookup = domain.operation(
         "Lookup",
         dryv.operation(input=Request, output=Request)
@@ -175,7 +175,9 @@ def test_contexts_reads_and_defaults_match_both_existing_sdks() -> None:
     )
     legacy.queries(
         {
-            "TaskList": native_read_query(models.Task).select(
+            "TaskList": native_read_query(models.Task)
+            .most(100)
+            .select(
                 lambda row: {
                     "id": row.column(models.Task.field("id")),
                     "user": row.follow(models.Task.field("user_id"), users.User).select(

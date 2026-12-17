@@ -21,6 +21,7 @@ const scheme = reference
 const { ByCode } = reads.queries({
   ByCode: readQuery
     .from(scheme)
+    .most(100)
     .params({ prefix: Code })
     .where((row, args) => [row.fields.code.compare("starts-with", args.prefix)])
     .select((row) => ({ code: row.fields.code })),
