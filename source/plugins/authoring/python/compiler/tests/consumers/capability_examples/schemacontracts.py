@@ -165,7 +165,7 @@ Forward = records.transaction(
 )
 
 # A query-derived class declares no inferred Python fields.
-Names = records.read("Names", dryv.Read(User).select(User.title))
+Names = records.read("Names", dryv.Read(User).most(100).select(User.title))
 
 
 @records.schema("NamesResult", query=Names)
@@ -199,7 +199,7 @@ class ContactShape(dryv.Shape):
     address = dryv.column(Contact.address)
 
 
-Contacts = records.read("Contacts", dryv.Read(Contact).select(ContactShape))
+Contacts = records.read("Contacts", dryv.Read(Contact).most(100).select(ContactShape))
 
 
 @records.schema("ContactOwners", query=Contacts, selection=(ContactShape.owner,))
@@ -225,7 +225,9 @@ class GenericEnvelope(Schema):
     payload = Field(TextObject)
 
 
-Payloads = records.read("Payloads", dryv.Read(GenericEnvelope).select(GenericEnvelope.payload))
+Payloads = records.read(
+    "Payloads", dryv.Read(GenericEnvelope).most(100).select(GenericEnvelope.payload)
+)
 
 
 @records.schema("GenericPayload", query=Payloads, selection=(GenericEnvelope.payload,))

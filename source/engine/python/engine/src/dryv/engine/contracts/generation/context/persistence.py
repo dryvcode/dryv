@@ -221,6 +221,8 @@ class ReadPlan(ContractModel):
     page: PagePlan | None = None
     keyset: KeysetPlan | None = None
     pages: PagesPlan | None = None
+    # The most rows an unpaged read returns.
+    most: int | None = None
     dynamic: DynamicPlan | None = None
     envelope: dict[str, str] | None = None
     missing: FailurePlan | None = None

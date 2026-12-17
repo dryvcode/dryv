@@ -41,9 +41,9 @@ def test_computed_selection_and_rules_reject_same_named_foreign_record_fields() 
         score = dryv.computed(Score)
 
     with pytest.raises(dryv.AuthoringError, match="different schema"):
-        dryv.Read(Other).select(OtherView)
+        dryv.Read(Other).most(100).select(OtherView)
     with pytest.raises(dryv.AuthoringError, match="different schema"):
-        dryv.Read(Other).select(Other.amount).rules(allowed)
+        dryv.Read(Other).most(100).select(Other.amount).rules(allowed)
 
 
 def test_spatial_computation_sources_cannot_be_rebound_to_same_named_foreign_fields() -> None:
@@ -73,7 +73,7 @@ def test_spatial_computation_sources_cannot_be_rebound_to_same_named_foreign_fie
         area = dryv.computed(Score)
 
     with pytest.raises(dryv.AuthoringError, match="different schema"):
-        dryv.Read(Other).select(OtherView)
+        dryv.Read(Other).most(100).select(OtherView)
 
 
 def test_inherited_read_context_has_typescript_parity_and_subprocess_evidence(

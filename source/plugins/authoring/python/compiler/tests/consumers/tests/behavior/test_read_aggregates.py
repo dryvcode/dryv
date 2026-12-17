@@ -57,7 +57,7 @@ def _app() -> dryv.App:
             where=lambda row, args: (row.field(Entry.memo).literal("paid"),),
         )
 
-    group.read("Accounts", dryv.Read(Account).select(AccountRow))
+    group.read("Accounts", dryv.Read(Account).most(100).select(AccountRow))
     return dryv.App("aggregates").groups(group).stores(Database)
 
 

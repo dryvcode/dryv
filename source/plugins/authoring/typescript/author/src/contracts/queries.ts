@@ -131,6 +131,8 @@ export interface ReadQueryState {
     readonly maxSize: number;
     readonly defaultSize?: number;
   };
+  /** The most rows an unpaged read of many rows returns. */
+  readonly most?: number;
   /** What a caller may sort, search and select by at request time. */
   readonly dynamic?: {
     readonly sort?: QueryDynamicInputState;

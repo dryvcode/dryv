@@ -42,7 +42,7 @@ class Document(Schema):
         )
 
 
-Titles = storage.read("Titles", dryv.Read(Document).select(Document.id, Document.title))
+Titles = storage.read("Titles", dryv.Read(Document).most(100).select(Document.id, Document.title))
 
 
 @storage.schema("TitleReport", query=Titles)

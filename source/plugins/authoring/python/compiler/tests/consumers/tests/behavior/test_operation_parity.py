@@ -98,7 +98,7 @@ def test_query_symbols_cannot_escape_callbacks_or_cross_parameter_owners() -> No
     class Other(Parameters):
         name = Parameter(text)
 
-    read = Read(Item).params(Search)
+    read = Read(Item).most(100).params(Search)
     with pytest.raises(native_AuthoringError, match="different declaration"):
         read.where(lambda row, args: (row.field(Item.name).equal(args.field(Other.name)),))
     symbols: list[tuple[QueryValue[str], Argument[str]]] = []
@@ -275,7 +275,7 @@ def test_read_bindings_validate_ownership_completeness_and_recovery() -> None:
     class OtherSearch(dryv.Parameters):
         name = dryv.Parameter(text)
 
-    read = group.read("Lookup", dryv.Read(Record).params(Search).select(Record.name))
+    read = group.read("Lookup", dryv.Read(Record).most(100).params(Search).select(Record.name))
     owner = dryv.Operation(input=Record, output=Record)
     other = dryv.Operation(input=Record)
     binding = dryv.bind(Search.name, owner.input.field(Record.name))
@@ -312,7 +312,7 @@ def test_query_derived_classes_do_not_silently_discard_declared_fields() -> None
     class Item(dryv.Schema):
         name = dryv.Field(text)
 
-    read = group.read("Names", dryv.Read(Item).select(Item.name))
+    read = group.read("Names", dryv.Read(Item).most(100).select(Item.name))
     with pytest.raises(dryv.AuthoringError, match="without authored fields"):
 
         @group.schema("Wrong", query=read)

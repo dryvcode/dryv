@@ -9155,6 +9155,16 @@
     "source": "definitions/queries.ts",
     "status": "implemented"
   },
+  "typescript:QueryDeclaration.most": {
+    "capability": "reads.read",
+    "domain": "reads",
+    "evidence": [
+      "tests/behavior/test_operation_parity.py::test_query_parameters_predicates_order_and_pagination_match_official"
+    ],
+    "prototype": "Read.most(rows)",
+    "source": "definitions/queries.ts",
+    "status": "implemented"
+  },
   "typescript:QueryDeclaration.pages": {
     "capability": "reads.read",
     "domain": "reads",

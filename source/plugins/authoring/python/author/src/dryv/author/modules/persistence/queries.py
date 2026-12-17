@@ -178,6 +178,7 @@ class ReadQuery(Declaration, MetadataMixin):
         self._keyset: QueryKeysetState | None = None
         self._pages: QueryPagesState | None = None
         self._dynamic: QueryDynamicState | None = None
+        self._most: int | None = None
         self._full_text: QueryFullTextState | None = None
         self._group_by: tuple[QueryColumnState, ...] | None = None
         self._distinct: Literal[True] | None = None
@@ -272,6 +273,11 @@ class ReadQuery(Declaration, MetadataMixin):
         self._page = QueryPageState(limit, offset, max_limit, default_limit)
         return self
 
+    def most(self, value: int) -> Self:
+        """Bound an unpaged read of many rows."""
+        self._most = value
+        return self
+
     def dynamic(self, value: QueryDynamicState) -> Self:
         """Let the caller sort, search and select at request time."""
         self._dynamic = value
@@ -310,6 +316,7 @@ class ReadQuery(Declaration, MetadataMixin):
             keyset=self._keyset,
             pages=self._pages,
             dynamic=self._dynamic,
+            most=self._most,
             full_text=self._full_text,
             include_deleted=self._include_deleted,
             group_by=self._group_by,

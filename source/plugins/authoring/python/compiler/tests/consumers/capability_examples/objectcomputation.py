@@ -78,7 +78,7 @@ class ItemView(dryv.Shape):
     details = dryv.computed(DetailsOf)
 
 
-Items = domain.read("Items", dryv.Read(Item).select(ItemView))
+Items = domain.read("Items", dryv.Read(Item).most(100).select(ItemView))
 
 
 def copy_item(tx: dryv.Transaction[Item]) -> dryv.Result[Item]:

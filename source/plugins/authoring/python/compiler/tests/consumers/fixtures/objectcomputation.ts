@@ -46,6 +46,7 @@ const rules = domain.expressions({
 domain.queries({
   Items: readQuery
     .from(models.Item)
+  .most(100)
     .select((row) => ({
       id: row.fields.id,
       details: row.compute(rules.DetailsOf, nested.Details),

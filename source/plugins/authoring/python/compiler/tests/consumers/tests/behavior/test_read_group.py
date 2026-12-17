@@ -38,7 +38,9 @@ def test_a_group_read_compiles_to_group_by_with_summaries() -> None:
     group, Entry, Total, Amount, _ = _group()
     group.read(
         "ByStatus",
-        dryv.Read(Entry).group(
+        dryv.Read(Entry)
+        .most(100)
+        .group(
             Entry.status,
             entries=dryv.count(value=Total),
             largest=dryv.Max(of=Entry.amount, value=Amount),
@@ -55,7 +57,7 @@ def test_a_group_read_compiles_to_group_by_with_summaries() -> None:
 
 def test_distinct_selects_the_fields_and_marks_the_read() -> None:
     group, Entry, _, _, _ = _group()
-    group.read("Statuses", dryv.Read(Entry).distinct(Entry.status))
+    group.read("Statuses", dryv.Read(Entry).most(100).distinct(Entry.status))
     ir = compile_ir(dryv.App("grouping").groups(group).snapshot())
     query = next(item for item in ir.queries.values() if isinstance(item, Query))
     assert query.distinct is True and list(query.select) == ["status"]
@@ -65,7 +67,7 @@ def test_distinct_selects_the_fields_and_marks_the_read() -> None:
 def test_a_summary_cannot_reach_a_relation() -> None:
     _, Entry, Total, _, _ = _group()
     with pytest.raises(AuthoringError, match="reaches a relation"):
-        dryv.Read(Entry).group(
+        dryv.Read(Entry).most(100).group(
             Entry.status,
             entries=dryv.count(Entry.id, target=Entry, value=Total),
         )
@@ -79,4 +81,4 @@ def test_a_count_outside_a_group_needs_the_group_word() -> None:
         entries = dryv.count(value=Total)
 
     with pytest.raises(AuthoringError, match="Read\\.group"):
-        dryv.Read(Entry).select(Row)
+        dryv.Read(Entry).most(100).select(Row)

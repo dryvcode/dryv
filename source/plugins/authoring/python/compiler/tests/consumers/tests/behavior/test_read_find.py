@@ -73,6 +73,7 @@ def test_find_derives_a_condition_and_an_optional_parameter_per_operator() -> No
         output = Page
         reads = (
             dryv.Read(Draft)
+            .most(100)
             .params(Scope)
             .find(cast("Any", DraftFind))
             .where(
@@ -114,7 +115,7 @@ def test_find_needs_a_find_projection_of_the_read_schema() -> None:
         title = dryv.Field(Text)
 
     with pytest.raises(AuthoringError, match="FIND projection"):
-        dryv.Read(Draft).find(Draft)
+        dryv.Read(Draft).most(100).find(Draft)
 
 
 def test_in_takes_a_list_parameter_read_from_a_schema_input() -> None:
@@ -145,6 +146,7 @@ def test_in_takes_a_list_parameter_read_from_a_schema_input() -> None:
     Rows = group.read(
         "Rows",
         dryv.Read(Draft)
+        .most(100)
         .params(Params)
         .where(lambda row, args: (row.field(Draft.status).is_in(args.field(Params.status)),))
         .select(Draft.id)
@@ -180,7 +182,7 @@ def test_absent_sets_what_the_derived_filters_do_when_not_sent() -> None:
     class DraftFind:
         purpose = FIND
 
-    read = dryv.Read(Draft).find(cast("Any", DraftFind)).absent(REQUIRE)
+    read = dryv.Read(Draft).most(100).find(cast("Any", DraftFind)).absent(REQUIRE)
     group.read("Titles", read.select(Draft.id).order(lambda row: (row.field(Draft.id).order(),)))
     ir = compile_ir(dryv.App("absentfind").groups(group).snapshot())
     assert ir.queries["absentfind.Titles"].parameters["title"].absent == "require"  # type: ignore[union-attr]

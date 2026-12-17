@@ -305,6 +305,8 @@ class Query(RoledMetadata):
     page: QueryPage | None = None
     keyset: QueryKeyset | None = None
     pages: QueryPages | None = None
+    # The most rows an unpaged read of many rows returns; a paged read is bounded by its limit.
+    most: int | None = Field(default=None, gt=0)
     dynamic: QueryDynamic | None = None
     full_text: FullTextSearch | None = None
     include_deleted: bool = False

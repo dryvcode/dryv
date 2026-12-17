@@ -37,6 +37,7 @@ const rules = domain.expressions({
 domain.queries({
   Items: readQuery
     .from(models.Item)
+  .most(100)
     .select((row) => ({
       id: row.fields.id,
       score: row.compute(rules.Score, values.Number),

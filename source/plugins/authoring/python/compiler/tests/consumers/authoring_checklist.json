@@ -5373,6 +5373,7 @@
         "typescript:QueryColumn.notIn",
         "typescript:QueryDeclaration.dynamic",
         "typescript:QueryDeclaration.keyset",
+        "typescript:QueryDeclaration.most",
         "typescript:QueryDeclaration.pages",
         "typescript:QueryDynamicInputState"
       ]

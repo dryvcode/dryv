@@ -46,6 +46,7 @@ class Search(dryv.Parameters):
 Compared = domain.read(
     "Compared",
     dryv.Read(Item)
+    .most(100)
     .params(Search)
     .select(Item.id, Item.title)
     .where(
@@ -65,6 +66,7 @@ Compared = domain.read(
 Conditioned = domain.read(
     "Conditioned",
     dryv.Read(Item)
+    .most(100)
     .params(Search)
     .select(Item.id)
     .where(

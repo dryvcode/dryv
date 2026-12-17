@@ -396,6 +396,7 @@ export class QueryDeclaration<
   #page?: ReadQueryState["page"];
   #keyset?: ReadQueryState["keyset"];
   #pages?: ReadQueryState["pages"];
+  #most?: number;
   #dynamic?: ReadQueryState["dynamic"];
   #fullText?: ReadQueryState["fullText"];
 
@@ -637,6 +638,14 @@ export class QueryDeclaration<
     return this;
   }
 
+  /** The most rows an unpaged read of many rows returns. */
+  most(rows: number): this {
+    if (!Number.isInteger(rows) || rows <= 0)
+      throw new TypeError("most is a positive number of rows");
+    this.#most = rows;
+    return this;
+  }
+
   /** Also read records marked deleted. */
   includeDeleted(): this {
     this.#includeDeleted = true;
@@ -664,6 +673,7 @@ export class QueryDeclaration<
       ...(this.#page === undefined ? {} : { page: this.#page }),
       ...(this.#keyset === undefined ? {} : { keyset: this.#keyset }),
       ...(this.#pages === undefined ? {} : { pages: this.#pages }),
+      ...(this.#most === undefined ? {} : { most: this.#most }),
       ...(this.#dynamic === undefined ? {} : { dynamic: this.#dynamic }),
       ...(this.#fullText === undefined ? {} : { fullText: this.#fullText }),
       ...optionalOwner(this._group, this._feature),

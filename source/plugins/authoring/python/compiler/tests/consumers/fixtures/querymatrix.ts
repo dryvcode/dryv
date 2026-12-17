@@ -43,6 +43,7 @@ const params = {
 domain.queries({
   Compared: readQuery
     .from(models.Item)
+    .most(100)
     .params(params)
     .select((row) => ({ id: row.fields.id, title: row.fields.title }))
     .where((row, args) => [
@@ -58,6 +59,7 @@ domain.queries({
     ]),
   Conditioned: readQuery
     .from(models.Item)
+    .most(100)
     .params(params)
     .select((row) => ({ id: row.fields.id }))
     .where((row, args) => [

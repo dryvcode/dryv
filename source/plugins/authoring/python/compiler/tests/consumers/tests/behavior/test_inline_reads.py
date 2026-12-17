@@ -44,6 +44,7 @@ def test_a_keyset_operation_binds_by_name_and_maps_the_page() -> None:
     Rows = group.read(
         "Rows",
         dryv.Read(Draft)
+        .most(100)
         .params(Search)
         .select(Draft.id)
         .where(lambda row, args: (row.field(Draft.title).equal(args.field(Search.title)),))
@@ -103,7 +104,7 @@ def test_a_parameter_with_no_input_field_or_another_type_is_an_error() -> None:
     class Named(dryv.Schema):
         name = dryv.Field(Text)
 
-    read = group.read("Rows", dryv.Read(Draft).params(Search).select(Draft.id))
+    read = group.read("Rows", dryv.Read(Draft).most(100).params(Search).select(Draft.id))
 
     with pytest.raises(AuthoringError, match="different types"):
 
@@ -152,6 +153,7 @@ def test_a_bare_read_returns_the_projection_the_operation_pages() -> None:
         output = Page
         reads = (
             dryv.Read(Draft)
+            .most(100)
             .params(Search)
             .where(lambda row, args: (row.field(Draft.title).equal(args.field(Search.title)),))
             .order(lambda row: (row.field(Draft.id).order(),))
@@ -174,7 +176,7 @@ def test_a_bare_read_without_projection_rows_is_an_error() -> None:
         class Plain(Operation):
             input = Draft
             output = Draft
-            reads = dryv.Read(Draft)
+            reads = dryv.Read(Draft).most(100)
 
 
 def test_a_style_checks_its_bounds_and_paging_needs_reads() -> None:
@@ -217,6 +219,7 @@ def test_an_offset_style_on_an_abstract_base_pages_each_child() -> None:
     Rows = group.read(
         "Rows",
         dryv.Read(Draft)
+        .most(100)
         .params(Search)
         .select(Draft.id)
         .order(lambda row: (row.field(Draft.id).order(),)),
@@ -276,6 +279,7 @@ def test_a_pages_style_pages_by_number_with_its_own_totals() -> None:
     Rows = group.read(
         "Rows",
         dryv.Read(Draft)
+        .most(100)
         .params(Search)
         .select(Draft.id)
         .order(lambda row: (row.field(Draft.id).order(),)),
@@ -337,6 +341,7 @@ def test_a_read_may_let_the_caller_sort_and_select() -> None:
     Rows = group.read(
         "Rows",
         dryv.Read(Draft)
+        .most(100)
         .params(Search)
         .select(Draft.id, Draft.title)
         .order(lambda row: (row.field(Draft.id).order(),))

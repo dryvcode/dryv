@@ -196,6 +196,7 @@ schemas:
       query: { $ref: "#/queries/organization.Kinds" }
 queries:
   organization.Active:
+    most: 100
     group: { $ref: "#/groups/organization" }
     root: { $ref: "#/schemas/organization.Organization" }
     select:
@@ -209,6 +210,7 @@ queries:
           field: { $ref: "#/schemas/organization.Organization", field: name }
     cardinality: many
   organization.Kinds:
+    most: 100
     group: { $ref: "#/groups/organization" }
     root: { $ref: "#/schemas/organization.Organization" }
     select:
@@ -218,6 +220,7 @@ queries:
           field: { $ref: "#/schemas/organization.Organization", field: kind }
     cardinality: many
   organization.All:
+    most: 100
     group: { $ref: "#/groups/organization" }
     root: { $ref: "#/schemas/organization.Membership" }
     select:

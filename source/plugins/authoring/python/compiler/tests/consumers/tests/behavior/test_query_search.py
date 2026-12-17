@@ -121,7 +121,7 @@ def test_search_rejects_empty_repeated_or_unrelated_declarations() -> None:
     class Other(Parameters):
         q = Parameter(text)
 
-    read = dryv.Read(Item).params(Params)
+    read = dryv.Read(Item).most(100).params(Params)
     with pytest.raises(dryv.AuthoringError, match="at least one field"):
         read.full_text(Params.q)
     with pytest.raises(dryv.AuthoringError, match="another declaration"):

@@ -18,7 +18,7 @@ def test_read_envelope_uses_explicit_output_fields() -> None:
         items = dryv.Field(Row).array()
         total = dryv.Field(count_type)
 
-    query = group.read("Rows", dryv.Read(Row).select(Row.title))
+    query = group.read("Rows", dryv.Read(Row).most(100).select(Row.title))
     operation = group.operation("List", dryv.Operation(output=Page))
     operation.query(query, envelope=dryv.Read.Envelope(rows=Page.items, total=Page.total))
     state = next(
@@ -51,7 +51,7 @@ def test_envelope_ownership_duplicates_and_failed_configuration_recovery() -> No
     class Other(dryv.Schema):
         items = dryv.Field(Row).array()
 
-    query = group.read("Rows", dryv.Read(Row).select(Row.title))
+    query = group.read("Rows", dryv.Read(Row).most(100).select(Row.title))
     operation = group.operation("List", dryv.Operation(output=First))
     operation.query(query, envelope=dryv.Read.Envelope(rows=First.items))
     app = dryv.App("envelope_ownership").groups(group)

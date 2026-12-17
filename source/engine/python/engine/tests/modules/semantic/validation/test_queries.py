@@ -38,6 +38,7 @@ def _ir(*, invalid_column: bool = False, invalid_output: bool = False) -> DryvIR
             },
             "queries": {
                 "reference.Schemes": {
+                    "most": 100,
                     "group": _GROUP,
                     "root": scheme,
                     "parameters": {"prefix": {"value": {"$ref": _CODE}}},

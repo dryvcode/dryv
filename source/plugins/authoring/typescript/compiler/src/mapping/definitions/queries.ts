@@ -288,6 +288,7 @@ export function compileQuery(
               : { default_limit: query.keyset.defaultLimit }),
           },
         }),
+    ...(query.most === undefined ? {} : { most: query.most }),
     ...(query.pages === undefined
       ? {}
       : {

@@ -39,6 +39,7 @@ def _app(*, lookup_by_status: bool, filter_by_title: bool) -> dryv.App:
     group.read(
         "Drafts",
         dryv.Read(Draft)
+        .most(100)
         .params(Filters)
         .select(DraftRow)
         .where(lambda row, args: (row.field(column).equal(args.field(parameter)),)),

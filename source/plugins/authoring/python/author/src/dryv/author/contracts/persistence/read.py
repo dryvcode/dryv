@@ -216,6 +216,7 @@ class QueryState:
     abstract: Literal[True] | None = None
     pages: QueryPagesState | None = None
     dynamic: QueryDynamicState | None = None
+    most: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

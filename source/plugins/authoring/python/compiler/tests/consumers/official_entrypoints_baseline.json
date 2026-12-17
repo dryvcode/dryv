@@ -4115,6 +4115,10 @@
     "capability": "reads.read",
     "source": "definitions/queries.ts"
   },
+  "typescript:QueryDeclaration.most": {
+    "capability": "reads.read",
+    "source": "definitions/queries.ts"
+  },
   "typescript:QueryDeclaration.pages": {
     "capability": "reads.read",
     "source": "definitions/queries.ts"

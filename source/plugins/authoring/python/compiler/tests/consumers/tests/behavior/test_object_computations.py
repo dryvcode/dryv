@@ -186,7 +186,7 @@ def test_whole_record_stored_read_computations_preserve_the_engine_restriction()
     class Whole(dryv.Shape):
         item = dryv.computed(identity)
 
-    domain.read("Whole", dryv.Read(Item).select(Whole))
+    domain.read("Whole", dryv.Read(Item).most(100).select(Whole))
 
     class Database(dryv.Stores):
         main = dryv.Store("main")

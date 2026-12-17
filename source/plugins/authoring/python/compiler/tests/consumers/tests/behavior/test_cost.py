@@ -72,7 +72,7 @@ def test_a_read_carries_cost_tags_and_notes_into_the_ir() -> None:
     class ItemRow(dryv.Shape):
         name = dryv.column(Item.name)
 
-    group.read("Items", dryv.Read(Item).select(ItemRow).cost(COSTLY).tags("export"))
+    group.read("Items", dryv.Read(Item).most(100).select(ItemRow).cost(COSTLY).tags("export"))
     ir = compile_ir(dryv.App("cost_read").groups(group).snapshot())
     query = next(iter(ir.queries.values()))
     assert query.roles == ["costly"] and query.tags == ["export"]

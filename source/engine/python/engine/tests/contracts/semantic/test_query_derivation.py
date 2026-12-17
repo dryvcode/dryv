@@ -65,6 +65,7 @@ def document() -> DryvIR:
             "queries": {
                 "domain.Read": {
                     "cardinality": "many",
+                    "most": 100,
                     "group": {"$ref": "#/groups/domain"},
                     "root": {"$ref": "#/schemas/domain.Item"},
                     "select": {

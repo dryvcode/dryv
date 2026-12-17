@@ -2005,6 +2005,7 @@ queries:
             - value
           step: read
   ItemTree:
+    most: 100
     group: *id004
     root:
       $ref: "#/schemas/Item"

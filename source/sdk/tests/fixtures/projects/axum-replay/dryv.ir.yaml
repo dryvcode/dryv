@@ -146,6 +146,7 @@ schemas:
         $ref: "#/queries/app.OneTask"
 queries:
   app.Tasks:
+    most: 100
     group:
       $ref: "#/groups/app"
     root:

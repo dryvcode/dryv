@@ -28,6 +28,7 @@ def _state() -> QueryState:
     group.read(
         "Found",
         dryv.Read(Item)
+        .most(100)
         .params(Search)
         .select(Item.title)
         .where(

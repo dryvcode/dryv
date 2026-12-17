@@ -537,6 +537,10 @@ class Docs(Domain):
 
 `Read(...).dynamic(sort=(Params.sort, (Item.title,)), search=(Params.q, (Item.title,)), select=(Params.fields, (Item.id, Item.title)))` lets the caller sort (`title` or `-title`), search and select at request time from the fields listed. Each input is an optional parameter, `select` a list. A caller-chosen sort cannot be combined with keyset paging. A facet (`Http`, `WebSocket`, `Rpc`, `Schedule`) takes `.tags(...)`, `.roles(...)` and `.notes(kind, text)` like an operation does.
 
+### Bounding a read
+
+A read of many rows needs a bound: `Read(Item).most(100)` caps an unpaged read, and `page`, `keyset` or `pages` bound a paged one. A read with none of them is a compile error. TypeScript writes `readQuery.from(Item).most(100)`.
+
 ### Behavior words on a class operation
 
 `role = OperationRole.LIST`; `scope = (Item.account_id, SignedIn, Actor.account)` (one binding, or a list of them) ties a record field to a policy value; `limit = (10, 900, trusted("client_address"))` is count, window in seconds and key (an input field or a trusted value), or a list; `once = True` remembers a repeated request for a day by the client key and the caller (`once = hours(1)` sets the time); `retry = 3` or `retry = (3, 2)` (attempts, backoff seconds); `confirm = (Command.amount,)` or a schema class names the inputs a one-time approval covers; `writes = Mutation.create(Item)` with no assignments sets each field named like an input field (`update` and `delete` select by the identity fields and `update` sets the rest).

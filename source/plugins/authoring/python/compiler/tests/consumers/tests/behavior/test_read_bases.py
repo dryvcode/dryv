@@ -39,11 +39,12 @@ def test_a_child_read_extends_an_abstract_read_over_the_same_schema() -> None:
     base = group.read(
         "Titled",
         dryv.Read(Draft)
+        .most(100)
         .params(Filters)
         .where(lambda row, args: (row.field(Draft.title).equal(args.field(Filters.text)),))
         .abstract(),
     )
-    group.read("Titles", dryv.Read(Draft).extends(base).select(Row))
+    group.read("Titles", dryv.Read(Draft).most(100).extends(base).select(Row))
     ir = compile_ir(dryv.App("read_bases").groups(group).snapshot())
     assert ir.queries["read_bases.Titled"].abstract is True  # type: ignore[union-attr]
     child = ir.queries["read_bases.Titles"]
@@ -57,7 +58,7 @@ def test_a_child_read_extends_an_abstract_read_over_the_same_schema() -> None:
 def test_a_base_selects_nothing_and_a_child_extends_only_a_base_of_its_schema() -> None:
     group, Draft, _, Row = _schemas()
     with pytest.raises(AuthoringError, match="selects nothing"):
-        dryv.Read(Draft).select(Row).abstract()
-    concrete = group.read("Concrete", dryv.Read(Draft).select(Row))
+        dryv.Read(Draft).most(100).select(Row).abstract()
+    concrete = group.read("Concrete", dryv.Read(Draft).most(100).select(Row))
     with pytest.raises(AuthoringError, match="abstract read"):
-        dryv.Read(Draft).extends(concrete)
+        dryv.Read(Draft).most(100).extends(concrete)

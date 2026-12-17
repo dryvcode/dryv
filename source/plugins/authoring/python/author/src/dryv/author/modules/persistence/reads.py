@@ -740,6 +740,13 @@ class Read:
         )
         return self
 
+    def most(self, rows: int) -> Read:
+        """The most rows an unpaged read of many rows returns; a paged read has its own limits."""
+        if isinstance(rows, bool) or rows <= 0:
+            raise AuthoringError("most is a positive number of rows")
+        self.raw.most(rows)
+        return self
+
     def dynamic(
         self,
         *,

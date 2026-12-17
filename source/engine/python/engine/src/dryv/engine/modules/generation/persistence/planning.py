@@ -263,6 +263,7 @@ def persistence_plan(
             distinct=query.distinct,
             **paging_plans(query),
             dynamic=dynamic_plan(query),
+            most=query.most,
             envelope=None if op.query.envelope is None else dict(op.query.envelope),
             missing=None if op.query.missing is None else failure(op.query.missing.ref),
         )

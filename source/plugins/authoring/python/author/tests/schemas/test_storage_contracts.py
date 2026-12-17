@@ -53,7 +53,7 @@ def test_view_only_facets_do_not_infer_physical_storage_and_capture_is_fresh() -
                 views=(view, view) if duplicate else (view,) if enabled else ()
             )
 
-    titles = group.read("Titles", dryv.Read(Document).select(Document.title))
+    titles = group.read("Titles", dryv.Read(Document).most(100).select(Document.title))
     app = dryv.App("views").groups(group)
     first = app.snapshot()
     state = next(item.state for item in first.declarations if item.name == "Document")
@@ -80,7 +80,7 @@ def test_view_query_must_be_reachable_and_failed_capture_recovers() -> None:
     class Document(dryv.Schema):
         title = dryv.Field(text)
 
-    query = source.read("Documents", dryv.Read(Document).select(Document.title))
+    query = source.read("Documents", dryv.Read(Document).most(100).select(Document.title))
 
     label = target.property("Label", dryv.Property.string())
 

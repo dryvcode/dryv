@@ -198,7 +198,7 @@ def test_query_result_selection_uses_read_shape_members() -> None:
         title = dryv.column(Task.title)
         owner = dryv.related(Task.user_id, UserView)
 
-    tasks = group.read("Tasks", dryv.Read(Task).select(TaskView))
+    tasks = group.read("Tasks", dryv.Read(Task).most(100).select(TaskView))
 
     @group.schema("Owners", query=tasks, selection=(TaskView.owner,))
     class Owners(dryv.Schema):
@@ -233,7 +233,7 @@ def test_query_result_selection_tracks_read_reconfiguration_and_recovers_after_f
         address = dryv.Field(Address)
         label = dryv.Field(text)
 
-    definition = dryv.Read(User).select(User.address)
+    definition = dryv.Read(User).most(100).select(User.address)
     query = group.read("Users", definition)
 
     @group.schema("AddressResult", query=query, selection=(User.address,))
@@ -269,7 +269,7 @@ def test_query_result_selection_rejects_members_from_another_shape() -> None:
     class Other(dryv.Shape):
         address = dryv.column(User.address)
 
-    users = group.read("Users", dryv.Read(User).select(First))
+    users = group.read("Users", dryv.Read(User).most(100).select(First))
 
     @group.schema("Invalid", query=users, selection=(Other.address,))
     class Invalid(dryv.Schema):

@@ -1062,11 +1062,15 @@ class Http:
                 sources[name] = InputSource._of(_body(None if media is None else media._state))
         elif wanted_rest and self.raw.method in {"GET", "HEAD", "DELETE"}:
             raise AuthoringError(f"body=RestOf(...) is refused on {self.raw.method}")
-        if not merged and not address and len(self._parts) == 1 and not _is_inline(schema):
-            # One RestOf carries the whole input: record it as a single binding. An inline input
-            # has one port per field, so each of its fields is bound below.
+        if not merged and not address and len(self._parts) == 1:
+            # One RestOf carries the whole input: record it as a single binding. A body rest of an
+            # inline input has one port per field, so each of its fields is bound below.
             part = self._parts[0]
-            if isinstance(part.body, RestOf) and set(fields_of(part.body.schema)) == set(members):
+            if (
+                isinstance(part.body, RestOf)
+                and not _is_inline(schema)
+                and set(fields_of(part.body.schema)) == set(members)
+            ):
                 self._whole = True
                 self._bind(
                     port.ref, InputSource._of(_body(None if media is None else media._state))

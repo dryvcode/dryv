@@ -113,6 +113,7 @@ schemas:
           srid: 4326
 queries:
   reference.Schemes:
+    most: 100
     group:
       $ref: "#/groups/reference"
     root:

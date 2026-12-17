@@ -64,12 +64,14 @@ class TeamRow(dryv.Shape):
 Members = navigation.read(
     "Members",
     dryv.Read(Member)
+    .most(100)
     .select(MemberRow)
     .where(lambda row, args: (row.follow(Member.team, Team).field(Team.name).literal("Core"),)),
 )
 Teams = navigation.read(
     "Teams",
     dryv.Read(Team)
+    .most(100)
     .select(TeamRow)
     .where(lambda row, args: (row.reverse(Member.team).field(Member.name).literal("Ada"),)),
 )

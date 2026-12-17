@@ -49,5 +49,5 @@ class ItemView(dryv.Shape):
     score = dryv.computed(Score)
 
 
-Items = domain.read("Items", dryv.Read(Item).select(ItemView).rules(Positive))
+Items = domain.read("Items", dryv.Read(Item).most(100).select(ItemView).rules(Positive))
 app = dryv.App("readownership").groups(domain).stores(Database)

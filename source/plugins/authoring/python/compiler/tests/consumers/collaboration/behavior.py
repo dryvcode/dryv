@@ -43,7 +43,7 @@ class TaskView(Shape):
     assignee = related(Task.assignee_id, AssigneeView)
 
 
-TaskList = collaboration.read("TaskList", Read(Task).select(TaskView))
+TaskList = collaboration.read("TaskList", Read(Task).most(100).select(TaskView))
 
 # This is a declared extension point. A selected implementation must update the row,
 # enforce the tenant selector and storage constraints, and map failures explicitly.

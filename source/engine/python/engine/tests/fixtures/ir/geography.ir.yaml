@@ -38,6 +38,7 @@ expressions:
     value: { function: area, field: geometry }
 queries:
   geo.CurrentGeometries:
+    most: 100
     group: { $ref: "#/groups/geo" }
     root: { $ref: "#/schemas/geo.Geometries" }
     cardinality: many

@@ -49,6 +49,7 @@ schemas:
     fields: {}
 queries:
   reference.Schemes:
+    most: 100
     group:
       $ref: "#/groups/reference"
     root:

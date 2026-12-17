@@ -104,6 +104,17 @@ def _validate_query(ir: DryvIR, query: Query) -> None:
         validate_full_text(ir, query, root, query.full_text)
     if query.dynamic is not None:
         validate_dynamic(ir, query, root, query.dynamic)
+    if (
+        query.cardinality == "many"
+        and not query.abstract
+        and query.most is None
+        and query.page is None
+        and query.keyset is None
+        and query.pages is None
+    ):
+        raise ValueError(
+            "a read of many rows is bounded: page it (page, keyset or pages) or set most"
+        )
 
     if query.cardinality == "zero-or-one":
         matches: set[str] = set()
