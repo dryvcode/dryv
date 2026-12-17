@@ -4103,6 +4103,26 @@
     "capability": "reads.read",
     "source": "definitions/queries.ts"
   },
+  "typescript:QueryColumn.in": {
+    "capability": "reads.read",
+    "source": "definitions/queries.ts"
+  },
+  "typescript:QueryColumn.notIn": {
+    "capability": "reads.read",
+    "source": "definitions/queries.ts"
+  },
+  "typescript:QueryDeclaration.dynamic": {
+    "capability": "reads.read",
+    "source": "definitions/queries.ts"
+  },
+  "typescript:QueryDeclaration.pages": {
+    "capability": "reads.read",
+    "source": "definitions/queries.ts"
+  },
+  "typescript:QueryDynamicInputState": {
+    "capability": "reads.read",
+    "source": "contracts/queries.ts"
+  },
   "typescript:QueryDeclaration.keyset": {
     "capability": "reads.read",
     "source": "definitions/queries.ts"

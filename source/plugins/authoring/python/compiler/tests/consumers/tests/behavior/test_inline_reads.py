@@ -1,6 +1,6 @@
 """A class operation writes its read inline; parameters bind to input fields by name."""
 
-from typing import Any
+from typing import Any, ClassVar
 
 import pytest
 from dryv.author import dryv
@@ -358,7 +358,7 @@ def test_a_read_may_let_the_caller_sort_and_select() -> None:
     @group.operation
     class ListRows(Operation):
         input = Shape
-        output = [Row]
+        output: ClassVar[Any] = [Row]
         reads = Rows
 
     ir = compile_ir(dryv.App("inline_dynamic").groups(group).snapshot())

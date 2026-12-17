@@ -7637,6 +7637,11 @@
     "covered_variants": [
       "typescript:QueryDeclaration.fullText",
       "typescript:QueryDeclaration.includeDeleted",
+      "typescript:QueryColumn.in",
+      "typescript:QueryColumn.notIn",
+      "typescript:QueryDeclaration.dynamic",
+      "typescript:QueryDeclaration.pages",
+      "typescript:QueryDynamicInputState",
       "typescript:QueryDeclaration.keyset",
       "typescript:QueryDeclaration.rules",
       "typescript:QueryDeclaration.zeroOrOne"
@@ -7669,6 +7674,11 @@
       "typescript:QueryDeclaration.fullText",
       "typescript:QueryDeclaration.includeDeleted",
       "typescript:QueryDeclaration.input",
+      "typescript:QueryColumn.in",
+      "typescript:QueryColumn.notIn",
+      "typescript:QueryDeclaration.dynamic",
+      "typescript:QueryDeclaration.pages",
+      "typescript:QueryDynamicInputState",
       "typescript:QueryDeclaration.keyset",
       "typescript:QueryDeclaration.orderBy",
       "typescript:QueryDeclaration.page",
