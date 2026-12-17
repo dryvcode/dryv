@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Axum Backend
-  version: 0.1.25
+  version: 0.1.26
   description: Generates serde models, semantic service traits and Axum routers for HTTP operations.
 
   purpose: backend
@@ -39,6 +39,10 @@ capabilities:
       live-delivery,
       relay,
       background-jobs,
+      read-paging,
+      read-bound,
+      list-filters,
+      dynamic-reads,
     ]
 
 plugins:

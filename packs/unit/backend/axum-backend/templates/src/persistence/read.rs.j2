@@ -294,6 +294,8 @@ pub async fn execute(
         order(plan, &read.root, &mut query, &ordered, &mut sequence)?;
         if !read.many {
             query.limit(2);
+        } else if let Some(most) = read.most {
+            query.limit(most);
         }
         database::fetch(conn, &query, plan).await?
     };

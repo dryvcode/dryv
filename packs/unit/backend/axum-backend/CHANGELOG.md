@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.26
+
+- Declare `read-paging`, `read-bound`, `list-filters` and `dynamic-reads`. A read of many rows with no page, keyset or page number is cut at its `most`.
+- Not declared, so planning warns for each operation that needs them: `query-conditions`, `query-aggregates`, `query-grouping`, `operation-paging` and `owner-assignment`.
+
 ## 0.1.25
 
 - Consume the ordered list of HTTP cookie bindings. Raw IR must use a list even for one binding.

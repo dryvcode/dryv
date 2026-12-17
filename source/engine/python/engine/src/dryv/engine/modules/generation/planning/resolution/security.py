@@ -9,7 +9,17 @@ from dryv.engine.contracts.engine import Diagnostic
 from dryv.engine.contracts.generation.packs import DryvPack
 from dryv.engine.contracts.generation.packs.document import SecurityRule
 from dryv.engine.contracts.semantic import Event, Operation, OperationInput, Policy, Schema
-from dryv.engine.contracts.semantic.definitions.queries import Query, QueryParameter
+from dryv.engine.contracts.semantic.definitions.queries import (
+    TEXT_MATCH_OPERATORS,
+    Query,
+    QueryAggregateSelection,
+    QueryComparison,
+    QueryCountSelection,
+    QueryExistsSelection,
+    QueryNullCheck,
+    QueryParameter,
+    leaf_conditions,
+)
 from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
 from dryv.engine.modules.generation.planning.selection import SemanticIndexes
 
@@ -163,6 +173,59 @@ SECURITY_RULES: dict[SecurityRule, Callable[[Operation, Declarations], bool]] = 
     ),
 }
 
+
+def _read(operation: Operation, declared: Declarations) -> Query | None:
+    if operation.query is None:
+        return None
+    query = declared.queries.get(operation.query.query.ref)
+    return query if isinstance(query, Query) else None
+
+
+def _leaves(query: Query) -> list[QueryComparison]:
+    return [item for item in leaf_conditions(query.where) if isinstance(item, QueryComparison)]
+
+
+# What a server must carry out to keep a read's meaning. A client shows these as the fields they
+# are; only a backend can ignore them, so only a backend that does not declare one is told.
+SERVER_RULES: dict[SecurityRule, Callable[[Operation, Declarations], bool]] = {
+    "read-paging": lambda operation, declared: (
+        (query := _read(operation, declared)) is not None
+        and (query.page is not None or query.keyset is not None or query.pages is not None)
+    ),
+    "read-bound": lambda operation, declared: (
+        (query := _read(operation, declared)) is not None and query.most is not None
+    ),
+    "list-filters": lambda operation, declared: (
+        (query := _read(operation, declared)) is not None
+        and any(item.operator in {"in", "not-in"} for item in _leaves(query))
+    ),
+    "dynamic-reads": lambda operation, declared: (
+        (query := _read(operation, declared)) is not None and query.dynamic is not None
+    ),
+    "query-conditions": lambda operation, declared: (
+        (query := _read(operation, declared)) is not None
+        and (
+            any(not isinstance(item, QueryComparison | QueryNullCheck) for item in query.where)
+            or any(item.operator in TEXT_MATCH_OPERATORS for item in _leaves(query))
+        )
+    ),
+    "query-aggregates": lambda operation, declared: (
+        (query := _read(operation, declared)) is not None
+        and any(
+            isinstance(item, QueryAggregateSelection | QueryExistsSelection | QueryCountSelection)
+            for item in query.select.values()
+        )
+    ),
+    "query-grouping": lambda operation, declared: (
+        (query := _read(operation, declared)) is not None
+        and (bool(query.group_by) or bool(query.distinct))
+    ),
+    "operation-paging": lambda operation, _: operation.paging is not None,
+    "owner-assignment": lambda operation, _: (
+        operation.owns is not None or operation.owns_output is not None
+    ),
+}
+
 _NOT_BEHAVIOUR = frozenset({"documentation", "types", "validation", "testing"})
 _BEHAVIOUR_SUBJECTS = frozenset({"operation", "view", "view.part", "workflow", "surface"})
 
@@ -224,7 +287,10 @@ def unhandled_security_rules(
         operation = subject.item
         if not isinstance(operation, Operation):
             continue
-        for rule, declared in SECURITY_RULES.items():
+        rules = dict(SECURITY_RULES)
+        if pack.info.purpose == "backend":
+            rules.update(SERVER_RULES)
+        for rule, declared in rules.items():
             if rule in pack.capabilities.security or not declared(operation, declared_by):
                 continue
             yield Diagnostic(

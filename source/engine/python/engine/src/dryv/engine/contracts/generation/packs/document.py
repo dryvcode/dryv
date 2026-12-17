@@ -73,6 +73,15 @@ SecurityRule: TypeAlias = Literal[
     "live-delivery",
     "audit",
     "cache-isolation",
+    "read-paging",
+    "read-bound",
+    "list-filters",
+    "dynamic-reads",
+    "query-conditions",
+    "query-aggregates",
+    "query-grouping",
+    "operation-paging",
+    "owner-assignment",
 ]
 """Security meanings an Operation can declare and a pack can say it enforces."""
 

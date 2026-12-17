@@ -176,6 +176,8 @@ pub struct Read {
     #[serde(default)]
     pub dynamic: Option<Dynamic>,
     #[serde(default)]
+    pub most: Option<u64>,
+    #[serde(default)]
     pub keyset: Option<Keyset>,
     pub envelope: Option<BTreeMap<String, String>>,
     pub missing: Option<Failure>,

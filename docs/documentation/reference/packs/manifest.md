@@ -180,6 +180,22 @@ capabilities: { security: [authentication, policies] }
 | `replay-protection`  | `execution.idempotency`       |
 | `audit`              | `execution.audit`             |
 
+A backend (`info.purpose: backend`) must also declare what it carries out for reads and ownership. A client shows these as plain fields and is not asked.
+
+| Rule               | Declared by the IR as                                                  |
+| ------------------ | ---------------------------------------------------------------------- |
+| `read-paging`      | a read's `page`, `keyset` or `pages`                                   |
+| `read-bound`       | a read's `most`                                                        |
+| `list-filters`     | an `in` or `not-in` filter                                             |
+| `dynamic-reads`    | a read's `dynamic` sort, search or select                              |
+| `query-conditions` | nested condition groups, and `contains`, `starts-with` and `ends-with` |
+| `query-aggregates` | aggregate, `exists` and count selections                               |
+| `query-grouping`   | `group_by` and `distinct`                                              |
+| `operation-paging` | `operation.paging` on a handwritten list                               |
+| `owner-assignment` | `operation.owns` and `operation.owns_output`                           |
+
+A backend that does not declare a rule gets the same `planner.pack.security_unhandled` warning for each Operation that needs it. The official backends declare only what their templates render: `axum-backend` declares `read-paging`, `read-bound`, `list-filters` and `dynamic-reads`; no other official backend declares any of them yet, and the Axum pack does not render condition groups, text matching, aggregates, grouping, `operation.paging` or `owns`.
+
 Planning still succeeds when a rule is not declared, with one `planner.pack.security_unhandled` warning for each Operation, pack and rule. A pack that declares nothing handles nothing. A pack is checked when it has a selection with subject `operation`, `view`, `view.part`, `workflow` or `surface`, unless its `info.purpose` is `documentation`, `types`, `validation` or `testing`.
 
 ## Composition: `provides`, `needs` and `bind`
