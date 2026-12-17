@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Self, TypeVar, cast, overload
 
@@ -975,7 +976,45 @@ class _Declarations:
         )
 
 
+def _group_name(cls_name: str) -> str:
+    """`Docs` becomes `docs` and `BillingEngine` becomes `billing-engine`."""
+    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", "-", cls_name).lower()
+
+
 class Group(_Declarations):
+    def __init_subclass__(cls, abstract: bool = False, **kwargs: Any) -> None:
+        """A group written as a class: `class Docs(Domain): ...` is the group `docs`.
+
+        The class itself is the group: `@Docs.operation class Save(Operation)` registers on it.
+        `tags`, `roles` and `notes` class words and the docstring describe the group. A class
+        extends the abstract group class it names.
+        """
+        super().__init_subclass__(**kwargs)
+        if "__dryv_group__" in cls.__dict__:
+            return
+        parent = next((base for base in cls.__mro__[1:] if "__dryv_group__" in base.__dict__), None)
+        words = {
+            name: cls.__dict__[name] for name in ("tags", "roles", "notes") if name in cls.__dict__
+        }
+        text = declarative.docstring(cls)
+        value = Group(
+            _group_name(cls.__name__),
+            extends=None if parent is None else parent.__dict__["__dryv_group__"],
+            abstract=abstract,
+        )
+        if text is not None:
+            value.description(text)
+        for word in ("tags", "roles"):
+            if word in words:
+                getattr(value, word)(*(str(item) for item in words[word]))
+        for item in words.get("notes", ()):
+            value.notes(item.kind, item.text)
+        cls.__dryv_group__ = value  # type: ignore[attr-defined]
+        # The class answers for its group: every public method is the group's bound one.
+        for name in dir(value):
+            if not name.startswith("_") or name == "raw":
+                setattr(cls, name, getattr(value, name))
+
     def __init__(self, name: str, *, extends: Group | None = None, abstract: bool = False) -> None:
         """A group; `abstract=True` makes it a base that owns nothing, `extends=` names its base."""
         super().__init__(SourceGroup(name))

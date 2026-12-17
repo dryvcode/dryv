@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
-from typing import TYPE_CHECKING, Literal, Protocol, Self, TypeVar, cast
+from typing import TYPE_CHECKING, Any, Literal, Protocol, Self, TypeVar, cast
 
 from dryv.author.contracts import (
     ApplicationExecutionState,
@@ -141,7 +141,7 @@ class App:
     def notes(self, kind: KindChoice, text: str) -> Self:
         raise NotImplementedError
 
-    def groups(self, *values: Group) -> Self:
+    def groups(self, *values: Group | type[Group]) -> Self:
         raise NotImplementedError
 
     def group(self, name: str) -> Group:
@@ -299,8 +299,13 @@ class _App(AppDeclaration, App):
     def group(self, name: str) -> Group:
         return App.group(self, name)
 
-    def groups(self, *values: GroupDeclaration | Group) -> Self:
-        super().groups(*(value.raw if isinstance(value, Group) else value for value in values))
+    def groups(self, *values: GroupDeclaration | Group | type[Group]) -> Self:
+        super().groups(
+            *(
+                cast("Any", value).raw if isinstance(value, (Group, type)) else value
+                for value in values
+            )
+        )
         return self
 
     def __init__(self, name: str) -> None:

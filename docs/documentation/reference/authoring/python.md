@@ -521,6 +521,18 @@ class ListDrafts(Operation):
 
 `Read.absent(REQUIRE)` (from `dryv.author.absent`: `SKIP`, `EMPTY`, `REQUIRE`) sets what the derived filters do when their value is not sent; `SKIP` when unset. A schema class's docstring is its description.
 
+### Groups as classes
+
+A group can be a class. Its name is the class name in kebab case (`Docs` is `docs`, `BillingEngine` is `billing-engine`), its docstring is its description, and `tags`, `roles` and `notes` class words describe it. A class that names an abstract group class (`abstract=True`) extends it. The class is the group: decorate with `@Docs.operation`, `@Docs.schema` and the rest, and pass it to `App.groups(Docs)`. A type checker sees the group's methods unbound on the class, so write `docs: Any = Docs` to decorate with it.
+
+```python
+class Domain(Group, abstract=True):
+    tags = ("internal",)
+
+class Docs(Domain):
+    """Everything about documents."""
+```
+
 ### Streams
 
 `output = Stream(LogLine)` on a class operation says the result is a sequence that arrives over time; each facet picks the form. A streamed input is not written yet.
