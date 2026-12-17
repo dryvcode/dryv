@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import cast
+from typing import Any, cast
 
 from dryv.author.contracts import DeclRef
 from dryv.author.modules.foundation.core import Ref
@@ -22,12 +22,12 @@ class _Handle:
 class FoundParameter(ParameterInfo):
     """An optional parameter of the type of a filtered field; left out, its filter is skipped."""
 
-    def __init__(self, value: DeclRef) -> None:
+    def __init__(self, value: DeclRef, absent: str = "skip") -> None:
         self._value = value
         self.name = ""
         self.owner: type[Parameters] | None = None
         self.optional = True
-        self.absent = "skip"
+        self.absent: Any = absent
         self.array = False
 
     def __set_name__(self, owner: type[Parameters], name: str) -> None:

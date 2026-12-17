@@ -155,3 +155,28 @@ def test_in_takes_a_list_parameter_read_from_a_schema_input() -> None:
     query = ir.queries["listed.Rows"]
     assert query.parameters["status"].array is True  # type: ignore[union-attr]
     assert query.where[0].operator == "in"  # type: ignore[union-attr]
+
+
+def test_absent_sets_what_the_derived_filters_do_when_not_sent() -> None:
+    from dryv.author.absent import REQUIRE
+
+    group = dryv.Group("absentfind")
+    Text = group.property("Text", dryv.Property.string())
+
+    @group.schema("Draft", role=dryv.SchemaRole.ENTITY)
+    class Draft(dryv.Schema):
+        id = dryv.Field(Text)
+        title = dryv.Field(Text).find(filter=(EQUAL,))
+
+        @classmethod
+        def facets(cls) -> dryv.SchemaFacets:
+            return dryv.SchemaFacets(storage=dryv.Storage("drafts").identity(cls.id))
+
+    @group.projection(Draft)
+    class DraftFind:
+        purpose = FIND
+
+    read = dryv.Read(Draft).find(cast("Any", DraftFind)).absent(REQUIRE)
+    group.read("Titles", read.select(Draft.id).order(lambda row: (row.field(Draft.id).order(),)))
+    ir = compile_ir(dryv.App("absentfind").groups(group).snapshot())
+    assert ir.queries["absentfind.Titles"].parameters["title"].absent == "require"  # type: ignore[union-attr]

@@ -408,7 +408,7 @@ class _Declarations:
 
         def decorate(schema: type[S]) -> type[S]:
             metadata = SchemaMetadata(
-                description,
+                description if description is not None else declarative.docstring(schema),
                 (*tags, *_class_words(schema, "tags")),
                 (*notes, *_class_words(schema, "notes")),
                 examples,

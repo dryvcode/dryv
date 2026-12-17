@@ -434,6 +434,7 @@ class Read:
         self.raw: ReadQuery = read_query(schema_ref(schema))
         self.parameters: type[Parameters] | None = None
         self._found: type[Parameters] | None = None
+        self._absent: Literal["skip", "empty", "require"] = "skip"
         self.pagination: str | None = None
         self._result_shape: type[Shape] | None = None
         self._result_fields: tuple[FieldInfo, ...] = ()
@@ -638,6 +639,16 @@ class Read:
             arrays=tuple(name for name, item in merged.items() if item.array),
         )
 
+    def absent(self, value: Literal["skip", "empty", "require"]) -> Read:
+        """What the filters `find` derives do when their value is not sent; `skip` unless set."""
+        if value not in ("skip", "empty", "require"):
+            raise AuthoringError("absent is skip, empty or require")
+        self._absent = value
+        for item in () if self._found is None else parameters(self._found).values():
+            item.absent = value
+        self.sync_parameters()
+        return self
+
     def find(self, projection: type[Schema]) -> Read:
         """Filter by what a FIND projection lets a caller ask.
 
@@ -665,7 +676,7 @@ class Read:
             value = source.spec.to_state().ref
             if value is None:
                 raise AuthoringError(f"{source_name!r} has no value type to filter by")
-            members[name] = FoundParameter(value)
+            members[name] = FoundParameter(value, self._absent)
             column = QueryRow(schema_ref(self.schema)).column(source.reference()).state
             derived.append(
                 QueryComparisonState(
