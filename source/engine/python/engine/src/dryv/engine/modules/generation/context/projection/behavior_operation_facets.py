@@ -27,6 +27,7 @@ from .behavior_operation_credentials import project_credential, project_issue
 from .behavior_operation_responses import BehaviorOperationResponseProjector, success_status
 from .behavior_operation_rpc import project_rpc
 from .classification import project_flags
+from .facet_metadata import facet_metadata_field
 from .links import project_semantic_link, semantic_link_source
 from .models import (
     ProjectedCollection,
@@ -122,7 +123,9 @@ class BehaviorOperationFacetProjector(BehaviorOperationResponseProjector):
     ) -> ProjectedObject:
         fields: list[ProjectedField] = []
         for child in requested_children(request, ContextTypeRef("http-facet")):
-            if child.name == "is":
+            if (metadata := facet_metadata_field(source, child)) is not None:
+                fields.append(metadata)
+            elif child.name == "is":
                 fields.append(
                     ProjectedField(
                         "is",
@@ -402,16 +405,13 @@ class BehaviorOperationFacetProjector(BehaviorOperationResponseProjector):
         request: RequestedField,
         owner: Operation,
     ) -> ProjectedObject:
-        return _object(
-            [
-                ProjectedField(
-                    "path",
-                    self._http_path(source.path, owner, child),
-                )
-                for child in requested_children(request, ContextTypeRef("web-socket-facet"))
-                if child.name == "path"
-            ]
-        )
+        fields: list[ProjectedField] = []
+        for child in requested_children(request, ContextTypeRef("web-socket-facet")):
+            if (metadata := facet_metadata_field(source, child)) is not None:
+                fields.append(metadata)
+            elif child.name == "path":
+                fields.append(ProjectedField("path", self._http_path(source.path, owner, child)))
+        return _object(fields)
 
     def _project_schedule(
         self,
@@ -420,6 +420,9 @@ class BehaviorOperationFacetProjector(BehaviorOperationResponseProjector):
     ) -> ProjectedObject:
         fields: list[ProjectedField] = []
         for child in requested_children(request, ContextTypeRef("schedule-facet")):
+            if (metadata := facet_metadata_field(source, child)) is not None:
+                fields.append(metadata)
+                continue
             if child.name == "identity":
                 fields.append(ProjectedField("identity", ProjectedScalar("system")))
                 continue

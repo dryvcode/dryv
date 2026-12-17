@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from dryv.author.contracts.foundation.common import DeclRef, OperationPortRefState
+from dryv.author.contracts.foundation.common import DeclRef, NoteState, OperationPortRefState
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -104,6 +104,9 @@ class HttpFacetState:
     method: str
     path: str
     description: str | None = None
+    tags: tuple[str, ...] | None = None
+    roles: tuple[str, ...] | None = None
+    notes: tuple[NoteState, ...] | None = None
     inputs: tuple[HttpInputBindingState, ...] = ()
     outputs: tuple[HttpOutputBindingState, ...] = ()
     failures: tuple[HttpFailureState, ...] = ()

@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-from typing import Annotated, Literal, TypeAlias
+from typing import Annotated, ClassVar, Literal, TypeAlias
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, field_validator, model_validator
 
-from dryv.engine.contracts.semantic.foundation.common import ContractModel
+from dryv.engine.contracts.semantic.foundation.common import ContractModel, RoledMetadata
 from dryv.engine.contracts.semantic.foundation.refs import FailureRef, OperationPortRef, PolicyRef
+from dryv.engine.contracts.semantic.foundation.roles import OPERATION_ROLES
 from dryv.engine.contracts.semantic.foundation.usage import Duration
 
 HttpMethod: TypeAlias = Literal[
@@ -217,8 +218,11 @@ class QueryStyle(ContractModel):
     dates: Literal["iso", "epoch"] | None = None
 
 
-class HttpFacet(ContractModel):
+class HttpFacet(RoledMetadata):
     """How an Operation is reachable over HTTP."""
+
+    # A facet describes an operation, so it takes the operation's role words.
+    role_words: ClassVar[frozenset[str]] = OPERATION_ROLES
 
     description: str | None = None
     method: HttpMethod
@@ -236,11 +240,14 @@ class HttpFacet(ContractModel):
     query_style: QueryStyle | None = None
 
 
-class WebSocketFacet(ContractModel):
+class WebSocketFacet(RoledMetadata):
     """Operation-owned WebSocket reachability.
 
     Event emission/listening stays on Operation/Event rather than being duplicated here.
     """
+
+    # A facet describes an operation, so it takes the operation's role words.
+    role_words: ClassVar[frozenset[str]] = OPERATION_ROLES
 
     description: str | None = None
     path: str = Field(min_length=1)
@@ -249,7 +256,7 @@ class WebSocketFacet(ContractModel):
 RPC_METHOD_PATTERN = r"^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z][A-Za-z0-9_-]*)*$"
 
 
-class RpcFacet(ContractModel):
+class RpcFacet(RoledMetadata):
     """Operation-owned JSON-RPC reachability.
 
     The Operation's input is the call params, its output the result, its failures the error cases and the Events it
@@ -257,6 +264,9 @@ class RpcFacet(ContractModel):
     `<feature>.<operation>` (the Operation's feature name and its own name). A method must not start with `rpc.`, which
     JSON-RPC reserves. Framing and transport are a pack concern, not part of the facet.
     """
+
+    # A facet describes an operation, so it takes the operation's role words.
+    role_words: ClassVar[frozenset[str]] = OPERATION_ROLES
 
     description: str | None = None
     method: str | None = Field(default=None, pattern=RPC_METHOD_PATTERN)
@@ -289,8 +299,11 @@ Schedule: TypeAlias = Annotated[
 ]
 
 
-class ScheduleFacet(ContractModel):
+class ScheduleFacet(RoledMetadata):
     """Invokes an Operation on a schedule."""
+
+    # A facet describes an operation, so it takes the operation's role words.
+    role_words: ClassVar[frozenset[str]] = OPERATION_ROLES
 
     description: str | None = None
     schedule: Schedule

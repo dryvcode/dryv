@@ -534,8 +534,11 @@ def respond(
 HttpMethod = Literal["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "TRACE"]
 
 
-class HttpFacet:
+class HttpFacet(MetadataMixin):
     def __init__(self, method: HttpMethod, path_value: str) -> None:
+        self._tags: tuple[str, ...] = ()
+        self._roles: tuple[str, ...] = ()
+        self._explanations: list[NoteState] = []
         self._method: HttpMethod = method
         self._path = require_text(path_value, "HTTP path")
         self._description: str | None = None
@@ -621,6 +624,9 @@ class HttpFacet:
             method=self._method,
             path=self._path,
             description=self._description,
+            tags=self._metadata_tags(),
+            roles=self._metadata_roles(),
+            notes=self._metadata_explanations(),
             inputs=tuple(self._inputs),
             outputs=tuple(self._outputs),
             failures=tuple(self._failures),
@@ -636,8 +642,11 @@ def http(method: HttpMethod, path_value: str) -> HttpFacet:
     return HttpFacet(method, path_value)
 
 
-class WebSocketFacet:
+class WebSocketFacet(MetadataMixin):
     def __init__(self, path_value: str) -> None:
+        self._tags: tuple[str, ...] = ()
+        self._roles: tuple[str, ...] = ()
+        self._explanations: list[NoteState] = []
         self._path = require_text(path_value, "WebSocket path")
         self._description: str | None = None
 
@@ -646,7 +655,13 @@ class WebSocketFacet:
         return self
 
     def to_state(self) -> WebSocketFacetState:
-        return WebSocketFacetState(path=self._path, description=self._description)
+        return WebSocketFacetState(
+            path=self._path,
+            description=self._description,
+            tags=self._metadata_tags(),
+            roles=self._metadata_roles(),
+            notes=self._metadata_explanations(),
+        )
 
 
 def websocket(path_value: str) -> WebSocketFacet:
@@ -668,8 +683,11 @@ def scope_rpc(facet: RpcFacet) -> RpcFacetState:
     return state
 
 
-class RpcFacet:
+class RpcFacet(MetadataMixin):
     def __init__(self, method: str | None = None) -> None:
+        self._tags: tuple[str, ...] = ()
+        self._roles: tuple[str, ...] = ()
+        self._explanations: list[NoteState] = []
         self._method = None if method is None else require_text(method, "rpc method")
         self._description: str | None = None
 
@@ -678,7 +696,13 @@ class RpcFacet:
         return self
 
     def to_state(self) -> RpcFacetState:
-        return RpcFacetState(method=self._method, description=self._description)
+        return RpcFacetState(
+            method=self._method,
+            description=self._description,
+            tags=self._metadata_tags(),
+            roles=self._metadata_roles(),
+            notes=self._metadata_explanations(),
+        )
 
 
 def rpc(method: str | None = None) -> RpcFacet:
@@ -701,8 +725,11 @@ def daily(hour: int, minute: int = 0, time_zone: str = "UTC") -> DailyScheduleSt
     )
 
 
-class ScheduleFacet:
+class ScheduleFacet(MetadataMixin):
     def __init__(self, schedule: DailyScheduleState | IntervalScheduleState) -> None:
+        self._tags: tuple[str, ...] = ()
+        self._roles: tuple[str, ...] = ()
+        self._explanations: list[NoteState] = []
         self._schedule = schedule
         self._description: str | None = None
 
@@ -711,7 +738,13 @@ class ScheduleFacet:
         return self
 
     def to_state(self) -> ScheduleFacetState:
-        return ScheduleFacetState(schedule=self._schedule, description=self._description)
+        return ScheduleFacetState(
+            schedule=self._schedule,
+            description=self._description,
+            tags=self._metadata_tags(),
+            roles=self._metadata_roles(),
+            notes=self._metadata_explanations(),
+        )
 
 
 def schedule(value: DailyScheduleState | IntervalScheduleState) -> ScheduleFacet:

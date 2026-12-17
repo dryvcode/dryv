@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from dryv.author.contracts.foundation.common import DurationState
+from dryv.author.contracts.foundation.common import DurationState, NoteState
 from dryv.author.contracts.interface.http import HttpFacetState
 
 
@@ -13,12 +13,18 @@ from dryv.author.contracts.interface.http import HttpFacetState
 class WebSocketFacetState:
     path: str
     description: str | None = None
+    tags: tuple[str, ...] | None = None
+    roles: tuple[str, ...] | None = None
+    notes: tuple[NoteState, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RpcFacetState:
     method: str | None = None
     description: str | None = None
+    tags: tuple[str, ...] | None = None
+    roles: tuple[str, ...] | None = None
+    notes: tuple[NoteState, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -39,6 +45,9 @@ class IntervalScheduleState:
 class ScheduleFacetState:
     schedule: DailyScheduleState | IntervalScheduleState
     description: str | None = None
+    tags: tuple[str, ...] | None = None
+    roles: tuple[str, ...] | None = None
+    notes: tuple[NoteState, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

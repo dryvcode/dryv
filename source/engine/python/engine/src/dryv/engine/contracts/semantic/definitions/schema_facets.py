@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Literal, TypeAlias
+from typing import ClassVar, Literal, TypeAlias
 
 from pydantic import Field, field_validator, model_validator
 
-from dryv.engine.contracts.semantic.foundation.common import ContractModel
+from dryv.engine.contracts.semantic.foundation.common import ContractModel, RoledMetadata
 from dryv.engine.contracts.semantic.foundation.refs import StoreRef
+from dryv.engine.contracts.semantic.foundation.roles import SCHEMA_ROLES
 
 from .hooks import StorageHook
 from .partitioning import PostgresPartitioning
@@ -20,9 +21,13 @@ from .schema_storage import (
 StorageKind: TypeAlias = Literal["persistent", "volatile"]
 
 
-class SchemaStorage(ContractModel):
-    hooks: list[StorageHook] = Field(default_factory=list)
+class SchemaStorage(RoledMetadata):
     """Storage facet. Abstract Schemas may contribute rules without identity."""
+
+    # A facet describes a schema, so it takes the schema's role words.
+    role_words: ClassVar[frozenset[str]] = SCHEMA_ROLES
+
+    hooks: list[StorageHook] = Field(default_factory=list)
 
     name: str | None = Field(default=None, min_length=1)
     renamed_from: str | None = Field(default=None, min_length=1)

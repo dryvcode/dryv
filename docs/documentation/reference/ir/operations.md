@@ -310,6 +310,8 @@ The Policy evaluator supplies the trusted value in operation context. Every decl
 
 There is no root transport registry. Transport reachability belongs to the owning Operation as `facets`, with at most one facet per kind ([decision 0012](../../../design/decisions/0012-facets-tags-roles-port-names.md)).
 
+Each facet (`http`, `websocket`, `rpc`, `schedule`) may carry `tags` (free-form), `notes` and `roles`. Roles are the operation role words, because the facet describes the operation: `http: { method: get, path: /x, roles: [list] }`. The generation context gives each facet `tags`, `roles` and `notes`. Python authors write `Http.get("/x").tags("public").roles("list").notes(Note.Kind.ADVICE, "text")`; the schema `storage` facet also takes `tags`, `roles` (schema role words) and `notes` in the IR.
+
 **An operation with an `http` facet must belong to a feature** (`feature` set). A group-owned operation serves other purposes, such as workflows and events, and is never an HTTP endpoint. Validation fails with `ir.http.feature_required` otherwise.
 
 For example:

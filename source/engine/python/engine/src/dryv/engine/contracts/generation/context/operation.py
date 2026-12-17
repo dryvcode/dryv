@@ -13,6 +13,7 @@ from dryv.engine.contracts.generation.context.classification import (
 from dryv.engine.contracts.generation.context.common import (
     ContextModel,
     NameContext,
+    NoteContext,
     OwnedSemanticContext,
     SemanticLinkContext,
 )
@@ -285,6 +286,9 @@ class QueryStyleContext(ContextModel):
 
 
 class HttpFacetContext(ContextModel):
+    tags: list[str]
+    roles: list[str]
+    notes: list[NoteContext]
     is_: HttpMethodClassificationContext = Field(
         default_factory=HttpMethodClassificationContext,
         validation_alias="is",
@@ -306,11 +310,18 @@ class HttpFacetContext(ContextModel):
 
 
 class WebSocketFacetContext(ContextModel):
+    tags: list[str]
+    roles: list[str]
+    notes: list[NoteContext]
     path: HttpPathContext
 
 
 class RpcFacetContext(ContextModel):
     """`method` is the explicit method, or `<feature>.<operation>` when the facet names none."""
+
+    tags: list[str]
+    roles: list[str]
+    notes: list[NoteContext]
 
     method: str
 
@@ -338,6 +349,9 @@ class ScheduleContext(RootModel[ScheduleNode]):
 
 
 class ScheduleFacetContext(ContextModel):
+    tags: list[str]
+    roles: list[str]
+    notes: list[NoteContext]
     identity: Literal["system"]
     schedule: ScheduleContext
 

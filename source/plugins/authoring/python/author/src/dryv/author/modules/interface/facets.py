@@ -16,6 +16,7 @@ from dryv.author.contracts import (
     HttpOutputState,
     HttpResponseHeaderState,
     IntervalScheduleState,
+    NoteLabel,
     OperationPortRefState,
     QueryStyleState,
     RepresentationState,
@@ -648,6 +649,9 @@ Res = Response
 
 class DescribedFacet(Protocol):
     def description(self, value: str) -> object: ...
+    def tags(self, *values: str) -> object: ...
+    def roles(self, *values: str) -> object: ...
+    def notes(self, kind: NoteLabel, text: str) -> object: ...
 
 
 Facet = TypeVar("Facet", bound=DescribedFacet)
@@ -663,6 +667,28 @@ class _TransportFacet(Generic[Facet]):
             raise AuthoringError("Transport facet is already attached")
         self.raw.description(value)
         return self
+
+    def tags(self, *values: str) -> Self:
+        """Free-form tags on this facet."""
+        self._detached()
+        self.raw.tags(*values)
+        return self
+
+    def roles(self, *values: str) -> Self:
+        """Role words of the operation this facet describes."""
+        self._detached()
+        self.raw.roles(*values)
+        return self
+
+    def notes(self, kind: NoteLabel, text: str) -> Self:
+        """A note on this facet."""
+        self._detached()
+        self.raw.notes(kind, text)
+        return self
+
+    def _detached(self) -> None:
+        if self._owner is not None:
+            raise AuthoringError("Transport facet is already attached")
 
     def _validate_attachment(self, operation: OperationDeclaration) -> None:
         if self._owner is not None and self._owner != operation.ref():
@@ -1138,6 +1164,24 @@ class Http:
     def description(self, value: str) -> Self:
         self.ensure_mutable()
         self.raw.description(value)
+        return self
+
+    def tags(self, *values: str) -> Self:
+        """Free-form tags on this facet."""
+        self.ensure_mutable()
+        self.raw.tags(*values)
+        return self
+
+    def roles(self, *values: str) -> Self:
+        """Role words of the operation this facet describes."""
+        self.ensure_mutable()
+        self.raw.roles(*values)
+        return self
+
+    def notes(self, kind: NoteLabel, text: str) -> Self:
+        """A note on this facet."""
+        self.ensure_mutable()
+        self.raw.notes(kind, text)
         return self
 
     def failure(

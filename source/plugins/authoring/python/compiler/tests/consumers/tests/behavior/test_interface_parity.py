@@ -66,3 +66,30 @@ def test_interface_descriptions_and_failure_representations_match_typescript(
             facet.description("Too late")
     with pytest.raises(dryv.AuthoringError, match="different operation"):
         dryv.Operation().facets(dryv.OperationFacets(schedule=schedule))
+
+
+def test_a_facet_carries_tags_roles_and_notes() -> None:
+    domain = dryv.Group("facettags")
+    endpoint = domain.feature("Endpoints").operation("Run", dryv.Operation())
+    http = (
+        dryv.Http.post("/run")
+        .tags("public")
+        .roles("action", "costly")
+        .notes(dryv.Note.Kind.ADVICE, "Retry with backoff")
+    )
+    rpc = dryv.Rpc("run").tags("internal")
+    endpoint.facets(dryv.OperationFacets(http=http, rpc=rpc))
+    ir = compile_ir(dryv.App("facettags").groups(domain).provides(endpoint).snapshot())
+    facets = ir.operations["facettags.Run"].facets
+    assert facets is not None and facets.http is not None and facets.rpc is not None
+    assert facets.http.tags == ["public"] and facets.http.roles == ["action", "costly"]
+    assert facets.http.notes is not None and facets.http.notes[0].kind == "advice"
+    assert facets.rpc.tags == ["internal"]
+    with pytest.raises(dryv.AuthoringError, match="attached"):
+        http.tags("late")
+    domain2 = dryv.Group("facetroles")
+    bad = domain2.feature("Endpoints").operation(
+        "Run", dryv.Operation().facets(dryv.OperationFacets(http=dryv.Http.get("/x").roles("nope")))
+    )
+    with pytest.raises(Exception, match="unknown role"):
+        compile_ir(dryv.App("facetroles").groups(domain2).provides(bad).snapshot())
