@@ -31,4 +31,7 @@ def spread(*sources: type[Schema]) -> type[Input]:
             origin[name] = source.__name__
     if not members:
         raise AuthoringError("spread() needs at least one field")
-    return cast("type[Input]", type("Spread", (Input,), members))
+    result = cast("type[Input]", type("Spread", (Input,), members))
+    # The schemas an operation lists, so a scope that names one is matched by identity.
+    result.__dryv_members__ = sources  # type: ignore[attr-defined]
+    return result

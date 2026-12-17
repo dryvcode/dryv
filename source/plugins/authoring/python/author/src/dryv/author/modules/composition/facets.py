@@ -66,11 +66,15 @@ class HttpScope:
 
     def child(
         self,
-        path: str,
+        address: str,
         *,
         statuses: tuple[HttpFailure, ...] = (),
         auth: tuple[Credential, ...] = (),
         input: Request | None = None,
+        path: Any = None,
+        query: Any = None,
+        headers: Any = None,
+        cookies: Any = None,
         success: Mapping[str, int] | None = None,
         empty: int | None = None,
         style: QueryStyle | None = None,
@@ -78,12 +82,25 @@ class HttpScope:
         confirms: Policy[Any] | None = None,
     ) -> HttpScope:
         """A nested scope: the paths join, its placements add to its parent's, and the child's
-        status of a failure, success status or empty status wins."""
+        status of a failure, success status or empty status wins.
+
+        `path=OrgPath` (or `query=`, `headers=`, `cookies=`) names a schema of address or request
+        values. Every operation under the scope lists that same schema in its input; none is
+        added for it (`ir.http.inherited_field_unknown`).
+        """
+        if any(item is not None for item in (path, query, headers, cookies)):
+            from dryv.author.modules.interface.facets import Request
+
+            if input is not None:
+                raise AuthoringError(
+                    "Write a scope's placements as keywords or as input=, not both"
+                )
+            input = Request(path=path, query=query, headers=headers, cookies=cookies)
         if self.auth and not set(auth) <= set(self.auth):
             raise AuthoringError("A child scope may accept fewer credentials, never a new kind")
         own = {item.raw.failure for item in statuses}
         return HttpScope(
-            path if self.root == "/" else self.root + path,
+            address if self.root == "/" else self.root + address,
             (*(item for item in self.statuses if item.raw.failure not in own), *statuses),
             auth or self.auth,
             input,

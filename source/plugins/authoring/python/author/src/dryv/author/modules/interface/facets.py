@@ -594,6 +594,15 @@ _DEFAULT_STATUS: dict[str, int] = {
 }
 
 
+def _schemas_placed(value: object | None) -> list[type[Schema]]:
+    """The schema classes a placement names as a whole, not field by field."""
+    if isinstance(value, (list, tuple)):
+        return [item for entry in value for item in _schemas_placed(entry)]
+    if isinstance(value, type) and issubclass(value, Schema):
+        return [value]
+    return []
+
+
 def _wire_names(value: object | None) -> list[tuple[str, str]]:
     """(field name, wire name) for each field a placement names."""
     if value is None or isinstance(value, RestOf):
@@ -882,6 +891,15 @@ class Http:
             if not isinstance(value, RestOf)
             for name in _exposed_names(value)
         }
+        listed = (schema, *getattr(schema, "__dryv_members__", ()))
+        for part in () if self._scope is None else self._scope.inputs:
+            for value in (part.path, part.query, part.headers, part.cookies):
+                for wanted in _schemas_placed(value):
+                    if not any(wanted is item for item in listed):
+                        raise AuthoringError(
+                            f"ir.http.inherited_field_unknown: the scope places {wanted.__name__}, "
+                            "which this operation does not list in its input; write it there"
+                        )
         confirmer = None if self._scope is None else self._scope.confirms
         confirmed: set[str] = set()
         if self._scope is not None and confirmer is not None:
