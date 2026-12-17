@@ -17,7 +17,7 @@ Services raise `fastapi.HTTPException` for failures such as "not found".
 
 ## Use cases
 
-Bind `operation.usecase` (for example to `unit/persistence/sqlalchemy-models`) and every router file also holds `<Group><Feature>ServiceImpl`, constructed with the use cases and delegating to them. Routes pass a typed `Caller`, read from `request.state.caller`, which whatever authenticates the request must set; a use case that needs a policy value refuses a request without one (403). The use cases must come from a pack whose package is `dryv_entities` and which raises `UseCaseError` from `dryv_entities.usecases.support`.
+Bind `operation.usecase` (for example to `unit/persistence/sqlalchemy-models`) and every router file also holds `<Group><Feature>ServiceImpl`, constructed with the use cases and delegating to them. Routes pass a typed `Caller`, read from `request.state.caller`, which whatever authenticates the request must set; a use case that needs a policy value refuses a request without one (403). The router imports each use case from the address configured on the use case pack's destination (`imports: { root, prefix, separator: ".", extension: strip }`) and turns any exception with `status`, `code` and `message` members, such as the `UseCaseError` of `unit/persistence/sqlalchemy-models`, into an `HTTPException`. Neither pack names the other's package.
 
 ## Use it
 

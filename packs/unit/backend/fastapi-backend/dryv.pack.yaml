@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: FastAPI Backend
-  version: 0.2.0
+  version: 0.3.0
   description: Generates Pydantic models, abstract feature services and FastAPI routers that delegate to them.
   purpose: backend
   summary: FastAPI routers and Pydantic models.
