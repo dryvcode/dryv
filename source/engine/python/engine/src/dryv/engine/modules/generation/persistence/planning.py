@@ -264,7 +264,10 @@ def persistence_plan(
             page=None
             if query.page is None
             else PagePlan(
-                limit=query.page.limit, offset=query.page.offset, max_limit=query.page.max_limit
+                limit=query.page.limit,
+                offset=query.page.offset,
+                max_limit=query.page.max_limit,
+                default_limit=query.page.default_limit,
             ),
             keyset=None
             if query.keyset is None
@@ -272,6 +275,7 @@ def persistence_plan(
                 limit=query.keyset.limit,
                 after=query.keyset.after,
                 max_limit=query.keyset.max_limit,
+                default_limit=query.keyset.default_limit,
             ),
             envelope=None if op.query.envelope is None else dict(op.query.envelope),
             missing=None if op.query.missing is None else failure(op.query.missing.ref),

@@ -154,6 +154,7 @@ class PagePlan(ContractModel):
     limit: str
     offset: str
     max_limit: int
+    default_limit: int | None = None
 
 
 class KeysetPlan(ContractModel):
@@ -163,6 +164,7 @@ class KeysetPlan(ContractModel):
     limit: str
     after: str
     max_limit: int
+    default_limit: int | None = None
 
 
 class SearchOrderPlan(ContractModel):

@@ -52,7 +52,7 @@ from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 
 from .query_grouping import validate_grouping
 from .query_lookups import warn_without_lookup
-from .query_paging import primitive, validate_keyset
+from .query_paging import primitive, require_optional_limit, validate_keyset
 from .query_rules import unique_sets, validate_absent
 from .query_search import search_columns, validate_facet_output, validate_full_text
 from .query_selection import (
@@ -136,6 +136,7 @@ def _validate_query(ir: DryvIR, query: Query) -> None:
             number = None if page_parameter is None else primitive(ir, page_parameter.value.ref)
             if not isinstance(number, NumberProperty) or number.kind != "integer":
                 raise ValueError(f"paging parameter {name!r} must be an integer")
+        require_optional_limit(query, query.page.limit, query.page.default_limit)
 
 
 def _query_result_schema(ir: DryvIR, pointer: str, query_ref: str) -> bool:

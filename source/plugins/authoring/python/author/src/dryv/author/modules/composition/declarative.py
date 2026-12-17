@@ -92,6 +92,14 @@ def declared(cls: type, known: frozenset[str], kind: str, *, own: bool = False) 
     return result
 
 
+def inherited_word(cls: type, name: str) -> Any:
+    """A word an abstract base wrote that the class itself did not: shared, never merged in the IR."""
+    for item in cls.__mro__[1:]:
+        if item.__dict__.get("__dryv_abstract__", False) and name in item.__dict__:
+            return item.__dict__[name]
+    return None
+
+
 def _as_tuple(value: Any) -> tuple[Any, ...]:
     if value is None:
         return ()

@@ -141,6 +141,8 @@ from dryv.author.modules.persistence.mutation import generated_uuid as generated
 from dryv.author.modules.persistence.mutation import increment as increment
 from dryv.author.modules.persistence.mutation import literal_assignment as literal_assignment
 from dryv.author.modules.persistence.mutation import map_failure as map_failure
+from dryv.author.modules.persistence.paging import Keyset as Keyset
+from dryv.author.modules.persistence.paging import Offset as Offset
 from dryv.author.modules.persistence.partition import Bound as Bound
 from dryv.author.modules.persistence.partition import Partition as Partition
 from dryv.author.modules.persistence.partition import Partitioning as Partitioning
@@ -274,6 +276,7 @@ __all__ = [
     "Invoke",
     "Isolation",
     "Join",
+    "Keyset",
     "LineString",
     "Max",
     "Member",
@@ -292,6 +295,7 @@ __all__ = [
     "ObjectExpr",
     "ObjectSlot",
     "ObjectValue",
+    "Offset",
     "Operation",
     "OperationFacets",
     "OperationRole",

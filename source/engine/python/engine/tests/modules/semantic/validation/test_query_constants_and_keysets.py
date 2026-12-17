@@ -282,3 +282,18 @@ def test_a_zero_or_one_read_needs_equality_on_every_column_of_a_composite_key() 
         }
     )
     assert "ir.query.invalid" not in _codes(raw)
+
+
+def test_a_default_page_size_is_planned_and_needs_an_optional_limit() -> None:
+    raw = deepcopy(_raw())
+    raw["queries"]["catalog.Items"]["keyset"]["default_limit"] = 20
+    assert _codes(raw) != []
+    raw["queries"]["catalog.Items"]["parameters"]["limit"]["optional"] = True
+    assert _codes(raw) == []
+    ir = DryvIR.model_validate(raw)
+    plan = persistence_plan(ir, "catalog.List", ir.operations["catalog.List"])
+    assert plan.read is not None and plan.read.keyset is not None
+    assert plan.read.keyset.default_limit == 20
+    raw["queries"]["catalog.Items"]["keyset"]["default_limit"] = 500
+    with pytest.raises(ValidationError, match="cannot exceed"):
+        DryvIR.model_validate(raw)

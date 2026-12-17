@@ -1,0 +1,127 @@
+"""How an operation pages its read: a style that points at fields of the schemas it already has."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, TypeVar, cast
+
+from dryv.author.modules.foundation.core import AuthoringError
+from dryv.author.modules.persistence.envelope import ReadEnvelope
+from dryv.author.modules.persistence.query import Parameter, parameters
+from dryv.author.modules.persistence.reads import Read
+from dryv.author.modules.schema.fields import Field, FieldInfo, Schema
+
+S = TypeVar("S", bound=Schema)
+
+
+def _bounds(default: int | None, most: int) -> None:
+    if isinstance(most, bool) or not isinstance(most, int) or most <= 0:
+        raise AuthoringError("A paging style needs a positive most")
+    if default is not None and (
+        isinstance(default, bool) or not isinstance(default, int) or not 0 < default <= most
+    ):
+        raise AuthoringError("The default page size is positive and at most most")
+
+
+@dataclass(frozen=True, init=False)
+class Keyset:
+    """Page by an opaque cursor: `Keyset(after=Paging.after, limit=Paging.limit, items=Page.items,
+    next=Page.next, default=20, most=100)`.
+
+    `after` and `limit` are fields of the operation input, `items` and `next` fields of its
+    output. Each input field names the read parameter of the same name.
+    """
+
+    after: FieldInfo
+    limit: FieldInfo
+    items: FieldInfo
+    next: FieldInfo
+    default: int | None
+    most: int
+
+    def __init__(
+        self,
+        *,
+        after: Field[str] | Field[str | None],
+        limit: Field[int] | Field[int | None],
+        items: Field[list[S]],
+        next: Field[str] | Field[str | None],
+        most: int,
+        default: int | None = None,
+    ) -> None:
+        _bounds(default, most)
+        object.__setattr__(self, "after", after)
+        object.__setattr__(self, "limit", limit)
+        object.__setattr__(self, "items", items)
+        object.__setattr__(self, "next", next)
+        object.__setattr__(self, "default", default)
+        object.__setattr__(self, "most", most)
+
+
+@dataclass(frozen=True, init=False)
+class Offset:
+    """Page by position: `Offset(offset=Paging.offset, limit=Paging.limit, items=Page.items,
+    total=Page.total, default=20, most=100)`. `total` is optional."""
+
+    offset: FieldInfo
+    limit: FieldInfo
+    items: FieldInfo
+    total: FieldInfo | None
+    default: int | None
+    most: int
+
+    def __init__(
+        self,
+        *,
+        offset: Field[int] | Field[int | None],
+        limit: Field[int] | Field[int | None],
+        items: Field[list[S]],
+        most: int,
+        total: Field[int] | None = None,
+        default: int | None = None,
+    ) -> None:
+        _bounds(default, most)
+        object.__setattr__(self, "offset", offset)
+        object.__setattr__(self, "limit", limit)
+        object.__setattr__(self, "items", items)
+        object.__setattr__(self, "total", total)
+        object.__setattr__(self, "default", default)
+        object.__setattr__(self, "most", most)
+
+
+PageStyle = Keyset | Offset
+
+
+def _parameter(read: Read, field: FieldInfo) -> Parameter[Any]:
+    declared = {} if read.parameters is None else parameters(read.parameters)
+    found = declared.get(field.name)
+    if not isinstance(found, Parameter):
+        raise AuthoringError(
+            f"paging names the input field {field.name!r}, but the read declares no "
+            "parameter of that name"
+        )
+    return found
+
+
+def apply_paging(style: PageStyle, read: Read) -> ReadEnvelope:
+    """Configure the read's paging from the style and return the output mapping it implies."""
+    if isinstance(style, Keyset):
+        read.keyset(
+            limit=_parameter(read, style.limit),
+            after=cast("Parameter[str]", _parameter(read, style.after)),
+            maximum=style.most,
+            default=style.default,
+        )
+        return ReadEnvelope(
+            rows=cast("Field[list[Schema]]", style.items), next=cast("Field[str]", style.next)
+        )
+    read.page(
+        limit=_parameter(read, style.limit),
+        offset=_parameter(read, style.offset),
+        maximum=style.most,
+        default=style.default,
+    )
+    return ReadEnvelope(
+        rows=cast("Field[list[Schema]]", style.items),
+        total=None if style.total is None else cast("Field[int]", style.total),
+    )

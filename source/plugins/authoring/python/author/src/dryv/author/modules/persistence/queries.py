@@ -254,13 +254,17 @@ class ReadQuery(Declaration, MetadataMixin):
         self._order = tuple(configure(self._row))
         return self
 
-    def page(self, *, limit: str, offset: str, max_limit: int) -> Self:
-        self._page = QueryPageState(limit, offset, max_limit)
+    def page(
+        self, *, limit: str, offset: str, max_limit: int, default_limit: int | None = None
+    ) -> Self:
+        self._page = QueryPageState(limit, offset, max_limit, default_limit)
         return self
 
-    def keyset(self, *, limit: str, after: str, max_limit: int) -> Self:
+    def keyset(
+        self, *, limit: str, after: str, max_limit: int, default_limit: int | None = None
+    ) -> Self:
         """Page by keyset: rows after an opaque cursor, in the declared order."""
-        self._keyset = QueryKeysetState(limit, after, max_limit)
+        self._keyset = QueryKeysetState(limit, after, max_limit, default_limit)
         return self
 
     def zero_or_one(self) -> Self:

@@ -147,6 +147,7 @@ class QueryPageState:
     limit: str
     offset: str
     max_limit: int
+    default_limit: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,6 +155,7 @@ class QueryKeysetState:
     limit: str
     after: str
     max_limit: int
+    default_limit: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

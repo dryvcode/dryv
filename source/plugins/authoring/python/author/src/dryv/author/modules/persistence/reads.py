@@ -629,27 +629,59 @@ class Read:
         )
         return self
 
-    def page(self, *, limit: Parameter[int], offset: Parameter[int], maximum: int) -> Read:
+    def page(
+        self,
+        *,
+        limit: Parameter[int],
+        offset: Parameter[int],
+        maximum: int,
+        default: int | None = None,
+    ) -> Read:
         if self.pagination is not None:
             raise AuthoringError("Configure one pagination strategy")
         if isinstance(maximum, bool) or maximum <= 0:
             raise AuthoringError("Pagination maximum must be positive")
         if limit is offset:
             raise AuthoringError("Limit and offset must use different parameters")
-        self.raw.page(limit=self.parameter(limit), offset=self.parameter(offset), max_limit=maximum)
+        self._check_default(default, maximum, limit)
+        self.raw.page(
+            limit=self.parameter(limit),
+            offset=self.parameter(offset),
+            max_limit=maximum,
+            default_limit=default,
+        )
         self.pagination = "offset"
         return self
 
-    def keyset(self, *, limit: Parameter[int], after: Parameter[str], maximum: int) -> Read:
+    def keyset(
+        self,
+        *,
+        limit: Parameter[int],
+        after: Parameter[str],
+        maximum: int,
+        default: int | None = None,
+    ) -> Read:
         if self.pagination is not None:
             raise AuthoringError("Configure one pagination strategy")
         if isinstance(maximum, bool) or maximum <= 0:
             raise AuthoringError("Keyset pagination needs a positive maximum")
         if after.owner is not self.parameters or not after.optional:
             raise AuthoringError("The cursor parameter must be optional and belong to this query")
-        self.raw.keyset(limit=self.parameter(limit), after=after.name, max_limit=maximum)
+        self._check_default(default, maximum, limit)
+        self.raw.keyset(
+            limit=self.parameter(limit), after=after.name, max_limit=maximum, default_limit=default
+        )
         self.pagination = "keyset"
         return self
+
+    @staticmethod
+    def _check_default(default: int | None, maximum: int, limit: Parameter[int]) -> None:
+        if default is None:
+            return
+        if isinstance(default, bool) or not 0 < default <= maximum:
+            raise AuthoringError("The default page size is positive and at most the maximum")
+        if not limit.optional:
+            raise AuthoringError("A default page size needs an optional limit parameter")
 
     def zero_or_one(self) -> Read:
         self.raw.zero_or_one()

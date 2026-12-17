@@ -1,0 +1,211 @@
+"""A class operation writes its read inline; parameters bind to input fields by name."""
+
+from typing import Any
+
+import pytest
+from dryv.author import dryv
+from dryv.author.contracts.diagnostics import AuthoringError
+from dryv.author.operation import Operation
+from dryv.compiler.modules.lowering import compile_ir
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
+
+
+def _group(name: str) -> tuple[dryv.Group, Any, Any, Any]:
+    group = dryv.Group(name)
+    Text = group.property("Text", dryv.Property.string())
+    Count = group.property("Count", dryv.Property.integer())
+    Cursor = group.property("Cursor", dryv.Property.string())
+
+    @group.schema("Draft", role=dryv.SchemaRole.ENTITY)
+    class Draft(dryv.Schema):
+        id = dryv.Field(Text)
+        title = dryv.Field(Text)
+
+        @classmethod
+        def facets(cls) -> dryv.SchemaFacets:
+            return dryv.SchemaFacets(storage=dryv.Storage("drafts").identity(cls.id))
+
+    return group, Draft, Text, (Count, Cursor)
+
+
+def _params(Text: Any, Count: Any, Cursor: Any) -> type[dryv.Parameters]:
+    class Search(dryv.Parameters):
+        title = dryv.Parameter(Text, optional=True, absent="skip")
+        limit = dryv.Parameter(Count, optional=True)
+        after = dryv.Parameter(Cursor, optional=True)
+
+    return Search
+
+
+def test_a_keyset_operation_binds_by_name_and_maps_the_page() -> None:
+    group, Draft, Text, (Count, Cursor) = _group("inline_keyset")
+    Search = _params(Text, Count, Cursor)
+
+    Rows = group.read(
+        "Rows",
+        dryv.Read(Draft)
+        .params(Search)
+        .select(Draft.id)
+        .where(lambda row, args: (row.field(Draft.title).equal(args.field(Search.title)),))
+        .order(lambda row: (row.field(Draft.id).order(),)),
+    )
+
+    @group.schema("Row", query=Rows)
+    class Row(dryv.Schema):
+        pass
+
+    class Paging(dryv.Schema):
+        limit = dryv.Field(Count).optional()
+        after = dryv.Field(Cursor).optional()
+
+    class Filter(dryv.Schema):
+        title = dryv.Field(Text).optional()
+
+    @group.schema("Page")
+    class Page(dryv.Schema):
+        items = dryv.Field(Row).array()
+        next = dryv.Field(Cursor).optional()
+
+    group.schema("Paging")(Paging)
+    group.schema("Filter")(Filter)
+
+    @group.operation
+    class ListDrafts(Operation):
+        input = (Filter, Paging)
+        output = Page
+        reads = Rows
+        paging = dryv.Keyset(
+            after=Paging.after, limit=Paging.limit, items=Page.items, next=Page.next,
+            default=20, most=100,
+        )  # fmt: skip
+
+    ir = compile_ir(dryv.App("inline_keyset").groups(group).snapshot())
+    query = ir.queries["inline_keyset.Rows"]
+    assert query.keyset is not None  # type: ignore[union-attr]
+    assert (query.keyset.default_limit, query.keyset.max_limit) == (20, 100)  # type: ignore[union-attr]
+    binding = ir.operations["inline_keyset.ListDrafts"].query
+    assert binding is not None and set(binding.parameters) == {"title", "limit", "after"}
+    assert binding.envelope == {"items": "rows", "next": "next"}
+    assert [item.code for item in validate_runtime_ir(ir).diagnostics] == []
+
+
+def test_a_parameter_with_no_input_field_or_another_type_is_an_error() -> None:
+    group, Draft, Text, (Count, _) = _group("inline_missing")
+
+    class Search(dryv.Parameters):
+        title = dryv.Parameter(Text)
+
+    @group.schema("Counted")
+    class Counted(dryv.Schema):
+        title = dryv.Field(Count)
+
+    @group.schema("Named")
+    class Named(dryv.Schema):
+        name = dryv.Field(Text)
+
+    read = group.read("Rows", dryv.Read(Draft).params(Search).select(Draft.id))
+
+    with pytest.raises(AuthoringError, match="different types"):
+
+        @group.operation
+        class Mistyped(Operation):
+            input = Counted
+            output = Draft
+            reads = read
+
+    with pytest.raises(AuthoringError, match="no input field of the same name"):
+
+        @group.operation
+        class Missing(Operation):
+            input = Named
+            output = Draft
+            reads = read
+
+
+def test_a_bare_read_asks_for_a_registered_one() -> None:
+    group, Draft, _, _ = _group("inline_bare")
+    with pytest.raises(AuthoringError, match="registered read"):
+
+        @group.operation
+        class Bare(Operation):
+            input = Draft
+            output = Draft
+            reads = dryv.Read(Draft).select(Draft.id)
+
+
+def test_a_style_checks_its_bounds_and_paging_needs_reads() -> None:
+    group, Draft, Text, _ = _group("inline_rules")
+    with pytest.raises(AuthoringError, match="at most most"):
+        dryv.Keyset(
+            after=Draft.title,  # type: ignore[arg-type]
+            limit=Draft.title,  # type: ignore[arg-type]
+            items=Draft.title,  # type: ignore[arg-type]
+            next=Draft.title,  # type: ignore[arg-type]
+            default=9,
+            most=5,
+        )
+
+    @group.schema("Any")
+    class Any_(dryv.Schema):
+        title = dryv.Field(Text)
+
+    with pytest.raises(AuthoringError, match="writes paging but no reads"):
+
+        @group.operation
+        class NoReads(Operation):
+            input = Any_
+            output = Any_
+            paging = dryv.Offset(
+                offset=Any_.title,  # type: ignore[arg-type]
+                limit=Any_.title,  # type: ignore[arg-type]
+                items=Any_.title,  # type: ignore[arg-type]
+                most=5,
+            )
+
+
+def test_an_offset_style_on_an_abstract_base_pages_each_child() -> None:
+    group, Draft, _, (Count, _) = _group("inline_offset")
+
+    class Search(dryv.Parameters):
+        limit = dryv.Parameter(Count, optional=True)
+        offset = dryv.Parameter(Count)
+
+    Rows = group.read(
+        "Rows",
+        dryv.Read(Draft)
+        .params(Search)
+        .select(Draft.id)
+        .order(lambda row: (row.field(Draft.id).order(),)),
+    )
+
+    @group.schema("Row", query=Rows)
+    class Row(dryv.Schema):
+        pass
+
+    @group.schema("Paging")
+    class Paging(dryv.Schema):
+        limit = dryv.Field(Count).optional()
+        offset = dryv.Field(Count)
+
+    @group.schema("Page")
+    class Page(dryv.Schema):
+        items = dryv.Field(Row).array()
+        total = dryv.Field(Count)
+
+    @group.operation
+    class Listed(Operation, abstract=True):
+        paging = dryv.Offset(
+            offset=Paging.offset, limit=Paging.limit, items=Page.items, total=Page.total,
+            default=10, most=50,
+        )  # fmt: skip
+
+    @group.operation
+    class ListRows(Listed):
+        input = Paging
+        output = Page
+        reads = Rows
+
+    ir = compile_ir(dryv.App("inline_offset").groups(group).snapshot())
+    page = ir.queries["inline_offset.Rows"].page  # type: ignore[union-attr]
+    assert page is not None and (page.default_limit, page.max_limit) == (10, 50)
+    assert [item.code for item in validate_runtime_ir(ir).diagnostics] == []

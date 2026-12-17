@@ -694,6 +694,8 @@ values sorting last. Only the root's own, non-sensitive columns may order. `keys
 optional string parameter carrying an opaque cursor, and an envelope member `next` returns the
 following one. A cursor used with other criteria or another caller is refused.
 
+`page` (offset paging) and `keyset` both take `max_limit`, the most rows a caller may ask for, and an optional `default_limit`, the page size when the caller sends none. `default_limit` cannot exceed `max_limit`, and it needs the limit parameter to be optional. The generation context gives the read plan `page` or `keyset` with `default_limit`.
+
 ## Ranked search and facet counts
 
 A many-row keyset query can search text fields on its root. The example below uses the

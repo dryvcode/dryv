@@ -70,6 +70,7 @@ from dryv.author.modules.foundation.types import Parameter as TypeParameter
 from dryv.author.modules.foundation.values import E, PropertyCopy, PropertyInfo, PropertySpec
 from dryv.author.modules.interaction.themes import Theme
 from dryv.author.modules.interaction.views import Surface, View
+from dryv.author.modules.persistence.inline_reads import bind_inline_read, read_of
 from dryv.author.modules.persistence.mutation import (
     FailureProfile,
 )
@@ -136,6 +137,8 @@ _OPERATION_WORDS = frozenset(
         "authenticated",
         "across",
         "clears",
+        "reads",
+        "paging",
     }
 )
 
@@ -550,6 +553,10 @@ class _Declarations:
         words = declarative.declared(cls, _OPERATION_WORDS, "operation", own=True)
         parent = declarative.abstract_parent(cls)
         abstract = declarative.is_abstract(cls)
+        if abstract and "reads" in words:
+            raise AuthoringError(
+                f"abstract operation {cls.__name__} cannot write reads; the child writes them"
+            )
         if abstract and ("input" in words or "output" in words or "facets" in words):
             raise AuthoringError(
                 f"abstract operation {cls.__name__} cannot write input, output or facets; "
@@ -594,6 +601,12 @@ class _Declarations:
         registered = self.operation(cls.__name__, built)
         if registered.ref is not None:
             self._registered_bases[("operations", cls)] = registered.ref
+        style = words.get("paging") or declarative.inherited_word(cls, "paging")
+        if "reads" in words:
+            handle, declaration = read_of(words["reads"])
+            bind_inline_read(built, handle, declaration, style)
+        elif style is not None and not abstract:
+            raise AuthoringError(f"{cls.__name__} writes paging but no reads")
         if "clears" in words:
             built.invalidates(*words["clears"])
         if abstract:

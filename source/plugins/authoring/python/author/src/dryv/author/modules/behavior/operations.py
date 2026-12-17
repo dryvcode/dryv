@@ -49,6 +49,7 @@ from dryv.author.modules.schema.fields import (
     Input,
     ProjectionSchema,
     Schema,
+    fields_of,
     local_fields,
     schema_ref,
 )
@@ -115,6 +116,22 @@ class InputPort(Generic[InputSchema]):
         object.__setattr__(result, "schema", schema)
         object.__setattr__(result, "ref", ref)
         return result
+
+    def named(self) -> dict[str, InputField[Any]]:
+        """Every input field by its name, as a value a read parameter can be bound to."""
+        schema = self.schema
+        if not isinstance(schema, type):
+            return {}
+        if issubclass(schema, Input):
+            names = tuple(_input_fields(schema))
+            return {
+                name: InputField[Any]._of(replace(self.ref, index=names.index(name)), member)
+                for name, member in _input_fields(schema).items()
+            }
+        return {
+            name: InputField[Any]._of(replace(self.ref, field=name), member)
+            for name, member in fields_of(schema).items()
+        }
 
     def field(self, field: Field[T]) -> InputField[T]:
         if field.owner is not self.schema:

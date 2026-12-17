@@ -492,6 +492,25 @@ title = Field(Text).roles(FieldRole.TITLE).tags("search").notes(NOTE, "Shown on 
 
 `Read(Draft).params(Visible).where(Draft.status == "open").abstract()` writes a base read; `Read(Draft).extends(visible_base).select(Row)` extends it, adopting its parameters. An abstract read cannot select and a concrete one must. The Engine resolves bases once.
 
+### Reads and paging on a class operation
+
+A class operation names a registered read with `reads` and pages it with `paging`. Each parameter of the read binds to the input field of the same name; a required parameter with no such field, a field of another type, or an optional field feeding a required parameter is an error. An optional parameter with no such field stays unbound.
+
+```python
+Rows = group.read("Rows", Read(Draft).params(Search).select(Draft.id)
+                  .order(lambda row: (row.field(Draft.id).order(),)))
+
+@group.operation
+class ListDrafts(Operation):
+    input = (Filter, Paging)
+    output = Page
+    reads = Rows
+    paging = Keyset(after=Paging.after, limit=Paging.limit,
+                    items=Page.items, next=Page.next, default=20, most=100)
+```
+
+`Keyset(after=, limit=, items=, next=, default=, most=)` and `Offset(offset=, limit=, items=, total=, default=, most=)` point at fields of the input (`after`, `limit`, `offset`) and the output (`items`, `next`, `total`). The read's parameters of those names become its paging parameters, `most` is the largest page, and `default`, which needs an optional limit, the page size when the caller sends none. The output schema holds exactly the mapped fields. An abstract operation may write `paging` once for its children; `reads` is written on the child. `BODY` and `LINK_HEADER` on an HTTP scope decide where the next cursor travels, and the `.cursor()` role marks the cursor field.
+
 ### Lookups
 
 `Storage().lookup(by=(Draft.organization_id, Draft.status), order=Draft.created_at)` says how drafts are looked up. It is intent only: a pack chooses the index, sort key or partition. Once a Schema declares a lookup, a read of it that filters by no leading key, index or lookup field gets the warning `ir.query.no_lookup`.

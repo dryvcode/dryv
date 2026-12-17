@@ -37,6 +37,13 @@ def validate_constant(ir: DryvIR, ref: str | None, constant: bool | int | float 
     raise ValueError(f"constant {constant!r} is not a value of the column's property")
 
 
+def require_optional_limit(query: Query, limit: str, default: int | None) -> None:
+    """A default page size only means something when the caller may leave the limit out."""
+    parameter = query.parameters.get(limit)
+    if default is not None and parameter is not None and not parameter.optional:
+        raise ValueError(f"default_limit needs the limit parameter {limit!r} to be optional")
+
+
 def validate_keyset(ir: DryvIR, query: Query, root: str) -> None:
     keyset = query.keyset
     assert keyset is not None
@@ -70,3 +77,4 @@ def validate_keyset(ir: DryvIR, query: Query, root: str) -> None:
         or keyset.limit == keyset.after
     ):
         raise ValueError(f"keyset limit parameter {keyset.limit!r} must be an integer")
+    require_optional_limit(query, keyset.limit, keyset.default_limit)

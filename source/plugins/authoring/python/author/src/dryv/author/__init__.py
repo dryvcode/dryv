@@ -80,6 +80,7 @@ from .dryv import Interval as Interval
 from .dryv import Invoke as Invoke
 from .dryv import Isolation as Isolation
 from .dryv import Join as Join
+from .dryv import Keyset as Keyset
 from .dryv import Mode as Mode
 from .dryv import Mutation as Mutation
 from .dryv import MutationField as MutationField
@@ -90,6 +91,7 @@ from .dryv import ObjectComputed as ObjectComputed
 from .dryv import ObjectExpr as ObjectExpr
 from .dryv import ObjectSlot as ObjectSlot
 from .dryv import ObjectValue as ObjectValue
+from .dryv import Offset as Offset
 from .dryv import Operation as Operation
 from .dryv import OperationFacets as OperationFacets
 from .dryv import OperationRole as OperationRole
@@ -270,6 +272,7 @@ __all__ = [
     "Invoke",
     "Isolation",
     "Join",
+    "Keyset",
     "LineString",
     "Member",
     "Mode",
@@ -287,6 +290,7 @@ __all__ = [
     "ObjectExpr",
     "ObjectSlot",
     "ObjectValue",
+    "Offset",
     "Operation",
     "OperationFacets",
     "OperationRole",

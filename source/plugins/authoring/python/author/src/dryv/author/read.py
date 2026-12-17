@@ -1,5 +1,7 @@
 """Public domain imports; configuration namespaces contain no app state."""
 
+from dryv.author.modules.persistence.paging import Keyset as Keyset
+from dryv.author.modules.persistence.paging import Offset as Offset
 from dryv.author.modules.persistence.reads import Average as Average
 from dryv.author.modules.persistence.reads import Computed as Computed
 from dryv.author.modules.persistence.reads import Exists as Exists
@@ -20,9 +22,11 @@ __all__ = [
     "Average",
     "Computed",
     "Exists",
+    "Keyset",
     "Max",
     "Min",
     "ObjectComputed",
+    "Offset",
     "Read",
     "Shape",
     "Sum",

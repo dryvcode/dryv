@@ -187,9 +187,18 @@ QueryRelatedSelection.model_rebuild()
 
 
 class QueryPage(ContractModel):
+    """Offset paging. `default_limit` is the page size when the caller sends none."""
+
     limit: str = Field(min_length=1)
     offset: str = Field(min_length=1)
     max_limit: int = Field(gt=0)
+    default_limit: int | None = Field(default=None, gt=0)
+
+    @model_validator(mode="after")
+    def default_within_maximum(self) -> QueryPage:
+        if self.default_limit is not None and self.default_limit > self.max_limit:
+            raise ValueError("default_limit cannot exceed max_limit")
+        return self
 
 
 class QueryKeyset(ContractModel):
@@ -203,6 +212,13 @@ class QueryKeyset(ContractModel):
     limit: str = Field(min_length=1)
     after: str = Field(min_length=1)
     max_limit: int = Field(gt=0)
+    default_limit: int | None = Field(default=None, gt=0)
+
+    @model_validator(mode="after")
+    def default_within_maximum(self) -> QueryKeyset:
+        if self.default_limit is not None and self.default_limit > self.max_limit:
+            raise ValueError("default_limit cannot exceed max_limit")
+        return self
 
 
 class FullTextSearch(ContractModel):
