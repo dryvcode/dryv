@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from copy import copy
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Any, Literal, TypeVar, overload
+from typing import TYPE_CHECKING, Any, Literal, TypeVar, cast, overload
 
 from dryv.author.contracts import (
     DeclarationIdentity,
@@ -491,7 +491,7 @@ def _with_class_words(schema: type[Schema], facets: SchemaFacets) -> SchemaFacet
     if "unknown" in words:
         if facets.unknown_properties is not None:
             raise AuthoringError("unknown is written on the class and in facets(); write it once")
-        changes["unknown_properties"] = unknown_choice(words["unknown"])
+        changes["unknown_properties"] = unknown_choice(cast("Any", words["unknown"]))
     if "rules" in words:
         written = schema.rules()  # type: ignore[attr-defined]
         if not all(isinstance(item, Unique) for item in written):
