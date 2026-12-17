@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import TypeAlias
 
 from pydantic import BaseModel
@@ -50,7 +51,15 @@ _CONTEXT_FOR: dict[type[BaseModel], type[BaseModel]] = {
 
 
 MirrorValue: TypeAlias = (
-    str | int | float | bool | BaseModel | list["MirrorValue"] | dict[str, str] | None
+    str
+    | int
+    | float
+    | bool
+    | BaseModel
+    | Sequence[BaseModel]
+    | list["MirrorValue"]
+    | dict[str, str]
+    | None
 )
 
 
