@@ -24,7 +24,9 @@ export type QueryComparisonOperator =
   | "not-equal"
   | "contains"
   | "starts-with"
-  | "ends-with";
+  | "ends-with"
+  | "in"
+  | "not-in";
 
 export type QueryPredicateState =
   | {
@@ -85,6 +87,11 @@ export type QuerySelectionState =
       readonly where: readonly QueryPredicateState[];
     };
 
+export interface QueryDynamicInputState {
+  readonly parameter: string;
+  readonly fields: readonly SchemaFieldRefState[];
+}
+
 export interface ReadQueryState {
   readonly kind: "query";
   readonly identity: symbol;
@@ -100,6 +107,8 @@ export interface ReadQueryState {
         readonly value: DeclarationRef<PropertyDeclarationKind>;
         readonly optional: boolean;
         readonly absent?: "skip" | "empty" | "require";
+        /** A list of the property, the value `in` and `not-in` compare with. */
+        readonly array?: true;
       }
     >
   >;
@@ -113,6 +122,20 @@ export interface ReadQueryState {
     readonly limit: string;
     readonly offset: string;
     readonly maxLimit: number;
+    readonly defaultLimit?: number;
+  };
+  /** Paging by page number, counted from 1. */
+  readonly pages?: {
+    readonly page: string;
+    readonly size: string;
+    readonly maxSize: number;
+    readonly defaultSize?: number;
+  };
+  /** What a caller may sort, search and select by at request time. */
+  readonly dynamic?: {
+    readonly sort?: QueryDynamicInputState;
+    readonly search?: QueryDynamicInputState;
+    readonly select?: QueryDynamicInputState;
   };
   readonly fullText?: {
     readonly parameter: string;
@@ -126,6 +149,7 @@ export interface ReadQueryState {
     readonly limit: string;
     readonly after: string;
     readonly maxLimit: number;
+    readonly defaultLimit?: number;
   };
 }
 

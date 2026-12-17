@@ -411,3 +411,41 @@ def test_transaction_calls_carry_array_results_without_placeholder_schemas(tmp_p
         typescript_example(tmp_path, "arrayflow")
     )
     assert set(actual.schemas) == {"arrayflow.Request", "arrayflow.Item", "arrayflow.Batch"}
+
+
+def test_query_paging_in_lists_and_dynamic_inputs_match_typescript(tmp_path: Path) -> None:
+    group = dryv.Group("paging")
+    Text = group.property("Text", dryv.Property.string())
+    Count = group.property("Count", dryv.Property.integer())
+
+    @group.schema("Item", role=dryv.SchemaRole.ENTITY)
+    class Item(dryv.Schema):
+        name = dryv.Field(Text)
+
+        @classmethod
+        def facets(cls) -> dryv.SchemaFacets:
+            return dryv.SchemaFacets(storage=dryv.Storage("items").identity(cls.name))
+
+    class Database(dryv.Stores):
+        main = dryv.Store("main")
+
+    class Search(dryv.Parameters):
+        names = dryv.Parameter(Text, optional=True, array=True)
+        sort = dryv.Parameter(Text, optional=True)
+        page = dryv.Parameter(Count, optional=True)
+        size = dryv.Parameter(Count, optional=True)
+
+    group.read(
+        "Items",
+        dryv.Read(Item)
+        .params(Search)
+        .where(lambda row, args: (row.field(Item.name).is_in(args.field(Search.names)),))
+        .select(Item.name)
+        .order(lambda row: (row.field(Item.name).order(),))
+        .pages(page=Search.page, size=Search.size, maximum=100, default=20)
+        .dynamic(sort=(Search.sort, (Item.name,))),
+    )
+    actual = compile_ir(dryv.App("paging").groups(group).stores(Database).snapshot())
+    assert semantic_ir_digest(actual) == semantic_ir_digest(
+        typescript_example(tmp_path, "querypaging")
+    )

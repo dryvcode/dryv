@@ -225,6 +225,7 @@ export function compileQuery(
           value: ref(resolver.valuePointer(item.value)),
           optional: item.optional,
           ...(item.absent === undefined ? {} : { absent: item.absent }),
+          ...(item.array === undefined ? {} : { array: true }),
         },
       ]),
     ),
@@ -270,6 +271,9 @@ export function compileQuery(
             limit: query.page.limit,
             offset: query.page.offset,
             max_limit: query.page.maxLimit,
+            ...(query.page.defaultLimit === undefined
+              ? {}
+              : { default_limit: query.page.defaultLimit }),
           },
         }),
     ...(query.keyset === undefined
@@ -279,7 +283,32 @@ export function compileQuery(
             limit: query.keyset.limit,
             after: query.keyset.after,
             max_limit: query.keyset.maxLimit,
+            ...(query.keyset.defaultLimit === undefined
+              ? {}
+              : { default_limit: query.keyset.defaultLimit }),
           },
+        }),
+    ...(query.pages === undefined
+      ? {}
+      : {
+          pages: {
+            page: query.pages.page,
+            size: query.pages.size,
+            max_size: query.pages.maxSize,
+            ...(query.pages.defaultSize === undefined
+              ? {}
+              : { default_size: query.pages.defaultSize }),
+          },
+        }),
+    ...(query.dynamic === undefined
+      ? {}
+      : {
+          dynamic: Object.fromEntries(
+            Object.entries(query.dynamic).map(([key, value]) => [
+              key,
+              { parameter: value.parameter, fields: value.fields.map(field) },
+            ]),
+          ),
         }),
   };
 }

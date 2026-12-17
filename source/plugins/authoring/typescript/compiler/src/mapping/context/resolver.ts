@@ -410,7 +410,11 @@ export class RegistryIndex {
     if (!query.inputSchema) return query.parameters;
     const parameters: Record<
       string,
-      { value: DeclarationRef<PropertyDeclarationKind>; optional: boolean }
+      {
+        value: DeclarationRef<PropertyDeclarationKind>;
+        optional: boolean;
+        array?: true;
+      }
     > = {};
     for (const [name, field] of Object.entries(
       this.effectiveSchemaFields(query.inputSchema),
@@ -419,8 +423,7 @@ export class RegistryIndex {
       if (
         !("identity" in target) ||
         target.kind === "schema" ||
-        field.nullable ||
-        field.array
+        field.nullable
       ) {
         throw new CompilerError(
           ErrorCode.REPRESENTATION_INVALID,
@@ -430,6 +433,7 @@ export class RegistryIndex {
       parameters[name] = {
         value: { identity: target.identity, kind: target.kind },
         optional: field.optional === true,
+        ...(field.array ? { array: true as const } : {}),
       };
     }
     for (const [name, item] of Object.entries(query.parameters)) {

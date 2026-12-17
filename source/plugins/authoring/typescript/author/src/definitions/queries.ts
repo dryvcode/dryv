@@ -89,6 +89,20 @@ export class QueryColumn<T> extends QuerySelection<T> {
     return this.compare("ends-with", parameter);
   }
 
+  /** The column is one of the values of a list parameter. */
+  in(
+    parameter: QueryArgument<NonNullable<T>> | QueryArgument<NonNullable<T>[]>,
+  ): QueryPredicateState {
+    return this.compare("in", parameter as QueryArgument<NonNullable<T>>);
+  }
+
+  /** The column is none of the values of a list parameter. */
+  notIn(
+    parameter: QueryArgument<NonNullable<T>> | QueryArgument<NonNullable<T>[]>,
+  ): QueryPredicateState {
+    return this.compare("not-in", parameter as QueryArgument<NonNullable<T>>);
+  }
+
   eq(parameter: QueryArgument<NonNullable<T>>): QueryPredicateState {
     return this.compare("equal", parameter);
   }
@@ -308,6 +322,8 @@ type Parameter =
       readonly optional: true;
       /** What an unsent value does; omission means no filtering. */
       readonly absent?: "skip" | "empty" | "require";
+      /** A list of the property, for `in` and `not-in`. */
+      readonly array?: true;
     };
 type Parameters = Readonly<Record<string, Parameter>>;
 type EmptyQueryShape = Readonly<Record<never, never>>;
@@ -349,6 +365,7 @@ function parametersState(values: Parameters): ReadQueryState["parameters"] {
             ...(parameter.absent === undefined
               ? {}
               : { absent: parameter.absent }),
+            ...(parameter.array === undefined ? {} : { array: true as const }),
           }
         : { value: parameter.ref(), optional: false },
     ]),
@@ -378,6 +395,8 @@ export class QueryDeclaration<
   #includeDeleted = false;
   #page?: ReadQueryState["page"];
   #keyset?: ReadQueryState["keyset"];
+  #pages?: ReadQueryState["pages"];
+  #dynamic?: ReadQueryState["dynamic"];
   #fullText?: ReadQueryState["fullText"];
 
   constructor(root: SchemaRef<F>) {
@@ -500,12 +519,97 @@ export class QueryDeclaration<
       readonly limit: QueryArgument<number>;
       readonly offset: QueryArgument<number>;
       readonly maxLimit: number;
+      readonly defaultLimit?: number;
     },
   ): this {
-    const { limit, offset, maxLimit } = configure(
+    const { limit, offset, maxLimit, defaultLimit } = configure(
       this.#arguments as Arguments<P>,
     );
-    this.#page = { limit: limit.name, offset: offset.name, maxLimit };
+    this.#page = {
+      limit: limit.name,
+      offset: offset.name,
+      maxLimit,
+      ...(defaultLimit === undefined ? {} : { defaultLimit }),
+    };
+    return this;
+  }
+
+  /** Page by page number, counted from 1; a missing page is the first. */
+  pages(
+    configure: (args: Arguments<P>) => {
+      readonly page: QueryArgument<number>;
+      readonly size: QueryArgument<number>;
+      readonly maxSize: number;
+      readonly defaultSize?: number;
+    },
+  ): this {
+    const { page, size, maxSize, defaultSize } = configure(
+      this.#arguments as Arguments<P>,
+    );
+    this.#pages = {
+      page: page.name,
+      size: size.name,
+      maxSize,
+      ...(defaultSize === undefined ? {} : { defaultSize }),
+    };
+    return this;
+  }
+
+  /**
+   * Let the caller sort (`field` or `-field`), search and select at request
+   * time, each from the listed fields of the root row.
+   */
+  dynamic(
+    configure: (
+      row: QueryRow<F>,
+      args: Arguments<P>,
+    ) => {
+      readonly sort?: {
+        readonly parameter: QueryArgument<string>;
+        readonly fields: readonly QueryColumn<unknown>[];
+      };
+      readonly search?: {
+        readonly parameter: QueryArgument<string>;
+        readonly fields: readonly QueryColumn<unknown>[];
+      };
+      readonly select?: {
+        readonly parameter: QueryArgument<string> | QueryArgument<string[]>;
+        readonly fields: readonly QueryColumn<unknown>[];
+      };
+    },
+  ): this {
+    const chosen = configure(this.#row, this.#arguments as Arguments<P>);
+    const input = (
+      item:
+        | {
+            readonly parameter: { readonly name: string };
+            readonly fields: readonly QueryColumn<unknown>[];
+          }
+        | undefined,
+    ) =>
+      item === undefined
+        ? {}
+        : {
+            parameter: item.parameter.name,
+            fields: item.fields.map(({ column }) => {
+              if (
+                column.path.length ||
+                column.field.schema.identity !== this.#row.schema.identity
+              )
+                throw new TypeError(
+                  "dynamic requires fields from the root row",
+                );
+              return column.field;
+            }),
+          };
+    const dynamic = {
+      ...(chosen.sort ? { sort: input(chosen.sort) } : {}),
+      ...(chosen.search ? { search: input(chosen.search) } : {}),
+      ...(chosen.select ? { select: input(chosen.select) } : {}),
+    } as NonNullable<ReadQueryState["dynamic"]>;
+    if (Object.keys(dynamic).length === 0)
+      throw new TypeError("dynamic names at least one of sort, search, select");
+    this.#dynamic = dynamic;
     return this;
   }
 
@@ -518,12 +622,18 @@ export class QueryDeclaration<
       readonly limit: QueryArgument<number>;
       readonly after: QueryArgument<string>;
       readonly maxLimit: number;
+      readonly defaultLimit?: number;
     },
   ): this {
-    const { limit, after, maxLimit } = configure(
+    const { limit, after, maxLimit, defaultLimit } = configure(
       this.#arguments as Arguments<P>,
     );
-    this.#keyset = { limit: limit.name, after: after.name, maxLimit };
+    this.#keyset = {
+      limit: limit.name,
+      after: after.name,
+      maxLimit,
+      ...(defaultLimit === undefined ? {} : { defaultLimit }),
+    };
     return this;
   }
 
@@ -553,6 +663,8 @@ export class QueryDeclaration<
       order: this.#order,
       ...(this.#page === undefined ? {} : { page: this.#page }),
       ...(this.#keyset === undefined ? {} : { keyset: this.#keyset }),
+      ...(this.#pages === undefined ? {} : { pages: this.#pages }),
+      ...(this.#dynamic === undefined ? {} : { dynamic: this.#dynamic }),
       ...(this.#fullText === undefined ? {} : { fullText: this.#fullText }),
       ...optionalOwner(this._group, this._feature),
       ...optionalOrigin(this._origin),
