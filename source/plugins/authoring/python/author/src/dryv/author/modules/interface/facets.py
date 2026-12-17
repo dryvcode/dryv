@@ -16,11 +16,12 @@ from dryv.author.contracts import (
     HttpOutputState,
     HttpResponseHeaderState,
     IntervalScheduleState,
-    NoteLabel,
     OperationPortRefState,
     QueryStyleState,
     RepresentationState,
 )
+from dryv.author.contracts import NoteLabel as WireNoteLabel
+from dryv.author.contracts.foundation.metadata import KindChoice
 from dryv.author.modules.behavior.behavior import (
     Inherit,
     OperationDeclaration,
@@ -65,6 +66,7 @@ from dryv.author.modules.behavior.operations import (
 )
 from dryv.author.modules.composition.facets import HttpScope
 from dryv.author.modules.foundation.core import AuthoringError
+from dryv.author.modules.foundation.metadata import explanation_kind
 from dryv.author.modules.foundation.property import Property
 from dryv.author.modules.interface.credentials import Credential
 from dryv.author.modules.schema.fields import (
@@ -651,7 +653,7 @@ class DescribedFacet(Protocol):
     def description(self, value: str) -> object: ...
     def tags(self, *values: str) -> object: ...
     def roles(self, *values: str) -> object: ...
-    def notes(self, kind: NoteLabel, text: str) -> object: ...
+    def notes(self, kind: WireNoteLabel, text: str) -> object: ...
 
 
 Facet = TypeVar("Facet", bound=DescribedFacet)
@@ -680,10 +682,10 @@ class _TransportFacet(Generic[Facet]):
         self.raw.roles(*values)
         return self
 
-    def notes(self, kind: NoteLabel, text: str) -> Self:
+    def notes(self, kind: KindChoice, text: str) -> Self:
         """A note on this facet."""
         self._detached()
-        self.raw.notes(kind, text)
+        self.raw.notes(explanation_kind(kind), text)
         return self
 
     def _detached(self) -> None:
@@ -1178,10 +1180,10 @@ class Http:
         self.raw.roles(*values)
         return self
 
-    def notes(self, kind: NoteLabel, text: str) -> Self:
+    def notes(self, kind: KindChoice, text: str) -> Self:
         """A note on this facet."""
         self.ensure_mutable()
-        self.raw.notes(kind, text)
+        self.raw.notes(explanation_kind(kind), text)
         return self
 
     def failure(
