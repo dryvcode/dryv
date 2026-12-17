@@ -101,3 +101,38 @@ def test_an_owner_value_is_typed_on_the_slot() -> None:
 
     value = dryv.Owner(Doc.owner_id, SignedIn.field(Actor.account))
     assert value.value is not None
+
+
+def test_paging_that_names_an_item_field_that_is_not_an_array_is_refused() -> None:
+    import pytest
+    from dryv.compiler.modules.resolution.index import AuthoringValidationError
+
+    group = dryv.Group("badpage")
+    Text = group.property("Text", dryv.Property.string())
+
+    class Ask(dryv.Schema):
+        cursor = dryv.Field(Text).optional()
+        limit = dryv.Field(Text).optional()
+
+    @group.schema("Page")
+    class Page(dryv.Schema):
+        rows = dryv.Field(Text)
+        next_cursor = dryv.Field(Text).optional()
+
+    group.schema("Ask")(Ask)
+
+    @group.operation
+    class ListThings(Operation):
+        input = Ask
+        output = Page
+        custom = ("external",)
+        paging: ClassVar[dryv.Keyset] = dryv.Keyset(
+            after=Ask.cursor,
+            limit=Ask.limit,  # type: ignore[arg-type]
+            items=Page.rows,  # type: ignore[arg-type]
+            next=Page.next_cursor,
+            most=100,
+        )
+
+    with pytest.raises(AuthoringValidationError, match="array"):
+        compile_ir(dryv.App("badpage").groups(group).snapshot())

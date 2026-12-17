@@ -375,6 +375,19 @@ class OperationFailureFieldContext(ContextModel):
     input: OperationPortLinkContext
 
 
+class OperationPagingFieldContext(ContextModel):
+    role: str
+    field: str
+
+
+class OperationPagingContext(ContextModel):
+    kind: Literal["keyset", "offset", "pages"]
+    inputs: list[OperationPagingFieldContext]
+    outputs: list[OperationPagingFieldContext]
+    default_limit: int | None
+    max_limit: int
+
+
 class OperationContext(OwnedSemanticContext):
     extends: SemanticLinkContext | None
     lineage: list[SemanticLinkContext]
@@ -389,6 +402,8 @@ class OperationContext(OwnedSemanticContext):
     access: OperationAccessContext
     across: list[SemanticLinkContext]
     scope: OperationScopeContext | None
+    paging: OperationPagingContext | None
+    owns: str | None
     execution: OperationExecutionContext
     facets: OperationFacetsContext
     persistence: PersistenceContext | None

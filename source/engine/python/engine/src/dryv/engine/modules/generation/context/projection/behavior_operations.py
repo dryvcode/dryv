@@ -4,6 +4,7 @@ from dryv.engine.contracts.semantic.behavior.operations import (
     Operation,
     OperationFailureField,
 )
+from dryv.engine.contracts.semantic.behavior.paging import OperationPaging
 from dryv.engine.contracts.semantic.behavior.ports import ValuePort
 from dryv.engine.modules.generation.context.models import ContextTypeRef
 from dryv.engine.modules.generation.persistence.data_steps import require_transaction_support
@@ -149,6 +150,17 @@ class BehaviorOperationProjector(OperationScopeProjector):
                         else self._project_scope(source, child),
                     )
                 )
+            elif child.name == "paging":
+                fields.append(
+                    ProjectedField(
+                        "paging",
+                        ProjectedNull()
+                        if source.paging is None
+                        else self._project_paging(source.paging, child),
+                    )
+                )
+            elif child.name == "owns":
+                fields.append(ProjectedField("owns", _optional(source.owns)))
             elif child.name == "persistence":
                 if (
                     source.query is None
@@ -340,6 +352,38 @@ class BehaviorOperationProjector(OperationScopeProjector):
                     )
             items.append(_object(item_fields))
         return ProjectedCollection(tuple(items))
+
+    def _project_paging(self, paging: OperationPaging, request: RequestedField) -> ProjectedObject:
+        fields: list[ProjectedField] = []
+        for child in requested_children(request, ContextTypeRef("operation-paging")):
+            if child.name == "kind":
+                fields.append(ProjectedField("kind", ProjectedScalar(paging.kind)))
+            elif child.name == "default_limit":
+                fields.append(ProjectedField("default_limit", _optional(paging.default_limit)))
+            elif child.name == "max_limit":
+                fields.append(ProjectedField("max_limit", ProjectedScalar(paging.max_limit)))
+            elif child.name in {"inputs", "outputs"}:
+                roles = paging.inputs if child.name == "inputs" else paging.outputs
+                fields.append(
+                    ProjectedField(
+                        child.name,
+                        ProjectedCollection(
+                            tuple(
+                                _object(
+                                    [
+                                        ProjectedField(item.name, ProjectedScalar(value))
+                                        for item in requested_children(
+                                            child, ContextTypeRef("operation-paging-field")
+                                        )
+                                        for value in ((role if item.name == "role" else name),)
+                                    ]
+                                )
+                                for role, name in sorted(roles.items())
+                            )
+                        ),
+                    )
+                )
+        return _object(fields)
 
     def _project_failure_field(
         self, source: OperationFailureField, request: RequestedField

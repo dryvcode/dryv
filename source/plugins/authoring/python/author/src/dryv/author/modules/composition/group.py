@@ -147,6 +147,7 @@ _OPERATION_WORDS = frozenset(
         "clears",
         "reads",
         "binds",
+        "owns",
         "missing",
         "custom",
         "paging",
@@ -812,6 +813,13 @@ class _Declarations:
         if "cost" in words:
             built.cost(words["cost"])
         _operation_behavior(built, words)
+        if "owns" in words:
+            owner = words["owns"]
+            if isinstance(owner, (tuple, list)):
+                if len(owner) != 1:
+                    raise AuthoringError("owns names one input field: owns = (Input.field,)")
+                owner = owner[0]
+            built.owns(_port(built, owner))
         if words.get("custom"):
             _custom_effects(built, words["custom"])
         if "timeout" in words:

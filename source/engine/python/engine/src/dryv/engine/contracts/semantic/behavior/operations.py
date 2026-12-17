@@ -4,6 +4,7 @@ from typing import Annotated, ClassVar, Literal, TypeAlias
 
 from pydantic import Field, model_validator
 
+from dryv.engine.contracts.semantic.behavior.paging import OperationPaging
 from dryv.engine.contracts.semantic.definitions.queries import QueryRelation
 from dryv.engine.contracts.semantic.definitions.schemas import FieldArray
 from dryv.engine.contracts.semantic.definitions.types import TypeExpression
@@ -421,28 +422,6 @@ class OperationEffects(ContractModel):
         return self
 
 
-class OperationPaging(ContractModel):
-    """How a handwritten operation pages its own list, named by the input and output fields.
-
-    A read pages through `query.page`, `keyset` or `pages`; this declares the same shapes for an
-    operation that has no read, so clients and docs know the cursor and page fields.
-    """
-
-    kind: Literal["keyset", "offset", "pages"]
-    # Role (after, limit, offset, page, size) to the input field that carries it.
-    inputs: dict[str, str]
-    # Role (items, next, total, pages, page, size, limit, offset) to the output field.
-    outputs: dict[str, str]
-    default_limit: int | None = Field(default=None, gt=0)
-    max_limit: int = Field(gt=0)
-
-    @model_validator(mode="after")
-    def bounded(self) -> OperationPaging:
-        if self.default_limit is not None and self.default_limit > self.max_limit:
-            raise ValueError("default_limit cannot exceed max_limit")
-        return self
-
-
 class OperationFailureField(ContractModel):
     """The input a declared failure belongs to, so that it can be shown beside it."""
 
@@ -454,6 +433,9 @@ class Operation(RoledMetadata):
     role_words: ClassVar[frozenset[str]] = OPERATION_ROLES
     effects: OperationEffects | None = None
     paging: OperationPaging | None = None
+    # The input field that says who the records this operation creates belong to, for a flow that
+    # runs before there is a signed-in caller. It replaces scope and across.
+    owns: str | None = None
     group: GroupRef
     feature: FeatureRef | None = None
     # One parent of the same kind. Only an abstract operation is a parent; it carries policies,

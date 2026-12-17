@@ -640,6 +640,15 @@ class Operation(Generic[P, Q]):
         self.raw.role(value.value)
         return self
 
+    def owns(self, field: InputField[Any]) -> Self:
+        """The input field that owns what this operation creates, for a flow before sign-in."""
+        if field.port.operation != self.raw.ref():
+            raise AuthoringError("owns names an input field of this operation")
+        if field.port.field is None:
+            raise AuthoringError("owns names one input field")
+        self.raw.owns(field.port.field)
+        return self
+
     def authenticated(self, value: bool = True) -> Self:
         self.raw.authenticated(value)
         return self

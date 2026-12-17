@@ -12,12 +12,14 @@ from dryv.engine.contracts.semantic import (
     ValueRef,
 )
 from dryv.engine.contracts.semantic.behavior.persistence import (
+    InputAssignment,
     LiteralAssignment,
     PolicyAssignment,
 )
 from dryv.engine.contracts.semantic.definitions.queries import Query
 from dryv.engine.contracts.semantic.definitions.schemas import SchemaOwner
 from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
+from dryv.engine.modules.semantic.operations import operation_input_field
 from dryv.engine.modules.semantic.query_paths import query_relations
 from dryv.engine.modules.semantic.schemas import (
     OwnerPath,
@@ -81,6 +83,22 @@ def validate_ownership(ir: DryvIR, operation: Operation, path: str) -> list[Runt
                 "across",
             )
 
+    owns = operation.owns
+    if owns is not None:
+        given = operation_input_field(ir, operation, owns)
+        if given is None or given.optional or given.array is not None:
+            report(
+                "ir.operation.owns_invalid",
+                "owns names a required, single-valued input field of this operation",
+                "owns",
+            )
+        if across or (operation.scope is not None and operation.scope.bindings):
+            report(
+                "ir.operation.owns_exclusive",
+                "owns replaces scope and across; write one of them",
+                "owns",
+            )
+
     root: str | None = None
     entered: set[str] = set()
     if operation.query is not None:
@@ -103,7 +121,7 @@ def validate_ownership(ir: DryvIR, operation: Operation, path: str) -> list[Runt
         # Handwritten code: the schemas it takes and returns say which records it works on.
         for name in sorted(_declared_records(ir, operation) - across):
             declared = owner_path(ir, name)
-            if declared is not None and not _scoped_by(operation, declared):
+            if declared is not None and owns is None and not _scoped_by(operation, declared):
                 report(
                     "ir.operation.owner_scope_missing",
                     f"{name} is owned: scope it by its declared owner, or list it in across",
@@ -163,9 +181,19 @@ def validate_ownership(ir: DryvIR, operation: Operation, path: str) -> list[Runt
         ]
         if len(assigned) != 1 or not any(
             assigned[0].field.field == owner.field
-            and isinstance(assigned[0].value, PolicyAssignment)
-            and assigned[0].value.policy == owner.policy
-            and assigned[0].value.name == owner.name
+            and (
+                (
+                    isinstance(assigned[0].value, PolicyAssignment)
+                    and assigned[0].value.policy == owner.policy
+                    and assigned[0].value.name == owner.name
+                )
+                or (
+                    owns is not None
+                    and isinstance(assigned[0].value, InputAssignment)
+                    and assigned[0].value.port.field == owns
+                    and not assigned[0].value.port.path
+                )
+            )
             for owner in path_to_owner.owners
         ):
             report(
@@ -183,7 +211,7 @@ def validate_ownership(ir: DryvIR, operation: Operation, path: str) -> list[Runt
             "mutation",
             "missing",
         )
-    if not _scoped_by(operation, path_to_owner):
+    if owns is None and not _scoped_by(operation, path_to_owner):
         report(
             "ir.operation.owner_scope_missing",
             f"{root} is owned: scope it by its declared owner, or list it in across",

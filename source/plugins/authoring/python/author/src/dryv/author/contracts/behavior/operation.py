@@ -223,6 +223,7 @@ class OperationPagingState:
 class OperationState:
     effects: OperationEffectsState | None = None
     paging: OperationPagingState | None = None
+    owns: str | None = None
     group: DeclRef | None = None
     feature: DeclRef | None = None
     extends: DeclRef | None = None
