@@ -674,6 +674,31 @@ class Read:
         self.pagination = "keyset"
         return self
 
+    def pages(
+        self,
+        *,
+        page: Parameter[int],
+        size: Parameter[int],
+        maximum: int,
+        default: int | None = None,
+    ) -> Read:
+        """Page by page number, counted from 1; a missing page is the first."""
+        if self.pagination is not None:
+            raise AuthoringError("Configure one pagination strategy")
+        if isinstance(maximum, bool) or maximum <= 0:
+            raise AuthoringError("Pagination maximum must be positive")
+        if page is size:
+            raise AuthoringError("Page and size must use different parameters")
+        self._check_default(default, maximum, size)
+        self.raw.pages(
+            page=self.parameter(page),
+            size=self.parameter(size),
+            max_size=maximum,
+            default_size=default,
+        )
+        self.pagination = "pages"
+        return self
+
     @staticmethod
     def _check_default(default: int | None, maximum: int, limit: Parameter[int]) -> None:
         if default is None:

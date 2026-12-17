@@ -97,7 +97,52 @@ class Offset:
         object.__setattr__(self, "most", most)
 
 
-PageStyle = Keyset | Offset
+@dataclass(frozen=True, init=False)
+class Pages:
+    """Page by page number, counted from 1: `Pages(page=Paging.page, size=Paging.size,
+    items=Page.items, total=Page.total, pages=Page.pages, echo_page=Page.page,
+    echo_size=Page.size, default=20, most=100)`.
+
+    `total` is the row count and `pages` the page count; `echo_page` and `echo_size` are the page
+    and size that were used. All four are optional output fields.
+    """
+
+    page: FieldInfo
+    size: FieldInfo
+    items: FieldInfo
+    total: FieldInfo | None
+    pages: FieldInfo | None
+    echo_page: FieldInfo | None
+    echo_size: FieldInfo | None
+    default: int | None
+    most: int
+
+    def __init__(
+        self,
+        *,
+        page: Field[int] | Field[int | None],
+        size: Field[int] | Field[int | None],
+        items: Field[list[S]],
+        most: int,
+        total: Field[int] | None = None,
+        pages: Field[int] | None = None,
+        echo_page: Field[int] | None = None,
+        echo_size: Field[int] | None = None,
+        default: int | None = None,
+    ) -> None:
+        _bounds(default, most)
+        object.__setattr__(self, "page", page)
+        object.__setattr__(self, "size", size)
+        object.__setattr__(self, "items", items)
+        object.__setattr__(self, "total", total)
+        object.__setattr__(self, "pages", pages)
+        object.__setattr__(self, "echo_page", echo_page)
+        object.__setattr__(self, "echo_size", echo_size)
+        object.__setattr__(self, "default", default)
+        object.__setattr__(self, "most", most)
+
+
+PageStyle = Keyset | Offset | Pages
 
 
 def _parameter(read: Read, field: FieldInfo) -> Parameter[Any]:
@@ -122,6 +167,24 @@ def apply_paging(style: PageStyle, read: Read) -> ReadEnvelope:
         )
         return ReadEnvelope(
             rows=cast("Field[list[Schema]]", style.items), next=cast("Field[str]", style.next)
+        )
+    if isinstance(style, Pages):
+        read.pages(
+            page=_parameter(read, style.page),
+            size=_parameter(read, style.size),
+            maximum=style.most,
+            default=style.default,
+        )
+
+        def optional(field: FieldInfo | None) -> Field[int] | None:
+            return None if field is None else cast("Field[int]", field)
+
+        return ReadEnvelope(
+            rows=cast("Field[list[Schema]]", style.items),
+            total=optional(style.total),
+            pages=optional(style.pages),
+            page=optional(style.echo_page),
+            size=optional(style.echo_size),
         )
     read.page(
         limit=_parameter(read, style.limit),

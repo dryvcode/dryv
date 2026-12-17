@@ -220,3 +220,64 @@ def test_an_offset_style_on_an_abstract_base_pages_each_child() -> None:
         "start": "offset",
     }
     assert [item.code for item in validate_runtime_ir(ir).diagnostics] == []
+
+
+def test_a_pages_style_pages_by_number_with_its_own_totals() -> None:
+    group, Draft, _, (Count, _) = _group("inline_pages")
+
+    class Search(dryv.Parameters):
+        page = dryv.Parameter(Count, optional=True)
+        size = dryv.Parameter(Count, optional=True)
+
+    Rows = group.read(
+        "Rows",
+        dryv.Read(Draft)
+        .params(Search)
+        .select(Draft.id)
+        .order(lambda row: (row.field(Draft.id).order(),)),
+    )
+
+    @group.schema("Row", query=Rows)
+    class Row(dryv.Schema):
+        pass
+
+    @group.schema("Paging")
+    class Paging(dryv.Schema):
+        page = dryv.Field(Count).optional()
+        size = dryv.Field(Count).optional()
+
+    @group.schema("Page")
+    class Page(dryv.Schema):
+        items = dryv.Field(Row).array()
+        total = dryv.Field(Count)
+        pages = dryv.Field(Count)
+        number = dryv.Field(Count)
+        per_page = dryv.Field(Count)
+
+    @group.operation
+    class ListRows(Operation):
+        input = Paging
+        output = Page
+        reads = Rows
+        paging = dryv.Pages(
+            page=Paging.page, size=Paging.size, items=Page.items, total=Page.total,
+            pages=Page.pages, echo_page=Page.number, echo_size=Page.per_page,
+            default=20, most=100,
+        )  # fmt: skip
+
+    ir = compile_ir(dryv.App("inline_pages").groups(group).snapshot())
+    pages = ir.queries["inline_pages.Rows"].pages  # type: ignore[union-attr]
+    assert pages is not None and (pages.page, pages.size, pages.default_size) == (
+        "page",
+        "size",
+        20,
+    )
+    binding = ir.operations["inline_pages.ListRows"].query
+    assert binding is not None and binding.envelope == {
+        "items": "rows",
+        "total": "total",
+        "pages": "pages",
+        "number": "page",
+        "per_page": "size",
+    }
+    assert [item.code for item in validate_runtime_ir(ir).diagnostics] == []

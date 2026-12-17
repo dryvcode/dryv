@@ -110,6 +110,7 @@ def database_objects_plan(
                 not isinstance(query, Query)
                 or query.parameters
                 or query.page
+                or query.pages
                 or query.order
                 or query.root.ref != f"#/schemas/{schema_name}"
             ):

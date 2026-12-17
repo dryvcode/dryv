@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dryv.engine.contracts.semantic import BooleanProperty, DryvIR, NumberProperty, StringProperty
-from dryv.engine.contracts.semantic.definitions.queries import Query, QueryComparison
+from dryv.engine.contracts.semantic.definitions.queries import Query, QueryComparison, QueryPages
 from dryv.engine.modules.semantic.schemas import effective_fields
 from dryv.engine.modules.semantic.validation.common import _registry_name
 
@@ -42,6 +42,18 @@ def require_optional_limit(query: Query, limit: str, default: int | None) -> Non
     parameter = query.parameters.get(limit)
     if default is not None and parameter is not None and not parameter.optional:
         raise ValueError(f"default_limit needs the limit parameter {limit!r} to be optional")
+
+
+def validate_pages(ir: DryvIR, query: Query, pages: QueryPages) -> None:
+    """Page number and size are two different integer parameters; the order must be stable."""
+    if query.cardinality != "many" or pages.page == pages.size:
+        raise ValueError("paging requires many results and distinct page and size parameters")
+    for name in (pages.page, pages.size):
+        parameter = query.parameters.get(name)
+        number = None if parameter is None else primitive(ir, parameter.value.ref)
+        if not isinstance(number, NumberProperty) or number.kind != "integer":
+            raise ValueError(f"paging parameter {name!r} must be an integer")
+    require_optional_limit(query, pages.size, pages.default_size)
 
 
 def validate_keyset(ir: DryvIR, query: Query, root: str) -> None:

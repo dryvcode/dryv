@@ -698,6 +698,10 @@ following one. A cursor used with other criteria or another caller is refused.
 
 `page` (offset paging) and `keyset` both take `max_limit`, the most rows a caller may ask for, and an optional `default_limit`, the page size when the caller sends none. `default_limit` cannot exceed `max_limit`, and it needs the limit parameter to be optional. The generation context gives the read plan `page` or `keyset` with `default_limit`.
 
+## Paging by page number
+
+`pages: { page: page, size: size, max_size: 100, default_size: 20 }` pages a read by page number, counted from 1. `page` and `size` name two different integer parameters; a missing page is the first, and `default_size` (at most `max_size`) is the page size when none is sent, so `size` must be optional. A read pages by offset, by keyset or by page number, never by several, and the order must be stable as for offset paging. The operation's envelope may map `rows`, `total` (the row count), `pages` (the page count) and `page` and `size` (what was used). The generation context gives the read plan `pages` with `page`, `size`, `max_size` and `default_size`; a pack that cannot page this way fails to plan.
+
 ## Ranked search and facet counts
 
 A many-row keyset query can search text fields on its root. The example below uses the

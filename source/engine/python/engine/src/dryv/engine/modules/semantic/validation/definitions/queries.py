@@ -52,7 +52,7 @@ from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 
 from .query_grouping import validate_grouping
 from .query_lookups import warn_without_lookup
-from .query_paging import primitive, require_optional_limit, validate_keyset
+from .query_paging import primitive, require_optional_limit, validate_keyset, validate_pages
 from .query_rules import unique_sets, validate_absent
 from .query_search import search_columns, validate_facet_output, validate_full_text
 from .query_selection import (
@@ -91,11 +91,14 @@ def _validate_query(ir: DryvIR, query: Query) -> None:
         ir,
         root,
         query.order,
-        stable=query.page is not None,  # keyset paging checks its own, stricter order
+        stable=query.page is not None
+        or query.pages is not None,  # keyset paging checks its own, stricter order
         subject="the paged query",
     )
     if query.keyset is not None:
         validate_keyset(ir, query, root)
+    if query.pages is not None:
+        validate_pages(ir, query, query.pages)
     if query.full_text is not None:
         validate_full_text(ir, query, root, query.full_text)
 
@@ -137,6 +140,15 @@ def _validate_query(ir: DryvIR, query: Query) -> None:
             if not isinstance(number, NumberProperty) or number.kind != "integer":
                 raise ValueError(f"paging parameter {name!r} must be an integer")
         require_optional_limit(query, query.page.limit, query.page.default_limit)
+
+
+def _page_metadata(query: Query) -> frozenset[str]:
+    """The integer output members the query's paging can fill."""
+    if query.pages is not None:
+        return frozenset({"total", "pages", "page", "size"})
+    if query.page is not None or query.keyset is not None:
+        return frozenset({"total", "limit", "offset"})
+    return frozenset()
 
 
 def _query_result_schema(ir: DryvIR, pointer: str, query_ref: str) -> bool:
@@ -294,7 +306,7 @@ def _validate_operation_query(ir: DryvIR, name: str, operation: Operation) -> No
         else:
             number = primitive(ir, field.ref)
             if (
-                (query.page is None and query.keyset is None)
+                member not in _page_metadata(query)
                 or field.array
                 or not isinstance(number, NumberProperty)
                 or number.kind != "integer"

@@ -297,3 +297,62 @@ def test_a_default_page_size_is_planned_and_needs_an_optional_limit() -> None:
     raw["queries"]["catalog.Items"]["keyset"]["default_limit"] = 500
     with pytest.raises(ValidationError, match="cannot exceed"):
         DryvIR.model_validate(raw)
+
+
+def _paged_by_number() -> dict[str, Any]:
+    """The keyset read as a read paged by page number."""
+    raw = deepcopy(_raw())
+    query = raw["queries"]["catalog.Items"]
+    del query["keyset"]
+    query["parameters"] = {
+        "page": {"value": {"$ref": _prop("Limit")}, "optional": True},
+        "size": {"value": {"$ref": _prop("Limit")}, "optional": True},
+    }
+    query["order"] = [
+        {
+            "column": {"field": {"$ref": "#/schemas/catalog.Item", "field": name}},
+            "direction": "asc",
+        }
+        for name in ("region", "code")
+    ]
+    query["pages"] = {"page": "page", "size": "size", "max_size": 100, "default_size": 20}
+    operation = raw["operations"]["catalog.List"]
+    operation["input"]["fields"] = [
+        {"name": "page", "value": {"$ref": _prop("Limit")}},
+        {"name": "size", "value": {"$ref": _prop("Limit")}},
+    ]
+    operation["query"]["parameters"] = {
+        name: {
+            "kind": "input",
+            "port": {"$ref": "#/operations/catalog.List", "direction": "input", "field": name},
+        }
+        for name in ("page", "size")
+    }
+    return raw
+
+
+def test_a_read_paged_by_page_number_is_valid_and_planned() -> None:
+    raw = _paged_by_number()
+    assert _codes(raw) == []
+    ir = DryvIR.model_validate(raw)
+    plan = persistence_plan(ir, "catalog.List", ir.operations["catalog.List"])
+    assert plan.read is not None and plan.read.pages is not None
+    assert (plan.read.pages.page, plan.read.pages.size, plan.read.pages.default_size) == (
+        "page",
+        "size",
+        20,
+    )
+    assert plan.read.page is None and plan.read.keyset is None
+
+
+def test_page_number_paging_is_exclusive_and_needs_two_integer_parameters() -> None:
+    raw = _paged_by_number()
+    raw["queries"]["catalog.Items"]["keyset"] = {"limit": "size", "after": "page", "max_limit": 5}
+    with pytest.raises(ValidationError, match="not by several"):
+        DryvIR.model_validate(raw)
+    raw = _paged_by_number()
+    raw["queries"]["catalog.Items"]["pages"]["size"] = "page"
+    assert _codes(raw) != []
+    raw = _paged_by_number()
+    raw["queries"]["catalog.Items"]["parameters"]["size"]["optional"] = False
+    assert _codes(raw) != []

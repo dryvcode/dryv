@@ -56,6 +56,7 @@ def _merge(base: Query, child: Query) -> Query:
         "order": child.order or base.order,
         "page": child.page if child.page is not None else base.page,
         "keyset": child.keyset if child.keyset is not None else base.keyset,
+        "pages": child.pages if child.pages is not None else base.pages,
         "full_text": child.full_text if child.full_text is not None else base.full_text,
         "group_by": child.group_by if child.group_by is not None else base.group_by,
         "distinct": child.distinct or base.distinct,

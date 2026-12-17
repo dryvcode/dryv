@@ -21,6 +21,7 @@ from dryv.author.contracts import (
     QueryNullState,
     QueryOperator,
     QueryOrderState,
+    QueryPagesState,
     QueryPageState,
     QueryParameterState,
     QueryPredicateState,
@@ -174,6 +175,7 @@ class ReadQuery(Declaration, MetadataMixin):
         self._page: QueryPageState | None = None
         self._include_deleted: Literal[True] | None = None
         self._keyset: QueryKeysetState | None = None
+        self._pages: QueryPagesState | None = None
         self._full_text: QueryFullTextState | None = None
         self._group_by: tuple[QueryColumnState, ...] | None = None
         self._distinct: Literal[True] | None = None
@@ -260,6 +262,13 @@ class ReadQuery(Declaration, MetadataMixin):
         self._page = QueryPageState(limit, offset, max_limit, default_limit)
         return self
 
+    def pages(
+        self, *, page: str, size: str, max_size: int, default_size: int | None = None
+    ) -> Self:
+        """Page by page number, counted from 1."""
+        self._pages = QueryPagesState(page, size, max_size, default_size)
+        return self
+
     def keyset(
         self, *, limit: str, after: str, max_limit: int, default_limit: int | None = None
     ) -> Self:
@@ -284,6 +293,7 @@ class ReadQuery(Declaration, MetadataMixin):
             self._owner_feature(),
             rules=self._rules,
             keyset=self._keyset,
+            pages=self._pages,
             full_text=self._full_text,
             include_deleted=self._include_deleted,
             group_by=self._group_by,

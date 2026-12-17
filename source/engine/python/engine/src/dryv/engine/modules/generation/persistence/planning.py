@@ -8,9 +8,7 @@ from dryv.engine.contracts.generation.context.persistence import (
     EmissionPlan,
     FailurePlan,
     FullTextPlan,
-    KeysetPlan,
     OrderPlan,
-    PagePlan,
     ParameterPlan,
     PersistencePlan,
     PredicatePlan,
@@ -52,6 +50,7 @@ from dryv.engine.modules.semantic.schemas import (
 
 from .assignments import source_plan, system_fills
 from .guarantees import order_plans, unique_failures
+from .paging_plans import paging_plans
 from .paths import path_plan
 from .rules import rule_plan
 from .schemas import field_plan, schema_plan
@@ -261,22 +260,7 @@ def persistence_plan(
             many=query.cardinality == "many",
             group_by=[column_plan(ir, root, column) for column in query.group_by or []],
             distinct=query.distinct,
-            page=None
-            if query.page is None
-            else PagePlan(
-                limit=query.page.limit,
-                offset=query.page.offset,
-                max_limit=query.page.max_limit,
-                default_limit=query.page.default_limit,
-            ),
-            keyset=None
-            if query.keyset is None
-            else KeysetPlan(
-                limit=query.keyset.limit,
-                after=query.keyset.after,
-                max_limit=query.keyset.max_limit,
-                default_limit=query.keyset.default_limit,
-            ),
+            **paging_plans(query),
             envelope=None if op.query.envelope is None else dict(op.query.envelope),
             missing=None if op.query.missing is None else failure(op.query.missing.ref),
         )

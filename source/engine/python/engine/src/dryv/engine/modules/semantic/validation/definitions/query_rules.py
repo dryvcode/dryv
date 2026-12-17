@@ -67,6 +67,8 @@ def validate_absent(
         paging = {query.keyset.after, query.keyset.limit}
     if query.page is not None:
         paging = {query.page.limit, query.page.offset}
+    if query.pages is not None:
+        paging = {query.pages.page, query.pages.size}
     if name in paging:
         raise ValueError(f"paging parameter {name!r} cannot choose what absence means")
     if parameter.absent != "empty":

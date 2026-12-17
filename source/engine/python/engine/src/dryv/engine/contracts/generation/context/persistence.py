@@ -157,6 +157,15 @@ class PagePlan(ContractModel):
     default_limit: int | None = None
 
 
+class PagesPlan(ContractModel):
+    """Paging by page number: `page` counts from 1 and a missing one is the first."""
+
+    page: str
+    size: str
+    max_size: int
+    default_size: int | None = None
+
+
 class KeysetPlan(ContractModel):
     """Keyset paging over the read's `order`, which ends in the whole primary key and sorts empty
     values last. `after` names the cursor parameter."""
@@ -194,6 +203,7 @@ class ReadPlan(ContractModel):
     distinct: bool = False
     page: PagePlan | None = None
     keyset: KeysetPlan | None = None
+    pages: PagesPlan | None = None
     envelope: dict[str, str] | None = None
     missing: FailurePlan | None = None
 

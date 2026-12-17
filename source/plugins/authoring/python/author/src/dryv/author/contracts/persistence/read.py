@@ -151,6 +151,14 @@ class QueryPageState:
 
 
 @dataclass(frozen=True, slots=True)
+class QueryPagesState:
+    page: str
+    size: str
+    max_size: int
+    default_size: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class QueryKeysetState:
     limit: str
     after: str
@@ -189,6 +197,7 @@ class QueryState:
     distinct: Literal[True] | None = None
     extends: DeclRef | None = None
     abstract: Literal[True] | None = None
+    pages: QueryPagesState | None = None
 
 
 @dataclass(frozen=True, slots=True)

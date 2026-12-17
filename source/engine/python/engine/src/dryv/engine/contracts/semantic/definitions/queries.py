@@ -201,6 +201,26 @@ class QueryPage(ContractModel):
         return self
 
 
+class QueryPages(ContractModel):
+    """Paging by page number: `page` (counted from 1) and `size` name integer parameters.
+
+    `max_size` is the most rows a page holds; `default_size` is the page size when the caller sends
+    none, and a missing page is the first. The result may carry the total, the page count and the
+    page and size that were used.
+    """
+
+    page: str = Field(min_length=1)
+    size: str = Field(min_length=1)
+    max_size: int = Field(gt=0)
+    default_size: int | None = Field(default=None, gt=0)
+
+    @model_validator(mode="after")
+    def default_within_maximum(self) -> QueryPages:
+        if self.default_size is not None and self.default_size > self.max_size:
+            raise ValueError("default_size cannot exceed max_size")
+        return self
+
+
 class QueryKeyset(ContractModel):
     """Keyset paging: the rows after a cursor, in the query's order.
 
@@ -251,6 +271,7 @@ class Query(RoledMetadata):
     order: list[QueryOrder] = Field(default_factory=list)
     page: QueryPage | None = None
     keyset: QueryKeyset | None = None
+    pages: QueryPages | None = None
     full_text: FullTextSearch | None = None
     include_deleted: bool = False
     # One row per distinct combination of these root fields. The selection is then these fields and
@@ -269,8 +290,8 @@ class Query(RoledMetadata):
 
     @model_validator(mode="after")
     def one_paging_mode(self) -> Query:
-        if self.page is not None and self.keyset is not None:
-            raise ValueError("a query pages by offset or by keyset, not both")
+        if sum(item is not None for item in (self.page, self.keyset, self.pages)) > 1:
+            raise ValueError("a query pages by offset, by keyset or by page number, not by several")
         return self
 
 

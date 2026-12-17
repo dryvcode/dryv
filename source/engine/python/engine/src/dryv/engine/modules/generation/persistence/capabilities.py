@@ -154,7 +154,9 @@ def validate_native_plan(plan: PersistencePlan) -> None:
         raise ValueError(
             f"{plan.operation}: native emitted/audited/external effects need an explicit adapter"
         )
-    if plan.read is not None and (plan.read.page is not None or plan.read.envelope is not None):
+    if plan.read is not None and (
+        plan.read.page is not None or plan.read.pages is not None or plan.read.envelope is not None
+    ):
         raise ValueError(f"{plan.operation}: native pagination/envelopes are not supported")
     if any(
         field.scalar in {"json", "schema", "geometry"}

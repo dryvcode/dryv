@@ -61,7 +61,12 @@ def storage_view(ir: DryvIR, schema_name: str, name: str, view: StorageView) -> 
     _validate_query_policies(ir, schema_name, query.select, set())
     for leaf in leaf_conditions(query.where):
         _validate_column_policy(ir, schema_name, leaf.column, set())
-    if query.parameters or query.page is not None or query.order or query.rules:
+    if (
+        query.parameters
+        or (query.page is not None or query.pages is not None)
+        or query.order
+        or query.rules
+    ):
         raise ValueError("view queries cannot use parameters, ordering or pagination")
     columns: list[ViewColumn] = []
     for alias, selection in sorted(query.select.items()):
@@ -114,5 +119,5 @@ def validate_storage_view(ir: DryvIR, schema_name: str, name: str, view: Storage
     _validate_query_policies(ir, schema_name, query.select, set())
     for leaf in leaf_conditions(query.where):
         _validate_column_policy(ir, schema_name, leaf.column, set())
-    if query.parameters or query.page is not None or query.order:
+    if query.parameters or (query.page is not None or query.pages is not None) or query.order:
         raise ValueError("view queries cannot use parameters, ordering or pagination")

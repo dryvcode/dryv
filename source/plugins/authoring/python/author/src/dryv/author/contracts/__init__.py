@@ -260,6 +260,7 @@ from dryv.author.contracts.persistence.read import QueryNotState as QueryNotStat
 from dryv.author.contracts.persistence.read import QueryNullState as QueryNullState
 from dryv.author.contracts.persistence.read import QueryOperator as QueryOperator
 from dryv.author.contracts.persistence.read import QueryOrderState as QueryOrderState
+from dryv.author.contracts.persistence.read import QueryPagesState as QueryPagesState
 from dryv.author.contracts.persistence.read import QueryPageState as QueryPageState
 from dryv.author.contracts.persistence.read import QueryParameterState as QueryParameterState
 from dryv.author.contracts.persistence.read import QueryPredicateState as QueryPredicateState
