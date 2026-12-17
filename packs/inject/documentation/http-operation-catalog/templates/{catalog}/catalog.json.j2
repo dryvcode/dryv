@@ -16,6 +16,8 @@
       "owns": {{ (operation.owns or none) | tojson }},
       "ownsOutput": {{ (operation.owns_output or none) | tojson }},
       "paging": {% if operation.paging %}{"kind": {{ operation.paging.kind | tojson }}, "defaultLimit": {{ operation.paging.default_limit | tojson }}, "maxLimit": {{ operation.paging.max_limit }}, "inputs": [{% for item in operation.paging.inputs %}{"role": {{ item.role | tojson }}, "field": {{ item.field | tojson }}}{% if not loop.last %}, {% endif %}{% endfor %}], "outputs": [{% for item in operation.paging.outputs %}{"role": {{ item.role | tojson }}, "field": {{ item.field | tojson }}}{% if not loop.last %}, {% endif %}{% endfor %}]}{% else %}null{% endif %},
+      "most": {% if operation.read and operation.read.most is not none %}{{ operation.read.most }}{% else %}null{% endif %},
+      "readPaging": {% if operation.read and operation.read.paging %}{{ operation.read.paging | tojson }}{% else %}null{% endif %},
       "read": {% if operation.persistence %}{{ operation.persistence.document }}{% else %}null{% endif %},
       "inputs": [{% for binding in http.inputs %}{{ binding.port.name.camel | tojson }}{% if not loop.last %}, {% endif %}{% endfor %}],
       "output": {% if operation.output and operation.output.value.is.schema %}{{ operation.output.value.schema.name.pascal | tojson }}{% else %}null{% endif %},

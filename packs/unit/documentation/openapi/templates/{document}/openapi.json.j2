@@ -389,6 +389,9 @@
 {%- if operation.paging %},
         "x-dryv-paging": {"kind": {{ operation.paging.kind | tojson }}, "defaultLimit": {{ operation.paging.default_limit | tojson }}, "maxLimit": {{ operation.paging.max_limit }}, "inputs": [{% for item in operation.paging.inputs %}{"role": {{ item.role | tojson }}, "field": {{ item.field | tojson }}}{% if not loop.last %}, {% endif %}{% endfor %}], "outputs": [{% for item in operation.paging.outputs %}{"role": {{ item.role | tojson }}, "field": {{ item.field | tojson }}}{% if not loop.last %}, {% endif %}{% endfor %}]}
 {%- endif %}
+{%- if operation.read %},
+        "x-dryv-most": {% if operation.read.most is not none %}{{ operation.read.most }}{% else %}null{% endif %}
+{%- endif %}
 {%- if operation.persistence %},
         "x-dryv-read": {{ operation.persistence.document }}
 {%- endif %}

@@ -163,6 +163,8 @@ class BehaviorOperationProjector(OperationScopeProjector):
                 fields.append(ProjectedField("owns_output", _optional(source.owns_output)))
             elif child.name == "owns":
                 fields.append(ProjectedField("owns", _optional(source.owns)))
+            elif child.name == "read":
+                fields.append(ProjectedField("read", self._project_read(identity, source, child)))
             elif child.name == "persistence":
                 if (
                     source.query is None
@@ -229,6 +231,34 @@ class BehaviorOperationProjector(OperationScopeProjector):
             else:
                 self._unsupported("OperationContext", child.name)
         return _object(fields)
+
+    def _project_read(
+        self, identity: SubjectIdentity, source: Operation, request: RequestedField
+    ) -> ProjectedObject | ProjectedNull:
+        if source.query is None:
+            return ProjectedNull()
+        try:
+            read = persistence_plan(
+                self.session.ir, identity.ref.removeprefix("#/operations/"), source
+            ).read
+        except ValueError as error:
+            raise ContextProjectionError("persistence.unsupported", str(error)) from error
+        if read is None:
+            return ProjectedNull()
+        paging = (
+            "keyset" if read.keyset else "pages" if read.pages else "offset" if read.page else None
+        )
+        values = {
+            "many": ProjectedScalar(read.many),
+            "most": _optional(read.most),
+            "paging": _optional(paging),
+        }
+        return _object(
+            [
+                ProjectedField(child.name, values[child.name])
+                for child in requested_children(request, ContextTypeRef("operation-read"))
+            ]
+        )
 
     def _project_input(
         self, source: Operation, request: RequestedField

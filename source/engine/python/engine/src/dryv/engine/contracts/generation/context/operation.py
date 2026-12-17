@@ -388,6 +388,15 @@ class OperationPagingContext(ContextModel):
     max_limit: int
 
 
+class OperationReadContext(ContextModel):
+    """The shape of the read behind an operation, for packs that render a query."""
+
+    many: bool
+    # The most rows an unpaged read returns; null when the read is paged or returns one row.
+    most: int | None
+    paging: Literal["keyset", "offset", "pages"] | None
+
+
 class OperationContext(OwnedSemanticContext):
     extends: SemanticLinkContext | None
     lineage: list[SemanticLinkContext]
@@ -405,6 +414,7 @@ class OperationContext(OwnedSemanticContext):
     paging: OperationPagingContext | None
     owns: str | None
     owns_output: str | None
+    read: OperationReadContext | None
     execution: OperationExecutionContext
     facets: OperationFacetsContext
     persistence: PersistenceContext | None

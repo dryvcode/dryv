@@ -107,6 +107,14 @@
 {% for item in operation.paging.inputs %}- Input `{{ item.role }}`: `{{ item.field }}`
 {% endfor %}{% for item in operation.paging.outputs %}- Output `{{ item.role }}`: `{{ item.field }}`
 {% endfor %}
+{% endif %}{% if operation.read %}
+### Read
+
+- **Returns many:** `{{ operation.read.many }}`
+- **Most rows (unpaged):** {% if operation.read.most is not none %}`{{ operation.read.most }}`{% else %}—{% endif %}
+
+- **Paging:** {% if operation.read.paging %}`{{ operation.read.paging }}`{% else %}—{% endif %}
+
 {% endif %}{% if operation.persistence %}
 ### Persistence plan
 

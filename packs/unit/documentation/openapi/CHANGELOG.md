@@ -2,6 +2,7 @@
 
 ## 0.1.6
 
+- Show the read bound (`most`) and read paging from `operation.read`.
 - Document roles, notes, lineage, owner assignment, operation paging, read plans (most, paging, filters, dynamic reads), soft delete, lookups and filename/mediatype fields as x-dryv extensions.
 
 ## 0.1.5
