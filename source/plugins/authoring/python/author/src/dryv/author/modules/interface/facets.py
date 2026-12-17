@@ -73,6 +73,7 @@ from dryv.author.modules.schema.fields import (
     Field,
     FieldInfo,
     FieldInspection,
+    Input,
     Schema,
     field_shape,
     fields_of,
@@ -400,6 +401,10 @@ _PLACE_KINDS = frozenset({"path", "query", "headers", "cookies", "body", "form",
 PlaceItem = Field[Any] | Named | type[Schema]
 Place = PlaceItem | Sequence[PlaceItem]
 BodyPlace = Place | RestOf
+
+
+def _is_inline(schema: type) -> bool:
+    return issubclass(schema, Input)
 
 
 @dataclass(frozen=True, init=False)
@@ -1057,8 +1062,9 @@ class Http:
                 sources[name] = InputSource._of(_body(None if media is None else media._state))
         elif wanted_rest and self.raw.method in {"GET", "HEAD", "DELETE"}:
             raise AuthoringError(f"body=RestOf(...) is refused on {self.raw.method}")
-        if not merged and not address and len(self._parts) == 1:
-            # One RestOf carries the whole input: record it as a single binding.
+        if not merged and not address and len(self._parts) == 1 and not _is_inline(schema):
+            # One RestOf carries the whole input: record it as a single binding. An inline input
+            # has one port per field, so each of its fields is bound below.
             part = self._parts[0]
             if isinstance(part.body, RestOf) and set(fields_of(part.body.schema)) == set(members):
                 self._whole = True

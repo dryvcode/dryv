@@ -93,3 +93,22 @@ def test_a_facet_carries_tags_roles_and_notes() -> None:
     )
     with pytest.raises(Exception, match="unknown role"):
         compile_ir(dryv.App("facetroles").groups(domain2).provides(bad).snapshot())
+
+
+def test_a_whole_inline_input_in_one_rest_of_binds_every_field() -> None:
+    from dryv.author.http import RestOf
+
+    group = dryv.Group("restof")
+    text = group.property("Text", dryv.Property.string())
+
+    class Patch(dryv.Input):
+        a = dryv.Field(text)
+        b = dryv.Field(text).optional()
+        c = dryv.Field(text).optional()
+
+    facets = dryv.OperationFacets(http=dryv.Http.patch("/x").input(body=RestOf(Patch)))
+    endpoint = group.feature("F").operation("Op", dryv.Operation(input=Patch).facets(facets))
+    ir = compile_ir(dryv.App("restof").groups(group).provides(endpoint).snapshot())
+    http = ir.operations["restof.Op"].facets.http
+    assert http is not None
+    assert [item.port.field for item in http.inputs] == ["a", "b", "c"]
