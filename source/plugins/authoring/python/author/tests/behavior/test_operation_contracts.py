@@ -71,8 +71,13 @@ def test_inline_inputs_inherit_fields_and_keep_optionality() -> None:
     class Listed(dryv.Input):
         values = dryv.Field(text).array()
 
+    dryv.Operation(input=Listed)
+
+    class Hidden(dryv.Input):
+        values = dryv.Field(text).hidden()
+
     with pytest.raises(dryv.AuthoringError, match="'values'"):
-        dryv.Operation(input=Listed)
+        dryv.Operation(input=Hidden)
 
 
 def test_a_decorated_property_is_a_record_key() -> None:
