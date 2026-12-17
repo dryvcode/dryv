@@ -492,6 +492,10 @@ title = Field(Text).roles(FieldRole.TITLE).tags("search").notes(NOTE, "Shown on 
 
 `Read(Draft).params(Visible).where(Draft.status == "open").abstract()` writes a base read; `Read(Draft).extends(visible_base).select(Row)` extends it, adopting its parameters. An abstract read cannot select and a concrete one must. The Engine resolves bases once.
 
+### Output as a list
+
+`output = (Item,)` (or `[Item]`) on a class operation returns a list of the item; one schema without the brackets is a single result, and more than one item is an error.
+
 ### Reads and paging on a class operation
 
 A class operation names a registered read with `reads` and pages it with `paging`. Each parameter of the read binds to the input field of the same name; a required parameter with no such field, a field of another type, or an optional field feeding a required parameter is an error. An optional parameter with no such field stays unbound.

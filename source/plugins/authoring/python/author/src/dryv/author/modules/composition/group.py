@@ -568,7 +568,17 @@ class _Declarations:
             members = tuple(input_value)
             input_value = members[0] if len(members) == 1 else spread(*members)
         output_value = words.get("output")
-        built: Operation[Any, Any] = Operation(input=input_value, output=output_value)
+        array = isinstance(output_value, (list, tuple))
+        if isinstance(output_value, (list, tuple)):
+            if len(output_value) != 1:
+                raise AuthoringError(
+                    "output = [Item] names one item type; write one schema for a single result"
+                )
+            output_value = output_value[0]
+        # The overloads cover typed callers; a class word is checked when it is read.
+        built: Operation[Any, Any] = cast("Any", Operation)(
+            input=input_value, output=output_value, array=array
+        )
         text = declarative.docstring(cls)
         if text is not None:
             built.description(text)
