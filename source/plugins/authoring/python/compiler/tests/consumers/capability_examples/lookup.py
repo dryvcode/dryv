@@ -52,7 +52,8 @@ ByName = lookup.read(
 
 @lookup.schema("ItemResult", query=ByName)
 class ItemResult(dryv.Schema):
-    """Canonical query-derived schema; dynamic selections do not invent Python members."""
+    # Canonical query-derived schema; dynamic selections do not invent Python members.
+    pass
 
 
 Get = dryv.Operation(input=Input, output=ItemResult).requires(WorkspaceMember).failures(Missing)

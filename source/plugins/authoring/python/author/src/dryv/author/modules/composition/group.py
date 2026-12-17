@@ -628,7 +628,7 @@ class _Declarations:
             if any(isinstance(item, Stream) for item in members):
                 input_value, streamed_inputs = _with_streams(members)
             else:
-                input_value = members[0] if len(members) == 1 else spread(*members)
+                input_value = members[0] if len(members) == 1 else spread(*cast("Any", members))
         output_value = words.get("output")
         streamed = False
         if isinstance(output_value, Stream):

@@ -1,7 +1,7 @@
 {
   "scope": "Actual project-interpreter capture, snapshot decode, resolution, lowering and JSON serialization. Engine/IR semantic acceptance is separate.",
   "interpreter": "/home/alidante/Projects/own/org/dryvcode/products/dryv/source/plugins/authoring/python/compiler/.venv/bin/python",
-  "inputs_sha256": "bd6acf6c96bbe75d77eadc16b825bdacc8d4569aa6d9ca4598084882de30dd3a",
+  "inputs_sha256": "27275f140ab299ed97827ec4b49159e731b551295c7aca39b4d2c5ad56c6f43c",
   "results": [
     {
       "example": "capability_examples/choice.py",
@@ -145,7 +145,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 8,
-      "document_sha256": "eee5b4d7fd5a2baafd26cf73c809601e7274077d8462a63e0f08aad6fdd8ab8d"
+      "document_sha256": "3db515bcc83f089a05b086b481772b7edddb978b952b77937e2ba101370d5e72"
     },
     {
       "example": "capability_examples/mutationmatrix.py",
@@ -280,7 +280,7 @@
       "stage": "complete",
       "diagnostic": null,
       "declarations": 18,
-      "document_sha256": "6c788b2606c75ddc0e9f9b441b210ba036762da654c4f038f8003404dacf0cf9"
+      "document_sha256": "8f6b98527327b4b0b7cc061d59adf9740df91c818f5330f3c1c4481f9da76cbb"
     },
     {
       "example": "capability_examples/groupapps.py",
