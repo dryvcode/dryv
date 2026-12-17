@@ -684,11 +684,11 @@ class _Declarations:
     def operation(self, name: str, value: Operation[P, Q]) -> Operation[P, Q]: ...
 
     @overload
-    def operation(self, name: type[declarative.Operation], /) -> Operation[Any, Any]: ...
+    def operation(self, name: type[declarative.Operation], /) -> Any: ...
 
     def operation(
         self, name: str | type[declarative.Operation], value: Operation[P, Q] | None = None
-    ) -> Operation[Any, Any]:
+    ) -> Any:
         """Register an operation by name and value, or as a class: `@docs.operation class X(Operation)`."""
         if isinstance(name, type):
             if value is not None:

@@ -182,7 +182,8 @@ class __Declarations_operation(Protocol):
     @overload
     def __call__(self, name: str, value: Operation[P, Q]) -> Operation[P, Q]: ...
     @overload
-    def __call__(self, name: type[declarative.Operation], /) -> Operation[Any, Any]: ...
+    # The registered handle, or the class itself when it is abstract so that a child can extend it.
+    def __call__(self, name: type[declarative.Operation], /) -> Any: ...
 
 class __Declarations_event(Protocol):
     @overload
