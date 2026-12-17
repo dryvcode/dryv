@@ -2,31 +2,59 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any, cast
 
 from dryv.author.modules.behavior.handles import ReadHandle
-from dryv.author.modules.behavior.operations import InputPort, Operation
+from dryv.author.modules.behavior.operations import InputPort, Operation, OutputPort
 from dryv.author.modules.foundation.core import AuthoringError
 from dryv.author.modules.persistence.bindings import ParameterBinding, bind_parameter
 from dryv.author.modules.persistence.paging import PageStyle, apply_paging
 from dryv.author.modules.persistence.query import Parameter, parameters
 from dryv.author.modules.persistence.reads import Read
+from dryv.author.modules.schema.fields import ProjectionSchema, Schema
 
 
-def read_of(words: object) -> tuple[ReadHandle, Read]:
-    """The registered read a `reads` word names, bare or in a one-item list, and its declaration."""
+def read_of(
+    words: object,
+    operation: Operation[Any, Any],
+    style: PageStyle | None,
+    register: Callable[[Read], ReadHandle],
+) -> tuple[ReadHandle, Read]:
+    """The read a `reads` word names, bare or in a one-item list.
+
+    A registered read is used as it is. A bare `Read(...)` is registered under the operation's
+    name; when it selects nothing it returns the projection of its schema that the operation's
+    rows are.
+    """
     items = tuple(words) if isinstance(words, (list, tuple)) else (words,)
-    if len(items) == 1 and isinstance(items[0], Read):
+    if len(items) != 1:
+        raise AuthoringError("An operation has one read; reads takes one Read or registered read")
+    item = items[0]
+    if isinstance(item, Read):
+        if not item.selects:
+            item.select_projection(_rows_schema(operation, style))
+        return register(item), item
+    if not isinstance(item, ReadHandle) or item._declaration is None:
+        raise AuthoringError("reads takes a Read(...) or a read registered by this author")
+    return item, item._declaration
+
+
+def _rows_schema(operation: Operation[Any, Any], style: PageStyle | None) -> type[Schema]:
+    """The schema of the rows an operation returns: its page items, its list or its result."""
+    if style is not None:
+        shape = style.items._shape
+        found = shape if isinstance(shape, (type, ProjectionSchema)) or shape is None else shape()
+    else:
+        out = operation.output
+        value = out.schema if isinstance(out, OutputPort) else getattr(out, "value", None)
+        found = value if isinstance(value, type) else None
+    if not (isinstance(found, type) and issubclass(found, Schema)):
         raise AuthoringError(
-            "reads names a registered read: write `Rows = group.read(name, Read(...))` first, "
-            "so the result schema can be written with query=Rows"
+            "a read with no select needs an output of projection rows: write the projection "
+            "as the output, its list, or the items of the page"
         )
-    if len(items) != 1 or not isinstance(items[0], ReadHandle):
-        raise AuthoringError("reads takes one registered read, bare or in a one-item list")
-    declaration = items[0]._declaration
-    if declaration is None:
-        raise AuthoringError("reads takes a read registered by this author")
-    return items[0], declaration
+    return found
 
 
 def bindings_by_name(operation: Operation[Any, Any], read: Read) -> tuple[ParameterBinding, ...]:

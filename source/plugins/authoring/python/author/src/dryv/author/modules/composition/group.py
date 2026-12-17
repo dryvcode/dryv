@@ -613,7 +613,9 @@ class _Declarations:
             self._registered_bases[("operations", cls)] = registered.ref
         style = words.get("paging") or declarative.inherited_word(cls, "paging")
         if "reads" in words:
-            handle, declaration = read_of(words["reads"])
+            handle, declaration = read_of(
+                words["reads"], built, style, lambda item: self.read(cls.__name__, item)
+            )
             bind_inline_read(built, handle, declaration, style)
         elif style is not None and not abstract:
             raise AuthoringError(f"{cls.__name__} writes paging but no reads")

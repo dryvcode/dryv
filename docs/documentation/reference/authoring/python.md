@@ -502,7 +502,7 @@ An `AuthoringError` has a `code` attribute: a stable dotted name such as `ir.htt
 
 ### Reads and paging on a class operation
 
-A class operation names a registered read with `reads` and pages it with `paging`. Each parameter of the read binds to the input field of the same name; a required parameter with no such field, a field of another type, or an optional field feeding a required parameter is an error. An optional parameter with no such field stays unbound.
+A class operation names its one read with `reads` and pages it with `paging`. `reads` takes a registered read (`Rows = group.read(...)`, whose result schema is written with `query=Rows`) or a bare `Read(...)`, which is registered under the operation's name. Each parameter of the read binds to the input field of the same name; a required parameter with no such field, a field of another type, or an optional field feeding a required parameter is an error. An optional parameter with no such field stays unbound.
 
 ```python
 Rows = group.read("Rows", Read(Draft).params(Search).select(Draft.id)
@@ -517,7 +517,7 @@ class ListDrafts(Operation):
                     items=Page.items, next=Page.next, default=20, most=100)
 ```
 
-`Keyset(after=, limit=, items=, next=, default=, most=)` and `Offset(offset=, limit=, items=, total=, echo_limit=, echo_offset=, default=, most=)` and `Pages(page=, size=, items=, total=, pages=, echo_page=, echo_size=, default=, most=)` point at fields of the input (`after`, `limit`, `offset`) and the output (`items`, `next`, `total`, `echo_limit`, `echo_offset`; the last three are the count and the page size and position that were used). The read's parameters of those names become its paging parameters, `most` is the largest page, and `default`, which needs an optional limit, the page size when the caller sends none. The output schema holds exactly the mapped fields. An abstract operation may write `paging` once for its children; `reads` is written on the child. `BODY` and `LINK_HEADER` on an HTTP scope decide where the next cursor travels, and the `.cursor()` role marks the cursor field.
+`Keyset(after=, limit=, items=, next=, default=, most=)` and `Offset(offset=, limit=, items=, total=, echo_limit=, echo_offset=, default=, most=)` and `Pages(page=, size=, items=, total=, pages=, echo_page=, echo_size=, default=, most=)` point at fields of the input (`after`, `limit`, `offset`) and the output (`items`, `next`, `total`, `echo_limit`, `echo_offset`; the last three are the count and the page size and position that were used). The read's parameters of those names become its paging parameters, `most` is the largest page, and `default`, which needs an optional limit, the page size when the caller sends none. The output schema holds exactly the mapped fields. A bare read that selects nothing returns the projection the operation's rows are: the output, its list, or the items of the page (`items = Field(DraftCard).array()`); each projection field is read from the field it was projected from. An abstract operation may write `paging` once for its children; `reads` is written on the child. `BODY` and `LINK_HEADER` on an HTTP scope decide where the next cursor travels, and the `.cursor()` role marks the cursor field.
 
 ### Lookups
 

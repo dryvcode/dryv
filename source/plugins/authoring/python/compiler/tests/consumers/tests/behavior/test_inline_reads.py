@@ -122,15 +122,59 @@ def test_a_parameter_with_no_input_field_or_another_type_is_an_error() -> None:
             reads = read
 
 
-def test_a_bare_read_asks_for_a_registered_one() -> None:
-    group, Draft, _, _ = _group("inline_bare")
-    with pytest.raises(AuthoringError, match="registered read"):
+def test_a_bare_read_returns_the_projection_the_operation_pages() -> None:
+    from dryv.author.projection import READ
+
+    group, Draft, Text, (Count, Cursor) = _group("inline_bare")
+    Search = _params(Text, Count, Cursor)
+
+    @group.projection(Draft)
+    class DraftCard:
+        purpose = READ
+
+    @group.schema("Paging")
+    class Paging(dryv.Schema):
+        limit = dryv.Field(Count).optional()
+        after = dryv.Field(Cursor).optional()
+
+    @group.schema("Filter")
+    class Filter(dryv.Schema):
+        title = dryv.Field(Text).optional()
+
+    @group.schema("Page")
+    class Page(dryv.Schema):
+        items = dryv.Field(DraftCard).array()
+        next = dryv.Field(Cursor).optional()
+
+    @group.operation
+    class ListCards(Operation):
+        input = (Filter, Paging)
+        output = Page
+        reads = (
+            dryv.Read(Draft)
+            .params(Search)
+            .where(lambda row, args: (row.field(Draft.title).equal(args.field(Search.title)),))
+            .order(lambda row: (row.field(Draft.id).order(),))
+        )
+        paging = dryv.Keyset(
+            after=Paging.after, limit=Paging.limit, items=Page.items, next=Page.next, most=50
+        )
+
+    ir = compile_ir(dryv.App("inline_bare").groups(group).snapshot())
+    query = ir.queries["inline_bare.ListCards"]
+    assert set(query.select) == {"id", "title"}  # type: ignore[union-attr]
+    assert [item.code for item in validate_runtime_ir(ir).diagnostics] == []
+
+
+def test_a_bare_read_without_projection_rows_is_an_error() -> None:
+    group, Draft, _, _ = _group("inline_plain")
+    with pytest.raises(AuthoringError, match="projection"):
 
         @group.operation
-        class Bare(Operation):
+        class Plain(Operation):
             input = Draft
             output = Draft
-            reads = dryv.Read(Draft).select(Draft.id)
+            reads = dryv.Read(Draft)
 
 
 def test_a_style_checks_its_bounds_and_paging_needs_reads() -> None:

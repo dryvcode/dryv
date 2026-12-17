@@ -152,13 +152,24 @@ def _page_metadata(query: Query) -> frozenset[str]:
 
 
 def _query_result_schema(ir: DryvIR, pointer: str, query_ref: str) -> bool:
+    """A query's result: the schema derived from it, or a projection of its root it fills."""
     name = _registry_name(pointer, "schemas")
     schema = None if name is None else ir.schemas.get(name)
-    return (
-        schema is not None
-        and schema.from_query is not None
-        and schema.from_query.query.ref == query_ref
-        and not schema.from_query.selection_path
+    if schema is None:
+        return False
+    if schema.from_query is not None:
+        return schema.from_query.query.ref == query_ref and not schema.from_query.selection_path
+    query = ir.queries.get(query_ref.removeprefix("#/queries/"))
+    projection = schema.projection
+    if not isinstance(query, Query) or projection is None or schema.fields:
+        return False
+    if projection.source.ref != query.root.ref or set(query.select) != set(projection.fields):
+        return False
+    return all(
+        isinstance(item, QueryFieldSelection)
+        and not item.column.path
+        and item.column.field.field == projection.fields[alias].source_field
+        for alias, item in query.select.items()
     )
 
 

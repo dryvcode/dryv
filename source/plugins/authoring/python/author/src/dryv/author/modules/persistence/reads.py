@@ -39,7 +39,14 @@ from dryv.author.modules.persistence.query import (
     parameters,
     predicates,
 )
-from dryv.author.modules.schema.fields import Field, FieldInfo, ProjectionSchema, Schema, schema_ref
+from dryv.author.modules.schema.fields import (
+    Field,
+    FieldInfo,
+    ProjectionSchema,
+    Schema,
+    fields_of,
+    schema_ref,
+)
 
 T = TypeVar("T")
 S = TypeVar("S", bound="Shape")
@@ -458,6 +465,38 @@ class Read:
             self.raw.select(lambda row: selected)
             self._result_shape = None
             self._result_fields = tuple(item for item in fields if not isinstance(item, type))
+        return self
+
+    @property
+    def selects(self) -> bool:
+        """Whether the read already says what it returns."""
+        return bool(self.raw._select) or self._abstract
+
+    def select_projection(self, rows: type[Schema]) -> Read:
+        """Return the fields of a projection of this read's schema, each under its own name."""
+        if rows is self.schema or issubclass(self.schema, rows):
+            raise AuthoringError(
+                f"{rows.__name__} is the schema being read, not a projection of it; "
+                "write a projection as the rows"
+            )
+        selected: dict[str, QuerySelectionState] = {}
+        for name, field in fields_of(rows).items():
+            origin: FieldInfo | None = field
+            while origin is not None and not (
+                origin.owner is not None and issubclass(self.schema, origin.owner)
+            ):
+                origin = origin.source
+            if origin is None:
+                raise AuthoringError(
+                    f"{rows.__name__}.{name} is not a field of {self.schema.__name__}; "
+                    "a read without select returns a projection of its own schema"
+                )
+            selected[name] = QueryFieldSelectionState(
+                QueryRow(schema_ref(self.schema)).column(origin.reference()).state
+            )
+        if not selected:
+            raise AuthoringError("Read must select fields")
+        self.raw.select(lambda row: selected)
         return self
 
     def cost(self, value: CostRole) -> Read:
