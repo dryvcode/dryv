@@ -219,6 +219,8 @@ class FieldSpec(MetadataMixin):
         self._find: FieldFindState | None = None
         self._sensitive = False
         self._cursor = False
+        self._filename = False
+        self._mediatype = False
         self._hidden = False
         self._copied_from: Callable[[], SchemaFieldRefState] | None = None
         self._policy: FieldPolicyState | None = None
@@ -337,6 +339,16 @@ class FieldSpec(MetadataMixin):
     def cursor(self) -> FieldSpec:
         """The page cursor: the optional string the next page is asked for with."""
         self._cursor = True
+        return self
+
+    def filename(self) -> FieldSpec:
+        """The name the caller sees for the file this schema carries."""
+        self._filename = True
+        return self
+
+    def mediatype(self) -> FieldSpec:
+        """The content type of the file this schema carries."""
+        self._mediatype = True
         return self
 
     def sensitive(self) -> FieldSpec:
@@ -473,6 +485,8 @@ class FieldSpec(MetadataMixin):
             find=self._find,
             sensitive=True if self._sensitive else None,
             cursor=True if self._cursor else None,
+            filename=True if self._filename else None,
+            mediatype=True if self._mediatype else None,
             copied_from=None if self._copied_from is None else self._copied_from(),
             policy=self._policy,
             relation=None if self._relation is None else self._relation(),
@@ -494,6 +508,8 @@ class FieldSpec(MetadataMixin):
             or self._find is not None
             or self._sensitive
             or self._cursor
+            or self._filename
+            or self._mediatype
             or self._policy is not None
             or self._relation is not None
             or self._related is not None

@@ -197,6 +197,8 @@ class SchemaFieldContext(ContextModel):
     find: FieldFindContext | None
     sensitive: bool
     cursor: bool
+    filename: bool
+    mediatype: bool
     policy: FieldPolicyContext
     relation: RelationContext | None
     related: RelatedContext | None

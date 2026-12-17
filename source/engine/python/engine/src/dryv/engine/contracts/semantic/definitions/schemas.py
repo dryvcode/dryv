@@ -285,6 +285,9 @@ class SchemaField(FieldShape):
     sensitive: Literal[True] | None = None
     # The page cursor: an optional string the next page is asked for with.
     cursor: Literal[True] | None = None
+    # The name the caller sees for a file the schema carries, and its content type.
+    filename: Literal[True] | None = None
+    mediatype: Literal[True] | None = None
     policy: FieldPolicy | None = None
     relation: Relation | None = None
     deferred_relation: DeferredRelation | None = None

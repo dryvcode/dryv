@@ -154,6 +154,8 @@ class SchemaFieldState:
     find: FieldFindState | None = None
     sensitive: Literal[True] | None = None
     cursor: Literal[True] | None = None
+    filename: Literal[True] | None = None
+    mediatype: Literal[True] | None = None
     policy: FieldPolicyState | None = None
     relation: RelationState | None = None
     related: RelatedState | None = None

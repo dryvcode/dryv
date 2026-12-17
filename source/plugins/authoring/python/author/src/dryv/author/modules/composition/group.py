@@ -84,6 +84,7 @@ from dryv.author.modules.persistence.transaction import (
 from dryv.author.modules.persistence.transaction_values import Result
 from dryv.author.modules.schema.derivation import derive_projection
 from dryv.author.modules.schema.fields import (
+    Field,
     FieldInfo,
     ProjectionSchema,
     Schema,
@@ -141,6 +142,16 @@ _OPERATION_WORDS = frozenset(
         "paging",
     }
 )
+
+
+def _class_words(schema: type, word: str) -> tuple[Any, ...]:
+    """`tags = ("content",)` and `notes = [Note(...)]` written on a schema class."""
+    value = vars(schema).get(word)
+    if value is None or isinstance(value, Field):
+        return ()
+    if not isinstance(value, (tuple, list)):
+        raise AuthoringError(f"{word} is a tuple or list on a schema class")
+    return tuple(value)
 
 
 def _seconds(value: object) -> int:
@@ -382,7 +393,7 @@ class _Declarations:
         """Register a schema class; the name is the class name unless a string is given."""
         if isinstance(name, type):
             return self.schema(None)(name)
-        metadata = SchemaMetadata(description, tags, notes, examples)
+        SchemaMetadata(description, tags, notes, examples)  # a bad value fails here, not later
         if selection and query is None:
             raise AuthoringError("A schema result selection requires a registered read")
         path: tuple[str, ...] | Callable[[], tuple[str, ...]] = ()
@@ -395,6 +406,12 @@ class _Declarations:
             path = resolve_path
 
         def decorate(schema: type[S]) -> type[S]:
+            metadata = SchemaMetadata(
+                description,
+                (*tags, *_class_words(schema, "tags")),
+                (*notes, *_class_words(schema, "notes")),
+                examples,
+            )
             registered = register_schema(
                 self.raw,
                 name if isinstance(name, str) else schema.__name__,

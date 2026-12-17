@@ -519,6 +519,42 @@ class ListDrafts(Operation):
 
 `Keyset(after=, limit=, items=, next=, default=, most=)` and `Offset(offset=, limit=, items=, total=, echo_limit=, echo_offset=, default=, most=)` and `Pages(page=, size=, items=, total=, pages=, echo_page=, echo_size=, default=, most=)` point at fields of the input (`after`, `limit`, `offset`) and the output (`items`, `next`, `total`, `echo_limit`, `echo_offset`; the last three are the count and the page size and position that were used). The read's parameters of those names become its paging parameters, `most` is the largest page, and `default`, which needs an optional limit, the page size when the caller sends none. The output schema holds exactly the mapped fields. A bare read that selects nothing returns the projection the operation's rows are: the output, its list, or the items of the page (`items = Field(DraftCard).array()`); each projection field is read from the field it was projected from. An abstract operation may write `paging` once for its children; `reads` is written on the child. `BODY` and `LINK_HEADER` on an HTTP scope decide where the next cursor travels, and the `.cursor()` role marks the cursor field.
 
+### Class words on a schema
+
+A schema class can say these things as class attributes, in place of `facets()`:
+
+```python
+from dryv.author.unknown import KEEP
+
+@group.schema
+class Draft(dryv.Schema):
+    tags = ("content",)
+    notes = (Note(Note.Kind.ADVICE, "Deleting a draft hides it."),)
+
+    id = Field(DraftId).system()
+    organization_id = Field(OrganizationId).fixed()
+    archived_at = Field(Instant).system().maybe()
+    title = Field(Title)
+
+    owner = Owner(organization_id, Member.field(Actor.organization))
+    soft_delete = archived_at
+    unknown = KEEP
+
+    @classmethod
+    def rules(cls):
+        return (Unique(cls.organization_id, cls.title, failure=TitleTaken),)
+```
+
+- `owner` is an `Owner(field, policy value)`, a field alone (ownership through a relation to an owned schema), or two of them in a tuple for a record that belongs to one of two owners.
+- `soft_delete` names the nullable instant that marks a record deleted; write it once on a base.
+- `unknown` is `REJECT`, `STRIP` or `KEEP` (from `dryv.author.unknown`) and replaces the operation's choice wherever the schema is the input.
+- `rules()` returns `Unique(...)` rules and adds to the ones in `facets()`.
+- `tags` and `notes` add to the ones given to `group.schema(...)`.
+
+A word written both on the class and in `facets()` is an error: write it once. `owner = organization_id` and `soft_delete = archived_at` point at a field already written, so the word does not become a second field.
+
+A field can carry the role `filename` (the name the caller sees for a file the schema carries) or `mediatype` (its content type): `name = Field(Title).filename()`, `kind = Field(Text).mediatype()`.
+
 ### Find
 
 `Read(Draft).params(Scope).find(DraftFind)` filters by what a FIND projection lets a caller ask. A FIND projection has one input field per filter operator of each filtered field: `title` for `equal`, then `title_contains`, `title_starts_with`, `title_not_equal`, `title_less_than` and so on, in that order. Each field is optional and holds only the value type. `find` turns each into an optional read parameter of the same name, skipped when the caller sends none, and one condition on the field it came from. The operation lists the projection in its input, so the parameters bind by name. `find` and `where` add to each other: every condition written must hold, and a parameter name `find` derives cannot also be declared by `params`. `between` gives two optional fields, `size_from` (greater than or equal) and `size_to` (less than or equal). The operators that take a list (`in`, `not-in`, `contains-any`, `contains-all`) give no input field yet.

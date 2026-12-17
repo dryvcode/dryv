@@ -110,6 +110,12 @@ class SemanticSchemaFieldProjector(SemanticValueProjector):
                 )
             elif child.name == "cursor":
                 fields.append(ProjectedField("cursor", ProjectedScalar(source.cursor is True)))
+            elif child.name == "filename":
+                fields.append(ProjectedField("filename", ProjectedScalar(source.filename is True)))
+            elif child.name == "mediatype":
+                fields.append(
+                    ProjectedField("mediatype", ProjectedScalar(source.mediatype is True))
+                )
             elif child.name == "policy":
                 fields.append(
                     ProjectedField(

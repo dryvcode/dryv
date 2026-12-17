@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from copy import copy
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Literal, TypeVar, overload
+from typing import TYPE_CHECKING, Any, Literal, TypeVar, overload
 
 from dryv.author.contracts import (
     DeclarationIdentity,
@@ -21,6 +21,7 @@ from dryv.author.contracts import (
     StorageLookupState,
     StorageViewState,
 )
+from dryv.author.modules.behavior.behavior import unknown_choice
 from dryv.author.modules.behavior.handles import Expression, Failure, PolicyValue, ReadHandle
 from dryv.author.modules.behavior.operations import Operation
 from dryv.author.modules.foundation.contexts import Context
@@ -450,6 +451,55 @@ class SchemaFacets:
     soft_delete: FieldInfo | None = None
 
 
+def _owner_word(value: object) -> Owner | tuple[Owner, Owner]:
+    items = value if isinstance(value, tuple) else (value,)
+    owners = tuple(
+        item if isinstance(item, Owner) else Owner(item)
+        for item in items
+        if isinstance(item, (Owner, Field))
+    )
+    if len(owners) != len(items) or not 1 <= len(owners) <= 2:
+        raise AuthoringError(
+            "owner is a field, an Owner(field, policy value), or two of them in a tuple"
+        )
+    if len(owners) == 1:
+        return owners[0]
+    return (owners[0], owners[1])
+
+
+def _with_class_words(schema: type[Schema], facets: SchemaFacets) -> SchemaFacets:
+    """The class words `owner`, `soft_delete`, `unknown` and `rules()` join the facets."""
+    # A field written under the same name is a field, not a word: `owner = Field(UserId)`.
+    words = {
+        name: value
+        for name, value in vars(schema).items()
+        if not (isinstance(value, Field) and value.name == name)
+    }
+    changes: dict[str, Any] = {}
+    if "owner" in words:
+        if facets.owner is not None:
+            raise AuthoringError("owner is written on the class and in facets(); write it once")
+        changes["owner"] = _owner_word(words["owner"])
+    if "soft_delete" in words:
+        if facets.soft_delete is not None:
+            raise AuthoringError(
+                "soft_delete is written on the class and in facets(); write it once"
+            )
+        if not isinstance(words["soft_delete"], Field):
+            raise AuthoringError("soft_delete is a field: soft_delete = archived_at")
+        changes["soft_delete"] = words["soft_delete"]
+    if "unknown" in words:
+        if facets.unknown_properties is not None:
+            raise AuthoringError("unknown is written on the class and in facets(); write it once")
+        changes["unknown_properties"] = unknown_choice(words["unknown"])
+    if "rules" in words:
+        written = schema.rules()  # type: ignore[attr-defined]
+        if not all(isinstance(item, Unique) for item in written):
+            raise AuthoringError("rules() returns Unique(...) rules")
+        changes["unique"] = (*facets.unique, *written)
+    return replace(facets, **changes) if changes else facets
+
+
 def lower_schema(
     schema: type[Schema],
     state: SchemaState,
@@ -468,6 +518,7 @@ def lower_schema(
         ):
             raise AuthoringError("Generated expression source belongs to a different schema")
     facets = require_facets(schema.facets()) if "facets" in vars(schema) else SchemaFacets()
+    facets = _with_class_words(schema, facets)
     views = dict(state.views or {})
     for view in facets.views:
         if view.name in views:

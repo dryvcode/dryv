@@ -78,6 +78,9 @@ from dryv.author.modules.schema.query import (
 
 MAX_SCHEMA_INHERITANCE_DEPTH = 64
 
+# Class words that may name a field written earlier in the class: `soft_delete = archived_at`.
+SCHEMA_FIELD_WORDS = frozenset({"owner", "soft_delete"})
+
 
 class FieldInspection(FieldSpec):
     @staticmethod
@@ -98,6 +101,8 @@ class FieldInspection(FieldSpec):
         result._mutation = None
         result._find = None
         result._cursor = False
+        result._filename = False
+        result._mediatype = False
         result._hidden = False
         result._copied_from = None
         result._policy = None
@@ -372,6 +377,9 @@ class Field(Generic[T]):
         return value
 
     def __set_name__(self, owner: type[Schema], name: str) -> None:
+        if name in SCHEMA_FIELD_WORDS and self.owner is not None and issubclass(owner, self.owner):
+            # `owner = organization_id` points a class word at a field already written.
+            return
         if self.owner is not None:
             raise AuthoringError("A field descriptor cannot be reused; construct Field(...) again")
         self.owner = owner
@@ -870,6 +878,16 @@ class Field(Generic[T]):
             FieldInspection.fresh(self.spec).roles(*values), shape=self._shape
         )
 
+    def filename(self) -> Field[T]:
+        """The name the caller sees for the file this schema carries."""
+        self.require_modifiable()
+        return Field[T]._from_spec(FieldInspection.fresh(self.spec).filename(), shape=self._shape)
+
+    def mediatype(self) -> Field[T]:
+        """The content type of the file this schema carries."""
+        self.require_modifiable()
+        return Field[T]._from_spec(FieldInspection.fresh(self.spec).mediatype(), shape=self._shape)
+
 
 @overload
 def field(value: Property[T]) -> Field[T]: ...
@@ -903,7 +921,11 @@ def project_field(value: Field[T]) -> Field[T]:
 
 
 def local_fields(schema: type[Schema]) -> dict[str, FieldInfo]:
-    return {name: item for name, item in vars(schema).items() if isinstance(item, Field)}
+    return {
+        name: item
+        for name, item in vars(schema).items()
+        if isinstance(item, Field) and item.name == name
+    }
 
 
 def fields_of(schema: type[Schema]) -> dict[str, FieldInfo]:
