@@ -1,6 +1,6 @@
 use super::{
     plan::{Column, Plan, Predicate, Schema},
-    wire::Row,
+    wire::{Row, Wire},
 };
 use crate::ApiError;
 use sea_orm::sea_query::{
@@ -113,6 +113,22 @@ pub fn filters(
                 "greater-than" => column.gt(value.sql(&field)?),
                 "greater-than-or-equal" => column.gte(value.sql(&field)?),
                 "not-equal" => column.ne(value.sql(&field)?),
+                "in" | "not-in" => {
+                    let Wire::Array(items) = value else {
+                        return Err(ApiError::validation(&field.name, "Expected a list."));
+                    };
+                    let values = items
+                        .iter()
+                        .map(|item| item.sql(&field))
+                        .collect::<Result<Vec<_>, _>>()?;
+                    match (predicate.operator.as_str(), values.is_empty()) {
+                        // Nothing is in an empty list, and everything is outside it.
+                        ("in", true) => Expr::val(1).eq(0),
+                        ("not-in", true) => Expr::val(1).eq(1),
+                        ("in", false) => column.is_in(values),
+                        _ => column.is_not_in(values),
+                    }
+                }
                 "contains" | "starts-with" | "ends-with" => {
                     let escaped = value
                         .text()

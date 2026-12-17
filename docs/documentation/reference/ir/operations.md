@@ -671,6 +671,10 @@ queries:
 
 A backend pack declares `grouping` and `distinct` in its query capabilities; a read using either fails to plan on a pack that does not. The generation context gives the read plan `group_by` (columns) and `distinct`, and the summaries as selections with `kind` `count` or `aggregate` and an empty `path`.
 
+## List conditions
+
+A condition with the operator `in` or `not-in` compares a column with a list. Its parameter sets `array: true`, and the operation input that feeds it is a schema field declared as an array (an inline input holds single values). Every other operator takes a parameter that is not a list. A policy value cannot feed a list parameter. `contains-any` and `contains-all` are not conditions, because query columns are stored scalars.
+
 ## Projection as a query result
 
 A query-bound operation may return a projection of the query's root instead of a schema derived from the query (`query=`). The projection must have no fields of its own, and the query must select exactly its fields, each as a field of the root with the projection's `from` name and no path.

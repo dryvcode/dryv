@@ -222,6 +222,7 @@ def persistence_plan(
                     source=value,
                     optional=param.optional and param.absent != "require",
                     match_empty=param.absent == "empty",
+                    array=param.array is True,
                 )
             )
         search = query.full_text

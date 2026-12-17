@@ -610,12 +610,6 @@ class Read:
     def params(self, value: type[Parameters]) -> Read:
         if self.parameters is not None:
             raise AuthoringError("Query parameters are already configured")
-        declared = parameters(value)
-        self.raw.params(
-            {name: item.reference() for name, item in declared.items()},
-            optional=tuple(name for name, item in declared.items() if item.optional),
-            absent={name: item.absent for name, item in declared.items() if item.absent},
-        )
         self.parameters = value
         self.sync_parameters()
         return self
@@ -641,6 +635,7 @@ class Read:
             {name: item.reference() for name, item in merged.items()},
             optional=tuple(name for name, item in merged.items() if item.optional),
             absent={name: item.absent for name, item in merged.items() if item.absent},
+            arrays=tuple(name for name, item in merged.items() if item.array),
         )
 
     def find(self, projection: type[Schema]) -> Read:

@@ -220,13 +220,22 @@ def _validate_operation_query(ir: DryvIR, name: str, operation: Operation) -> No
             if input_field is None:
                 raise ValueError(f"parameter {key!r} names an unknown input field")
             if (input_field.optional and not parameter.optional) or (
-                input_field.field is not None
-                and (input_field.field.array is not None or input_field.field.nullable)
+                (input_field.field is not None and input_field.field.nullable)
+                or (
+                    (
+                        input_field.field.array is not None
+                        if input_field.field is not None
+                        else False
+                    )
+                    != (parameter.array is True)
+                )
             ):
                 raise ValueError(f"parameter {key!r} has incompatible input usage")
             value = input_field.value
         else:
             policy = ir.policies.get(source.source.policy.ref.removeprefix("#/policies/"))
+            if parameter.array is True:
+                raise ValueError(f"parameter {key!r} is a list, which a policy cannot supply")
             if (
                 source.source.policy.ref not in guaranteed_policies(ir, operation)
                 or policy is None

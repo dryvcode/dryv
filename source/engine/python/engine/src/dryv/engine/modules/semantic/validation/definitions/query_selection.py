@@ -5,6 +5,7 @@ from __future__ import annotations
 from dryv.engine.contracts.generation.context.persistence import RulePlan
 from dryv.engine.contracts.semantic import BooleanProperty, DryvIR, NumberProperty, StringProperty
 from dryv.engine.contracts.semantic.definitions.queries import (
+    LIST_OPERATORS,
     TEXT_MATCH_OPERATORS,
     Query,
     QueryAggregateSelection,
@@ -40,6 +41,10 @@ def validate_predicates(
             if parameter is None or field.ref != parameter.value.ref:
                 raise ValueError(
                     f"parameter {predicate.parameter!r} must have the column's property type"
+                )
+            if (predicate.operator in LIST_OPERATORS) != (parameter.array is True):
+                raise ValueError(
+                    f"parameter {predicate.parameter!r} is a list exactly when the operator is in or not-in"
                 )
             if predicate.operator in TEXT_MATCH_OPERATORS and not isinstance(
                 primitive(ir, parameter.value.ref), StringProperty

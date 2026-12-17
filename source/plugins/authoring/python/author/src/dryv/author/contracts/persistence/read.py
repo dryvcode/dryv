@@ -30,6 +30,8 @@ QueryOperator: TypeAlias = Literal[
     "contains",
     "starts-with",
     "ends-with",
+    "in",
+    "not-in",
 ]
 
 
@@ -140,6 +142,8 @@ class QueryParameterState:
     value: DeclRef
     optional: bool = False
     absent: Literal["skip", "empty", "require"] | None = None
+    # A list of the property, for the in and not-in conditions.
+    array: Literal[True] | None = None
 
 
 @dataclass(frozen=True, slots=True)

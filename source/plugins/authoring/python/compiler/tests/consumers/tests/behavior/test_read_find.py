@@ -109,3 +109,47 @@ def test_find_needs_a_find_projection_of_the_read_schema() -> None:
 
     with pytest.raises(AuthoringError, match="FIND projection"):
         dryv.Read(Draft).find(Draft)
+
+
+def test_in_takes_a_list_parameter_read_from_a_schema_input() -> None:
+    group = dryv.Group("listed")
+    Text = group.property("Text", dryv.Property.string())
+    Id = group.property("Id", dryv.Property.string())
+
+    @group.schema("Draft", role=dryv.SchemaRole.ENTITY)
+    class Draft(dryv.Schema):
+        id = dryv.Field(Id)
+        status = dryv.Field(Text)
+
+        @classmethod
+        def facets(cls) -> dryv.SchemaFacets:
+            return dryv.SchemaFacets(storage=dryv.Storage("drafts").identity(cls.id))
+
+    class Params(dryv.Parameters):
+        status = dryv.Parameter(Text, optional=True, array=True)
+
+    @group.schema("Filter")
+    class Filter(dryv.Schema):
+        status = dryv.Field(Text).array().optional()
+
+    @group.schema("Row")
+    class Row(dryv.Schema):
+        id = dryv.Field(Id)
+
+    Rows = group.read(
+        "Rows",
+        dryv.Read(Draft)
+        .params(Params)
+        .where(lambda row, args: (row.field(Draft.status).is_in(args.field(Params.status)),))
+        .select(Draft.id)
+        .order(lambda row: (row.field(Draft.id).order(),)),
+    )
+
+    @group.schema("Result", query=Rows)
+    class Result(dryv.Schema):
+        pass
+
+    ir = compile_ir(dryv.App("listed").groups(group).snapshot())
+    query = ir.queries["listed.Rows"]
+    assert query.parameters["status"].array is True  # type: ignore[union-attr]
+    assert query.where[0].operator == "in"  # type: ignore[union-attr]

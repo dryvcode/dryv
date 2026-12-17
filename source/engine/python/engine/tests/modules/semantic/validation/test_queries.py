@@ -248,3 +248,44 @@ def test_absent_needs_an_optional_filter_and_empty_a_nullable_column(
     result = validate_runtime_ir(DryvIR.model_validate(data))
 
     assert "ir.query.invalid" in {item.code for item in result.diagnostics}
+
+
+def _list_ir(*, operator: str, parameter_array: bool, input_array: bool) -> DryvIR:
+    raw = _ir().model_dump(mode="json", by_alias=True, exclude_none=True)
+    query = raw["queries"]["reference.Schemes"]
+    query["where"][0]["operator"] = operator
+    if parameter_array:
+        query["parameters"]["prefix"]["array"] = True
+    # A list reaches the operation through a schema input; inline inputs hold single values.
+    raw["schemas"]["reference.Filter"] = {
+        "group": _GROUP,
+        "fields": {
+            "prefix": {"kind": "property", "$ref": _CODE, **({"array": {}} if input_array else {})}
+        },
+    }
+    raw["operations"]["reference.List"]["input"] = {
+        "schema": {"$ref": "#/schemas/reference.Filter"}
+    }
+    return DryvIR.model_validate(raw)
+
+
+def test_a_list_operator_takes_a_list_parameter_and_a_list_input() -> None:
+    for operator in ("in", "not-in"):
+        ir = _list_ir(operator=operator, parameter_array=True, input_array=True)
+        assert not validate_runtime_ir(ir).diagnostics
+
+
+@pytest.mark.parametrize(
+    ("operator", "parameter_array", "input_array"),
+    [
+        ("in", False, False),
+        ("equal", True, True),
+        ("in", True, False),
+        ("equal", False, True),
+    ],
+)
+def test_a_list_exactly_when_the_operator_takes_one(
+    operator: str, parameter_array: bool, input_array: bool
+) -> None:
+    ir = _list_ir(operator=operator, parameter_array=parameter_array, input_array=input_array)
+    assert validate_runtime_ir(ir).diagnostics

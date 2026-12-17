@@ -220,12 +220,14 @@ class ReadQuery(Declaration, MetadataMixin):
         *,
         optional: Sequence[str] = (),
         absent: Mapping[str, Literal["skip", "empty", "require"]] | None = None,
+        arrays: Sequence[str] = (),
     ) -> Self:
         self._parameters = {
             name: QueryParameterState(
                 as_decl_ref(value, PROPERTY_KINDS, "query parameter"),
                 name in optional,
                 None if absent is None else absent.get(name),
+                True if name in arrays else None,
             )
             for name, value in values.items()
         }

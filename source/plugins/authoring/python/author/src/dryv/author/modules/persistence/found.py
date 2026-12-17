@@ -28,6 +28,7 @@ class FoundParameter(ParameterInfo):
         self.owner: type[Parameters] | None = None
         self.optional = True
         self.absent = "skip"
+        self.array = False
 
     def __set_name__(self, owner: type[Parameters], name: str) -> None:
         self.owner, self.name = owner, name

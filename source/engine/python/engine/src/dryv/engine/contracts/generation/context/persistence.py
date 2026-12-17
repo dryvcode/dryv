@@ -148,6 +148,8 @@ class ParameterPlan(ContractModel):
     optional: bool
     # Set when an absent value matches records whose column is empty.
     match_empty: bool = False
+    # The value is a list, for the in and not-in operators.
+    array: bool = False
 
 
 class PagePlan(ContractModel):

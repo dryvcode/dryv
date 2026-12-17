@@ -47,6 +47,7 @@ class ParameterInfo:
     owner: type[Parameters] | None
     optional: bool
     absent: Literal["skip", "empty", "require"] | None
+    array: bool
 
     def reference(self) -> Ref:
         raise NotImplementedError
@@ -59,7 +60,9 @@ class Parameter(ParameterInfo, Generic[T]):
         *,
         optional: bool = False,
         absent: Literal["skip", "empty", "require"] | None = None,
+        array: bool = False,
     ) -> None:
+        self.array = array
         if absent is not None:
             if absent not in ("skip", "empty", "require"):
                 raise AuthoringError("absent is skip, empty or require")
@@ -203,6 +206,11 @@ class QueryValue(Generic[T]):
             raise AuthoringError("Unsupported canonical query operator")
         if argument.scope is not self.scope:
             raise AuthoringError("Query argument belongs to another scope")
+        if (operator in ("in", "not-in")) != argument.parameter.array:
+            raise AuthoringError(
+                f"{operator} takes a list parameter, Parameter(..., array=True); "
+                "every other condition takes a single value"
+            )
         return Predicate._of(
             self.column.compare(operator, QueryArgument(argument.parameter.name)), self.scope
         )
@@ -215,6 +223,14 @@ class QueryValue(Generic[T]):
 
     def equal(self, argument: ArgumentInfo) -> Predicate:
         return self._compare("equal", argument)
+
+    def is_in(self, argument: Argument[T]) -> Predicate:
+        """The value is one of a list parameter: `Parameter(Text, array=True)`."""
+        return self._compare("in", argument)
+
+    def not_in(self, argument: Argument[T]) -> Predicate:
+        """The value is none of a list parameter."""
+        return self._compare("not-in", argument)
 
     @overload
     def not_equal(self: QueryValue[Operand | None], argument: Argument[Operand]) -> Predicate: ...

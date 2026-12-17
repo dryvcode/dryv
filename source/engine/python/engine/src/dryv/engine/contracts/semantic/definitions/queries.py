@@ -39,6 +39,8 @@ class QueryParameter(ContractModel):
     # What a filter does when an optional value is not sent: no filtering (also the meaning of
     # omission), match records whose column is empty, or refuse the request.
     absent: Literal["skip", "empty", "require"] | None = None
+    # A list of the property: the value `in` and `not-in` compare a column with.
+    array: Literal[True] | None = None
 
 
 class QueryComparison(ContractModel):
@@ -54,6 +56,8 @@ class QueryComparison(ContractModel):
         "contains",
         "starts-with",
         "ends-with",
+        "in",
+        "not-in",
     ]
     parameter: str | None = Field(default=None, min_length=1)
     constant: bool | int | float | str | None = None
@@ -67,6 +71,9 @@ class QueryComparison(ContractModel):
         if self.constant is not None and self.operator not in ("equal", "not-equal"):
             raise ValueError("a constant comparison must use the equal or not-equal operator")
         return self
+
+
+LIST_OPERATORS = frozenset({"in", "not-in"})
 
 
 class QueryNullCheck(ContractModel):
