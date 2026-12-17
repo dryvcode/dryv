@@ -67,6 +67,18 @@ def test_a_status_without_a_schema_sends_no_body_for_204() -> None:
     assert http.outputs[0].response.representations == ()
 
 
+def test_a_redirect_without_a_schema_sends_no_body() -> None:
+    state = build(
+        lambda search, hit: Http.get("/s", Req(query=RestOf(search)), Res(303, location=hit.id))
+    )
+    http = state.facets.http
+    assert http is not None
+    response = http.outputs[0].response
+    assert response.status == 303
+    assert response.representations == ()
+    assert [(item.name, item.field) for item in response.headers] == [("Location", "id")]
+
+
 def test_the_rest_of_the_input_goes_to_the_query_string() -> None:
     state = build(lambda search, hit: Http.get("/s", Req(query=RestOf(search)), Res(200, hit)))
     http = state.facets.http

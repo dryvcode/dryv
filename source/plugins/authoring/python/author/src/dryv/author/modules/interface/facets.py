@@ -583,7 +583,7 @@ class Response:
 
 
 # An answer with one of these statuses and no schema sends no body.
-_NO_BODY_STATUS = frozenset({204, 205, 304})
+_NO_BODY_STATUS = frozenset({204, 205, 301, 302, 303, 304, 307, 308})
 
 _DEFAULT_STATUS: dict[str, int] = {
     "GET": 200,

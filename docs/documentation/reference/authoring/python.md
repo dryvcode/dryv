@@ -291,7 +291,7 @@ class DraftRow:
     roles = (FieldRole.LISTED,)
 ```
 
-`query=RestOf(Search)` sends the leftover fields in the query string, the same way `body=RestOf(...)` sends them in the body; one field cannot be in both. `media=` names the media types a body travels as: `Req(body=RestOf(Upload), media=XML)` for a request, `Res(200, Report, media=(JSON, CSV))` for an answer. The constants `JSON`, `XML`, `CSV`, `TEXT`, `BYTES`, `JSON_LINES`, `JSON_SEQ`, `PROBLEM` and `EVENT_STREAM` come from `dryv.author.http.io`. `Res(200, SignInResult, drop=(SignInResult.session_token,))` leaves fields out of the body, and `Res(204)` (also 205 and 304) with no schema sends no body.
+`query=RestOf(Search)` sends the leftover fields in the query string, the same way `body=RestOf(...)` sends them in the body; one field cannot be in both. `media=` names the media types a body travels as: `Req(body=RestOf(Upload), media=XML)` for a request, `Res(200, Report, media=(JSON, CSV))` for an answer. The constants `JSON`, `XML`, `CSV`, `TEXT`, `BYTES`, `JSON_LINES`, `JSON_SEQ`, `PROBLEM` and `EVENT_STREAM` come from `dryv.author.http.io`. `Res(200, SignInResult, drop=(SignInResult.session_token,))` leaves fields out of the body, and `Res(204)` (also 205, 304 and the redirect statuses 301, 302, 303, 307 and 308) with no schema sends no body; a redirect that takes its `Location` from an output field is `Res(303, location=Redirect.location)`.
 
 ```python
 from dryv.author.http import Http, RestOf
