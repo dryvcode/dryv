@@ -42,7 +42,7 @@ from dryv.author.modules.behavior.handles import (
     ReadHandle,
     TransactionHandle,
 )
-from dryv.author.modules.behavior.operations import Operation
+from dryv.author.modules.behavior.operations import InputField, Operation
 from dryv.author.modules.behavior.policies import AuthoredPolicy
 from dryv.author.modules.behavior.stream import Stream
 from dryv.author.modules.behavior.workflow_steps import Flow
@@ -144,6 +144,13 @@ _OPERATION_WORDS = frozenset(
         "clears",
         "reads",
         "paging",
+        "role",
+        "scope",
+        "limit",
+        "once",
+        "retry",
+        "confirm",
+        "writes",
     }
 )
 
@@ -176,6 +183,106 @@ def _with_streams(members: tuple[Any, ...]) -> tuple[type[Schema], list[str]]:
         fields[name] = Field(value)
         names.append(name)
     return cast("type[Schema]", type("StreamedInput", (Input,), fields)), names
+
+
+def _rows(value: Any) -> tuple[Any, ...]:
+    """One entry, or a list of them; a tuple that starts with a non-tuple is one entry."""
+    if isinstance(value, list) or (
+        isinstance(value, tuple) and value and isinstance(value[0], (tuple, list))
+    ):
+        return tuple(value)
+    return (value,)
+
+
+def _port(built: Operation[Any, Any], value: Any) -> Any:
+    """An input of the operation named by a schema field or by an input handle."""
+    return value if isinstance(value, InputField) else built.input.field(value)
+
+
+def _operation_behavior(built: Operation[Any, Any], words: dict[str, Any]) -> None:
+    """The class words that set one behavior each: role, scope, limit, once, retry, confirm, writes."""
+    if "role" in words:
+        built.role(words["role"])
+    for binding in _rows(words["scope"]) if "scope" in words else ():
+        if not isinstance(binding, tuple) or len(binding) != 3:
+            raise AuthoringError(
+                "scope = (Field, Policy, slot) ties a record field to a policy value"
+            )
+        built.scope(*binding)
+    for item in _rows(words["limit"]) if "limit" in words else ():
+        if not isinstance(item, tuple) or len(item) != 3:
+            raise AuthoringError(
+                "limit = (count, window seconds, key): the key is an input or a trusted value"
+            )
+        count, window, key = item
+        built.rate_limit(
+            limit=count,
+            window=window,
+            key=key if isinstance(key, TrustedKeyState) else _port(built, key),
+        )
+    if "once" in words:
+        once = words["once"]
+        if once is not False:
+            built.idempotent_by(
+                "client",
+                boundary="caller",
+                retention=seconds_of_day() if once is True else _seconds(once),
+            )
+    if "retry" in words:
+        retry = words["retry"]
+        attempts, backoff = retry if isinstance(retry, tuple) else (retry, None)
+        built.retry(max_attempts=attempts, backoff=backoff)
+    if "confirm" in words:
+        ports: list[Any] = []
+        for item in (
+            tuple(words["confirm"])
+            if isinstance(words["confirm"], (list, tuple))
+            else (words["confirm"],)
+        ):
+            if isinstance(item, type) and issubclass(item, Schema):
+                ports.extend(built.input.field(field) for field in fields_of(item).values())
+            else:
+                ports.append(_port(built, item))
+        built.confirm(*ports)
+    if "writes" in words:
+        built.mutation(_derived_write(built, words["writes"]))
+
+
+def _derived_write(built: Operation[Any, Any], write: Any) -> Any:
+    """A write with no assignments takes them from the input fields named like the schema's fields.
+
+    `create` sets each such field; `update` selects by the identity fields and sets the others;
+    `delete` and `soft-delete` select by the identity.
+    """
+    from dryv.author.modules.persistence.mutation import MutationField, assign, from_input
+    from dryv.author.modules.schema.derivation import identity_names
+
+    state = write.raw.to_state()
+    if state.select or state.assignments:
+        return write
+    schema = write.schema
+    given = built.input.named()
+    columns = fields_of(schema)
+    identity = identity_names(schema) if state.kind != "create" else ()
+
+    def pairs(names: Any) -> tuple[MutationField, ...]:
+        return tuple(
+            assign(columns[name], from_input(given[name])) for name in names if name in given
+        )
+
+    chosen = [name for name in columns if name in given]
+    if state.kind == "create":
+        write.set(*pairs(chosen))
+    else:
+        write.select(*pairs(identity))
+        if state.kind == "update":
+            write.set(*pairs(name for name in chosen if name not in identity))
+    return write
+
+
+def seconds_of_day() -> int:
+    """The default time a repeated request is remembered: one day."""
+    return 24 * 60 * 60
 
 
 def _class_words(schema: type, word: str) -> tuple[Any, ...]:
@@ -667,6 +774,7 @@ class _Declarations:
             built.cache(ttl=_seconds(words["cache"]))
         if "cost" in words:
             built.cost(words["cost"])
+        _operation_behavior(built, words)
         if "timeout" in words:
             built.timeout(words["timeout"])
         if words.get("background"):

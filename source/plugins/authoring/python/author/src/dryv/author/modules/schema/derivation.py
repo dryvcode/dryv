@@ -92,7 +92,7 @@ def _is_out(purpose: ProjectionPurpose, field: FieldInfo) -> str | None:
     return None
 
 
-def _identity_names(owner: type[Schema]) -> tuple[str, ...]:
+def identity_names(owner: type[Schema]) -> tuple[str, ...]:
     facets = cast("Any", owner).facets() if "facets" in vars(owner) else None
     storage = None if facets is None else getattr(facets, "storage", None)
     names = None if storage is None else storage.raw.to_state().primary_key
@@ -114,7 +114,7 @@ def _selected(
     chosen: dict[str, str] = {}
     optional = False
     if isinstance(purpose, KeyPurpose):
-        for name in _identity_names(source):
+        for name in identity_names(source):
             chosen[name] = "in, identity"
     elif purpose is ProjectionPurpose.CUSTOM:
         if bool(pick) == bool(roles):
