@@ -46,3 +46,11 @@ Activate `inject/persistence/typeorm` under `packs` in your `dryv.yaml`, from a 
 **Layout.** Entities are written under `<group>/schema/entities/`, with shared helpers and the integrity spec under `common/schema/entities/`, so schema code stays apart from feature logic.
 
 **Tests.** The integrity spec is written to the `test` output slot, so a project can keep tests outside its source folder. Map it with `destinations.test`.
+
+## Use cases
+
+Bind this pack as `operation.usecase` and each HTTP operation gets `<group>/features/<feature>/<operation>.use-case.ts`: an injectable class whose `execute(input)` builds one typed query-builder query from the operation's read plan. No plan is parsed at runtime. Conditions use named parameters, `LIKE` input is escaped, and an optional filter left out is skipped (or matches empty, as the contract says).
+
+Verified by generating a small contract and running the output with `tsc` and Vitest against pg-mem: filters, text match, paging bounds, `most`, one-row failure, grouped and distinct reads, dynamic sort, search and select.
+
+Not rendered yet (generation fails with a clear message): keyset paging, full text, summaries over relations, operation-level paging, owner assignment and policy-sourced values, because use cases receive no caller context.

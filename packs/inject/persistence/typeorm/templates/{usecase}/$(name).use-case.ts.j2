@@ -1,0 +1,292 @@
+{#- One use case per operation: a typed TypeORM query built from the operation's read. An operation
+    without a read gets a stub that refuses, so a feature can still compile. -#}
+{%- macro unsupported(what) -%}{{ {}['The TypeORM use case cannot render ' ~ what ~ ' of ' ~ operation.name.raw] }}{%- endmacro -%}
+
+{%- macro symbol_for(link) -%}
+{%- for dependency in file.dependencies -%}
+{%- if dependency.target.id == link.id -%}{{ dependency.symbol }}{%- endif -%}
+{%- endfor -%}
+{%- endmacro -%}
+
+{%- macro entity_symbol(schema_id) -%}
+{%- for dependency in file.dependencies -%}
+{%- if dependency.target.id == schema_id -%}{{ dependency.symbol }}{%- endif -%}
+{%- endfor -%}
+{%- endmacro -%}
+
+{%- macro ts_scalar(value) -%}
+{%- if value.is.property and value.is.primitive -%}{{ value.property.primitive.type }}
+{%- elif value.is.property and value.is.enum -%}string
+{%- elif value.is.property and value.is.temporal -%}string
+{%- else -%}unknown
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro input_type() -%}
+{ {% for field in operation.input.fields %}{{ field.name.camel }}{% if field.optional or field.nullable %}?{% endif %}: {{ ts_scalar(field.value) }}{% if field.array is not none %}[]{% endif %}{% if field.nullable %} | null{% endif %};{% endfor %} }
+{%- endmacro -%}
+
+{#- The relation property for a foreign key: the key without its trailing `Id`. -#}
+{%- macro relation_name(key) -%}
+{%- set stripped = (key ~ '#') | replace('Id#', '') | replace('#', '') -%}
+{%- if stripped != key and stripped != '' -%}{{ stripped }}{%- else -%}{{ key }}Relation{%- endif -%}
+{%- endmacro -%}
+
+{%- macro column(item) -%}
+{%- if item.path | length == 0 -%}"t0.{{ item.names.camel }}"
+{%- elif item.path | length == 1 and not item.path[0].many -%}`${join("{{ relation_name(item.path[0].source_names.camel) }}")}.{{ item.names.camel }}`
+{%- else -%}{{ unsupported('a column reached through ' ~ (item.path | length) ~ ' relations or a to-many relation') }}
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro argument(name) -%}
+{%- for parameter in operation.read.parameters -%}{%- if parameter.name == name -%}
+{%- if parameter.source.kind == 'input' -%}input.{{ parameter.names.camel }}
+{%- elif parameter.source.kind == 'literal' -%}{{ parameter.source.value_json }}
+{%- elif parameter.source.kind == 'now' -%}new Date()
+{%- else -%}{{ unsupported('a ' ~ parameter.source.kind ~ ' parameter (' ~ name ~ '): the use case receives no caller identity') }}
+{%- endif -%}
+{%- endif -%}{%- endfor -%}
+{%- endmacro -%}
+
+{%- macro empty_matches(name) -%}
+{%- for parameter in operation.read.parameters -%}{%- if parameter.name == name and parameter.match_empty -%}x{%- endif -%}{%- endfor -%}
+{%- endmacro -%}
+
+{#- A comparison, list test, text match or emptiness test as a call that yields a condition, or
+    nothing when its value was left out. -#}
+{%- macro call_of(item, key, value) -%}
+{%- if item.operator in ['equal', 'not-equal', 'less-than', 'less-than-or-equal', 'greater-than', 'greater-than-or-equal'] -%}
+compare({{ column(item.column) }}, "{{ {'equal': '=', 'not-equal': '<>', 'less-than': '<', 'less-than-or-equal': '<=', 'greater-than': '>', 'greater-than-or-equal': '>='}[item.operator] }}", "{{ key }}", {{ value }})
+{%- elif item.operator in ['in', 'not-in'] -%}membership({{ column(item.column) }}, {{ 'true' if item.operator == 'not-in' else 'false' }}, "{{ key }}", {{ value }})
+{%- elif item.operator in ['contains', 'starts-with', 'ends-with'] -%}textMatch({{ column(item.column) }}, "{{ item.operator }}", "{{ key }}", {{ value }})
+{%- else -%}{{ unsupported('the ' ~ item.operator ~ ' operator') }}
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro leaf(item, count) -%}
+{%- if item.operator == 'null' -%}emptiness({{ column(item.column) }}, {{ 'true' if item.is_null else 'false' }})
+{%- else -%}
+{%- set count.n = count.n + 1 -%}
+{%- set key = 'p' ~ count.n -%}
+{%- set value = argument(item.parameter) if item.parameter else item.constant_json -%}
+{%- if item.parameter and empty_matches(item.parameter) -%}({{ call_of(item, key, value) }} ?? emptiness({{ column(item.column) }}, true)){%- else -%}{{ call_of(item, key, value) }}{%- endif -%}
+{%- endif -%}
+{%- endmacro -%}
+
+{#- Condition groups nest to four levels; the template engine does not allow recursion. -#}
+{%- macro level3(item, count) -%}
+{%- if item.operator in ['all', 'any', 'not'] -%}{{ unsupported('condition groups nested more than four deep') }}{%- else -%}{{ leaf(item, count) }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro level2(item, count) -%}
+{%- if item.operator == 'all' -%}allOf([{% for child in item.items %}{{ level3(child, count) }}, {% endfor %}])
+{%- elif item.operator == 'any' -%}anyOf([{% for child in item.items %}{{ level3(child, count) }}, {% endfor %}])
+{%- elif item.operator == 'not' -%}negate(allOf([{% for child in item.items %}{{ level3(child, count) }}, {% endfor %}]))
+{%- else -%}{{ leaf(item, count) }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro level1(item, count) -%}
+{%- if item.operator == 'all' -%}allOf([{% for child in item.items %}{{ level2(child, count) }}, {% endfor %}])
+{%- elif item.operator == 'any' -%}anyOf([{% for child in item.items %}{{ level2(child, count) }}, {% endfor %}])
+{%- elif item.operator == 'not' -%}negate(allOf([{% for child in item.items %}{{ level2(child, count) }}, {% endfor %}]))
+{%- else -%}{{ leaf(item, count) }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro level0(item, count) -%}
+{%- if item.operator == 'all' -%}allOf([{% for child in item.items %}{{ level1(child, count) }}, {% endfor %}])
+{%- elif item.operator == 'any' -%}anyOf([{% for child in item.items %}{{ level1(child, count) }}, {% endfor %}])
+{%- elif item.operator == 'not' -%}negate(allOf([{% for child in item.items %}{{ level1(child, count) }}, {% endfor %}]))
+{%- else -%}{{ leaf(item, count) }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro member(name) -%}
+{%- for parameter in operation.read.parameters -%}{%- if parameter.name == name -%}{{ parameter.names.camel }}{%- endif -%}{%- endfor -%}
+{%- endmacro -%}
+
+{%- set read = operation.read -%}
+{%- set usecase = file.symbol -%}
+import { Injectable{% if read and read.dynamic %}, BadRequestException{% endif %}{% if read and read.missing %}, HttpException{% endif %}{% if read %}, InternalServerErrorException{% else %}, NotImplementedException{% endif %} } from "@nestjs/common";
+{%- if read %}
+import { DataSource } from "typeorm";
+import { {{ entity_symbol(read.root) }} } from "{% for dependency in file.dependencies %}{% if dependency.target.id == read.root %}{{ (dependency.path.prefixed or ('./' ~ dependency.path.relative)) }}{% endif %}{% endfor %}";
+import {
+  allOf,
+  anyOf,
+  bounded,
+  compare,
+  emptiness,
+{%- if read.dynamic and read.dynamic.search %}
+  escapeLike,
+{%- endif %}
+  membership,
+  negate,
+  textMatch,
+  type Maybe,
+} from "{{ (file.path.import_base ~ 'common/server/persistence/read-conditions.ts') if file.path.import_base else '../../../common/server/persistence/read-conditions.ts' }}";
+{%- endif %}
+
+/**
+ * {{ operation.name.title }}{% if read %}: {{ 'one record' if not read.many else 'a list' }} of {{ read.root }}{% endif %}.
+ * Regenerated by Dryv from the operation's read; edit the contract, not this file.
+ */
+@Injectable()
+export class {{ usecase }} {
+{%- if not read %}
+  execute(..._input: unknown[]): Promise<never> {
+    return Promise.reject(
+      new NotImplementedException("{{ operation.name.raw }} has no read to run; bind a use case that implements it."),
+    );
+  }
+{%- else %}
+{%- if read.rules %}{{ unsupported('eligibility rules') }}{% endif %}
+{%- if read.keyset %}{{ unsupported('keyset paging') }}{% endif %}
+{%- if read.full_text %}{{ unsupported('full-text search') }}{% endif %}
+  constructor(private readonly dataSource: DataSource) {}
+
+  async execute(input: {{ input_type() }}) {
+    const query = this.dataSource.createQueryBuilder({{ entity_symbol(read.root) }}, "t0");
+    const joined = new Map<string, string>();
+    const join = (relation: string): string => {
+      let alias = joined.get(relation);
+      if (alias === undefined) {
+        alias = `j${joined.size + 1}`;
+        query.leftJoinAndSelect(`t0.${relation}`, alias);
+        joined.set(relation, alias);
+      }
+      return alias;
+    };
+{%- set count = namespace(n=0) %}
+{%- for item in read.select %}
+{%- if item.kind != 'field' and not (read.group_by or read.distinct) %}{{ unsupported('a ' ~ item.kind ~ ' selection (' ~ item.name ~ ')') }}{% endif %}
+{%- endfor %}
+
+    const conditions: Maybe[] = [
+{%- for item in read.where %}
+      {{ level0(item, count) }},
+{%- endfor %}
+    ];
+    const where = allOf(conditions);
+    if (where !== undefined) query.andWhere(where.sql, where.values);
+{%- for item in read.select %}{% if item.kind == 'field' and item.column.path %}
+    {{ column(item.column) }};
+{%- endif %}{% endfor %}
+    const orders: Array<readonly [string, "ASC" | "DESC"]> = [
+{%- for item in read.order %}
+      [{{ column(item.column) }}, "{{ 'ASC' if item.direction == 'asc' else 'DESC' }}"],
+{%- endfor %}
+    ];
+{%- if read.dynamic and read.dynamic.sort %}
+    const chosen = input.{{ member(read.dynamic.sort.parameter) }}?.trim();
+    if (chosen) {
+      const descending = chosen.startsWith("-");
+      const sortable: Record<string, string> = {
+{%- for name in read.dynamic.sort.fields %}
+        {{ name | tojson }}: "t0.{{ read.dynamic.sort.field_names[loop.index0].camel }}",
+{%- endfor %}
+      };
+      const led = sortable[descending ? chosen.slice(1) : chosen];
+      if (led === undefined) throw new BadRequestException("Unknown field in {{ read.dynamic.sort.parameter }}.");
+      const rest = orders.filter(([name]) => name !== led);
+      orders.splice(0, orders.length, [led, descending ? "DESC" : "ASC"], ...rest);
+    }
+{%- endif %}
+    for (const [name, direction] of orders) query.addOrderBy(name, direction);
+{%- if read.dynamic and read.dynamic.search %}
+    const term = input.{{ member(read.dynamic.search.parameter) }}?.trim();
+    if (term) {
+      query.andWhere(
+        "({% for name in read.dynamic.search.fields %}CAST(t0.{{ read.dynamic.search.field_names[loop.index0].camel }} AS text) ILIKE :term{% if not loop.last %} OR {% endif %}{% endfor %})",
+        { term: `%${escapeLike(term)}%` },
+      );
+    }
+{%- endif %}
+{%- if read.envelope %}{% for entry in read.envelope %}{% if entry.value in ['total', 'pages'] %}
+    const total = await query.getCount();
+{%- endif %}{% endfor %}{% endif %}
+{%- if read.page %}
+    const limit = bounded(input.{{ member(read.page.limit) }}, {{ read.page.default_limit if read.page.default_limit is not none else 'undefined' }}, 1, {{ read.page.max_limit }}, "{{ read.page.limit }}");
+    const offset = Math.max(Math.trunc(input.{{ member(read.page.offset) }} ?? 0), 0);
+    query.limit(limit).offset(offset);
+{%- elif read.pages %}
+    const size = bounded(input.{{ member(read.pages.size) }}, {{ read.pages.default_size if read.pages.default_size is not none else 'undefined' }}, 1, {{ read.pages.max_size }}, "{{ read.pages.size }}");
+    const page = Math.max(Math.trunc(input.{{ member(read.pages.page) }} ?? 1), 1);
+    const offset = (page - 1) * size;
+    query.limit(size).offset(offset);
+{%- elif not read.many %}
+    query.limit(2);
+{%- elif read.most is not none %}
+    query.limit({{ read.most }});
+{%- endif %}
+{%- if read.group_by or read.distinct %}
+    query.select([]);
+{%- for item in read.select %}
+{%- if item.kind == 'field' %}
+    query.addSelect({{ column(item.column) }}, "{{ item.names.camel }}");
+{%- elif item.kind == 'count' and item.path | length == 0 %}
+    query.addSelect("COUNT(*)", "{{ item.names.camel }}");
+{%- elif item.kind == 'aggregate' and item.path | length == 0 %}
+    query.addSelect("{{ {'sum': 'SUM', 'min': 'MIN', 'max': 'MAX', 'average': 'AVG'}[item.function] }}(t0.{{ item.target_names.camel }})", "{{ item.names.camel }}");
+{%- else %}{{ unsupported('a ' ~ item.kind ~ ' selection (' ~ item.name ~ ') that reaches a relation in a grouped read') }}
+{%- endif %}
+{%- endfor %}
+{%- if read.distinct %}
+    query.distinct(true);
+{%- endif %}
+{%- for item in read.group_by %}
+    query.addGroupBy({{ column(item) }});
+{%- endfor %}
+    const entities = await query.getRawMany<Record<string, unknown>>();
+    const rows = entities.map((row) => ({
+{%- for item in read.select %}
+      {{ item.names.camel }}: {% if item.kind == 'field' %}row["{{ item.names.camel }}"] as {{ entity_symbol(read.root) }}["{{ item.column.names.camel }}"]{% elif item.kind == 'count' %}Number(row["{{ item.names.camel }}"]){% else %}row["{{ item.names.camel }}"] === null ? null : Number(row["{{ item.names.camel }}"]){% endif %},
+{%- endfor %}
+    }));
+{%- else %}
+    const entities = await query.getMany();
+    const rows = entities.map((row) => ({
+{%- for item in read.select %}
+      {{ item.names.camel }}: {% if item.column.path | length == 0 %}row.{{ item.column.names.camel }}{% else %}row.{{ relation_name(item.column.path[0].source_names.camel) }}?.{{ item.column.names.camel }} ?? null{% endif %},
+{%- endfor %}
+    }));
+{%- endif %}
+{%- if read.dynamic and read.dynamic.select %}
+    const selected = input.{{ member(read.dynamic.select.parameter) }};
+    const selectable: Record<string, string> = {
+{%- for name in read.dynamic.select.fields %}
+      {{ name | tojson }}: "{{ read.dynamic.select.field_names[loop.index0].camel }}",
+{%- endfor %}
+    };
+    if (selected !== undefined) {
+      const keep = new Set(
+        selected.map((name) => {
+          const member = selectable[name];
+          if (member === undefined) throw new BadRequestException("Unknown field in {{ read.dynamic.select.parameter }}.");
+          return member;
+        }),
+      );
+      for (const [index, row] of rows.entries()) {
+        // The caller asked for fewer members; the rest are left off the wire.
+        rows[index] = Object.fromEntries(Object.entries(row).filter(([name]) => keep.has(name))) as typeof row;
+      }
+    }
+{%- endif %}
+{%- if not read.many %}
+    if (rows.length > 1) throw new InternalServerErrorException();
+    const found = rows[0];
+    if (found === undefined) {
+      throw {% if read.missing %}new HttpException({ code: {{ read.missing.code | tojson }}, message: {{ read.missing.message | tojson }} }, {{ read.missing.status }}){% else %}new InternalServerErrorException(){% endif %};
+    }
+    return found;
+{%- elif read.envelope %}
+    return {
+{%- for entry in read.envelope %}
+      {{ entry.names.camel | tojson }}: {% if entry.value == 'rows' %}rows{% elif entry.value == 'total' %}total{% elif entry.value == 'limit' or entry.value == 'size' %}{{ 'limit' if read.page else 'size' }}{% elif entry.value == 'offset' %}offset{% elif entry.value == 'page' %}{{ 'page' if read.pages else '1' }}{% elif entry.value == 'pages' %}Math.ceil(total / {{ 'size' if read.pages else 'limit' }}){% else %}{{ unsupported('the ' ~ entry.value ~ ' envelope member') }}{% endif %},
+{%- endfor %}
+    };
+{%- else %}
+    return rows;
+{%- endif %}
+  }
+{%- endif %}
+}

@@ -44,7 +44,7 @@ from .resolution.inputs import (
     _resolved_pack_inputs,
 )
 from .resolution.operation_bindings import validate_operation_bindings
-from .resolution.security import unhandled_security_rules
+from .resolution.security import delegated_rules, unhandled_security_rules
 from .selection import build_semantic_indexes
 from .selection.applications import application_closure, scope_indexes
 from .selection.index import SemanticIndexes
@@ -202,7 +202,11 @@ def plan_project(project: EngineProject) -> GenerationPlan:
             )
 
             validate_operation_bindings(entrypoint, activation, document, indexes)
-            diagnostics.extend(unhandled_security_rules(pack_activation, document, indexes))
+            diagnostics.extend(
+                unhandled_security_rules(
+                    pack_activation, document, indexes, delegated_rules(activation, manifests)
+                )
+            )
 
             if (
                 "operation.usecase" in document.provides

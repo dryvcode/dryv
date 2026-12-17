@@ -81,3 +81,14 @@ def test_server_rules_apply_to_backends_only() -> None:
         security.SERVER_RULES
     )
     assert not set(security.SERVER_RULES) & set(security.SECURITY_RULES)
+
+
+def test_a_bound_use_case_pack_counts_as_enforcing_its_rules() -> None:
+    from types import SimpleNamespace
+
+    from dryv.engine.modules.generation.planning.resolution.security import delegated_rules
+
+    usecase = SimpleNamespace(capabilities=SimpleNamespace(security=["read-bound", "list-filters"]))
+    activation = SimpleNamespace(bind={"operation.usecase": SimpleNamespace(name="orm")})
+    assert delegated_rules(activation, {"orm": usecase}) == {"read-bound", "list-filters"}  # type: ignore[arg-type]
+    assert delegated_rules(activation, {}) == frozenset()  # type: ignore[arg-type]

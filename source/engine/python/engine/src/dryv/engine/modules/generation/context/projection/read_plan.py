@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from dryv.engine.contracts.generation.context import persistence as plans
 from dryv.engine.contracts.generation.context import read_plan as contexts
+from dryv.engine.contracts.generation.context.common import NameContext
 from dryv.engine.modules.generation.context.catalogue import context_type_key
 from dryv.engine.modules.generation.context.models import ContextTypeRef
 
@@ -20,6 +21,7 @@ from .models import (
     ProjectedScalar,
     ProjectedValue,
 )
+from .naming import NameProjector
 from .requests import RequestedField, requested_children
 from .semantic_base import json_text
 
@@ -52,6 +54,30 @@ MirrorValue: TypeAlias = (
 )
 
 
+_NAMER = NameProjector()
+
+
+def _names(raw: str) -> NameContext:
+    value = _NAMER.value
+    return NameContext(
+        raw=raw,
+        local=value(raw, "local"),
+        qualified=value(raw, "qualified"),
+        camel=value(raw, "camel"),
+        pascal=value(raw, "pascal"),
+        snake=value(raw, "snake"),
+        kebab=value(raw, "kebab"),
+        constant=value(raw, "constant"),
+        title=value(raw, "title"),
+    )
+
+
+def _name_of(plan: BaseModel) -> str:
+    if isinstance(plan, (plans.SelectionPlan, plans.ParameterPlan)):
+        return plan.name
+    raise TypeError(f"{type(plan).__name__} has no name")
+
+
 def _convert(value: MirrorValue) -> MirrorValue:
     if isinstance(value, BaseModel):
         return mirror(value) if type(value) in _CONTEXT_FOR else value
@@ -62,7 +88,8 @@ def _convert(value: MirrorValue) -> MirrorValue:
 
 def _named(value: dict[str, str]) -> list[contexts.ReadPlanNamedContext]:
     return [
-        contexts.ReadPlanNamedContext(name=name, value=str(item)) for name, item in value.items()
+        contexts.ReadPlanNamedContext(name=name, names=_names(name), value=str(item))
+        for name, item in value.items()
     ]
 
 
@@ -81,10 +108,24 @@ def mirror(plan: BaseModel) -> BaseModel:
             data[name] = None if source is None else json_text(source)
         elif name in data:
             continue
+        elif name == "names":
+            data[name] = _names(
+                plan.field if isinstance(plan, plans.ColumnPlan) else _name_of(plan)
+            )
+        elif name == "source_names" and isinstance(plan, plans.PathStepPlan):
+            data[name] = _names(plan.source_field)
+        elif name == "target_names" and isinstance(plan, plans.PathStepPlan):
+            data[name] = _names(plan.target_field)
+        elif name == "target_names" and isinstance(plan, plans.SelectionPlan):
+            data[name] = None if plan.target_field is None else _names(plan.target_field)
+        elif name == "field_names" and isinstance(plan, plans.DynamicInputPlan):
+            data[name] = [_names(item) for item in plan.fields]
         elif isinstance(plan, plans.ReadPlan) and name == "full_text":
             data[name] = None if plan.full_text is None else mirror_full_text(plan.full_text)
         else:
             source = getattr(plan, name)
+            if source is None and name in {"envelope", "returning"}:
+                source = []
             if isinstance(source, dict):
                 source = _named(source)
             data[name] = _convert(source)

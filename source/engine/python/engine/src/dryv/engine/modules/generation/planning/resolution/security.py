@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 
 from dryv.engine.contracts.engine import Diagnostic
 from dryv.engine.contracts.generation.packs import DryvPack
 from dryv.engine.contracts.generation.packs.document import SecurityRule
+from dryv.engine.contracts.generation.usage.packs import PackActivation
 from dryv.engine.contracts.semantic import Event, Operation, OperationInput, Policy, Schema
 from dryv.engine.contracts.semantic.definitions.queries import (
     TEXT_MATCH_OPERATORS,
@@ -257,8 +258,31 @@ def _unhandled_live_events(
             )
 
 
+def delegated_rules(
+    activation: PackActivation, manifests: Mapping[str, DryvPack]
+) -> frozenset[SecurityRule]:
+    """Rules enforced by the packs this activation hands its operations to.
+
+    A backend that binds `operation.usecase` or `operation.implementation` runs that pack's code, so
+    the rules the bound pack declares count as handled.
+    """
+
+    bound = (
+        activation.bind.get(slot) for slot in ("operation.usecase", "operation.implementation")
+    )
+    return frozenset(
+        rule
+        for reference in bound
+        if reference is not None and reference.name in manifests
+        for rule in manifests[reference.name].capabilities.security
+    )
+
+
 def unhandled_security_rules(
-    activation: str, pack: DryvPack, indexes: SemanticIndexes
+    activation: str,
+    pack: DryvPack,
+    indexes: SemanticIndexes,
+    delegated: frozenset[SecurityRule] = frozenset(),
 ) -> Iterator[Diagnostic]:
     if pack.info.purpose in _NOT_BEHAVIOUR or not any(
         selection.subject in _BEHAVIOUR_SUBJECTS for selection in pack.selections.values()
@@ -291,7 +315,11 @@ def unhandled_security_rules(
         if pack.info.purpose == "backend":
             rules.update(SERVER_RULES)
         for rule, declared in rules.items():
-            if rule in pack.capabilities.security or not declared(operation, declared_by):
+            if (
+                rule in pack.capabilities.security
+                or rule in delegated
+                or not declared(operation, declared_by)
+            ):
                 continue
             yield Diagnostic(
                 severity="warning",

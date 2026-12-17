@@ -4,7 +4,7 @@ source: templates
 
 info:
   title: TypeORM Entities
-  version: 0.6.0
+  version: 0.7.0
   description: Generates TypeORM entities with typed columns, indexes, checks and relations from entity-role schemas.
   purpose: persistence
   summary: TypeORM entities with typed columns, relations, checks and indexes.
@@ -17,7 +17,16 @@ plugins:
     extensions: [.j2]
 
 # One store per activation: the engine hands the pack only that store's entities.
-capabilities: { persistence: true, stores: true }
+# Rules the generated use cases enforce, each checked by running them against pg-mem (see README).
+capabilities:
+  persistence: true
+  stores: true
+  security:
+    - read-bound
+    - list-filters
+    - dynamic-reads
+    - query-conditions
+    - query-grouping
 
 inputs:
   naming_strategy:
@@ -43,6 +52,13 @@ selections:
       all: { role: entity }
     scope: all
 
+  # One use case per HTTP operation: a typed query for a read, a refusing stub otherwise.
+  usecases:
+    subject: operation
+    filter:
+      all: { facet: http }
+    scope: each
+
 templates:
   entity:
     $ref: '#/selections/entities'
@@ -66,9 +82,24 @@ templates:
       - $ref: '#/templates/entity'
         members: true
 
+  usecase:
+    $ref: '#/selections/usecases'
+    output:
+      name: $(subject.name.kebab)
+      path:
+        - $(group.name.kebab)
+        - features
+        - $(feature.name.kebab)
+      symbol: $(subject.name.pascal)UseCase
+    imports:
+      - $ref: '#/templates/entity'
+        transitive: true
+
 provides:
   schema.persistence:
     $ref: '#/templates/entity'
+  operation.usecase:
+    $ref: '#/templates/usecase'
 
 # shared:js-package-manager:start
 choose:

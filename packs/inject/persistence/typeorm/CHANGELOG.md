@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0
+
+- New `usecase` template, bound as `operation.usecase`: one typed TypeORM query-builder use case per HTTP operation, rendered from the operation's read plan (filters, conditions, text match, soft-delete live predicate, offset and page paging, `most` bound, one-row reads with their failure, grouped and distinct reads, dynamic sort, search and select). Writes render a stub that throws `NotImplementedException`; keyset paging, full text, aggregates over relations, operation-level paging and owner assignment report a generation error.
+- Declares `read-bound`, `list-filters`, `dynamic-reads`, `query-conditions` and `query-grouping`.
+
 ## 0.6.0
 
 - The entity integrity spec writes to a new `test` output slot.

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from dryv.engine.contracts.generation.context.common import ContextModel
+from dryv.engine.contracts.generation.context.common import ContextModel, NameContext
 
 
 class ReadPlanFailureContext(ContextModel):
@@ -20,6 +20,7 @@ class ReadPlanFailureContext(ContextModel):
 
 class ReadPlanNamedContext(ContextModel):
     name: str
+    names: NameContext
     value: str
 
 
@@ -41,7 +42,9 @@ class ReadPlanStepContext(ContextModel):
     source: str
     target: str
     source_field: str
+    source_names: NameContext
     target_field: str
+    target_names: NameContext
     many: bool
     nullable: bool
     matches: list[ReadPlanJoinContext]
@@ -50,6 +53,7 @@ class ReadPlanStepContext(ContextModel):
 class ReadPlanColumnContext(ContextModel):
     path: list[ReadPlanStepContext]
     field: str
+    names: NameContext
 
 
 class ReadPlanPredicateContext(ContextModel):
@@ -71,9 +75,11 @@ class ReadPlanOrderContext(ContextModel):
 class ReadPlanSelectionContext(ContextModel):
     rule: ReadPlanRuleContext | None
     name: str
+    names: NameContext
     kind: Literal["field", "related", "count", "aggregate", "exists", "expression"]
     function: Literal["sum", "min", "max", "average"] | None
     target_field: str | None
+    target_names: NameContext | None
     column: ReadPlanColumnContext | None
     path: list[ReadPlanStepContext]
     select: list[ReadPlanSelectionContext]
@@ -90,6 +96,7 @@ class ReadPlanSourceContext(ContextModel):
 
 class ReadPlanParameterContext(ContextModel):
     name: str
+    names: NameContext
     source: ReadPlanSourceContext
     optional: bool
     match_empty: bool
@@ -120,6 +127,7 @@ class ReadPlanKeysetContext(ContextModel):
 class ReadPlanDynamicInputContext(ContextModel):
     parameter: str
     fields: list[str]
+    field_names: list[NameContext]
 
 
 class ReadPlanDynamicContext(ContextModel):
@@ -155,7 +163,7 @@ class ReadPlanWriteContext(ContextModel):
     kind: str
     select: list[ReadPlanAssignmentContext]
     set: list[ReadPlanAssignmentContext]
-    returning: list[ReadPlanSelectionContext] | None
+    returning: list[ReadPlanSelectionContext]
     envelope: str | None
     missing: ReadPlanFailureContext | None
     live_marker: str | None
@@ -181,7 +189,8 @@ class ReadPlanQueryContext(ContextModel):
     # How the read pages: by `offset`, by page number (`pages`) or after a cursor (`keyset`).
     paging: Literal["keyset", "offset", "pages"] | None
     dynamic: ReadPlanDynamicContext | None
-    envelope: list[ReadPlanNamedContext] | None
+    # How an output schema's fields name the read's results; empty when the read returns them bare.
+    envelope: list[ReadPlanNamedContext]
     missing: ReadPlanFailureContext | None
 
 
