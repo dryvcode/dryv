@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import Field
 
+from dryv.engine.contracts.semantic.definitions.schemas import FieldArray
 from dryv.engine.contracts.semantic.foundation.common import ContractModel
 from dryv.engine.contracts.semantic.foundation.refs import ValueRef
 
@@ -19,3 +20,5 @@ class ValuePort(ContractModel):
     sensitive: Literal[True] | None = None
     # The values arrive over time. Only Operation inputs read it.
     stream: Literal[True] | None = None
+    # The value is a list. Only Operation inputs read it.
+    array: FieldArray | None = None

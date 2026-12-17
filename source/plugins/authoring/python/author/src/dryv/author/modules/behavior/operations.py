@@ -468,12 +468,17 @@ class Operation(Generic[P, Q]):
                         ref=state.ref,
                         optional=state.optional,
                         sensitive=state.sensitive,
+                        array=state.array,
                     ):
                         raise AuthoringError(
-                            f"Inline input field {name!r} takes a value reference and only optional() "
+                            f"Inline input field {name!r} takes a value reference and only optional(), array() "
                             "and sensitive(); declare a schema input for other modifiers"
                         )
-                    values.append(ValuePortState(state.ref, name, state.optional, state.sensitive))
+                    values.append(
+                        ValuePortState(
+                            state.ref, name, state.optional, state.sensitive, array=state.array
+                        )
+                    )
                 if not values:
                     raise AuthoringError(
                         "Use an absent port instead of an empty field-port declaration"

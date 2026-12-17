@@ -8,6 +8,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from dryv.engine.contracts.semantic import (
     DryvIR,
+    FieldArray,
     Operation,
     OperationInput,
     OperationPortRef,
@@ -34,6 +35,7 @@ class InputField:
     optional: bool = False
     sensitive: bool = False
     stream: bool = False
+    array: FieldArray | None = None
 
 
 def _field_value(field: SchemaField) -> ValueRef | None:
@@ -74,6 +76,7 @@ def operation_input_fields(ir: DryvIR, operation: Operation) -> tuple[InputField
                 optional=port.optional is True,
                 sensitive=port.sensitive is True,
                 stream=port.stream is True,
+                array=port.array,
             )
             for port in declared.fields
         )
@@ -89,6 +92,7 @@ def operation_input_fields(ir: DryvIR, operation: Operation) -> tuple[InputField
             field=field,
             optional=field.optional is True,
             sensitive=field.sensitive is True,
+            array=field.array,
         )
         for name, field in effective_fields(ir, schema_name)
     )

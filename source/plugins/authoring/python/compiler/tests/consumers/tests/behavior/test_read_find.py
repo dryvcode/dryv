@@ -5,7 +5,7 @@ from typing import Any, cast
 import pytest
 from dryv.author import dryv
 from dryv.author.contracts.diagnostics import AuthoringError
-from dryv.author.find import BETWEEN, CONTAINS, EQUAL
+from dryv.author.find import BETWEEN, CONTAINS, EQUAL, IN
 from dryv.author.operation import Operation
 from dryv.author.projection import FIND, READ
 from dryv.compiler.modules.lowering import compile_ir
@@ -25,6 +25,7 @@ def test_find_derives_a_condition_and_an_optional_parameter_per_operator() -> No
         title = dryv.Field(Text).find(filter=(EQUAL, CONTAINS))
         language = dryv.Field(Text).find(filter=(EQUAL,))
         size = dryv.Field(Count).find(filter=(BETWEEN,))
+        status = dryv.Field(Text).find(filter=(IN,))
 
         @classmethod
         def facets(cls) -> dryv.SchemaFacets:
@@ -44,6 +45,7 @@ def test_find_derives_a_condition_and_an_optional_parameter_per_operator() -> No
         "language",
         "size_from",
         "size_to",
+        "status_in",
     ]
 
     @group.schema("OrgPath")
@@ -95,8 +97,10 @@ def test_find_derives_a_condition_and_an_optional_parameter_per_operator() -> No
         "language",
         "size_from",
         "size_to",
+        "status_in",
     }
-    assert len(query.where) == 6  # type: ignore[union-attr]
+    assert len(query.where) == 7
+    assert query.parameters["status_in"].array is True  # type: ignore[union-attr]  # type: ignore[union-attr]
     assert query.parameters["title"].absent == "skip"  # type: ignore[union-attr]
     assert [item.code for item in validate_runtime_ir(ir).diagnostics] == []
 

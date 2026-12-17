@@ -285,8 +285,8 @@ class BehaviorOperationProjector(OperationScopeProjector):
                     ProjectedField(
                         "array",
                         ProjectedNull()
-                        if item.field is None or item.field.array is None
-                        else self.semantic.project_array_bounds(item.field.array, child),
+                        if item.array is None
+                        else self.semantic.project_array_bounds(item.array, child),
                     )
                 )
         return _object(fields)

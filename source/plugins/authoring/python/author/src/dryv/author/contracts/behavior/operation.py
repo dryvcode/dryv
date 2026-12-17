@@ -17,6 +17,7 @@ from dryv.author.contracts.foundation.common import (
 from dryv.author.contracts.interface.facets import OperationFacetsState
 from dryv.author.contracts.persistence.read import QueryRelationState
 from dryv.author.contracts.persistence.stores import StoreReferenceState
+from dryv.author.contracts.schema.fields import FieldArrayState
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,6 +27,7 @@ class ValuePortState:
     optional: Literal[True] | None = None
     sensitive: Literal[True] | None = None
     stream: Literal[True] | None = None
+    array: FieldArrayState | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -676,7 +676,7 @@ class Read:
             value = source.spec.to_state().ref
             if value is None:
                 raise AuthoringError(f"{source_name!r} has no value type to filter by")
-            members[name] = FoundParameter(value, self._absent)
+            members[name] = FoundParameter(value, self._absent, array=operator in ("in", "not-in"))
             column = QueryRow(schema_ref(self.schema)).column(source.reference()).state
             derived.append(
                 QueryComparisonState(

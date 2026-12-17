@@ -219,16 +219,10 @@ def _validate_operation_query(ir: DryvIR, name: str, operation: Operation) -> No
             input_field = operation_input_field(ir, operation, port.field)
             if input_field is None:
                 raise ValueError(f"parameter {key!r} names an unknown input field")
-            if (input_field.optional and not parameter.optional) or (
-                (input_field.field is not None and input_field.field.nullable)
-                or (
-                    (
-                        input_field.field.array is not None
-                        if input_field.field is not None
-                        else False
-                    )
-                    != (parameter.array is True)
-                )
+            if (
+                (input_field.optional and not parameter.optional)
+                or (input_field.field is not None and input_field.field.nullable)
+                or ((input_field.array is not None) != (parameter.array is True))
             ):
                 raise ValueError(f"parameter {key!r} has incompatible input usage")
             value = input_field.value

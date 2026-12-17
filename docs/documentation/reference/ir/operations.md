@@ -673,7 +673,7 @@ A backend pack declares `grouping` and `distinct` in its query capabilities; a r
 
 ## List conditions
 
-A condition with the operator `in` or `not-in` compares a column with a list. Its parameter sets `array: true`, and the operation input that feeds it is a schema field declared as an array (an inline input holds single values). Every other operator takes a parameter that is not a list. A policy value cannot feed a list parameter. `contains-any` and `contains-all` are not conditions, because query columns are stored scalars.
+A condition with the operator `in` or `not-in` compares a column with a list. Its parameter sets `array: true`, and the operation input that feeds it is declared as an array: an inline input port may carry `array` (bounds as on a schema field), as may a schema field. Every other operator takes a parameter that is not a list. A policy value cannot feed a list parameter. `contains-any` and `contains-all` are not conditions, because query columns are stored scalars.
 
 ## Projection as a query result
 

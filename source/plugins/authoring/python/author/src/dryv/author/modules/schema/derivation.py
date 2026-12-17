@@ -21,10 +21,12 @@ _WORDS = frozenset({"purpose", "modify", "pick", "roles"})
 
 # The filter operators a FIND projection offers as input fields, in the order they are written.
 # `between` has two: `<field>_from` (greater-than-or-equal) and `<field>_to` (less-than-or-equal).
-# Operators that take a list (in, not-in, contains-any, contains-all) have none yet.
+# `in` and `not-in` take a list: `<field>_in` and `<field>_not_in` are array inputs.
 FIND_OPERATORS = (
     "equal",
     "not-equal",
+    "in",
+    "not-in",
     "contains",
     "starts-with",
     "ends-with",
@@ -212,6 +214,8 @@ def derive_projection(
                 found = Field.project(cast("Field[Any]", fields[name]))
                 found.spec = FieldInspection.filter_input(found.spec)
                 found = found.optional()
+                if operator in ("in", "not-in"):
+                    found = found.array()
                 found.source = cast("Field[Any]", fields[name])
                 members[label] = found
                 find_map[label] = (name, operator)

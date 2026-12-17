@@ -224,6 +224,8 @@ class Encoder:
                     entry["sensitive"] = True
                 if port.stream:
                     entry["stream"] = True
+                if port.array is not None:
+                    entry["array"] = self.encode(port.array)
                 input_fields.append(entry)
             inputs = {"fields": input_fields}
         output: JsonValue = None
