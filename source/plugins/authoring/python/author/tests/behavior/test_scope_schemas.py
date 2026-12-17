@@ -1,5 +1,7 @@
 """A scope names the schema of its address values; each operation lists that same schema."""
 
+from typing import Any
+
 import pytest
 
 from dryv.author import HttpScope, dryv
@@ -9,7 +11,7 @@ from dryv.author.http import Http, RestOf
 from dryv.author.operation import Operation
 
 
-def _group(name: str) -> tuple[dryv.Group, type, type, HttpScope]:
+def _group(name: str) -> tuple[dryv.Group, Any, Any, HttpScope]:
     group = dryv.Group(name)
     text = group.property("Text", dryv.Property.string())
 
@@ -56,7 +58,7 @@ def test_an_operation_that_does_not_list_the_scope_schema_is_refused() -> None:
     class Other(dryv.Schema):
         organization_id = dryv.Field(group.property("Id", dryv.Property.string()))
 
-    with pytest.raises(AuthoringError, match=r"ir\.http\.inherited_field_unknown"):
+    with pytest.raises(AuthoringError, match="does not list") as caught:
 
         @group.operation
         class Save(Operation):
@@ -65,6 +67,33 @@ def test_an_operation_that_does_not_list_the_scope_schema_is_refused() -> None:
             facets = dryv.OperationFacets(
                 http=Http.post("/drafts").req(body=RestOf(Draft)).scope(scope)
             )
+
+    assert caught.value.code == "ir.http.inherited_field_unknown"
+
+
+def test_a_field_handle_is_matched_by_the_schema_that_owns_it() -> None:
+    group, OrgPath, Draft, _ = _group("handles")
+    scope = HttpScope("/v1").child("/organizations/{organization_id}", path=OrgPath.organization_id)
+
+    @group.operation
+    class Listed(Operation):
+        input = (OrgPath, Draft)
+        output = Draft
+        facets = dryv.OperationFacets(
+            http=Http.post("/drafts").req(body=RestOf(Draft)).scope(scope)
+        )
+
+    with pytest.raises(AuthoringError, match="not a field of any schema") as caught:
+
+        @group.operation
+        class Unlisted(Operation):
+            input = Draft
+            output = Draft
+            facets = dryv.OperationFacets(
+                http=Http.post("/other").req(body=RestOf(Draft)).scope(scope)
+            )
+
+    assert caught.value.code == "ir.http.inherited_field_unknown"
 
 
 def test_placements_are_keywords_or_input_not_both() -> None:

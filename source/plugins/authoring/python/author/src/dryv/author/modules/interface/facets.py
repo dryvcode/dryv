@@ -603,6 +603,31 @@ def _schemas_placed(value: object | None) -> list[type[Schema]]:
     return []
 
 
+def _handles_placed(value: object | None) -> list[FieldInfo]:
+    """The field handles a placement names one by one."""
+    if isinstance(value, (list, tuple)):
+        return [item for entry in value for item in _handles_placed(entry)]
+    if isinstance(value, Named):
+        return [value.field]
+    if value is None or isinstance(value, (type, RestOf)):
+        return []
+    return [cast("FieldInfo", value)]
+
+
+def _is_listed(handle: FieldInfo, listed: tuple[type[Schema], ...]) -> bool:
+    """The same field handle: its schema is listed, or a listed field projects from it."""
+    if handle.owner is None or any(handle.owner is item for item in listed):
+        return True
+    for item in listed:
+        for field in fields_of(item).values():
+            source: FieldInfo | None = field
+            while source is not None:
+                if source is handle:
+                    return True
+                source = source.source
+    return False
+
+
 def _wire_names(value: object | None) -> list[tuple[str, str]]:
     """(field name, wire name) for each field a placement names."""
     if value is None or isinstance(value, RestOf):
@@ -897,8 +922,16 @@ class Http:
                 for wanted in _schemas_placed(value):
                     if not any(wanted is item for item in listed):
                         raise AuthoringError(
-                            f"ir.http.inherited_field_unknown: the scope places {wanted.__name__}, "
-                            "which this operation does not list in its input; write it there"
+                            f"the scope places {wanted.__name__}, which this operation does not "
+                            "list in its input; write it there",
+                            code="ir.http.inherited_field_unknown",
+                        )
+                for handle in _handles_placed(value):
+                    if not _is_listed(handle, listed):
+                        raise AuthoringError(
+                            f"the scope places the field {handle.name!r}, which is not a field of "
+                            "any schema this operation lists in its input",
+                            code="ir.http.inherited_field_unknown",
                         )
         confirmer = None if self._scope is None else self._scope.confirms
         confirmed: set[str] = set()

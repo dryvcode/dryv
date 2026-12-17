@@ -191,11 +191,15 @@ def test_an_offset_style_on_an_abstract_base_pages_each_child() -> None:
     class Page(dryv.Schema):
         items = dryv.Field(Row).array()
         total = dryv.Field(Count)
+        size = dryv.Field(Count)
+        start = dryv.Field(Count)
 
     @group.operation
     class Listed(Operation, abstract=True):
         paging = dryv.Offset(
             offset=Paging.offset, limit=Paging.limit, items=Page.items, total=Page.total,
+            echo_limit=Page.size,
+            echo_offset=Page.start,
             default=10, most=50,
         )  # fmt: skip
 
@@ -208,4 +212,11 @@ def test_an_offset_style_on_an_abstract_base_pages_each_child() -> None:
     ir = compile_ir(dryv.App("inline_offset").groups(group).snapshot())
     page = ir.queries["inline_offset.Rows"].page  # type: ignore[union-attr]
     assert page is not None and (page.default_limit, page.max_limit) == (10, 50)
+    binding = ir.operations["inline_offset.ListRows"].query
+    assert binding is not None and binding.envelope == {
+        "items": "rows",
+        "total": "total",
+        "size": "limit",
+        "start": "offset",
+    }
     assert [item.code for item in validate_runtime_ir(ir).diagnostics] == []

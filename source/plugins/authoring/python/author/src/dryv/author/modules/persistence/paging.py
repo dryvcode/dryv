@@ -61,12 +61,16 @@ class Keyset:
 @dataclass(frozen=True, init=False)
 class Offset:
     """Page by position: `Offset(offset=Paging.offset, limit=Paging.limit, items=Page.items,
-    total=Page.total, default=20, most=100)`. `total` is optional."""
+    total=Page.total, echo_limit=Page.limit, echo_offset=Page.offset, default=20, most=100)`.
+    `total`, `echo_limit` and `echo_offset` are optional output fields: the count, and the page size
+    and position that were used."""
 
     offset: FieldInfo
     limit: FieldInfo
     items: FieldInfo
     total: FieldInfo | None
+    echo_limit: FieldInfo | None
+    echo_offset: FieldInfo | None
     default: int | None
     most: int
 
@@ -78,6 +82,8 @@ class Offset:
         items: Field[list[S]],
         most: int,
         total: Field[int] | None = None,
+        echo_limit: Field[int] | None = None,
+        echo_offset: Field[int] | None = None,
         default: int | None = None,
     ) -> None:
         _bounds(default, most)
@@ -85,6 +91,8 @@ class Offset:
         object.__setattr__(self, "limit", limit)
         object.__setattr__(self, "items", items)
         object.__setattr__(self, "total", total)
+        object.__setattr__(self, "echo_limit", echo_limit)
+        object.__setattr__(self, "echo_offset", echo_offset)
         object.__setattr__(self, "default", default)
         object.__setattr__(self, "most", most)
 
@@ -124,4 +132,6 @@ def apply_paging(style: PageStyle, read: Read) -> ReadEnvelope:
     return ReadEnvelope(
         rows=cast("Field[list[Schema]]", style.items),
         total=None if style.total is None else cast("Field[int]", style.total),
+        limit=None if style.echo_limit is None else cast("Field[int]", style.echo_limit),
+        offset=None if style.echo_offset is None else cast("Field[int]", style.echo_offset),
     )

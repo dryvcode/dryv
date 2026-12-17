@@ -492,6 +492,10 @@ title = Field(Text).roles(FieldRole.TITLE).tags("search").notes(NOTE, "Shown on 
 
 `Read(Draft).params(Visible).where(Draft.status == "open").abstract()` writes a base read; `Read(Draft).extends(visible_base).select(Row)` extends it, adopting its parameters. An abstract read cannot select and a concrete one must. The Engine resolves bases once.
 
+### Error codes
+
+An `AuthoringError` has a `code` attribute: a stable dotted name such as `ir.http.inherited_field_unknown` for the errors that have one, else `None`. The message stays readable and does not repeat the code.
+
 ### Output as a list
 
 `output = (Item,)` (or `[Item]`) on a class operation returns a list of the item; one schema without the brackets is a single result, and more than one item is an error.
@@ -513,7 +517,7 @@ class ListDrafts(Operation):
                     items=Page.items, next=Page.next, default=20, most=100)
 ```
 
-`Keyset(after=, limit=, items=, next=, default=, most=)` and `Offset(offset=, limit=, items=, total=, default=, most=)` point at fields of the input (`after`, `limit`, `offset`) and the output (`items`, `next`, `total`). The read's parameters of those names become its paging parameters, `most` is the largest page, and `default`, which needs an optional limit, the page size when the caller sends none. The output schema holds exactly the mapped fields. An abstract operation may write `paging` once for its children; `reads` is written on the child. `BODY` and `LINK_HEADER` on an HTTP scope decide where the next cursor travels, and the `.cursor()` role marks the cursor field.
+`Keyset(after=, limit=, items=, next=, default=, most=)` and `Offset(offset=, limit=, items=, total=, echo_limit=, echo_offset=, default=, most=)` point at fields of the input (`after`, `limit`, `offset`) and the output (`items`, `next`, `total`, `echo_limit`, `echo_offset`; the last three are the count and the page size and position that were used). The read's parameters of those names become its paging parameters, `most` is the largest page, and `default`, which needs an optional limit, the page size when the caller sends none. The output schema holds exactly the mapped fields. An abstract operation may write `paging` once for its children; `reads` is written on the child. `BODY` and `LINK_HEADER` on an HTTP scope decide where the next cursor travels, and the `.cursor()` role marks the cursor field.
 
 ### Lookups
 

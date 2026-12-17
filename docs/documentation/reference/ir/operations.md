@@ -369,7 +369,7 @@ Http.patch("/reports/{report_id}").req(query=Change.dry_run, body=RestOf(Change)
 
 `HttpScope("/v1").child("/auth")` is the scope `/v1/auth`; it keeps the parent's failure statuses unless it restates them.
 
-A scope can name the schema of its address values: `Org = Api.child("/organizations/{organization_id}", path=OrgPath)`; `query=`, `headers=` and `cookies=` work the same, and the keywords and `input=` are not both written. Nothing is added to an operation for it: every operation under the scope lists the same schema (`input = (OrgPath, DraftFind)`), matched by schema identity, and one that does not is refused with `ir.http.inherited_field_unknown`. A scope that names single fields keeps matching an operation's input by field name.
+A scope can name the schema of its address values: `Org = Api.child("/organizations/{organization_id}", path=OrgPath)`; `query=`, `headers=` and `cookies=` work the same, and the keywords and `input=` are not both written. Nothing is added to an operation for it: every operation under the scope lists the same schema (`input = (OrgPath, DraftFind)`), matched by schema identity, and one that does not is refused with `ir.http.inherited_field_unknown`. A scope that names single fields matches by the same rule: the field's schema is listed in the operation's input, or a listed field projects from that handle.
 
 #### Responses
 
