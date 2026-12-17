@@ -519,6 +519,23 @@ class ListDrafts(Operation):
 
 `Keyset(after=, limit=, items=, next=, default=, most=)` and `Offset(offset=, limit=, items=, total=, echo_limit=, echo_offset=, default=, most=)` and `Pages(page=, size=, items=, total=, pages=, echo_page=, echo_size=, default=, most=)` point at fields of the input (`after`, `limit`, `offset`) and the output (`items`, `next`, `total`, `echo_limit`, `echo_offset`; the last three are the count and the page size and position that were used). The read's parameters of those names become its paging parameters, `most` is the largest page, and `default`, which needs an optional limit, the page size when the caller sends none. The output schema holds exactly the mapped fields. A bare read that selects nothing returns the projection the operation's rows are: the output, its list, or the items of the page (`items = Field(DraftCard).array()`); each projection field is read from the field it was projected from. An abstract operation may write `paging` once for its children; `reads` is written on the child. `BODY` and `LINK_HEADER` on an HTTP scope decide where the next cursor travels, and the `.cursor()` role marks the cursor field.
 
+### Find
+
+`Read(Draft).params(Scope).find(DraftFind)` filters by what a FIND projection lets a caller ask. A FIND projection has one input field per filter operator of each filtered field: `title` for `equal`, then `title_contains`, `title_starts_with`, `title_not_equal`, `title_less_than` and so on, in that order. Each field is optional and holds only the value type. `find` turns each into an optional read parameter of the same name, skipped when the caller sends none, and one condition on the field it came from. The operation lists the projection in its input, so the parameters bind by name. `find` and `where` add to each other: every condition written must hold, and a parameter name `find` derives cannot also be declared by `params`. The operators that take a list or two values (`in`, `between`, `contains-any`) give no input field yet.
+
+```python
+@group.projection(Draft)
+class DraftFind:
+    purpose = FIND
+
+@group.operation
+class ListDrafts(Operation):
+    input = (OrgPath, DraftFind, Paging)
+    output = Page
+    reads = Read(Draft).params(Scope).find(DraftFind).order(lambda row: (row.field(Draft.id).order(),))
+    paging = Keyset(after=Paging.after, limit=Paging.limit, items=Page.items, next=Page.next, most=100)
+```
+
 ### Lookups
 
 `Storage().lookup(by=(Draft.organization_id, Draft.status), order=Draft.created_at)` says how drafts are looked up. It is intent only: a pack chooses the index, sort key or partition. Once a Schema declares a lookup, a read of it that filters by no leading key, index or lookup field gets the warning `ir.query.no_lookup`.

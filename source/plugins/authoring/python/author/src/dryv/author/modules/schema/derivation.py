@@ -19,6 +19,25 @@ from dryv.author.modules.schema.fields import Field, FieldInfo, FieldInspection,
 
 _WORDS = frozenset({"purpose", "modify", "pick", "roles"})
 
+# The filter operators a FIND projection offers as input fields, in the order they are written.
+# Operators that take a list or two values (in, between, contains-any, ...) have none yet.
+FIND_OPERATORS = (
+    "equal",
+    "not-equal",
+    "contains",
+    "starts-with",
+    "ends-with",
+    "greater-than",
+    "greater-than-or-equal",
+    "less-than",
+    "less-than-or-equal",
+)
+
+
+def find_field_name(name: str, operator: str) -> str:
+    """The input field of a filter: `title` for equal, else `title_contains`, `title_starts_with`."""
+    return name if operator == "equal" else f"{name}_{operator.replace('-', '_')}"
+
 
 class KeyPurpose:
     """The projection of the identity fields of a record; recorded as a `read` projection."""
@@ -168,10 +187,25 @@ def derive_projection(
         changed[name] = (new_name, handle)
     notes: list[str] = []
     members: dict[str, Field[Any]] = {}
+    find_map: dict[str, tuple[str, str]] = {}
     for name, why in chosen.items():
         change = changed.get(name)
         if isinstance(change, Drop):
             notes.append(f"{name}: out, dropped")
+            continue
+        if purpose is ProjectionPurpose.FIND:
+            if change is not None:
+                raise AuthoringError("modify is not available on a FIND projection")
+            allowed = FieldInspection.find_operators(fields[name].spec)
+            for operator in (item for item in FIND_OPERATORS if item in allowed):
+                label = find_field_name(name, operator)
+                found = Field.project(cast("Field[Any]", fields[name]))
+                found.spec = FieldInspection.filter_input(found.spec)
+                found = found.optional()
+                found.source = cast("Field[Any]", fields[name])
+                members[label] = found
+                find_map[label] = (name, operator)
+                notes.append(f"{label}: {why}, {operator}")
             continue
         member = Field.project(cast("Field[Any]", fields[name]))
         label = name
@@ -199,7 +233,11 @@ def derive_projection(
         + "; ".join(notes)
     )
     ir_purpose = ProjectionPurpose.READ if isinstance(purpose, KeyPurpose) else purpose
-    return cast(
+    result = cast(
         "type[Schema]",
         register(holder.__name__, source=source, purpose=ir_purpose, description=text)(derived),
     )
+    if find_map:
+        # Which source field and operator each input field of a FIND projection stands for.
+        result.__dryv_find__ = find_map  # type: ignore[attr-defined]
+    return result

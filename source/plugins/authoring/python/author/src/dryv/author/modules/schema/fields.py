@@ -87,6 +87,30 @@ class FieldInspection(FieldSpec):
         return result
 
     @staticmethod
+    def filter_input(value: FieldSpec) -> FieldSpec:
+        """The field as one filter value a caller sends: its type and secrecy, nothing else."""
+        result = FieldInspection.fresh(value)
+        result._description = None
+        result._renamed_from = None
+        result._default = None
+        result._has_default = False
+        result._generated = None
+        result._mutation = None
+        result._find = None
+        result._cursor = False
+        result._hidden = False
+        result._copied_from = None
+        result._policy = None
+        result._relation = None
+        result._related = None
+        result._deferred_relation = None
+        result._sources = None
+        result._tags = ()
+        result._roles = ()
+        result._explanations = []
+        return result
+
+    @staticmethod
     def array_usage(value: FieldSpec) -> FieldArrayState | None:
         return value._array
 
@@ -109,6 +133,14 @@ class FieldInspection(FieldSpec):
     @staticmethod
     def find_filter(value: FieldSpec) -> bool:
         return value._find is not None and bool(value._find.filter)
+
+    @staticmethod
+    def find_operators(value: FieldSpec) -> tuple[str, ...]:
+        """The filter operators a field allows; `ALL` expands to every one."""
+        found = None if value._find is None else value._find.filter
+        if found == "*":
+            return tuple(item.value for item in Filter)
+        return () if not found else tuple(str(item) for item in found)
 
     @staticmethod
     def mutation_role(value: FieldSpec) -> str | None:

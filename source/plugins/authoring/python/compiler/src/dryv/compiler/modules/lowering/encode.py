@@ -360,7 +360,7 @@ class Encoder:
             raise AuthoringValidationError(
                 f"projection from {source_name} must resolve at least one field"
             )
-        for name in [*selection.rename, *selection.usage]:
+        for name in [*selection.rename, *selection.usage, *selection.also]:
             if name not in selected:
                 raise AuthoringValidationError(
                     f"projection references unselected field {source_name}.{name}"
@@ -371,6 +371,10 @@ class Encoder:
             if output in result:
                 raise AuthoringValidationError(f"duplicate projection output field {output}")
             result[output] = (name, selection.usage.get(name))
+            for extra in selection.also.get(name, ()):
+                if extra in result or extra in selection.rename.values():
+                    raise AuthoringValidationError(f"duplicate projection output field {extra}")
+                result[extra] = (name, selection.usage.get(name))
         return result
 
     def _projection(self, owner: SchemaState, selection: ProjectionSelectionState) -> JsonValue:

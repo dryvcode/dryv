@@ -45,15 +45,14 @@ def bind_parameter(
 def query_parameters(
     query: ReadHandle, bindings: tuple[ParameterBinding, ...], owner: DeclRef
 ) -> dict[str, OperationPortRefState | PolicyProvidedValueState]:
-    declared = {} if query.parameters is None else parameters(query.parameters)
+    if query._declaration is not None:
+        declared = query._declaration.all_parameters()
+    else:
+        declared = {} if query.parameters is None else parameters(query.parameters)
     found: dict[str, OperationPortRefState | PolicyProvidedValueState] = {}
     for binding in bindings:
         target, source = binding._parameter, binding._source
-        if (
-            target.owner is None
-            or target.owner is not query.parameters
-            or declared.get(target.name) is not target
-        ):
+        if target.owner is None or declared.get(target.name) is not target:
             raise AuthoringError("Parameter binding belongs to a different read")
         if target.name in found:
             raise AuthoringError("Duplicate read parameter binding")

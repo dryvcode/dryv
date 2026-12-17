@@ -7,8 +7,10 @@ from dataclasses import dataclass
 from typing import ClassVar, Generic, Literal, Self, TypeVar, cast, overload
 
 from dryv.author.contracts import (
+    QueryComparisonState,
     QueryFieldSelectionState,
     QueryFullTextState,
+    QueryOperator,
     QueryOrderState,
     QueryPredicateState,
     QuerySelectionState,
@@ -26,11 +28,13 @@ from dryv.author.modules.foundation.core import AuthoringError, Ref
 from dryv.author.modules.foundation.metadata import explanation_kind
 from dryv.author.modules.foundation.property import Property
 from dryv.author.modules.persistence.envelope import ReadEnvelope
+from dryv.author.modules.persistence.found import FoundParameter
 from dryv.author.modules.persistence.queries import QueryRow, ReadQuery, read_query
 from dryv.author.modules.persistence.query import (
     Arguments,
     Order,
     Parameter,
+    ParameterInfo,
     Parameters,
     Predicate,
     QueryScope,
@@ -429,6 +433,7 @@ class Read:
         self.schema = schema
         self.raw: ReadQuery = read_query(schema_ref(schema))
         self.parameters: type[Parameters] | None = None
+        self._found: type[Parameters] | None = None
         self.pagination: str | None = None
         self._result_shape: type[Shape] | None = None
         self._result_fields: tuple[FieldInfo, ...] = ()
@@ -612,10 +617,69 @@ class Read:
             absent={name: item.absent for name, item in declared.items() if item.absent},
         )
         self.parameters = value
+        self.sync_parameters()
         return self
 
     def where(self, configure: Callable[[Row, Arguments], Sequence[Predicate]]) -> Read:
+        """Add conditions; every condition written, here or by `find`, must hold."""
         self.raw.where(lambda row, _: predicates(configure, self.schema, row, self.parameters))
+        return self
+
+    def all_parameters(self) -> dict[str, ParameterInfo]:
+        """The declared parameters and the ones `find` derived."""
+        declared = {} if self.parameters is None else parameters(self.parameters)
+        found = {} if self._found is None else parameters(self._found)
+        if declared.keys() & found.keys():
+            raise AuthoringError(
+                f"find derives {sorted(declared.keys() & found.keys())}, which the read declares too"
+            )
+        return {**declared, **found}
+
+    def sync_parameters(self) -> None:
+        merged = self.all_parameters()
+        self.raw.params(
+            {name: item.reference() for name, item in merged.items()},
+            optional=tuple(name for name, item in merged.items() if item.optional),
+            absent={name: item.absent for name, item in merged.items() if item.absent},
+        )
+
+    def find(self, projection: type[Schema]) -> Read:
+        """Filter by what a FIND projection lets a caller ask.
+
+        Each input field of the projection stands for one operator on one field of the read's
+        schema (`title`, `title_contains`, ...). It becomes an optional parameter of the same name
+        and one condition; a filter the caller leaves out is skipped.
+        """
+        if self._found is not None:
+            raise AuthoringError("A read is derived from one FIND projection")
+        mapping: dict[str, tuple[str, str]] | None = getattr(projection, "__dryv_find__", None)
+        if not mapping:
+            raise AuthoringError(
+                f"find takes a FIND projection with filters; {projection.__name__} has none"
+            )
+        roots = fields_of(self.schema)
+        members: dict[str, FoundParameter] = {}
+        derived: list[QueryPredicateState] = []
+        for name, (source_name, operator) in mapping.items():
+            source = roots.get(source_name)
+            if source is None:
+                raise AuthoringError(
+                    f"{projection.__name__} filters {source_name!r}, which is not a field of "
+                    f"{self.schema.__name__}"
+                )
+            value = source.spec.to_state().ref
+            if value is None:
+                raise AuthoringError(f"{source_name!r} has no value type to filter by")
+            members[name] = FoundParameter(value)
+            column = QueryRow(schema_ref(self.schema)).column(source.reference()).state
+            derived.append(
+                QueryComparisonState(
+                    column=column, operator=cast("QueryOperator", operator), parameter=name
+                )
+            )
+        self._found = type("Found", (Parameters,), members)
+        self.sync_parameters()
+        self.raw.add_conditions(derived)
         return self
 
     def order(self, configure: Callable[[Row], Sequence[Order]]) -> Read:

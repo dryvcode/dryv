@@ -480,16 +480,20 @@ class _Declarations:
             ):
                 raise AuthoringError("Projection fields must explicitly reference its source")
             sources = {name: item.source for name, item in fields.items()}
-            picked = [item.name for item in sources.values() if item is not None]
-            if len(set(picked)) != len(picked):
-                raise AuthoringError("A projection cannot select the same source field twice")
-            renamed = {
-                item.name: name
-                for name, item in sources.items()
-                if item is not None and item.name != name
-            }
+            primary: dict[str, str] = {}
+            extras: dict[str, tuple[str, ...]] = {}
+            for output, original in sources.items():
+                if original is None:
+                    continue
+                if original.name not in primary:
+                    primary[original.name] = output
+                elif purpose is ProjectionPurpose.FIND:
+                    extras[original.name] = (*extras.get(original.name, ()), output)
+                else:
+                    raise AuthoringError("A projection cannot select the same source field twice")
+            renamed = {origin: output for origin, output in primary.items() if origin != output}
             projection = _projection(schema_ref(source)).purpose(purpose.value)
-            projection.pick(*picked).rename(renamed)
+            projection.pick(*primary).rename(renamed).also(extras)
             if policies:
                 projection.policies(*(item.ref for item in policies))
             for output, member in fields.items():

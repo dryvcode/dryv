@@ -824,6 +824,7 @@ class Projection:
         self._pick: tuple[str, ...] | None = None
         self._omit: tuple[str, ...] | None = None
         self._rename: dict[str, str] = {}
+        self._also: dict[str, tuple[str, ...]] = {}
         self._usage: dict[str, ProjectionUsageState] = {}
 
     def purpose(self, value: Literal["read", "create", "edit", "find", "custom"]) -> Projection:
@@ -863,6 +864,11 @@ class Projection:
         self._rename = dict(values)
         return self
 
+    def also(self, values: Mapping[str, Sequence[str]]) -> Projection:
+        """More output names for a picked field: `also({"title": ("title_contains",)})`."""
+        self._also = {name: tuple(outputs) for name, outputs in values.items()}
+        return self
+
     def usage(
         self,
         field: str,
@@ -884,6 +890,7 @@ class Projection:
             pick=self._pick,
             omit=self._omit,
             rename=dict(self._rename),
+            also=dict(self._also),
             usage=dict(self._usage),
         )
 

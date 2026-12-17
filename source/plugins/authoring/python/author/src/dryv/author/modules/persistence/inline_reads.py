@@ -10,7 +10,7 @@ from dryv.author.modules.behavior.operations import InputPort, Operation, Output
 from dryv.author.modules.foundation.core import AuthoringError
 from dryv.author.modules.persistence.bindings import ParameterBinding, bind_parameter
 from dryv.author.modules.persistence.paging import PageStyle, apply_paging
-from dryv.author.modules.persistence.query import Parameter, parameters
+from dryv.author.modules.persistence.query import Parameter
 from dryv.author.modules.persistence.reads import Read
 from dryv.author.modules.schema.fields import ProjectionSchema, Schema
 
@@ -59,7 +59,7 @@ def _rows_schema(operation: Operation[Any, Any], style: PageStyle | None) -> typ
 
 def bindings_by_name(operation: Operation[Any, Any], read: Read) -> tuple[ParameterBinding, ...]:
     """Bind each parameter of the read to the input field of the same name."""
-    declared = {} if read.parameters is None else parameters(read.parameters)
+    declared = read.all_parameters()
     port = operation.input
     inputs = port.named() if isinstance(port, InputPort) else {}
     found: list[ParameterBinding] = []

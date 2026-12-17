@@ -32,4 +32,6 @@ class ProjectionSelectionState:
     pick: tuple[str, ...] | None = None
     omit: tuple[str, ...] | None = None
     rename: dict[str, str] = field(default_factory=dict)
+    # More output names for one picked source field; a FIND projection has one per operator.
+    also: dict[str, tuple[str, ...]] = field(default_factory=dict)
     usage: dict[str, ProjectionUsageState] = field(default_factory=dict)

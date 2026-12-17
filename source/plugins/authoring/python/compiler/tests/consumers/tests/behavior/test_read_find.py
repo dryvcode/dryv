@@ -1,0 +1,106 @@
+"""A read derived from a FIND projection: one input field per operator."""
+
+import pytest
+from dryv.author import dryv
+from dryv.author.contracts.diagnostics import AuthoringError
+from dryv.author.find import CONTAINS, EQUAL
+from dryv.author.operation import Operation
+from dryv.author.projection import FIND, READ
+from dryv.compiler.modules.lowering import compile_ir
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
+
+
+def test_find_derives_a_condition_and_an_optional_parameter_per_operator() -> None:
+    group = dryv.Group("found")
+    Text = group.property("Text", dryv.Property.string())
+    Count = group.property("Count", dryv.Property.integer())
+    Cursor = group.property("Cursor", dryv.Property.string())
+
+    @group.schema("Draft", role=dryv.SchemaRole.ENTITY)
+    class Draft(dryv.Schema):
+        id = dryv.Field(Text)
+        organization_id = dryv.Field(Text)
+        title = dryv.Field(Text).find(filter=(EQUAL, CONTAINS))
+        language = dryv.Field(Text).find(filter=(EQUAL,))
+
+        @classmethod
+        def facets(cls) -> dryv.SchemaFacets:
+            return dryv.SchemaFacets(storage=dryv.Storage("drafts").identity(cls.id))
+
+    @group.projection(Draft)
+    class DraftFind:
+        purpose = FIND
+
+    @group.projection(Draft)
+    class DraftCard:
+        purpose = READ
+
+    assert list(DraftFind.__dryv_find__) == [  # type: ignore[attr-defined]
+        "title",
+        "title_contains",
+        "language",
+    ]
+
+    @group.schema("OrgPath")
+    class OrgPath(dryv.Schema):
+        organization_id = dryv.Field(Text)
+
+    @group.schema("Paging")
+    class Paging(dryv.Schema):
+        limit = dryv.Field(Count).optional()
+        after = dryv.Field(Cursor).optional()
+
+    @group.schema("Page")
+    class Page(dryv.Schema):
+        items = dryv.Field(DraftCard).array()
+        next = dryv.Field(Cursor).optional()
+
+    class Scope(dryv.Parameters):
+        organization_id = dryv.Parameter(Text)
+        limit = dryv.Parameter(Count, optional=True)
+        after = dryv.Parameter(Cursor, optional=True)
+
+    @group.operation
+    class ListDrafts(Operation):
+        input = (OrgPath, DraftFind, Paging)
+        output = Page
+        reads = (
+            dryv.Read(Draft)
+            .params(Scope)
+            .find(DraftFind)
+            .where(
+                lambda row, args: (
+                    row.field(Draft.organization_id).equal(args.field(Scope.organization_id)),
+                )
+            )
+            .order(lambda row: (row.field(Draft.id).order(),))
+        )
+        paging = dryv.Keyset(
+            after=Paging.after, limit=Paging.limit, items=Page.items, next=Page.next, most=50
+        )
+
+    ir = compile_ir(dryv.App("found").groups(group).snapshot())
+    query = ir.queries["found.ListDrafts"]
+    assert set(query.parameters) == {  # type: ignore[union-attr]
+        "organization_id",
+        "limit",
+        "after",
+        "title",
+        "title_contains",
+        "language",
+    }
+    assert len(query.where) == 4  # type: ignore[union-attr]
+    assert query.parameters["title"].absent == "skip"  # type: ignore[union-attr]
+    assert [item.code for item in validate_runtime_ir(ir).diagnostics] == []
+
+
+def test_find_needs_a_find_projection_of_the_read_schema() -> None:
+    group = dryv.Group("found_bad")
+    Text = group.property("Text", dryv.Property.string())
+
+    @group.schema("Draft")
+    class Draft(dryv.Schema):
+        title = dryv.Field(Text)
+
+    with pytest.raises(AuthoringError, match="FIND projection"):
+        dryv.Read(Draft).find(Draft)

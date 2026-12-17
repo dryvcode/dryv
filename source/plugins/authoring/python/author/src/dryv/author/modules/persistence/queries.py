@@ -235,9 +235,15 @@ class ReadQuery(Declaration, MetadataMixin):
         self,
         configure: Callable[[QueryRow, Mapping[str, QueryArgument]], Sequence[QueryPredicateState]],
     ) -> Self:
-        self._where = tuple(
-            configure(self._row, {name: QueryArgument(name) for name in self._parameters})
+        self._where = (
+            *self._where,
+            *configure(self._row, {name: QueryArgument(name) for name in self._parameters}),
         )
+        return self
+
+    def add_conditions(self, predicates: Sequence[QueryPredicateState]) -> Self:
+        """Add conditions to the ones already written."""
+        self._where = (*self._where, *predicates)
         return self
 
     def select(self, configure: Selector) -> Self:
