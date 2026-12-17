@@ -19,6 +19,10 @@ from dryv.engine.contracts.generation.context.common import (
 )
 from dryv.engine.contracts.generation.context.metadata.structural import ApplicationRelayContext
 from dryv.engine.contracts.generation.context.persistence import PersistenceContext
+from dryv.engine.contracts.generation.context.read_plan import (
+    ReadPlanQueryContext,
+    ReadPlanWriteContext,
+)
 from dryv.engine.contracts.generation.context.values import (
     OperationInputContext,
     OperationOutputContext,
@@ -388,15 +392,6 @@ class OperationPagingContext(ContextModel):
     max_limit: int
 
 
-class OperationReadContext(ContextModel):
-    """The shape of the read behind an operation, for packs that render a query."""
-
-    many: bool
-    # The most rows an unpaged read returns; null when the read is paged or returns one row.
-    most: int | None
-    paging: Literal["keyset", "offset", "pages"] | None
-
-
 class OperationContext(OwnedSemanticContext):
     extends: SemanticLinkContext | None
     lineage: list[SemanticLinkContext]
@@ -414,7 +409,9 @@ class OperationContext(OwnedSemanticContext):
     paging: OperationPagingContext | None
     owns: str | None
     owns_output: str | None
-    read: OperationReadContext | None
+    # The read and the write behind the operation, as typed plans.
+    read: ReadPlanQueryContext | None
+    write: ReadPlanWriteContext | None
     execution: OperationExecutionContext
     facets: OperationFacetsContext
     persistence: PersistenceContext | None

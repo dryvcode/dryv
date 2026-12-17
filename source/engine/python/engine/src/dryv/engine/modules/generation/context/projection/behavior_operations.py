@@ -29,7 +29,9 @@ from .models import (
     ProjectedNull,
     ProjectedObject,
     ProjectedScalar,
+    ProjectedValue,
 )
+from .read_plan import mirror, project_context_model
 from .requests import RequestedField, RequestedRoot, requested_children
 from .session_error import ContextProjectionError
 
@@ -164,7 +166,13 @@ class BehaviorOperationProjector(OperationScopeProjector):
             elif child.name == "owns":
                 fields.append(ProjectedField("owns", _optional(source.owns)))
             elif child.name == "read":
-                fields.append(ProjectedField("read", self._project_read(identity, source, child)))
+                fields.append(
+                    ProjectedField("read", self._project_plan(identity, source, child, write=False))
+                )
+            elif child.name == "write":
+                fields.append(
+                    ProjectedField("write", self._project_plan(identity, source, child, write=True))
+                )
             elif child.name == "persistence":
                 if (
                     source.query is None
@@ -232,33 +240,21 @@ class BehaviorOperationProjector(OperationScopeProjector):
                 self._unsupported("OperationContext", child.name)
         return _object(fields)
 
-    def _project_read(
-        self, identity: SubjectIdentity, source: Operation, request: RequestedField
-    ) -> ProjectedObject | ProjectedNull:
-        if source.query is None:
+    def _project_plan(
+        self, identity: SubjectIdentity, source: Operation, request: RequestedField, *, write: bool
+    ) -> ProjectedValue:
+        if (source.mutation if write else source.query) is None:
             return ProjectedNull()
         try:
-            read = persistence_plan(
+            plan = persistence_plan(
                 self.session.ir, identity.ref.removeprefix("#/operations/"), source
-            ).read
+            )
         except ValueError as error:
             raise ContextProjectionError("persistence.unsupported", str(error)) from error
-        if read is None:
+        part = plan.write if write else plan.read
+        if part is None:
             return ProjectedNull()
-        paging = (
-            "keyset" if read.keyset else "pages" if read.pages else "offset" if read.page else None
-        )
-        values = {
-            "many": ProjectedScalar(read.many),
-            "most": _optional(read.most),
-            "paging": _optional(paging),
-        }
-        return _object(
-            [
-                ProjectedField(child.name, values[child.name])
-                for child in requested_children(request, ContextTypeRef("operation-read"))
-            ]
-        )
+        return project_context_model(mirror(part), request)
 
     def _project_input(
         self, source: Operation, request: RequestedField

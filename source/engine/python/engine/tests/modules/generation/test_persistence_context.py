@@ -80,3 +80,19 @@ def test_persistence_plan_keeps_the_selected_root_store() -> None:
     raw["schemas"]["reference.Scheme"]["facets"]["storage"]["store"] = {"$ref": "#/stores/main"}
     ir = DryvIR.model_validate(raw)
     assert persistence_plan(ir, "reference.List", ir.operations["reference.List"]).store == "main"
+
+
+def test_a_read_plan_mirrors_into_typed_context() -> None:
+    from dryv.engine.modules.generation.context.projection.read_plan import mirror
+
+    ir = _ir()
+    plan = persistence_plan(ir, "reference.List", ir.operations["reference.List"])
+    assert plan.read is not None
+    context = mirror(plan.read)
+    assert context.root == plan.read.root
+    assert [item.name for item in context.parameters] == [
+        item.name for item in plan.read.parameters
+    ]
+    assert [item.operator for item in context.where] == [item.operator for item in plan.read.where]
+    assert context.most == plan.read.most
+    assert context.paging in {None, "keyset", "offset", "pages"}
