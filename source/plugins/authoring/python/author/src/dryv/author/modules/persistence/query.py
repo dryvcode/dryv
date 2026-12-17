@@ -56,13 +56,18 @@ class ParameterInfo:
 class Parameter(ParameterInfo, Generic[T]):
     def __init__(
         self,
-        value: Property[T],
+        value: Property[T] | type[Property[T]],
         *,
         optional: bool = False,
         absent: Literal["skip", "empty", "require"] | None = None,
         array: bool = False,
     ) -> None:
         self.array = array
+        if isinstance(value, type) and issubclass(value, Property):
+            from dryv.author.modules.foundation.families import family_reference
+
+            family_base = family_reference(value)
+            value = Property[T](family_base.ref, family_base._shape)
         if absent is not None:
             if absent not in ("skip", "empty", "require"):
                 raise AuthoringError("absent is skip, empty or require")

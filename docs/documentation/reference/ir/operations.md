@@ -710,6 +710,8 @@ following one. A cursor used with other criteria or another caller is refused.
 
 ## Paging by page number
 
+An operation that has no `query` may declare `paging: { kind, inputs, outputs, default_limit, max_limit }`: `kind` is `keyset`, `offset` or `pages`; `inputs` maps the roles (`after`/`limit`, `offset`/`limit`, `page`/`size`) to input fields; `outputs` maps `items` (an array field) and the optional `next`, `total`, `pages`, `page`, `size`, `limit`, `offset` to output fields. Anything else is `ir.operation.paging_invalid`. A query may select an array property.
+
 `most` is the most rows an unpaged read of many rows returns. A read of many rows with no `page`, `keyset`, `pages` or `most` (and that is not an abstract base) is an `ir.query.invalid` error: every read is bounded. The generation context gives the read plan `most`.
 
 `pages: { page: page, size: size, max_size: 100, default_size: 20 }` pages a read by page number, counted from 1. `page` and `size` name two different integer parameters; a missing page is the first, and `default_size` (at most `max_size`) is the page size when none is sent, so `size` must be optional. A read pages by offset, by keyset or by page number, never by several, and the order must be stable as for offset paging. The operation's envelope may map `rows`, `total` (the row count), `pages` (the page count) and `page` and `size` (what was used). The generation context gives the read plan `pages` with `page`, `size`, `max_size` and `default_size`; a pack that cannot page this way fails to plan.

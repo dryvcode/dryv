@@ -211,8 +211,18 @@ class OperationEffectsState:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class OperationPagingState:
+    kind: Literal["keyset", "offset", "pages"]
+    inputs: dict[str, str]
+    outputs: dict[str, str]
+    max_limit: int
+    default_limit: int | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class OperationState:
     effects: OperationEffectsState | None = None
+    paging: OperationPagingState | None = None
     group: DeclRef | None = None
     feature: DeclRef | None = None
     extends: DeclRef | None = None

@@ -549,6 +549,10 @@ A read of many rows needs a bound: `Read(Item).most(100)` caps an unpaged read, 
 
 An abstract operation base is registered once, in any group, and an operation in any group may extend it. `authenticated` is decided by the closest operation that states it: a child's `authenticated = False` overrides a base's `True`, and a base's value beats the group's default.
 
+A handwritten list pages without a read: write `paging = Keyset(...)`, `Offset(...)` or `Pages(...)` on an operation that has no `reads`, naming its own input and output fields (`after=Ask.cursor`, `items=Page.rows`, `next=Page.next_cursor`). The IR records it as `operation.paging` (`kind`, `inputs`, `outputs`, `default_limit`, `max_limit`); no query is generated, and a read and `paging` on the operation both are an error only when the operation also pages through its read.
+
+A class-style property (`@group.property("Cursor") class Cursor(Property[str])`) types a `Parameter` like a value-form one, `Owner(field, Policy.field(slot))` takes the slot's own value type, and a read may select an array property.
+
 ### Conditions
 
 `@condition` names a fact about a record. Inside it `cls` is the record, so `cls.archived_at` is its field; compare with `==`, `!=`, `<`, `<=`, `>` and `>=` against `EMPTY` (null or missing), `NOW` (the time of the request) or a plain value, and combine with `&`, `|` and `~`. The result is recorded as an expression named after the schema and the method (`InvitePending`), and `cls.pending` is that expression, so `Unique(cls.email, when=cls.pending, failure=Taken)` names it. A unique rule's condition is one empty-or-not test of a stored field, which is what an index can enforce.

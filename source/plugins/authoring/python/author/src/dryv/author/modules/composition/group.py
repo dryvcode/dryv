@@ -846,7 +846,9 @@ class _Declarations:
             if not abstract:
                 raise AuthoringError(f"{cls.__name__} writes binds or missing but no reads")
         elif style is not None and not abstract:
-            raise AuthoringError(f"{cls.__name__} writes paging but no reads")
+            from dryv.author.modules.persistence.paging import operation_paging
+
+            built.raw.paging(operation_paging(style))
         if "clears" in words:
             built.invalidates(*words["clears"])
         if abstract:

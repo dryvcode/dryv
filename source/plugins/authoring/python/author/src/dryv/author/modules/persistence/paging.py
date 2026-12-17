@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, TypeVar, cast
 
+from dryv.author.contracts import OperationPagingState
 from dryv.author.modules.foundation.core import AuthoringError
 from dryv.author.modules.persistence.envelope import ReadEnvelope
 from dryv.author.modules.persistence.query import Parameter, parameters
@@ -197,4 +198,46 @@ def apply_paging(style: PageStyle, read: Read) -> ReadEnvelope:
         total=None if style.total is None else cast("Field[int]", style.total),
         limit=None if style.echo_limit is None else cast("Field[int]", style.echo_limit),
         offset=None if style.echo_offset is None else cast("Field[int]", style.echo_offset),
+    )
+
+
+def operation_paging(style: PageStyle) -> OperationPagingState:
+    """The paging of a handwritten list, as the input and output fields it names."""
+
+    def names(**roles: FieldInfo | None) -> dict[str, str]:
+        return {role: field.name for role, field in roles.items() if field is not None}
+
+    if isinstance(style, Keyset):
+        return OperationPagingState(
+            kind="keyset",
+            inputs=names(after=style.after, limit=style.limit),
+            outputs=names(items=style.items, next=style.next),
+            max_limit=style.most,
+            default_limit=style.default,
+        )
+    if isinstance(style, Pages):
+        return OperationPagingState(
+            kind="pages",
+            inputs=names(page=style.page, size=style.size),
+            outputs=names(
+                items=style.items,
+                total=style.total,
+                pages=style.pages,
+                page=style.echo_page,
+                size=style.echo_size,
+            ),
+            max_limit=style.most,
+            default_limit=style.default,
+        )
+    return OperationPagingState(
+        kind="offset",
+        inputs=names(offset=style.offset, limit=style.limit),
+        outputs=names(
+            items=style.items,
+            total=style.total,
+            limit=style.echo_limit,
+            offset=style.echo_offset,
+        ),
+        max_limit=style.most,
+        default_limit=style.default,
     )

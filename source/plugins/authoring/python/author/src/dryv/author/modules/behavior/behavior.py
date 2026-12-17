@@ -42,6 +42,7 @@ from dryv.author.contracts import (
     OperationFacetsState,
     OperationFailureFieldState,
     OperationListenerState,
+    OperationPagingState,
     OperationPortRefState,
     OperationQueryState,
     OperationScopeBindingState,
@@ -764,6 +765,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
     def __init__(self) -> None:
         super().__init__("operation")
         self._effects: OperationEffectsState | None = None
+        self._paging: OperationPagingState | None = None
         self._failure_profiles: list[FailureProfile] = []
         self._description: str | None = None
         self._role: OperationRole | None = None
@@ -812,6 +814,11 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
             else as_decl_ref(parent, frozenset({"operation"}), "operation parent")
         )
         self._abstract = abstract
+
+    def paging(self, value: OperationPagingState) -> OperationDeclaration:
+        """Page a handwritten list by its own input and output fields."""
+        self._paging = value
+        return self
 
     def effects(
         self,
@@ -1129,6 +1136,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
                 )
             )
         return OperationState(
+            paging=self._paging,
             group=self._owner_group(),
             feature=self._owner_feature(),
             extends=self._parent,

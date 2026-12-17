@@ -96,7 +96,7 @@ def validate_selection(
             validate_query_expression(ir, root, selection.rule, selection.value.ref)
             continue
         if isinstance(selection, QueryFieldSelection):
-            _, field = resolve_query_column(ir, root, selection.column)
+            _, field = resolve_query_column(ir, root, selection.column, allow_array=True)
             if field.sensitive:
                 raise ValueError(f"sensitive field cannot be selected as {alias!r}")
             continue

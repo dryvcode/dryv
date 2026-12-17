@@ -54,6 +54,7 @@ from dryv.author.contracts.behavior.operation import OperationEffectsState as Op
 from dryv.author.contracts.behavior.operation import (
     OperationFailureFieldState as OperationFailureFieldState,
 )
+from dryv.author.contracts.behavior.operation import OperationPagingState as OperationPagingState
 from dryv.author.contracts.behavior.operation import OperationQueryState as OperationQueryState
 from dryv.author.contracts.behavior.operation import (
     OperationScopeBindingState as OperationScopeBindingState,

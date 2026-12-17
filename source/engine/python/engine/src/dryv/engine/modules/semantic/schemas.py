@@ -122,10 +122,11 @@ def _query_field(ir: DryvIR, source: QueryResultSource, name: str) -> SchemaFiel
             return effective_field(ir, root, name)
         item = select.get(name)
         if isinstance(item, QueryFieldSelection):
-            path, field = resolve_query_column(ir, root, item.column)
+            path, field = resolve_query_column(ir, root, item.column, allow_array=True)
             return SchemaField(
                 kind="property",
                 ref=field.ref,
+                array=field.array,
                 nullable=True if path.nullable or field.nullable or field.optional else None,
                 policy=field.policy,
                 sensitive=field.sensitive,

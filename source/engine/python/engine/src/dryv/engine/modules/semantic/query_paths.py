@@ -79,7 +79,7 @@ def resolve_query_path(ir: DryvIR, root: str, path: list[QueryRelation]) -> Quer
 
 
 def resolve_query_column(
-    ir: DryvIR, root: str, column: QueryColumn
+    ir: DryvIR, root: str, column: QueryColumn, *, allow_array: bool = False
 ) -> tuple[QueryPath, SchemaField]:
     path = resolve_query_path(ir, root, column.path)
     if path.many:
@@ -90,7 +90,7 @@ def resolve_query_column(
     if (
         field is None
         or field.kind not in {"property", "geometry"}
-        or field.array is not None
+        or (field.array is not None and not allow_array)
         or field.related
     ):
         raise ValueError(f"{path.schema}.{column.field.field} must be a stored scalar property")

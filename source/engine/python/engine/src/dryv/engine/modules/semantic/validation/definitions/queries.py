@@ -343,7 +343,7 @@ def _validate_operation_query(ir: DryvIR, name: str, operation: Operation) -> No
 
 
 def _validate_column_policy(ir: DryvIR, root: str, column: QueryColumn, policies: set[str]) -> None:
-    _, field = resolve_query_column(ir, root, column)
+    _, field = resolve_query_column(ir, root, column, allow_array=True)
     policy = None if field.policy is None else field.policy.read
     if policy is not None and policy.ref not in policies:
         raise ValueError("operation must require the query field's read policy")

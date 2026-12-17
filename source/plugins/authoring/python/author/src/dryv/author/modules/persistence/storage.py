@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from copy import copy
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Any, Literal, TypeVar, cast, overload
+from typing import TYPE_CHECKING, Any, Generic, Literal, TypeVar, cast, overload
 
 from dryv.author.contracts import (
     DeclarationIdentity,
@@ -410,13 +410,16 @@ class Storage:
         return self
 
 
+_OwnerValue = TypeVar("_OwnerValue")
+
+
 @dataclass(frozen=True)
-class Owner:
+class Owner(Generic[_OwnerValue]):
     """Who a record belongs to: the field, and the policy value that must match it."""
 
     field: FieldInfo
     # None when `field` is a relation to an owned schema, which says whose the record is.
-    value: PolicyValue[object] | None = None
+    value: PolicyValue[_OwnerValue] | None = None
 
 
 @dataclass(frozen=True, init=False)
@@ -444,14 +447,14 @@ class SchemaFacets:
     storage: Storage | None = None
     views: tuple[Storage.View, ...] = ()
     # A pair means exactly one of the two fields is set on each record.
-    owner: Owner | tuple[Owner, Owner] | None = None
+    owner: Owner[Any] | tuple[Owner[Any], Owner[Any]] | None = None
     unknown_properties: Literal["reject", "strip", "keep"] | None = None
     unique: tuple[Unique, ...] = ()
     # The nullable instant that marks a record deleted; declare it once on a base schema.
     soft_delete: FieldInfo | None = None
 
 
-def _owner_word(value: object) -> Owner | tuple[Owner, Owner]:
+def _owner_word(value: object) -> Owner[Any] | tuple[Owner[Any], Owner[Any]]:
     items = value if isinstance(value, tuple) else (value,)
     owners = tuple(
         item if isinstance(item, Owner) else Owner(item)

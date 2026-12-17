@@ -31,6 +31,7 @@ from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 from .data_steps import validate_data_steps
 from .event_live import validate_live_delivery
 from .execution import validate_execution
+from .operation_paging import validate_operation_paging
 from .operation_scope import validate_operation_scope
 from .ownership import (
     validate_owner_declarations,
@@ -309,4 +310,5 @@ def _validate_behavior(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
                 )
             )
         diagnostics.extend(validate_execution(ir, operation, name, path))
+        diagnostics.extend(validate_operation_paging(ir, operation, path))
     return diagnostics
