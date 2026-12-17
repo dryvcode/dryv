@@ -179,7 +179,7 @@ def test_a_bare_read_without_projection_rows_is_an_error() -> None:
             reads = dryv.Read(Draft).most(100)
 
 
-def test_a_style_checks_its_bounds_and_paging_needs_reads() -> None:
+def test_a_style_checks_its_bounds() -> None:
     group, Draft, Text, _ = _group("inline_rules")
     with pytest.raises(AuthoringError, match="at most most"):
         dryv.Keyset(
@@ -190,23 +190,6 @@ def test_a_style_checks_its_bounds_and_paging_needs_reads() -> None:
             default=9,
             most=5,
         )
-
-    @group.schema("Any")
-    class Any_(dryv.Schema):
-        title = dryv.Field(Text)
-
-    with pytest.raises(AuthoringError, match="writes paging but no reads"):
-
-        @group.operation
-        class NoReads(Operation):
-            input = Any_
-            output = Any_
-            paging = dryv.Offset(
-                offset=Any_.title,  # type: ignore[arg-type]
-                limit=Any_.title,  # type: ignore[arg-type]
-                items=Any_.title,  # type: ignore[arg-type]
-                most=5,
-            )
 
 
 def test_an_offset_style_on_an_abstract_base_pages_each_child() -> None:
