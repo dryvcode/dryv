@@ -49,7 +49,9 @@ def merge_operation(base: Operation, child: Operation) -> Operation:
     """The child with the base's inheritable parts added underneath."""
     access = child.access.model_copy(
         update={
-            "authenticated": base.access.authenticated or child.access.authenticated,
+            "authenticated": base.access.authenticated
+            if child.access.authenticated is None
+            else child.access.authenticated,
             "policies": _merge_lists(base.access.policies, child.access.policies) or [],
         }
     )

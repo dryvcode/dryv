@@ -366,7 +366,9 @@ class BehaviorOperationProjector(OperationScopeProjector):
         for child in requested_children(request, ContextTypeRef("operation-access")):
             if child.name == "authenticated":
                 fields.append(
-                    ProjectedField("authenticated", ProjectedScalar(source.access.authenticated))
+                    ProjectedField(
+                        "authenticated", ProjectedScalar(bool(source.access.authenticated))
+                    )
                 )
             elif child.name == "policies":
                 fields.append(

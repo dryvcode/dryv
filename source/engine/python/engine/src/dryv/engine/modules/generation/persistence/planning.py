@@ -461,7 +461,7 @@ def persistence_plan(
         input_fields=input_fields,
         read=read,
         write=write,
-        authenticated=op.access.authenticated,
+        authenticated=bool(op.access.authenticated),
         policies=[[item.ref for item in group] for group in op.access.requirements()],
         scope=scope,
         checks=[

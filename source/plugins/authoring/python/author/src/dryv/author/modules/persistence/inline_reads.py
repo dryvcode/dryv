@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, cast
 
-from dryv.author.modules.behavior.handles import ReadHandle
+from dryv.author.modules.behavior.handles import Failure, ReadHandle
 from dryv.author.modules.behavior.operations import InputPort, Operation, OutputPort
 from dryv.author.modules.foundation.core import AuthoringError
 from dryv.author.modules.persistence.bindings import ParameterBinding, bind_parameter
@@ -57,13 +57,17 @@ def _rows_schema(operation: Operation[Any, Any], style: PageStyle | None) -> typ
     return found
 
 
-def bindings_by_name(operation: Operation[Any, Any], read: Read) -> tuple[ParameterBinding, ...]:
+def bindings_by_name(
+    operation: Operation[Any, Any], read: Read, skip: set[str] | None = None
+) -> tuple[ParameterBinding, ...]:
     """Bind each parameter of the read to the input field of the same name."""
     declared = read.all_parameters()
     port = operation.input
     inputs = port.named() if isinstance(port, InputPort) else {}
     found: list[ParameterBinding] = []
     for name, parameter in declared.items():
+        if skip and name in skip:
+            continue
         source = inputs.get(name)
         if source is None:
             if parameter.optional:
@@ -85,8 +89,19 @@ def bindings_by_name(operation: Operation[Any, Any], read: Read) -> tuple[Parame
 
 
 def bind_inline_read(
-    operation: Operation[Any, Any], handle: ReadHandle, read: Read, style: PageStyle | None
+    operation: Operation[Any, Any],
+    handle: ReadHandle,
+    read: Read,
+    style: PageStyle | None,
+    explicit: tuple[ParameterBinding, ...] = (),
+    missing: Failure | None = None,
 ) -> None:
-    """Page the read with the style and attach it to the operation, parameters bound by name."""
+    """Page the read with the style and attach it to the operation.
+
+    Parameters bind by name to the input fields; `explicit` bindings (a policy value) take their
+    parameters, and `missing` is the failure for a record that is not there.
+    """
     envelope = None if style is None else apply_paging(style, read)
-    operation.query(handle, *bindings_by_name(operation, read), envelope=envelope)
+    taken = {item._parameter.name for item in explicit}
+    named = tuple(item for item in bindings_by_name(operation, read, skip=taken))
+    operation.query(handle, *explicit, *named, envelope=envelope, missing=missing)

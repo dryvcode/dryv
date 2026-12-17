@@ -37,7 +37,7 @@ class PolicyEitherState:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AccessState:
-    authenticated: bool = False
+    authenticated: bool | None = None
     policies: tuple[DeclRef | PolicyEitherState, ...] = ()
 
 

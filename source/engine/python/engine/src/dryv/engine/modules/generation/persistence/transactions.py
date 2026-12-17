@@ -175,7 +175,7 @@ def transaction_plan(
         input_fields=[
             field_plan(ir, key, value) for key, value in effective_fields(ir, input_name)
         ],
-        authenticated=op.access.authenticated,
+        authenticated=bool(op.access.authenticated),
         policies=[[item.ref for item in group] for group in op.access.requirements()],
         scope=[],
         checks=[

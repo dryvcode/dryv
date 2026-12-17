@@ -124,6 +124,9 @@ _POLICY_WORDS = frozenset(
     {"rule", "decides", "custom", "includes", "requires", "provides", *_META_WORDS}
 )
 _EVENT_WORDS = frozenset({"payload", "delivery", *_META_WORDS})
+# An abstract operation base registered once is the parent of an operation in any group.
+_SHARED_BASES: dict[tuple[str, type], Ref] = {}
+
 _OPERATION_WORDS = frozenset(
     {
         "input",
@@ -143,6 +146,9 @@ _OPERATION_WORDS = frozenset(
         "across",
         "clears",
         "reads",
+        "binds",
+        "missing",
+        "custom",
         "paging",
         "role",
         "scope",
@@ -197,6 +203,33 @@ def _rows(value: Any) -> tuple[Any, ...]:
 def _port(built: Operation[Any, Any], value: Any) -> Any:
     """An input of the operation named by a schema field or by an input handle."""
     return value if isinstance(value, InputField) else built.input.field(value)
+
+
+def _read_bindings(handle: Any, read: Any, value: Any) -> tuple[Any, ...]:
+    """`binds = (Params.id, SignedIn, Actor.account)` or a list of such: a read parameter that takes a policy value."""
+    from dryv.author.modules.persistence.bindings import bind_parameter
+
+    if value is None:
+        return ()
+    rows = list(value) if isinstance(value, list) else [value]
+    if rows and not isinstance(rows[0], (tuple, list)):
+        rows = [tuple(rows)]
+    found = []
+    for row in rows:
+        if len(row) != 3:
+            raise AuthoringError("binds takes (parameter, policy, slot) or a list of those")
+        parameter, policy, slot = row
+        found.append(bind_parameter(parameter, policy.field(slot)))
+    return tuple(found)
+
+
+def _custom_effects(built: Operation[Any, Any], value: Any) -> None:
+    """`custom = True` is a handwritten body that reads and writes; name the effects to narrow it."""
+    names = {"reads", "writes", "external"}
+    chosen = names if value is True else set(value)
+    if not chosen <= names:
+        raise AuthoringError("custom is True or a tuple of 'reads', 'writes' and 'external'")
+    built.effects(reads="reads" in chosen, writes="writes" in chosen, external="external" in chosen)
 
 
 def _operation_behavior(built: Operation[Any, Any], words: dict[str, Any]) -> None:
@@ -706,7 +739,9 @@ class _Declarations:
 
     def _base_ref(self, registry: str, parent: type) -> Ref:
         """The registered reference of an abstract base; it is written as `@docs.operation` first."""
-        found = self._registered_bases.get((registry, parent))
+        found = self._registered_bases.get((registry, parent)) or _SHARED_BASES.get(
+            (registry, parent)
+        )
         if found is None:
             raise AuthoringError(
                 f"{parent.__name__} must be registered before a child extends it; "
@@ -777,6 +812,8 @@ class _Declarations:
         if "cost" in words:
             built.cost(words["cost"])
         _operation_behavior(built, words)
+        if words.get("custom"):
+            _custom_effects(built, words["custom"])
         if "timeout" in words:
             built.timeout(words["timeout"])
         if words.get("background"):
@@ -791,12 +828,23 @@ class _Declarations:
         registered = self.operation(cls.__name__, built)
         if registered.ref is not None:
             self._registered_bases[("operations", cls)] = registered.ref
+            _SHARED_BASES[("operations", cls)] = registered.ref
         style = words.get("paging") or declarative.inherited_word(cls, "paging")
         if "reads" in words:
             handle, declaration = read_of(
                 words["reads"], built, style, lambda item: self.read(cls.__name__, item)
             )
-            bind_inline_read(built, handle, declaration, style)
+            bind_inline_read(
+                built,
+                handle,
+                declaration,
+                style,
+                _read_bindings(handle, declaration, words.get("binds")),
+                words.get("missing"),
+            )
+        elif "binds" in words or "missing" in words:
+            if not abstract:
+                raise AuthoringError(f"{cls.__name__} writes binds or missing but no reads")
         elif style is not None and not abstract:
             raise AuthoringError(f"{cls.__name__} writes paging but no reads")
         if "clears" in words:

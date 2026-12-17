@@ -388,6 +388,14 @@ def resolve_settings(
         composed = [scope for scope in scopes if item.group in scope.groups]
 
         requirement = operation._authenticated
+        # A base that states it is closer than the group's and feature's default.
+        base = operation._parent
+        while requirement is None and base is not None:
+            parent = operations.get(base.identity)
+            if parent is None:
+                break
+            requirement = parent._authenticated
+            base = parent._parent
         for scope in narrower:
             if requirement is None:
                 requirement = scope.authentication_default

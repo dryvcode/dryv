@@ -117,7 +117,8 @@ class PolicyEither(ContractModel):
 
 
 class Access(ContractModel):
-    authenticated: bool = False
+    # None leaves it to a base; the closest operation that states it wins.
+    authenticated: bool | None = None
     # Every entry must pass.
     policies: list[PolicyRef | PolicyEither] = Field(default_factory=list)
 

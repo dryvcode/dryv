@@ -545,6 +545,10 @@ A read of many rows needs a bound: `Read(Item).most(100)` caps an unpaged read, 
 
 `role = OperationRole.LIST`; `scope = (Item.account_id, SignedIn, Actor.account)` (one binding, or a list of them) ties a record field to a policy value; `limit = (10, 900, trusted("client_address"))` is count, window in seconds and key (an input field or a trusted value), or a list; `once = True` remembers a repeated request for a day by the client key and the caller (`once = hours(1)` sets the time); `retry = 3` or `retry = (3, 2)` (attempts, backoff seconds); `confirm = (Command.amount,)` or a schema class names the inputs a one-time approval covers; `writes = Mutation.create(Item)` with no assignments sets each field named like an input field (`update` and `delete` select by the identity fields and `update` sets the rest).
 
+`binds = (ById.id, SignedIn, Actor.account)` (or a list of such tuples) ties a parameter of the operation's `reads` to a policy value instead of an input field; `missing = NotFound` names the failure for a record that is not there. `custom = True` marks a handwritten body that reads and writes; `custom = ("reads", "external")` names its effects (`reads`, `writes`, `external`). A body that is a `reads` or `writes` word cannot also be `custom`.
+
+An abstract operation base is registered once, in any group, and an operation in any group may extend it. `authenticated` is decided by the closest operation that states it: a child's `authenticated = False` overrides a base's `True`, and a base's value beats the group's default.
+
 ### Conditions
 
 `@condition` names a fact about a record. Inside it `cls` is the record, so `cls.archived_at` is its field; compare with `==`, `!=`, `<`, `<=`, `>` and `>=` against `EMPTY` (null or missing), `NOW` (the time of the request) or a plain value, and combine with `&`, `|` and `~`. The result is recorded as an expression named after the schema and the method (`InvitePending`), and `cls.pending` is that expression, so `Unique(cls.email, when=cls.pending, failure=Taken)` names it. A unique rule's condition is one empty-or-not test of a stored field, which is what an index can enforce.

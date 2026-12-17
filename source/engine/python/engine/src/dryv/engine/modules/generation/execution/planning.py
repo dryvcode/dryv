@@ -139,7 +139,7 @@ def execution_plan(ir: DryvIR, application: str) -> ExecutionPlan:
             else op.execution.retry.backoff.seconds,
             timeout=None if op.execution.timeout is None else op.execution.timeout.seconds,
             idempotency=op.execution.idempotency,
-            authenticated=op.access.authenticated,
+            authenticated=bool(op.access.authenticated),
             policies=[[item.ref for item in group] for group in op.access.requirements()],
             emitted_events=[item.ref for item in op.emits],
             external=persistence is None,

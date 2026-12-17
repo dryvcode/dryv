@@ -87,7 +87,7 @@ def _evaluated(operation: Operation, policies: Policies) -> Iterator[Policy]:
 
 # A new security meaning is one name in SecurityRule and one line here.
 SECURITY_RULES: dict[SecurityRule, Callable[[Operation, Declarations], bool]] = {
-    "authentication": lambda operation, _: operation.access.authenticated,
+    "authentication": lambda operation, _: bool(operation.access.authenticated),
     "policies": lambda operation, _: bool(operation.access.policies),
     "policy-decisions": lambda operation, declared: any(
         policy.decides is not None for policy in _evaluated(operation, declared.policies)

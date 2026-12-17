@@ -58,7 +58,7 @@ An incompatible direct reference produces `ir.operation.projection_purpose_incom
 
 ## Bases
 
-An operation has at most one parent, written `extends`, and `abstract: true` marks a base.
+An operation has at most one parent, written `extends`, and `abstract: true` marks a base; a base may belong to a different group than its child. `access.authenticated` may be left unset (null) so a base decides it: the closest operation that states it wins, and a child that states `false` overrides a base's `true`.
 
 ```yaml
 operations:
