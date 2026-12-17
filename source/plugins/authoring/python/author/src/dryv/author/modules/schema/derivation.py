@@ -20,7 +20,8 @@ from dryv.author.modules.schema.fields import Field, FieldInfo, FieldInspection,
 _WORDS = frozenset({"purpose", "modify", "pick", "roles"})
 
 # The filter operators a FIND projection offers as input fields, in the order they are written.
-# Operators that take a list or two values (in, between, contains-any, ...) have none yet.
+# `between` has two: `<field>_from` (greater-than-or-equal) and `<field>_to` (less-than-or-equal).
+# Operators that take a list (in, not-in, contains-any, contains-all) have none yet.
 FIND_OPERATORS = (
     "equal",
     "not-equal",
@@ -32,6 +33,9 @@ FIND_OPERATORS = (
     "less-than",
     "less-than-or-equal",
 )
+
+
+_BETWEEN = (("_from", "greater-than-or-equal"), ("_to", "less-than-or-equal"))
 
 
 def find_field_name(name: str, operator: str) -> str:
@@ -197,8 +201,14 @@ def derive_projection(
             if change is not None:
                 raise AuthoringError("modify is not available on a FIND projection")
             allowed = FieldInspection.find_operators(fields[name].spec)
-            for operator in (item for item in FIND_OPERATORS if item in allowed):
-                label = find_field_name(name, operator)
+            asked = [
+                (find_field_name(name, operator), operator)
+                for operator in FIND_OPERATORS
+                if operator in allowed
+            ]
+            if "between" in allowed:
+                asked.extend((f"{name}{suffix}", operator) for suffix, operator in _BETWEEN)
+            for label, operator in asked:
                 found = Field.project(cast("Field[Any]", fields[name]))
                 found.spec = FieldInspection.filter_input(found.spec)
                 found = found.optional()
