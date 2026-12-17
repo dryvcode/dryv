@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0
+
+- Use cases take `execute(input, caller)`: policy-sourced values and record scope on the operation's own record read from the typed `caller` and refuse a caller without them (403).
+- Keyset paging (opaque cursor, `next`), declared with `read-paging`, `operation-paging` and `record-scope`.
+- Output keys use the contract's raw names. An operation without a read, a scope that reaches another record or offers alternatives, and an operation paging that differs from the read's now stop generation with a message instead of rendering a stub.
+- `tests/fixtures`: the contract, generation project and pg-mem spec the use cases are verified against (`run.sh`).
+
 ## 0.7.0
 
 - New `usecase` template, bound as `operation.usecase`: one typed TypeORM query-builder use case per HTTP operation, rendered from the operation's read plan (filters, conditions, text match, soft-delete live predicate, offset and page paging, `most` bound, one-row reads with their failure, grouped and distinct reads, dynamic sort, search and select). Writes render a stub that throws `NotImplementedException`; keyset paging, full text, aggregates over relations, operation-level paging and owner assignment report a generation error.

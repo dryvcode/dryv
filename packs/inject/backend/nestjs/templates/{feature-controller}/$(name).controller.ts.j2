@@ -91,6 +91,7 @@ import { CalendarDatePipe } from "{{ (file.path.import_base or ('#root/' ~ (file
 import type { z } from "zod";
 {%- endif %}
 
+import { CallerOf, type Caller } from "{{ (file.path.import_base ~ 'common/server/http/caller.decorator.ts') if file.path.import_base else ('#root/' ~ (file.path.workspace | replace(file.path.pack, '')) ~ 'common/server/http/caller.decorator.ts') }}";
 import { Cookie } from "{{ (file.path.import_base ~ 'common/server/http/cookie.decorator.ts') if file.path.import_base else ('#root/' ~ (file.path.workspace | replace(file.path.pack, '')) ~ 'common/server/http/cookie.decorator.ts') }}";
 {%- if zod or joi %}
 import { SchemaValidationPipe } from "{{ (file.path.import_base ~ 'common/server/validation/schema-validation.pipe.ts') if file.path.import_base else ('#root/' ~ (file.path.workspace | replace(file.path.pack, '')) ~ 'common/server/validation/schema-validation.pipe.ts') }}";
@@ -111,8 +112,9 @@ import { {{ group.name.pascal }}{{ feature.name.pascal }}Service } from "./{{ fe
 {%- for binding in http.inputs %}
     {% if binding.is.path %}@Param("{{ binding.name }}"{{ scalar_pipe(binding.port.value) }}){% elif binding.is.query %}@Query("{{ binding.name }}"{{ scalar_pipe(binding.port.value) }}){% elif binding.is.query_object %}@Query({{ body_pipe(binding.port.value) }}){% elif binding.is.header %}@Headers("{{ binding.name }}"){% elif binding.is.cookie %}@Cookie("{{ binding.name }}"){% else %}@Body({{ body_pipe(binding.port.value) }}){% endif %} {{ binding.port.name.camel }}: {{ ts_type(binding.port.value) }},
 {%- endfor %}
+    @CallerOf() caller: Caller,
   ): {{ result(operation) }} {
-    return this.service.{{ operation.name.camel }}({{ call_input(operation, http) }});
+    return this.service.{{ operation.name.camel }}({{ call_input(operation, http) }}{% if call_input(operation, http) | trim %}, {% endif %}caller);
   }
 {%- endmacro %}
 

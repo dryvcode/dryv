@@ -4,7 +4,7 @@ source: templates
 
 info:
   title: TypeORM Entities
-  version: 0.7.0
+  version: 0.8.0
   description: Generates TypeORM entities with typed columns, indexes, checks and relations from entity-role schemas.
   purpose: persistence
   summary: TypeORM entities with typed columns, relations, checks and indexes.
@@ -27,6 +27,9 @@ capabilities:
     - dynamic-reads
     - query-conditions
     - query-grouping
+    - read-paging
+    - operation-paging
+    - record-scope
 
 inputs:
   naming_strategy:

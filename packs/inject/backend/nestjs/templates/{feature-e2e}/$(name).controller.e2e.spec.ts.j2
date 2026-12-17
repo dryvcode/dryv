@@ -195,7 +195,7 @@ describe("{{ http.method }} {{ http.path.effective }} ({{ operation.name.camel }
     expect(response.status, await response.clone().text()).toBe({{ success_status(http) }});
     expect(service.{{ operation.name.camel }}).toHaveBeenCalledTimes(1);
 {%- if expected_input(operation, http) %}
-    expect(service.{{ operation.name.camel }}).toHaveBeenCalledWith({{ expected_input(operation, http) }});
+    expect(service.{{ operation.name.camel }}).toHaveBeenCalledWith({{ expected_input(operation, http) }}, expect.anything());
 {%- endif %}
 {%- if output_example(operation) %}
     expect(await response.json()).toEqual(JSON.parse(JSON.stringify(result)));

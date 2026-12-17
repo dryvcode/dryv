@@ -53,4 +53,6 @@ Bind this pack as `operation.usecase` and each HTTP operation gets `<group>/feat
 
 Verified by generating a small contract and running the output with `tsc` and Vitest against pg-mem: filters, text match, paging bounds, `most`, one-row failure, grouped and distinct reads, dynamic sort, search and select.
 
-Not rendered yet (generation fails with a clear message): keyset paging, full text, summaries over relations, operation-level paging, owner assignment and policy-sourced values, because use cases receive no caller context.
+`execute(input, caller)` receives a typed `Caller` (`common/server/persistence/caller.ts`): the values the operation's policies produced. Policy-sourced values and record scope on the operation's own record read from it; a missing or blank value is a 403.
+
+Not rendered yet (generation fails with a clear message): full text, summaries over relations, scopes through relations or with alternatives, owner assignment and every write. `tests/fixtures/run.sh` reruns the conformance check.

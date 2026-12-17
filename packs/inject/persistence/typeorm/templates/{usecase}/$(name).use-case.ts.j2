@@ -44,7 +44,8 @@
 {%- if parameter.source.kind == 'input' -%}input.{{ parameter.names.camel }}
 {%- elif parameter.source.kind == 'literal' -%}{{ parameter.source.value_json }}
 {%- elif parameter.source.kind == 'now' -%}new Date()
-{%- else -%}{{ unsupported('a ' ~ parameter.source.kind ~ ' parameter (' ~ name ~ '): the use case receives no caller identity') }}
+{%- elif parameter.source.kind == 'policy' -%}trusted(caller, {{ parameter.source.policy | tojson }}, {{ parameter.source.name | tojson }})
+{%- else -%}{{ unsupported('a ' ~ parameter.source.kind ~ ' parameter (' ~ name ~ ')') }}
 {%- endif -%}
 {%- endif -%}{%- endfor -%}
 {%- endmacro -%}
@@ -106,15 +107,21 @@ compare({{ column(item.column) }}, "{{ {'equal': '=', 'not-equal': '<>', 'less-t
 
 {%- set read = operation.read -%}
 {%- set usecase = file.symbol -%}
-import { Injectable{% if read and read.dynamic %}, BadRequestException{% endif %}{% if read and read.missing %}, HttpException{% endif %}{% if read %}, InternalServerErrorException{% else %}, NotImplementedException{% endif %} } from "@nestjs/common";
+import { Injectable{% if read and read.dynamic %}, BadRequestException{% endif %}{% if read and read.missing %}, HttpException{% endif %}{% if read %}, InternalServerErrorException{% endif %} } from "@nestjs/common";
 {%- if read %}
 import { DataSource } from "typeorm";
+import { trusted, type Caller } from "{{ (file.path.import_base ~ 'common/server/persistence/caller.ts') if file.path.import_base else '../../../common/server/persistence/caller.ts' }}";
 import { {{ entity_symbol(read.root) }} } from "{% for dependency in file.dependencies %}{% if dependency.target.id == read.root %}{{ (dependency.path.prefixed or ('./' ~ dependency.path.relative)) }}{% endif %}{% endfor %}";
 import {
   allOf,
   anyOf,
   bounded,
   compare,
+{%- if read.keyset %}
+  decodeCursor,
+  encodeCursor,
+  keysetAfter,
+{%- endif %}
   emptiness,
 {%- if read.dynamic and read.dynamic.search %}
   escapeLike,
@@ -132,19 +139,15 @@ import {
  */
 @Injectable()
 export class {{ usecase }} {
-{%- if not read %}
-  execute(..._input: unknown[]): Promise<never> {
-    return Promise.reject(
-      new NotImplementedException("{{ operation.name.raw }} has no read to run; bind a use case that implements it."),
-    );
-  }
-{%- else %}
+{%- if not read %}{{ unsupported('an operation without a read (writes are not rendered yet)') }}{%- else %}
 {%- if read.rules %}{{ unsupported('eligibility rules') }}{% endif %}
-{%- if read.keyset %}{{ unsupported('keyset paging') }}{% endif %}
+{%- if operation.paging and operation.paging.kind != read.paging %}{{ unsupported('operation paging that differs from the read paging') }}{% endif %}
+{%- if operation.scope %}{% for binding in operation.scope.bindings %}{% if not binding.target or binding.target.schema.id != read.root %}{{ unsupported('a record scope that reaches another record or offers alternatives') }}{% endif %}{% endfor %}{% endif %}
 {%- if read.full_text %}{{ unsupported('full-text search') }}{% endif %}
   constructor(private readonly dataSource: DataSource) {}
 
-  async execute(input: {{ input_type() }}) {
+  async execute(input: {{ input_type() }}, caller: Caller) {
+    void caller;
     const query = this.dataSource.createQueryBuilder({{ entity_symbol(read.root) }}, "t0");
     const joined = new Map<string, string>();
     const join = (relation: string): string => {
@@ -162,6 +165,9 @@ export class {{ usecase }} {
 {%- endfor %}
 
     const conditions: Maybe[] = [
+{%- if operation.scope %}{% for binding in operation.scope.bindings %}
+      compare("t0.{{ binding.target.field.camel }}", "=", "s{{ loop.index }}", trusted(caller, {{ binding.source.policy.id | tojson }}, {{ binding.source.name.raw | tojson }})),
+{%- endfor %}{% endif %}
 {%- for item in read.where %}
       {{ level0(item, count) }},
 {%- endfor %}
@@ -208,6 +214,15 @@ export class {{ usecase }} {
     const limit = bounded(input.{{ member(read.page.limit) }}, {{ read.page.default_limit if read.page.default_limit is not none else 'undefined' }}, 1, {{ read.page.max_limit }}, "{{ read.page.limit }}");
     const offset = Math.max(Math.trunc(input.{{ member(read.page.offset) }} ?? 0), 0);
     query.limit(limit).offset(offset);
+{%- elif read.keyset %}
+    const size = bounded(input.{{ member(read.keyset.limit) }}, {{ read.keyset.default_limit if read.keyset.default_limit is not none else 'undefined' }}, 1, {{ read.keyset.max_limit }}, "{{ read.keyset.limit }}");
+    const keys = orders.map(([column]) => column.slice(3));
+    const cursor = decodeCursor(input.{{ member(read.keyset.after) }});
+    if (cursor !== undefined) {
+      const after = keysetAfter(orders, cursor);
+      query.andWhere(after.sql, after.values);
+    }
+    query.limit(size + 1);
 {%- elif read.pages %}
     const size = bounded(input.{{ member(read.pages.size) }}, {{ read.pages.default_size if read.pages.default_size is not none else 'undefined' }}, 1, {{ read.pages.max_size }}, "{{ read.pages.size }}");
     const page = Math.max(Math.trunc(input.{{ member(read.pages.page) }} ?? 1), 1);
@@ -222,11 +237,11 @@ export class {{ usecase }} {
     query.select([]);
 {%- for item in read.select %}
 {%- if item.kind == 'field' %}
-    query.addSelect({{ column(item.column) }}, "{{ item.names.camel }}");
+    query.addSelect({{ column(item.column) }}, "{{ item.name }}");
 {%- elif item.kind == 'count' and item.path | length == 0 %}
-    query.addSelect("COUNT(*)", "{{ item.names.camel }}");
+    query.addSelect("COUNT(*)", "{{ item.name }}");
 {%- elif item.kind == 'aggregate' and item.path | length == 0 %}
-    query.addSelect("{{ {'sum': 'SUM', 'min': 'MIN', 'max': 'MAX', 'average': 'AVG'}[item.function] }}(t0.{{ item.target_names.camel }})", "{{ item.names.camel }}");
+    query.addSelect("{{ {'sum': 'SUM', 'min': 'MIN', 'max': 'MAX', 'average': 'AVG'}[item.function] }}(t0.{{ item.target_names.camel }})", "{{ item.name }}");
 {%- else %}{{ unsupported('a ' ~ item.kind ~ ' selection (' ~ item.name ~ ') that reaches a relation in a grouped read') }}
 {%- endif %}
 {%- endfor %}
@@ -239,14 +254,22 @@ export class {{ usecase }} {
     const entities = await query.getRawMany<Record<string, unknown>>();
     const rows = entities.map((row) => ({
 {%- for item in read.select %}
-      {{ item.names.camel }}: {% if item.kind == 'field' %}row["{{ item.names.camel }}"] as {{ entity_symbol(read.root) }}["{{ item.column.names.camel }}"]{% elif item.kind == 'count' %}Number(row["{{ item.names.camel }}"]){% else %}row["{{ item.names.camel }}"] === null ? null : Number(row["{{ item.names.camel }}"]){% endif %},
+      {{ item.name | tojson }}: {% if item.kind == 'field' %}row["{{ item.name }}"] as {{ entity_symbol(read.root) }}["{{ item.column.names.camel }}"]{% elif item.kind == 'count' %}Number(row["{{ item.name }}"]){% else %}row["{{ item.name }}"] === null ? null : Number(row["{{ item.name }}"]){% endif %},
 {%- endfor %}
     }));
 {%- else %}
-    const entities = await query.getMany();
+    const fetched = await query.getMany();
+{%- if read.keyset %}
+    const entities = fetched.slice(0, size);
+    const last = entities.at(-1) as Record<string, unknown> | undefined;
+    const next =
+      fetched.length > size && last !== undefined ? encodeCursor(keys.map((key) => last[key])) : null;
+{%- else %}
+    const entities = fetched;
+{%- endif %}
     const rows = entities.map((row) => ({
 {%- for item in read.select %}
-      {{ item.names.camel }}: {% if item.column.path | length == 0 %}row.{{ item.column.names.camel }}{% else %}row.{{ relation_name(item.column.path[0].source_names.camel) }}?.{{ item.column.names.camel }} ?? null{% endif %},
+      {{ item.name | tojson }}: {% if item.column.path | length == 0 %}row.{{ item.column.names.camel }}{% else %}row.{{ relation_name(item.column.path[0].source_names.camel) }}?.{{ item.column.names.camel }} ?? null{% endif %},
 {%- endfor %}
     }));
 {%- endif %}
@@ -254,7 +277,7 @@ export class {{ usecase }} {
     const selected = input.{{ member(read.dynamic.select.parameter) }};
     const selectable: Record<string, string> = {
 {%- for name in read.dynamic.select.fields %}
-      {{ name | tojson }}: "{{ read.dynamic.select.field_names[loop.index0].camel }}",
+      {{ name | tojson }}: {{ name | tojson }},
 {%- endfor %}
     };
     if (selected !== undefined) {
@@ -281,7 +304,7 @@ export class {{ usecase }} {
 {%- elif read.envelope %}
     return {
 {%- for entry in read.envelope %}
-      {{ entry.names.camel | tojson }}: {% if entry.value == 'rows' %}rows{% elif entry.value == 'total' %}total{% elif entry.value == 'limit' or entry.value == 'size' %}{{ 'limit' if read.page else 'size' }}{% elif entry.value == 'offset' %}offset{% elif entry.value == 'page' %}{{ 'page' if read.pages else '1' }}{% elif entry.value == 'pages' %}Math.ceil(total / {{ 'size' if read.pages else 'limit' }}){% else %}{{ unsupported('the ' ~ entry.value ~ ' envelope member') }}{% endif %},
+      {{ entry.name | tojson }}: {% if entry.value == 'rows' %}rows{% elif entry.value == 'total' %}total{% elif entry.value == 'limit' or entry.value == 'size' %}{{ 'limit' if read.page else 'size' }}{% elif entry.value == 'offset' %}offset{% elif entry.value == 'page' %}{{ 'page' if read.pages else '1' }}{% elif entry.value == 'next' and read.keyset %}next{% elif entry.value == 'limit' and read.keyset %}size{% elif entry.value == 'pages' %}Math.ceil(total / {{ 'size' if read.pages else 'limit' }}){% else %}{{ unsupported('the ' ~ entry.value ~ ' envelope member') }}{% endif %},
 {%- endfor %}
     };
 {%- else %}

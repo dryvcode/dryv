@@ -3,6 +3,8 @@
  * contract: each call is written out per operation, column by column.
  */
 
+import { BadRequestException } from "@nestjs/common";
+
 export interface Condition {
   readonly sql: string;
   readonly values: Readonly<Record<string, unknown>>;
@@ -105,4 +107,38 @@ export function bounded(
   const chosen = value ?? fallback;
   if (chosen === undefined) throw new RangeError(`${name} is required`);
   return Math.min(Math.max(Math.trunc(chosen), least), most);
+}
+
+/** One page of a cursor-paged read: the rows after the cursor in the read's final order. */
+export function keysetAfter(
+  orders: ReadonlyArray<readonly [string, "ASC" | "DESC"]>,
+  cursor: readonly unknown[],
+): Condition {
+  if (cursor.length !== orders.length) throw new BadRequestException("Invalid cursor.");
+  const branches: string[] = [];
+  const values: Record<string, unknown> = {};
+  orders.forEach(([column, direction], index) => {
+    const parts = orders
+      .slice(0, index)
+      .map(([earlier], position) => `${earlier} = :k${position}`);
+    parts.push(`${column} ${direction === "ASC" ? ">" : "<"} :k${index}`);
+    branches.push(`(${parts.join(" AND ")})`);
+    values[`k${index}`] = cursor[index];
+  });
+  return { sql: `(${branches.join(" OR ")})`, values };
+}
+
+export function encodeCursor(values: readonly unknown[]): string {
+  return Buffer.from(JSON.stringify(values), "utf8").toString("base64url");
+}
+
+export function decodeCursor(text: string | undefined): unknown[] | undefined {
+  if (text === undefined || text === "") return undefined;
+  try {
+    const parsed: unknown = JSON.parse(Buffer.from(text, "base64url").toString("utf8"));
+    if (Array.isArray(parsed)) return parsed;
+  } catch {
+    // Falls through to the refusal below.
+  }
+  throw new BadRequestException("Invalid cursor.");
 }

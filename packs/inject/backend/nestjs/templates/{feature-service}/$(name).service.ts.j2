@@ -44,7 +44,7 @@
 {%- endif -%}
 {%- endmacro -%}
 {%- macro signature(operation) -%}
-{%- if operation.input %}input: {{ input_type(operation) }}{% endif -%}
+{%- if operation.input %}input: {{ input_type(operation) }}, {% endif -%}caller: Caller
 {%- endmacro -%}
 {%- macro result(operation) -%}
 Promise<{% if operation.output %}{{ ts_type(operation.output.value) }}{% if operation.output.array is not none %}[]{% endif %}{% else %}void{% endif %}>
@@ -71,9 +71,10 @@ Promise<{% if operation.output %}{{ ts_type(operation.output.value) }}{% if oper
 {%- if dependency.slot == 'operation.usecase' and dependency.target.id == operation.id -%}{{ dependency.symbol }}{%- endif -%}
 {%- endfor -%}
 {%- endmacro -%}
-{%- macro call_args(operation) -%}{%- if operation.input -%}input{%- endif -%}{%- endmacro -%}
+{%- macro call_args(operation) -%}{%- if operation.input -%}input{%- else -%}{}{%- endif -%}, caller{%- endmacro -%}
 {%- set zod = uses_pack('inject.validation.zod') != '' -%}
 import { Injectable } from "@nestjs/common";
+import type { Caller } from "{{ (file.path.import_base ~ 'common/server/http/caller.decorator.ts') if file.path.import_base else ('#root/' ~ (file.path.workspace | replace(file.path.pack, '')) ~ 'common/server/http/caller.decorator.ts') }}";
 {%- if zod %}
 import type { z } from "zod";
 {%- endif %}

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0
+
+- Every controller method receives a typed `caller` (`common/server/http/caller.decorator.ts`, read from `request.caller`) and passes it to the service and the use case: `execute(input, caller)`. The values policies produced reach use cases through it.
+
 ## 0.9.0
 
 - Merge the service contract and implementation into one file; drop the feature and root barrels.
