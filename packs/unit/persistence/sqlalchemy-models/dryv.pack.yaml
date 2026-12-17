@@ -5,7 +5,7 @@ source: templates
 
 info:
   title: SQLAlchemy Models
-  version: 0.1.3
+  version: 0.2.0
   description: Generates SQLAlchemy 2.1 declarative models from persistent Dryv schemas.
 
   purpose: persistence
@@ -14,7 +14,19 @@ info:
   frameworks: [sqlalchemy]
   tags: [entities, database, orm, python]
 
-capabilities: { persistence: true, stores: true }
+# Rules the generated use cases enforce, each checked by running them (see tests/fixtures).
+capabilities:
+  persistence: true
+  stores: true
+  security:
+    - read-bound
+    - read-paging
+    - operation-paging
+    - list-filters
+    - dynamic-reads
+    - query-conditions
+    - query-grouping
+    - record-scope
 
 plugins:
   - name: jinja
@@ -27,6 +39,13 @@ selections:
       all: { role: entity }
     scope: each
 
+  # One use case per HTTP operation: a typed query for a read.
+  usecases:
+    subject: operation
+    filter:
+      all: { facet: http }
+    scope: each
+
 templates:
   entity:
     $ref: "#/selections/entities"
@@ -35,6 +54,15 @@ templates:
       symbol: $(group.name.pascal)$(subject.name.pascal)Entity
     imports:
       - $ref: "#/templates/entity"
+
+  usecase:
+    $ref: "#/selections/usecases"
+    output:
+      name: $(group.name.snake)_$(subject.name.snake)
+      symbol: $(subject.name.pascal)UseCase
+    imports:
+      - $ref: "#/templates/entity"
+        transitive: true
 
   models-index:
     exports:
@@ -47,3 +75,5 @@ templates:
 provides:
   schema.persistence:
     $ref: "#/templates/entity"
+  operation.usecase:
+    $ref: "#/templates/usecase"

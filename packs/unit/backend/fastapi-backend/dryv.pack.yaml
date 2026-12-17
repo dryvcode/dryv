@@ -8,13 +8,18 @@ source: templates
 
 info:
   title: FastAPI Backend
-  version: 0.1.1
+  version: 0.2.0
   description: Generates Pydantic models, abstract feature services and FastAPI routers that delegate to them.
   purpose: backend
   summary: FastAPI routers and Pydantic models.
   languages: [python]
   frameworks: [fastapi, pydantic]
   tags: [backend, rest, http]
+
+needs:
+  # Per-operation use cases (for example from unit/persistence/sqlalchemy-models): when bound, each
+  # service gets an implementation that delegates to them and every route passes a typed `caller`.
+  operation.usecase: { required: false }
 
 plugins:
   - name: jinja
@@ -80,6 +85,7 @@ templates:
       - $ref: '#/templates/enum'
       - $ref: '#/templates/model'
       - $ref: '#/templates/generic'
+      - $ref: '#/needs/operation.usecase'
 
   models-index:
     exports:

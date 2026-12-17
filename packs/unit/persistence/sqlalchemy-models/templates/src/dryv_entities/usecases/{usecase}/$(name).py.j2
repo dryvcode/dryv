@@ -1,0 +1,289 @@
+{#- One use case per operation: a typed SQLAlchemy query built from the operation's read. -#}
+{%- macro unsupported(what) -%}{{ {}['The SQLAlchemy use case cannot render ' ~ what ~ ' of ' ~ operation.name.raw] }}{%- endmacro -%}
+
+{%- macro entity_symbol(schema_id) -%}
+{%- for dependency in file.dependencies -%}
+{%- if dependency.target.id == schema_id -%}{{ dependency.symbol }}{%- endif -%}
+{%- endfor -%}
+{%- endmacro -%}
+
+{%- macro py_scalar(value) -%}
+{%- if value.is.property and value.is.primitive and value.property.primitive.is.boolean -%}bool
+{%- elif value.is.property and value.is.primitive and value.property.primitive.is.integer -%}int
+{%- elif value.is.property and value.is.primitive and value.property.primitive.is.number -%}float
+{%- elif value.is.property and value.is.primitive and value.property.primitive.is.uuid -%}UUID
+{%- else -%}str
+{%- endif -%}
+{%- endmacro -%}
+
+{#- The relation alias for a forward single relation, joined once. -#}
+{%- macro column(item) -%}
+{%- if item.path | length == 0 -%}t0.{{ item.names.snake }}
+{%- elif item.path | length == 1 and not item.path[0].many -%}rel_{{ item.path[0].source_names.snake }}.{{ item.names.snake }}
+{%- else -%}{{ unsupported('a column reached through ' ~ (item.path | length) ~ ' relations or a to-many relation') }}
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro argument(name) -%}
+{%- for parameter in operation.read.parameters -%}{%- if parameter.name == name -%}
+{%- if parameter.source.kind == 'input' -%}input.{{ parameter.names.snake }}
+{%- elif parameter.source.kind == 'literal' -%}{{ parameter.source.value_json }}
+{%- elif parameter.source.kind == 'now' -%}datetime.now(timezone.utc)
+{%- elif parameter.source.kind == 'policy' -%}q.trusted(caller, {{ parameter.source.policy | tojson }}, {{ parameter.source.name | tojson }})
+{%- else -%}{{ unsupported('a ' ~ parameter.source.kind ~ ' parameter (' ~ name ~ ')') }}
+{%- endif -%}
+{%- endif -%}{%- endfor -%}
+{%- endmacro -%}
+
+{%- macro empty_matches(name) -%}
+{%- for parameter in operation.read.parameters -%}{%- if parameter.name == name and parameter.match_empty -%}x{%- endif -%}{%- endfor -%}
+{%- endmacro -%}
+
+{%- macro member(name) -%}
+{%- for parameter in operation.read.parameters -%}{%- if parameter.name == name -%}{{ parameter.names.snake }}{%- endif -%}{%- endfor -%}
+{%- endmacro -%}
+
+{%- macro call_of(item, value) -%}
+{%- if item.operator in ['equal', 'not-equal', 'less-than', 'less-than-or-equal', 'greater-than', 'greater-than-or-equal'] -%}
+q.compare({{ column(item.column) }}, "{{ {'equal': '=', 'not-equal': '<>', 'less-than': '<', 'less-than-or-equal': '<=', 'greater-than': '>', 'greater-than-or-equal': '>='}[item.operator] }}", {{ value }})
+{%- elif item.operator in ['in', 'not-in'] -%}q.membership({{ column(item.column) }}, {{ 'True' if item.operator == 'not-in' else 'False' }}, {{ value }})
+{%- elif item.operator in ['contains', 'starts-with', 'ends-with'] -%}q.text_match({{ column(item.column) }}, "{{ item.operator }}", {{ value }})
+{%- else -%}{{ unsupported('the ' ~ item.operator ~ ' operator') }}
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro leaf(item) -%}
+{%- if item.column and item.column.path %}{{ unsupported('a condition on a related record') }}{% endif -%}
+{%- if item.operator == 'null' -%}q.emptiness({{ column(item.column) }}, {{ 'True' if item.is_null else 'False' }})
+{%- else -%}
+{%- set value = argument(item.parameter) if item.parameter else item.constant_json -%}
+{%- if item.parameter and empty_matches(item.parameter) -%}(
+{{- call_of(item, value) }} if {{ value }} is not None else q.emptiness({{ column(item.column) }}, True)){%- else -%}{{ call_of(item, value) }}{%- endif -%}
+{%- endif -%}
+{%- endmacro -%}
+
+{#- Condition groups nest to four levels; the template engine does not allow recursion. -#}
+{%- macro level3(item) -%}
+{%- if item.operator in ['all', 'any', 'not'] -%}{{ unsupported('condition groups nested more than four deep') }}{%- else -%}{{ leaf(item) }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro level2(item) -%}
+{%- if item.operator == 'all' -%}q.all_of([{% for child in item.items %}{{ level3(child) }}, {% endfor %}])
+{%- elif item.operator == 'any' -%}q.any_of([{% for child in item.items %}{{ level3(child) }}, {% endfor %}])
+{%- elif item.operator == 'not' -%}q.negate(q.all_of([{% for child in item.items %}{{ level3(child) }}, {% endfor %}]))
+{%- else -%}{{ leaf(item) }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro level1(item) -%}
+{%- if item.operator == 'all' -%}q.all_of([{% for child in item.items %}{{ level2(child) }}, {% endfor %}])
+{%- elif item.operator == 'any' -%}q.any_of([{% for child in item.items %}{{ level2(child) }}, {% endfor %}])
+{%- elif item.operator == 'not' -%}q.negate(q.all_of([{% for child in item.items %}{{ level2(child) }}, {% endfor %}]))
+{%- else -%}{{ leaf(item) }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro level0(item) -%}
+{%- if item.operator == 'all' -%}q.all_of([{% for child in item.items %}{{ level1(child) }}, {% endfor %}])
+{%- elif item.operator == 'any' -%}q.any_of([{% for child in item.items %}{{ level1(child) }}, {% endfor %}])
+{%- elif item.operator == 'not' -%}q.negate(q.all_of([{% for child in item.items %}{{ level1(child) }}, {% endfor %}]))
+{%- else -%}{{ leaf(item) }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro uses_now() -%}{%- for parameter in operation.read.parameters -%}{%- if parameter.source.kind == 'now' -%}x{%- endif -%}{%- endfor -%}{%- endmacro -%}
+{%- macro uses_uuid() -%}{%- if operation.input -%}{%- for field in operation.input.fields -%}{%- if field.value.is.property and field.value.is.primitive and field.value.property.primitive.is.uuid -%}x{%- endif -%}{%- endfor -%}{%- endif -%}{%- endmacro -%}
+{%- macro uses_joins() -%}{%- for item in operation.read.select -%}{%- if item.kind == 'field' and item.column.path | length == 1 -%}x{%- endif -%}{%- endfor -%}{%- endmacro -%}
+
+{%- set read = operation.read -%}
+{%- if not read -%}{{ unsupported('an operation without a read (writes are not rendered yet)') }}{%- endif -%}
+{%- if read.rules %}{{ unsupported('eligibility rules') }}{% endif -%}
+{%- if read.full_text %}{{ unsupported('full-text search') }}{% endif -%}
+{%- if operation.paging and operation.paging.kind != read.paging %}{{ unsupported('operation paging that differs from the read paging') }}{% endif -%}
+{%- if operation.scope %}{% for binding in operation.scope.bindings %}{% if not binding.target or binding.target.schema.id != read.root %}{{ unsupported('a record scope that reaches another record or offers alternatives') }}{% endif %}{% endfor %}{% endif -%}
+{%- for item in read.select %}{% if item.kind != 'field' and not (read.group_by or read.distinct) %}{{ unsupported('a ' ~ item.kind ~ ' selection (' ~ item.name ~ ')') }}{% endif %}{% endfor -%}
+{%- set entity = entity_symbol(read.root) -%}
+"""{{ operation.name.title }}: {{ 'one record' if not read.many else 'a list' }} of {{ read.root }}.
+
+Regenerated by Dryv from the operation's read; edit the contract, not this file.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+{%- if uses_now() %}
+from datetime import datetime, timezone
+{%- endif %}
+from typing import Any, Literal
+{%- if uses_uuid() %}
+from uuid import UUID
+{%- endif %}
+
+import sqlalchemy as sa
+{%- if uses_joins() %}
+from sqlalchemy import orm
+{%- endif %}
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+import dryv_entities.usecases.support as q
+{% for dependency in file.dependencies %}{% if dependency.target.id == read.root %}from dryv_entities.{{ dependency.path.relative | replace('../', '') | replace('/', '.') | replace('.py', '') }} import {{ dependency.symbol }}
+{% endif %}{% endfor %}
+{%- for step_owner in read.select %}{% if step_owner.kind == 'field' and step_owner.column.path | length == 1 %}{% for dependency in file.dependencies %}{% if dependency.target.id == step_owner.column.path[0].target %}from dryv_entities.{{ dependency.path.relative | replace('../', '') | replace('/', '.') | replace('.py', '') }} import {{ dependency.symbol }}
+{% endif %}{% endfor %}{% endif %}{% endfor %}
+
+@dataclass(frozen=True, kw_only=True)
+class {{ file.symbol }}Input:
+    """What {{ operation.name.title }} reads from the request."""
+{% for field in operation.input.fields if operation.input %}
+    {{ field.name.snake }}: {% if field.array is not none %}list[{{ py_scalar(field.value) }}]{% else %}{{ py_scalar(field.value) }}{% endif %}{% if field.optional or field.nullable %} | None = None{% endif %}
+{%- endfor %}
+{%- if not operation.input %}
+    pass
+{%- endif %}
+
+
+class {{ file.symbol }}:
+    def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:
+        self._sessions = sessions
+
+    async def execute(
+        self, input: {{ file.symbol }}Input, caller: q.Caller
+    ) -> Any:
+        t0 = {{ entity }}
+{%- set seen = namespace(names='') %}
+{%- for item in read.select %}{% if item.kind == 'field' and item.column.path | length == 1 and ('|' ~ item.column.path[0].source_names.snake ~ '|') not in seen.names %}
+{%- set seen.names = seen.names ~ '|' ~ item.column.path[0].source_names.snake ~ '|' %}
+        rel_{{ item.column.path[0].source_names.snake }} = orm.aliased({{ entity_symbol(item.column.path[0].target) }})
+{%- endif %}{% endfor %}
+        conditions: list[q.Condition | None] = [
+{%- if operation.scope %}{% for binding in operation.scope.bindings %}
+            q.compare(t0.{{ binding.target.field.snake }}, "=", q.trusted(caller, {{ binding.source.policy.id | tojson }}, {{ binding.source.name.raw | tojson }})),
+{%- endfor %}{% endif %}
+{%- for item in read.where %}
+            {{ level0(item) }},
+{%- endfor %}
+        ]
+        orders: list[tuple[Any, Literal["asc", "desc"]]] = [
+{%- for item in read.order %}
+            ({{ column(item.column) }}, "{{ item.direction }}"),
+{%- endfor %}
+        ]
+{%- if read.dynamic and read.dynamic.sort %}
+        chosen = (input.{{ member(read.dynamic.sort.parameter) }} or "").strip()
+        if chosen:
+            descending = chosen.startswith("-")
+            sortable: dict[str, Any] = {
+{%- for name in read.dynamic.sort.fields %}
+                {{ name | tojson }}: t0.{{ read.dynamic.sort.field_names[loop.index0].snake }},
+{%- endfor %}
+            }
+            led = sortable.get(chosen[1:] if descending else chosen)
+            if led is None:
+                raise q.UseCaseError(400, "BAD_REQUEST", "Unknown field in {{ read.dynamic.sort.parameter }}.")
+            orders = [(led, "desc" if descending else "asc"), *[item for item in orders if item[0] is not led]]
+{%- endif %}
+{%- if read.dynamic and read.dynamic.search %}
+        term = (input.{{ member(read.dynamic.search.parameter) }} or "").strip()
+        if term:
+            conditions.append(
+                q.any_of([{% for name in read.dynamic.search.fields %}t0.{{ read.dynamic.search.field_names[loop.index0].snake }}.cast(sa.String).icontains(term, autoescape=True), {% endfor %}])
+            )
+{%- endif %}
+{%- if read.keyset %}
+        size = q.bounded(input.{{ member(read.keyset.limit) }}, {{ read.keyset.default_limit if read.keyset.default_limit is not none else 'None' }}, 1, {{ read.keyset.max_limit }}, "{{ read.keyset.limit }}")
+        cursor = q.decode_cursor(input.{{ member(read.keyset.after) }})
+        if cursor is not None:
+            conditions.append(q.keyset_after(orders, cursor))
+{%- endif %}
+        columns: list[Any] = [
+{%- if read.group_by or read.distinct %}
+{%- for item in read.select %}
+{%- if item.kind == 'field' %}
+            {{ column(item.column) }}.label({{ item.name | tojson }}),
+{%- elif item.kind == 'count' and item.path | length == 0 %}
+            sa.func.count().label({{ item.name | tojson }}),
+{%- elif item.kind == 'aggregate' and item.path | length == 0 %}
+            sa.func.{{ {'sum': 'sum', 'min': 'min', 'max': 'max', 'average': 'avg'}[item.function] }}(t0.{{ item.target_names.snake }}).label({{ item.name | tojson }}),
+{%- else %}{{ unsupported('a ' ~ item.kind ~ ' selection (' ~ item.name ~ ') that reaches a relation in a grouped read') }}
+{%- endif %}
+{%- endfor %}
+{%- else %}
+{%- for item in read.select %}
+            {{ column(item.column) }}.label({{ item.name | tojson }}),
+{%- endfor %}
+{%- endif %}
+        ]
+{%- if read.keyset %}
+        columns.extend(order[0].label(f"_k{index}") for index, order in enumerate(orders))
+{%- endif %}
+        statement = sa.select(*columns).select_from(t0)
+{%- set joined = namespace(names='') %}
+{%- for item in read.select %}{% if item.kind == 'field' and item.column.path | length == 1 and ('|' ~ item.column.path[0].source_names.snake ~ '|') not in joined.names %}
+{%- set joined.names = joined.names ~ '|' ~ item.column.path[0].source_names.snake ~ '|' %}
+        statement = statement.outerjoin(rel_{{ item.column.path[0].source_names.snake }}, t0.{{ item.column.path[0].source_names.snake }} == rel_{{ item.column.path[0].source_names.snake }}.{{ item.column.path[0].target_names.snake }})
+{%- endif %}{% endfor %}
+        where = q.all_of(conditions)
+        if where is not None:
+            statement = statement.where(where)
+{%- if read.distinct %}
+        statement = statement.distinct()
+{%- endif %}
+{%- for item in read.group_by %}
+        statement = statement.group_by({{ column(item) }})
+{%- endfor %}
+        statement = statement.order_by(*[column.asc() if direction == "asc" else column.desc() for column, direction in orders])
+{%- if read.page %}
+        limit = q.bounded(input.{{ member(read.page.limit) }}, {{ read.page.default_limit if read.page.default_limit is not none else 'None' }}, 1, {{ read.page.max_limit }}, "{{ read.page.limit }}")
+        offset = max(int(input.{{ member(read.page.offset) }} or 0), 0)
+        statement = statement.limit(limit).offset(offset)
+{%- elif read.pages %}
+        size = q.bounded(input.{{ member(read.pages.size) }}, {{ read.pages.default_size if read.pages.default_size is not none else 'None' }}, 1, {{ read.pages.max_size }}, "{{ read.pages.size }}")
+        page = max(int(input.{{ member(read.pages.page) }} or 1), 1)
+        offset = (page - 1) * size
+        statement = statement.limit(size).offset(offset)
+{%- elif read.keyset %}
+        statement = statement.limit(size + 1)
+{%- elif not read.many %}
+        statement = statement.limit(2)
+{%- elif read.most is not none %}
+        statement = statement.limit({{ read.most }})
+{%- endif %}
+        async with self._sessions() as session:
+{%- for entry in read.envelope %}{% if entry.value in ['total', 'pages'] %}
+            total = int(
+                (await session.execute(sa.select(sa.func.count()).select_from(statement.order_by(None).limit(None).offset(None).subquery()))).scalar_one()
+            )
+{%- endif %}{% endfor %}
+            fetched = [dict(row) for row in (await session.execute(statement)).mappings().all()]
+{%- if read.keyset %}
+        entities = fetched[:size]
+        next_cursor = (
+            q.encode_cursor([entities[-1][f"_k{index}"] for index in range(len(orders))])
+            if len(fetched) > size and entities
+            else None
+        )
+        rows = [{key: value for key, value in row.items() if not key.startswith("_k")} for row in entities]
+{%- else %}
+        rows = fetched
+{%- endif %}
+{%- if read.dynamic and read.dynamic.select %}
+        selected = input.{{ member(read.dynamic.select.parameter) }}
+        selectable = {{ read.dynamic.select.fields | tojson }}
+        if selected is not None:
+            for name in selected:
+                if name not in selectable:
+                    raise q.UseCaseError(400, "BAD_REQUEST", "Unknown field in {{ read.dynamic.select.parameter }}.")
+            rows = [{key: value for key, value in row.items() if key in selected} for row in rows]
+{%- endif %}
+{%- if not read.many %}
+        if len(rows) > 1:
+            raise q.UseCaseError(500, "INTERNAL", "More than one record matched.")
+        if not rows:
+            raise q.UseCaseError({% if read.missing %}{{ read.missing.status }}, {{ read.missing.code | tojson }}, {{ read.missing.message | tojson }}{% else %}500, "INTERNAL", "No record matched."{% endif %})
+        return rows[0]
+{%- elif read.envelope %}
+        return {
+{%- for entry in read.envelope %}
+            {{ entry.name | tojson }}: {% if entry.value == 'rows' %}rows{% elif entry.value == 'total' %}total{% elif entry.value == 'limit' or entry.value == 'size' %}{{ 'limit' if read.page else 'size' }}{% elif entry.value == 'offset' %}offset{% elif entry.value == 'page' %}{{ 'page' if read.pages else '1' }}{% elif entry.value == 'next' and read.keyset %}next_cursor{% elif entry.value == 'pages' %}-(-total // {{ 'size' if read.pages else 'limit' }}){% else %}{{ unsupported('the ' ~ entry.value ~ ' envelope member') }}{% endif %},
+{%- endfor %}
+        }
+{%- else %}
+        return rows
+{%- endif %}

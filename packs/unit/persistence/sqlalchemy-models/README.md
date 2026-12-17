@@ -8,7 +8,13 @@ The current Dryv relation link exposes the target semantic schema/field but not 
 
 Defaults, fixed enforcement and database check constraints likewise remain migration/schema concerns when their semantics are not portable at the ORM model layer.
 
-**Provides:** `schema.persistence`.
+**Provides:** `schema.persistence` and `operation.usecase`.
+
+## Use cases
+
+Bound as `operation.usecase`, each HTTP read becomes `dryv_entities/usecases/<group>_<operation>.py`: an `<Operation>UseCase(sessions)` whose `execute(input, caller)` builds one typed SQLAlchemy query from the read plan (no plan is parsed at runtime) and returns plain dictionaries. `usecases/support.py` holds the shared building blocks. A refusal is a `UseCaseError(status, code, message)`. `caller.trusted` carries what the operation's policies produced; policy-sourced values and record scope on the operation's own record read from it, and a missing or blank value is a 403.
+
+Not rendered (generation fails with a message): full text, summaries over relations, scopes through relations or with alternatives, owner assignment and every write. `tests/fixtures/run.sh` regenerates against a small contract, runs pyright and runs the pytest suites.
 
 Select the target store on the pack activation, for example `store: { $ref: "#/stores/main" }`.
 
