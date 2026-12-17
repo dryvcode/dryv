@@ -267,7 +267,9 @@ def _derived_write(built: Operation[Any, Any], write: Any) -> Any:
 
     def pairs(names: Any) -> tuple[MutationField, ...]:
         return tuple(
-            assign(columns[name], from_input(given[name])) for name in names if name in given
+            assign(cast("Field[Any]", columns[name]), from_input(given[name]))
+            for name in names
+            if name in given
         )
 
     chosen = [name for name in columns if name in given]

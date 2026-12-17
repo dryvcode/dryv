@@ -41,6 +41,7 @@ def test_named_read_compiles_to_query_schema_and_operation() -> None:
     query = reads.queries(
         {
             "ByCode": read_query(models.Scheme)
+            .most(100)
             .params({"prefix": values.Code})
             .where(
                 lambda row, args: [

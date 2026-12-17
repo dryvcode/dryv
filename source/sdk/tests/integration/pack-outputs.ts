@@ -28,7 +28,7 @@ function run(command: string[], cwd: string, state: string) {
     stderr: "inherit",
   });
   if (result.exitCode !== 0)
-    throw new Error(command.join(" ") + "\n" + result.stdout.toString());
+    throw new Error(`${command.join(" ")}\n${result.stdout.toString()}`);
 }
 
 for (const pack of [
