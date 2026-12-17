@@ -125,10 +125,11 @@ def mirror(plan: BaseModel) -> BaseModel:
         else:
             source = getattr(plan, name)
             if source is None and name in {"envelope", "returning"}:
-                source = []
-            if isinstance(source, dict):
-                source = _named(source)
-            data[name] = _convert(source)
+                data[name] = []
+            elif isinstance(source, dict):
+                data[name] = _named(source)
+            else:
+                data[name] = _convert(source)
     return context(**data)
 
 
