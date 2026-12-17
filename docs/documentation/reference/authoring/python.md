@@ -533,6 +533,27 @@ class Docs(Domain):
     """Everything about documents."""
 ```
 
+### Conditions
+
+`@condition` names a fact about a record. Inside it `cls` is the record, so `cls.archived_at` is its field; compare with `==`, `!=`, `<`, `<=`, `>` and `>=` against `EMPTY` (null or missing), `NOW` (the time of the request) or a plain value, and combine with `&`, `|` and `~`. The result is recorded as an expression named after the schema and the method (`InvitePending`), and `cls.pending` is that expression, so `Unique(cls.email, when=cls.pending, failure=Taken)` names it. A unique rule's condition is one empty-or-not test of a stored field, which is what an index can enforce.
+
+```python
+from dryv.author.condition import EMPTY, NOW, condition
+
+@group.schema
+class Invite(dryv.Schema):
+    email = Field(Email)
+    accepted_at = Field(Instant).maybe()
+
+    @condition
+    def pending(cls):
+        return cls.accepted_at == EMPTY
+
+    @classmethod
+    def rules(cls):
+        return (Unique(cls.email, when=cls.pending, failure=AlreadyInvited),)
+```
+
 ### Streams
 
 `output = Stream(LogLine)` on a class operation says the result is a sequence that arrives over time; each facet picks the form. `Stream(Keys)` in an input list streams that schema: the other inputs are spread as ever, and the streamed one is a single field named after its schema (`keys`), so `input = (CheckoutId, Stream(Keys))` is the fields of `CheckoutId` and a streamed `keys`.

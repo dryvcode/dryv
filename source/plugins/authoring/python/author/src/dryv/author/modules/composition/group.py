@@ -84,6 +84,7 @@ from dryv.author.modules.persistence.transaction import (
     build_transaction,
 )
 from dryv.author.modules.persistence.transaction_values import Result
+from dryv.author.modules.schema.condition import define_conditions
 from dryv.author.modules.schema.derivation import derive_projection
 from dryv.author.modules.schema.fields import (
     Field,
@@ -456,6 +457,7 @@ class _Declarations:
                 selection_path=path,
             )
             metadata.apply(self.raw.schemas_by_class[registered])
+            define_conditions(self, registered)
             return registered
 
         return decorate
