@@ -116,13 +116,14 @@ def validate_ownership(ir: DryvIR, operation: Operation, path: str) -> list[Runt
                 "owns names a required, single-valued input field of this operation",
                 "owns",
             )
-    if owns_value is not None:
-        if across or (operation.scope is not None and operation.scope.bindings):
-            report(
-                "ir.operation.owns_exclusive",
-                "owns replaces scope and across; write one of them",
-                "owns",
-            )
+    if owns_value is not None and (
+        across or (operation.scope is not None and operation.scope.bindings)
+    ):
+        report(
+            "ir.operation.owns_exclusive",
+            "owns replaces scope and across; write one of them",
+            "owns",
+        )
 
     root: str | None = None
     entered: set[str] = set()
