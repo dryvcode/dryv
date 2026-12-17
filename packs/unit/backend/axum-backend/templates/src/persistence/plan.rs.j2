@@ -133,6 +133,17 @@ pub struct Pages {
     pub default_size: Option<u64>,
 }
 #[derive(Clone, Debug, Deserialize)]
+pub struct DynamicInput {
+    pub parameter: String,
+    pub fields: Vec<String>,
+}
+#[derive(Clone, Debug, Deserialize)]
+pub struct Dynamic {
+    pub sort: Option<DynamicInput>,
+    pub search: Option<DynamicInput>,
+    pub select: Option<DynamicInput>,
+}
+#[derive(Clone, Debug, Deserialize)]
 pub struct SearchOrder {
     pub kind: String,
     pub field: Option<String>,
@@ -162,6 +173,8 @@ pub struct Read {
     pub page: Option<Page>,
     #[serde(default)]
     pub pages: Option<Pages>,
+    #[serde(default)]
+    pub dynamic: Option<Dynamic>,
     #[serde(default)]
     pub keyset: Option<Keyset>,
     pub envelope: Option<BTreeMap<String, String>>,

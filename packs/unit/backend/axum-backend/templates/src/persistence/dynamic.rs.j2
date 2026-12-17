@@ -1,0 +1,111 @@
+//! Sort, search and select a caller chooses at request time, from the fields the plan lists.
+use super::{
+    plan::{Column, Dynamic, DynamicInput, Order, Read, Schema},
+    wire::{Row, Wire},
+};
+use crate::ApiError;
+use sea_orm::sea_query::{Alias, Condition, Expr, SelectStatement};
+
+fn allowed<'a>(input: &'a DynamicInput, name: &str) -> Result<&'a String, ApiError> {
+    input
+        .fields
+        .iter()
+        .find(|field| field.as_str() == name)
+        .ok_or_else(|| ApiError::validation(&input.parameter, "Unknown field."))
+}
+
+fn text<'a>(params: &'a Row, name: &str) -> Result<Option<&'a str>, ApiError> {
+    match params.get(name) {
+        None | Some(Wire::Null) => Ok(None),
+        Some(Wire::Text(value)) => Ok(Some(value.trim()).filter(|value| !value.is_empty())),
+        _ => Err(ApiError::validation(name, "Expected text.")),
+    }
+}
+
+/// The read's order, led by the field the caller asked to sort by (`field` or `-field`).
+pub fn orders(read: &Read, params: &Row) -> Result<Vec<Order>, ApiError> {
+    let mut orders = read.order.clone();
+    let Some(Dynamic { sort: Some(sort), .. }) = &read.dynamic else {
+        return Ok(orders);
+    };
+    let Some(chosen) = text(params, &sort.parameter)? else {
+        return Ok(orders);
+    };
+    let (direction, name) = match chosen.strip_prefix('-') {
+        Some(name) => ("desc", name),
+        None => ("asc", chosen),
+    };
+    let field = allowed(sort, name)?;
+    orders.retain(|item| !item.column.path.is_empty() || item.column.field != *field);
+    orders.insert(
+        0,
+        Order {
+            column: Column {
+                path: vec![],
+                field: field.clone(),
+            },
+            direction: direction.to_owned(),
+        },
+    );
+    Ok(orders)
+}
+
+/// Keep rows whose search fields contain the text, ignoring case.
+pub fn search(
+    read: &Read,
+    schema: &Schema,
+    query: &mut SelectStatement,
+    params: &Row,
+) -> Result<(), ApiError> {
+    let Some(Dynamic { search: Some(search), .. }) = &read.dynamic else {
+        return Ok(());
+    };
+    let Some(term) = text(params, &search.parameter)? else {
+        return Ok(());
+    };
+    let pattern = format!(
+        "%{}%",
+        term.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_")
+    );
+    let mut any = Condition::any();
+    for field in &search.fields {
+        let column = Expr::col((Alias::new("t0"), Alias::new(&schema.field(field)?.column)));
+        any = any.add(Expr::cust_with_exprs(
+            "$1::text ILIKE $2",
+            [column, Expr::val(pattern.clone())],
+        ));
+    }
+    query.cond_where(any);
+    Ok(())
+}
+
+/// Keep only the members the caller selected; a name outside the listed fields is refused.
+pub fn select(read: &Read, params: &Row, rows: Wire) -> Result<Wire, ApiError> {
+    let Some(Dynamic { select: Some(select), .. }) = &read.dynamic else {
+        return Ok(rows);
+    };
+    let names: Vec<&str> = match params.get(&select.parameter) {
+        None | Some(Wire::Null) => return Ok(rows),
+        Some(Wire::Array(items)) => items
+            .iter()
+            .map(|item| item.text().ok_or_else(|| ApiError::validation(&select.parameter, "Expected field names.")))
+            .collect::<Result<_, _>>()?,
+        _ => return Err(ApiError::validation(&select.parameter, "Expected a list.")),
+    };
+    for name in &names {
+        allowed(select, name)?;
+    }
+    let keep = |row: Wire| match row {
+        Wire::Object(members) => Wire::Object(
+            members
+                .into_iter()
+                .filter(|(name, _)| names.contains(&name.as_str()))
+                .collect(),
+        ),
+        other => other,
+    };
+    Ok(match rows {
+        Wire::Array(items) => Wire::Array(items.into_iter().map(keep).collect()),
+        other => keep(other),
+    })
+}

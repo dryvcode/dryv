@@ -54,6 +54,8 @@ def validate_dynamic(ir: DryvIR, query: Query, root: str, dynamic: QueryDynamic)
     }
     if any(item.parameter in reserved for item in inputs):
         raise ValueError("a dynamic input cannot also be a paging input")
+    if dynamic.sort is not None and query.keyset is not None:
+        raise ValueError("a caller-chosen sort cannot change the order a keyset cursor follows")
     if dynamic.sort is not None:
         _text_parameter(query, dynamic.sort, "sort", False)
         for name, field in _fields(ir, root, dynamic.sort, "sort"):

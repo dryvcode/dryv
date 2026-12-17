@@ -461,3 +461,7 @@ Run `bun source/sdk/tests/integration/axum-search.ts` with a local Engine, Docke
 Rust. It checks two accounts, hidden records, filters, Unicode, seven sort choices, ties
 and permission changes. The disposable database receives 20,000 additional rows. The
 runner reports local HTTP timings and the query plan for the matching predicate.
+
+## Caller-chosen sort, search and select
+
+A read whose plan has `dynamic` lets the caller shape the response. `sort` takes `field` or `-field` and leads the read's order; `search` keeps rows where any listed text field contains the text, ignoring case; `select` is a list of field names that limits the members of each row. A name outside the listed fields is a validation error, and a missing input leaves the read as declared.

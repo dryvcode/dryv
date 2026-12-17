@@ -222,6 +222,7 @@ pub async fn execute(
         &scope,
         trusted,
     )?);
+    super::dynamic::search(read, schema, &mut query, &params)?;
     let sorting = super::search::prepare(read, schema, &mut query, &params)?;
     // Only after validating the parameters and resolving all record-scope bindings.
     if let Some(key) = cache {
@@ -289,7 +290,8 @@ pub async fn execute(
         next = after;
         rows
     } else {
-        order(plan, &read.root, &mut query, &read.order, &mut sequence)?;
+        let ordered = super::dynamic::orders(read, &params)?;
+        order(plan, &read.root, &mut query, &ordered, &mut sequence)?;
         if !read.many {
             query.limit(2);
         }
@@ -309,6 +311,7 @@ pub async fn execute(
                 .unwrap_or_else(ApiError::internal)
         })?)
     };
+    let rows = super::dynamic::select(read, &params, rows)?;
     let result = match &read.envelope {
         None => rows,
         Some(bindings) => Wire::Object(
