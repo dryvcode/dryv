@@ -108,6 +108,11 @@ def _as_tuple(value: Any) -> tuple[Any, ...]:
     return (value,)
 
 
+def snake(name: str) -> str:
+    """`CheckoutId` becomes `checkout_id`."""
+    return screaming(name).lower()
+
+
 def screaming(name: str) -> str:
     """`NotFound` becomes `NOT_FOUND`."""
     return re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", "_", name).upper()

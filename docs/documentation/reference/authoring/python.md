@@ -535,7 +535,7 @@ class Docs(Domain):
 
 ### Streams
 
-`output = Stream(LogLine)` on a class operation says the result is a sequence that arrives over time; each facet picks the form. A streamed input is not written yet.
+`output = Stream(LogLine)` on a class operation says the result is a sequence that arrives over time; each facet picks the form. `Stream(Keys)` in an input list streams that schema: the other inputs are spread as ever, and the streamed one is a single field named after its schema (`keys`), so `input = (CheckoutId, Stream(Keys))` is the fields of `CheckoutId` and a streamed `keys`.
 
 ```python
 @group.operation

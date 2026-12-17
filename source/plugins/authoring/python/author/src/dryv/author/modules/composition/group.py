@@ -88,6 +88,7 @@ from dryv.author.modules.schema.derivation import derive_projection
 from dryv.author.modules.schema.fields import (
     Field,
     FieldInfo,
+    Input,
     ProjectionSchema,
     Schema,
     fields_of,
@@ -144,6 +145,36 @@ _OPERATION_WORDS = frozenset(
         "paging",
     }
 )
+
+
+def _with_streams(members: tuple[Any, ...]) -> tuple[type[Schema], list[str]]:
+    """An input list with `Stream(Keys)` in it: the others spread, each stream one named field.
+
+    The field takes its name from the schema (`Keys` is `keys`); the result stays a flat input.
+    """
+    plain = tuple(item for item in members if not isinstance(item, Stream))
+    fields: dict[str, Field[Any]] = {}
+    if plain:
+        flat = plain[0] if len(plain) == 1 else spread(*plain)
+        fields.update(
+            {
+                name: Field.project(cast("Field[Any]", item))
+                for name, item in fields_of(flat).items()
+            }
+        )
+    names: list[str] = []
+    for item in members:
+        if not isinstance(item, Stream):
+            continue
+        value = item.value
+        if not (isinstance(value, type) and issubclass(value, Schema)):
+            raise AuthoringError("Stream(...) on an input takes a schema class")
+        name = declarative.snake(value.__name__)
+        if name in fields:
+            raise AuthoringError(f"the streamed input {name!r} repeats another input field")
+        fields[name] = Field(value)
+        names.append(name)
+    return cast("type[Schema]", type("StreamedInput", (Input,), fields)), names
 
 
 def _class_words(schema: type, word: str) -> tuple[Any, ...]:
@@ -587,9 +618,15 @@ class _Declarations:
             )
         parent_ref = self._base_ref("operations", parent) if parent is not None else None
         input_value = words.get("input")
+        streamed_inputs: list[str] = []
+        if isinstance(input_value, Stream):
+            input_value = (input_value,)
         if isinstance(input_value, (list, tuple)):
             members = tuple(input_value)
-            input_value = members[0] if len(members) == 1 else spread(*members)
+            if any(isinstance(item, Stream) for item in members):
+                input_value, streamed_inputs = _with_streams(members)
+            else:
+                input_value = members[0] if len(members) == 1 else spread(*members)
         output_value = words.get("output")
         streamed = False
         if isinstance(output_value, Stream):
@@ -605,6 +642,9 @@ class _Declarations:
         built: Operation[Any, Any] = cast("Any", Operation)(
             input=input_value, output=output_value, array=array
         )
+        if streamed_inputs:
+            ports = built.input.named()
+            built.streams(*(ports[name] for name in streamed_inputs))
         if streamed:
             built.streams(built.output)
         text = declarative.docstring(cls)
