@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- Document roles, notes, lineage, owner assignment, operation paging, the read plan, soft delete, owners and lookups.
+
 ## 0.1.2
 
 - List every rate limit of an operation with its key.

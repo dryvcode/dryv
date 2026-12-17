@@ -322,6 +322,33 @@
 {%- endfor %}
   ],
   "additionalProperties": false
+{%- if schema.roles %},
+  "x-dryv-roles": {{ schema.roles | tojson }}
+{%- endif %}
+{%- if schema.notes %},
+  "x-dryv-notes": [{% for note in schema.notes %}{"kind": {{ note.kind | string | tojson }}, "text": {{ note.text | tojson }}}{% if not loop.last %}, {% endif %}{% endfor %}]
+{%- endif %}
+{%- if schema.extends %},
+  "x-dryv-extends": {{ schema.extends.name.qualified | tojson }}
+{%- endif %}
+{%- if schema.soft_delete %},
+  "x-dryv-soft-delete": {{ schema.soft_delete | tojson }}
+{%- endif %}
+{%- if schema.owners %},
+  "x-dryv-owners": [{% for owner in schema.owners %}{"field": {{ owner.field | tojson }}, "policy": {% if owner.policy %}{{ owner.policy.name.qualified | tojson }}{% else %}null{% endif %}, "slot": {{ (owner.slot or none) | tojson }}}{% if not loop.last %}, {% endif %}{% endfor %}]
+{%- endif %}
+{%- if schema.facets.storage and schema.facets.storage.lookups %},
+  "x-dryv-lookups": [{% for lookup in schema.facets.storage.lookups %}{"by": [{% for f in lookup.by %}{{ f.raw | tojson }}{% if not loop.last %}, {% endif %}{% endfor %}], "order": [{% for f in lookup.order %}{{ f.raw | tojson }}{% if not loop.last %}, {% endif %}{% endfor %}]}{% if not loop.last %}, {% endif %}{% endfor %}]
+{%- endif %}
+{%- set marked = namespace(items=[]) %}
+{%- for field in schema.fields %}{% if field.filename or field.mediatype or field.cursor or field.roles or field.notes %}{% set marked.items = marked.items + [field] %}{% endif %}{% endfor %}
+{%- if marked.items %},
+  "x-dryv-fields": {
+{%- for field in marked.items %}
+    {{ field.name.raw | tojson }}: {"roles": {{ field.roles | tojson }}, "filename": {{ field.filename | tojson }}, "mediatype": {{ field.mediatype | tojson }}, "cursor": {{ field.cursor | tojson }}, "notes": [{% for note in field.notes %}{"kind": {{ note.kind | string | tojson }}, "text": {{ note.text | tojson }}}{% if not loop.last %}, {% endif %}{% endfor %}]}{% if not loop.last %},{% endif %}
+{%- endfor %}
+  }
+{%- endif %}
 {%- if schema.examples %},
   "examples": {{ schema.examples | tojson }}
 {%- endif %}

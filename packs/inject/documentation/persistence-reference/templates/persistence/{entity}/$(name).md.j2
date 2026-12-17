@@ -40,7 +40,11 @@
 - **Storage name:** {% if schema.facets.storage and schema.facets.storage.name %}`{{ schema.facets.storage.name }}`{% else %}_not overridden_{% endif %}
 - **Storage namespace:** {% if schema.facets.storage and schema.facets.storage.namespace %}`{{ schema.facets.storage.namespace }}`{% else %}_not overridden_{% endif %}
 - **Abstract:** `{{ schema.abstract }}`
-
+{% if schema.extends %}- **Extends:** `{{ schema.extends.name.qualified }}`
+{% endif %}{% if schema.roles %}- **Roles:** {% for role in schema.roles %}`{{ role }}`{% if not loop.last %}, {% endif %}{% endfor %}
+{% endif %}{% if schema.soft_delete %}- **Soft delete:** `{{ schema.soft_delete }}` (reads and unique rules skip records where it is set)
+{% endif %}{% for owner in schema.owners %}- **Owner:** `{{ owner.field }}`{% if owner.policy %} matches policy `{{ owner.policy.name.qualified }}` value `{{ owner.slot }}`{% endif %}
+{% endfor %}
 ## Columns / persisted fields
 
 | Field | Semantic type | Presence | Mutation | Primary key | Relation |
@@ -67,6 +71,17 @@
 {% endfor %}
 {% else %}
 _No indexes are declared in Runtime IR._
+{% endif %}
+
+## Lookups
+
+{% if schema.facets.storage and schema.facets.storage.lookups %}
+| By | Order |
+| --- | --- |
+{% for lookup in schema.facets.storage.lookups %}| {% for field in lookup.by %}`{{ field.raw }}`{% if not loop.last %}, {% endif %}{% endfor %} | {% for field in lookup.order %}`{{ field.raw }}`{% if not loop.last %}, {% endif %}{% endfor %}{% if not lookup.order %}—{% endif %} |
+{% endfor %}
+{% else %}
+_No lookups are declared._
 {% endif %}
 
 ## Relations

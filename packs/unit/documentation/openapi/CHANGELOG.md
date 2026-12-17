@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6
+
+- Document roles, notes, lineage, owner assignment, operation paging, read plans (most, paging, filters, dynamic reads), soft delete, lookups and filename/mediatype fields as x-dryv extensions.
+
 ## 0.1.5
 
 - Render nested arrays and composite fields through bounded Jinja context requests.

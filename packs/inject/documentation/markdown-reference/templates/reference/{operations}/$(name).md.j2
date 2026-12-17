@@ -55,7 +55,11 @@
 - **Feature:** {% if operation.feature %}`{{ operation.feature.name.qualified }}`{% else %}—{% endif %}
 - **Execution:** `{{ operation.execution.mode }}`
 - **Authenticated:** `{{ operation.access.authenticated }}`
-{% if operation.tags %}- **Tags:** {% for tag in operation.tags %}`{{ tag }}`{% if not loop.last %}, {% endif %}{% endfor %}
+{% if operation.roles %}- **Roles:** {% for role in operation.roles %}`{{ role }}`{% if not loop.last %}, {% endif %}{% endfor %}
+{% endif %}{% if operation.extends %}- **Extends:** `{{ operation.extends.name.qualified }}`{% if operation.lineage %} (lineage: {% for base in operation.lineage %}`{{ base.name.qualified }}`{% if not loop.last %}, {% endif %}{% endfor %}){% endif %}
+{% endif %}{% if operation.owns %}- **Owns (input):** `{{ operation.owns }}`
+{% endif %}{% if operation.owns_output %}- **Owns (output):** `{{ operation.owns_output }}`
+{% endif %}{% if operation.tags %}- **Tags:** {% for tag in operation.tags %}`{{ tag }}`{% if not loop.last %}, {% endif %}{% endfor %}
 {% endif %}
 {% if operation.facets.http %}
 ### HTTP
@@ -88,6 +92,30 @@
 | --- | --- | --- |
 {% for field in operation.input.fields %}| `{{ field.name.raw }}` | `{{ field_type(field) }}` | {% if field.optional %}optional{% else %}required{% endif %} |
 {% endfor %}
+{% endif %}
+{% if operation.notes %}
+### Notes
+
+{% for note in operation.notes %}- **{{ note.kind }}:** {{ note.text }}
+{% endfor %}
+{% endif %}{% if operation.paging %}
+### Paging
+
+- **Kind:** `{{ operation.paging.kind }}`
+- **Default limit:** {% if operation.paging.default_limit is not none %}`{{ operation.paging.default_limit }}`{% else %}—{% endif %}
+- **Max limit:** `{{ operation.paging.max_limit }}`
+{% for item in operation.paging.inputs %}- Input `{{ item.role }}`: `{{ item.field }}`
+{% endfor %}{% for item in operation.paging.outputs %}- Output `{{ item.role }}`: `{{ item.field }}`
+{% endfor %}
+{% endif %}{% if operation.persistence %}
+### Persistence plan
+
+The plan carries the read bounds (`most`, paging, keyset or pages), filters, dynamic sort, search and select, aggregates, grouping, ownership and soft-delete handling.
+
+```json
+{{ operation.persistence.document }}
+```
+
 {% endif %}
 ### Output
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dryv.engine.contracts.semantic.definitions.schema_owner import SchemaOwner
 from dryv.engine.contracts.semantic.definitions.schema_storage import SchemaStorageLookup
 from dryv.engine.contracts.semantic.definitions.schemas import (
     Schema,
@@ -15,8 +16,10 @@ from dryv.engine.modules.semantic.invariant_forms import (
 from dryv.engine.modules.semantic.schemas import (
     effective_fields,
     effective_invariants,
+    effective_owners,
     effective_storage_namespace,
     effective_storage_store,
+    soft_delete_marker,
 )
 from dryv.engine.modules.semantic.validation.definitions.schema_storage import (
     effective_primary_key,
@@ -61,6 +64,26 @@ class SemanticSchemaProjector(SchemaInvariantProjector):
     ) -> ProjectedField:
         return schema_views._project_storage_views(self, schema_name, source, request)
 
+    def _project_schema_owner(self, owner: SchemaOwner, request: RequestedField) -> ProjectedObject:
+        fields: list[ProjectedField] = []
+        for child in requested_children(request, ContextTypeRef("schema-owner")):
+            if child.name == "field":
+                fields.append(ProjectedField("field", ProjectedScalar(owner.field)))
+            elif child.name == "policy":
+                fields.append(
+                    ProjectedField(
+                        "policy",
+                        ProjectedNull()
+                        if owner.policy is None
+                        else project_semantic_link(
+                            semantic_link_source(owner.policy.ref), child, self.names
+                        ),
+                    )
+                )
+            elif child.name == "slot":
+                fields.append(ProjectedField("slot", _optional_scalar(owner.name)))
+        return _object(fields)
+
     def _project_schema(
         self,
         identity: SubjectIdentity,
@@ -74,6 +97,37 @@ class SemanticSchemaProjector(SchemaInvariantProjector):
                 continue
             if child.name == "role":
                 fields.append(ProjectedField("role", _optional_scalar(source.role)))
+            elif child.name == "soft_delete":
+                fields.append(
+                    ProjectedField(
+                        "soft_delete",
+                        _optional_scalar(
+                            soft_delete_marker(
+                                self.session.ir, identity.ref.removeprefix("#/schemas/")
+                            )
+                        ),
+                    )
+                )
+            elif child.name == "unknown_properties":
+                fields.append(
+                    ProjectedField(
+                        "unknown_properties", _optional_scalar(source.unknown_properties)
+                    )
+                )
+            elif child.name == "owners":
+                fields.append(
+                    ProjectedField(
+                        "owners",
+                        ProjectedCollection(
+                            tuple(
+                                self._project_schema_owner(item, child)
+                                for item in effective_owners(
+                                    self.session.ir, identity.ref.removeprefix("#/schemas/")
+                                )
+                            )
+                        ),
+                    )
+                )
             elif child.name == "abstract":
                 fields.append(ProjectedField("abstract", ProjectedScalar(source.abstract is True)))
             elif child.name == "extends":

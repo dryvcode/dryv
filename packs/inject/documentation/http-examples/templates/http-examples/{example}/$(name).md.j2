@@ -16,8 +16,7 @@
 {%- endmacro -%}
 
 {%- macro field_example(field) -%}
-{%- if field.default is not none and field.default.kind == 'value' -%}{{ field.default.value_json }}
-{%- elif field.array is not none -%}[{{ scalar_example(field.value) }}]
+{%- if field.array is not none -%}[{{ scalar_example(field.value) }}]
 {%- else -%}{{ scalar_example(field.value) }}
 {%- endif -%}
 {%- endmacro -%}
@@ -96,7 +95,11 @@
 - **Effective path:** `{{ http.path.effective }}`
 - **Example URL:** `{{ pack.inputs.base_url }}{{ path.value }}`
 - **Success:** {% if http.outputs %}{% for output in http.outputs %}`{{ output.status }}`{% if not loop.last %}, {% endif %}{% endfor %}{% else %}`200`{% endif %}
-
+{% if operation.roles %}- **Roles:** {% for role in operation.roles %}`{{ role }}`{% if not loop.last %}, {% endif %}{% endfor %}
+{% endif %}{% if operation.paging %}- **Paging:** `{{ operation.paging.kind }}`, at most `{{ operation.paging.max_limit }}` per request{% if operation.paging.default_limit is not none %}, `{{ operation.paging.default_limit }}` by default{% endif %}; send {% for item in operation.paging.inputs %}`{{ item.field }}`{% if not loop.last %}, {% endif %}{% endfor %} and read {% for item in operation.paging.outputs %}`{{ item.field }}`{% if not loop.last %}, {% endif %}{% endfor %}
+{% endif %}{% if operation.owns %}- **Owns:** the caller becomes the owner through `{{ operation.owns }}`
+{% endif %}{% for note in operation.notes %}- **{{ note.kind }}:** {{ note.text }}
+{% endfor %}
 ## Bindings
 
 | Location | Wire name | Semantic field |

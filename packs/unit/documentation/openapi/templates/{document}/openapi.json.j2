@@ -371,6 +371,27 @@
 {%- if operation.tags %},
         "tags": {{ operation.tags | tojson }}
 {%- endif %}
+{%- if operation.roles %},
+        "x-dryv-roles": {{ operation.roles | tojson }}
+{%- endif %}
+{%- if operation.notes %},
+        "x-dryv-notes": [{% for note in operation.notes %}{"kind": {{ note.kind | string | tojson }}, "text": {{ note.text | tojson }}}{% if not loop.last %}, {% endif %}{% endfor %}]
+{%- endif %}
+{%- if operation.extends %},
+        "x-dryv-extends": {{ operation.extends.name.qualified | tojson }}
+{%- endif %}
+{%- if operation.owns %},
+        "x-dryv-owns": {{ operation.owns | tojson }}
+{%- endif %}
+{%- if operation.owns_output %},
+        "x-dryv-owns-output": {{ operation.owns_output | tojson }}
+{%- endif %}
+{%- if operation.paging %},
+        "x-dryv-paging": {"kind": {{ operation.paging.kind | tojson }}, "defaultLimit": {{ operation.paging.default_limit | tojson }}, "maxLimit": {{ operation.paging.max_limit }}, "inputs": [{% for item in operation.paging.inputs %}{"role": {{ item.role | tojson }}, "field": {{ item.field | tojson }}}{% if not loop.last %}, {% endif %}{% endfor %}], "outputs": [{% for item in operation.paging.outputs %}{"role": {{ item.role | tojson }}, "field": {{ item.field | tojson }}}{% if not loop.last %}, {% endif %}{% endfor %}]}
+{%- endif %}
+{%- if operation.persistence %},
+        "x-dryv-read": {{ operation.persistence.document }}
+{%- endif %}
 {%- if operation.facets.http.input_groups.path or operation.facets.http.input_groups.query or operation.facets.http.input_groups.query_object or operation.facets.http.input_groups.header or operation.facets.http.input_groups.cookie %},
         "parameters": {{ parameters(operation) }}
 {%- endif %}

@@ -369,7 +369,19 @@ class SchemaExampleSourceContext(ContextModel):
     rule: str | None
 
 
+class SchemaOwnerContext(ContextModel):
+    """A field that says who a record belongs to, and the policy value that must match it."""
+
+    field: str
+    policy: SemanticLinkContext | None
+    slot: str | None
+
+
 class SchemaContext(OwnedSemanticContext):
+    # The nullable instant that marks a record deleted, with an ancestor's if inherited.
+    soft_delete: str | None
+    unknown_properties: Literal["reject", "strip", "keep"] | None
+    owners: list[SchemaOwnerContext]
     views: list[StorageViewContext]
     role: SchemaRole | None
     abstract: bool

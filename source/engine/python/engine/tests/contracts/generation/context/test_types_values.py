@@ -163,6 +163,9 @@ def test_schema_backed_value_is_distinct_from_property_backed_value() -> None:
             "examples": [],
             "example": None,
             "example_sources": [],
+            "soft_delete": None,
+            "unknown_properties": None,
+            "owners": [],
         }
     )
     value = SemanticValueContext.model_validate(

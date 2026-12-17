@@ -4,7 +4,7 @@ source: templates
 
 info:
   title: HTTP Examples
-  version: 0.1.0
+  version: 0.1.1
   description: Generates human-readable HTTP and cURL examples for every Dryv HTTP operation.
 
   purpose: documentation

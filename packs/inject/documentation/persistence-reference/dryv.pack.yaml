@@ -4,7 +4,7 @@ source: templates
 
 info:
   title: Persistence Reference
-  version: 0.1.0
+  version: 0.1.1
   description: Generates storage-focused Markdown documentation for persistent Dryv schemas without claiming DDL ownership.
 
   purpose: documentation
