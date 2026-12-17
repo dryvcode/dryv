@@ -612,7 +612,7 @@ where:
           }
 ```
 
-Comparison operators are `equal`, `not-equal`, `less-than`, `less-than-or-equal`, `greater-than`, `greater-than-or-equal` and the text operators `contains`, `starts-with` and `ends-with`. A text operator needs a string parameter. A fixed `constant` is allowed only with `equal` and `not-equal`. A group needs at least one item. Every column inside a group is checked like a top-level one, including its access policies. A backend pack declares `conditions` for groups and `text-match` for the text operators in its query capabilities; a read using either fails to plan on a pack that does not declare it. In the generation context a group is a predicate with operator `all`, `any` or `not` and an `items` list, and no column.
+Comparison operators are `equal`, `not-equal`, `less-than`, `less-than-or-equal`, `greater-than`, `greater-than-or-equal` and the text operators `contains`, `starts-with` and `ends-with`. A text operator needs a string parameter. A fixed `constant` is allowed only with `equal` and `not-equal`. A group needs at least one item. Every column inside a group is checked like a top-level one, including its access policies. A backend pack declares `conditions` for groups and `text-match` for the text operators in its query capabilities; a read using either fails to plan on a pack that does not declare it. The same holds for `list-filters` (`in` and `not-in`), `page-numbers` (`pages` paging) and `dynamic` (caller-chosen sort, search and select). In the generation context a group is a predicate with operator `all`, `any` or `not` and an `items` list, and no column.
 
 ## Aggregates and exists
 

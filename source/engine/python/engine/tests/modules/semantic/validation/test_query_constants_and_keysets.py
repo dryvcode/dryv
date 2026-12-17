@@ -411,3 +411,20 @@ def test_dynamic_inputs_are_checked() -> None:
     raw = _dynamic()
     del raw["queries"]["catalog.Items"]["parameters"]["select"]["array"]
     assert _codes(raw) != []
+
+
+def test_a_backend_needs_the_page_number_and_dynamic_capabilities() -> None:
+    from dryv.engine.contracts.generation.packs.backends import BackendCapabilities
+    from dryv.engine.modules.generation.persistence.capabilities import validate_backend_operation
+
+    ir = DryvIR.model_validate(_dynamic())
+    base = ["fields", "filters"]
+    for missing, words in (("page numbers", base), ("caller-chosen", [*base, "page-numbers"])):
+        plain = BackendCapabilities(backend="postgres", queries=words)  # type: ignore[arg-type]
+        with pytest.raises(ValueError, match=missing.split()[0]):
+            validate_backend_operation(ir, "#/operations/catalog.List", plain)
+    capable = BackendCapabilities(
+        backend="postgres",
+        queries=[*base, "page-numbers", "dynamic"],  # type: ignore[list-item]
+    )
+    validate_backend_operation(ir, "#/operations/catalog.List", capable)

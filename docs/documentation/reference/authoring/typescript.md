@@ -817,3 +817,34 @@ Use `queryFromInput` with the envelope mapping
 `{ rows: "rows", next: "next", total: "total", counts: "facets" }`.
 The [facet counts](../ir/operations.md#ranked-search-and-facet-counts) apply to all
 eligible hits before the cursor and page size.
+
+## Reads: paging, list inputs and caller-chosen inputs
+
+`readQuery` takes the list operators `in` and `notIn` on a column, array parameters (`{ value, optional: true, array: true }`, or an array field on an input schema), `defaultLimit` on `page` and `keyset`, `pages` for page-number paging, and `dynamic` for a caller-chosen sort, search and select:
+
+```ts
+readQuery
+  .from(models.Item)
+  .params({
+    names: { value: values.Text, optional: true, array: true },
+    sort: { value: values.Text, optional: true },
+    page: { value: values.Count, optional: true },
+    size: { value: values.Count, optional: true },
+  })
+  .where((row, args) => [row.fields.name.in(args.names)])
+  .select((row) => ({ name: row.fields.name }))
+  .orderBy((row) => [row.fields.name.order("asc")])
+  .pages((args) => ({
+    page: args.page,
+    size: args.size,
+    maxSize: 100,
+    defaultSize: 20,
+  }))
+  .dynamic((row, args) => ({
+    sort: { parameter: args.sort, fields: [row.fields.name] },
+  }));
+```
+
+## Python-only for now
+
+These Python authoring features have no TypeScript spelling yet: `Read.find` and the derived filter inputs, `Read.absent`, `Stream(...)` on an input or output, `Owner` inferred from a policy slot, `dryv.author.unknown`, groups written as classes, schema class words, `@condition` with `EMPTY` and `NOW`, and facet `tags`/`roles`/`notes`. A TypeScript project states the same meaning through the explicit forms above and the IR.

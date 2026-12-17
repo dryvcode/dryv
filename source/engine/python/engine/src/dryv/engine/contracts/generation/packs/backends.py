@@ -25,6 +25,9 @@ class BackendCapabilities(ContractModel):
             "aggregates",
             "grouping",
             "distinct",
+            "list-filters",
+            "page-numbers",
+            "dynamic",
         ]
     ] = Field(default_factory=list)
     foreign_keys: bool = False

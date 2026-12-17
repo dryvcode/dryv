@@ -133,6 +133,19 @@ def validate_backend_operation(
                 for item in leaves
             ):
                 require("text-match" in capabilities.queries, ref, "text matching")
+            if any(
+                isinstance(item, QueryComparison) and item.operator in ("in", "not-in")
+                for item in leaves
+            ):
+                require("list-filters" in capabilities.queries, ref, "in and not-in filters")
+            if query.pages is not None:
+                require("page-numbers" in capabilities.queries, ref, "paging by page number")
+            if query.dynamic is not None:
+                require(
+                    "dynamic" in capabilities.queries,
+                    ref,
+                    "caller-chosen sort, search and select",
+                )
             if query.group_by:
                 require("grouping" in capabilities.queries, ref, "grouped reads")
             if query.distinct:
