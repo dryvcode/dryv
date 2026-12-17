@@ -246,6 +246,10 @@ from dryv.author.contracts.persistence.read import (
     QueryCountSelectionState as QueryCountSelectionState,
 )
 from dryv.author.contracts.persistence.read import (
+    QueryDynamicInputState as QueryDynamicInputState,
+)
+from dryv.author.contracts.persistence.read import QueryDynamicState as QueryDynamicState
+from dryv.author.contracts.persistence.read import (
     QueryExistsSelectionState as QueryExistsSelectionState,
 )
 from dryv.author.contracts.persistence.read import (

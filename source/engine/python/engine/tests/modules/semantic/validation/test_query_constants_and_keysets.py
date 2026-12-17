@@ -356,3 +356,58 @@ def test_page_number_paging_is_exclusive_and_needs_two_integer_parameters() -> N
     raw = _paged_by_number()
     raw["queries"]["catalog.Items"]["parameters"]["size"]["optional"] = False
     assert _codes(raw) != []
+
+
+def _dynamic() -> dict[str, Any]:
+    raw = _paged_by_number()
+    query = raw["queries"]["catalog.Items"]
+    query["parameters"].update(
+        {
+            "sort": {"value": {"$ref": _prop("Code")}, "optional": True},
+            "select": {"value": {"$ref": _prop("Code")}, "optional": True, "array": True},
+        }
+    )
+    ref = {"$ref": "#/schemas/catalog.Item"}
+    query["dynamic"] = {
+        "sort": {"parameter": "sort", "fields": [{**ref, "field": "code"}]},
+        "select": {"parameter": "select", "fields": [{**ref, "field": "code"}]},
+    }
+    operation = raw["operations"]["catalog.List"]
+    operation["input"]["fields"] += [
+        {"name": "sort", "value": {"$ref": _prop("Code")}, "optional": True},
+        {"name": "select", "value": {"$ref": _prop("Code")}, "optional": True, "array": {}},
+    ]
+    for name in ("sort", "select"):
+        operation["query"]["parameters"][name] = {
+            "kind": "input",
+            "port": {"$ref": "#/operations/catalog.List", "direction": "input", "field": name},
+        }
+    return raw
+
+
+def test_a_read_may_let_the_caller_sort_and_select() -> None:
+    raw = _dynamic()
+    assert _codes(raw) == []
+    ir = DryvIR.model_validate(raw)
+    plan = persistence_plan(ir, "catalog.List", ir.operations["catalog.List"])
+    assert plan.read is not None and plan.read.dynamic is not None
+    assert plan.read.dynamic.sort is not None and plan.read.dynamic.sort.fields == ["code"]
+    assert plan.read.dynamic.search is None
+
+
+def test_dynamic_inputs_are_checked() -> None:
+    raw = _dynamic()
+    raw["queries"]["catalog.Items"]["dynamic"]["sort"]["fields"][0]["field"] = "live"
+    assert _codes(raw) == []  # a boolean sorts
+    raw = _dynamic()
+    raw["queries"]["catalog.Items"]["parameters"]["sort"]["optional"] = False
+    assert _codes(raw) != []
+    raw = _dynamic()
+    raw["queries"]["catalog.Items"]["dynamic"]["search"] = {
+        "parameter": "sort",
+        "fields": [{"$ref": "#/schemas/catalog.Item", "field": "code"}],
+    }
+    assert _codes(raw) != []
+    raw = _dynamic()
+    del raw["queries"]["catalog.Items"]["parameters"]["select"]["array"]
+    assert _codes(raw) != []

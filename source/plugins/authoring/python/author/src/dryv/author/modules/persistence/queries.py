@@ -13,6 +13,7 @@ from dryv.author.contracts import (
     QueryColumnState,
     QueryComparisonState,
     QueryCountSelectionState,
+    QueryDynamicState,
     QueryExistsSelectionState,
     QueryExpressionSelectionState,
     QueryFieldSelectionState,
@@ -176,6 +177,7 @@ class ReadQuery(Declaration, MetadataMixin):
         self._include_deleted: Literal[True] | None = None
         self._keyset: QueryKeysetState | None = None
         self._pages: QueryPagesState | None = None
+        self._dynamic: QueryDynamicState | None = None
         self._full_text: QueryFullTextState | None = None
         self._group_by: tuple[QueryColumnState, ...] | None = None
         self._distinct: Literal[True] | None = None
@@ -270,6 +272,11 @@ class ReadQuery(Declaration, MetadataMixin):
         self._page = QueryPageState(limit, offset, max_limit, default_limit)
         return self
 
+    def dynamic(self, value: QueryDynamicState) -> Self:
+        """Let the caller sort, search and select at request time."""
+        self._dynamic = value
+        return self
+
     def pages(
         self, *, page: str, size: str, max_size: int, default_size: int | None = None
     ) -> Self:
@@ -302,6 +309,7 @@ class ReadQuery(Declaration, MetadataMixin):
             rules=self._rules,
             keyset=self._keyset,
             pages=self._pages,
+            dynamic=self._dynamic,
             full_text=self._full_text,
             include_deleted=self._include_deleted,
             group_by=self._group_by,

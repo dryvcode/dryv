@@ -8,6 +8,8 @@ from typing import ClassVar, Generic, Literal, Self, TypeVar, cast, overload
 
 from dryv.author.contracts import (
     QueryComparisonState,
+    QueryDynamicInputState,
+    QueryDynamicState,
     QueryFieldSelectionState,
     QueryFullTextState,
     QueryOperator,
@@ -736,6 +738,39 @@ class Read:
                 orders=choices,
             )
         )
+        return self
+
+    def dynamic(
+        self,
+        *,
+        sort: tuple[Parameter[str], tuple[FieldInfo, ...]] | None = None,
+        search: tuple[Parameter[str], tuple[FieldInfo, ...]] | None = None,
+        select: tuple[Parameter[str], tuple[FieldInfo, ...]] | None = None,
+    ) -> Read:
+        """Let the caller choose at request time, each from the root fields listed.
+
+        `sort` is one optional text input (`field` or `-field`), `search` an optional text
+        input matched against its fields, `select` an optional list input of field names the
+        result keeps. A missing input leaves the read as declared.
+        """
+        if sort is None and search is None and select is None:
+            raise AuthoringError("dynamic takes at least one of sort, search or select")
+
+        def built(
+            item: tuple[Parameter[str], tuple[FieldInfo, ...]] | None,
+        ) -> QueryDynamicInputState | None:
+            if item is None:
+                return None
+            parameter, fields = item
+            if not fields:
+                raise AuthoringError("A dynamic input lists at least one field")
+            for field in fields:
+                require_field(field, self.schema)
+            return QueryDynamicInputState(
+                self.parameter(parameter), tuple(field.reference() for field in fields)
+            )
+
+        self.raw.dynamic(QueryDynamicState(built(sort), built(search), built(select)))
         return self
 
     def page(

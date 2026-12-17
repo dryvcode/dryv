@@ -49,7 +49,7 @@ _ARRAY_QUERY_OPERATORS = {
 }
 
 
-def _base_find_capabilities(
+def find_capabilities(
     ir: DryvIR,
     field: SchemaField,
 ) -> tuple[set[str], bool, bool]:
@@ -95,7 +95,7 @@ def validate_field_find(
     find: FieldFind,
     path: str,
 ) -> list[RuntimeIRDiagnostic]:
-    allowed, sortable, searchable = _base_find_capabilities(ir, field)
+    allowed, sortable, searchable = find_capabilities(ir, field)
     if field.nullable:
         allowed |= _NULLABLE_QUERY_OPERATORS
     if field.optional:

@@ -50,7 +50,7 @@ from dryv.engine.modules.semantic.schemas import (
 
 from .assignments import source_plan, system_fills
 from .guarantees import order_plans, unique_failures
-from .paging_plans import paging_plans
+from .paging_plans import dynamic_plan, paging_plans
 from .paths import path_plan
 from .rules import rule_plan
 from .schemas import field_plan, schema_plan
@@ -262,6 +262,7 @@ def persistence_plan(
             group_by=[column_plan(ir, root, column) for column in query.group_by or []],
             distinct=query.distinct,
             **paging_plans(query),
+            dynamic=dynamic_plan(query),
             envelope=None if op.query.envelope is None else dict(op.query.envelope),
             missing=None if op.query.missing is None else failure(op.query.missing.ref),
         )

@@ -258,6 +258,32 @@ class FullTextSearch(ContractModel):
     orders: dict[str, QueryOrder | Literal["relevance"]] = Field(default_factory=dict)
 
 
+class QueryDynamicInput(ContractModel):
+    """One input a caller sends to shape a read, and the root fields it may name."""
+
+    parameter: str = Field(min_length=1)
+    fields: list[SchemaFieldRef] = Field(min_length=1)
+
+
+class QueryDynamic(ContractModel):
+    """What a caller may choose at request time, each from a listed set of root fields.
+
+    `sort` is one text input: a field name, or `-` and a field name for descending. `search` is
+    one text input matched against its fields. `select` is a list of field names the result keeps.
+    A missing input leaves the read as declared. This is separate from `full_text`, which ranks.
+    """
+
+    sort: QueryDynamicInput | None = None
+    search: QueryDynamicInput | None = None
+    select: QueryDynamicInput | None = None
+
+    @model_validator(mode="after")
+    def at_least_one(self) -> QueryDynamic:
+        if self.sort is None and self.search is None and self.select is None:
+            raise ValueError("dynamic names at least one of sort, search or select")
+        return self
+
+
 class Query(RoledMetadata):
     """A named read over authored storage relations, independent of any SQL dialect."""
 
@@ -279,6 +305,7 @@ class Query(RoledMetadata):
     page: QueryPage | None = None
     keyset: QueryKeyset | None = None
     pages: QueryPages | None = None
+    dynamic: QueryDynamic | None = None
     full_text: FullTextSearch | None = None
     include_deleted: bool = False
     # One row per distinct combination of these root fields. The selection is then these fields and

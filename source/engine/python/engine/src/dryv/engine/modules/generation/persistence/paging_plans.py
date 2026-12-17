@@ -4,8 +4,14 @@ from __future__ import annotations
 
 from typing import TypedDict
 
-from dryv.engine.contracts.generation.context.persistence import KeysetPlan, PagePlan, PagesPlan
-from dryv.engine.contracts.semantic.definitions.queries import Query
+from dryv.engine.contracts.generation.context.persistence import (
+    DynamicInputPlan,
+    DynamicPlan,
+    KeysetPlan,
+    PagePlan,
+    PagesPlan,
+)
+from dryv.engine.contracts.semantic.definitions.queries import Query, QueryDynamicInput
 
 
 class PagingPlans(TypedDict):
@@ -42,3 +48,20 @@ def paging_plans(query: Query) -> PagingPlans:
             default_size=query.pages.default_size,
         ),
     }
+
+
+def _input_plan(item: QueryDynamicInput | None) -> DynamicInputPlan | None:
+    if item is None:
+        return None
+    return DynamicInputPlan(parameter=item.parameter, fields=[field.field for field in item.fields])
+
+
+def dynamic_plan(query: Query) -> DynamicPlan | None:
+    """What a caller may sort, search and select by at request time."""
+    if query.dynamic is None:
+        return None
+    return DynamicPlan(
+        sort=_input_plan(query.dynamic.sort),
+        search=_input_plan(query.dynamic.search),
+        select=_input_plan(query.dynamic.select),
+    )

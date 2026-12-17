@@ -710,6 +710,21 @@ following one. A cursor used with other criteria or another caller is refused.
 
 `pages: { page: page, size: size, max_size: 100, default_size: 20 }` pages a read by page number, counted from 1. `page` and `size` name two different integer parameters; a missing page is the first, and `default_size` (at most `max_size`) is the page size when none is sent, so `size` must be optional. A read pages by offset, by keyset or by page number, never by several, and the order must be stable as for offset paging. The operation's envelope may map `rows`, `total` (the row count), `pages` (the page count) and `page` and `size` (what was used). The generation context gives the read plan `pages` with `page`, `size`, `max_size` and `default_size`; a pack that cannot page this way fails to plan.
 
+## Sort, search and select chosen by the caller
+
+`dynamic` lets a caller shape a read at request time, independent of `full_text` (which ranks). It holds up to three inputs, each `{ parameter, fields }` with the root fields the caller may name:
+
+```yaml
+dynamic:
+  sort: { parameter: sort, fields: [{ $ref: "#/schemas/Item", field: title }] }
+  search:
+    { parameter: search, fields: [{ $ref: "#/schemas/Item", field: title }] }
+  select:
+    { parameter: select, fields: [{ $ref: "#/schemas/Item", field: title }] }
+```
+
+`sort` and `search` are optional single text parameters; `select` is an optional list parameter. The caller sends `sort` as a field name, or `-` and a field name for descending; `search` is matched against its fields; `select` lists the field names the result keeps. A missing input leaves the read as declared. The three are different parameters and none is a paging input. Sort fields must be sortable and search fields searchable for their property type, and no field may be sensitive. The generation context gives the read plan `dynamic` with `sort`, `search` and `select`, each `parameter` and `fields`. Python authors write `Read(...).dynamic(sort=(Params.sort, (Item.title,)), select=(Params.select, (Item.title,)))`.
+
 ## Ranked search and facet counts
 
 A many-row keyset query can search text fields on its root. The example below uses the

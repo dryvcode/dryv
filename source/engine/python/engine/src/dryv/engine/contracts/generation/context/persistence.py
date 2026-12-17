@@ -168,6 +168,21 @@ class PagesPlan(ContractModel):
     default_size: int | None = None
 
 
+class DynamicInputPlan(ContractModel):
+    """An input the caller sends to shape the read, and the root fields it may name."""
+
+    parameter: str
+    fields: list[str]
+
+
+class DynamicPlan(ContractModel):
+    """Request-time `sort` (`field` or `-field`), `search` and `select` (a list of fields)."""
+
+    sort: DynamicInputPlan | None = None
+    search: DynamicInputPlan | None = None
+    select: DynamicInputPlan | None = None
+
+
 class KeysetPlan(ContractModel):
     """Keyset paging over the read's `order`, which ends in the whole primary key and sorts empty
     values last. `after` names the cursor parameter."""
@@ -206,6 +221,7 @@ class ReadPlan(ContractModel):
     page: PagePlan | None = None
     keyset: KeysetPlan | None = None
     pages: PagesPlan | None = None
+    dynamic: DynamicPlan | None = None
     envelope: dict[str, str] | None = None
     missing: FailurePlan | None = None
 

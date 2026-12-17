@@ -50,6 +50,7 @@ from dryv.engine.modules.semantic.validation.common.refs import _reference_kind
 from dryv.engine.modules.semantic.validation.common.schema import _property_exists
 from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 
+from .query_dynamic import validate_dynamic
 from .query_grouping import validate_grouping
 from .query_lookups import warn_without_lookup
 from .query_paging import primitive, require_optional_limit, validate_keyset, validate_pages
@@ -101,6 +102,8 @@ def _validate_query(ir: DryvIR, query: Query) -> None:
         validate_pages(ir, query, query.pages)
     if query.full_text is not None:
         validate_full_text(ir, query, root, query.full_text)
+    if query.dynamic is not None:
+        validate_dynamic(ir, query, root, query.dynamic)
 
     if query.cardinality == "zero-or-one":
         matches: set[str] = set()

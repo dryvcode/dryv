@@ -163,6 +163,19 @@ class QueryPagesState:
 
 
 @dataclass(frozen=True, slots=True)
+class QueryDynamicInputState:
+    parameter: str
+    fields: tuple[SchemaFieldRefState, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class QueryDynamicState:
+    sort: QueryDynamicInputState | None = None
+    search: QueryDynamicInputState | None = None
+    select: QueryDynamicInputState | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class QueryKeysetState:
     limit: str
     after: str
@@ -202,6 +215,7 @@ class QueryState:
     extends: DeclRef | None = None
     abstract: Literal[True] | None = None
     pages: QueryPagesState | None = None
+    dynamic: QueryDynamicState | None = None
 
 
 @dataclass(frozen=True, slots=True)

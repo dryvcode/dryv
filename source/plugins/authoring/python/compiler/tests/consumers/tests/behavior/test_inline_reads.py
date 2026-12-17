@@ -325,3 +325,45 @@ def test_a_pages_style_pages_by_number_with_its_own_totals() -> None:
         "per_page": "size",
     }
     assert [item.code for item in validate_runtime_ir(ir).diagnostics] == []
+
+
+def test_a_read_may_let_the_caller_sort_and_select() -> None:
+    group, Draft, Text, _ = _group("inline_dynamic")
+
+    class Search(dryv.Parameters):
+        sort = dryv.Parameter(Text, optional=True)
+        select = dryv.Parameter(Text, optional=True, array=True)
+
+    Rows = group.read(
+        "Rows",
+        dryv.Read(Draft)
+        .params(Search)
+        .select(Draft.id, Draft.title)
+        .order(lambda row: (row.field(Draft.id).order(),))
+        .dynamic(
+            sort=(Search.sort, (Draft.id, Draft.title)),
+            select=(Search.select, (Draft.id, Draft.title)),
+        ),
+    )
+
+    @group.schema("Row", query=Rows)
+    class Row(dryv.Schema):
+        pass
+
+    @group.schema("Shape")
+    class Shape(dryv.Schema):
+        sort = dryv.Field(Text).optional()
+        select = dryv.Field(Text).array().optional()
+
+    @group.operation
+    class ListRows(Operation):
+        input = Shape
+        output = [Row]
+        reads = Rows
+
+    ir = compile_ir(dryv.App("inline_dynamic").groups(group).snapshot())
+    dynamic = ir.queries["inline_dynamic.Rows"].dynamic  # type: ignore[union-attr]
+    assert dynamic is not None and dynamic.sort is not None and dynamic.select is not None
+    assert dynamic.sort.parameter == "sort"
+    assert [item.field for item in dynamic.select.fields] == ["id", "title"]
+    assert [item.code for item in validate_runtime_ir(ir).diagnostics] == []
