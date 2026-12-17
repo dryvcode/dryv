@@ -404,6 +404,7 @@ class OperationContext(OwnedSemanticContext):
     scope: OperationScopeContext | None
     paging: OperationPagingContext | None
     owns: str | None
+    owns_output: str | None
     execution: OperationExecutionContext
     facets: OperationFacetsContext
     persistence: PersistenceContext | None

@@ -75,3 +75,49 @@ def test_owns_names_an_input_field_of_the_operation() -> None:
             writes = dryv.Mutation.create(Passkey)
 
         compile_ir(dryv.App("owns_bad").groups(group).snapshot())
+
+
+def test_a_handwritten_operation_scopes_an_owned_record_without_a_write_role() -> None:
+    group = dryv.Group("owns_scope")
+    Id = group.property("Id", dryv.Property.string())
+
+    class Actor(dryv.Context):
+        account = dryv.slot(Id)
+
+    SignedIn = group.policy("SignedIn", provides=Actor)
+
+    @group.schema("Passkey", role=dryv.SchemaRole.ENTITY)
+    class Passkey(dryv.Schema):
+        id = dryv.Field(Id)
+        account_id = dryv.Field(Id)
+
+        @classmethod
+        def facets(cls) -> dryv.SchemaFacets:
+            return dryv.SchemaFacets(
+                storage=dryv.Storage("passkeys").identity(cls.id),
+                owner=dryv.Owner(cls.account_id, SignedIn.field(Actor.account)),
+            )
+
+    @group.operation
+    class Show(Operation):
+        output = Passkey
+        policies = (SignedIn,)
+        scope = (Passkey.account_id, SignedIn, Actor.account)
+        custom = ("external",)
+
+    ir = compile_ir(dryv.App("owns_scope").groups(group).snapshot())
+    assert ir.operations["owns_scope.Show"].scope is not None
+
+
+def test_a_handwritten_sign_in_names_the_output_field_that_carries_the_owner() -> None:
+    group, Passkey, _ = _group("owns_out")
+
+    @group.operation
+    class SignIn(Operation):
+        output = Passkey
+        owns = (Passkey.account_id,)
+        custom = ("external",)
+
+    ir = compile_ir(dryv.App("owns_out").groups(group).snapshot())
+    operation = ir.operations["owns_out.SignIn"]
+    assert operation.owns_output == "account_id" and operation.owns is None

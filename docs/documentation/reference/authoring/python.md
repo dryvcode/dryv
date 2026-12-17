@@ -555,6 +555,8 @@ A class-style property (`@group.property("Cursor") class Cursor(Property[str])`)
 
 `owns = (Register.account_id,)` names the input field that owns the records an operation creates before there is a signed-in caller (registration, sign-in). The create assigns the owner from that input, and the operation needs neither `scope` nor `across`; `owns` cannot be combined with either, and the field must be a required, single-valued input.
 
+A handwritten operation (no `reads` and no `writes`) may write `scope` on an owned record without a read, update or delete role. When the owner is created or found inside the handwritten body (sign-up, sign-in), `owns = (Session.account_id,)` may name a field of the operation's own output instead of an input; the body fills it, and the IR records it as `owns_output`.
+
 ### Conditions
 
 `@condition` names a fact about a record. Inside it `cls` is the record, so `cls.archived_at` is its field; compare with `==`, `!=`, `<`, `<=`, `>` and `>=` against `EMPTY` (null or missing), `NOW` (the time of the request) or a plain value, and combine with `&`, `|` and `~`. The result is recorded as an expression named after the schema and the method (`InvitePending`), and `cls.pending` is that expression, so `Unique(cls.email, when=cls.pending, failure=Taken)` names it. A unique rule's condition is one empty-or-not test of a stored field, which is what an index can enforce.

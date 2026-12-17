@@ -35,10 +35,15 @@ def validate_operation_scope(
         return []
 
     diagnostics: list[RuntimeIRDiagnostic] = []
-    if operation.role not in _SCOPED_ROLES and not (
-        operation.mutation is not None
-        and operation.mutation.kind == "create"
-        and operation.role == "create"
+    handwritten = operation.query is None and operation.mutation is None
+    if (
+        not handwritten
+        and operation.role not in _SCOPED_ROLES
+        and not (
+            operation.mutation is not None
+            and operation.mutation.kind == "create"
+            and operation.role == "create"
+        )
     ):
         diagnostics.append(
             _error(

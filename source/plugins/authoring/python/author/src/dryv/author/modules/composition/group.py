@@ -42,7 +42,7 @@ from dryv.author.modules.behavior.handles import (
     ReadHandle,
     TransactionHandle,
 )
-from dryv.author.modules.behavior.operations import InputField, Operation
+from dryv.author.modules.behavior.operations import InputField, Operation, OutputPort
 from dryv.author.modules.behavior.policies import AuthoredPolicy
 from dryv.author.modules.behavior.stream import Stream
 from dryv.author.modules.behavior.workflow_steps import Flow
@@ -819,7 +819,15 @@ class _Declarations:
                 if len(owner) != 1:
                     raise AuthoringError("owns names one input field: owns = (Input.field,)")
                 owner = owner[0]
-            built.owns(_port(built, owner))
+            output = built.output
+            if (
+                not isinstance(owner, InputField)
+                and isinstance(output, OutputPort)
+                and getattr(owner, "owner", None) is output.schema
+            ):
+                built.raw.owns_output(owner.name)
+            else:
+                built.owns(_port(built, owner))
         if words.get("custom"):
             _custom_effects(built, words["custom"])
         if "timeout" in words:

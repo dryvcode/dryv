@@ -83,6 +83,30 @@ def validate_ownership(ir: DryvIR, operation: Operation, path: str) -> list[Runt
                 "across",
             )
 
+    owns_value = operation.owns or operation.owns_output
+    if operation.owns is not None and operation.owns_output is not None:
+        report("ir.operation.owns_invalid", "owns names an input field or an output field", "owns")
+    if operation.owns_output is not None:
+        schema = (
+            None
+            if operation.output is None or not operation.output.value.ref.startswith("#/schemas/")
+            else operation.output.value.ref.removeprefix("#/schemas/")
+        )
+        found = None if schema is None else effective_field(ir, schema, operation.owns_output)
+        if (
+            found is None
+            or found.optional
+            or found.nullable
+            or found.array is not None
+            or operation.query is not None
+            or operation.mutation is not None
+        ):
+            report(
+                "ir.operation.owns_invalid",
+                "an output owner is a required, single-valued field of the output, filled by "
+                "a handwritten body",
+                "owns_output",
+            )
     owns = operation.owns
     if owns is not None:
         given = operation_input_field(ir, operation, owns)
@@ -92,6 +116,7 @@ def validate_ownership(ir: DryvIR, operation: Operation, path: str) -> list[Runt
                 "owns names a required, single-valued input field of this operation",
                 "owns",
             )
+    if owns_value is not None:
         if across or (operation.scope is not None and operation.scope.bindings):
             report(
                 "ir.operation.owns_exclusive",
@@ -121,7 +146,7 @@ def validate_ownership(ir: DryvIR, operation: Operation, path: str) -> list[Runt
         # Handwritten code: the schemas it takes and returns say which records it works on.
         for name in sorted(_declared_records(ir, operation) - across):
             declared = owner_path(ir, name)
-            if declared is not None and owns is None and not _scoped_by(operation, declared):
+            if declared is not None and owns_value is None and not _scoped_by(operation, declared):
                 report(
                     "ir.operation.owner_scope_missing",
                     f"{name} is owned: scope it by its declared owner, or list it in across",
@@ -211,7 +236,7 @@ def validate_ownership(ir: DryvIR, operation: Operation, path: str) -> list[Runt
             "mutation",
             "missing",
         )
-    if owns is None and not _scoped_by(operation, path_to_owner):
+    if owns_value is None and not _scoped_by(operation, path_to_owner):
         report(
             "ir.operation.owner_scope_missing",
             f"{root} is owned: scope it by its declared owner, or list it in across",

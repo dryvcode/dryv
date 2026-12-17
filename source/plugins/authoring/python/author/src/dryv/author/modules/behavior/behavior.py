@@ -767,6 +767,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         self._effects: OperationEffectsState | None = None
         self._paging: OperationPagingState | None = None
         self._owns: str | None = None
+        self._owns_output: str | None = None
         self._failure_profiles: list[FailureProfile] = []
         self._description: str | None = None
         self._role: OperationRole | None = None
@@ -815,6 +816,11 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
             else as_decl_ref(parent, frozenset({"operation"}), "operation parent")
         )
         self._abstract = abstract
+
+    def owns_output(self, name: str) -> OperationDeclaration:
+        """The output field a handwritten body fills with the owner of what it creates."""
+        self._owns_output = name
+        return self
 
     def owns(self, name: str) -> OperationDeclaration:
         """The input field whose value owns the records this operation creates."""
@@ -1144,6 +1150,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         return OperationState(
             paging=self._paging,
             owns=self._owns,
+            owns_output=self._owns_output,
             group=self._owner_group(),
             feature=self._owner_feature(),
             extends=self._parent,

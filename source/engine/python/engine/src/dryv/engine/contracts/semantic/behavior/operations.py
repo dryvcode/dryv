@@ -436,6 +436,8 @@ class Operation(RoledMetadata):
     # The input field that says who the records this operation creates belong to, for a flow that
     # runs before there is a signed-in caller. It replaces scope and across.
     owns: str | None = None
+    # Or the output field whose value, filled by the handwritten body, is that owner.
+    owns_output: str | None = None
     group: GroupRef
     feature: FeatureRef | None = None
     # One parent of the same kind. Only an abstract operation is a parent; it carries policies,

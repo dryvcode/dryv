@@ -159,6 +159,8 @@ class BehaviorOperationProjector(OperationScopeProjector):
                         else self._project_paging(source.paging, child),
                     )
                 )
+            elif child.name == "owns_output":
+                fields.append(ProjectedField("owns_output", _optional(source.owns_output)))
             elif child.name == "owns":
                 fields.append(ProjectedField("owns", _optional(source.owns)))
             elif child.name == "persistence":
