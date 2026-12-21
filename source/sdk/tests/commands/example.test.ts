@@ -13,6 +13,7 @@ import { delimiter, join, resolve } from "node:path";
 import {
   assertPortFree,
   childEnvironment,
+  exampleEngineEnvironment,
   parseCommand,
   preparePacks,
   requireTools,
@@ -109,6 +110,17 @@ test("names the missing tool", () => {
   expect(() =>
     requireTools((tool) => (tool === "uv" ? null : `/bin/${tool}`)),
   ).toThrow("Missing uv");
+});
+
+test("example generation selects a private Engine port unless the caller chose an API or client", async () => {
+  const env = await exampleEngineEnvironment({});
+  const port = Number(env.DRYV_EXAMPLE_ENGINE_PORT);
+  expect(port).toBeGreaterThan(0);
+  await assertPortFree(port);
+  expect(
+    await exampleEngineEnvironment({ DRYV_API_URL: "http://127.0.0.1:9876" }),
+  ).toEqual({});
+  expect(await exampleEngineEnvironment({ DRYV_CLI: "/opt/dryv" })).toEqual({});
 });
 
 test("a busy port is reported", async () => {

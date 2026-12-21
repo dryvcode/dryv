@@ -8,6 +8,7 @@ import {
   parseSetupOptions,
   readSetupCache,
   setupRuntimeSupported,
+  setupUvCommands,
 } from "#repo/source/sdk/commands/orchestrate.ts";
 
 test("setup accepts independent runtime, Python manager and paths with spaces", () => {
@@ -116,6 +117,32 @@ test("setup detects available Python and falls back from unavailable uv without 
   expect(
     availableSetupDefaults({ pythonManager: "pip" }, withUv).pythonManager,
   ).toBe("pip");
+});
+
+test("uv creates and syncs with the Python that setup checked even when uv would resolve python3 differently", () => {
+  const checked = "/usr/local/Python 3.14/bin/python3";
+  const commands = setupUvCommands("python3", "checkout env", (args) => {
+    expect(args).toEqual([
+      "python3",
+      "-c",
+      "import sys; print(sys.executable)",
+    ]);
+    return checked;
+  });
+  expect(commands.venv).toEqual([
+    "uv",
+    "venv",
+    "--python",
+    checked,
+    "checkout env",
+  ]);
+  expect(commands.sync).toEqual([
+    "uv",
+    "sync",
+    "--locked",
+    "--python",
+    checked,
+  ]);
 });
 
 test("launcher reuses cache, skips unsupported runtimes and preserves explicit runtime failures", () => {

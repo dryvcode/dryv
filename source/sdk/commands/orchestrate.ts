@@ -796,6 +796,19 @@ export function setupRuntimeSupported(
   return supportedRuntime(runtime, version);
 }
 
+// Pass uv the exact interpreter setup tested, even when uv resolves the bare name differently.
+export function setupUvCommands(
+  python: string,
+  environment: string,
+  run: (args: readonly string[]) => string,
+) {
+  const executable = run([python, "-c", "import sys; print(sys.executable)"]);
+  return {
+    venv: ["uv", "venv", "--python", executable, environment],
+    sync: ["uv", "sync", "--locked", "--python", executable],
+  };
+}
+
 /** Setup for generation; contributor quality commands retain their existing Bun/uv toolchain. */
 export async function setupCheckout(options: SetupOptions): Promise<void> {
   const runSetup = (command: readonly string[], cwd = root): string => {
@@ -834,12 +847,6 @@ export async function setupCheckout(options: SetupOptions): Promise<void> {
     pythonMinor > 14
   )
     throw new Error("Setup supports Python 3.11 through 3.14.");
-  // uv resolves a bare name such as python3 among its own interpreters, so give it the path checked above.
-  const pythonExecutable = runSetup([
-    options.python,
-    "-c",
-    "import sys; print(sys.executable)",
-  ]);
   if (
     options.runtime === "node" &&
     !atLeastVersion(runSetup(["npm", "--version"]), [10, 9, 3])
@@ -917,9 +924,12 @@ export async function setupCheckout(options: SetupOptions): Promise<void> {
     bin,
     process.platform === "win32" ? "python.exe" : "python",
   );
+  const uv =
+    options.pythonManager === "uv"
+      ? setupUvCommands(options.python, environment, runSetup)
+      : undefined;
   if (!existsSync(python)) {
-    if (options.pythonManager === "uv")
-      runSetup(["uv", "venv", "--python", pythonExecutable, environment]);
+    if (uv) runSetup(uv.venv);
     else runSetup([options.python, "-m", "venv", environment]);
   }
   if (!existsSync(join(environment, "pyvenv.cfg")))
@@ -949,12 +959,8 @@ export async function setupCheckout(options: SetupOptions): Promise<void> {
     runSetup([python, "-m", "pip", "install", "pip>=24.0"]);
     runSetup([python, "-m", "pip", "install", ...localPackages]);
   }
-  if (options.pythonManager === "uv") {
-    for (const directory of sourcePython)
-      runSetup(
-        ["uv", "sync", "--locked", "--python", pythonExecutable],
-        directory,
-      );
+  if (uv) {
+    for (const directory of sourcePython) runSetup(uv.sync, directory);
   }
   const servers = [
     {

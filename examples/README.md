@@ -2,6 +2,8 @@
 
 Two small applications you can run, and the two packs that generate them. Each has a web page, an interactive API page at `/docs` and a local SQLite file; no database server, account or key.
 
+The default example runner starts a temporary Engine from this checkout on a free loopback port. This keeps the example and Engine in sync even if another checkout is running on port 8750. If you set `DRYV_API_URL` or `DRYV_CLI`, choose a version that matches this checkout.
+
 | Example                  | Authored in | Shows                                                                                               |
 | ------------------------ | ----------- | --------------------------------------------------------------------------------------------------- |
 | [todo](todo/README.md)   | TypeScript  | One contract becoming an API, a database schema and a browser client. Start here.                   |

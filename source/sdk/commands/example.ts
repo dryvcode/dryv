@@ -144,6 +144,26 @@ export function requireTools(
     );
 }
 
+/** Keep a checkout's examples away from another revision already serving on 8750. */
+export async function exampleEngineEnvironment(
+  base: NodeJS.ProcessEnv = process.env,
+): Promise<NodeJS.ProcessEnv> {
+  if (base.DRYV_API_URL || base.DRYV_CLI?.trim()) return {};
+  const port = await new Promise<number>((resolve, reject) => {
+    const server = createServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      server.close(() => {
+        if (!address || typeof address === "string")
+          reject(new ExampleError("Could not select a local Engine port"));
+        else resolve(address.port);
+      });
+    });
+  });
+  return { DRYV_EXAMPLE_ENGINE_PORT: String(port) };
+}
+
 export async function assertPortFree(port: number): Promise<void> {
   await new Promise<void>((done, fail) => {
     const server = createServer();
@@ -384,7 +404,10 @@ export async function generate({ name, directory }: Example): Promise<void> {
     throw new ExampleError(
       "The Dryv compilers are not installed: run `bun run setup` first",
     );
-  const env = preparePacks(directory);
+  const env = {
+    ...preparePacks(directory),
+    ...(await exampleEngineEnvironment()),
+  };
   await step(
     "Trust the example",
     cli(directory, "trust"),
@@ -492,7 +515,10 @@ export async function execute({
       cli(example.directory, "why", path),
       example.directory,
       "generate the example first, and give a path such as _generated/db/schema.sql",
-      preparePacks(example.directory),
+      {
+        ...preparePacks(example.directory),
+        ...(await exampleEngineEnvironment()),
+      },
     );
   // Checked before the slow steps so a busy port fails at once.
   const port = action === "run" ? resolvePort(example.defaultPort) : null;
