@@ -125,10 +125,41 @@ def scope_indexes(
         if identity.ref in durable:
             subject = replace(subject, durable=True)
         selected.append(subject)
+    if app is not None:
+        selected = _without_unused(indexes, selected)
     selection = SemanticSelectionIndex(
         tuple(selected), MappingProxyType({subject.identity: subject for subject in selected})
     )
     return replace(indexes, selection=selection, relay_operations=relays)
+
+
+def _only_when_used(ir: DryvIR, identity: SubjectIdentity) -> bool:
+    """A value or an abstract base means nothing on its own: it exists for what names it."""
+    if identity.subject.startswith("property."):
+        return True
+    if identity.subject != "schema":
+        return False
+    return bool(ir.schemas[identity.ref.removeprefix("#/schemas/")].abstract)
+
+
+def _without_unused(
+    indexes: SemanticIndexes, selected: list[IndexedSemanticSubject]
+) -> list[IndexedSemanticSubject]:
+    """Drop the values and bases that a group holds but nothing the application has refers to."""
+    pending = [item for item in selected if not _only_when_used(indexes.ir, item.identity)]
+    used: set[SubjectIdentity] = set()
+    while pending:
+        for identity in _refers_to(indexes, pending.pop()):
+            if identity in used:
+                continue
+            used.add(identity)
+            if (subject := indexes.selection.by_identity.get(identity)) is not None:
+                pending.append(subject)
+    return [
+        item
+        for item in selected
+        if not _only_when_used(indexes.ir, item.identity) or item.identity in used
+    ]
 
 
 # What a selected declaration may bring with it: the types and rules it names, never behaviour.

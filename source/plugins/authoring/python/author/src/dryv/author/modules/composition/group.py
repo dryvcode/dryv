@@ -59,6 +59,7 @@ from dryv.author.modules.foundation.contexts import (
     ObjectExpr,
 )
 from dryv.author.modules.foundation.core import AuthoringError, Declaration, OperationRef, Ref
+from dryv.author.modules.foundation.derivations import Derivation
 from dryv.author.modules.foundation.enum_registration import (
     EnumBuilder,
     EnumDecorator,
@@ -66,7 +67,7 @@ from dryv.author.modules.foundation.enum_registration import (
     require_unregistered_enum,
 )
 from dryv.author.modules.foundation.metadata import explanation_kind
-from dryv.author.modules.foundation.property import Property
+from dryv.author.modules.foundation.property import Property, RuleProperty
 from dryv.author.modules.foundation.types import Generic, TypeInfo, definition
 from dryv.author.modules.foundation.types import Parameter as TypeParameter
 from dryv.author.modules.foundation.values import E, PropertyCopy, PropertyInfo, PropertySpec
@@ -479,7 +480,7 @@ class _Declarations:
         return Generic(ref, parameters)
 
     @overload
-    def property(self, name: PropertySpec[T], /) -> Callable[[type], Property[T]]: ...
+    def property(self, name: PropertySpec[T], /) -> Callable[[type], RuleProperty[T]]: ...
 
     @overload
     def property(self, name: EnumBuilder, /) -> Callable[[type], type]: ...
@@ -527,10 +528,17 @@ class _Declarations:
                 return decorate_values
 
             def decorate_rule(holder: type) -> Property[T]:
+                variants = {
+                    key: value
+                    for key, value in vars(holder).items()
+                    if isinstance(value, Derivation)
+                }
+                if "base" in variants:
+                    raise AuthoringError("A variant cannot be named base; base is the class's rule")
                 unknown = sorted(
                     key
                     for key in vars(holder)
-                    if not key.startswith("_") and key not in _META_WORDS
+                    if not key.startswith("_") and key not in _META_WORDS and key not in variants
                 )
                 if unknown:
                     raise AuthoringError(
@@ -539,6 +547,8 @@ class _Declarations:
                     )
                 if not isinstance(rule, PropertySpec):
                     raise AuthoringError("A property class takes a value rule or Property.enum")
+                if variants:
+                    return self._property_with_variants(holder, rule, variants)
                 registered = self.property(holder.__name__, _described(rule, holder))
                 if not isinstance(registered, Property):
                     raise AuthoringError("A property rule registers one property")
@@ -596,6 +606,21 @@ class _Declarations:
         ref = self.raw.properties({name: declaration}, self.owner)[name]
         self.raw.record(declaration)
         return Property(ref, value._shape)
+
+    def _property_with_variants(
+        self, holder: type, rule: PropertySpec[T], variants: dict[str, Derivation]
+    ) -> Property[T]:
+        """Register the rule as `Name` and each variant as `Name.variant`."""
+        namespace = {
+            key: value
+            for key, value in vars(holder).items()
+            if key in _META_WORDS or key in ("__doc__", "__module__")
+        }
+        namespace["base"] = rule
+        namespace.update((key, value.build(rule)) for key, value in variants.items())
+        family = type(holder.__name__, (Property,), namespace)
+        self.property(holder.__name__)(family)
+        return cast("Property[T]", family)
 
     @overload
     def schema(self, name: type[S], /) -> type[S]: ...

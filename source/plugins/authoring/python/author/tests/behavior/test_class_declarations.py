@@ -326,3 +326,40 @@ def test_a_projection_class_keeps_its_tags_and_notes() -> None:
     assert state.tags == ("public",)
     assert [note.text for note in state.notes] == ["Cache it."]
     assert state.description.startswith("A draft as its readers see it.")
+
+
+def test_a_property_class_holds_variants_derived_from_its_rule() -> None:
+    group = make_group()
+
+    @group.property(Property.integer())
+    class Integer:
+        """Integer bounds."""
+
+        nonnegative = Property.derive().range(min=0)
+        positive = nonnegative.derive().range(min=1)
+
+    class Doc(Schema):
+        plain = Field(cast(Any, Integer))
+        count = Field(cast(Any, Integer).positive)
+
+    group.schema(Doc)
+    states = {
+        key: cast(Any, item).to_state()
+        for _registry, key, item, _x in group.raw.entries()
+        if key.startswith("Integer")
+    }
+    assert set(states) == {"Integer", "Integer.nonnegative", "Integer.positive"}
+    assert states["Integer"].description == "Integer bounds."
+    assert states["Integer"].range is None
+    assert states["Integer.nonnegative"].range.min == 0
+    assert states["Integer.positive"].range.min == 1
+
+
+def test_a_variant_refuses_a_change_its_rule_does_not_have() -> None:
+    group = make_group()
+
+    class Flag:
+        short = Property.derive().length(max=1)
+
+    with pytest.raises(AuthoringError, match="has no length"):
+        group.property(Property.boolean())(Flag)

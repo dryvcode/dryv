@@ -67,7 +67,11 @@ def register_family(
         actual = tuple
     elif isinstance(declaration, LiteralProperty):
         actual = type(declaration._value)
-    if actual is not None and (get_origin(expected) or expected) is not actual:
+    if (
+        actual is not None
+        and expected is not None
+        and (get_origin(expected) or expected) is not actual
+    ):
         raise AuthoringError("Property family base is incompatible with its declared value type")
     if len({id(member) for member in members.values()}) != len(members):
         raise AuthoringError("A property member declaration cannot be reused")

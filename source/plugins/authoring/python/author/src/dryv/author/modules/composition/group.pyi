@@ -55,7 +55,7 @@ from dryv.author.modules.foundation.enum_registration import (
     EnumBuilder,
     EnumDecorator,
 )
-from dryv.author.modules.foundation.property import Property
+from dryv.author.modules.foundation.property import Property, RuleProperty
 from dryv.author.modules.foundation.types import Generic, TypeInfo
 from dryv.author.modules.foundation.types import Parameter as TypeParameter
 from dryv.author.modules.foundation.values import PropertyInfo, PropertySpec
@@ -122,7 +122,7 @@ class __Declarations_generic(Protocol):
 
 class __Declarations_property(Protocol):
     @overload
-    def __call__(self, name: PropertySpec[T], /) -> Callable[[type], Property[T]]: ...
+    def __call__(self, name: PropertySpec[T], /) -> Callable[[type], RuleProperty[T]]: ...
     @overload
     def __call__(self, name: EnumBuilder, /) -> Callable[[type], type]: ...
     @overload

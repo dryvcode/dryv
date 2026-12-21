@@ -66,6 +66,8 @@ app = App("accounts").groups(users).provides(Echo)
 
 `provides` also takes whole groups, `App("accounts").groups(users).provides(users)`, which is the same as listing every concrete operation they register.
 
+An application gets the schemas of its groups. A value (property or enum) or an abstract schema of those groups is generated only when something the application has refers to it, so one shared group of values can serve several applications.
+
 This declares an operation contract and an HTTP facet. Providing the contract does not
 supply an executable echo handler. Facets do not register operations, grant access or change
 input/output schemas. Operations can also omit either or both ports.
@@ -450,6 +452,16 @@ A property class written on a rule, `@docs.property(rule) class Title`, or on `P
 takes its description from the docstring and also `tags`, `roles` and `notes`. The docstring
 replaces a description on the rule; tags, roles and notes add to the rule's. Any other attribute
 on a rule class is an error. Properties have no class bases.
+
+Variants of the rule are written inside the class with `Property.derive()`, or `.derive()` on an
+earlier variant. They register as `Name.variant`, like a family's alternatives:
+
+```python
+@docs.property(Property.string())
+class Code:
+    argument = Property.derive().pattern(match=(r"^[^ ]*$",))
+    command = argument.derive().length(min=1)
+```
 
 ```python
 from dryv.author import Field, Group, Property, Schema

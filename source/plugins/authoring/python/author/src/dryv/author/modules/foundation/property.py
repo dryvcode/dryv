@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import (
     TYPE_CHECKING,
+    Any,
     ClassVar,
     Generic,
     Protocol,
@@ -22,6 +23,7 @@ from dryv.author.contracts import (
     SchemaFieldState,
 )
 from dryv.author.modules.foundation.core import AuthoringError, Ref, require_text
+from dryv.author.modules.foundation.derivations import Derivation
 from dryv.author.modules.foundation.families import FamilyContract
 from dryv.author.modules.foundation.number import NumberFactory
 from dryv.author.modules.foundation.properties import prop
@@ -109,6 +111,11 @@ class Property(PropertyInfo, FamilyContract[T], Generic[T]):
     string: ClassVar[StringFactory]
     number: ClassVar[NumberFactory]
     temporal: ClassVar[TemporalFactory]
+
+    @staticmethod
+    def derive() -> Any:
+        """A variant of the rule a property class is written on."""
+        return Derivation()
 
     @staticmethod
     def integer() -> NumberSpec[int]:
@@ -368,6 +375,17 @@ Property.string = StringFactory()
 Property.number = NumberFactory()
 
 Property.temporal = TemporalFactory()
+
+
+class RuleProperty(Property[T]):
+    """What `@group.property(rule) class Name` gives back: the value, and its variants by name.
+
+    Only the type checker sees the variants this way; a misspelt name fails when compiling.
+    """
+
+    if TYPE_CHECKING:
+
+        def __getattr__(self, name: str) -> Property[T]: ...
 
 
 class PropertyFactory:

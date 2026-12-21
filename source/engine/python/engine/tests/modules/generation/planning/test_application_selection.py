@@ -289,3 +289,49 @@ def test_exclude_that_matches_nothing_names_the_activation() -> None:
     plan = plan_project(narrowed({"group": "audti"}, "exclude"))
     assert [item.code for item in plan.diagnostics] == ["usage.exclude.empty"]
     assert "'api'" in plan.diagnostics[0].message
+
+
+def test_an_application_gets_a_value_or_base_only_when_something_it_has_uses_it() -> None:
+    value = {"kind": "text", "group": {"$ref": "#/groups/shared"}, "type": "string"}
+    ir = DryvIR.model_validate(
+        {
+            "version": "dryv.ir/v1alpha1",
+            "key": "shop",
+            "info": {"title": "Shop", "version": "1"},
+            "groups": {"shared": {}},
+            "properties": {
+                "primitives": {f"shared.{name}": value for name in ("Used", "Inherited", "Unused")}
+            },
+            "schemas": {
+                "shared.Base": {
+                    "group": {"$ref": "#/groups/shared"},
+                    "abstract": True,
+                    "fields": {
+                        "a": {
+                            "kind": "property",
+                            "$ref": "#/properties/primitives/shared.Inherited",
+                        }
+                    },
+                },
+                "shared.UnusedBase": {
+                    "group": {"$ref": "#/groups/shared"},
+                    "abstract": True,
+                    "fields": {
+                        "a": {"kind": "property", "$ref": "#/properties/primitives/shared.Unused"}
+                    },
+                },
+                "shared.Order": {
+                    "group": {"$ref": "#/groups/shared"},
+                    "extends": {"$ref": "#/schemas/shared.Base"},
+                    "fields": {
+                        "b": {"kind": "property", "$ref": "#/properties/primitives/shared.Used"}
+                    },
+                },
+            },
+            "applications": {"api": {"groups": [{"$ref": "#/groups/shared"}]}},
+        }
+    )
+    scoped = scope_indexes(build_semantic_indexes(ir), "api", "provided", set())
+    names = {item.identity.ref.rsplit("/", 1)[-1] for item in scoped.selection.subjects}
+    assert {"shared.Order", "shared.Base", "shared.Used", "shared.Inherited"} <= names
+    assert not {"shared.Unused", "shared.UnusedBase"} & names
