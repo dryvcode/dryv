@@ -453,14 +453,37 @@ takes its description from the docstring and also `tags`, `roles` and `notes`. T
 replaces a description on the rule; tags, roles and notes add to the rule's. Any other attribute
 on a rule class is an error. Properties have no class bases.
 
-Variants of the rule are written inside the class with `Property.derive()`, or `.derive()` on an
-earlier variant. They register as `Name.variant`, like a family's alternatives:
+Calling the rule inside the class makes a variant, registered as `Name.variant`, and the editor then
+knows which options
+the rule has:
 
 ```python
-@docs.property(Property.string())
+@docs.property(text := Property.string())
 class Code:
-    argument = Property.derive().pattern(match=(r"^[^ ]*$",))
-    command = argument.derive().length(min=1)
+    argument = text(pattern=Pattern(match=(r"^[^ ]*$",)))
+    command = argument(length=Length(min=1))
+```
+
+A rule can also be given by keyword. `dryv.author.kind` names kinds of text and
+`dryv.author.rules` groups options with several parts. A part that is left out keeps what the parent
+rule says, and the chained methods stay available:
+
+```python
+from dryv.author import kind
+from dryv.author.rules import Length, Range
+
+Email = docs.property("Email", Property.string(kind=kind.Email, length=Length(max=254)))
+Page = docs.property("Page", Property.integer(range=Range(min=1, max=100)))
+Instant = docs.property("Instant", Property.instant(precision="millisecond"))
+```
+
+A class on `Property.enum()` lists text values; any other value is an error:
+
+```python
+@docs.property(Property.enum())
+class Status:
+    pending = "pending"
+    done = "done"
 ```
 
 ```python

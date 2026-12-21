@@ -31,6 +31,7 @@ from dryv.author.modules.foundation.properties import (
     StringProperty,
     TemporalProperty,
 )
+from dryv.author.modules.foundation.rules import Length, Pattern, Range
 
 if TYPE_CHECKING:
     from dryv.author.modules.behavior.handles import Calculation
@@ -126,6 +127,11 @@ class PropertySpec(Generic[T]):
     def _with_declaration(self, declaration: PropertyDeclaration) -> Self:
         return replace(self, declaration=declaration, _binding=PropertyBinding())
 
+    def __call__(self, *, description: str | None = None) -> Self:
+        """A variant of this rule: `text(length=...)` inside a class written on `text`."""
+        spec = self.derive()
+        return spec if description is None else spec.description(description)
+
     def derive(self, *, name: str | None = None) -> Self:
         from dryv.author.modules.foundation.core import require_scoped_key
 
@@ -191,6 +197,20 @@ class StringSpec(PropertySpec[str]):
         declaration._normalization = value
         return self._with_declaration(declaration)
 
+    def __call__(
+        self,
+        *,
+        length: Length | None = None,
+        pattern: Pattern | None = None,
+        description: str | None = None,
+    ) -> Self:
+        spec = self.derive()
+        if length is not None:
+            spec = spec.length(**length.given())
+        if pattern is not None:
+            spec = spec.pattern(**pattern.given())
+        return spec if description is None else spec.description(description)
+
     def length(
         self,
         exact: int | Unset | None = UNSET,
@@ -253,6 +273,12 @@ class NumberSpec(PropertySpec[Numeric], Generic[Numeric]):
         if not isinstance(self.declaration, NumberProperty):
             raise AuthoringError("numeric format requires a number property")
         return self._with_declaration(PropertyCopy.of(self.declaration).format(value))
+
+    def __call__(self, *, range: Range | None = None, description: str | None = None) -> Self:
+        spec = self.derive()
+        if range is not None:
+            spec = spec.range(**range.given())
+        return spec if description is None else spec.description(description)
 
     def range(
         self,

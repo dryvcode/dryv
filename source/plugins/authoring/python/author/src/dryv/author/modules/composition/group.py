@@ -59,10 +59,10 @@ from dryv.author.modules.foundation.contexts import (
     ObjectExpr,
 )
 from dryv.author.modules.foundation.core import AuthoringError, Declaration, OperationRef, Ref
-from dryv.author.modules.foundation.derivations import Derivation
 from dryv.author.modules.foundation.enum_registration import (
     EnumBuilder,
     EnumDecorator,
+    EnumRule,
     bind_enum,
     require_unregistered_enum,
 )
@@ -483,7 +483,7 @@ class _Declarations:
     def property(self, name: PropertySpec[T], /) -> Callable[[type], RuleProperty[T]]: ...
 
     @overload
-    def property(self, name: EnumBuilder, /) -> Callable[[type], type]: ...
+    def property(self, name: EnumBuilder | EnumRule, /) -> Callable[[type[P]], type[P]]: ...
 
     @overload
     def property(self, name: str, value: PropertySpec[T]) -> Property[T]: ...
@@ -496,7 +496,7 @@ class _Declarations:
 
     def property(
         self,
-        name: str | PropertySpec[T] | EnumBuilder,
+        name: str | PropertySpec[T] | EnumBuilder | EnumRule,
         value: PropertySpec[T] | EnumBuilder | None = None,
     ) -> Property[T] | Callable[[type[P]], type[P]] | EnumDecorator | Callable[[type], Any]:
         """Register a property by name, or by rule on a plain class: `@docs.property(rule) class Title`."""
@@ -504,7 +504,7 @@ class _Declarations:
             rule = name
             if value is not None:
                 raise AuthoringError("A property rule on a class takes no second value")
-            if rule is Property.enum:
+            if rule is Property.enum or isinstance(rule, EnumRule):
 
                 def decorate_values(values: type) -> type:
                     from enum import StrEnum
@@ -512,8 +512,15 @@ class _Declarations:
                     members = {
                         key: member
                         for key, member in vars(values).items()
-                        if not key.startswith("_") and isinstance(member, str)
+                        if not key.startswith("_")
+                        and (key not in _META_WORDS or isinstance(member, str))
                     }
+                    other = sorted(k for k, v in members.items() if not isinstance(v, str))
+                    if other:
+                        raise AuthoringError(
+                            f"Enum class {values.__name__} takes text values only; "
+                            f"{', '.join(other)} is not text"
+                        )
                     if not members:
                         raise AuthoringError(
                             "An enum property lists its values as class attributes"
@@ -531,8 +538,15 @@ class _Declarations:
                 variants = {
                     key: value
                     for key, value in vars(holder).items()
-                    if isinstance(value, Derivation)
+                    if isinstance(value, PropertySpec)
                 }
+                if isinstance(rule, PropertySpec):
+                    root = rule._derived_from or rule.declaration
+                    for key, value in variants.items():
+                        if value._derived_from is not root:
+                            raise AuthoringError(
+                                f"{holder.__name__}.{key} is not made from the class's rule"
+                            )
                 if "base" in variants:
                     raise AuthoringError("A variant cannot be named base; base is the class's rule")
                 unknown = sorted(
@@ -608,7 +622,10 @@ class _Declarations:
         return Property(ref, value._shape)
 
     def _property_with_variants(
-        self, holder: type, rule: PropertySpec[T], variants: dict[str, Derivation]
+        self,
+        holder: type,
+        rule: PropertySpec[T],
+        variants: dict[str, PropertySpec[Any]],
     ) -> Property[T]:
         """Register the rule as `Name` and each variant as `Name.variant`."""
         namespace = {
@@ -617,7 +634,7 @@ class _Declarations:
             if key in _META_WORDS or key in ("__doc__", "__module__")
         }
         namespace["base"] = rule
-        namespace.update((key, value.build(rule)) for key, value in variants.items())
+        namespace.update(variants)
         family = type(holder.__name__, (Property,), namespace)
         self.property(holder.__name__)(family)
         return cast("Property[T]", family)

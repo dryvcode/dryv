@@ -4,13 +4,15 @@ from typing import Any, cast
 
 import pytest
 
-from dryv.author import AuthoringError, Field, Group, Property, Schema
+from dryv.author import AuthoringError, Field, Group, Property, Schema, kind
 from dryv.author.event import GUARANTEED, Event
 from dryv.author.failure import Failure
+from dryv.author.kind import Email
 from dryv.author.metadata import Note
 from dryv.author.operation import Operation
 from dryv.author.policy import Policy
 from dryv.author.projection import ProjectionPurpose
+from dryv.author.rules import Length, Pattern, Range
 
 
 def make_group() -> Group:
@@ -331,12 +333,14 @@ def test_a_projection_class_keeps_its_tags_and_notes() -> None:
 def test_a_property_class_holds_variants_derived_from_its_rule() -> None:
     group = make_group()
 
-    @group.property(Property.integer())
+    integer = Property.integer()
+
+    @group.property(integer)
     class Integer:
         """Integer bounds."""
 
-        nonnegative = Property.derive().range(min=0)
-        positive = nonnegative.derive().range(min=1)
+        nonnegative = integer(range=Range(min=0))
+        positive = nonnegative(range=Range(min=1))
 
     class Doc(Schema):
         plain = Field(cast(Any, Integer))
@@ -355,11 +359,104 @@ def test_a_property_class_holds_variants_derived_from_its_rule() -> None:
     assert states["Integer.positive"].range.min == 1
 
 
-def test_a_variant_refuses_a_change_its_rule_does_not_have() -> None:
+def test_an_enum_class_lists_text_values_under_property_enum() -> None:
     group = make_group()
 
-    class Flag:
-        short = Property.derive().length(max=1)
+    @group.property(Property.enum())
+    class Status:
+        """Where it is."""
 
-    with pytest.raises(AuthoringError, match="has no length"):
-        group.property(Property.boolean())(Flag)
+        pending = "pending"
+        done = "done"
+
+    class Doc(Schema):
+        status = Field(Status)
+
+    group.schema(Doc)
+    assert list(cast(Any, Status).__members__) == ["pending", "done"]
+
+
+def test_an_enum_class_refuses_a_value_that_is_not_text() -> None:
+    group = make_group()
+
+    class Status:
+        pending = "pending"
+        other = 3
+
+    with pytest.raises(AuthoringError, match="other is not text"):
+        group.property(Property.enum())(Status)
+
+
+def test_keyword_options_say_what_the_chains_say() -> None:
+    pairs = (
+        (
+            Property.string(kind=kind.Email, length=Length(max=254), description="Address."),
+            Property.string.email().length(max=254).description("Address."),
+        ),
+        (
+            Property.string(pattern=Pattern(starts=("a",))),
+            Property.string().pattern(starts=("a",)),
+        ),
+        (Property.integer(range=Range(min=1)), Property.integer().range(min=1)),
+        (
+            Property.instant(precision="millisecond"),
+            Property.temporal.instant().precision("millisecond"),
+        ),
+    )
+    for keywords, chain in pairs:
+        assert cast(Any, keywords.declaration).to_state() == cast(Any, chain.declaration).to_state()
+
+
+def test_a_variant_takes_keyword_options_and_keeps_what_they_leave_unsaid() -> None:
+    group = make_group()
+
+    integer = Property.integer()
+
+    @group.property(integer)
+    class Integer:
+        small = integer(range=Range(min=0, max=9))
+        positive = small(range=Range(min=1))
+
+    states = {key: cast(Any, item).to_state() for _registry, key, item, _x in group.raw.entries()}
+    assert (states["Integer.positive"].range.min, states["Integer.positive"].range.max) == (1, 9)
+
+
+def test_a_pattern_may_name_whitespace_but_not_nothing() -> None:
+    spec = Property.string(pattern=Pattern(deny=("\n", "\r", " ")))
+    assert cast(Any, spec.declaration).to_state().pattern.deny == ("\n", "\r", " ")
+    with pytest.raises(AuthoringError, match="non-empty"):
+        Property.string(pattern=Pattern(deny=("",)))
+
+
+def test_a_kind_is_given_as_its_class_or_called() -> None:
+    bare = cast(Any, Property.string(kind=Email).declaration).to_state()
+    assert bare == cast(Any, Property.string(kind=Email()).declaration).to_state()
+    assert bare.format == "email"
+
+
+def test_a_class_makes_variants_by_calling_its_rule() -> None:
+    group = make_group()
+
+    text = Property.string()
+
+    @group.property(text)
+    class Text:
+        argument = text(pattern=Pattern(starts=("a",)))
+        command = argument(length=Length(min=1))
+
+    states = {key: cast(Any, item).to_state() for _r, key, item, _x in group.raw.entries()}
+    assert set(states) == {"Text", "Text.argument", "Text.command"}
+    assert states["Text.command"].pattern.starts == ("a",)
+    assert states["Text.command"].length.min == 1
+    assert states["Text"].length is None
+
+
+def test_a_variant_made_from_another_rule_is_refused() -> None:
+    group = make_group()
+    other = Property.string()
+
+    class Text:
+        short = other(length=Length(max=1))
+
+    with pytest.raises(AuthoringError, match="not made from the class's rule"):
+        group.property(Property.string())(Text)

@@ -2,21 +2,45 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 from dryv.author.contracts import (
     StringFormat,
 )
+from dryv.author.modules.foundation.core import AuthoringError
+from dryv.author.modules.foundation.kind import StringKind
 from dryv.author.modules.foundation.properties import prop
+from dryv.author.modules.foundation.rules import Length, Pattern
 from dryv.author.modules.foundation.values import StringSpec
 
 
 class StringFactory:
     def __call__(
-        self, *, min_length: int | None = None, max_length: int | None = None
+        self,
+        *,
+        kind: StringKind | type[StringKind] | None = None,
+        length: Length | None = None,
+        pattern: Pattern | None = None,
+        description: str | None = None,
+        min_length: int | None = None,
+        max_length: int | None = None,
     ) -> StringSpec:
-        value = prop.string()
-        if min_length is not None or max_length is not None:
-            value.length(min=min_length, max=max_length)
-        return StringSpec(value)
+        if length is not None and (min_length is not None or max_length is not None):
+            raise AuthoringError("Give length= or min_length=/max_length=, not both")
+        if kind is None:
+            value = prop.string()
+            if min_length is not None or max_length is not None:
+                value.length(min=min_length, max=max_length)
+            spec = StringSpec(value)
+        else:
+            spec = cast("StringSpec", getattr(self, kind.factory)())
+            if min_length is not None or max_length is not None:
+                spec = spec.length(min=min_length, max=max_length)
+        if length is not None:
+            spec = spec.length(**length.given())
+        if pattern is not None:
+            spec = spec.pattern(**pattern.given())
+        return spec if description is None else spec.description(description)
 
     def format(self, value: StringFormat) -> StringSpec:
         return StringSpec(prop.string.format(value))

@@ -8,9 +8,9 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import (
     TYPE_CHECKING,
-    Any,
     ClassVar,
     Generic,
+    Literal,
     Protocol,
     TypeVar,
     cast,
@@ -23,10 +23,11 @@ from dryv.author.contracts import (
     SchemaFieldState,
 )
 from dryv.author.modules.foundation.core import AuthoringError, Ref, require_text
-from dryv.author.modules.foundation.derivations import Derivation
+from dryv.author.modules.foundation.enum_registration import EnumRule
 from dryv.author.modules.foundation.families import FamilyContract
 from dryv.author.modules.foundation.number import NumberFactory
 from dryv.author.modules.foundation.properties import prop
+from dryv.author.modules.foundation.rules import Range
 from dryv.author.modules.foundation.string import StringFactory
 from dryv.author.modules.foundation.temporal import TemporalFactory
 from dryv.author.modules.foundation.values import (
@@ -43,6 +44,7 @@ from dryv.author.modules.foundation.values import (
     PropertySpec,
     S,
     T,
+    TemporalSpec,
     V,
     canonical_literal,
 )
@@ -113,13 +115,18 @@ class Property(PropertyInfo, FamilyContract[T], Generic[T]):
     temporal: ClassVar[TemporalFactory]
 
     @staticmethod
-    def derive() -> Any:
-        """A variant of the rule a property class is written on."""
-        return Derivation()
+    def integer(*, range: Range | None = None, description: str | None = None) -> NumberSpec[int]:
+        spec: NumberSpec[int] = NumberSpec(prop.number.integer())
+        if range is not None:
+            spec = spec.range(**range.given())
+        return spec if description is None else spec.description(description)
 
     @staticmethod
-    def integer() -> NumberSpec[int]:
-        return NumberSpec(prop.number.integer())
+    def instant(
+        *, precision: Literal["second", "millisecond", "microsecond"] | None = None
+    ) -> TemporalSpec:
+        spec = Property.temporal.instant()
+        return spec if precision is None else spec.precision(precision)
 
     @staticmethod
     def boolean() -> PropertySpec[bool]:
@@ -148,7 +155,22 @@ class Property(PropertyInfo, FamilyContract[T], Generic[T]):
         return PropertySpec(prop.literal(raw))
 
     @staticmethod
-    def enum(value: type[E], *, members: tuple[Member[E], ...] = ()) -> EnumSpec[E]:
+    @overload
+    def enum() -> EnumRule: ...
+
+    @staticmethod
+    @overload
+    def enum(value: type[E], *, members: tuple[Member[E], ...] = ()) -> EnumSpec[E]: ...
+
+    @staticmethod
+    def enum(
+        value: type[E] | None = None, *, members: tuple[Member[E], ...] = ()
+    ) -> EnumSpec[E] | EnumRule:
+        """An enum of `value`, or with no argument the rule for a class that lists its values."""
+        if value is None:
+            if members:
+                raise AuthoringError("Enum metadata needs the enum it describes")
+            return EnumRule()
         metadata: dict[str, Member[E]] = {}
         for member in members:
             if type(member.value) is not value:
@@ -405,8 +427,8 @@ class PropertyFactory:
 
     enum = staticmethod(Property.enum)
 
-    def integer(self) -> NumberSpec[int]:
-        return Property.integer()
+    integer = staticmethod(Property.integer)
+    instant = staticmethod(Property.instant)
 
 
 def _registered(value: object) -> object:

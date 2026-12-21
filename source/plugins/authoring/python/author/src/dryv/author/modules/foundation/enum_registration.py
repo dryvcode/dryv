@@ -14,6 +14,10 @@ class EnumBuilder(Protocol):
     def __call__(self, value: type[E]) -> EnumSpec[E]: ...
 
 
+class EnumRule:
+    """`Property.enum()` on a plain class: the class attributes are the values."""
+
+
 class EnumDecorator(Protocol):
     def __call__(self, enum: type[E]) -> type[E]: ...
 

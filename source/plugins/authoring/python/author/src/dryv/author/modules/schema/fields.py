@@ -267,6 +267,10 @@ class Field(Generic[T]):
         self: Field[Schema], value: ProjectionSchema | Callable[[], ProjectionSchema]
     ) -> None: ...
 
+    @overload
+    def __init__(self: Field[str], value: type[object]) -> None:
+        """A class registered with `Property.enum()`; the checker sees only a plain class."""
+
     def __init__(
         self,
         value: Property[T]
@@ -274,7 +278,8 @@ class Field(Generic[T]):
         | type[E]
         | type[Schema]
         | ProjectionSchema
-        | Callable[[], type[Schema] | ProjectionSchema],
+        | Callable[[], type[Schema] | ProjectionSchema]
+        | type[object],
         **unsupported: object,
     ) -> None:
         if unsupported:

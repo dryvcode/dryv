@@ -230,7 +230,10 @@ class StringProperty(PropertyDeclaration):
         ) -> tuple[str, ...] | None:
             if values is None:
                 return None
-            items = [require_text(item, f"pattern {name} entry") for item in values]
+            # A space or line break is a real entry, as the Engine's contract says.
+            items = list(values)
+            if any(not isinstance(item, str) or item == "" for item in items):
+                raise AuthoringError(f"pattern {name} entries must be non-empty text")
             if not items:
                 raise AuthoringError(f"pattern {name} must not be empty")
             if len(set(items)) != len(items):
