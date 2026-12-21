@@ -7,6 +7,7 @@ import pytest
 from dryv.author import AuthoringError, Field, Group, Property, Schema
 from dryv.author.event import GUARANTEED, Event
 from dryv.author.failure import Failure
+from dryv.author.metadata import Note
 from dryv.author.operation import Operation
 from dryv.author.policy import Policy
 
@@ -130,6 +131,71 @@ def test_property_rule_on_a_plain_class_registers_under_the_class_name() -> None
     group.schema(Doc)
     keys = {key for _registry, key, _item, _x in group.raw.entries()}
     assert {"Title", "Status", "Doc"} <= keys
+
+
+def test_property_classes_keep_their_docstring_tags_roles_and_notes() -> None:
+    group = make_group()
+
+    @group.property(Property.string().tags("base"))
+    class Title:
+        """What a record is called."""
+
+        tags = ("pii",)
+        roles = ("title",)
+        notes = (Note(Note.Kind.WARNING, "Shown to everyone."),)
+
+    @group.property(Property.enum)
+    class Status:
+        """Where a draft stands."""
+
+        tags = ("state",)
+        draft = "draft"
+
+    class Doc(Schema):
+        title = Field(cast(Any, Title))
+        status = Field(cast(Any, Status))
+
+    group.schema(Doc)
+    states = {
+        key: cast(Any, item).to_state()
+        for _registry, key, item, _x in group.raw.entries()
+        if key in {"Title", "Status"}
+    }
+    assert states["Title"].description == "What a record is called."
+    assert states["Title"].tags == ("base", "pii")
+    assert states["Title"].roles == ("title",)
+    assert [note.text for note in states["Title"].notes] == ["Shown to everyone."]
+    assert states["Status"].description == "Where a draft stands."
+    assert states["Status"].tags == ("state",)
+    assert [member.value for member in cast(Any, Status)] == ["draft"]
+
+
+def test_a_property_family_keeps_the_words_its_class_wrote() -> None:
+    group = make_group()
+
+    @group.property("Email")
+    class Email(Property[str]):
+        """A lowercase email address."""
+
+        tags = ("pii",)
+        base = Property.string().length(max=254)
+
+    declaration = next(
+        cast(Any, item) for _registry, key, item, _x in group.raw.entries() if key == "Email"
+    )
+    state = declaration.to_state()
+    assert state.description == "A lowercase email address."
+    assert state.tags == ("pii",)
+
+
+def test_a_property_class_refuses_a_word_it_would_drop() -> None:
+    group = make_group()
+
+    class Title:
+        tag = ("pii",)
+
+    with pytest.raises(AuthoringError, match="remove tag"):
+        group.property(Property.string())(Title)
 
 
 def test_scope_words_set_what_the_group_and_app_share() -> None:

@@ -321,6 +321,26 @@ def seconds_of_day() -> int:
     return 24 * 60 * 60
 
 
+def _described(spec: PropertySpec[T], holder: type) -> PropertySpec[T]:
+    """Add the docstring, `tags`, `roles` and `notes` a property class wrote to its rule.
+
+    The docstring replaces a description on the rule; tags, roles and notes add up.
+    """
+    text = declarative.docstring(holder)
+    if text is not None:
+        spec = spec.description(text)
+    declared = spec.declaration
+    tags = _class_words(holder, "tags")
+    if tags:
+        spec = spec.tags(*dict.fromkeys((*declared._tags, *(str(item) for item in tags))))
+    roles = _class_words(holder, "roles")
+    if roles:
+        spec = spec.roles(*dict.fromkeys((*declared._roles, *(str(item) for item in roles))))
+    for note in _class_words(holder, "notes"):
+        spec = spec.notes(note.kind, note.text)
+    return spec
+
+
 def _class_words(schema: type, word: str) -> tuple[Any, ...]:
     """`tags = ("content",)` and `notes = [Note(...)]` written on a schema class."""
     value = vars(schema).get(word)
@@ -478,13 +498,28 @@ class _Declarations:
                             "An enum property lists its values as class attributes"
                         )
                     created = cast("type[Any]", StrEnum(values.__name__, members))
-                    self.property(values.__name__, Property.enum)(created)
+                    reference = self.property(
+                        values.__name__, _described(Property.enum(created), values)
+                    )
+                    bind_enum(created, reference)
                     return created
 
                 return decorate_values
 
             def decorate_rule(holder: type) -> Property[T]:
-                registered = self.property(holder.__name__, rule)
+                unknown = sorted(
+                    key
+                    for key in vars(holder)
+                    if not key.startswith("_") and key not in _META_WORDS
+                )
+                if unknown:
+                    raise AuthoringError(
+                        f"Property class {holder.__name__} takes only a docstring, tags, roles "
+                        f"and notes; remove {', '.join(unknown)}"
+                    )
+                if not isinstance(rule, PropertySpec):
+                    raise AuthoringError("A property class takes a value rule or Property.enum")
+                registered = self.property(holder.__name__, _described(rule, holder))
                 if not isinstance(registered, Property):
                     raise AuthoringError("A property rule registers one property")
                 return registered
@@ -507,10 +542,16 @@ class _Declarations:
             from dryv.author.modules.foundation.families import register_family
 
             def decorate(family: type[P]) -> type[P]:
+                def register(identity: str, spec: PropertySpec[object]) -> Property[object]:
+                    # The class's own words describe the family's base, not its alternatives.
+                    return self.property(
+                        identity, _described(spec, family) if identity == name else spec
+                    )
+
                 return register_family(
                     name,
                     family,
-                    self.property,
+                    register,
                     {
                         key
                         for registry, key, _, _ in self.raw.entries()

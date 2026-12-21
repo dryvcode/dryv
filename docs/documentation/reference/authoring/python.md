@@ -413,6 +413,9 @@ Metadata and normalization are retained unless explicitly changed. `normalize(No
 normalization. Changes never mutate the base or another derived contract. Editing a base
 before constructing its alternatives affects the alternatives built from it.
 
+The family class's docstring, `tags`, `roles` and `notes` describe its `base`, not the alternatives
+built from it. A description on the alternative itself uses `.description()`.
+
 A family requires one non-derived `base`; alternatives must derive from it. Family inheritance,
 reused member specifications and duplicate identities are rejected. `base` is a value contract,
 not a field default. Nullability, omission and array cardinality remain field usage.
@@ -438,6 +441,11 @@ with `abstract=True`; only abstract classes are parents. An abstract operation i
 as its `extends`, so the Engine merges policies, failures, events, tags, roles, notes and execution
 settings (the closest value wins for single settings). A base carries no input, output or route:
 the child writes those. A word an operation does not know is an error.
+
+A property class written on a rule, `@docs.property(rule) class Title`, or on `Property.enum`,
+takes its description from the docstring and also `tags`, `roles` and `notes`. The docstring
+replaces a description on the rule; tags, roles and notes add to the rule's. Any other attribute
+on a rule class is an error. Properties have no class bases.
 
 ```python
 from dryv.author import Field, Group, Property, Schema
