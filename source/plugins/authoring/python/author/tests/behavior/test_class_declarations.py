@@ -10,6 +10,7 @@ from dryv.author.failure import Failure
 from dryv.author.metadata import Note
 from dryv.author.operation import Operation
 from dryv.author.policy import Policy
+from dryv.author.projection import ProjectionPurpose
 
 
 def make_group() -> Group:
@@ -287,3 +288,41 @@ def test_a_child_must_name_a_registered_abstract_parent() -> None:
         @group.operation
         class Other(Concrete):
             pass
+
+
+def test_a_schema_class_refuses_a_word_it_would_drop() -> None:
+    group = make_group()
+    text = group.property("Text", Property.string())
+
+    class Draft(Schema):
+        roles = ("entity",)
+        title = Field(text)
+
+    with pytest.raises(AuthoringError, match="does not read roles"):
+        group.schema(Draft)
+
+
+def test_a_projection_class_keeps_its_tags_and_notes() -> None:
+    group = make_group()
+    text = group.property("Text", Property.string())
+
+    @group.schema
+    class Draft(Schema):
+        title = Field(text)
+
+    @group.projection(Draft)
+    class DraftView:
+        """A draft as its readers see it."""
+
+        purpose = ProjectionPurpose.READ
+        tags = ("public",)
+        notes = (Note(Note.Kind.ADVICE, "Cache it."),)
+
+    state = next(
+        cast(Any, item).to_state()
+        for _registry, key, item, _x in group.raw.entries()
+        if key == "DraftView"
+    )
+    assert state.tags == ("public",)
+    assert [note.text for note in state.notes] == ["Cache it."]
+    assert state.description.startswith("A draft as its readers see it.")

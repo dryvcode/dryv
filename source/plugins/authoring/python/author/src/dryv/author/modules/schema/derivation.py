@@ -17,7 +17,7 @@ from dryv.author.modules.foundation.core import AuthoringError
 from dryv.author.modules.interface.facets import Named
 from dryv.author.modules.schema.fields import Field, FieldInfo, FieldInspection, Schema, fields_of
 
-_WORDS = frozenset({"purpose", "modify", "pick", "roles"})
+_WORDS = frozenset({"purpose", "modify", "pick", "roles", "tags", "notes"})
 
 # The filter operators a FIND projection offers as input fields, in the order they are written.
 # `between` has two: `<field>_from` (greater-than-or-equal) and `<field>_to` (less-than-or-equal).
@@ -249,7 +249,14 @@ def derive_projection(
     ir_purpose = ProjectionPurpose.READ if isinstance(purpose, KeyPurpose) else purpose
     result = cast(
         "type[Schema]",
-        register(holder.__name__, source=source, purpose=ir_purpose, description=text)(derived),
+        register(
+            holder.__name__,
+            source=source,
+            purpose=ir_purpose,
+            description=text,
+            tags=tuple(str(item) for item in vars(holder).get("tags", ())),
+            notes=tuple(vars(holder).get("notes", ())),
+        )(derived),
     )
     if find_map:
         # Which source field and operator each input field of a FIND projection stands for.

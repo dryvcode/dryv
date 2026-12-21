@@ -341,6 +341,26 @@ def _described(spec: PropertySpec[T], holder: type) -> PropertySpec[T]:
     return spec
 
 
+_SCHEMA_WORDS = frozenset({"tags", "notes", "owner", "soft_delete", "unknown"})
+
+
+def _reject_dropped_words(schema: type) -> None:
+    """A plain value on a schema class that no word reads would be lost without a trace."""
+    dropped = sorted(
+        name
+        for name, value in vars(schema).items()
+        if not name.startswith("_")
+        and name not in _SCHEMA_WORDS
+        and isinstance(value, (str, int, float, tuple, list, dict, set, frozenset))
+    )
+    if dropped:
+        raise AuthoringError(
+            f"Schema {schema.__name__} does not read {', '.join(dropped)}; a schema class takes "
+            "fields, tags, notes, owner, soft_delete, unknown and rules(); its role is "
+            "written @group.schema(role=...)"
+        )
+
+
 def _class_words(schema: type, word: str) -> tuple[Any, ...]:
     """`tags = ("content",)` and `notes = [Note(...)]` written on a schema class."""
     value = vars(schema).get(word)
@@ -624,6 +644,7 @@ class _Declarations:
             path = resolve_path
 
         def decorate(schema: type[S]) -> type[S]:
+            _reject_dropped_words(schema)
             metadata = SchemaMetadata(
                 description if description is not None else declarative.docstring(schema),
                 (*tags, *_class_words(schema, "tags")),
