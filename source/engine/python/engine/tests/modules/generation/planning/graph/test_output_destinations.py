@@ -84,3 +84,10 @@ def test_unknown_output_slot_mapping_fails_clearly() -> None:
 
     assert plan.success is False
     assert plan.diagnostics[0].code == "usage.pack.destinations.unknown"
+
+
+def test_output_slot_reference_must_name_a_declared_code_destination() -> None:
+    plan = plan_project(_project(pack_output_slots={"demo": {"app": "absent"}}))
+
+    assert plan.success is False
+    assert "undeclared code destination 'absent'" in plan.diagnostics[0].message

@@ -132,6 +132,14 @@ def _code_destination_root(usage: DryvUsage, ref: CodeDestinationRef) -> tuple[s
     return name, str(PurePosixPath(destination.path, *ref.root))
 
 
+def declared_output_slots(pack: DryvPack) -> set[str]:
+    return {
+        template.output.destination
+        for template in pack.templates.values()
+        if template.output is not None and template.output.destination is not None
+    }
+
+
 def _resolve_destination_roots(
     usage: DryvUsage,
     activation_key: str,
@@ -139,11 +147,7 @@ def _resolve_destination_roots(
     pack: DryvPack,
 ) -> DestinationRoots:
     """The activation's default destination plus every output slot its templates name."""
-    declared = {
-        template.output.destination
-        for template in pack.templates.values()
-        if template.output is not None and template.output.destination is not None
-    }
+    declared = declared_output_slots(pack)
     mapped = set(activation.destinations)
     unknown = sorted(mapped - declared)
     if unknown:

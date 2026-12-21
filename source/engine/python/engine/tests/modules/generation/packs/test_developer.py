@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import asyncio
 
+import pytest
+
 from dryv.engine.contracts.engine import PackDeveloperRequest, TextFile, VirtualWorkspace
 from dryv.engine.runtime import DryvEngine
 
@@ -110,3 +112,41 @@ templates:
     assert result.valid is False
     assert result.rendered_file_count == 1
     assert any(item.code == "pack.renderer_unavailable" for item in result.diagnostics)
+
+
+@pytest.mark.parametrize("layout", ["inject", "unit"])
+def test_developer_fixture_separates_default_and_named_outputs(layout: str) -> None:
+    request = _request(
+        f"""version: dryv.pack/v1alpha1
+key: test.destinations
+layout: {layout}
+source: templates
+info:
+  title: Named outputs
+  version: "1"
+templates:
+  default: {{}}
+  handlers:
+    output: {{ destination: routes }}
+  index:
+    output: {{ destination: routes }}
+  docs:
+    output: {{ destination: pack }}
+""",
+        TextFile(path="pack/templates/{default}/index.txt", content="default"),
+        TextFile(path="pack/templates/{handlers}/handlers.txt", content="handlers"),
+        TextFile(path="pack/templates/{index}/index.txt", content="index"),
+        TextFile(path="pack/templates/{docs}/index.txt", content="docs"),
+    )
+    validation = asyncio.run(DryvEngine().validate_pack(request))
+    assert validation.valid, validation.diagnostics
+    assert validation.planned_artifact_count == 4
+
+    proof = asyncio.run(DryvEngine().test_pack(request))
+    assert proof.valid, proof.diagnostics
+    assert {artifact.path for artifact in proof.artifacts} == {
+        "__dryv_developer/output/pack/index.txt",
+        "__dryv_developer/output/slots/routes/handlers.txt",
+        "__dryv_developer/output/slots/routes/index.txt",
+        "__dryv_developer/output/slots/pack/index.txt",
+    }

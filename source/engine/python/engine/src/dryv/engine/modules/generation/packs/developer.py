@@ -25,6 +25,7 @@ from dryv.engine.contracts.generation.usage import DryvUsage
 from dryv.engine.contracts.semantic import DryvIR
 from dryv.engine.modules.generation.context.registry import METADATA_ROOTS, SUBJECT_CONTEXTS
 from dryv.engine.modules.generation.planning import plan_project
+from dryv.engine.modules.generation.planning.resolution.inputs import declared_output_slots
 from dryv.engine.modules.generation.planning.selection import (
     build_semantic_indexes,
     failed_predicate,
@@ -218,9 +219,18 @@ def _synthetic_project(
         }
         bindings[slot_name] = {"$ref": f"#/packs/{provider}"}
 
+    # Only the virtual validation fixture supplies these roots. Keep them separate
+    # from the default and provider destinations even when their names coincide.
+    output_slots: dict[str, dict[str, str]] = {}
+    for output_slot in sorted(declared_output_slots(pack)):
+        destination = f"slot-{output_slot}"
+        destinations[destination] = {"path": f"{_SYNTHETIC_ROOT}/output/slots/{output_slot}"}
+        output_slots[output_slot] = {"$ref": f"#/destinations/{destination}"}
+
     packs["candidate"] = {
         "source": {"$ref": "#/sources/packs/candidate", "path": "."},
         "destination": {"$ref": "#/destinations/pack"},
+        "destinations": output_slots,
         "inputs": _pack_inputs(pack),
         "bind": bindings,
     }

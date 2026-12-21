@@ -50,6 +50,15 @@ Filesystem diagnostics carry a structured source location when an offending reso
 
 A reusable pack does not need its own `dryv.ir.yaml` for this workflow.
 
+For standalone validation and tests, the Engine writes only to a virtual workspace.
+The default output root is `__dryv_developer/output/pack`. Each distinct
+`templates.<key>.output.destination` gets a separate virtual root under
+`__dryv_developer/output/slots/<slot>`. For example, the FastAPI routes pack
+uses the default for models and the `routes` slot for routers. In an actual
+project, map every named slot in `packs.<key>.destinations` to a declared
+code destination in `dryv.yaml`. Project planning rejects missing slots, unknown
+slots and references to undeclared destinations.
+
 ### Pack doctor
 
 `pack doctor` adds Client/runtime readiness checks:
