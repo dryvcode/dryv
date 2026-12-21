@@ -3,10 +3,19 @@ import path from "node:path";
 
 import YAML from "yaml";
 
+import { satisfiesVersion } from "#root/src/environment/local.js";
+
 export const OFFICIAL_PACKS_REPOSITORY =
   "https://github.com/dryvcode/packs" as const;
 
-export interface PackCatalogEntry {
+interface PackSupport {
+  readonly lifecycle?: "stable" | "preview" | "experimental" | "deprecated";
+  readonly deprecation?: string;
+  readonly replacement?: string;
+  readonly engine?: string;
+}
+
+export interface PackCatalogEntry extends PackSupport {
   readonly id: string;
   readonly key: string;
   readonly title: string;
@@ -80,6 +89,103 @@ function stringValue(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value : fallback;
 }
 
+const versionPart = "(0|[1-9][0-9]{0,8})";
+const engineClause = new RegExp(
+  "^(>=|<=|==|=|>|<)?" +
+    [versionPart, versionPart, versionPart].join("\\.") +
+    "$",
+);
+
+function validEngineRange(value: string): boolean {
+  // The earliest release allowed by all lower bounds must satisfy every clause.
+  let earliest = "0.0.0";
+  const base = 1_000_000_000;
+  for (const clause of value.split(/ *, *| +/)) {
+    const match = engineClause.exec(clause);
+    if (!match) return false;
+    const [, operator, major, minor, patch] = match;
+    if (operator?.startsWith("<")) continue;
+    const firstPatch = Number(patch) + Number(operator === ">");
+    const firstMinor = Number(minor) + Number(firstPatch === base);
+    const firstMajor = Number(major) + Number(firstMinor === base);
+    if (firstMajor === base) return false;
+    const candidate = [firstMajor, firstMinor % base, firstPatch % base].join(
+      ".",
+    );
+    if (satisfiesVersion(candidate, `>${earliest}`)) earliest = candidate;
+  }
+  return satisfiesVersion(earliest, value);
+}
+
+function packSupport(id: string, info: Record<string, unknown>): PackSupport {
+  const { lifecycle, deprecation, replacement, engine } = info;
+  if (
+    lifecycle !== undefined &&
+    lifecycle !== "stable" &&
+    lifecycle !== "preview" &&
+    lifecycle !== "experimental" &&
+    lifecycle !== "deprecated"
+  )
+    throw new Error(`${id}: invalid info.lifecycle`);
+  if (
+    lifecycle !== "deprecated" &&
+    (deprecation !== undefined || replacement !== undefined)
+  )
+    throw new Error(
+      `${id}: deprecation and replacement require lifecycle: deprecated`,
+    );
+  if (
+    deprecation !== undefined &&
+    (typeof deprecation !== "string" || !deprecation.trim())
+  )
+    throw new Error(`${id}: invalid info.deprecation`);
+  if (
+    replacement !== undefined &&
+    (typeof replacement !== "string" ||
+      !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(replacement))
+  )
+    throw new Error(`${id}: invalid info.replacement key`);
+  if (
+    engine !== undefined &&
+    (typeof engine !== "string" || !validEngineRange(engine))
+  )
+    throw new Error(`${id}: invalid info.engine release range`);
+  return {
+    ...(lifecycle !== undefined && { lifecycle }),
+    ...(deprecation !== undefined && { deprecation }),
+    ...(replacement !== undefined && { replacement }),
+    ...(engine !== undefined && { engine }),
+  };
+}
+
+function checkReplacements(entries: readonly PackCatalogEntry[]): void {
+  if (!entries.some((entry) => entry.replacement)) return;
+  const byKey = new Map<string, PackCatalogEntry | null>();
+  for (const entry of entries)
+    byKey.set(entry.key, byKey.has(entry.key) ? null : entry);
+  const checked = new Set<string>();
+  for (const entry of entries) {
+    const chain = new Set<string>();
+    let current = entry;
+    while (current.replacement && !checked.has(current.key)) {
+      if (chain.has(current.key))
+        throw new Error(`${entry.id}: circular replacement at ${current.key}`);
+      chain.add(current.key);
+      const next = byKey.get(current.replacement);
+      if (next === null)
+        throw new Error(
+          `${current.id}: ambiguous replacement ${current.replacement}`,
+        );
+      if (!next)
+        throw new Error(
+          `${current.id}: missing replacement ${current.replacement}`,
+        );
+      current = next;
+    }
+    for (const key of chain) checked.add(key);
+  }
+}
+
 async function discoverPackIds(root: string): Promise<readonly string[]> {
   const packsRoot = path.join(root, "packs");
   const found: string[] = [];
@@ -124,6 +230,7 @@ export async function loadPackCatalog(
       id,
       key: stringValue(manifest.key, id),
       title: stringValue(info.title, id),
+      ...packSupport(id, info),
       version: stringValue(info.version, "0.0.0"),
       summary: stringValue(info.summary, stringValue(info.description)),
       description: stringValue(info.description),
@@ -135,6 +242,7 @@ export async function loadPackCatalog(
       root: "packs",
     });
   }
+  checkReplacements(entries);
   return Object.freeze(
     entries.sort((left, right) => left.id.localeCompare(right.id)),
   );

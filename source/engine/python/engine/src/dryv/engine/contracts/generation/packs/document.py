@@ -13,6 +13,7 @@ from .common import (
     ContextKey,
     PackInfo,
     PackInputDeclaration,
+    PackKey,
     PackPlugin,
     PackSourceRoot,
     RegistryKey,
@@ -119,7 +120,7 @@ class DryvPack(ContractModel):
     """Canonical Dryv template-pack document."""
 
     version: Literal["dryv.pack/v1alpha1"]
-    key: str = Field(min_length=1, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+    key: PackKey
     source: PackSourceRoot
     info: PackInfo
     plugins: list[PackPlugin] = Field(default_factory=list)
@@ -167,6 +168,8 @@ class DryvPack(ContractModel):
 
     @model_validator(mode="after")
     def validate_registry_references(self) -> Self:
+        if self.info.replacement == self.key:
+            raise ValueError("a deprecated pack cannot replace itself")
         for definitions in (self.actions.files, self.actions.final):
             for action in definitions.values():
                 if any(isinstance(command, str) for command in action.commands):

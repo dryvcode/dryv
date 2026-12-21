@@ -391,6 +391,53 @@
           "items": {
             "$ref": "#/$defs/catalogWord"
           }
+        },
+        "lifecycle": {
+          "enum": [
+            "stable",
+            "preview",
+            "experimental",
+            "deprecated"
+          ],
+          "description": "Author-declared release status. Omit when unknown."
+        },
+        "deprecation": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Why the author recommends moving away from this pack."
+        },
+        "replacement": {
+          "$ref": "#/properties/key",
+          "description": "Key of a replacement pack in the same catalogue."
+        },
+        "engine": {
+          "type": "string",
+          "pattern": "^(?:>=|<=|==|=|>|<)?(?:0|[1-9][0-9]{0,8})\\.(?:0|[1-9][0-9]{0,8})\\.(?:0|[1-9][0-9]{0,8})(?:(?: +| *, *)(?:>=|<=|==|=|>|<)?(?:0|[1-9][0-9]{0,8})\\.(?:0|[1-9][0-9]{0,8})\\.(?:0|[1-9][0-9]{0,8}))*$",
+          "description": "Supported Engine releases. All numeric major.minor.patch comparisons must hold."
+        }
+      },
+      "if": {
+        "anyOf": [
+          {
+            "required": [
+              "deprecation"
+            ]
+          },
+          {
+            "required": [
+              "replacement"
+            ]
+          }
+        ]
+      },
+      "then": {
+        "required": [
+          "lifecycle"
+        ],
+        "properties": {
+          "lifecycle": {
+            "const": "deprecated"
+          }
         }
       }
     },

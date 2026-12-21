@@ -18,7 +18,7 @@ import {
   planPackUpdate,
 } from "#root/src/workspace/configure.js";
 
-async function catalogFixture(): Promise<string> {
+async function catalogFixture(extraInfo = ""): Promise<string> {
   const root = await mkdtemp(path.join(os.tmpdir(), "dryv-catalog-"));
   const pack = path.join(root, "packs", "inject", "backend", "nestjs");
   await mkdir(pack, { recursive: true });
@@ -36,7 +36,7 @@ info:
   languages: [typescript]
   frameworks: [nestjs]
   tags: [api, server]
-`,
+${extraInfo}`,
     "utf8",
   );
   return root;
@@ -47,6 +47,8 @@ test("catalog projection is derived from pack manifests", async () => {
   try {
     const entries = await loadPackCatalog(root);
     expect(entries).toHaveLength(1);
+    expect(entries[0]).not.toHaveProperty("lifecycle");
+    expect(entries[0]).not.toHaveProperty("engine");
     expect(entries[0]).toMatchObject({
       id: "inject/backend/nestjs",
       key: "inject.backend.nestjs",
@@ -60,6 +62,98 @@ test("catalog projection is derived from pack manifests", async () => {
     ).toEqual(["inject/backend/nestjs"]);
     expect(catalogEntry(entries, "inject.backend.nestjs").id).toBe(
       "inject/backend/nestjs",
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+async function addSuccessor(
+  root: string,
+  info: string,
+  folder = "models",
+): Promise<void> {
+  const next = path.join(root, "packs", "inject", "backend", folder);
+  await mkdir(next, { recursive: true });
+  await writeFile(
+    path.join(next, "dryv.pack.yaml"),
+    `version: dryv.pack/v1alpha1
+key: example.models
+source: templates
+info:
+  title: Models
+  version: 1.0.0
+${info}`,
+  );
+}
+
+test("catalogue exposes declared support and resolves replacements by manifest key", async () => {
+  const root = await catalogFixture(`  lifecycle: deprecated
+  deprecation: Use the models pack for new projects.
+  replacement: example.models
+  engine: ">=0.1.0, <0.2.0"`);
+  try {
+    await addSuccessor(
+      root,
+      '  lifecycle: stable\n  engine: ">0.1.9 <=0.1.10"',
+    );
+    const entries = await loadPackCatalog(root);
+    expect(catalogEntry(entries, "inject.backend.nestjs")).toMatchObject({
+      lifecycle: "deprecated",
+      deprecation: "Use the models pack for new projects.",
+      replacement: "example.models",
+      engine: ">=0.1.0, <0.2.0",
+    });
+    expect(catalogEntry(entries, "example.models")).toMatchObject({
+      lifecycle: "stable",
+      engine: ">0.1.9 <=0.1.10",
+    });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test.each([
+  ["  lifecycle: unknown", "invalid info.lifecycle"],
+  ["  lifecycle: null", "invalid info.lifecycle"],
+  ["  replacement: example.models", "require lifecycle"],
+  ['  lifecycle: deprecated\n  deprecation: " "', "invalid info.deprecation"],
+  ["  lifecycle: deprecated\n  replacement: a/b", "invalid info.replacement"],
+  ['  engine: "^1.0.0"', "invalid info.engine"],
+  ['  engine: "01.0.0"', "invalid info.engine"],
+  ['  engine: "<0.0.0"', "invalid info.engine"],
+  ['  engine: "1.0.0,,1.0.0"', "invalid info.engine"],
+  ['  engine: ">1.2.3 <1.2.4"', "invalid info.engine"],
+  ['  engine: ">999999999.999999999.999999999"', "invalid info.engine"],
+  [
+    "  lifecycle: deprecated\n  replacement: inject.backend.nestjs",
+    "circular replacement",
+  ],
+])("catalogue rejects malformed metadata %s", async (info, error) => {
+  const root = await catalogFixture(info);
+  try {
+    await expect(loadPackCatalog(root)).rejects.toThrow(error);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("catalogue rejects missing, circular and ambiguous replacement references", async () => {
+  const root = await catalogFixture(
+    "  lifecycle: deprecated\n  replacement: example.models",
+  );
+  try {
+    await expect(loadPackCatalog(root)).rejects.toThrow(
+      "missing replacement example.models",
+    );
+    await addSuccessor(
+      root,
+      "  lifecycle: deprecated\n  replacement: inject.backend.nestjs",
+    );
+    await expect(loadPackCatalog(root)).rejects.toThrow("circular replacement");
+    await addSuccessor(root, "  lifecycle: preview", "duplicate");
+    await expect(loadPackCatalog(root)).rejects.toThrow(
+      "ambiguous replacement",
     );
   } finally {
     await rm(root, { recursive: true, force: true });

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 
+from dryv.engine.contracts.generation.packs import PackInfo
 from dryv.engine.contracts.generation.usage import DryvUsage
 from tests.support.paths import SCHEMAS_ROOT
 
@@ -46,6 +47,16 @@ def test_pack_schema_matches_task_01_top_level_contract() -> None:
     }
     assert "contexts" not in properties
     assert "artifacts" not in properties
+
+
+def test_pack_info_schema_matches_runtime_fields_and_engine_syntax() -> None:
+    definitions = _schema("dryv.pack.schema.json")["$defs"]
+    assert isinstance(definitions, dict)
+    properties = definitions["info"]["properties"]
+    assert set(properties) == set(PackInfo.model_fields)
+    runtime = PackInfo.model_json_schema()["properties"]
+    assert properties["engine"]["pattern"] == runtime["engine"]["anyOf"][0]["pattern"]
+    assert properties["lifecycle"]["enum"] == runtime["lifecycle"]["anyOf"][0]["enum"]
 
 
 def test_pack_schema_scope_and_input_types_match_runtime_contract() -> None:

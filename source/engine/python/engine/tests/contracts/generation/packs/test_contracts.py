@@ -446,9 +446,102 @@ def test_info_owns_discovery_metadata() -> None:
     assert pack.info.frameworks == ["typeorm"]
 
 
+def test_legacy_pack_has_unknown_support_and_preserves_serialized_info() -> None:
+    info = DryvPack.model_validate(_pack()).info
+    assert info.lifecycle is None
+    assert info.supports_engine("0.1.0") is None
+    assert info.model_dump(mode="json") == {
+        "title": "Example",
+        "version": "1.0.0",
+        "description": None,
+        "purpose": None,
+        "summary": None,
+        "languages": [],
+        "frameworks": [],
+        "tags": [],
+    }
+
+
+@pytest.mark.parametrize("lifecycle", ["stable", "preview", "experimental", "deprecated"])
+def test_lifecycle_does_not_imply_support(lifecycle: str) -> None:
+    info = {"title": "Pack", "version": "2", "lifecycle": lifecycle}
+    assert DryvPack.model_validate(_pack(info=info)).info.supports_engine("1.0.0") is None
+    info["engine"] = ">=0.1.0 <0.2.0"
+    parsed = DryvPack.model_validate(_pack(info=info)).info
+    assert parsed.lifecycle == lifecycle
+    assert parsed.supports_engine("0.1.0") is True
+    assert parsed.supports_engine("0.2.0") is False
+    assert parsed.supports_engine("0.1.1-rc.1") is None
+
+
+def test_deprecated_pack_can_name_a_replacement() -> None:
+    info = {
+        "title": "Example",
+        "version": "1",
+        "lifecycle": "deprecated",
+        "replacement": "example.models",
+        "deprecation": "Use the models pack for new projects.",
+        "engine": "0.1.0",
+    }
+    parsed = DryvPack.model_validate(_pack(info=info)).info
+    assert parsed.model_dump(exclude_defaults=True) == info
+    assert parsed.supports_engine("0.1.0") is True
+
+
+@pytest.mark.parametrize(
+    ("constraint", "supported", "unsupported"),
+    [
+        ("=1.2.3", "1.2.3", "1.2.4"),
+        ("==1.2.3", "1.2.3", "1.2.2"),
+        (">1.2.9, <=1.2.10", "1.2.10", "1.2.9"),
+        (">=0.1.0 ,<1.0.0", "0.99.99", "1.0.0"),
+        (">=1.2.3 <=1.2.3", "1.2.3", "1.2.2"),
+    ],
+)
+def test_engine_support_without_lifecycle(
+    constraint: str, supported: str, unsupported: str
+) -> None:
+    info = DryvPack.model_validate(
+        _pack(info={"title": "Pack", "version": "1", "engine": constraint})
+    ).info
+    assert info.lifecycle is None
+    assert info.supports_engine(supported) is True
+    assert info.supports_engine(unsupported) is False
+
+
+@pytest.mark.parametrize(
+    "constraint",
+    [
+        "",
+        "*",
+        "^1.0.0",
+        ">=1",
+        "1.0.0-beta",
+        "01.0.0",
+        "1000000000.0.0",
+        "1.0.0,,1.0.0",
+        "<0.0.0",
+        ">1.2.3 <1.2.4",
+        "1.2.3 1.2.4",
+        ">=1.2.3 <1.2.3",
+    ],
+)
+def test_invalid_or_impossible_engine_support(constraint: str) -> None:
+    with pytest.raises(ValidationError):
+        DryvPack.model_validate(_pack(info={"title": "Pack", "version": "1", "engine": constraint}))
+
+
 @pytest.mark.parametrize(
     "info",
     [
+        {"lifecycle": "unknown"},
+        {"lifecycle": "archived"},
+        {"lifecycle": None},
+        {"lifecycle": "preview", "deprecation": "Moving on."},
+        {"replacement": "example.models"},
+        {"lifecycle": "deprecated", "deprecation": "  "},
+        {"lifecycle": "deprecated", "replacement": "foo/bar"},
+        {"lifecycle": "deprecated", "replacement": "example.typescript"},
         {"purpose": "Persistence"},
         {"purpose": "persistence", "tags": ["has space"]},
         {"purpose": "persistence", "unknown": True},

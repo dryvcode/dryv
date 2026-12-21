@@ -1911,6 +1911,10 @@ documents:
     state: current
     route: /docs/reference/packs
     tracks:
+      - source/schemas/dryv.pack.schema.json
+      - source/engine/python/engine/src/dryv/engine/contracts/generation/packs/**
+      - source/cli/src/resources/catalog.ts
+      - source/cli/src/cli/commands/pack.ts
       - examples/**
       - source/sdk/checks/examples.ts
       - source/sdk/commands/example.ts
@@ -1919,6 +1923,9 @@ documents:
       - check
       - check:examples
     evidence:
+      - source/engine/python/engine/tests/contracts/generation/packs/test_contracts.py
+      - source/engine/python/engine/tests/contracts/generation/packs/test_schema_alignment.py
+      - source/cli/tests/resources/catalog.test.ts
       - source/sdk/tests/commands/example.test.ts
       - source/sdk/tests/checks/examples-guard.test.ts
   - id: documentation.reference.packs.index

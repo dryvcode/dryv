@@ -67,6 +67,10 @@ export async function runPackInfo(
     return;
   }
   printPackEntry(entry);
+  if (entry.lifecycle) console.log(`  lifecycle: ${entry.lifecycle}`);
+  if (entry.engine) console.log(`  supported Engine versions: ${entry.engine}`);
+  if (entry.deprecation) console.log(`  deprecation: ${entry.deprecation}`);
+  if (entry.replacement) console.log(`  replacement: ${entry.replacement}`);
   console.log(`  source: ${entry.repository}`);
   console.log(`  path:   ${entry.root}/${entry.id}`);
 }

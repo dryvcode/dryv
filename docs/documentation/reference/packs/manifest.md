@@ -42,6 +42,30 @@ External tools such as formatters, package managers and runtimes are **not** ren
 
 Layout is `inject` (the default) or `unit`. A `unit` establishes a generated unit root; `package` optionally declares its name using a `#/inputs/<key>` reference. These fields do not introduce additional layout values.
 
+## Lifecycle and Engine support
+
+Use the optional fields in `info` to tell readers whether you recommend this pack for new projects and which Dryv Engine releases you support. Omit fields you cannot substantiate. A missing declaration leaves that question open. A successful run on one Engine build only establishes what you tested on that build.
+
+This example shows part of a fictional manifest. The author still supports a range of Engine versions while recommending another pack.
+
+```yaml
+info:
+  title: Legacy models
+  version: 1.0.0
+  lifecycle: deprecated
+  deprecation: Use the models pack for new projects.
+  replacement: example.models
+  engine: ">=0.1.0 <0.2.0"
+```
+
+- `lifecycle` accepts `stable`, `preview`, `experimental` or `deprecated`. A stable pack can exclude the Engine version you use. A deprecated pack can still support it.
+- Only a deprecated pack may include `deprecation` or `replacement`. Both are optional. Give a nonblank explanation and use the successor’s exact manifest `key` if you can recommend a replacement. The Engine rejects a pack that names itself. The catalogue checks that each replacement identifies one pack in the same checkout and that the chain has no cycles.
+- `engine` is a quoted release such as `"1.2.3"` or a series of comparisons. Write three decimal components of one to nine digits each, without leading zeroes. Use `=`, `==`, `>`, `>=`, `<` or `<=` directly before a release. Separate comparisons with spaces or a comma, optionally surrounded by spaces. All must hold. In the example, 0.1.0 qualifies and 0.2.0 falls outside the range.
+
+The Engine rejects empty ranges, wildcards, prereleases, invalid status values and explicit nulls in these fields. Leave out `engine` if support is unknown. The pack release stays in `info.version`, and the top-level `version` still identifies the manifest format.
+
+Run `bun run dryvx pack info <key>` from a catalogue checkout to see the declarations. Add `--json` for machine-readable output. These fields guide selection. They do not change how Dryv generates files.
+
 ## Inputs
 
 ```yaml
