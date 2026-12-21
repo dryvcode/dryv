@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 from dryv.author import dryv
+from dryv.author.access import AppAccess
 from dryv.author.contracts.diagnostics import AuthoringError
 
 from dryv.compiler.modules.execution.entrypoint import load_author_entrypoint
@@ -50,8 +51,13 @@ def test_operation_participation_preserves_provider_application_and_contract() -
     domain = dryv.group("domain")
     create = domain.operation("CreateOrder", dryv.Operation())
     database = dryv.app("database").groups(domain).provides(create)
-    api = dryv.app("api").groups(domain).provides(create).consumes(database, create)
-    web = dryv.app("web").groups(domain).consumes(api, create)
+    api = (
+        dryv.app("api")
+        .groups(domain)
+        .provides(create)
+        .access(AppAccess(database, operations=(create,)))
+    )
+    web = dryv.app("web").groups(domain).access(AppAccess(api, operations=(create,)))
     ir = compile_app(dryv.project("shop").apps(database, api, web))
     assert not ir.applications["web"].provides
     assert ir.applications["web"].consumes[0].application.ref == "#/applications/api"

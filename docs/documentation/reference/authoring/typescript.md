@@ -451,7 +451,7 @@ authoring sources. Sharing a group alone does not define inter-application opera
 ## Operation participation
 
 An application explicitly `provides` operation contracts or `consumes` an operation from a named
-provider application. Use `.provides(op)` and `.consumes(provider_app, op)` in both SDKs.
+provider application. Use `.provides(op)` in both SDKs. To call another app, TypeScript uses `.consumes(providerApp, op)` and Python uses `.access(AppAccess(provider_app, operations=(op,)))`.
 For example, a database service provides CreateOrder, the API consumes that capability and provides
 its own CreateOrder interface, and Web consumes the API interface. Canonical ports and policies
 stay shared; client, endpoint and persistence packs generate different sides. Consuming a contract

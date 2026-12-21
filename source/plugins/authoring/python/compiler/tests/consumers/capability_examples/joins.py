@@ -1,6 +1,7 @@
 """Explicit all-join aggregation and first-success result selection."""
 
 from dryv.author import dryv
+from dryv.author.access import StoreAccess
 
 domain = dryv.Group("joins")
 Text = domain.property("Text", dryv.Property.string())
@@ -68,6 +69,6 @@ app = (
     .groups(domain)
     .stores(Database)
     .provides(Echo, Undo)
-    .access_store(write=True)
+    .access(StoreAccess(read=True, write=True))
     .execution(None, Together, Race)
 )

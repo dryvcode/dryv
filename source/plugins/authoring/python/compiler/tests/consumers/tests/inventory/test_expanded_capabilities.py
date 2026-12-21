@@ -4,6 +4,7 @@ from enum import StrEnum
 
 import pytest
 from dryv.author import dryv
+from dryv.author.access import StoreAccess
 from dryv.author.facets import RestOf
 from dryv.author.modules.behavior.behavior import body as native_body
 from dryv.author.modules.behavior.behavior import event as native_event
@@ -167,7 +168,7 @@ def test_mutation_assignments_match_independent_official_sdk() -> None:
         .groups(group)
         .stores(Database)
         .provides(endpoint)
-        .access_store(write=True)
+        .access(StoreAccess(read=True, write=True))
         .snapshot()
     )
     legacy = native_dryv.group("mutations").facets(storage_store="main")
@@ -203,7 +204,7 @@ def test_mutation_assignments_match_independent_official_sdk() -> None:
         .groups(legacy)
         .stores({"main": native_store()})
         .provides(operations.Create)
-        .access_store("main", write=True)
+        .add_store_access("main", write=True)
         .snapshot()
     )
     assert semantic_ir_digest(actual) == semantic_ir_digest(expected)

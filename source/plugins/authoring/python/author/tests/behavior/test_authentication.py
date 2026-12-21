@@ -7,6 +7,7 @@ from typing import cast
 import pytest
 
 from dryv.author import dryv
+from dryv.author.access import AppAccess
 from dryv.author.app import App
 from dryv.author.contracts import AuthorState, OperationState, PolicyEitherState
 from dryv.author.group import Group
@@ -92,7 +93,7 @@ def test_consumer_does_not_change_provider_authentication() -> None:
     group = Group("provider")
     operation = group.operation("Read", Operation())
     provider = App("provider").groups(group).provides(operation)
-    consumer = App("consumer").authenticated().consumes(provider, operation)
+    consumer = App("consumer").authenticated().access(AppAccess(provider, operations=(operation,)))
     project = Project("project").apps(provider, consumer)
     assert authentication(project.snapshot()) == {"provider.Read": False}
 

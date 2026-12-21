@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 from dryv.author import dryv
+from dryv.author.access import StoreAccess
 from dryv.author.modules.behavior.behavior import operation as native_operation
 from dryv.author.modules.composition.composition import dryv as native_dryv
 from dryv.author.modules.composition.composition import store as native_store
@@ -250,7 +251,7 @@ def test_operation_read_bindings_use_typed_parameters_and_contexts(tmp_path: Pat
         .groups(group)
         .stores(Database)
         .provides(endpoint)
-        .access_store()
+        .access(StoreAccess(read=True))
         .snapshot()
     )
     assert semantic_ir_digest(actual) == semantic_ir_digest(
@@ -404,7 +405,7 @@ def test_transaction_calls_carry_array_results_without_placeholder_schemas(tmp_p
         .groups(domain)
         .stores(Database)
         .provides(listed, codes)
-        .access_store()
+        .access(StoreAccess(read=True))
         .snapshot()
     )
     assert semantic_ir_digest(actual) == semantic_ir_digest(

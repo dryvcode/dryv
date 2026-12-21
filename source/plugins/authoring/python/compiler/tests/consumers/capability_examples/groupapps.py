@@ -1,6 +1,7 @@
 """Group-owned applications retain separate provision, consumption and store access."""
 
 from dryv.author import dryv
+from dryv.author.access import AppAccess, StoreAccess
 
 experience = dryv.Group("experience")
 data = dryv.Group("data")
@@ -24,12 +25,18 @@ class Database(dryv.Stores):
     main = dryv.Store("main")
 
 
-Api = experience.application("Api").groups(data).stores(Database).provides(Echo).access_store()
+Api = (
+    experience.application("Api")
+    .groups(data)
+    .stores(Database)
+    .provides(Echo)
+    .access(StoreAccess(read=True))
+)
 Reporting = (
     experience.application("Reporting")
     .groups(data)
     .stores(Database)
-    .consumes(Api, Echo)
+    .access(AppAccess(Api, operations=(Echo,)))
     .surfaces(Web)
 )
 Permit = data.policy("Permit", custom=True).role(dryv.PolicyRole.AUTHORIZATION)
@@ -37,6 +44,6 @@ Gateway = (
     experience.application("Gateway")
     .groups(data)
     .stores(Database)
-    .relays(Api, Echo, policies=[Permit])
+    .access(AppAccess(Api, operations=(Echo,), relay=True, policies=[Permit]))
 )
 app = dryv.App("groupapps").groups(experience, data).stores(Database)

@@ -6,6 +6,7 @@ from typing import cast
 
 import pytest
 from dryv.author import dryv
+from dryv.author.access import StoreAccess
 from dryv.author.http import Response
 from dryv.author.modules.foundation.core import AuthoringError as native_AuthoringError
 from dryv.author.modules.persistence.stores import current
@@ -71,7 +72,13 @@ def test_sole_store_is_inherited_by_schema_effects_and_access() -> None:
             return dryv.SchemaFacets(storage=dryv.storage("entities").primary_key(cls.id))
 
     operation = group.operation("Write", dryv.operation().effects(writes=True))
-    app = dryv.app("single").groups(group).stores(Main).provides(operation).access_store(write=True)
+    app = (
+        dryv.app("single")
+        .groups(group)
+        .stores(Main)
+        .provides(operation)
+        .access(StoreAccess(read=True, write=True))
+    )
     ir = compile_ir(app.snapshot())
     assert effective_storage_store(ir, "single.Entity") == "main"
     assert ir.schemas["single.Entity"].facets is not None
@@ -94,7 +101,7 @@ def test_multiple_stores_are_only_an_error_when_a_default_is_needed() -> None:
     operation.effects(reads=(Both.history,))
     assert validate_runtime_ir(compile_ir(app.snapshot())).valid
     with pytest.raises(native_AuthoringError, match="unambiguous default"):
-        app.access_store().snapshot()
+        app.access(StoreAccess(read=True)).snapshot()
 
 
 def test_nested_group_and_schema_overrides_win_over_app_default() -> None:

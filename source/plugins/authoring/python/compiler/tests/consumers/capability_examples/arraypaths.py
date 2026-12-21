@@ -1,6 +1,7 @@
 """Typed element paths are guaranteed by declared field cardinality."""
 
 from dryv.author import dryv
+from dryv.author.access import StoreAccess
 
 domain = dryv.Group("arraypaths")
 Text = domain.property("Text", dryv.Property.string())
@@ -75,6 +76,6 @@ app = (
     .groups(domain)
     .stores(Database)
     .provides(Forward)
-    .access_store(write=True)
+    .access(StoreAccess(read=True, write=True))
     .execution(None, Pick)
 )

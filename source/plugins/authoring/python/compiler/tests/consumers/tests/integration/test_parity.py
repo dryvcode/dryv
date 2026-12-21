@@ -3,6 +3,7 @@
 from http import HTTPStatus
 
 from dryv.author import dryv
+from dryv.author.access import StoreAccess
 from dryv.author.contracts import TransactionValueState
 from dryv.author.facets import RestOf
 from dryv.author.modules.behavior.behavior import body as native_body
@@ -134,7 +135,7 @@ def test_contexts_reads_and_defaults_match_both_existing_sdks() -> None:
         .groups(domain)
         .stores(Stores)
         .provides(lookup, run)
-        .access_store()
+        .access(StoreAccess(read=True))
         .snapshot()
     )
 
@@ -241,7 +242,7 @@ def test_contexts_reads_and_defaults_match_both_existing_sdks() -> None:
         .groups(legacy)
         .stores({"main": native_store()})
         .provides(ops.Lookup, ref)
-        .access_store("main")
+        .add_store_access("main")
         .snapshot()
     )
     assert semantic_ir_digest(preview) == semantic_ir_digest(baseline)

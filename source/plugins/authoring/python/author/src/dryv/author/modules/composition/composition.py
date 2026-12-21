@@ -482,7 +482,7 @@ class ApplicationDeclaration(Declaration, MetadataMixin):
         self._groups = list(values)
         return self
 
-    def access_store(self, name: str, *, read: bool = True, write: bool = False) -> Self:
+    def add_store_access(self, name: str, *, read: bool = True, write: bool = False) -> Self:
         self._store_access.append(
             StoreAccessState(
                 store=StoreReferenceState(ref=f"#/stores/{require_scoped_key(name, 'store name')}"),
@@ -498,7 +498,7 @@ class ApplicationDeclaration(Declaration, MetadataMixin):
         )
         return self
 
-    def relays(
+    def add_relay(
         self, provider: ApplicationDeclaration, *operations: Ref, policies: Sequence[Ref]
     ) -> Self:
         if not operations or not policies or provider is self:
@@ -516,7 +516,7 @@ class ApplicationDeclaration(Declaration, MetadataMixin):
         )
         return self
 
-    def consumes(self, provider: ApplicationDeclaration, *operations: Ref) -> Self:
+    def add_consumed(self, provider: ApplicationDeclaration, *operations: Ref) -> Self:
         self._consumes.extend(
             ConsumedOperationState(
                 application=provider.ref(),

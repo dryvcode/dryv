@@ -842,7 +842,7 @@ applications:
 
 Each operation has one handler per application. A relay cannot target itself, a second relay or a provider that does not provide the operation. An application can consume the operation from the relay. Selecting dependencies includes the original provider. An application pack without the `relay` capability warns and receives no relay handler.
 
-For the provider `worker` and its registered operation `Run`, Python uses `api.relays(worker, Run, policies=[DeviceOwner])`. TypeScript uses `api.relays(worker, [run], { policies: [deviceOwner] })`. Listing operations keeps the set explicit when a provider gains a new operation.
+For the provider `worker` and its registered operation `Run`, Python uses `api.access(AppAccess(worker, operations=(Run,), relay=True, policies=[DeviceOwner]))`. TypeScript uses `api.relays(worker, [run], { policies: [deviceOwner] })`. Listing operations keeps the set explicit when a provider gains a new operation.
 
 ## Operation audit
 

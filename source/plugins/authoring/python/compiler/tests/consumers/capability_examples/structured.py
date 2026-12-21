@@ -1,6 +1,7 @@
 """Named schemas and composites retain typed, present-object paths across contracts."""
 
 from dryv.author import dryv
+from dryv.author.access import StoreAccess
 
 domain = dryv.Group("structured")
 Text = domain.property("Text", dryv.Property.string())
@@ -142,4 +143,10 @@ class Database(dryv.Stores):
 
 
 # Contracts only: no records are instantiated and no lookup, workflow or authorization executes.
-app = dryv.App("structured").groups(domain).stores(Database).provides(Lookup, Echo).access_store()
+app = (
+    dryv.App("structured")
+    .groups(domain)
+    .stores(Database)
+    .provides(Lookup, Echo)
+    .access(StoreAccess(read=True))
+)

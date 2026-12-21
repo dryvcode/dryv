@@ -3,6 +3,7 @@
 from enum import Enum
 
 from dryv.author import dryv
+from dryv.author.access import StoreAccess
 
 domain = dryv.Group("construction")
 Text = domain.property("Text", dryv.Property.string())
@@ -78,4 +79,10 @@ class Database(dryv.Stores):
     main = dryv.Store("main")
 
 
-app = dryv.App("construction").groups(domain).stores(Database).provides(Echo).access_store()
+app = (
+    dryv.App("construction")
+    .groups(domain)
+    .stores(Database)
+    .provides(Echo)
+    .access(StoreAccess(read=True))
+)

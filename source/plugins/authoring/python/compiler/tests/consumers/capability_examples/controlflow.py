@@ -1,6 +1,7 @@
 """Explicit transaction guards, evaluation, branches and recoverable savepoints."""
 
 from dryv.author import dryv
+from dryv.author.access import StoreAccess
 
 domain = dryv.Group("controlflow")
 Count = domain.property("Count", dryv.Property.integer())
@@ -73,4 +74,10 @@ class Database(dryv.Stores):
     main = dryv.Store("main")
 
 
-app = dryv.App("controlflow").groups(domain).stores(Database).provides(Signal).access_store()
+app = (
+    dryv.App("controlflow")
+    .groups(domain)
+    .stores(Database)
+    .provides(Signal)
+    .access(StoreAccess(read=True))
+)

@@ -823,3 +823,21 @@ Bind the operation's inputs with `dryv.bind`. Map the result using
 `dryv.Read.Envelope(rows=Results.rows, next=Results.next, total=Results.total, facets=Results.counts)`.
 Use `counts` or another available field name since Python reserves `facets` for the
 schema method. See [bucket values and counts](../ir/operations.md#ranked-search-and-facet-counts).
+
+## What an app may touch
+
+`App.access` lists the stores an app uses and the operations it calls on other apps:
+
+```python
+from dryv.author.access import AppAccess, StoreAccess
+
+api = app.App("api").access(
+    StoreAccess(Database.main, read=True, write=True),
+    AppAccess(worker, operations=(Run,)),
+    AppAccess(worker, operations=(Restart,), relay=True, policies=[DeviceOwner]),
+)
+```
+
+- `StoreAccess` grants only what you write; at least one of `read` and `write` is required. With no store it means the app's default store.
+- `AppAccess` lists the operations explicitly, so a provider gaining an operation changes nothing for its callers.
+- `relay=True` forwards the operations and requires `policies`, checked before the provider's own.

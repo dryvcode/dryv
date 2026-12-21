@@ -1,6 +1,7 @@
 """Composition owns registration and wiring, not executable behavior or inferred access."""
 
 from dryv.author import dryv
+from dryv.author.access import AppAccess, StoreAccess
 from dryv.author.app import App, Facets, Project
 from dryv.author.group import Group
 from dryv.author.group import helpers as gh
@@ -86,10 +87,10 @@ api = (
     .provides(Get, Change)
     .policies(Member)
     .facets(Facets(http=Scope("/api")))
-    .access_store(write=True)
+    .access(StoreAccess(read=True, write=True))
     .execution(None, Workflow)
 )
-web = App("composition_web").groups(parent, child).consumes(api, Get, Change)
+web = App("composition_web").groups(parent, child).access(AppAccess(api, operations=(Get, Change)))
 inline = web.group("compositionmatrix.web")
 inline.property("Label", dryv.Property.string())
 project = (

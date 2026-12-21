@@ -3,6 +3,7 @@
 from enum import Enum
 
 from dryv.author import dryv
+from dryv.author.access import StoreAccess
 from dryv.author.app import App
 from dryv.author.event import Emission
 from dryv.author.event import EventValue as Event
@@ -86,7 +87,7 @@ collaboration.policy("WrongContext", provides={"actor": Forbidden})  # EXPECT_ER
 
 bad_app = dryv.app("bad")
 bad_app.stores(CollaborationStores, default="main")  # EXPECT_ERROR: default-store-kind
-dryv.app("bad").access_store("main")  # EXPECT_ERROR: access-store-kind
+StoreAccess("main", read=True)  # EXPECT_ERROR: access-store-kind
 dryv.storage("tasks", store="main")  # EXPECT_ERROR: storage-reference-kind
 MoveTask.effects(writes=("main",))  # EXPECT_ERROR: effect-reference-kind
 MoveTask.effects(transaction="participant")  # EXPECT_ERROR: participation-enum
@@ -116,7 +117,7 @@ output_only = Operation(output=TaskKey)
 sh.Facets(storage=Task.id)  # EXPECT_ERROR: schema-helper-facet-type
 oh.Facets(http=Task.facets().storage)  # EXPECT_ERROR: operation-helper-facet-type
 App("bad").stores(CollaborationStores, default="main")  # EXPECT_ERROR: constructor-default-store
-App("bad").access_store("main")  # EXPECT_ERROR: constructor-access-store-type
+App("bad").access(StoreAccess("main", read=True))  # EXPECT_ERROR: constructor-access-store-type
 sh.Field(Title)  # EXPECT_ERROR: schema-helper-boundary
 oh.Operation()  # EXPECT_ERROR: operation-helper-boundary
 

@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 from dryv.author import dryv
+from dryv.author.access import StoreAccess
 from dryv.author.facets import RestOf
 from dryv.author.modules.behavior.behavior import body as native_body
 from dryv.author.modules.behavior.behavior import http as native_http
@@ -367,7 +368,7 @@ def test_hardened_api_matches_independent_python_and_typescript_declarations() -
         .groups(domain)
         .stores(Main)
         .provides(echo, neither, input_only, output_only, effects)
-        .access_store(Main.main, write=True)
+        .access(StoreAccess(Main.main, read=True, write=True))
         .snapshot()
     )
 
@@ -420,7 +421,7 @@ def test_hardened_api_matches_independent_python_and_typescript_declarations() -
             operations.OutputOnly,
             operations.DefaultEffects,
         )
-        .access_store("main", write=True)
+        .add_store_access("main", write=True)
         .snapshot()
     )
     digest = semantic_ir_digest(preview)

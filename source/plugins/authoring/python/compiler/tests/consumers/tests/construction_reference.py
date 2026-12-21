@@ -80,6 +80,6 @@ def reference() -> AuthorState:
         .groups(domain)
         .stores({"main": store()})
         .provides(operations.Echo)
-        .access_store("main")
+        .add_store_access("main")
         .snapshot()
     )

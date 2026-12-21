@@ -1,6 +1,7 @@
 """Approval contracts: calls, waits, compensation, nested and parallel work."""
 
 from dryv.author import dryv
+from dryv.author.access import StoreAccess
 from dryv.author.workflow import Call, Fork, Join, Nested, Port, Ports, Wait, Workflow
 
 approval = dryv.Group("approval")
@@ -64,6 +65,6 @@ app = (
     .groups(approval)
     .stores(Database)
     .provides(Reserve, Release, Notify)
-    .access_store(write=True)
+    .access(StoreAccess(read=True, write=True))
     .execution(None, Approval, Notification, Parallel)
 )

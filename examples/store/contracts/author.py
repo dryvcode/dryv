@@ -7,6 +7,7 @@ into its own folder.
 
 # The authoring entry point.
 from dryv.author import dryv
+from dryv.author.access import StoreAccess
 
 # Operations of the catalogue.
 from catalog.operations import AddProduct, GetProduct, ListProducts, catalog
@@ -55,7 +56,7 @@ shop = (
     # The databases it knows about.
     .stores(Databases, default=Databases.main)
     # It reads and writes the main one.
-    .access_store(Databases.main, write=True)
+    .access(StoreAccess(Databases.main, read=True, write=True))
     # The operations it serves. Only these get routes and client functions here.
     .provides(
         ListProducts,
@@ -79,7 +80,7 @@ office = (
     # And the same database.
     .stores(Databases, default=Databases.main)
     # It reads and writes it.
-    .access_store(Databases.main, write=True)
+    .access(StoreAccess(Databases.main, read=True, write=True))
     # Only staff operations, plus "who am I" so the page can sign staff in, and the
     # background work (declaration only).
     .provides(

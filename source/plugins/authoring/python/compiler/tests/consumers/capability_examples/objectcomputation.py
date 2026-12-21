@@ -1,6 +1,7 @@
 """Schema and projection computations use schema references, never synthetic properties."""
 
 from dryv.author import dryv
+from dryv.author.access import StoreAccess
 
 domain = dryv.Group("objectcomputation")
 Id = domain.property("Id", dryv.Property.string.uuid())
@@ -107,4 +108,4 @@ class Database(dryv.Stores):
     main = dryv.Store("main")
 
 
-app = dryv.App("objectcomputation").groups(domain).stores(Database).access_store()
+app = dryv.App("objectcomputation").groups(domain).stores(Database).access(StoreAccess(read=True))

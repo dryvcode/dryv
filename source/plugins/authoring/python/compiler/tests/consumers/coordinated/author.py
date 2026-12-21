@@ -1,5 +1,6 @@
 """Same canonical meaning as fixtures/coordinated/main.ts."""
 
+from dryv.author.access import AppAccess, StoreAccess
 from dryv.author.app import App, Project
 from dryv.author.context import expression
 from dryv.author.group import Group
@@ -98,7 +99,11 @@ class Publication(Schema):
 
 
 database.groups(domain, operational).provides(CreateOrder, ResolveCustomer)
-database.access_store(Databases.main, write=True).access_store(Databases.operations, write=True)
-api.groups(domain, Group("api.interfaces")).provides(CreateOrder).consumes(database, CreateOrder)
-web.groups(domain).consumes(api, CreateOrder)
+database.access(StoreAccess(Databases.main, read=True, write=True)).access(
+    StoreAccess(Databases.operations, read=True, write=True)
+)
+api.groups(domain, Group("api.interfaces")).provides(CreateOrder).access(
+    AppAccess(database, operations=(CreateOrder,))
+)
+web.groups(domain).access(AppAccess(api, operations=(CreateOrder,)))
 project = Project("coordinated").stores(Databases).apps(database, api, web)

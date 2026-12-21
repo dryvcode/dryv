@@ -1,6 +1,7 @@
 """A query-bound endpoint with explicit input, policy context and missing-result handling."""
 
 from dryv.author import dryv
+from dryv.author.access import StoreAccess
 
 lookup = dryv.Group("readbinding")
 Text = lookup.property("Text", dryv.Property.string())
@@ -64,4 +65,10 @@ Get.query(
     missing=Missing,
 )
 lookup.feature("Reads").operation("Get", Get)
-app = dryv.App("readbinding").groups(lookup).stores(Database).provides(Get).access_store()
+app = (
+    dryv.App("readbinding")
+    .groups(lookup)
+    .stores(Database)
+    .provides(Get)
+    .access(StoreAccess(read=True))
+)

@@ -1,6 +1,7 @@
 """Whole projection values retain identity without invented Python field attributes."""
 
 from dryv.author import dryv
+from dryv.author.access import StoreAccess
 
 domain = dryv.Group("projectionflow")
 text = domain.property("Text", dryv.Property.string())
@@ -32,4 +33,10 @@ def forward(tx: dryv.Transaction[dryv.Schema]) -> dryv.Result[dryv.Schema]:
 
 
 domain.transaction("Forward", input=selected, output=selected, steps=forward)
-app = dryv.App("projectionflow").groups(domain).stores(Database).provides(echo).access_store()
+app = (
+    dryv.App("projectionflow")
+    .groups(domain)
+    .stores(Database)
+    .provides(echo)
+    .access(StoreAccess(read=True))
+)

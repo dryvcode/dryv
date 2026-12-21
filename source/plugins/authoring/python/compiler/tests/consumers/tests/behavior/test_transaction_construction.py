@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 from dryv.author import dryv
+from dryv.author.access import StoreAccess
 from dryv.author.modules.persistence.transaction import Transaction
 from dryv.author.modules.persistence.transaction_values import Scope
 from dryv.author.modules.persistence.transactions import TransactionBuilder
@@ -156,6 +157,10 @@ def test_object_bindings_can_be_returned_whole_without_fabricated_fields() -> No
 
     domain.transaction("Whole", input=Input, output=Input, steps=steps)
     app = (
-        dryv.App("whole_construction").groups(domain).stores(Database).provides(echo).access_store()
+        dryv.App("whole_construction")
+        .groups(domain)
+        .stores(Database)
+        .provides(echo)
+        .access(StoreAccess(read=True))
     )
     assert validate_runtime_ir(compile_ir(app.snapshot())).valid

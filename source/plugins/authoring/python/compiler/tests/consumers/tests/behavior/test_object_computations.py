@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from dryv.author import dryv
+from dryv.author.access import StoreAccess
 from dryv.compiler.modules.execution.project import capture_author_entrypoint
 from dryv.compiler.modules.lowering import compile_ir
 from dryv.engine.modules.semantic.serialization import semantic_ir_digest
@@ -40,7 +41,12 @@ def test_computation_can_return_a_schema_without_an_extra_property() -> None:
     class Database(dryv.Stores):
         main = dryv.Store("main")
 
-    app = dryv.App("object_computation").groups(domain).stores(Database).access_store()
+    app = (
+        dryv.App("object_computation")
+        .groups(domain)
+        .stores(Database)
+        .access(StoreAccess(read=True))
+    )
     ir = compile_ir(app.snapshot())
     assert validate_runtime_ir(ir).valid
     assert not ir.properties.records

@@ -127,7 +127,7 @@ def test_durable_payloads_parallel_steps_and_store_ownership_compile() -> None:
     group.applications(
         {
             "Worker": application()
-            .access_store("control", write=True)
+            .add_store_access("control", write=True)
             .execution("control", flows.Race)
         }
     )

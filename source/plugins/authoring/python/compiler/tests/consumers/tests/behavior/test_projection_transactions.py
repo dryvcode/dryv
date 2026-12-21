@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from dryv.author import dryv
+from dryv.author.access import StoreAccess
 from dryv.compiler.modules.execution.project import capture_author_entrypoint
 from dryv.compiler.modules.lowering import compile_ir
 from dryv.engine.modules.semantic.serialization import semantic_ir_digest
@@ -56,7 +57,11 @@ def test_whole_projection_values_check_identity_and_failed_capture_recovery() ->
 
     domain.transaction("Forward", input=selected, output=selected, steps=forward)
     local = (
-        dryv.App("projectionidentity").groups(domain).stores(Database).provides(echo).access_store()
+        dryv.App("projectionidentity")
+        .groups(domain)
+        .stores(Database)
+        .provides(echo)
+        .access(StoreAccess(read=True))
     )
     with pytest.raises(dryv.AuthoringError, match="result schema"):
         local.snapshot()

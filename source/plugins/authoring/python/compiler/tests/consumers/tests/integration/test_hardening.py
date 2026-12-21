@@ -2,6 +2,7 @@
 
 import pytest
 from dryv.author import dryv
+from dryv.author.access import StoreAccess
 from dryv.author.facets import RestOf
 from dryv.author.modules.behavior.behavior import operation as native_operation
 from dryv.author.modules.foundation.core import AuthoringError as native_AuthoringError
@@ -338,7 +339,9 @@ def test_transaction_calls_support_absent_operation_ports() -> None:
 
     group.transaction("Program", store=Main.main, input=Payload, output=Payload, steps=steps)
     app = dryv.app("absentcalls").groups(group).stores(Main)
-    app.provides(neither, input_only, output_only).access_store(Main.main, write=True)
+    app.provides(neither, input_only, output_only).access(
+        StoreAccess(Main.main, read=True, write=True)
+    )
     assert validate_runtime_ir(compile_ir(app.snapshot())).valid
 
 

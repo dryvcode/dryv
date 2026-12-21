@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from dryv.author import dryv
+from dryv.author.access import StoreAccess
 from dryv.author.query import Parameter, Parameters
 from dryv.compiler.modules.lowering import compile_ir
 from dryv.engine.modules.semantic.serialization import semantic_ir_digest
@@ -100,7 +101,13 @@ def test_ranked_read_parity(tmp_path: Path) -> None:
         ),
     )
     endpoint = group.feature("Reads").operation("SearchItems", search)
-    app = dryv.App("search").groups(group).stores(Database).provides(endpoint).access_store()
+    app = (
+        dryv.App("search")
+        .groups(group)
+        .stores(Database)
+        .provides(endpoint)
+        .access(StoreAccess(read=True))
+    )
     actual = compile_ir(app.snapshot())
     assert semantic_ir_digest(actual) == semantic_ir_digest(
         typescript_example(tmp_path, "querysearch")

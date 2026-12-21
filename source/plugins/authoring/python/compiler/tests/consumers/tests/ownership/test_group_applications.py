@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from dryv.author import dryv
+from dryv.author.access import StoreAccess
 from dryv.compiler.modules.execution.project import capture_author_entrypoint
 from dryv.compiler.modules.lowering import compile_ir
 from dryv.engine.modules.semantic.serialization import semantic_ir_digest
@@ -50,7 +51,7 @@ def test_group_application_collects_its_explicit_groups_stores_and_access_withou
     assert set(before.schemas) == {"data.Item"}
     assert set(before.stores) == {"main"}
     assert not before.applications["experience.Database"].stores
-    child.access_store(write=True)
+    child.access(StoreAccess(read=True, write=True))
     after = compile_ir(root.snapshot())
     assert after.applications["experience.Database"].stores[0].write
     assert not after.applications["root"].stores
@@ -84,7 +85,7 @@ def test_group_application_conflicting_store_identity_fails_without_poisoning_ot
         invalid.snapshot()
     valid = dryv.App("valid").groups(domain)
     assert validate_runtime_ir(compile_ir(valid.snapshot())).valid
-    child.access_store()
+    child.access(StoreAccess(read=True))
     assert compile_ir(valid.snapshot()).applications["experience.Child"].stores[0].read
 
 
@@ -123,7 +124,7 @@ def test_project_store_defaults_apply_to_reachable_group_apps_without_leaking_to
     None
 ):
     experience = dryv.Group("project_experience")
-    child = experience.application("Child").access_store()
+    child = experience.application("Child").access(StoreAccess(read=True))
     root = dryv.App("project_root").groups(experience)
 
     class Database(dryv.Stores):

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import replace
+from dataclasses import KW_ONLY, dataclass, replace
 from typing import TYPE_CHECKING, Any, Literal, Protocol, Self, TypeVar, cast
 
 from dryv.author.contracts import (
@@ -40,7 +40,6 @@ from dryv.author.modules.behavior.workflows import Workflow
 from dryv.author.modules.composition.authentication import AutomaticFailures
 from dryv.author.modules.composition.composition import (
     AppDeclaration,
-    ApplicationDeclaration,
     GroupDeclaration,
 )
 from dryv.author.modules.composition.facets import AppFacets
@@ -76,6 +75,41 @@ if TYPE_CHECKING:
 
 class ProvidedOperation(Protocol):
     ref: OperationRef | None
+
+
+@dataclass(frozen=True)
+class StoreAccess:
+    """What an app may do with one store; no store means the app's default store."""
+
+    store: Store | None = None
+    _: KW_ONLY
+    read: bool = False
+    write: bool = False
+
+    def __post_init__(self) -> None:
+        if isinstance(self.store, str):
+            raise AuthoringError("Store access requires an authored store reference")
+        if not (self.read or self.write):
+            raise AuthoringError("Store access must allow read, write or both")
+
+
+@dataclass(frozen=True)
+class AppAccess:
+    """The operations of another app this app calls, or forwards behind its own policies."""
+
+    app: App
+    _: KW_ONLY
+    operations: Sequence[ProvidedOperation]
+    relay: bool = False
+    policies: Sequence[Policy[Any]] = ()
+
+    def __post_init__(self) -> None:
+        if not self.operations:
+            raise AuthoringError("App access must list its operations")
+        if self.relay and not self.policies:
+            raise AuthoringError("A relay requires policies")
+        if self.policies and not self.relay:
+            raise AuthoringError("Only a relay takes policies")
 
 
 class App:
@@ -155,22 +189,12 @@ class App:
     ) -> Self:
         raise NotImplementedError
 
-    def access_store(
-        self, name: Store | None = None, *, read: bool = True, write: bool = False
-    ) -> Self:
+    def access(self, *values: StoreAccess | AppAccess) -> Self:
+        """List everything this app may touch: stores, and operations of other apps."""
         raise NotImplementedError
 
     def provides(self, *operations: ProvidedOperation | Group | type[Group]) -> Self:
         """Provide operations one by one, or every operation a group registers."""
-        raise NotImplementedError
-
-    def relays(
-        self, provider: App, *operations: ProvidedOperation, policies: Sequence[Policy[ContextType]]
-    ) -> Self:
-        """Forward only these operations, requiring these policies before the provider checks."""
-        raise NotImplementedError
-
-    def consumes(self, provider: App, *operations: ProvidedOperation) -> Self:
         raise NotImplementedError
 
     def policies(self, *values: Policy[ContextType]) -> Self:
@@ -355,51 +379,36 @@ class _App(AppDeclaration, App):
             self.default_store = default
         return self
 
-    def access_store(
-        self, name: Store | str | None = None, *, read: bool = True, write: bool = False
-    ) -> Self:
-        if isinstance(name, str):
-            raise AuthoringError("Store access requires an authored store reference")
-        self.pending_access.append((name, read, write))
+    def access(self, *values: StoreAccess | AppAccess) -> Self:
+        for value in values:
+            if isinstance(value, StoreAccess):
+                self.pending_access.append((value.store, value.read, value.write))
+            elif isinstance(value, AppAccess):
+                self._access_app(value)
+            else:
+                raise AuthoringError("Access takes StoreAccess or AppAccess values")
         return self
 
-    def relays(
-        self,
-        provider: ApplicationDeclaration | App,
-        *operations: Ref | ProvidedOperation,
-        policies: Sequence[Ref | Policy[ContextType]],
-    ) -> Self:
+    def _access_app(self, value: AppAccess) -> None:
+        provider: object = value.app
         if not isinstance(provider, _App):
-            raise AuthoringError("Relay requires an authored application")
+            raise AuthoringError("App access requires an authored application")
         refs: list[Ref] = []
-        for operation in operations:
+        for item in value.operations:
+            operation = cast("Ref | ProvidedOperation", item)
             if isinstance(operation, Ref) or operation.ref is None:
-                raise AuthoringError("Relay requires registered operation handles")
+                raise AuthoringError("App access requires registered operation handles")
             refs.append(operation.ref)
+        if not value.relay:
+            self.add_consumed(provider, *refs)
+            return
         required: list[Ref] = []
-        for policy in policies:
+        for wanted in value.policies:
+            policy = cast("Ref | Policy[Any]", wanted)
             if isinstance(policy, Ref):
                 raise AuthoringError("Relay requires typed policy handles")
             required.append(policy.ref)
-        super().relays(provider, *refs, policies=required)
-        return self
-
-    def consumes(
-        self,
-        provider: ApplicationDeclaration | App,
-        *operations: Ref | ProvidedOperation,
-    ) -> Self:
-        if not isinstance(provider, _App):
-            raise AuthoringError("Consumption requires an authored application")
-        refs: list[Ref] = []
-        for value in operations:
-            if isinstance(value, Ref):
-                raise AuthoringError("Use typed operation handles")
-            if value.ref is None:
-                raise AuthoringError("Consumed operations must be registered")
-            refs.append(value.ref)
-        super().consumes(provider, *refs)
-        return self
+        self.add_relay(provider, *refs, policies=required)
 
     def policies(self, *values: Ref | Policy[ContextType]) -> Self:
         if any(isinstance(item, Ref) for item in values):
