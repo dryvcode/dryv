@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Rust Client SDK
-  version: 0.1.5
+  version: 0.1.6
   description: Generates a typed async Rust HTTP client with reqwest, serde models, enums and one callable per HTTP operation.
 
   purpose: clients

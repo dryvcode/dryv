@@ -73,13 +73,28 @@ use crate::models::{{ dependency.symbol }};
 {%- endif %}{% endfor %}
 
 {%- if operation.input and operation.input.kind != 'schema' %}
-#[derive(Clone, Debug, Serialize)]
+{%- set hidden = namespace(any=false) %}
+{%- for field in operation.input.fields %}{% if field.sensitive %}{% set hidden.any = true %}{% endif %}{%- endfor %}
+{% if hidden.any %}#[derive(Clone, Serialize)]{% else %}#[derive(Clone, Debug, Serialize)]{% endif %}
 pub struct {{ operation.name.pascal }}Input {
 {%- for field in operation.input.fields %}
     #[serde(rename = "{{ field.name.raw }}"{% if field.optional %}, skip_serializing_if = "Option::is_none"{% endif %})]
     pub {{ rust_ident(field.name.snake) }}: {{ input_type(field) }},
 {%- endfor %}
 }
+{%- if hidden.any %}
+
+impl std::fmt::Debug for {{ operation.name.pascal }}Input {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("{{ operation.name.pascal }}Input")
+{%- for field in operation.input.fields %}
+            .field("{{ field.name.snake }}", {% if field.sensitive %}&"[redacted]"{% else %}&self.{{ rust_ident(field.name.snake) }}{% endif %})
+{%- endfor %}
+            .finish()
+    }
+}
+{%- endif %}
 
 {%- endif %}
 {%- if body_fields(http) %}

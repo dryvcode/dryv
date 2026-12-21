@@ -35,6 +35,7 @@ from dryv.author.modules.schema.fields import (
     FieldInspection,
     Schema,
     declaration,
+    fields_of,
     local_fields,
     schema_ref,
 )
@@ -574,7 +575,9 @@ def lower_schema(
     marker = None
     if facets.soft_delete is not None:
         marker = facets.soft_delete.reference().field
-        if marker not in fields:
+        # The field may be one a base schema declares, named through this schema or the base.
+        owner = facets.soft_delete.owner
+        if owner is None or owner not in schema.__mro__ or marker not in fields_of(schema):
             raise AuthoringError("The deletion marker must belong to the schema declaring it")
     relations = schema.relations() if "relations" in vars(schema) else ()
     for item in relations:

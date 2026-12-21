@@ -112,6 +112,17 @@ data class {{ input_name }}(
     val {{ kotlin_ident(field.name.camel) }}: {{ operation_field_type(field) }}{% if field.optional %} = null{% endif %}{% if not loop.last %},{% endif %}
 {%- endfor %}
 )
+{%- set hidden = namespace(any=false) %}
+{%- for field in operation.input.fields %}{% if field.sensitive %}{% set hidden.any = true %}{% endif %}{%- endfor %}
+{%- if hidden.any %} {
+    override fun toString(): String =
+        "{{ input_name }}(" +
+{%- for field in operation.input.fields %}
+            "{% if not loop.first %}, {% endif %}{{ field.name.camel }}={% if field.sensitive %}[redacted]{% else %}{{ '${' }}{{ kotlin_ident(field.name.camel) }}{{ '}' }}{% endif %}" +
+{%- endfor %}
+            ")"
+}
+{%- endif %}
 
 {%- endif %}
 {%- set body_name = operation.group.name.pascal ~ operation.name.pascal ~ "Body" %}

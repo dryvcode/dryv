@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6
+
+- Fields marked sensitive print as `[redacted]` in `Debug` output. JSON on the wire is unchanged.
+
 ## 0.1.5
 
 - Send files as multipart parts or a bytes body with the declared media type. File inputs now take `Upload { media_type, bytes }`.

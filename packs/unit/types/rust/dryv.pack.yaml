@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Rust Types
-  version: 0.6.0
+  version: 0.6.1
   description: Generates one crate of serde models, enums, typed maps and tagged unions that other Rust packs and handwritten code share.
   purpose: types
   summary: Shared Rust types for every Schema and enum in the contract.

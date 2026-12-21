@@ -49,13 +49,28 @@ use serde::{Deserialize, Serialize};
 pub type {% if op.name.snake in clash.names %}{{ op.group.name.pascal }}{% endif %}{{ op.name.pascal }}Params = {{ base_type(op.input.value) }};
 {% elif op.input is not none %}
 /// Params of `{{ op.facets.rpc.method }}`, keyed by the input field names.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+{%- set hidden = namespace(any=false) %}
+{%- for field in op.input.fields %}{% if field.sensitive %}{% set hidden.any = true %}{% endif %}{%- endfor %}
+{% if hidden.any %}#[derive(Clone, Serialize, Deserialize)]{% else %}#[derive(Clone, Debug, Serialize, Deserialize)]{% endif %}
 pub struct {% if op.name.snake in clash.names %}{{ op.group.name.pascal }}{% endif %}{{ op.name.pascal }}Params {
 {%- for field in op.input.fields %}
     #[serde(rename = {{ field.name.raw | tojson }}{% if field.optional %}, default, skip_serializing_if = "Option::is_none"{% endif %})]
     pub {{ rust_ident(field.name.snake) }}: {{ field_type(field) }},
 {%- endfor %}
 }
+{%- if hidden.any %}
+
+impl std::fmt::Debug for {% if op.name.snake in clash.names %}{{ op.group.name.pascal }}{% endif %}{{ op.name.pascal }}Params {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("{% if op.name.snake in clash.names %}{{ op.group.name.pascal }}{% endif %}{{ op.name.pascal }}Params")
+{%- for field in op.input.fields %}
+            .field("{{ field.name.snake }}", {% if field.sensitive %}&"[redacted]"{% else %}&self.{{ rust_ident(field.name.snake) }}{% endif %})
+{%- endfor %}
+            .finish()
+    }
+}
+{%- endif %}
 {% endif %}
 {%- endfor %}
 

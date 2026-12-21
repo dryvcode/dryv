@@ -44,3 +44,14 @@ data class {{ file.symbol }}(
     val {{ kotlin_ident(field.name.camel) }}: {{ field_type(field) }}{% if field.optional %} = null{% endif %}{% if not loop.last %},{% endif %}
 {%- endfor %}
 )
+{%- set hidden = namespace(any=false) %}
+{%- for field in schema.fields %}{% if field.sensitive %}{% set hidden.any = true %}{% endif %}{%- endfor %}
+{%- if hidden.any %} {
+    override fun toString(): String =
+        "{{ file.symbol }}(" +
+{%- for field in schema.fields %}
+            "{% if not loop.first %}, {% endif %}{{ field.name.camel }}={% if field.sensitive %}[redacted]{% else %}{{ '${' }}{{ kotlin_ident(field.name.camel) }}{{ '}' }}{% endif %}" +
+{%- endfor %}
+            ")"
+}
+{%- endif %}

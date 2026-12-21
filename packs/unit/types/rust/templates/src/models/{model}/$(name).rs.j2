@@ -40,7 +40,9 @@
 {%- endmacro -%}
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+{%- set hidden = namespace(any=false) %}
+{%- for field in schema.fields %}{% if field.sensitive %}{% set hidden.any = true %}{% endif %}{%- endfor %}
+{% if hidden.any %}#[derive(Clone, PartialEq, Serialize, Deserialize)]{% else %}#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]{% endif %}
 {% if pack.inputs.deny_unknown_fields %}#[serde(deny_unknown_fields)]
 {% endif %}pub struct {{ file.symbol }} {
 {%- for field in schema.fields %}
@@ -49,3 +51,16 @@ use serde::{Deserialize, Serialize};
     pub {{ rust_ident(field.name.snake) }}: {{ field_type(field) }},
 {%- endfor %}
 }
+{%- if hidden.any %}
+
+impl std::fmt::Debug for {{ file.symbol }} {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("{{ file.symbol }}")
+{%- for field in schema.fields %}
+            .field("{{ field.name.snake }}", {% if field.sensitive %}&"[redacted]"{% else %}&self.{{ rust_ident(field.name.snake) }}{% endif %})
+{%- endfor %}
+            .finish()
+    }
+}
+{%- endif %}

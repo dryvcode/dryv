@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.8
+
+- Fields marked sensitive print as `[redacted]` in `toString()` output. JSON on the wire is unchanged.
+
 ## 0.1.7
 
 - Use `DryvUpload(mediaType, bytes)` with `ByteArray` to send multipart uploads and bytes bodies.

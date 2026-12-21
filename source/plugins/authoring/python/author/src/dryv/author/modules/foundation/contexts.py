@@ -83,6 +83,10 @@ def slot(value: Property[T]) -> ScalarSlot[T]: ...
 
 
 @overload
+def slot(value: type[Property[T]]) -> ScalarSlot[T]: ...
+
+
+@overload
 def slot(value: type[S]) -> ObjectSlot[S]: ...
 
 
@@ -90,7 +94,14 @@ def slot(value: type[S]) -> ObjectSlot[S]: ...
 def slot(value: ProjectionSchema) -> ObjectSlot[Schema]: ...
 
 
-def slot(value: Property[T] | type[S] | ProjectionSchema) -> ScalarSlot[T] | ObjectSlot[S]:
+def slot(
+    value: Property[T] | type[Property[T]] | type[S] | ProjectionSchema,
+) -> ScalarSlot[T] | ObjectSlot[S]:
+    if isinstance(value, type) and issubclass(value, Property):
+        from dryv.author.modules.foundation.families import family_reference
+
+        family = family_reference(value)
+        value = Property[T](family.ref, family._shape)
     return ScalarSlot(value) if isinstance(value, Property) else ObjectSlot(value)
 
 

@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: Rust JSON-RPC Client
-  version: 0.4.0
+  version: 0.4.1
   description: Generates serde models, typed Failures, Event payloads and a typed async client with one method per rpc Operation, on the dryv-jsonrpc-runtime crate.
 
   purpose: clients
