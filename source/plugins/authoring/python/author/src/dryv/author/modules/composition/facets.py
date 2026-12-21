@@ -11,7 +11,7 @@ from dryv.author.modules.interface.credentials import Credential
 
 if TYPE_CHECKING:
     from dryv.author.modules.behavior.handles import Policy
-    from dryv.author.modules.interface.facets import QueryStyle, Request
+    from dryv.author.modules.interface.facets import QueryStyle, Representation, Request
     from dryv.author.modules.persistence.mutation import HttpFailure
 
 
@@ -34,6 +34,8 @@ class HttpScope:
     paging: Literal["body", "link-header"] | None = None
     # How the query string carries arrays, objects and dates on every route in this scope.
     style: QueryStyle | None = None
+    # How request bodies travel on a route that names none, for example MULTIPART.
+    req: Representation | None = None
     # Placements of the parent scopes, outermost first. Set by child(), not written by hand.
     inherited: tuple[Request, ...] = ()
 
@@ -80,6 +82,7 @@ class HttpScope:
         style: QueryStyle | None = None,
         paging: Literal["body", "link-header"] | None = None,
         confirms: Policy[Any] | None = None,
+        req: Representation | None = None,
     ) -> HttpScope:
         """A nested scope: the paths join, its placements add to its parent's, and the child's
         status of a failure, success status or empty status wins.
@@ -111,6 +114,7 @@ class HttpScope:
             style=self.style.merged(style)
             if self.style is not None and style is not None
             else (style or self.style),
+            req=req or self.req,
             inherited=self.inputs,
         )
 

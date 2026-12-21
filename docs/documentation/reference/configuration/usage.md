@@ -41,6 +41,55 @@ Separate destination keys are important when combining backend and web: dependen
 
 Store's [complete configuration](../../../../examples/store/dryv.yaml) binds `shop` and `office` to separate outputs from one authored project. See [coordinated applications](../../guides/applications/composition.md).
 
+## Narrowing what a pack takes
+
+An activation takes everything its application gives it. `select` keeps only part of that, so an application can stay one real program while several packs each take their share:
+
+```yaml
+applications:
+  daemon:
+    authoring: { $ref: "#/sources/authoring/main" }
+    application: { $ref: "#/applications/daemon" }
+    packs:
+      - { $ref: "#/packs/settings" }
+      - { $ref: "#/packs/sqlite" }
+packs:
+  settings:
+    source: { $ref: "#/sources/packs/examples", path: settings }
+    destination: { $ref: "#/destinations/settings" }
+    select: { role: config }
+  sqlite:
+    source: { $ref: "#/sources/packs/examples", path: sqlite }
+    destination: { $ref: "#/destinations/store" }
+    select: { facet: storage }
+```
+
+| Key     | Keeps                                                       |
+| ------- | ----------------------------------------------------------- |
+| `role`  | Declarations with this role                                 |
+| `facet` | Schemas stored (`storage`) or operations reachable this way |
+| `tags`  | Declarations carrying one of these tags                     |
+| `group` | Declarations of these groups; use it when no other key fits |
+
+- Each key takes one value or a list. Any value of a key matches; every key written must match.
+- `select` only removes. The pack's own selections and filters still apply.
+- Types and rules that a kept declaration refers to (properties, schemas, expressions, policies, failures and events) come with it, without the rest of their group.
+- A `select` that matches nothing fails with `usage.select.empty`.
+- `group` is written only here. A pack manifest never names a project's groups.
+
+`exclude` takes the same keys and removes what they name:
+
+```yaml
+types:
+  source: { $ref: "#/sources/packs/examples", path: types }
+  destination: { $ref: "#/destinations/types" }
+  exclude: { group: [settings, storage] }
+```
+
+- With both written, `select` applies first and `exclude` removes from its result.
+- An `exclude` that matches nothing fails with `usage.exclude.empty`, so a renamed group cannot leak silently.
+- A kept declaration that refers to an excluded type or rule fails with `usage.exclude.referenced`, naming both.
+
 Pack inputs and bindings must follow their typed contracts; unknown or invalid values fail before planning. Output collisions are errors. A pack owns managed/scaffold classification and action declarations; usage does not make Authoring choose generated paths. `dryv.author.yaml` belongs to an authoring implementation rather than the user's project.
 
 Validate and generate maintained examples through [the example runner](../../guides/applications/running-examples.md). For baseline configuration and its limitations, see [checkpoints and drift](../../guides/applications/checkpoints-and-drift.md).

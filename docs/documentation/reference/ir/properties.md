@@ -310,7 +310,7 @@ Packs consume canonical property meaning directly. They may support, lower, bind
 A primitive of `type: file` states what makes a file valid: `media_types` (`type/subtype` or `type/*`) and an optional `max_bytes`. Where the bytes are kept is application code, so a stored schema may not declare a file field. Over HTTP a file input travels as multipart or a bytes body, never in the address or in JSON.
 
 ```python
-Attachment = group.property("Attachment", Property.file(PDF, DOCUMENT, size=megabytes(10)))
+Attachment = group.property("Attachment", Property.file(PDF, DOCUMENT).size(max=megabytes(10)))
 ```
 
 ## JSON documents

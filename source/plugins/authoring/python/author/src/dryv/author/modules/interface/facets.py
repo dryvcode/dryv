@@ -179,10 +179,13 @@ XML = xml()
 CSV = csv()
 TEXT = text()
 BYTES = bytes_()
-JSON_LINES = json_lines()
-JSON_SEQ = json_seq()
+JSONL = json_lines()
+JSONSEQ = json_seq()
 PROBLEM = problem()
-EVENT_STREAM = event_stream()
+STREAM = event_stream()
+MULTIPART = representation("multipart")
+"""Each body field travels as its own part, named as the field is."""
+_BODYLESS = frozenset({"GET", "HEAD", "DELETE"})
 
 
 def body(value: Representation | None = None) -> InputSource:
@@ -742,36 +745,84 @@ class Http:
     Status: ClassVar[type[HTTPStatus]] = HTTPStatus
 
     @classmethod
-    def get(cls, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
-        return cls("GET", path, *parts, scope=scope)
+    def get(
+        cls,
+        path: str,
+        *parts: Request | Response,
+        scope: HttpScope | None = None,
+        req: Representation | None = None,
+    ) -> Http:
+        return cls("GET", path, *parts, scope=scope, req=req)
 
     @classmethod
-    def post(cls, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
-        return cls("POST", path, *parts, scope=scope)
+    def post(
+        cls,
+        path: str,
+        *parts: Request | Response,
+        scope: HttpScope | None = None,
+        req: Representation | None = None,
+    ) -> Http:
+        return cls("POST", path, *parts, scope=scope, req=req)
 
     @classmethod
-    def put(cls, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
-        return cls("PUT", path, *parts, scope=scope)
+    def put(
+        cls,
+        path: str,
+        *parts: Request | Response,
+        scope: HttpScope | None = None,
+        req: Representation | None = None,
+    ) -> Http:
+        return cls("PUT", path, *parts, scope=scope, req=req)
 
     @classmethod
-    def patch(cls, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
-        return cls("PATCH", path, *parts, scope=scope)
+    def patch(
+        cls,
+        path: str,
+        *parts: Request | Response,
+        scope: HttpScope | None = None,
+        req: Representation | None = None,
+    ) -> Http:
+        return cls("PATCH", path, *parts, scope=scope, req=req)
 
     @classmethod
-    def delete(cls, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
-        return cls("DELETE", path, *parts, scope=scope)
+    def delete(
+        cls,
+        path: str,
+        *parts: Request | Response,
+        scope: HttpScope | None = None,
+        req: Representation | None = None,
+    ) -> Http:
+        return cls("DELETE", path, *parts, scope=scope, req=req)
 
     @classmethod
-    def head(cls, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
-        return cls("HEAD", path, *parts, scope=scope)
+    def head(
+        cls,
+        path: str,
+        *parts: Request | Response,
+        scope: HttpScope | None = None,
+        req: Representation | None = None,
+    ) -> Http:
+        return cls("HEAD", path, *parts, scope=scope, req=req)
 
     @classmethod
-    def options(cls, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
-        return cls("OPTIONS", path, *parts, scope=scope)
+    def options(
+        cls,
+        path: str,
+        *parts: Request | Response,
+        scope: HttpScope | None = None,
+        req: Representation | None = None,
+    ) -> Http:
+        return cls("OPTIONS", path, *parts, scope=scope, req=req)
 
     @classmethod
-    def trace(cls, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
-        return cls("TRACE", path, *parts, scope=scope)
+    def trace(
+        cls,
+        path: str,
+        *parts: Request | Response,
+        scope: HttpScope | None = None,
+        req: Representation | None = None,
+    ) -> Http:
+        return cls("TRACE", path, *parts, scope=scope, req=req)
 
     def __init__(
         self,
@@ -779,6 +830,7 @@ class Http:
         path: str,
         *parts: Request | Response,
         scope: HttpScope | None = None,
+        req: Representation | None = None,
     ) -> None:
         self.raw = _http(method, path)
         self.owner: OperationPortRefState | None = None
@@ -796,6 +848,8 @@ class Http:
                 self.input(part)
             else:
                 self.output(part)
+        if req is not None:
+            self.input(media=req)
 
     def ensure_mutable(self) -> None:
         if self.attached is not None and not self._resolving:
@@ -910,7 +964,13 @@ class Http:
                 QueryStyleState(arrays=style.arrays, objects=style.objects, dates=style.dates)
             )
         scoped = self._scope is not None and bool(self._scope.inputs)
-        if self._parts or scoped or (not self._whole and "{" in self.raw.path):
+        multipart = (
+            self._scope is not None
+            and self._scope.req is MULTIPART
+            and isinstance(input_port, InputPort)
+            and self.raw.method not in _BODYLESS
+        )
+        if self._parts or scoped or multipart or (not self._whole and "{" in self.raw.path):
             self._resolve_input(input_port)
         for item in self._answers:
             self._resolve_output(item, output_port)
@@ -1009,6 +1069,10 @@ class Http:
                 "query=RestOf(...) and body=RestOf(...)"
             )
         media = next((part.media for part in self._parts if part.media is not None), None)
+        if media is None and self._scope is not None:
+            media = self._scope.req
+        # Multipart is not a body encoding: each field that travels in the body is its own part.
+        multipart = media is MULTIPART and self.raw.method not in _BODYLESS
         for name, (kind, wire) in merged.items():
             if kind == "query":
                 sources[name] = self._query_source(members.get(name), wire, name in exposed)
@@ -1030,7 +1094,7 @@ class Http:
                 sources[name] = InputSource._of(_precondition())
             elif kind == "form":
                 sources[name] = InputSource._of(_form(wire))
-            elif kind == "multipart":
+            elif kind == "multipart" or multipart:
                 sources[name] = InputSource._of(_multipart(wire))
             else:
                 sources[name] = InputSource._of(_body(None if media is None else media._state))
@@ -1043,7 +1107,10 @@ class Http:
         for name in [item for item in members if item not in sources and item in query_rest]:
             sources[name] = self._query_source(members.get(name), name)
         leftover = [name for name in members if name not in sources]
-        if leftover:
+        if leftover and multipart:
+            for name in leftover:
+                sources[name] = InputSource._of(_multipart(name))
+        elif leftover:
             if not wanted_rest:
                 raise AuthoringError(
                     f"input field(s) {', '.join(leftover)} are not placed; place them or write "
@@ -1054,7 +1121,7 @@ class Http:
                 raise AuthoringError(
                     f"input field(s) {', '.join(outside)} are not placed and are not in RestOf(...)"
                 )
-            if self.raw.method in {"GET", "HEAD", "DELETE"}:
+            if self.raw.method in _BODYLESS:
                 raise AuthoringError(
                     f"{self.raw.method} has no body; place {', '.join(leftover)} in the query"
                 )
@@ -1308,31 +1375,77 @@ def require_output(value: object) -> None:
 
 
 class HttpFactory:
-    def get(self, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
-        return Http.get(path, *parts, scope=scope)
+    def get(
+        self,
+        path: str,
+        *parts: Request | Response,
+        scope: HttpScope | None = None,
+        req: Representation | None = None,
+    ) -> Http:
+        return Http.get(path, *parts, scope=scope, req=req)
 
-    def post(self, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
-        return Http.post(path, *parts, scope=scope)
+    def post(
+        self,
+        path: str,
+        *parts: Request | Response,
+        scope: HttpScope | None = None,
+        req: Representation | None = None,
+    ) -> Http:
+        return Http.post(path, *parts, scope=scope, req=req)
 
-    def put(self, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
-        return Http.put(path, *parts, scope=scope)
+    def put(
+        self,
+        path: str,
+        *parts: Request | Response,
+        scope: HttpScope | None = None,
+        req: Representation | None = None,
+    ) -> Http:
+        return Http.put(path, *parts, scope=scope, req=req)
 
-    def patch(self, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
-        return Http.patch(path, *parts, scope=scope)
+    def patch(
+        self,
+        path: str,
+        *parts: Request | Response,
+        scope: HttpScope | None = None,
+        req: Representation | None = None,
+    ) -> Http:
+        return Http.patch(path, *parts, scope=scope, req=req)
 
-    def delete(self, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
-        return Http.delete(path, *parts, scope=scope)
+    def delete(
+        self,
+        path: str,
+        *parts: Request | Response,
+        scope: HttpScope | None = None,
+        req: Representation | None = None,
+    ) -> Http:
+        return Http.delete(path, *parts, scope=scope, req=req)
 
-    def head(self, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
-        return Http.head(path, *parts, scope=scope)
+    def head(
+        self,
+        path: str,
+        *parts: Request | Response,
+        scope: HttpScope | None = None,
+        req: Representation | None = None,
+    ) -> Http:
+        return Http.head(path, *parts, scope=scope, req=req)
 
     def options(
-        self, path: str, *parts: Request | Response, scope: HttpScope | None = None
+        self,
+        path: str,
+        *parts: Request | Response,
+        scope: HttpScope | None = None,
+        req: Representation | None = None,
     ) -> Http:
-        return Http.options(path, *parts, scope=scope)
+        return Http.options(path, *parts, scope=scope, req=req)
 
-    def trace(self, path: str, *parts: Request | Response, scope: HttpScope | None = None) -> Http:
-        return Http.trace(path, *parts, scope=scope)
+    def trace(
+        self,
+        path: str,
+        *parts: Request | Response,
+        scope: HttpScope | None = None,
+        req: Representation | None = None,
+    ) -> Http:
+        return Http.trace(path, *parts, scope=scope, req=req)
 
 
 http = HttpFactory()

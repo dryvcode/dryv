@@ -54,6 +54,7 @@ from dryv.author.modules.foundation.core import (
     OperationRef,
     Ref,
     as_decl_ref,
+    make_ref,
 )
 from dryv.author.modules.foundation.metadata import explanation_kind
 from dryv.author.modules.interaction.themes import Theme
@@ -159,7 +160,8 @@ class App:
     ) -> Self:
         raise NotImplementedError
 
-    def provides(self, *operations: ProvidedOperation) -> Self:
+    def provides(self, *operations: ProvidedOperation | Group | type[Group]) -> Self:
+        """Provide operations one by one, or every operation a group registers."""
         raise NotImplementedError
 
     def relays(
@@ -516,10 +518,12 @@ class _App(AppDeclaration, App):
 
         return capture_applications(self._key, self._info, self._info_origin, (self,))
 
-    def provides(self, *operations: Ref | ProvidedOperation) -> Self:
+    def provides(self, *operations: Ref | ProvidedOperation | Group | type[Group]) -> Self:
         refs: list[Ref] = []
         for value in operations:
-            if isinstance(value, Ref):
+            if isinstance(value, (Group, type)):
+                refs.extend(_group_operations(cast("Any", value).raw))
+            elif isinstance(value, Ref):
                 refs.append(value)
             elif value.ref is None:
                 raise AuthoringError("Provided operations must be registered")
@@ -527,6 +531,15 @@ class _App(AppDeclaration, App):
                 refs.append(value.ref)
         super().provides(*refs)
         return self
+
+
+def _group_operations(group: SourceGroup) -> list[Ref]:
+    """The concrete operations a group and its features register; a group of events has none."""
+    return [
+        make_ref(declaration)
+        for registry, _, declaration, _ in group.entries()
+        if registry == "operations" and not getattr(declaration, "_abstract", False)
+    ]
 
 
 def app(name: str) -> App:

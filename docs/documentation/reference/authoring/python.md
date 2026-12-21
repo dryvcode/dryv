@@ -64,6 +64,8 @@ Echo.facets(
 app = App("accounts").groups(users).provides(Echo)
 ```
 
+`provides` also takes whole groups, `App("accounts").groups(users).provides(users)`, which is the same as listing every concrete operation they register.
+
 This declares an operation contract and an HTTP facet. Providing the contract does not
 supply an executable echo handler. Facets do not register operations, grant access or change
 input/output schemas. Operations can also omit either or both ports.
@@ -291,13 +293,27 @@ class DraftRow:
     roles = (FieldRole.LISTED,)
 ```
 
-`query=RestOf(Search)` sends the leftover fields in the query string, the same way `body=RestOf(...)` sends them in the body; one field cannot be in both. `media=` names the media types a body travels as: `Req(body=RestOf(Upload), media=XML)` for a request, `Res(200, Report, media=(JSON, CSV))` for an answer. The constants `JSON`, `XML`, `CSV`, `TEXT`, `BYTES`, `JSON_LINES`, `JSON_SEQ`, `PROBLEM` and `EVENT_STREAM` come from `dryv.author.http.io`. `Res(200, SignInResult, drop=(SignInResult.session_token,))` leaves fields out of the body, and `Res(204)` (also 205, 304 and the redirect statuses 301, 302, 303, 307 and 308) with no schema sends no body; a redirect that takes its `Location` from an output field is `Res(303, location=Redirect.location)`.
+`query=RestOf(Search)` sends the leftover fields in the query string, the same way `body=RestOf(...)` sends them in the body; one field cannot be in both. `media=` names the media types a body travels as: `Req(body=RestOf(Upload), media=XML)` for a request, `Res(200, Report, media=(JSON, CSV))` for an answer. The constants `JSON`, `XML`, `CSV`, `TEXT`, `BYTES`, `JSONL`, `JSONSEQ`, `PROBLEM`, `STREAM` and `MULTIPART` come from `dryv.author.http.io`. `Res(200, SignInResult, drop=(SignInResult.session_token,))` leaves fields out of the body, and `Res(204)` (also 205, 304 and the redirect statuses 301, 302, 303, 307 and 308) with no schema sends no body; a redirect that takes its `Location` from an output field is `Res(303, location=Redirect.location)`.
 
 ```python
 from dryv.author.http import Http, RestOf
 from dryv.author.http.io import CSV, JSON, Req, Res
 
 Http.get("/reports").req(query=RestOf(ReportSearch)).res(200, Report, media=(JSON, CSV))
+```
+
+### Uploads and event streams
+
+`req=MULTIPART` sends each body field as its own part, named as the field is. It is written on a route or once on a scope (`HttpScope("/v1", req=MULTIPART)`, or `child(..., req=MULTIPART)`). A file property names its accepted media types and may limit its size.
+
+```python
+from dryv.author.http import Http
+from dryv.author.http.io import MULTIPART, STREAM
+
+Attachment = group.property("Attachment", Property.file(PDF).size(max=megabytes(10)))
+
+Http.post("/projects/{project_id}/documents", req=MULTIPART)
+Http.get("/documents/{id}/log").res(200, media=STREAM)
 ```
 
 ## Authentication defaults

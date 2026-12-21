@@ -339,3 +339,16 @@ class TemporalSpec(PropertySpec[str]):
 class PropertyInfo:
     ref: Ref
     _shape: type[Schema] | None = None
+
+
+class FilePropertySpec(PropertySpec[bytes]):
+    """A file property, whose size in bytes may be limited."""
+
+    def size(self, *, max: int) -> Self:
+        """The largest number of bytes accepted."""
+        from dryv.author.modules.foundation.properties import FileProperty
+
+        if not isinstance(self.declaration, FileProperty):
+            raise AuthoringError("size(max=...) is written on the file property itself")
+        self.declaration.limit(max)
+        return self

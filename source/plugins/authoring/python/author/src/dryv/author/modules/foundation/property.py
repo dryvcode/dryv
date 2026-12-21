@@ -33,6 +33,7 @@ from dryv.author.modules.foundation.values import (
     C,
     E,
     EnumSpec,
+    FilePropertySpec,
     K,
     LiteralValue,
     NumberSpec,
@@ -118,10 +119,10 @@ class Property(PropertyInfo, FamilyContract[T], Generic[T]):
         return PropertySpec(prop.boolean())
 
     @staticmethod
-    def file(*kinds: str | tuple[str, ...], size: int | None = None) -> PropertySpec[bytes]:
-        """A file of the given media types; `size` is the largest number of bytes."""
+    def file(*kinds: str | tuple[str, ...]) -> FilePropertySpec:
+        """A file of the given media types; `.size(max=...)` limits its bytes."""
         names = [n for kind in kinds for n in ((kind,) if isinstance(kind, str) else kind)]
-        return PropertySpec(prop.file(tuple(dict.fromkeys(names)), size))
+        return FilePropertySpec(prop.file(tuple(dict.fromkeys(names)), None))
 
     @staticmethod
     def json(

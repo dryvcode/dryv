@@ -14,7 +14,7 @@ def test_the_http_surface_matches_typescript(tmp_path: Path) -> None:
     group = dryv.Group("edge")
     sessions = group.feature("Sessions")
     token = group.property("Token", dryv.Property.string())
-    group.property("Scan", dryv.Property.file(PDF, size=1000))
+    group.property("Scan", dryv.Property.file(PDF).size(max=1000))
 
     @group.schema("Result")
     class Result(dryv.Schema):

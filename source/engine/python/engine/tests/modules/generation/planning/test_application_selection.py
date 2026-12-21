@@ -237,3 +237,55 @@ def test_relay_includes_provider_wire_types_but_not_its_private_operations_or_sc
     assert {"#/operations/ListUsers", "#/schemas/UserEnvelope", "#/events/UserCreated"}.isdisjoint(
         refs
     )
+
+
+def narrowed(select: dict[str, str], word: str = "select") -> EngineProject:
+    source = project("api")
+    files = {item.path: item for item in source.workspace.files}
+    ir = json.loads(files["main.ir.json"].content)
+    ir["groups"]["audit"] = {}
+    ir["operations"]["audit.Record"] = {"group": {"$ref": "#/groups/audit"}}
+    ir["applications"]["api"]["groups"].append({"$ref": "#/groups/audit"})
+    ir["applications"]["api"]["provides"].append({"$ref": "#/operations/audit.Record"})
+    usage = json.loads(files["dryv.yaml"].content)
+    usage["packs"]["api"][word] = select
+    changed = {
+        "main.ir.json": json.dumps(ir),
+        "dryv.yaml": json.dumps(usage),
+    }
+    return EngineProject(
+        workspace=VirtualWorkspace(
+            files=[
+                TextFile(path=path, content=changed.get(path, str(item.content)))
+                for path, item in files.items()
+            ]
+        )
+    )
+
+
+def test_select_keeps_only_the_named_group_of_the_application() -> None:
+    plan = plan_project(narrowed({"group": "audit"}))
+    assert plan.success, plan.diagnostics
+    assert [artifact.workspace_path.rsplit("/", 1)[-1] for artifact in plan.artifacts] == [
+        "record.ts"
+    ]
+
+
+def test_select_that_matches_nothing_names_the_activation() -> None:
+    plan = plan_project(narrowed({"role": "config"}))
+    assert not plan.success
+    assert [item.code for item in plan.diagnostics] == ["usage.select.empty"]
+    assert "'api'" in plan.diagnostics[0].message
+
+
+def test_exclude_removes_the_named_group_of_the_application() -> None:
+    plan = plan_project(narrowed({"group": "audit"}, "exclude"))
+    assert plan.success, plan.diagnostics
+    names = [artifact.workspace_path.rsplit("/", 1)[-1] for artifact in plan.artifacts]
+    assert names == ["create-order.ts"]
+
+
+def test_exclude_that_matches_nothing_names_the_activation() -> None:
+    plan = plan_project(narrowed({"group": "audti"}, "exclude"))
+    assert [item.code for item in plan.diagnostics] == ["usage.exclude.empty"]
+    assert "'api'" in plan.diagnostics[0].message

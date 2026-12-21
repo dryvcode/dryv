@@ -19,9 +19,7 @@
               "pattern": "^(?![A-Za-z]:)(?!.*\\\\)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^/]+(?:/[^/]+)*$"
             }
           },
-          "required": [
-            "file"
-          ]
+          "required": ["file"]
         },
         {
           "type": "object",
@@ -343,10 +341,7 @@
           "minLength": 1
         }
       },
-      "required": [
-        "id",
-        "version"
-      ]
+      "required": ["id", "version"]
     },
     "localSkillReference": {
       "type": "object",
@@ -358,9 +353,7 @@
           "pattern": "^(?![A-Za-z]:)(?!.*\\\\)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^/]+(?:/[^/]+)*$"
         }
       },
-      "required": [
-        "path"
-      ]
+      "required": ["path"]
     },
     "toolset": {
       "type": "object",
@@ -398,10 +391,7 @@
                 "minLength": 1
               }
             },
-            "required": [
-              "provider",
-              "name"
-            ]
+            "required": ["provider", "name"]
           }
         }
       }
@@ -640,11 +630,157 @@
           "title": "Operations",
           "type": "string"
         },
+        "select": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "minProperties": 1,
+              "properties": {
+                "role": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                },
+                "facet": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "http",
+                          "websocket",
+                          "rpc",
+                          "schedule",
+                          "storage"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                "tags": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                },
+                "group": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "implementations": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/OperationImplementationBinding"
           }
+        },
+        "exclude": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "minProperties": 1,
+              "properties": {
+                "role": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                },
+                "facet": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "http",
+                          "websocket",
+                          "rpc",
+                          "schedule",
+                          "storage"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                "tags": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                },
+                "group": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       }
     },

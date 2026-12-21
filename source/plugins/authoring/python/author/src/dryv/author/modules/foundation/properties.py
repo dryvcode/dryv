@@ -372,6 +372,9 @@ class FileProperty(PropertyDeclaration):
         self._media_types = media_types
         self._max_bytes = max_bytes
 
+    def limit(self, max_bytes: int) -> None:
+        self._max_bytes = max_bytes
+
     def to_state(self) -> FilePropertyState:
         return FilePropertyState(
             media_types=self._media_types, max_bytes=self._max_bytes, **self._base()

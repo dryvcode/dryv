@@ -18,6 +18,7 @@ from .build import CodeDestinationRef, ImportAddressing
 from .common import AuthoringSourceRef, UsageReference, UsageValue
 
 __all__ = [
+    "ActivationFilter",
     "AuthoringSourceRef",
     "OutputOverrideDefinition",
     "PackActivation",
@@ -145,10 +146,38 @@ class OperationImplementationBinding(ContractModel):
         return self
 
 
+class ActivationFilter(ContractModel):
+    """Declarations of an application, named by an activation's `select` or `exclude`.
+
+    Every key written must hold, and any one of a key's values satisfies it. `group` names the
+    project's own groups and exists only in project usage, never in a pack manifest.
+    """
+
+    role: list[str] = Field(default_factory=list)
+    facet: list[Literal["http", "websocket", "rpc", "schedule", "storage"]] = Field(
+        default_factory=list
+    )
+    tags: list[str] = Field(default_factory=list)
+    group: list[str] = Field(default_factory=list)
+
+    @field_validator("role", "facet", "tags", "group", mode="before")
+    @classmethod
+    def one_or_many(cls, value: object) -> object:
+        return [value] if isinstance(value, str) else value
+
+    @model_validator(mode="after")
+    def names_something(self) -> ActivationFilter:
+        if not (self.role or self.facet or self.tags or self.group):
+            raise ValueError("name a role, facet, tags or group")
+        return self
+
+
 class PackActivation(ContractModel):
     implementations: list[OperationImplementationBinding] = Field(default_factory=list)
     store: StoreRef | None = None
     operations: Literal["provided", "consumed", "all"] = "provided"
+    select: ActivationFilter | None = None
+    exclude: ActivationFilter | None = None
     source: PackActivationSource
     destination: CodeDestinationRef
     enabled: bool = True

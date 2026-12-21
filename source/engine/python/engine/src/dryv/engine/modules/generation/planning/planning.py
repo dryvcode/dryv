@@ -46,7 +46,7 @@ from .resolution.inputs import (
 from .resolution.operation_bindings import validate_operation_bindings
 from .resolution.security import delegated_rules, unhandled_security_rules
 from .selection import build_semantic_indexes
-from .selection.applications import application_closure, scope_indexes
+from .selection.applications import activation_indexes, application_closure
 from .selection.index import SemanticIndexes
 
 _PACK_MANIFEST = "dryv.pack.yaml"
@@ -190,14 +190,12 @@ def plan_project(project: EngineProject) -> GenerationPlan:
             pack_root = str(PurePosixPath(pack_source.path) / activation.source.path)
             base_indexes = source_indexes[entrypoint.pack_authoring_source_name(activation)]
             app = entrypoint.application_for_pack(pack_activation)
-            store_names = set(entrypoint.build.selection.stores)
-            if activation.store is not None:
-                store_names = {activation.store.ref.removeprefix("#/stores/")}
-            indexes = scope_indexes(
+            indexes = activation_indexes(
                 base_indexes,
                 None if app is None else app.application.ref.removeprefix("#/applications/"),
-                activation.operations,
-                store_names,
+                pack_activation,
+                activation,
+                entrypoint.build.selection.stores,
                 relay_capable="relay" in document.capabilities.security,
             )
 

@@ -1,14 +1,22 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import replace
 from types import MappingProxyType
 
+from dryv.engine.contracts.generation.usage.packs import ActivationFilter, PackActivation
 from dryv.engine.contracts.semantic import DryvIR
 from dryv.engine.modules.generation.planning.models import PlanningError, SubjectIdentity
 from dryv.engine.modules.generation.planning.resolution.references import semantic_references
 from dryv.engine.modules.semantic.schemas import effective_storage_store
 
-from .index import SemanticIndexes, SemanticSelectionIndex, subject_identity_from_ref
+from .index import (
+    IndexedSemanticSubject,
+    SemanticIndexes,
+    SemanticSelectionIndex,
+    subject_identity_from_ref,
+)
+from .matching import classifier_facts
 
 
 def application_closure(ir: DryvIR, names: set[str]) -> set[str]:
@@ -121,3 +129,106 @@ def scope_indexes(
         tuple(selected), MappingProxyType({subject.identity: subject for subject in selected})
     )
     return replace(indexes, selection=selection, relay_operations=relays)
+
+
+# What a selected declaration may bring with it: the types and rules it names, never behaviour.
+_FOLLOWS = ("schema", "expression", "policy", "failure", "event")
+
+
+def _matching(indexes: SemanticIndexes, named: ActivationFilter) -> list[SubjectIdentity]:
+    """The subjects a filter names: every key written holds, any one of its values will do."""
+    groups = {f"#/groups/{name}" for name in named.group}
+
+    def matches(subject: IndexedSemanticSubject) -> bool:
+        facts = classifier_facts(subject)
+        return (
+            (not named.role or facts.role in named.role)
+            and (not named.facet or bool(set(named.facet) & set(facts.facets)))
+            and (not named.tags or bool(set(named.tags) & set(facts.tags)))
+            and (not groups or indexes.ownership.group_for(subject.identity) in groups)
+        )
+
+    return [item.identity for item in indexes.selection.subjects if matches(item)]
+
+
+def _refers_to(indexes: SemanticIndexes, subject: IndexedSemanticSubject) -> list[SubjectIdentity]:
+    """The types and rules a declaration names, never behaviour."""
+    return [
+        item
+        for item in semantic_references(subject, indexes.ir)
+        if item.subject in _FOLLOWS or item.subject.startswith("property.")
+    ]
+
+
+def _keeping(indexes: SemanticIndexes, kept: set[SubjectIdentity]) -> SemanticIndexes:
+    selected = tuple(item for item in indexes.selection.subjects if item.identity in kept)
+    selection = SemanticSelectionIndex(
+        selected, MappingProxyType({item.identity: item for item in selected})
+    )
+    return replace(indexes, selection=selection)
+
+
+def _select_indexes(
+    indexes: SemanticIndexes, activation: str, select: ActivationFilter
+) -> SemanticIndexes:
+    """Narrow one activation's subjects to its `select`, keeping what those subjects refer to."""
+    pending = _matching(indexes, select)
+    if not pending:
+        raise PlanningError(
+            "usage.select.empty",
+            f"pack {activation!r}: select matches nothing in what its application gives it",
+        )
+    kept: set[SubjectIdentity] = set()
+    while pending:
+        current = pending.pop()
+        subject = indexes.selection.by_identity.get(current)
+        if current in kept or subject is None:
+            continue
+        kept.add(current)
+        pending.extend(_refers_to(indexes, subject))
+    return _keeping(indexes, kept)
+
+
+def _exclude_indexes(
+    indexes: SemanticIndexes, activation: str, exclude: ActivationFilter
+) -> SemanticIndexes:
+    """Remove what `exclude` names; nothing that stays may refer to it."""
+    removed = set(_matching(indexes, exclude))
+    if not removed:
+        raise PlanningError(
+            "usage.exclude.empty",
+            f"pack {activation!r}: exclude matches nothing in what its application gives it",
+        )
+    for subject in indexes.selection.subjects:
+        if subject.identity in removed:
+            continue
+        if needed := sorted(item.ref for item in _refers_to(indexes, subject) if item in removed):
+            raise PlanningError(
+                "usage.exclude.referenced",
+                f"pack {activation!r}: {subject.identity.ref} refers to {needed[0]}, "
+                "which exclude removes",
+            )
+    return _keeping(indexes, {item.identity for item in indexes.selection.subjects} - removed)
+
+
+def activation_indexes(
+    indexes: SemanticIndexes,
+    app_name: str | None,
+    name: str,
+    activation: PackActivation,
+    stores: Iterable[str],
+    *,
+    relay_capable: bool,
+) -> SemanticIndexes:
+    """What one pack activation sees: its application's share, narrowed by `select` and `exclude`."""
+    wanted = set(stores)
+    if activation.store is not None:
+        wanted = {activation.store.ref.removeprefix("#/stores/")}
+    scoped = scope_indexes(
+        indexes, app_name, activation.operations, wanted, relay_capable=relay_capable
+    )
+    if activation.select is not None:
+        scoped = _select_indexes(scoped, name, activation.select)
+    if activation.exclude is not None:
+        scoped = _exclude_indexes(scoped, name, activation.exclude)
+    return scoped

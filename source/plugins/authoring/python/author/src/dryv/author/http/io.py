@@ -9,15 +9,16 @@ from dryv.author.modules.interface.facets import COMMA as COMMA
 from dryv.author.modules.interface.facets import CSV as CSV
 from dryv.author.modules.interface.facets import DEEP as DEEP
 from dryv.author.modules.interface.facets import EPOCH as EPOCH
-from dryv.author.modules.interface.facets import EVENT_STREAM as EVENT_STREAM
 from dryv.author.modules.interface.facets import FLAT as FLAT
 from dryv.author.modules.interface.facets import ISO as ISO
 from dryv.author.modules.interface.facets import JSON as JSON
-from dryv.author.modules.interface.facets import JSON_LINES as JSON_LINES
-from dryv.author.modules.interface.facets import JSON_SEQ as JSON_SEQ
+from dryv.author.modules.interface.facets import JSONL as JSONL
+from dryv.author.modules.interface.facets import JSONSEQ as JSONSEQ
 from dryv.author.modules.interface.facets import LINK_HEADER as LINK_HEADER
+from dryv.author.modules.interface.facets import MULTIPART as MULTIPART
 from dryv.author.modules.interface.facets import PROBLEM as PROBLEM
 from dryv.author.modules.interface.facets import REPEAT as REPEAT
+from dryv.author.modules.interface.facets import STREAM as STREAM
 from dryv.author.modules.interface.facets import TEXT as TEXT
 from dryv.author.modules.interface.facets import XML as XML
 from dryv.author.modules.interface.facets import Etag as Etag
@@ -37,15 +38,16 @@ __all__ = [
     "CSV",
     "DEEP",
     "EPOCH",
-    "EVENT_STREAM",
     "FLAT",
     "ISO",
     "JSON",
-    "JSON_LINES",
-    "JSON_SEQ",
+    "JSONL",
+    "JSONSEQ",
     "LINK_HEADER",
+    "MULTIPART",
     "PROBLEM",
     "REPEAT",
+    "STREAM",
     "TEXT",
     "XML",
     "Bearer",
