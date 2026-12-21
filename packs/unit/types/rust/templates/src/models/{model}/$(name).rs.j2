@@ -40,8 +40,8 @@
 {%- endmacro -%}
 use serde::{Deserialize, Serialize};
 
-{%- set hidden = namespace(any=false) %}
-{%- for field in schema.fields %}{% if field.sensitive %}{% set hidden.any = true %}{% endif %}{%- endfor %}
+{% set hidden = namespace(any=false) -%}
+{% for field in schema.fields %}{% if field.sensitive %}{% set hidden.any = true %}{% endif %}{%- endfor -%}
 {% if hidden.any %}#[derive(Clone, PartialEq, Serialize, Deserialize)]{% else %}#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]{% endif %}
 {% if pack.inputs.deny_unknown_fields %}#[serde(deny_unknown_fields)]
 {% endif %}pub struct {{ file.symbol }} {

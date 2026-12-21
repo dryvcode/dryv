@@ -49,8 +49,8 @@ use serde::{Deserialize, Serialize};
 pub type {% if op.name.snake in clash.names %}{{ op.group.name.pascal }}{% endif %}{{ op.name.pascal }}Params = {{ base_type(op.input.value) }};
 {% elif op.input is not none %}
 /// Params of `{{ op.facets.rpc.method }}`, keyed by the input field names.
-{%- set hidden = namespace(any=false) %}
-{%- for field in op.input.fields %}{% if field.sensitive %}{% set hidden.any = true %}{% endif %}{%- endfor %}
+{% set hidden = namespace(any=false) -%}
+{% for field in op.input.fields %}{% if field.sensitive %}{% set hidden.any = true %}{% endif %}{%- endfor -%}
 {% if hidden.any %}#[derive(Clone, Serialize, Deserialize)]{% else %}#[derive(Clone, Debug, Serialize, Deserialize)]{% endif %}
 pub struct {% if op.name.snake in clash.names %}{{ op.group.name.pascal }}{% endif %}{{ op.name.pascal }}Params {
 {%- for field in op.input.fields %}

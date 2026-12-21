@@ -38,8 +38,8 @@ use serde::{Deserialize, Serialize};
 use crate::models::{{ dependency.symbol }};
 {%- endif %}{% endfor %}
 
-{%- set hidden = namespace(any=false) %}
-{%- for field in schema.fields %}{% if field.sensitive %}{% set hidden.any = true %}{% endif %}{%- endfor %}
+{% set hidden = namespace(any=false) -%}
+{% for field in schema.fields %}{% if field.sensitive %}{% set hidden.any = true %}{% endif %}{%- endfor -%}
 {% if hidden.any %}#[derive(Clone, Serialize, Deserialize)]{% else %}#[derive(Clone, Debug, Serialize, Deserialize)]{% endif %}
 pub struct {{ file.symbol }} {
 {%- for field in schema.fields %}
