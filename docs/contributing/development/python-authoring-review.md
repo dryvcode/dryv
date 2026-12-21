@@ -201,3 +201,4 @@ independent declarations also have equal digests, and the existing TypeScript pa
 | `app.Facets`, `http.Scope` | Author / scope configuration | Identical facade contracts; absolute roots; HTTP and storage configuration remain independent | Scope facet unit tests and typed composition example |
 
 | `property.Normalize` | Author → text normalization metadata | Explicit trim declaration, no executable validator; `normalize(None)` clears it | Subprocess, Engine shape and bounded pack-context tests |
+| `operation.OperationFacets`, `operation.OperationRole`, `operation.role.OperationRole`, `projection.ProjectionPurpose`, `schema.SchemaFacets`, `http.HttpScope`, `storage.Owner`, `storage.Unique`, `policy.either`, `policy.trusted`, `failure.map_failure` | Author / owning domain module | The same object as the `dryv.author` root name, imported from the module that owns it | `test_domain_imports.py` |

@@ -1,6 +1,7 @@
 """Public domain imports; configuration namespaces contain no app state."""
 
 from dryv.author.http import status as status
+from dryv.author.modules.composition.facets import HttpScope as HttpScope
 from dryv.author.modules.composition.facets import HttpScope as Scope
 from dryv.author.modules.interface.credentials import Bearer as Bearer
 from dryv.author.modules.interface.credentials import Cookie as Cookie
@@ -56,6 +57,7 @@ __all__ = [
     "Etag",
     "File",
     "Http",
+    "HttpScope",
     "IfMatch",
     "Named",
     "QueryStyle",

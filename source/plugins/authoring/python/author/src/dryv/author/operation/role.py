@@ -1,6 +1,6 @@
 """Canonical operation roles."""
 
-from dryv.author.contracts.foundation.vocabulary import OperationRole
+from dryv.author.contracts.foundation.vocabulary import OperationRole as OperationRole
 
 CREATE = OperationRole.CREATE
 UPDATE = OperationRole.UPDATE
@@ -22,4 +22,5 @@ __all__ = [
     "TRANSFORM",
     "UPDATE",
     "VALIDATE",
+    "OperationRole",
 ]

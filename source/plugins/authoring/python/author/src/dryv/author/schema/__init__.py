@@ -3,6 +3,7 @@
 from dryv.author.contracts.foundation.vocabulary import SchemaRole as SchemaRole
 from dryv.author.modules.persistence.storage import Relation as Relation
 from dryv.author.modules.persistence.storage import Resolver as Resolver
+from dryv.author.modules.persistence.storage import SchemaFacets as SchemaFacets
 from dryv.author.modules.persistence.storage import relation as relation
 from dryv.author.modules.schema.fields import Field as Field
 from dryv.author.modules.schema.fields import ProjectionSchema as ProjectionSchema
@@ -23,6 +24,7 @@ __all__ = [
     "Relation",
     "Resolver",
     "Schema",
+    "SchemaFacets",
     "SchemaRole",
     "Source",
     "helpers",
