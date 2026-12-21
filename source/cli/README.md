@@ -60,6 +60,8 @@ If `--api`, `DRYV_API_URL` and `servers.api` in `dryv.yaml` all say nothing, the
 
 ## The pack catalogue
 
+Official packs live under `packs/` in [the Dryv repository](https://github.com/dryvcode/dryv/tree/develop/packs). Set `DRYV_PACKS_REPO` to the checkout root. For an existing project, keep the source revision and pack layout in sync.
+
 `pack search`, `list`, `info` and `add` read a packs checkout: a folder that contains `packs/<layout>/<purpose>/<pack>/dryv.pack.yaml`. It is found from `DRYV_PACKS_REPO` when set, otherwise the project root (`--root`) when it is itself a packs checkout, or a sibling folder named `packs` next to it. Parent directories are not searched. The shell's current directory matters only as the default for `--root`. The catalogue pins no ref: `pack add` needs `--ref <commit-or-tag>` when `dryv.yaml` has no pack source yet.
 
 ## Local storage

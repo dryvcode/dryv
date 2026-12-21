@@ -6,7 +6,7 @@ import YAML from "yaml";
 import { satisfiesVersion } from "#root/src/environment/local.js";
 
 export const OFFICIAL_PACKS_REPOSITORY =
-  "https://github.com/dryvcode/packs" as const;
+  "https://github.com/dryvcode/dryv" as const;
 
 interface PackSupport {
   readonly lifecycle?: "stable" | "preview" | "experimental" | "deprecated";

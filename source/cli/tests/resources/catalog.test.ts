@@ -51,6 +51,8 @@ test("catalog projection is derived from pack manifests", async () => {
     expect(entries[0]).not.toHaveProperty("engine");
     expect(entries[0]).toMatchObject({
       id: "inject/backend/nestjs",
+      repository: "https://github.com/dryvcode/dryv",
+      root: "packs",
       key: "inject.backend.nestjs",
       title: "NestJS Backend",
       purpose: "backend",
@@ -179,7 +181,7 @@ test("pack add remove and update edit explicit dryv.yaml fields", async () => {
       packPath: "inject/backend/nestjs",
       destination: "apps/backend",
       sourceName: "official",
-      repository: "https://github.com/dryvcode/packs",
+      repository: "https://github.com/dryvcode/dryv",
       ref: "develop",
       sourceRoot: "packs",
     });
@@ -188,7 +190,7 @@ test("pack add remove and update edit explicit dryv.yaml fields", async () => {
     expect(document.sources).toMatchObject({
       packs: {
         official: {
-          repository: "https://github.com/dryvcode/packs",
+          repository: "https://github.com/dryvcode/dryv",
           ref: "develop",
           root: "packs",
         },
@@ -229,7 +231,7 @@ test("adding a pack preserves an existing remote pin and source root", async () 
     packPath: "inject/backend/nestjs",
     destination: "out/first",
     sourceName: "official",
-    repository: "https://github.com/dryvcode/packs",
+    repository: "https://github.com/dryvcode/dryv",
     ref: "commit-pinned",
     sourceRoot: "custom/packs",
   };
