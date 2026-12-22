@@ -1,6 +1,6 @@
 {%- macro model_name(dependency) -%}
 {%- if not dependency.is_self and dependency.symbol in used.locals -%}
-{{ dependency.path.pack.split('/')[1] | replace("-", " ") | title | replace(" ", "") }}
+{{ dependency.path.pack | replace("src/", "") | replace("/" ~ dependency.path.stem ~ ".ts", "") | replace("-", " ") | title | replace(" ", "") }}
 {%- endif -%}
 {{ dependency.symbol }}
 {%- endmacro -%}

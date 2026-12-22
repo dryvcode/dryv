@@ -3,13 +3,15 @@ export { RpcClient, RpcError, RpcErrorCode, type CallOptions, type ClientOptions
 export * from "{{ pack.inputs.package_name }}/client";
 {#- Operations that share a name across groups are re-exported as a namespace each. An Operation
     alias that is also a model name is re-exported under its group and Operation name. #}
-{%- set clash = namespace(seen=[], symbols=[], models=[]) %}
+{%- set clash = namespace(seen=[], symbols=[], models=[], repeated=[]) %}
 {%- for item in file.exports %}
 {%- if item.template == 'operation' %}
 {%- if item.symbol in clash.seen %}{% set clash.symbols = clash.symbols + [item.symbol] %}{% endif %}
 {%- set clash.seen = clash.seen + [item.symbol] %}
 {%- elif item.template in ['model','enum','record','composite','union'] %}
-{%- for subject in item.subjects %}{% set clash.models = clash.models + [subject.name.pascal] %}{% endfor %}
+{%- for subject in item.subjects %}
+{%- if subject.name.pascal in clash.models %}{% set clash.repeated = clash.repeated + [subject.name.pascal] %}{% endif %}
+{%- set clash.models = clash.models + [subject.name.pascal] %}{% endfor %}
 {%- endif %}
 {%- endfor %}
 {%- for item in file.exports %}
@@ -18,13 +20,13 @@ export * from "{{ pack.inputs.package_name }}/client";
 {%- set pascal = item.symbol[:1] | upper ~ item.symbol[1:] if item.symbol else "" %}
 {%- set repeated = namespace(found=false) %}
 {%- if item.template in ['model','enum','record','composite','union'] %}
-{%- for subject in item.subjects if clash.models.count(subject.name.pascal) > 1 %}{% set repeated.found = true %}{% endfor %}
+{%- for subject in item.subjects if subject.name.pascal in clash.repeated %}{% set repeated.found = true %}{% endfor %}
 {%- endif %}
 {%- if repeated.found %}
-{%- set owner = module.split('/')[0] | replace("-", " ") | title | replace(" ", "") %}
+{%- set owner = module | replace("/" ~ item.path.stem, "") | replace("-", " ") | title | replace(" ", "") %}
 export {% if item.template != 'enum' %}type {% endif %}{
 {%- for subject in item.subjects %}
-  {{ subject.name.pascal }}{% if clash.models.count(subject.name.pascal) > 1 %} as {{ owner }}{{ subject.name.pascal }}{% endif %},
+  {{ subject.name.pascal }}{% if subject.name.pascal in clash.repeated %} as {{ owner }}{{ subject.name.pascal }}{% endif %},
 {%- endfor %}
 } from "{{ from }}";
 {%- elif item.symbol in clash.symbols %}
