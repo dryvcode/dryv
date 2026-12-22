@@ -1,0 +1,41 @@
+name: Publish public documentation
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/documentation/**"
+      - "docs/manifest.yaml"
+      - ".github/workflows/docs-publish.yml"
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: official-docs
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'dryvcode/dryv' && github.ref == 'refs/heads/main'
+    environment: docs-publication
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Request publication of this main revision
+        shell: bash
+        env:
+          ENDPOINT: ${{ vars.DRYVCODE_DOCS_PUBLISH_URL }}
+          PUBLISH_KEY: ${{ secrets.DRYVCODE_DOCS_PUBLISH_KEY }}
+        run: |
+          set -euo pipefail
+          [[ "$ENDPOINT" == https://* && "$PUBLISH_KEY" =~ ^[A-Za-z0-9_-]{43,128}$ ]]
+          body="$(jq -nc --arg revision "$GITHUB_SHA" '{source_revision: $revision}')"
+          response="$(
+            printf 'Authorization: Bearer %s\n' "$PUBLISH_KEY" |
+              curl --disable --silent --show-error --fail --proto '=https' \
+                --max-time 180 --retry 2 --retry-max-time 540 \
+                --header @- --header "Idempotency-Key: dryv-docs-$GITHUB_SHA" \
+                --json "$body" "$ENDPOINT"
+          )"
+          jq -e --arg revision "$GITHUB_SHA" \
+            '.source_revision == $revision and (.digest | test("^[0-9a-f]{64}$"))' \
+            <<< "$response" >/dev/null
