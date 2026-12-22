@@ -38,7 +38,9 @@ IP_ADDRESS_PATTERN = _address_pattern()
 
 # Keys are the full, sorted IR match lists. These rules also require the two
 # line-break exclusions. PostgreSQL's end anchor is strict even on a final LF.
+_GIT_OBJECT_ID = r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
 _LINE_RULES = {
+    (_GIT_OBJECT_ID,): (_GIT_OBJECT_ID,),
     (r"\S", r"^[^\x00-\x1f\x7f]+$"): (rf"[^{_SPACE}]", rf"^[^{_CONTROL}]+$"),
     (r"^[^\s\x00-\x1f\x7f]+$",): (rf"^[^{_CONTROL}{_SPACE}]+$",),
     (_SCOPE,): (_SCOPE,),
@@ -54,13 +56,16 @@ def _ascii_pattern(pattern: str) -> bool:
     return matched is not None and int(matched[1]) <= 255
 
 
-def reviewed_matches(match: list[str] | None, deny: list[str] | None) -> tuple[str, ...]:
+def reviewed_matches(match: list[str] | None, deny: list[str] | None) -> tuple[str, ...] | None:
     """Lower all conditions together. An unrecognised combination cannot be weakened."""
+    # PostgreSQL text already excludes NUL. No additional regex is necessary.
+    if match == [r"^[^\x00]*$"] and deny is None:
+        return ()
     if match and len(match) == 1 and deny is None and _ascii_pattern(match[0]):
         return (match[0],)
     if match and deny == ["\n", "\r"]:
-        return _LINE_RULES.get(tuple(match), ())
-    return ()
+        return _LINE_RULES.get(tuple(match))
+    return None
 
 
 def supported_check_pattern(pattern: str) -> bool:

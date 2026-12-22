@@ -142,6 +142,40 @@ def test_reviewed_line_rules_preserve_every_match(
         assert all(re.search(pattern, value) for pattern in patterns) == (value in accepted)
 
 
+def test_git_ids_require_full_lowercase_hex_and_explicit_line_exclusions() -> None:
+    rule = r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+    assert reviewed_matches([rule], None) is None
+    assert reviewed_matches([rule], ["\n", "\r"]) == (rule,)
+    ir = constrained()
+    text = ir.properties.primitives["Text"]
+    pattern = PatternConstraint(match=[rule], deny=["\n", "\r"])
+    ir.properties.primitives["Text"] = text.model_copy(update={"pattern": pattern})
+    snapshot = storage_snapshot(ir, "main")
+    assert not snapshot.unsupported
+    tokens = [t for check in snapshot.tables[0].checks for t in check_context(check).tokens]
+    assert any(t.literal and t.literal.text == rule for t in tokens)
+    for width in (40, 64):
+        assert re.fullmatch(rule, "a" * width)
+        for invalid in ["A" * width, "x" * width, "0" * (width - 1), "a" * width + "\n"]:
+            assert not re.fullmatch(rule, invalid)
+
+
+def test_text_type_enforces_nul_exclusion_and_keeps_length_checks() -> None:
+    ir = constrained()
+    baseline = storage_snapshot(ir, "main")
+    assert any(
+        t.kind == "character-count"
+        for c in baseline.tables[0].checks
+        for t in check_context(c).tokens
+    )
+    text = ir.properties.primitives["Text"]
+    rule = PatternConstraint(match=[r"^[^\x00]*$"])
+    ir.properties.primitives["Text"] = text.model_copy(update={"pattern": rule})
+    snapshot = storage_snapshot(ir, "main")
+    assert not snapshot.unsupported
+    assert snapshot.tables[0].checks == baseline.tables[0].checks
+
+
 def test_address_check_allows_both_families_and_rejects_unreviewed_variations() -> None:
     expressions = reviewed_matches([IP_ADDRESS_PATTERN], ["\n", "\r"])
     assert expressions == (IP_ADDRESS_PATTERN,)
@@ -166,6 +200,10 @@ def test_address_check_allows_both_families_and_rejects_unreviewed_variations() 
         PatternConstraint(match=[r"^[^\s\x00-\x1f\x7f]+$"], deny=["\n", "\r", "other"]),
         PatternConstraint(match=[r"^[^\x00-\x1f\x7f]+$"], deny=["\n", "\r"]),
         PatternConstraint(match=[r"^[^\x00-\x1f\x7f]+$", r"\S"], deny=["\n", "\r"], starts=["a"]),
+        PatternConstraint(match=[r"^[^\x00]*$"], deny=["b"]),
+        PatternConstraint(match=[r"^[^\x00]*$"], ends=["b"]),
+        PatternConstraint(match=[r"^[^\x00]*$", "a"]),
+        PatternConstraint(match=[r"^(?:[0-9a-f]{40}|[0-9a-f]{63})$"], deny=["\n", "\r"]),
         PatternConstraint(match=["^[0-9]{6}$"], allow=[".+"]),
     ],
 )

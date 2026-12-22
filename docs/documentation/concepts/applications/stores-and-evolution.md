@@ -39,6 +39,8 @@ The planner also recognises four complete rules with `deny` entries for both LF 
 - A scope joins lowercase alphanumeric words with a single dot, underscore, hyphen or colon. For example, `sign-in:email` is valid and `sign-in::email` is invalid.
 - An address accepts IPv4 and IPv6, including a compressed address with an IPv4 tail. A port or zone suffix is invalid.
 
+For full Git object IDs, use `^(?:[0-9a-f]{40}|[0-9a-f]{64})$` with explicit CR and LF exclusions. Both widths require lowercase hexadecimal. For multiline text, PostgreSQL's text type already rejects NUL, so `^[^\x00]*$` alone needs no extra regex. The planner retains character limits and rejects unreviewed additions to either rule.
+
 The [reviewed expressions](../../../../source/engine/python/engine/src/dryv/engine/contracts/generation/migrations/patterns.py) identify exact combinations of matches and exclusions. PostgreSQL checks use C collation and explicit Unicode whitespace ranges on UTF-8 databases. A trailing newline fails even where an author's regular expression engine matches `$` before that newline. Other patterns and extra conditions still require a reviewed mapping.
 
 Use a migration pack that declares `field-checks` in its supported operations to render the new length, pattern and array checks. The Engine refuses a pack that would skip them. Replacing an existing check requires review before the old constraint is dropped.

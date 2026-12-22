@@ -47,7 +47,7 @@ def _text(field: CheckNode, prop: StringProperty) -> list[CheckNode]:
             checks.extend(_bounds(size, length.min, length.max))
     if pattern := prop.pattern:
         matches = reviewed_matches(pattern.match, pattern.deny)
-        if not matches or pattern.starts or pattern.ends or pattern.allow:
+        if matches is None or pattern.starts or pattern.ends or pattern.allow:
             raise ValueError("pattern requires a reviewed PostgreSQL mapping")
         for expression in matches:
             checks.append(_operation("matches", field, literal(CanonicalValue(root=expression))))
