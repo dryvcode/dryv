@@ -74,13 +74,8 @@ impl Client {
     where
         T: DeserializeOwned,
     {
-        let response = request.send().await.map_err(transport_error)?;
-        let status = response.status();
-        let bytes = response.bytes().await.map_err(transport_error)?;
-        if !status.is_success() {
-            return Err(response_error(status, &bytes));
-        }
-        serde_json::from_slice(&bytes).map_err(|error| ApiError {
+        let (status, bytes) = Self::response(request).await?;
+        serde_json::from_slice(bytes.as_ref()).map_err(|error| ApiError {
             status: Some(status),
             message: format!("invalid JSON response: {error}"),
             payload: None,
@@ -88,13 +83,17 @@ impl Client {
     }
 
     pub(crate) async fn execute_empty(&self, request: RequestBuilder) -> Result<(), ApiError> {
+        Self::response(request).await.map(|_| ())
+    }
+
+    async fn response(request: RequestBuilder) -> Result<(StatusCode, impl AsRef<[u8]>), ApiError> {
         let response = request.send().await.map_err(transport_error)?;
         let status = response.status();
         let bytes = response.bytes().await.map_err(transport_error)?;
         if !status.is_success() {
             return Err(response_error(status, &bytes));
         }
-        Ok(())
+        Ok((status, bytes))
     }
 }
 

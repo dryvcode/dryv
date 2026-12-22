@@ -24,3 +24,5 @@ An operation that declares failures gets a tagged union over them, told apart by
 ## Shared HTTP types
 
 Bind both `schema.types` and `property.enum.types` to one `unit/types/rust` activation with `http: true`. Set `types_crate` and `types_dependency` to its Cargo package and dependency value. A standalone consumer owns its definitions when these inputs are absent. Group modules expose types and contain one module per feature. Complete JSON inputs reuse their serializer. A path field, query parameter or alternate representation requires separate binding.
+
+For a browser redirect, call the generated GET operation’s `<name>_path(&input)` helper. It uses the same path escaping and query serialization as the fetch call. Navigate the browser to that relative path. Axum exposes the corresponding route as `<NAME>_PATH` in its feature module.

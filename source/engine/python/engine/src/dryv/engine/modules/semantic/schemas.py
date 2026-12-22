@@ -482,3 +482,27 @@ def soft_delete_marker(ir: DryvIR, schema_name: str) -> str | None:
         seen.add(name)
         name = None if schema.extends is None else schema.extends.ref.removeprefix("#/schemas/")
     return None
+
+
+def reusable_projection(ir: DryvIR, name: str) -> bool:
+    """Only reuse a declared source. Unrelated nominal schemas never qualify."""
+    schema = ir.schemas[name]
+    projection = schema.projection
+    if not projection or projection.policies or schema.fields or schema.extends:
+        return False
+    parent = _schema_name(projection.source.ref)
+    if not parent or parent == name or parent not in ir.schemas:
+        return False
+    source = ir.schemas[parent]
+    if source.abstract or source.group != schema.group or source.role != schema.role:
+        return False
+    if any(key != mapping.source_field for key, mapping in projection.fields.items()):
+        return False
+    return (
+        source.unknown_properties == schema.unknown_properties
+        and source.facets == schema.facets
+        and source.views == schema.views
+        and effective_owners(ir, name) == effective_owners(ir, parent)
+        and ordered_effective_fields(ir, name) == ordered_effective_fields(ir, parent)
+        and effective_invariants(ir, name) == effective_invariants(ir, parent)
+    )

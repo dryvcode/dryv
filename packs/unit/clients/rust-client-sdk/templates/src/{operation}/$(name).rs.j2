@@ -57,6 +57,26 @@
 {%- for binding in http.input_groups.body %}{% if binding.port.field is not none and not binding.port.value.is.file %}x{% endif %}{% endfor -%}
 {%- endmacro -%}
 
+{%- macro encode_path(operation, http, groups) -%}
+    let {% if groups.path or groups.query or groups.query_object %}mut {% endif %}path = {{ rust_string(http.path.effective) }}.to_owned();
+{%- for binding in http.input_groups.path %}
+    path = crate::client::replace_path(&path, "{{ binding.name or binding.port.name.raw }}", &{{ bound(binding) }});
+{%- endfor %}
+
+{%- if http.input_groups.query %}
+    let query = {{ operation.name.pascal }}Query {
+{%- for binding in http.input_groups.query %}
+        {{ rust_ident(binding.port.name.snake) }}: {% if binding_optional(operation, binding) %}{{ bound(binding) }}.as_ref(){% else %}&{{ bound(binding) }}{% endif %},
+{%- endfor %}
+    };
+    path = crate::client::append_query(&path, &query)?;
+{%- endif %}
+{%- for binding in http.input_groups.query_object %}
+    path = crate::client::append_query(&path, &{{ bound(binding) }})?;
+{%- endfor %}
+
+{%- endmacro %}
+
 use reqwest::Method;
 use crate::{ApiError, Client};
 
@@ -122,6 +142,15 @@ struct {{ operation.name.pascal }}Form<'a> {
 }
 
 {%- endif %}
+{%- set groups = http.input_groups %}
+{% set navigation = http.method == 'GET' and operation.input and (http.input_groups.path or http.input_groups.query or http.input_groups.query_object) %}
+{% if navigation %}
+/// Encode the operation path and query for same-origin browser navigation.
+pub fn {{ operation.name.snake }}_path(input: &{% if operation.input.kind == 'schema' %}{{ rust_type(operation.input.value) }}{% else %}{{ operation.name.pascal }}Input{% endif %}) -> Result<String, ApiError> {
+{{ encode_path(operation, http, groups) }}
+    Ok(path)
+}
+{% endif %}
 pub async fn {{ rust_ident(operation.name.snake) }}(
     client: &Client
 {%- if operation.input %},
@@ -129,23 +158,11 @@ pub async fn {{ rust_ident(operation.name.snake) }}(
 {%- endif %}
 ) -> Result<{% if sent.any %}{{ rust_type(operation.output.value) }}{% else %}(){% endif %}, ApiError> {
 {%- set groups = http.input_groups %}
-    let {% if groups.path or groups.query or groups.query_object %}mut {% endif %}path = {{ rust_string(http.path.effective) }}.to_owned();
-{%- for binding in http.input_groups.path %}
-    path = crate::client::replace_path(&path, "{{ binding.name or binding.port.name.raw }}", &{{ bound(binding) }});
-{%- endfor %}
-
-{%- if http.input_groups.query %}
-    let query = {{ operation.name.pascal }}Query {
-{%- for binding in http.input_groups.query %}
-        {{ rust_ident(binding.port.name.snake) }}: {% if binding_optional(operation, binding) %}{{ bound(binding) }}.as_ref(){% else %}&{{ bound(binding) }}{% endif %},
-{%- endfor %}
-    };
-    path = crate::client::append_query(&path, &query)?;
-{%- endif %}
-{%- for binding in http.input_groups.query_object %}
-    path = crate::client::append_query(&path, &{{ bound(binding) }})?;
-{%- endfor %}
-
+{% if navigation %}
+    let path = {{ operation.name.snake }}_path(&input)?;
+{% else %}
+{{ encode_path(operation, http, groups) }}
+{% endif %}
     let {% if groups.precondition or groups.header or groups.cookie or groups.body or groups.form or groups.multipart %}mut {% endif %}request = client.request(Method::{{ http.method }}, &path);
 {%- for binding in http.input_groups.precondition %}
     if let Some(value) = {{ bound(binding) }}.as_ref() {

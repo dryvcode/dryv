@@ -378,6 +378,7 @@ class SchemaOwnerContext(ContextModel):
 
 
 class SchemaContext(OwnedSemanticContext):
+    reuse_source: bool
     # The nullable instant that marks a record deleted, with an ancestor's if inherited.
     soft_delete: str | None
     unknown_properties: Literal["reject", "strip", "keep"] | None

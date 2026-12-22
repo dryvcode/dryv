@@ -1,8 +1,9 @@
 {% if pack.inputs.types_crate %}
+pub use {{ pack.inputs.types_crate | replace('-', '_') }}::{{ group.name.snake }}::{
 {% for item in properties.enums %}
-pub use {{ pack.inputs.types_crate | replace('-', '_') }}::{{ group.name.snake }}::{{ item.name.pascal }};
-pub use self::{{ item.name.pascal }} as {{ group.name.pascal }}{{ item.name.pascal }};
+    {{ item.name.pascal }}, {{ group.name.pascal }}{{ item.name.pascal }},
 {% endfor %}
+};
 {% else %}
 {%- macro rust_variant(name) -%}
 {%- if name == 'Self' -%}SelfValue{%- else -%}{{ name }}{%- endif -%}

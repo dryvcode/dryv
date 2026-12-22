@@ -1,3 +1,10 @@
+{% if pack.inputs.types_crate %}
+pub use {{ pack.inputs.types_crate | replace('-', '_') }}::failures::{
+{%- for failure in failures %}
+    {{ failure.group.name.pascal }}{{ failure.name.pascal }}Failure,
+{%- endfor %}
+};
+{% else %}
 {%- macro symbol_for(link) -%}
 {%- for dependency in file.dependencies %}{% if dependency.target.id == link.id %}{{ dependency.symbol }}{% endif %}{% endfor -%}
 {%- endmacro -%}
@@ -32,3 +39,4 @@ impl {{ symbol }} {
 }
 
 {% endfor %}
+{% endif %}

@@ -288,6 +288,9 @@ static {{ operation.name.snake | upper }}_REQUIREMENTS: crate::security::Require
 {%- endif %}
 {%- endfor %}
 
+{% for operation in operations %}
+pub const {{ operation.name.constant }}_PATH: &str = {{ rust_string(operation.facets.http.path.effective) }};
+{% endfor %}
 pub fn {{ file.symbols.router }}{% if guarded.repository %}<P: crate::persistence::PolicyEvaluator>{% endif %}(
     service: Arc<{% if guarded.repository %}crate::persistence::DatabaseService<P>{% else %}dyn {{ file.symbols.service }}{% endif %}>,
 {%- if guarded.any %}
@@ -306,7 +309,7 @@ pub fn {{ file.symbols.router }}{% if guarded.repository %}<P: crate::persistenc
     Router::new()
 {%- for operation in operations %}
         .route(
-            {{ rust_string(operation.facets.http.path.effective) }},
+            {{ operation.name.constant }}_PATH,
             on(MethodFilter::{{ operation.facets.http.method }}, {{ rust_ident(operation.name.snake) }})
 {%- if operation.execution.job is not none %}
                 .route_layer(axum::Extension(jobs.clone()))

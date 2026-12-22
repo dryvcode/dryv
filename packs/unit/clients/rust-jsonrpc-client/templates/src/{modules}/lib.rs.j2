@@ -15,8 +15,3 @@ pub use failures::DeclaredFailure;
 {% for entry in file.exports %}
 pub mod {{ entry.path.parent }} { pub mod operations; }
 {% endfor %}
-pub mod operations {
-{% for entry in file.exports %}
-    pub use crate::{{ entry.path.parent }}::operations::*;
-{% endfor %}
-}

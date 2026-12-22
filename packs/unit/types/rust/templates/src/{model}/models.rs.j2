@@ -41,8 +41,13 @@
 {%- endmacro -%}
 use serde::{Deserialize, Serialize};
 
+{% set available = namespace(ids=[]) %}
+{% for item in schemas %}{% set available.ids = available.ids + [item.id] %}{% endfor %}
 {% for schema in schemas %}
 {% set symbol = group.name.pascal ~ schema.name.pascal %}
+{% if schema.reuse_source and schema.source.schema.id in available.ids %}
+pub use self::{{ group.name.pascal }}{{ schema.source.schema.name.pascal }} as {{ symbol }};
+{% else %}
 
 
 {% set hidden = namespace(any=false) -%}
@@ -70,5 +75,6 @@ impl std::fmt::Debug for {{ symbol }} {
 }
 {%- endif %}
 
+{% endif %}
 pub use self::{{ symbol }} as {{ schema.name.pascal }};
 {% endfor %}

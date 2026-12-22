@@ -2,7 +2,9 @@
 {%- for op in operations if op.emissions %}{% set uses.events = true %}{% endfor %}
 use dryv_jsonrpc_runtime::{ClientConfig, RpcClient, RpcResult{% if uses.events %}, Subscription{% endif %}};
 
-pub use crate::operations::*;
+{% for op in operations if op.input is not none %}
+pub use crate::{{ op.group.name.snake }}::operations::{% if op.name_shared %}{{ op.group.name.pascal }}{% endif %}{{ op.name.pascal }}Params;
+{% endfor %}
 
 /// Typed client for the daemon: one async method per rpc Operation (and a `_with` variant taking
 /// `CallOptions`) and one `on_*` subscription per emitted Event.

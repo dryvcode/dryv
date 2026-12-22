@@ -1,8 +1,9 @@
 {% if pack.inputs.types_crate %}
+pub use {{ pack.inputs.types_crate | replace('-', '_') }}::{{ group.name.snake }}::{
 {% for item in schemas %}
-pub use {{ pack.inputs.types_crate | replace('-', '_') }}::{{ group.name.snake }}::{{ item.name.pascal }};
-pub use self::{{ item.name.pascal }} as {{ group.name.pascal }}{{ item.name.pascal }};
+    {{ item.name.pascal }}, {{ group.name.pascal }}{{ item.name.pascal }},
 {% endfor %}
+};
 {% else %}
 {%- macro rust_ident(name) -%}
 {%- if name in ['self', 'super', 'crate'] -%}{{ name }}_
@@ -39,8 +40,13 @@ pub use self::{{ item.name.pascal }} as {{ group.name.pascal }}{{ item.name.pasc
 {%- endmacro -%}
 use serde::{Deserialize, Serialize};
 
+{% set available = namespace(ids=[]) %}
+{% for item in schemas %}{% set available.ids = available.ids + [item.id] %}{% endfor %}
 {% for schema in schemas %}
 {% set symbol = group.name.pascal ~ schema.name.pascal %}
+{% if schema.reuse_source and schema.source.schema.id in available.ids %}
+pub use self::{{ group.name.pascal }}{{ schema.source.schema.name.pascal }} as {{ symbol }};
+{% else %}
 
 
 
@@ -67,6 +73,7 @@ impl std::fmt::Debug for {{ symbol }} {
 }
 {%- endif %}
 
+{% endif %}
 pub use self::{{ symbol }} as {{ schema.name.pascal }};
 {% endfor %}
 {% endif %}

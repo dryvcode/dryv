@@ -19,6 +19,7 @@ from dryv.engine.modules.semantic.schemas import (
     effective_owners,
     effective_storage_namespace,
     effective_storage_store,
+    reusable_projection,
     soft_delete_marker,
 )
 from dryv.engine.modules.semantic.validation.definitions.schema_storage import (
@@ -95,7 +96,14 @@ class SemanticSchemaProjector(SchemaInvariantProjector):
         for child in children:
             if child.name in handled:
                 continue
-            if child.name == "role":
+            if child.name == "reuse_source":
+                name = identity.ref.removeprefix("#/schemas/")
+                fields.append(
+                    ProjectedField(
+                        "reuse_source", ProjectedScalar(reusable_projection(self.session.ir, name))
+                    )
+                )
+            elif child.name == "role":
                 fields.append(ProjectedField("role", _optional_scalar(source.role)))
             elif child.name == "soft_delete":
                 fields.append(

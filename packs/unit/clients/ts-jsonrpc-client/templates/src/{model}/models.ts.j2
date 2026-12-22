@@ -15,8 +15,8 @@
 {%- endif -%}
 {%- endmacro -%}
 {#- Models are flattened: import field types, not unused inheritance dependencies. -#}
-{%- set used = namespace(ids=[]) -%}
-{%- for schema in schemas %}{%- for field in schema.fields -%}
+{%- set used = namespace(ids=[], schemas=[]) -%}
+{%- for schema in schemas %}{% set used.schemas = used.schemas + [schema.id] %}{%- for field in schema.fields -%}
 {%- if field.value.is.schema -%}
 {%- set used.ids = used.ids + [field.value.schema.id] -%}
 {%- elif field.value.is.enum -%}
@@ -39,10 +39,13 @@ import type { GeoJson } from "{{ pack.inputs.package_name }}/geo-json";
 
 {% for schema in schemas %}
 /** {{ schema.description or schema.name.title }} */
+{% if schema.reuse_source and schema.source.schema.id in used.schemas %}
+export type {{ schema.name.pascal }} = {{ schema.source.schema.name.pascal }};
+{% else %}
 export interface {{ schema.name.pascal }} {
 {%- for field in schema.fields %}
   {{ field.name.camel if pack.inputs.camel_case_fields | default(false) else field.name.raw }}{% if field.optional %}?{% endif %}: {{ ts_type(field.value) }}{% if field.array is not none %}[]{% endif %}{% if field.nullable %} | null{% endif %};
 {%- endfor %}
 }
-
+{% endif %}
 {% endfor %}
