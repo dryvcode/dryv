@@ -35,6 +35,10 @@ schemas:
       state:
         kind: property
         $ref: "#/properties/enums/State"
+      last_state:
+        kind: property
+        $ref: "#/properties/enums/State"
+        optional: true
   WriteResult:
     group:
       $ref: "#/groups/files"

@@ -223,6 +223,12 @@ function check(work: string, contract: string | null): boolean {
   ];
   // The handwritten daemon implements the full contract only.
   if (contract === null) steps.push([join(project, "app"), ["cargo", "test"]]);
+  else {
+    const tests = join(project, "generated/cli/tests");
+    mkdirSync(tests, { recursive: true });
+    cpSync(join(FIXTURES, "rpc-packs-minimal/cli.rs"), join(tests, "cli.rs"));
+    steps.push([project, ["cargo", "test", "-p", "fixture-cli"]]);
+  }
   return run(env, steps);
 }
 

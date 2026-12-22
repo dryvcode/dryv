@@ -1,6 +1,6 @@
 # Rust JSON-RPC CLI commands
 
-Generates `<binary> <group> <operation> --field value` with clap from every rpc Operation. `command()` builds the tree, `request()` turns matches into a method and params, and `run()` sends them. Output formatting and terminal UI stay in your application. Fields that are not text, numbers or booleans are written as JSON, and a schema input is passed whole as `--input`.
+Generates `<binary> <group> <operation> --field value` with clap from every rpc Operation. `command()` builds the tree, `request()` turns matches into a method and params, and `run()` sends them. Output formatting and terminal UI stay in your application. Fields that are not text, numbers or booleans are written as JSON, including nested records. For a schema input, use its field flags or pass the full record with `--input <JSON>`. Mixing the two forms is an error. Required fields stay required when using flags. If names collide with each other, `--help` or `--input`, use the JSON form.
 
 ## Local commands
 

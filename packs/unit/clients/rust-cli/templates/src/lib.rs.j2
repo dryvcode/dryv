@@ -34,22 +34,26 @@ pub struct Operation {
     pub name: &'static str,
     pub method: &'static str,
     pub about: &'static str,
-    /// The input is one schema, given whole as `--input <JSON>`.
+    /// A schema can also be supplied whole as `--input <JSON>`.
     pub whole_input: bool,
     pub fields: &'static [Field],
 }
 
 const WHOLE_INPUT: &str = "input";
 
-fn argument(field: &'static Field) -> Arg {
+fn argument(field: &'static Field, whole_input: bool) -> Arg {
     let arg = Arg::new(field.flag)
         .long(field.flag)
-        .required(field.required)
         .action(if field.repeated {
             ArgAction::Append
         } else {
             ArgAction::Set
         });
+    let arg = if field.required && whole_input {
+        arg.required_unless_present(WHOLE_INPUT)
+    } else {
+        arg.required(field.required)
+    };
     if field.choices.is_empty() {
         arg
     } else {
@@ -58,16 +62,33 @@ fn argument(field: &'static Field) -> Arg {
 }
 
 fn operation_command(operation: &'static Operation) -> Command {
-    let command = Command::new(operation.name).about(operation.about);
+    let mut command = Command::new(operation.name).about(operation.about);
     if operation.whole_input {
-        return command.arg(Arg::new(WHOLE_INPUT).long(WHOLE_INPUT).required(true));
+        // Some schema names cannot be exposed as distinct flags. Keep the JSON form usable.
+        let fields = operation.fields;
+        let whole_only = fields.is_empty()
+            || fields.iter().enumerate().any(|(i, field)| {
+                matches!(field.flag, "" | WHOLE_INPUT | "help")
+                    || fields[..i].iter().any(|other| other.flag == field.flag)
+            });
+        let whole = Arg::new(WHOLE_INPUT).long(WHOLE_INPUT);
+        if whole_only {
+            return command.arg(whole.required(true));
+        }
+        command = command.arg(whole.conflicts_with_all(fields.iter().map(|field| field.flag)));
     }
-    command.args(operation.fields.iter().map(argument))
+    command.args(
+        operation
+            .fields
+            .iter()
+            .map(|field| argument(field, operation.whole_input)),
+    )
 }
 
 /// `<binary> <group> <operation> --field value`.
 pub fn command(binary: &'static str) -> Command {
-    let mut groups: Vec<&'static str> = OPERATIONS.iter().map(|operation| operation.group).collect();
+    let mut groups: Vec<&'static str> =
+        OPERATIONS.iter().map(|operation| operation.group).collect();
     groups.sort_unstable();
     groups.dedup();
     let mut command = Command::new(binary)
@@ -113,10 +134,9 @@ pub fn request(matches: &ArgMatches) -> RpcResult<(&'static str, Value)> {
         .find(|operation| operation.group == group && operation.name == name)
         .ok_or_else(unknown)?;
     if operation.whole_input {
-        let text = matches
-            .get_one::<String>(WHOLE_INPUT)
-            .ok_or_else(unknown)?;
-        return Ok((operation.method, parse(Kind::Json, WHOLE_INPUT, text)?));
+        if let Some(text) = matches.get_one::<String>(WHOLE_INPUT) {
+            return Ok((operation.method, parse(Kind::Json, WHOLE_INPUT, text)?));
+        }
     }
     let mut params = Map::new();
     for field in operation.fields {

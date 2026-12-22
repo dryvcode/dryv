@@ -12,7 +12,7 @@
 //! One entry per rpc Operation. `lib.rs` builds the command tree from this table.
 
 {%- set uses = namespace(fields=false) %}
-{%- for op in operations %}{% if op.input is not none and op.input.kind != 'schema' and op.input.fields %}{% set uses.fields = true %}{% endif %}{% endfor %}
+{%- for op in operations %}{% if op.input is not none and op.input.fields %}{% set uses.fields = true %}{% endif %}{% endfor %}
 {%- if uses.fields %}
 use crate::{Field, Kind, Operation};
 {%- else %}
@@ -28,7 +28,7 @@ pub const OPERATIONS: &[Operation] = &[
         about: {{ '"' ~ ((op.description or op.name.title) | replace('\\', '\\\\') | replace('"', '\\"') | replace('\n', '\\n') | replace('\r', '\\r')) ~ '"' }},
         whole_input: {{ 'true' if op.input is not none and op.input.kind == 'schema' else 'false' }},
         fields: &[
-{%- if op.input is not none and op.input.kind != 'schema' %}
+{%- if op.input is not none %}
 {%- for field in op.input.fields %}
             Field {
                 flag: {{ field.name.kebab | tojson }},
