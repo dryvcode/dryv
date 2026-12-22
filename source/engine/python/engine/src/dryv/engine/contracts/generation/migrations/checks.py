@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from decimal import Decimal, InvalidOperation
 from typing import Literal, Self
 
@@ -10,14 +9,7 @@ from pydantic import Field, model_validator
 
 from dryv.engine.contracts.semantic.foundation.common import ContractModel
 
-
-def supported_ascii_pattern(pattern: str) -> bool:
-    """Only reviewed ASCII patterns with stable meaning under the target's C collation."""
-    if pattern == "^[a-z0-9]+([.-][a-z0-9]+)*$":
-        return True
-    matched = re.fullmatch(r"\^\[(?:0-9|0-9a-f|0-9A-F)\]\{([1-9][0-9]{0,2})\}\$", pattern)
-    return matched is not None and int(matched[1]) <= 255
-
+from .patterns import supported_check_pattern
 
 CheckOperator = Literal[
     "matches",
@@ -106,10 +98,10 @@ class CheckNode(ContractModel):
                     raise ValueError("constraint requires string literals")
                 values.append(item.literal.text)
             if self.operator == "matches" and (
-                len(values) != 1 or not supported_ascii_pattern(values[0])
+                len(values) != 1 or not supported_check_pattern(values[0])
             ):
                 raise ValueError(
-                    "expected a fixed-width digit or hex pattern or separated ASCII name"
+                    "expected a reviewed pattern such as fixed-width digits or hexadecimal"
                 )
         elif self.operator == "not" and len(self.children) != 1:
             raise ValueError("not requires one operand")

@@ -1,6 +1,7 @@
 """Persistence must carry constraints from reusable property types into migrations."""
 
 import asyncio
+import re
 from unittest.mock import AsyncMock
 
 import pytest
@@ -13,6 +14,10 @@ from dryv.engine.contracts.generation.migrations import (
     StorageSnapshot,
 )
 from dryv.engine.contracts.generation.migrations.checks import CheckLiteral, CheckNode
+from dryv.engine.contracts.generation.migrations.patterns import (
+    IP_ADDRESS_PATTERN,
+    reviewed_matches,
+)
 from dryv.engine.contracts.semantic import DryvIR
 from dryv.engine.contracts.semantic.definitions.constraints import (
     LengthConstraint,
@@ -95,6 +100,82 @@ def test_supported_ascii_patterns_reach_the_pack(pattern: str) -> None:
     tokens = [token for c in snapshot.tables[0].checks for token in check_context(c).tokens]
     assert any(t.operator == "matches" for t in tokens)
     assert any(t.literal and t.literal.text == pattern for t in tokens)
+
+
+@pytest.mark.parametrize(
+    ("expressions", "accepted", "rejected"),
+    [
+        (
+            [r"^[^\x00-\x1f\x7f]+$", r"\S"],
+            ["Zoë", "  一  ", "name with spaces"],
+            ["", " ", "\u202f", "a\tb", "a\rb", "a\nb", "a\x7f"],
+        ),
+        (
+            [r"^[^\s\x00-\x1f\x7f]+$"],
+            ["token-123", "ß"],
+            ["", "two words", "a\u00a0b", "a\u2009b", "\x01", "a\r"],
+        ),
+        (
+            [r"^[a-z0-9]+(?:[._-][a-z0-9]+)*(?::[a-z0-9]+(?:[._-][a-z0-9]+)*)*$"],
+            ["user:read", "sign-in:email", "repo.v1:write_data"],
+            [":", "a:", "a::b", "a.-b", "a:\rb", "a B"],
+        ),
+    ],
+)
+def test_reviewed_line_rules_preserve_every_match(
+    expressions: list[str], accepted: list[str], rejected: list[str]
+) -> None:
+    ir = constrained()
+    text = ir.properties.primitives["Text"]
+    rule = PatternConstraint(match=expressions, deny=["\r", "\n"])
+    ir.properties.primitives["Text"] = text.model_copy(update={"pattern": rule})
+    snapshot = storage_snapshot(ir, "main")
+    assert not snapshot.unsupported
+    checks = [check_context(c).tokens for c in snapshot.tables[0].checks]
+    owner = next(
+        c for c in checks if any(t.field == "owner" and t.kind == "character-count" for t in c)
+    )
+    patterns = [t.literal.text for t in owner if t.literal and t.literal.kind == "string"]
+    assert len(patterns) == len(expressions)
+    assert sum(t.operator == "matches" for t in owner) == len(expressions)
+    for value in accepted + rejected:
+        assert all(re.search(pattern, value) for pattern in patterns) == (value in accepted)
+
+
+def test_address_check_allows_both_families_and_rejects_unreviewed_variations() -> None:
+    expressions = reviewed_matches([IP_ADDRESS_PATTERN], ["\n", "\r"])
+    assert expressions == (IP_ADDRESS_PATTERN,)
+    for address in [
+        "127.0.0.1",
+        "::",
+        "::1",
+        "fe80::a",
+        "2001:db8:1:2:3:4:5:6",
+        "::ffff:192.0.2.1",
+    ]:
+        assert re.fullmatch(expressions[0], address)
+    for address in ["256.0.0.1", "01.2.3.4", "1::2::3", "::1%eth0", "::1\n", "127.0.0.1:80"]:
+        assert not re.fullmatch(expressions[0], address)
+    assert not reviewed_matches([IP_ADDRESS_PATTERN.replace("25[0-5]", "25[0-9]")], ["\n", "\r"])
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        PatternConstraint(match=[r"^[^\s\x00-\x1f\x7f]+$"]),
+        PatternConstraint(match=[r"^[^\s\x00-\x1f\x7f]+$"], deny=["\n", "\r", "other"]),
+        PatternConstraint(match=[r"^[^\x00-\x1f\x7f]+$"], deny=["\n", "\r"]),
+        PatternConstraint(match=[r"^[^\x00-\x1f\x7f]+$", r"\S"], deny=["\n", "\r"], starts=["a"]),
+        PatternConstraint(match=["^[0-9]{6}$"], allow=[".+"]),
+    ],
+)
+def test_partial_review_never_drops_an_extra_condition(rule: PatternConstraint) -> None:
+    ir = fixture()
+    text = ir.properties.primitives["Text"]
+    ir.properties.primitives["Text"] = text.model_copy(update={"pattern": rule})
+    assert any(
+        "pattern requires a reviewed" in issue for issue in storage_snapshot(ir, "main").unsupported
+    )
 
 
 def test_unknown_patterns_and_unsupported_arrays_block_planning() -> None:

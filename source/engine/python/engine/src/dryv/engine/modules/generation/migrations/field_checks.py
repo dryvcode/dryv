@@ -6,8 +6,8 @@ from dryv.engine.contracts.generation.migrations.checks import (
     CheckNode,
     CheckOperator,
     CheckSnapshot,
-    supported_ascii_pattern,
 )
+from dryv.engine.contracts.generation.migrations.patterns import reviewed_matches
 from dryv.engine.contracts.semantic import DryvIR, NumberProperty, StringProperty
 from dryv.engine.contracts.semantic.definitions.schemas import SchemaField
 from dryv.engine.contracts.semantic.foundation.common import CanonicalValue
@@ -46,14 +46,11 @@ def _text(field: CheckNode, prop: StringProperty) -> list[CheckNode]:
         else:
             checks.extend(_bounds(size, length.min, length.max))
     if pattern := prop.pattern:
-        if (
-            not pattern.match
-            or len(pattern.match) != 1
-            or any((pattern.starts, pattern.ends, pattern.allow, pattern.deny))
-            or not supported_ascii_pattern(pattern.match[0])
-        ):
+        matches = reviewed_matches(pattern.match, pattern.deny)
+        if not matches or pattern.starts or pattern.ends or pattern.allow:
             raise ValueError("pattern requires a reviewed PostgreSQL mapping")
-        checks.append(_operation("matches", field, literal(CanonicalValue(root=pattern.match[0]))))
+        for expression in matches:
+            checks.append(_operation("matches", field, literal(CanonicalValue(root=expression))))
     return checks
 
 

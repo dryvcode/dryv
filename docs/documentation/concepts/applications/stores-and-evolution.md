@@ -30,7 +30,16 @@ Typed snapshots carry managed namespace/table/column/constraint/index comments s
 
 Migration planning supports the bounded enum/invariant/composite-reference mappings implemented by its contracts and tests. Unsupported expressions or transitions require explicit rejection/intervention rather than weaker enforcement. These Engine capabilities are broader than the SQLite example pack and must not be described as a PostgreSQL example application.
 
-A field can require a character count, inclusive integer bounds or an array of declared text enum values. The migration planner preserves these rules in named checks. Optional columns accept null. A present array must be one-dimensional with no null elements and must meet its declared size bounds. A fixed, anchored ASCII digit or hexadecimal pattern such as `^[0-9a-f]{64}$` is supported for widths 1 through 255. Lowercase ASCII letters and digits separated by single dots or hyphens use `^[a-z0-9]+([.-][a-z0-9]+)*$`. Other pattern forms require a reviewed mapping.
+A field can require a character count, inclusive integer bounds or an array of declared text enum values. The migration planner preserves these rules in named checks. Optional columns accept null. A present array must be one-dimensional with no null elements and must meet its declared size bounds. A fixed, anchored ASCII digit or hexadecimal pattern such as `^[0-9a-f]{64}$` is supported for widths 1 through 255. Lowercase ASCII letters and digits separated by single dots or hyphens use `^[a-z0-9]+([.-][a-z0-9]+)*$`.
+
+The planner also recognises four complete rules with `deny` entries for both LF and CR. Each uses an anchored match. The single-line rule also requires a non-whitespace character.
+
+- Single-line text rejects ASCII controls, DEL and whitespace-only values. Spaces inside a name are valid.
+- A token rejects ASCII controls, DEL and all Unicode whitespace.
+- A scope joins lowercase alphanumeric words with a single dot, underscore, hyphen or colon. For example, `sign-in:email` is valid and `sign-in::email` is invalid.
+- An address accepts IPv4 and IPv6, including a compressed address with an IPv4 tail. A port or zone suffix is invalid.
+
+The [reviewed expressions](../../../../source/engine/python/engine/src/dryv/engine/contracts/generation/migrations/patterns.py) identify exact combinations of matches and exclusions. PostgreSQL checks use C collation and explicit Unicode whitespace ranges on UTF-8 databases. A trailing newline fails even where an author's regular expression engine matches `$` before that newline. Other patterns and extra conditions still require a reviewed mapping.
 
 Use a migration pack that declares `field-checks` in its supported operations to render the new length, pattern and array checks. The Engine refuses a pack that would skip them. Replacing an existing check requires review before the old constraint is dropped.
 
