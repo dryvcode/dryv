@@ -480,3 +480,5 @@ Bind both `schema.types` and `property.enum.types` to one `unit/types/rust` acti
 When using shared types, bind `property.types` alongside `schema.types` and `property.enum.types`. Use `http: true` in the providing Rust types activation. Request components, response models and upload representations reuse those types.
 
 Jobs, workflows, live events, relays and uploads select their runtime support. PostgreSQL support requires `repositories: true`. Only operations with persistence plans emit plan files. The schedule dependency follows the jobs module.
+
+Application-managed record scopes call Guard::authorize_record after the policy checks. The default rejects the request. Verify the supplied target and policy source and bind queries to authenticated values. Every ordinary binding and at least one declared alternative must pass. Generated repository operations enforce their bindings in the database plan.

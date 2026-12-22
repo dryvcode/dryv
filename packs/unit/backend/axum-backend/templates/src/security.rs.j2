@@ -83,11 +83,23 @@ pub fn retry_after(request: &Parts, seconds: u64) -> Result<(), ApiError> {
     Ok(())
 }
 
+/// A required binding between a policy value and a field on the stored record.
+#[derive(Debug)]
+pub struct RecordScope {
+    pub policy: &'static str,
+    pub source: &'static str,
+    pub schema: &'static str,
+    pub field: &'static str,
+    pub through: &'static [(&'static str, &'static str)],
+    pub alternative: bool,
+}
+
 /// What one operation requires.
 #[derive(Debug)]
 pub struct Requirements {
     pub operation: &'static str,
     pub authenticated: bool,
+    pub record_scope: &'static [RecordScope],
     /// Every entry must allow the request; one policy of an entry is enough.
     pub policies: &'static [&'static [&'static str]],
     /// Every limit must allow the request.
@@ -122,6 +134,18 @@ pub trait Guard: Send + Sync + 'static {
         requirements: &'static Requirements,
         request: &Parts,
     ) -> Result<(), ApiError>;
+
+    /// Enforce a record binding on an application-managed route using trusted context.
+    /// Unimplemented bindings fail closed. Repository handlers apply bindings in their query plans.
+    async fn authorize_record(
+        &self,
+        _binding: &'static RecordScope,
+        _caller: Option<&Caller>,
+        _requirements: &'static Requirements,
+        _request: &Parts,
+    ) -> Result<(), ApiError> {
+        Err(ApiError::denied())
+    }
 
     /// The value of a named trusted key. Return an error, or an empty string, when it is not
     /// known; the request is then refused. Never read it from data the client controls.
@@ -262,6 +286,25 @@ async fn check(
         if let Some(error) = refused {
             return Err(error);
         }
+    }
+    let mut alternative = None;
+    for binding in requirements.record_scope {
+        if binding.alternative && alternative == Some(true) {
+            continue;
+        }
+        let result = guard.authorize_record(binding, caller.as_ref(), requirements, request).await;
+        if !binding.alternative {
+            result?;
+        } else {
+            match result {
+                Ok(()) => alternative = Some(true),
+                Err(error) if error.status == axum::http::StatusCode::FORBIDDEN => alternative = Some(false),
+                Err(error) => return Err(error),
+            }
+        }
+    }
+    if alternative == Some(false) {
+        return Err(ApiError::denied());
     }
     Ok(())
 }

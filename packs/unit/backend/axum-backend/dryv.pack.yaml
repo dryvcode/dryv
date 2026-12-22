@@ -30,6 +30,7 @@ capabilities:
       query-absent-empty,
       unique-rules,
       soft-delete,
+      record-scope,
       record-scope-alternatives,
       record-scope-relation,
       response-exclusion,

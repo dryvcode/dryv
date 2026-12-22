@@ -173,7 +173,7 @@ __dryv_caller.ok_or_else(ApiError::denied)?.0,
 
 {%- macro secured(operation) -%}
 {%- set http = operation.facets.http -%}
-{%- if operation.execution.audit.required or operation.access.authenticated or operation.access.policies or operation.execution.rate_limits or http.auth or http.issue or http.clear -%}x{%- endif -%}
+{%- if operation.scope or operation.execution.audit.required or operation.access.authenticated or operation.access.policies or operation.execution.rate_limits or http.auth or http.issue or http.clear -%}x{%- endif -%}
 {%- endmacro -%}
 
 {#- The HTTP body, response headers and issued cookie can independently use the result. -#}
@@ -270,6 +270,22 @@ struct {{ operation.name.pascal }}Form {
 static {{ operation.name.snake | upper }}_REQUIREMENTS: crate::security::Requirements = crate::security::Requirements {
     operation: {{ rust_string(operation.id) }},
     authenticated: {% if operation.access.authenticated %}true{% else %}false{% endif %},
+    record_scope: &[
+{% if operation.scope and not (pack.inputs.repositories and plan_for(operation)) %}
+{% for binding in operation.scope.bindings %}
+{% set path = binding.related or binding.alternative %}
+{% set target = binding.target or path.target %}
+        crate::security::RecordScope {
+            policy: {{ rust_string(binding.source.policy.id) }},
+            source: {{ rust_string(binding.source.name.raw) }},
+            schema: {{ rust_string(target.schema.id) }},
+            field: {{ rust_string(target.field.raw) }},
+            through: &[{% if path %}{% for step in path.through %}({{ rust_string(step.schema.id) }}, {{ rust_string(step.field.raw) }}),{% endfor %}{% endif %}],
+            alternative: {% if binding.alternative %}true{% else %}false{% endif %},
+        },
+{% endfor %}
+{% endif %}
+    ],
     policies: &[{% for requirement in operation.access.policies %}&[{% for policy in requirement.any_of %}{{ rust_string(policy.id) }}{% if not loop.last %}, {% endif %}{% endfor %}]{% if not loop.last %}, {% endif %}{% endfor %}],
     rate_limits: &[
 {%- for limit in operation.execution.rate_limits %}
