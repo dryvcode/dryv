@@ -6,7 +6,7 @@
 {%- endmacro -%}
 {%- macro symbol_for(link) -%}
 {%- for dependency in file.dependencies -%}
-{%- if dependency.target.id == link.id -%}{{ dependency.symbol }}{%- endif -%}
+{%- if dependency.target.id == link.id -%}crate::models::{{ dependency.symbol }}{%- endif -%}
 {%- endfor -%}
 {%- endmacro -%}
 
@@ -18,8 +18,8 @@
 {%- elif value.is.boolean -%}bool
 {%- elif value.is.integer -%}i64
 {%- elif value.is.number -%}f64
-{%- elif value.is.record and value.property.record.values.kind == 'primitive' -%}HashMap<String, {% if value.property.record.values.name == 'boolean' %}bool{% elif value.property.record.values.name == 'number' %}f64{% else %}String{% endif %}>
-{%- elif value.is.record -%}HashMap<String, serde_json::Value>
+{%- elif value.is.record and value.property.record.values.kind == 'primitive' -%}std::collections::HashMap<String, {% if value.property.record.values.name == 'boolean' %}bool{% elif value.property.record.values.name == 'number' %}f64{% else %}String{% endif %}>
+{%- elif value.is.record -%}std::collections::HashMap<String, serde_json::Value>
 {%- elif value.is.string or value.is.temporal -%}String
 {%- else -%}serde_json::Value
 {%- endif -%}
@@ -31,12 +31,8 @@
 {%- endif -%}
 {%- if field.optional or field.nullable -%}Option<{{ inner }}>{%- else -%}{{ inner }}{%- endif -%}
 {%- endmacro -%}
-use std::collections::HashMap;
-
 use serde::{Deserialize, Serialize};
-{%- for dependency in file.dependencies %}{% if dependency.symbol and not dependency.is_self %}
-use crate::models::{{ dependency.symbol }};
-{%- endif %}{% endfor %}
+
 
 {% set hidden = namespace(any=false) -%}
 {% for field in schema.fields %}{% if field.sensitive %}{% set hidden.any = true %}{% endif %}{%- endfor -%}

@@ -25,6 +25,9 @@ struct Files(AtomicUsize);
 impl AppFilesService for Files {
     async fn upload(&self, input: AppPicture) -> Result<(), ApiError> {
         assert_eq!(input.title.as_deref(), Some("夏"));
+        let debug = format!("{input:?}");
+        assert!(debug.contains("[redacted]"));
+        assert!(!debug.contains('夏'));
         let extras = input.extras.unwrap();
         assert_eq!(extras.len(), 2);
         assert!(extras.iter().all(|upload| upload.bytes == DATA));

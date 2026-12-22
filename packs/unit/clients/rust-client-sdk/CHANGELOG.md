@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Qualify model references and transport helpers at their use sites, and make paths and requests mutable only when needed. Strip URLs from transport errors.
+
 ## 0.1.6
 
 - Fields marked sensitive print as `[redacted]` in `Debug` output. JSON on the wire is unchanged.

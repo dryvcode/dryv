@@ -8,7 +8,7 @@
 
 {%- macro symbol_for(link) -%}
 {%- for dependency in file.dependencies -%}
-{%- if dependency.target.id == link.id -%}{{ dependency.symbol }}{%- endif -%}
+{%- if dependency.target.id == link.id -%}crate::models::{{ dependency.symbol }}{%- endif -%}
 {%- endfor -%}
 {%- endmacro -%}
 
@@ -62,20 +62,13 @@
 {%- set sent = namespace(any=operation.output and not http.outputs) -%}
 {%- for binding in http.outputs if operation.output and binding.representations %}{% set sent.any = true %}{% endfor -%}
 use reqwest::Method;
-use serde::Serialize;
+use crate::{ApiError, Client};
 
-use crate::{
-    ApiError, Client,
-    client::{add_cookie, add_header, append_query, replace_path},
-};
-{%- for dependency in file.dependencies %}{% if dependency.symbol and not dependency.is_self and dependency.template != 'failure' %}
-use crate::models::{{ dependency.symbol }};
-{%- endif %}{% endfor %}
 
 {%- if operation.input and operation.input.kind != 'schema' %}
 {% set hidden = namespace(any=false) -%}
 {% for field in operation.input.fields %}{% if field.sensitive %}{% set hidden.any = true %}{% endif %}{%- endfor -%}
-{% if hidden.any %}#[derive(Clone, Serialize)]{% else %}#[derive(Clone, Debug, Serialize)]{% endif %}
+{% if hidden.any %}#[derive(Clone, serde::Serialize)]{% else %}#[derive(Clone, Debug, serde::Serialize)]{% endif %}
 pub struct {{ operation.name.pascal }}Input {
 {%- for field in operation.input.fields %}
     #[serde(rename = "{{ field.name.raw }}"{% if field.optional %}, skip_serializing_if = "Option::is_none"{% endif %})]
@@ -98,7 +91,7 @@ impl std::fmt::Debug for {{ operation.name.pascal }}Input {
 
 {%- endif %}
 {%- if body_fields(http) %}
-#[derive(Serialize)]
+#[derive(serde::Serialize)]
 struct {{ operation.name.pascal }}Body<'a> {
 {%- for binding in http.input_groups.body %}{% for field in operation.input.fields %}{% if binding.port.field is not none and field.name.raw == binding.port.field.raw %}
     #[serde(rename = "{{ field.name.raw }}"{% if field.optional %}, skip_serializing_if = "Option::is_none"{% endif %})]
@@ -107,7 +100,7 @@ struct {{ operation.name.pascal }}Body<'a> {
 
 {%- endif %}
 {%- if http.input_groups.query %}
-#[derive(Serialize)]
+#[derive(serde::Serialize)]
 struct {{ operation.name.pascal }}Query<'a> {
 {%- for binding in http.input_groups.query %}
     #[serde(rename = "{{ binding.name or binding.port.name.raw }}"{% if binding_optional(operation, binding) %}, skip_serializing_if = "Option::is_none"{% endif %})]
@@ -117,7 +110,7 @@ struct {{ operation.name.pascal }}Query<'a> {
 
 {%- endif %}
 {%- if http.input_groups.form and operation.input and operation.input.kind != 'schema' %}
-#[derive(Serialize)]
+#[derive(serde::Serialize)]
 struct {{ operation.name.pascal }}Form<'a> {
 {%- for binding in http.input_groups.form %}
     #[serde(rename = "{{ binding.name or binding.port.name.raw }}"{% if binding_optional(operation, binding) %}, skip_serializing_if = "Option::is_none"{% endif %})]
@@ -132,9 +125,10 @@ pub async fn {{ file.symbol }}(
     input: {% if operation.input.kind == 'schema' %}{{ rust_type(operation.input.value) }}{% else %}{{ operation.name.pascal }}Input{% endif %}
 {%- endif %}
 ) -> Result<{% if sent.any %}{{ rust_type(operation.output.value) }}{% else %}(){% endif %}, ApiError> {
-    let mut path = {{ rust_string(http.path.effective) }}.to_owned();
+{%- set groups = http.input_groups %}
+    let {% if groups.path or groups.query or groups.query_object %}mut {% endif %}path = {{ rust_string(http.path.effective) }}.to_owned();
 {%- for binding in http.input_groups.path %}
-    path = replace_path(&path, "{{ binding.name or binding.port.name.raw }}", &{{ bound(binding) }});
+    path = crate::client::replace_path(&path, "{{ binding.name or binding.port.name.raw }}", &{{ bound(binding) }});
 {%- endfor %}
 
 {%- if http.input_groups.query %}
@@ -143,34 +137,34 @@ pub async fn {{ file.symbol }}(
         {{ rust_ident(binding.port.name.snake) }}: {% if binding_optional(operation, binding) %}{{ bound(binding) }}.as_ref(){% else %}&{{ bound(binding) }}{% endif %},
 {%- endfor %}
     };
-    path = append_query(&path, &query)?;
+    path = crate::client::append_query(&path, &query)?;
 {%- endif %}
 {%- for binding in http.input_groups.query_object %}
-    path = append_query(&path, &{{ bound(binding) }})?;
+    path = crate::client::append_query(&path, &{{ bound(binding) }})?;
 {%- endfor %}
 
-    let mut request = client.request(Method::{{ http.method }}, &path);
+    let {% if groups.precondition or groups.header or groups.cookie or groups.body or groups.form or groups.multipart %}mut {% endif %}request = client.request(Method::{{ http.method }}, &path);
 {%- for binding in http.input_groups.precondition %}
     if let Some(value) = {{ bound(binding) }}.as_ref() {
-        request = add_header(request, "If-Match", &format!("\"{}\"", value))?;
+        request = crate::client::add_header(request, "If-Match", &format!("\"{}\"", value))?;
     }
 {%- endfor %}
 {%- for binding in http.input_groups.header %}
 {%- if binding_optional(operation, binding) %}
     if let Some(value) = {{ bound(binding) }}.as_ref() {
-        request = add_header(request, "{{ binding.name or binding.port.name.raw }}", value)?;
+        request = crate::client::add_header(request, "{{ binding.name or binding.port.name.raw }}", value)?;
     }
 {%- else %}
-    request = add_header(request, "{{ binding.name or binding.port.name.raw }}", &{{ bound(binding) }})?;
+    request = crate::client::add_header(request, "{{ binding.name or binding.port.name.raw }}", &{{ bound(binding) }})?;
 {%- endif %}
 {%- endfor %}
 {%- for binding in http.input_groups.cookie %}
 {%- if binding_optional(operation, binding) %}
     if let Some(value) = {{ bound(binding) }}.as_ref() {
-        request = add_cookie(request, "{{ binding.name or binding.port.name.raw }}", value)?;
+        request = crate::client::add_cookie(request, "{{ binding.name or binding.port.name.raw }}", value)?;
     }
 {%- else %}
-    request = add_cookie(request, "{{ binding.name or binding.port.name.raw }}", &{{ bound(binding) }})?;
+    request = crate::client::add_cookie(request, "{{ binding.name or binding.port.name.raw }}", &{{ bound(binding) }})?;
 {%- endif %}
 {%- endfor %}
 {%- for binding in http.input_groups.body if binding.port.value.is.file %}

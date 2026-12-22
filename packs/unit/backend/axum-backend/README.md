@@ -90,6 +90,8 @@ authored spelling.
 
 ## Security
 
+Generated models print `[redacted]` for fields marked sensitive. This affects `Debug` only. Do not log request bodies or callback URLs.
+
 A router with an operation that requires authentication, a policy or a rate limit takes an
 `Arc<dyn security::Guard>`. The application implements the guard. A failed check prevents dispatch.
 

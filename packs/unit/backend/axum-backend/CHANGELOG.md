@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Redact sensitive fields when formatting generated models with Rust `Debug`. Serialization and request handling are unchanged.
+
 - Evaluate the `null`, `empty` and `text` (contains, starts-with, ends-with) rule nodes in persistence checks.
 - Fail generation with a named message when a schedule asks for overlap skip/allow, missed skip/catch-up, a skipped-gap skip or a repeated second/both. The backend runs the latest due occurrence once, queued behind earlier work.
 - Not consumed: retry growth, ceiling and deadline, stream limits, WebSocket inputs and recheck, and the operation `cost` hint. This pack renders none of those concepts.
