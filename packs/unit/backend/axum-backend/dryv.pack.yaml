@@ -60,7 +60,7 @@ inputs:
   types_crate:
     type: string
     default: ""
-    description: Shared HTTP wire types provider. Bind schema.types and property.enum.types.
+    description: Shared HTTP wire types provider. Bind schema.types, property.types and property.enum.types.
   types_dependency:
     type: string
     default: '"0.1"'

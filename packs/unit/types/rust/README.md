@@ -4,7 +4,7 @@ Generates one crate holding a serde model for every Schema, a Rust enum for ever
 
 A union is carried as `{"<discriminant>": "<member>", "value": ...}`, the [canonical union value](../../../../docs/documentation/reference/ir/properties.md).
 
-It **provides** `schema.types` and `property.enum.types`. The Rust JSON-RPC server and client packs need both:
+The pack provides `schema.types`, `property.enum.types` and `property.types`. Bind the first two for JSON-RPC and all three for HTTP.
 
 ```yaml
 bind:
@@ -49,5 +49,7 @@ Enable `rpc: true` on the Rust types activation and supply `runtime_dependency` 
 ## HTTP properties
 
 HTTP models retain named primitives and temporal types. An instant with declared precision normalizes clock values to UTC and serializes exactly the authored number of fractional digits. Invalid wire timestamps and constrained strings fail deserialization. HTTP failures live in their group with a public failure index.
+
+An HTTP file property aliases the shared `Upload`. The Axum request reader checks media type and size before constructing the model.
 
 A derived property keeps its family in the generated identifier. Within the same group, `Name.short` and `Text.short` become `NameShort` and `TextShort`. The group prefix stays on the crate-wide symbol.

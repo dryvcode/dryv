@@ -191,10 +191,15 @@ It uses the longest supplied delay for this request, with a minimum of one secon
 The JSON error body stays unchanged. Run `bun source/sdk/tests/integration/axum-live.ts`
 to exercise both limit stages and cookie checks with a test guard and a controlled clock.
 
-Record scope is enforced only by generated repositories (`repositories: true`), including scopes
-reached through a relation and records with one of two owners. Another owner's record is treated as
-missing. A handwritten service must apply the scope itself, so the pack does not declare
-`record-scope`.
+With application services, implement `Guard::authorize_record` for every record binding.
+The router passes the policy, trusted source, target schema, field and relation path.
+The default rejects access. Every ordinary binding must pass. At least one alternative
+must pass if the operation declares alternative owners. A forbidden alternative lets
+the router try the next owner. Other errors stop the request. Recheck ownership in
+the SQL statement that reads or writes the record to prevent races.
+
+With `repositories: true`, the generated SQL enforces scope in the database, including
+related records and alternative owners. An inaccessible row is treated as missing.
 
 ### Audit
 
@@ -473,12 +478,8 @@ A read whose plan has `dynamic` lets the caller shape the response. `sort` takes
 
 ## Shared HTTP types
 
-Bind both `schema.types` and `property.enum.types` to one `unit/types/rust` activation with `http: true`. Set `types_crate` and `types_dependency` to its Cargo package and dependency value. A standalone consumer owns its definitions when these inputs are absent. Group modules expose types and contain one module per feature. Complete JSON inputs reuse their serializer. A path field, query parameter or alternate representation requires separate binding.
+Bind `schema.types`, `property.types` and `property.enum.types` to one `unit/types/rust` activation with `http: true`. Set `types_crate` and `types_dependency` to its Cargo package and dependency value. A standalone consumer owns its definitions when these inputs are absent. Group modules expose types and contain one module per feature. Complete JSON inputs reuse their serializer. A path field, query parameter or alternate representation requires separate binding.
 
-## Checked shared values
-
-When using shared types, bind `property.types` alongside `schema.types` and `property.enum.types`. Use `http: true` in the providing Rust types activation. Request components, response models and upload representations reuse those types.
+Request components, response models and upload representations reuse the shared types.
 
 Jobs, workflows, live events, relays and uploads select their runtime support. PostgreSQL support requires `repositories: true`. Only operations with persistence plans emit plan files. The schedule dependency follows the jobs module.
-
-Application-managed record scopes call Guard::authorize_record after the policy checks. The default rejects the request. Verify the supplied target and policy source and bind queries to authenticated values. Every ordinary binding and at least one declared alternative must pass. Generated repository operations enforce their bindings in the database plan.

@@ -18,11 +18,18 @@
 {%- elif format == 'currency-code' -%}r"^[A-Z]{3}$"
 {%- endif -%}
 {%- endmacro -%}
-use serde::{Deserialize, Serialize};
+{%- set fields = namespace(serde=false) %}
+{%- for primitive in properties.primitives %}
+{%- if primitive.type != 'file' %}{% set fields.serde = true %}{% endif %}
+{%- endfor %}
+{% if fields.serde %}use serde::{Deserialize, Serialize};{% endif %}
 
 {% for primitive in properties.primitives %}
 {% set symbol = group.name.pascal ~ primitive.name.pascal %}
 
+{%- if primitive.type == 'file' %}
+{% if pack.inputs.http %}pub use crate::Upload as {{ symbol }};{% else %}pub type {{ symbol }} = Vec<u8>;{% endif %}
+{% else %}
 {%- set unsigned = false %}
 {%- if primitive.type == 'boolean' %}{% set inner = 'bool' %}
 {%- elif primitive.type == 'number' and primitive.kind == 'integer' %}{% set inner = ('u' if primitive.constraints.unsigned else 'i') ~ (primitive.constraints.bits or 64) %}{% set unsigned = primitive.constraints.unsigned %}
@@ -186,6 +193,7 @@ impl std::fmt::Display for {{ symbol }} {
         std::fmt::Display::fmt(self.get(), f)
     }
 }
+{% endif %}
 {% endif %}
 {% endfor %}
 
