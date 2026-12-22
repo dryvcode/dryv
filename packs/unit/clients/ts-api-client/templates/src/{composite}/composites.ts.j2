@@ -10,6 +10,7 @@
 {%- elif value.is.number -%}number
 {%- elif value.is.string or value.is.temporal -%}string
 {%- elif value.is.record -%}{{ symbol_for(value.property.record) }}
+{%- elif value.kind == 'property' and value.property.kind == 'union' -%}{{ symbol_for(value.property.union) }}
 {%- elif value.is.composite -%}{{ symbol_for(value.property.composite) }}
 {%- elif value.is.geometry -%}GeoJson
 {%- else -%}unknown
@@ -19,12 +20,18 @@
 import {% if dependency.template != 'enum' %}type {% endif %}{ {{ dependency.symbol }} } from "{{ (dependency.path.prefixed or pack.inputs.package_name ~ "/" ~ (dependency.path.pack | replace("src/", ""))) | replace(".ts", "") }}";
 {%- endif %}{% endfor %}
 
-{%- for field in property.composite.fields if field.value.is.geometry %}{% if loop.first %}
+{%- set geometry = namespace(used=false) %}
+{%- for composite in properties.composites %}{% for field in composite.fields if field.value.is.geometry %}{% set geometry.used = true %}{% endfor %}{% endfor %}
+{% if geometry.used %}
 import type { GeoJson } from "{{ pack.inputs.package_name }}/geo-json";
-{% endif %}{% endfor %}
-/** {{ property.composite.description or property.composite.name.title }} */
-export interface {{ file.symbol }} {
-{%- for field in property.composite.fields %}
+{% endif %}
+
+{% for composite in properties.composites %}
+/** {{ composite.description or composite.name.title }} */
+export interface {{ composite.name.pascal }} {
+{%- for field in composite.fields %}
   {{ field.name.camel if pack.inputs.camel_case_fields | default(false) else field.name.raw }}{% if field.optional %}?{% endif %}: {{ ts_type(field.value) }}{% if field.array is not none %}[]{% endif %}{% if field.nullable %} | null{% endif %};
 {%- endfor %}
 }
+
+{% endfor %}

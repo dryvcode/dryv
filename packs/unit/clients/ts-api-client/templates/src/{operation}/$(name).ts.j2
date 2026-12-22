@@ -10,6 +10,7 @@
 {%- elif value.is.number -%}number
 {%- elif value.is.string or value.is.temporal -%}string
 {%- elif value.is.record -%}{{ symbol_for(value.property.record) }}
+{%- elif value.kind == 'property' and value.property.kind == 'union' -%}{{ symbol_for(value.property.union) }}
 {%- elif value.is.composite -%}{{ symbol_for(value.property.composite) }}
 {%- else -%}unknown
 {%- endif -%}
@@ -39,12 +40,10 @@
 {%- set sent = namespace(any=operation.output and not http.outputs) %}
 {%- for binding in http.outputs if operation.output and binding.representations %}{% set sent.any = true %}{% endfor %}
 import { type ApiResult, type RequestOptions, request } from "{{ pack.inputs.package_name }}/transport";
-{%- for dependency in file.dependencies %}{% if dependency.symbol and dependency.template in ['model', 'record', 'composite'] %}
+{%- for dependency in file.dependencies %}{% if dependency.symbol and dependency.template in ['model', 'record', 'composite', 'union'] %}
 import type { {{ dependency.symbol }} } from "{{ (dependency.path.prefixed or pack.inputs.package_name ~ "/" ~ (dependency.path.pack | replace("src/", ""))) | replace(".ts", "") }}";
 {%- elif dependency.symbol and dependency.template == 'enum' %}
 import type { {{ dependency.symbol }} } from "{{ (dependency.path.prefixed or pack.inputs.package_name ~ "/" ~ (dependency.path.pack | replace("src/", ""))) | replace(".ts", "") }}";
-{%- elif dependency.symbol and dependency.template == 'failure' %}
-import { type {{ dependency.symbol }}, is{{ dependency.symbol }} } from "{{ (dependency.path.prefixed or pack.inputs.package_name ~ "/" ~ (dependency.path.pack | replace("src/", ""))) | replace(".ts", "") }}";
 {%- endif %}{% endfor %}
 
 /**
@@ -119,20 +118,7 @@ export function {{ file.symbol }}(
 {% endif %}
   );
 }
-{%- set failures_name = operation.group.name.pascal ~ operation.name.pascal ~ 'Failures' %}
-{%- set declared = namespace(any=false) %}
-{%- for dependency in file.dependencies if dependency.template == 'failure' %}{% set declared.any = true %}{%- endfor %}
-{%- if declared.any %}
-
-/** The failures this operation declares, told apart by `code`. */
-export type {{ failures_name }} =
-{%- for dependency in file.dependencies if dependency.template == 'failure' %}
-  | {{ dependency.symbol }}{%- endfor %};
-
-/** Reads `result.error`; undefined when it is not one of the declared failures. */
-export function {{ file.symbol }}Failure(error: unknown): {{ failures_name }} | undefined {
-{%- for dependency in file.dependencies if dependency.template == 'failure' %}
-  if (is{{ dependency.symbol }}(error)) return error;{%- endfor %}
-  return undefined;
-}
+{%- if operation.failure_set %}
+{%- set name = operation.group.name.pascal ~ operation.name.pascal %}
+export { type {{ name }}Failures, read{{ name }}Failure as {{ file.symbol }}Failure } from "{{ pack.inputs.package_name }}/failure-sets";
 {%- endif %}

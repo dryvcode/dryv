@@ -6,10 +6,12 @@ Set the base URL to the service origin. Generated requests include the applicati
 
 | IR             | Generated                                                                                                                       |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| schema         | `src/models/<schema>.ts`: an interface                                                                                          |
-| enum           | `src/enums/<enum>.ts`                                                                                                           |
-| HTTP operation | `src/operations/<group>/<operation>.ts`: `operation(input, options?)` → `Promise<ApiResult<T>>`                                 |
+| schema         | `src/<group>/models.ts`: an interface                                                                                          |
+| enum           | `src/<group>/enums.ts`                                                                                                           |
+| HTTP operation | `src/<group>/<feature>/<operation>.ts`: `operation(input, options?)` → `Promise<ApiResult<T>>`                                 |
 | —              | `src/transport.ts` (`configureApi`, `request`, `requestBinary`, `requestBlob`), `src/index.ts`, `package.json`, `tsconfig.json` |
+
+Each group owns its models, tagged unions, enums and failure definitions. Operations use shared decoders for identical failure sets and expose the operation-specific names.
 
 Send file inputs as `Blob` bodies or individual `FormData` parts. Fetch supplies the media type and multipart boundary.
 
@@ -25,8 +27,8 @@ contracts, while specific operation/model/enum exports keep their documented
 paths:
 
 ```ts
-import { listUsers } from "@fixture/api-client/operations/core/list-users";
-import type { UserProfile } from "@fixture/api-client/models/user-profile";
+import { listUsers } from "@fixture/api-client/core/users/list-users";
+import type { UserProfile } from "@fixture/api-client/core/models";
 import { requestBlob } from "@fixture/api-client/transport";
 ```
 

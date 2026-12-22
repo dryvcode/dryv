@@ -1,0 +1,26 @@
+{%- for dependency in file.dependencies if dependency.template == 'failure' %}
+import { type {{ dependency.symbol }}, is{{ dependency.symbol }} } from "{{ (dependency.path.prefixed or pack.inputs.package_name ~ "/" ~ (dependency.path.pack | replace("src/", ""))) | replace(".ts", "") }}";
+{%- endfor %}
+{%- set seen = namespace(keys=[], names=[]) %}
+{% for operation in operations if operation.failure_set %}
+{%- set name = operation.group.name.pascal ~ operation.name.pascal %}
+{%- if operation.failure_set in seen.keys %}
+{%- for key in seen.keys %}{% if key == operation.failure_set %}
+{%- set source = seen.names[loop.index0] %}
+export type {{ name }}Failures = {{ source }}Failures;
+export const read{{ name }}Failure = read{{ source }}Failure;
+{%- endif %}{% endfor %}
+{%- else %}
+{%- set seen.keys = seen.keys + [operation.failure_set] %}
+{%- set seen.names = seen.names + [name] %}
+export type {{ name }}Failures =
+{%- for dependency in file.dependencies if dependency.target.id in operation.failure_set %}
+  | {{ dependency.symbol }}{%- endfor %};
+
+export function read{{ name }}Failure(error: unknown): {{ name }}Failures | undefined {
+{%- for dependency in file.dependencies if dependency.target.id in operation.failure_set %}
+  if (is{{ dependency.symbol }}(error)) return error;{%- endfor %}
+  return undefined;
+}
+{%- endif %}
+{% endfor %}

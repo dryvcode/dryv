@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+- Group declarations by domain and operations by feature. Emit typed tagged unions, reuse equivalent schemas and share failure decoders.
+
 ## 0.1.10
 
 - Send file inputs as `Blob` bodies or individual `FormData` parts. Fetch supplies the media type and multipart boundary.

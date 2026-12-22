@@ -1,5 +1,6 @@
 import { strict as assert } from "node:assert";
-import { configureApi, replace, upload } from "upload-ts";
+import { configureApi, upload } from "upload-ts";
+import { replace } from "upload-ts/app/files/replace";
 
 configureApi({
   baseUrl: process.argv[2]!,

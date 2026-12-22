@@ -8,11 +8,7 @@
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./operations/*": "./src/operations/*.ts",
-    "./models/*": "./src/models/*.ts",
-    "./failures/*": "./src/failures/*.ts",
-    "./enums/*": "./src/enums/*.ts"
+    "./*": "./src/*.ts"
   },
   {% if pack.inputs.zod_validation %}"dependencies": { "zod": "3.25.76" },{% endif %}
   "sideEffects": false

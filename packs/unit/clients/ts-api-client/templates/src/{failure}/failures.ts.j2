@@ -10,7 +10,9 @@
 import type { {{ dependency.symbol }} } from "{{ (dependency.path.prefixed or pack.inputs.package_name ~ "/" ~ (dependency.path.pack | replace("src/", ""))) | replace(".ts", "") }}";
 {%- endfor %}
 
-export interface {{ file.symbol }} {
+{% for failure in failures %}
+{% set symbol = failure.group.name.pascal ~ failure.name.pascal ~ "Failure" %}
+export interface {{ symbol }} {
   code: {{ failure.code | tojson }};
   message: string;
 {%- if failure.payload is not none %}
@@ -18,6 +20,7 @@ export interface {{ file.symbol }} {
 {%- endif %}
 }
 
-export function is{{ file.symbol }}(body: unknown): body is {{ file.symbol }} {
+export function is{{ symbol }}(body: unknown): body is {{ symbol }} {
   return typeof body === "object" && body !== null && "code" in body && body.code === {{ failure.code | tojson }};
 }
+{% endfor %}

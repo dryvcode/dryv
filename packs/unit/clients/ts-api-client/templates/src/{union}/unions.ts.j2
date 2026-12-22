@@ -1,0 +1,20 @@
+{%- macro item_type(value) -%}
+{%- if value.kind == 'reference' -%}
+{%- for dependency in file.dependencies if dependency.target.id == value.target.id -%}
+{%- if not dependency.is_self -%}import("{{ (dependency.path.prefixed or pack.inputs.package_name ~ "/" ~ (dependency.path.pack | replace("src/", ""))) | replace(".ts", "") }}").{%- endif -%}{{ dependency.symbol }}
+{%- endfor -%}
+{%- elif value.kind == 'primitive' -%}{{ value.name }}
+{%- else -%}never
+{%- endif -%}
+{%- endmacro -%}
+{%- macro member_type(value) -%}
+{%- if value.kind == 'array' -%}Array<{{ item_type(value['items']) or 'never' }}>
+{%- else -%}{{ item_type(value) }}
+{%- endif -%}
+{%- endmacro -%}
+{% for union in properties.unions %}
+export type {{ union.name.pascal }} =
+{%- for member in union.members %}
+  | { {{ union.discriminant.raw | tojson }}: {{ member.name.raw | tojson }}; value: {{ member_type(member.type) or "never" }} }{% if loop.last %};{% endif %}
+{%- endfor %}
+{% endfor %}

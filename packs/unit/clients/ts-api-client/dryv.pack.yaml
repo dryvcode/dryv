@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: TypeScript API Client
-  version: 0.1.10
+  version: 0.2.0
   description: Generates a framework-free TypeScript client package — models, enums and one typed fetch call per HTTP operation.
   purpose: clients
   summary: A framework-free TypeScript API client over fetch, with typed models and one call per operation.
@@ -33,23 +33,27 @@ inputs:
 selections:
   enums:
     subject: property.enum
-    scope: each
+    scope: collects.group
+
+  unions:
+    subject: property.union
+    scope: collects.group
 
   records:
     subject: property.record
-    scope: each
+    scope: collects.group
 
   composites:
     subject: property.composite
-    scope: each
+    scope: collects.group
 
   models:
     subject: schema
-    scope: each
+    scope: collects.group
 
   failures:
     subject: failure
-    scope: each
+    scope: collects.group
 
   operations:
     subject: operation
@@ -57,50 +61,83 @@ selections:
       all: { facet: http }
     scope: each
 
+  all-operations:
+    subject: operation
+    filter:
+      all: { facet: http }
+    scope: all
+
 templates:
+  sets:
+    $ref: "#/selections/all-operations"
+    imports:
+      - $ref: "#/templates/failure"
+
   enum:
     $ref: "#/selections/enums"
     output:
-      name: $(subject.name.kebab)
+      path: [$(group.name.kebab)]
       symbol: $(subject.name.pascal)
 
   record:
     $ref: "#/selections/records"
-    output: { name: $(subject.name.kebab), symbol: $(subject.name.pascal) }
+    output:
+      path: [$(group.name.kebab)]
+      symbol: $(subject.name.pascal)
     imports:
       - $ref: "#/templates/model"
       - $ref: "#/templates/enum"
       - $ref: "#/templates/record"
       - $ref: "#/templates/composite"
+      - $ref: "#/templates/union"
 
   composite:
     $ref: "#/selections/composites"
-    output: { name: $(subject.name.kebab), symbol: $(subject.name.pascal) }
+    output:
+      path: [$(group.name.kebab)]
+      symbol: $(subject.name.pascal)
     imports:
       - $ref: "#/templates/model"
       - $ref: "#/templates/enum"
       - $ref: "#/templates/record"
       - $ref: "#/templates/composite"
+      - $ref: "#/templates/union"
+
+  union:
+    $ref: "#/selections/unions"
+    output:
+      path: [$(group.name.kebab)]
+      symbol: $(subject.name.pascal)
+    imports:
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/record"
+      - $ref: "#/templates/composite"
+      - $ref: "#/templates/union"
 
   model:
     $ref: "#/selections/models"
     output:
-      name: $(subject.name.kebab)
+      path: [$(group.name.kebab)]
       symbol: $(subject.name.pascal)
     imports:
       - $ref: "#/templates/enum"
       - $ref: "#/templates/record"
       - $ref: "#/templates/composite"
+      - $ref: "#/templates/union"
       - $ref: "#/templates/model"
 
   failure:
     $ref: "#/selections/failures"
     output:
-      name: $(group.name.kebab)-$(subject.name.kebab)
+      path: [$(group.name.kebab)]
       symbol: $(group.name.pascal)$(subject.name.pascal)Failure
     imports:
       - $ref: "#/templates/model"
       - $ref: "#/templates/enum"
+      - $ref: "#/templates/record"
+      - $ref: "#/templates/composite"
+      - $ref: "#/templates/union"
 
   operation:
     $ref: "#/selections/operations"
@@ -108,6 +145,7 @@ templates:
       name: $(subject.name.kebab)
       path:
         - $(group.name.kebab)
+        - $(feature.name.kebab)
       symbol: $(subject.name.camel)
     imports:
       - $ref: "#/templates/failure"
@@ -115,6 +153,7 @@ templates:
       - $ref: "#/templates/enum"
       - $ref: "#/templates/record"
       - $ref: "#/templates/composite"
+      - $ref: "#/templates/union"
 
   index:
     exports:
@@ -124,6 +163,7 @@ templates:
       - $ref: "#/templates/enum"
       - $ref: "#/templates/record"
       - $ref: "#/templates/composite"
+      - $ref: "#/templates/union"
 
 provides:
   operation.client:
