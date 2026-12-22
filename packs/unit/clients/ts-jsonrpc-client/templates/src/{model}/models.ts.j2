@@ -1,5 +1,11 @@
+{%- macro model_name(dependency) -%}
+{%- if not dependency.is_self and dependency.symbol in used.locals -%}
+{{ dependency.path.pack.split('/')[1] | replace("-", " ") | title | replace(" ", "") }}
+{%- endif -%}
+{{ dependency.symbol }}
+{%- endmacro -%}
 {%- macro symbol_for(link) -%}
-{%- for dependency in file.dependencies %}{% if dependency.target.id == link.id %}{{ dependency.symbol }}{% endif %}{% endfor -%}
+{%- for dependency in file.dependencies %}{% if dependency.target.id == link.id %}{{ model_name(dependency) }}{% endif %}{% endfor -%}
 {%- endmacro -%}
 {%- macro ts_type(value) -%}
 {%- if value is none -%}unknown
@@ -9,26 +15,29 @@
 {%- elif value.is.number -%}number
 {%- elif value.is.string or value.is.temporal -%}string
 {%- elif value.is.record -%}{{ symbol_for(value.property.record) }}
+{%- elif value.kind == 'property' and value.property.kind == 'union' -%}{{ symbol_for(value.property.union) }}
 {%- elif value.is.composite -%}{{ symbol_for(value.property.composite) }}
 {%- elif value.is.geometry -%}GeoJson
 {%- else -%}unknown
 {%- endif -%}
 {%- endmacro -%}
 {#- Models are flattened: import field types, not unused inheritance dependencies. -#}
-{%- set used = namespace(ids=[], schemas=[]) -%}
-{%- for schema in schemas %}{% set used.schemas = used.schemas + [schema.id] %}{%- for field in schema.fields -%}
+{%- set used = namespace(ids=[], schemas=[], locals=[]) -%}
+{%- for schema in schemas %}{% set used.schemas = used.schemas + [schema.id] %}{% set used.locals = used.locals + [schema.name.pascal] %}{%- for field in schema.fields -%}
 {%- if field.value.is.schema -%}
 {%- set used.ids = used.ids + [field.value.schema.id] -%}
 {%- elif field.value.is.enum -%}
 {%- set used.ids = used.ids + [field.value.property.enum.id] -%}
 {%- elif field.value.is.record -%}
 {%- set used.ids = used.ids + [field.value.property.record.id] -%}
+{%- elif field.value.kind == 'property' and field.value.property.kind == 'union' -%}
+{%- set used.ids = used.ids + [field.value.property.union.id] -%}
 {%- elif field.value.is.composite -%}
 {%- set used.ids = used.ids + [field.value.property.composite.id] -%}
 {%- endif -%}
 {%- endfor -%}{%- endfor -%}
 {%- for dependency in file.dependencies %}{% if dependency.symbol and not dependency.is_self and dependency.target.id in used.ids %}
-import {% if dependency.template != 'enum' %}type {% endif %}{ {{ dependency.symbol }} } from "{{ (dependency.path.prefixed or pack.inputs.package_name ~ "/" ~ (dependency.path.pack | replace("src/", ""))) | replace(".ts", "") }}";
+import type { {{ dependency.symbol }}{% if model_name(dependency) != dependency.symbol %} as {{ model_name(dependency) }}{% endif %} } from "{{ (dependency.path.prefixed or pack.inputs.package_name ~ "/" ~ (dependency.path.pack | replace("src/", ""))) | replace(".ts", "") }}";
 {%- endif %}{% endfor %}
 
 {%- set geometry = namespace(used=false) %}

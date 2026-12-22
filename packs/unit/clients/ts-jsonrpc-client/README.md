@@ -4,9 +4,9 @@ Generates a typed TypeScript client for a daemon that speaks JSON-RPC (newline-d
 
 | IR                              | Generated                                                                                                                  |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| schema, enum, record, composite | `src/<group>/models.ts`, `src/<group>/enums.ts`: interfaces and enums (same as `ts-api-client`)                                              |
+| schema, enum, union, record, composite | `src/<group>/models.ts`, `src/<group>/enums.ts`: interfaces and enums (same as `ts-api-client`)                                              |
 | `rpc` Operation                 | `src/<group>/operations/<operation>.ts`: `Params`/`Result` types, a method token and `operation(client, params, options?)` |
-| Failure                         | `src/failures/<failure>.ts`: the wire code, `is<Failure>(error)` and a typed `<failure>Payload(error)`                     |
+| Failure                         | `src/<group>/failures.ts`: the wire code, `is<Failure>(error)` and a typed `<failure>Payload(error)`                     |
 | emitted Events                  | `src/events.ts`: a payload type and a token per Event in `operation.emissions` (only emitted Events)                       |
 | all `rpc` Operations            | `src/client.ts`: the `client_class` with one method per Operation and one `on<Event>` per emitted Event                    |
 | -                               | `src/index.ts`, `package.json`, `tsconfig.json`                                                                            |
@@ -34,6 +34,8 @@ await client.close();
 ```
 
 `DaemonClient.socket(path)` connects to a Unix socket or a Windows named pipe instead. `client.rpc` is the underlying runtime `RpcClient` for anything not generated.
+
+When two groups declare a type with the same name, the package root qualifies the conflicting exports with their group. Group modules keep the original names. Tagged unions use the declared discriminant and a typed `value` matching the Rust RPC representation.
 
 ## From the contract
 

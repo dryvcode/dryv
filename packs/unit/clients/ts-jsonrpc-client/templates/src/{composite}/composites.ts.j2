@@ -9,6 +9,7 @@
 {%- elif value.is.number -%}number
 {%- elif value.is.string or value.is.temporal -%}string
 {%- elif value.is.record -%}{{ symbol_for(value.property.record) }}
+{%- elif value.kind == 'property' and value.property.kind == 'union' -%}{{ symbol_for(value.property.union) }}
 {%- elif value.is.composite -%}{{ symbol_for(value.property.composite) }}
 {%- elif value.is.geometry -%}GeoJson
 {%- else -%}unknown

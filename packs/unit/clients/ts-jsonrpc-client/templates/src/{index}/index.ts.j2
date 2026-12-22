@@ -8,7 +8,7 @@ export * from "{{ pack.inputs.package_name }}/client";
 {%- if item.template == 'operation' %}
 {%- if item.symbol in clash.seen %}{% set clash.symbols = clash.symbols + [item.symbol] %}{% endif %}
 {%- set clash.seen = clash.seen + [item.symbol] %}
-{%- elif item.template in ['model','enum','record','composite'] %}
+{%- elif item.template in ['model','enum','record','composite','union'] %}
 {%- for subject in item.subjects %}{% set clash.models = clash.models + [subject.name.pascal] %}{% endfor %}
 {%- endif %}
 {%- endfor %}
@@ -16,7 +16,18 @@ export * from "{{ pack.inputs.package_name }}/client";
 {%- set from = (item.path.prefixed or pack.inputs.package_name ~ "/" ~ (item.path.pack | replace("src/", ""))) | replace(".ts", "") %}
 {%- set module = item.path.pack | replace("src/", "") | replace("/operations/", "/") | replace(".ts", "") %}
 {%- set pascal = item.symbol[:1] | upper ~ item.symbol[1:] if item.symbol else "" %}
-{%- if item.symbol in clash.symbols %}
+{%- set repeated = namespace(found=false) %}
+{%- if item.template in ['model','enum','record','composite','union'] %}
+{%- for subject in item.subjects if clash.models.count(subject.name.pascal) > 1 %}{% set repeated.found = true %}{% endfor %}
+{%- endif %}
+{%- if repeated.found %}
+{%- set owner = module.split('/')[0] | replace("-", " ") | title | replace(" ", "") %}
+export {% if item.template != 'enum' %}type {% endif %}{
+{%- for subject in item.subjects %}
+  {{ subject.name.pascal }}{% if clash.models.count(subject.name.pascal) > 1 %} as {{ owner }}{{ subject.name.pascal }}{% endif %},
+{%- endfor %}
+} from "{{ from }}";
+{%- elif item.symbol in clash.symbols %}
 export * as {{ module | replace("/", "_") | replace("-", "_") }} from "{{ from }}";
 {%- elif item.template == "operation" and (pascal ~ "Params" in clash.models or pascal ~ "Result" in clash.models) %}
 {%- set qualified = module | replace("/", " ") | replace("-", " ") | title | replace(" ", "") %}

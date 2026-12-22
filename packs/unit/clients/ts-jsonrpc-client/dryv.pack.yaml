@@ -32,6 +32,10 @@ selections:
     subject: property.enum
     scope: collects.group
 
+  unions:
+    subject: property.union
+    scope: collects.group
+
   records:
     subject: property.record
     scope: collects.group
@@ -77,6 +81,7 @@ templates:
       - $ref: "#/templates/enum"
       - $ref: "#/templates/record"
       - $ref: "#/templates/composite"
+      - $ref: "#/templates/union"
 
   composite:
     $ref: "#/selections/composites"
@@ -88,6 +93,19 @@ templates:
       - $ref: "#/templates/enum"
       - $ref: "#/templates/record"
       - $ref: "#/templates/composite"
+      - $ref: "#/templates/union"
+
+  union:
+    $ref: "#/selections/unions"
+    output:
+      path: [$(group.name.kebab)]
+      symbol: $(subject.name.pascal)
+    imports:
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/record"
+      - $ref: "#/templates/composite"
+      - $ref: "#/templates/union"
 
   model:
     $ref: "#/selections/models"
@@ -98,6 +116,7 @@ templates:
       - $ref: "#/templates/enum"
       - $ref: "#/templates/record"
       - $ref: "#/templates/composite"
+      - $ref: "#/templates/union"
       - $ref: "#/templates/model"
 
   failure:
@@ -110,6 +129,7 @@ templates:
       - $ref: "#/templates/enum"
       - $ref: "#/templates/record"
       - $ref: "#/templates/composite"
+      - $ref: "#/templates/union"
 
   events:
     $ref: "#/selections/all-operations"
@@ -120,6 +140,7 @@ templates:
       - $ref: "#/templates/enum"
       - $ref: "#/templates/record"
       - $ref: "#/templates/composite"
+      - $ref: "#/templates/union"
 
   operation:
     $ref: "#/selections/operations"
@@ -133,6 +154,7 @@ templates:
       - $ref: "#/templates/enum"
       - $ref: "#/templates/record"
       - $ref: "#/templates/composite"
+      - $ref: "#/templates/union"
 
   client:
     $ref: "#/selections/all-operations"
@@ -149,6 +171,7 @@ templates:
       - $ref: "#/templates/enum"
       - $ref: "#/templates/record"
       - $ref: "#/templates/composite"
+      - $ref: "#/templates/union"
       - $ref: "#/templates/failure"
       - $ref: "#/templates/events"
 

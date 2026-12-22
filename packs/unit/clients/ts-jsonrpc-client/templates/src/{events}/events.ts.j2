@@ -9,6 +9,7 @@
 {%- elif value.is.number -%}number
 {%- elif value.is.string or value.is.temporal -%}string
 {%- elif value.is.record -%}{{ symbol_for(value.property.record) }}
+{%- elif value.kind == 'property' and value.property.kind == 'union' -%}{{ symbol_for(value.property.union) }}
 {%- elif value.is.composite -%}{{ symbol_for(value.property.composite) }}
 {%- else -%}unknown
 {%- endif -%}
@@ -21,6 +22,7 @@
 {%- if value.is.schema %}{% set used.ids = used.ids + [value.schema.id] %}
 {%- elif value.is.enum %}{% set used.ids = used.ids + [value.property.enum.id] %}
 {%- elif value.is.record %}{% set used.ids = used.ids + [value.property.record.id] %}
+{%- elif value.kind == 'property' and value.property.kind == 'union' %}{% set used.ids = used.ids + [value.property.union.id] %}
 {%- elif value.is.composite %}{% set used.ids = used.ids + [value.property.composite.id] %}
 {%- endif %}
 {%- endif %}

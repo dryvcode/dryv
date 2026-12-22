@@ -16,7 +16,7 @@ import { {{ dependency.symbol }}{% if op.name.snake in clash.names %} as {{ op.g
 {%- for op in operations %}{% if op.emissions %}{% set uses.events = true %}{% endif %}{% endfor %}
 {%- if uses.events %}
 
-import * as events from "{{ pack.inputs.package_name }}/events";
+import * as $events from "{{ pack.inputs.package_name }}/events";
 {%- endif %}
 
 /** Typed client for the daemon: one method per rpc Operation and one subscription per notification. */
@@ -54,7 +54,7 @@ export class {{ pack.inputs.client_class }} {
 {%- set seen = namespace(names=[]) %}
 {%- for op in operations %}{% for emission in op.emissions %}{% if emission.event.name.qualified not in seen.names %}{% set seen.names = seen.names + [emission.event.name.qualified] %}
   /** Subscribes to the `{{ emission.event.name.qualified }}` event. Returns an unsubscribe function. */
-  on{{ emission.event.name.pascal }}(handler: (payload: events.{{ emission.event.name.pascal }}Payload) => void): () => void {
-    return this.rpc.subscribe(events.{{ emission.event.name.camel }}, handler);
+  on{{ emission.event.name.pascal }}(handler: (payload: $events.{{ emission.event.name.pascal }}Payload) => void): () => void {
+    return this.rpc.subscribe($events.{{ emission.event.name.camel }}, handler);
   }
 {% endif %}{% endfor %}{% endfor %}}
