@@ -122,6 +122,23 @@ export interface TransactionState {
 export interface RetryState {
   readonly maxAttempts: number;
   readonly backoff?: DurationState;
+  readonly growth?: "fixed" | "exponential";
+  readonly ceiling?: DurationState;
+  readonly deadline?: "attempt" | "call";
+}
+
+export interface StreamLimitsState {
+  readonly messageBytes?: number;
+  readonly messages?: number;
+  readonly idle?: DurationState;
+  readonly buffer?: number;
+  readonly pressure?: "wait" | "fail";
+  readonly halfClose?: "allowed" | "refused";
+  readonly partial?: "failure" | "end";
+  readonly resume?: {
+    readonly kind: "reopen" | "cursor";
+    readonly cursor?: string;
+  };
 }
 
 export interface IdempotencyState {
@@ -148,6 +165,8 @@ export interface ExecutionState {
     readonly recovery: "resume-queued";
   };
   readonly approval?: readonly OperationPortRefState[];
+  readonly expiry?: DurationState;
+  readonly stream?: StreamLimitsState;
   readonly idempotency?: IdempotencyState;
   readonly audit?: AuditState;
   readonly invalidates: readonly DeclarationRef<"operation">[];
@@ -235,6 +254,7 @@ export interface OperationState extends SemanticMetadataState {
   readonly group?: DeclarationRef<"group">;
   readonly feature?: DeclarationRef<"feature">;
   readonly role?: OperationRoleState;
+  readonly cost?: "cheap" | "costly";
   readonly input?: OperationInputState;
   readonly output?: OperationOutputState;
   readonly failures: readonly DeclarationRef<"failure">[];

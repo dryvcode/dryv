@@ -31,17 +31,34 @@ export function resolveDuration(
   return duration(value, field);
 }
 
-export function resolveRetry(options: {
+export interface RetryOptions {
   readonly maxAttempts: number;
   readonly backoff?: DurationInput;
-}): RetryState {
+  /** `exponential` doubles each delay; omission keeps every delay at `backoff`. */
+  readonly growth?: "fixed" | "exponential";
+  /** The longest delay between two attempts. Needs `backoff`. */
+  readonly ceiling?: DurationInput;
+  /** Whether a timeout bounds each attempt or the whole call. */
+  readonly deadline?: "attempt" | "call";
+}
+
+export function resolveRetry(options: RetryOptions): RetryState {
   if (!Number.isInteger(options.maxAttempts) || options.maxAttempts < 1) {
     throw new TypeError("retry maxAttempts must be >= 1");
+  }
+  if (options.growth !== undefined || options.ceiling !== undefined) {
+    if (options.backoff === undefined)
+      throw new TypeError("retry growth and ceiling need a backoff");
   }
   return {
     maxAttempts: options.maxAttempts,
     ...(options.backoff === undefined
       ? {}
       : { backoff: resolveDuration(options.backoff, "retry backoff") }),
+    ...(options.growth === undefined ? {} : { growth: options.growth }),
+    ...(options.ceiling === undefined
+      ? {}
+      : { ceiling: resolveDuration(options.ceiling, "retry ceiling") }),
+    ...(options.deadline === undefined ? {} : { deadline: options.deadline }),
   };
 }

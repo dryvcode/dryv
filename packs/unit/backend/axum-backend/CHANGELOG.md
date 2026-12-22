@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Evaluate the `null`, `empty` and `text` (contains, starts-with, ends-with) rule nodes in persistence checks.
+- Fail generation with a named message when a schedule asks for overlap skip/allow, missed skip/catch-up, a skipped-gap skip or a repeated second/both. The backend runs the latest due occurrence once, queued behind earlier work.
+- Not consumed: retry growth, ceiling and deadline, stream limits, WebSocket inputs and recheck, and the operation `cost` hint. This pack renders none of those concepts.
+
 ## 0.1.26
 
 - Declare `read-paging`, `read-bound`, `list-filters` and `dynamic-reads`. A read of many rows with no page, keyset or page number is cut at its `most`.

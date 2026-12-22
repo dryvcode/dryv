@@ -485,7 +485,7 @@ export function compileSchema(
       : Object.keys(resolver.projectionFields(value.projection))),
     ...Object.keys(value.fields),
   ];
-  if (order.length > 1) result.field_order = order;
+  if (order.length > 0) result.field_order = order;
   if (value.facets?.storage !== undefined) {
     const storage = value.facets.storage;
     result.facets = {

@@ -75,6 +75,15 @@ export function compileOperation(
       ...(value.execution.retry.backoff === undefined
         ? {}
         : { backoff: { seconds: value.execution.retry.backoff.seconds } }),
+      ...(value.execution.retry.growth === undefined
+        ? {}
+        : { growth: value.execution.retry.growth }),
+      ...(value.execution.retry.ceiling === undefined
+        ? {}
+        : { ceiling: { seconds: value.execution.retry.ceiling.seconds } }),
+      ...(value.execution.retry.deadline === undefined
+        ? {}
+        : { deadline: value.execution.retry.deadline }),
     };
   }
   if (value.execution.job !== undefined)
@@ -83,6 +92,27 @@ export function compileOperation(
     execution.approval = value.execution.approval.map((port) =>
       operationPortRef(port, resolver),
     );
+  }
+  if (value.execution.expiry !== undefined)
+    execution.expiry = { seconds: value.execution.expiry.seconds };
+  if (value.execution.stream !== undefined) {
+    const stream = value.execution.stream;
+    execution.stream = {
+      ...(stream.messageBytes === undefined
+        ? {}
+        : { message_bytes: stream.messageBytes }),
+      ...(stream.messages === undefined ? {} : { messages: stream.messages }),
+      ...(stream.idle === undefined
+        ? {}
+        : { idle: { seconds: stream.idle.seconds } }),
+      ...(stream.buffer === undefined ? {} : { buffer: stream.buffer }),
+      ...(stream.pressure === undefined ? {} : { pressure: stream.pressure }),
+      ...(stream.halfClose === undefined
+        ? {}
+        : { half_close: stream.halfClose }),
+      ...(stream.partial === undefined ? {} : { partial: stream.partial }),
+      ...(stream.resume === undefined ? {} : { resume: { ...stream.resume } }),
+    };
   }
   if (value.execution.idempotency !== undefined) {
     const { key, boundary, retention } = value.execution.idempotency;
@@ -246,6 +276,7 @@ export function compileOperation(
     };
   }
   if (value.role !== undefined) result.role = value.role;
+  if (value.cost !== undefined) result.cost = value.cost;
   semanticMetadata(value, result);
   group(value, resolver, result);
   return result;

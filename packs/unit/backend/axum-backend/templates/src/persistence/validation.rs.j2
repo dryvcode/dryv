@@ -143,6 +143,27 @@ pub fn evaluate(rule: &Rule, contexts: &Row) -> Result<Wire, ApiError> {
             .cloned()
             .unwrap_or(Wire::Null),
         "not" => Wire::Bool(!child(0)?.truth()),
+        "null" => Wire::Bool(child(0)?.is_null()),
+        "empty" => {
+            let value = child(0)?;
+            Wire::Bool(match &value {
+                Wire::Array(items) => items.is_empty(),
+                other => other.text().is_some_and(str::is_empty),
+            })
+        }
+        "text" => {
+            let value = child(0)?;
+            let operand = child(1)?;
+            Wire::Bool(match value.text().zip(operand.text()) {
+                Some((text, part)) => match rule.operator.as_str() {
+                    "contains" => text.contains(part),
+                    "starts-with" => text.starts_with(part),
+                    "ends-with" => text.ends_with(part),
+                    _ => return Err(ApiError::internal()),
+                },
+                None => false,
+            })
+        }
         "logical" => {
             let values: Result<Vec<_>, _> = rule
                 .children

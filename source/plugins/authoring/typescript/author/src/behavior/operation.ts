@@ -2,6 +2,7 @@ import {
   type DurationInput,
   resolveDuration,
   resolveRetry,
+  type RetryOptions,
 } from "#/behavior/duration";
 import {
   appliesToWrite,
@@ -188,6 +189,9 @@ export class OperationDeclaration<
   private _across: DeclarationRef<"schema">[] = [];
   private _failureFields: OperationFailureFieldState[] = [];
   private _approval?: ExecutionState["approval"];
+  private _expiry?: ExecutionState["expiry"];
+  private _streamLimits?: ExecutionState["stream"];
+  private _cost?: "cheap" | "costly";
   private _idempotency?: ExecutionState["idempotency"];
   private _audit?: AuditState;
   private _unknownProperties?: "reject" | "strip" | "keep";
@@ -471,10 +475,7 @@ export class OperationDeclaration<
     return this;
   }
 
-  retry(options: {
-    readonly maxAttempts: number;
-    readonly backoff?: DurationInput;
-  }): this {
+  retry(options: RetryOptions): this {
     this._retry = resolveRetry(options);
     return this;
   }
@@ -511,6 +512,49 @@ export class OperationDeclaration<
     )
       throw new TypeError("Approval needs this operation's own inputs");
     this._approval = [...(this._approval ?? []), ...ports];
+    return this;
+  }
+
+  /** How long an approval decision stays valid. Needs `confirm`. */
+  approvalExpiry(value: DurationInput): this {
+    this._expiry = resolveDuration(value, "approval expiry");
+    return this;
+  }
+
+  /** Bounds and endings for the streamed inputs or output. */
+  streamLimits(options: {
+    readonly messageBytes?: number;
+    readonly messages?: number;
+    readonly idle?: DurationInput;
+    readonly buffer?: number;
+    readonly pressure?: "wait" | "fail";
+    readonly halfClose?: "allowed" | "refused";
+    readonly partial?: "failure" | "end";
+    readonly resume?: {
+      readonly kind: "reopen" | "cursor";
+      readonly cursor?: string;
+    };
+  }): this {
+    const { idle, ...rest } = options;
+    if (
+      (options.resume?.kind === "cursor") !==
+      (options.resume?.cursor !== undefined)
+    )
+      throw new TypeError(
+        "resume names a cursor exactly when its kind is cursor",
+      );
+    this._streamLimits = {
+      ...rest,
+      ...(idle === undefined
+        ? {}
+        : { idle: resolveDuration(idle, "stream idle") }),
+    };
+    return this;
+  }
+
+  /** A planning hint about the work one call does; it never relaxes a bound or access rule. */
+  cost(value: "cheap" | "costly"): this {
+    this._cost = value;
     return this;
   }
 
@@ -605,6 +649,10 @@ export class OperationDeclaration<
         : { transaction: this._transaction }),
       ...(this._retry === undefined ? {} : { retry: this._retry }),
       ...(this._approval === undefined ? {} : { approval: this._approval }),
+      ...(this._expiry === undefined ? {} : { expiry: this._expiry }),
+      ...(this._streamLimits === undefined
+        ? {}
+        : { stream: this._streamLimits }),
       ...(this._idempotency === undefined
         ? {}
         : { idempotency: this._idempotency }),
@@ -695,6 +743,7 @@ export class OperationDeclaration<
       identity: this.identity,
       kind: "operation",
       ...(this._role === undefined ? {} : { role: this._role }),
+      ...(this._cost === undefined ? {} : { cost: this._cost }),
       ...(this._input === undefined
         ? {}
         : {

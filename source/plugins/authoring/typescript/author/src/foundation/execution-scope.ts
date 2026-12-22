@@ -2,6 +2,7 @@ import {
   type DurationInput,
   resolveDuration,
   resolveRetry,
+  type RetryOptions,
 } from "#/behavior/duration";
 import type { DurationState, RetryState } from "#/contracts/index";
 import { Declaration } from "#/foundation/declaration";
@@ -18,10 +19,7 @@ export abstract class ExecutionScope<
     return this;
   }
 
-  retry(options: {
-    readonly maxAttempts: number;
-    readonly backoff?: DurationInput;
-  }): this {
+  retry(options: RetryOptions): this {
     this._retry = resolveRetry(options);
     return this;
   }

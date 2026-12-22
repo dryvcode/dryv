@@ -75,6 +75,10 @@ impl Jobs {
 {% if not op.execution.approval and not op.execution.idempotency.key and not op.execution.idempotency.client %}
 {% if op.facets.schedule is not none and op.facets.schedule.identity == 'system' and not op.execution.rate_limits %}
 {% set clock = op.facets.schedule.schedule %}
+{% set plan = op.facets.schedule %}
+{% if plan.overlap in ['skip', 'allow'] or plan.missed in ['skip', 'catch-up'] or clock.skipped == 'skip' or clock.repeated in ['second', 'both'] %}
+    compile_error!("this backend runs one latest due occurrence queued behind earlier work: schedule overlap skip/allow, missed skip/catch-up, skipped gap skip and repeated second/both are not supported");
+{% endif %}
     /// Tick this operation from trusted scheduler code. Commit a due occurrence at most once.
     pub async fn schedule_{{ name(op) }}(&self, guard: &dyn ScheduleGuard, tick: Tick, input: {{ input_type(op) }}) -> Result<Option<JobId>, ApiError> {
         static SCHEDULE: Schedule = Schedule {
