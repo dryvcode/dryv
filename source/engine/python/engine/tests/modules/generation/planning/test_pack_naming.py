@@ -23,3 +23,16 @@ def test_name_variants_are_explicit_typed_planning_data() -> None:
     assert names.kebab == "user-api-key"
     assert names.constant == "USER_API_KEY"
     assert names.title == "User Api Key"
+
+
+def test_derived_properties_retain_the_family_for_generated_identifiers() -> None:
+    from dryv.engine.modules.generation.planning.resolution.naming import name_variant
+
+    for family in ("Text", "Name"):
+        value = f"org.shared.{family}.short"
+        owner = "#/groups/org.shared"
+        names = name_variants(value, owner)
+        assert names.pascal == name_variant(value, "pascal", owner) == f"{family}Short"
+        assert names.local == names.raw == "short"
+        assert names.qualified == value
+        assert names.snake == f"{family.lower()}_short"

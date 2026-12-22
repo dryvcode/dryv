@@ -100,7 +100,16 @@ class SemanticProjectionBase:
                 fields.append(ProjectedField("id", ProjectedScalar(identity.stable_id)))
             elif child.name == "name":
                 fields.append(
-                    ProjectedField("name", self.names.project(identity.local_name, child))
+                    ProjectedField(
+                        "name",
+                        self.names.project(
+                            identity.local_name,
+                            child,
+                            owner=source.group.ref
+                            if property_lifecycle and isinstance(source, PropertyDefinitionBase)
+                            else None,
+                        ),
+                    )
                 )
             elif child.name == "description":
                 fields.append(ProjectedField("description", _optional_scalar(source.description)))

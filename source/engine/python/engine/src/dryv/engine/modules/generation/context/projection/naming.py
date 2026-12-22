@@ -42,7 +42,9 @@ class NameProjector:
         self._cache[key] = resolved
         return resolved
 
-    def project(self, name: str, request: RequestedField) -> ProjectedObject:
+    def project(
+        self, name: str, request: RequestedField, *, owner: str | None = None
+    ) -> ProjectedObject:
         fields: list[ProjectedField] = []
         for child in requested_children(request, ContextTypeRef("name")):
             variant = _NAME_VARIANTS.get(child.name)
@@ -51,7 +53,9 @@ class NameProjector:
             fields.append(
                 ProjectedField(
                     variant,
-                    ProjectedScalar(self.value(name, variant)),
+                    ProjectedScalar(
+                        name_variant(name, variant, owner) or self.value(name, variant)
+                    ),
                 )
             )
         return ProjectedObject(tuple(sorted(fields, key=lambda item: item.name)))

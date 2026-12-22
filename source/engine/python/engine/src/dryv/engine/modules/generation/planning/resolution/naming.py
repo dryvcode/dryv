@@ -53,7 +53,15 @@ def _words(value: str) -> list[str]:
     return [part.lower() for part in normalized.split() if part]
 
 
-def name_variant(value: str, variant: NameVariant) -> str | None:
+def _stem(value: str, local: str, owner: str | None) -> str:
+    """A derived property keeps its family, even when several families share a leaf."""
+    if owner is None:
+        return local
+    prefix = owner.removeprefix("#/groups/") + "."
+    return value.removeprefix(prefix) if value.startswith(prefix) else local
+
+
+def name_variant(value: str, variant: NameVariant, owner: str | None = None) -> str | None:
     local = value
     qualified: str | None = None
     if is_qualified_name(value):
@@ -67,7 +75,7 @@ def name_variant(value: str, variant: NameVariant) -> str | None:
     if variant == "qualified":
         return qualified
 
-    words = _words(local) or [local.lower()]
+    words = _words(_stem(value, local, owner)) or [local.lower()]
     if variant == "camel":
         return words[0] + "".join(word[:1].upper() + word[1:] for word in words[1:])
     if variant == "pascal":
@@ -86,7 +94,7 @@ def name_variant(value: str, variant: NameVariant) -> str | None:
 
 
 @lru_cache(maxsize=65536)
-def name_variants(value: str) -> NameVariants:
+def name_variants(value: str, owner: str | None = None) -> NameVariants:
     """Pure in `value` and the result is frozen, so equal names share one computed instance."""
     group: str | None = None
     local = value
@@ -95,7 +103,7 @@ def name_variants(value: str) -> NameVariants:
         group, local = split_qualified_name(value)
         qualified = value
 
-    words = _words(local) or [local.lower()]
+    words = _words(_stem(value, local, owner)) or [local.lower()]
     pascal = "".join(word[:1].upper() + word[1:] for word in words)
     camel = words[0] + "".join(word[:1].upper() + word[1:] for word in words[1:])
     group_words = _words(group) if group is not None else []

@@ -54,7 +54,14 @@ def _compute_clashing_names(indexes: SemanticIndexes) -> frozenset[str]:
     return frozenset(local for (_, local), groups in owners.items() if len(groups) > 1)
 
 
-def _subject_names(partition: InvocationPartition) -> NameVariants | None:
+def _member_names(subject: SubjectIdentity, indexes: SemanticIndexes) -> NameVariants:
+    owner = (
+        indexes.ownership.group_for(subject) if subject.subject.startswith("property.") else None
+    )
+    return name_variants(subject.local_name, owner)
+
+
+def _subject_names(partition: InvocationPartition, indexes: SemanticIndexes) -> NameVariants | None:
     if partition.axis.kind != "subject":
         return None
     unique = tuple(
@@ -71,7 +78,7 @@ def _subject_names(partition: InvocationPartition) -> NameVariants | None:
                 f"{len(unique)} canonical subjects"
             ),
         )
-    return name_variants(unique[0].local_name)
+    return _member_names(unique[0], indexes)
 
 
 def planning_environment(
@@ -81,7 +88,7 @@ def planning_environment(
     if partition is None:
         return PlanningEnvironment()
 
-    subject = _subject_names(partition)
+    subject = _subject_names(partition, indexes)
     feature_ref: str | None = None
     group_ref: str | None = None
 
@@ -270,7 +277,7 @@ def resolve_output(
         for subject in partition.represented_subjects:
             value = resolve_planning_text(
                 output.symbol,
-                environment=replace(environment, subject=name_variants(subject.local_name)),
+                environment=replace(environment, subject=_member_names(subject, indexes)),
                 field=f"templates.{template_key}.output.symbol",
             )
             if value in seen:

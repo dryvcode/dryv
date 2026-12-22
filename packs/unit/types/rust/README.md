@@ -49,3 +49,5 @@ Enable `rpc: true` on the Rust types activation and supply `runtime_dependency` 
 ## HTTP properties
 
 HTTP models retain named primitives and temporal types. An instant with declared precision normalizes clock values to UTC and serializes exactly the authored number of fractional digits. Invalid wire timestamps and constrained strings fail deserialization. HTTP failures live in their group with a public failure index.
+
+A derived property keeps its family in the generated identifier. Within the same group, `Name.short` and `Text.short` become `NameShort` and `TextShort`. The group prefix stays on the crate-wide symbol.
