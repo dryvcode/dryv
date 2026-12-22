@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
 
 from dryv.engine.contracts.semantic import (
     DryvIR,
@@ -22,6 +23,7 @@ from dryv.engine.modules.semantic.validation.common import (
     _PATH_PARAMETER,
     _child,
     _effective_group_http_root,
+    _effective_scope_http_path,
     _error,
     _reference_kind,
     _registry_name,
@@ -61,10 +63,29 @@ def _validate_http(
         if group_name is None or group_name not in ir.groups
         else _effective_group_http_root(ir, group_name)
     )
-    # A group's HTTP root can carry placeholders; they place inputs for every route beneath it.
-    placeholders = set(_PATH_PARAMETER.findall(facet.path)) | set(
-        _PATH_PARAMETER.findall(group_root or "")
-    )
+    # Validate each public address separately. A repeated segment cannot consume a second
+    # value from the same port, and a binding must exist on every provider's path.
+    routes = {
+        _effective_scope_http_path(ir, app_name, group_name, facet.path) or "/"
+        for app_name, app in ir.applications.items()
+        if any(ref.ref == f"#/operations/{operation_name}" for ref in app.provides)
+    } or {(group_root or "").rstrip("/") + facet.path}
+    required_placeholders: set[str] = set()
+    placeholders: set[str] | None = None
+    for route in sorted(routes):
+        counts = Counter(_PATH_PARAMETER.findall(route))
+        required_placeholders.update(counts)
+        placeholders = set(counts) if placeholders is None else placeholders.intersection(counts)
+        for key, count in counts.items():
+            if count > 1:
+                diagnostics.append(
+                    _error(
+                        "ir.http.path_placeholder_repeated",
+                        f"path placeholder {{{key}}} occurs {count} times in {route!r}; use distinct names",
+                        _child(path, "path"),
+                    )
+                )
+    placeholders = placeholders or set()
     bound_placeholders: set[str] = set()
     fields = {item.name: item for item in operation_input_fields(ir, operation)}
     whole_input_bound = False
@@ -242,7 +263,7 @@ def _validate_http(
                     )
                 )
 
-    for placeholder in sorted(placeholders - bound_placeholders):
+    for placeholder in sorted(required_placeholders - bound_placeholders):
         diagnostics.append(
             _error(
                 "ir.http.path_placeholder_unbound",

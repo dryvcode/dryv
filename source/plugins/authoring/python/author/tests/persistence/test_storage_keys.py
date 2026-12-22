@@ -22,25 +22,30 @@ def test_class_body_identity_keeps_order() -> None:
     class Forward(dryv.Schema):
         project_id = dryv.Field(text)
         position = dryv.Field(text)
-
-        @classmethod
-        def facets(cls) -> Any:
-            return dryv.Storage("roots", identity=(cls.project_id, cls.position))
+        facets = dryv.Storage("roots", identity=(project_id, position))
 
     @group.schema("Backward")
     class Backward(dryv.Schema):
         project_id = dryv.Field(text)
         position = dryv.Field(text)
+        facets = dryv.Storage("roots_back", identity=(position, project_id))
 
-        @classmethod
-        def facets(cls) -> Any:
-            return dryv.Storage("roots_back", identity=(cls.position, cls.project_id))
+    @group.schema("Root", abstract=True)
+    class Root(dryv.Schema):
+        project_id = dryv.Field(text)
+
+    @group.schema("Inherited")
+    class Inherited(Root):
+        position = dryv.Field(text)
+        facets = dryv.Storage("inherited", identity=(Root.project_id, position))
 
     app = dryv.App("t01").groups(group)
     forward, backward = _storage(app, "Forward"), _storage(app, "Backward")
     assert forward is not None and backward is not None
     assert forward.primary_key == ("project_id", "position")
     assert backward.primary_key == ("position", "project_id")
+    inherited = _storage(app, "Inherited")
+    assert inherited is not None and inherited.primary_key == forward.primary_key
 
 
 def test_class_body_keys_reject_missing_foreign_and_repeated_parts() -> None:

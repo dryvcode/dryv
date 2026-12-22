@@ -186,7 +186,6 @@ class Storage:
         """Apply the keys given to the constructor to the finished schema, once."""
         if self._resolved:
             return self
-        self._resolved = True
         groups = [
             *(() if self._keys is None else (("identity", self._keys),)),
             *(("unique", item) for item in self._unique),
@@ -206,12 +205,19 @@ class Storage:
             names = tuple(item.name for item in fields)
             if len(set(names)) != len(names):
                 raise AuthoringError(f"Storage {kind} repeats a field")
+        if groups:
+            if self.owner is not None and self.owner not in schema.__mro__:
+                raise AuthoringError("Storage facet belongs to a different schema")
+            # The concrete table owns the key, even when its first field is inherited.
+            self.owner = schema
+        for kind, fields in groups:
             if kind == "identity":
                 self.identity(*fields)
             elif kind == "unique":
                 self.unique(*fields)
             else:
                 self.index(*fields)
+        self._resolved = True
         return self
 
     def _names(self, fields: tuple[FieldInfo, ...]) -> tuple[str, ...]:
@@ -219,7 +225,7 @@ class Storage:
             item.reference()
             if self.owner is None:
                 self.owner = item.owner
-            if item.owner is not self.owner:
+            if self.owner is None or item.owner not in self.owner.__mro__:
                 raise AuthoringError("Storage fields must belong to the same schema")
         return tuple(item.name for item in fields)
 

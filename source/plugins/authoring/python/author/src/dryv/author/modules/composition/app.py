@@ -42,7 +42,7 @@ from dryv.author.modules.composition.composition import (
     AppDeclaration,
     GroupDeclaration,
 )
-from dryv.author.modules.composition.facets import AppFacets
+from dryv.author.modules.composition.facets import AppFacets, HttpScope
 from dryv.author.modules.composition.group import Group
 from dryv.author.modules.composition.registration import SourceGroup, user_origin
 from dryv.author.modules.composition.scope import Scope
@@ -74,7 +74,8 @@ if TYPE_CHECKING:
 
 
 class ProvidedOperation(Protocol):
-    ref: OperationRef | None
+    @property
+    def ref(self) -> OperationRef | None: ...
 
 
 @dataclass(frozen=True)
@@ -117,6 +118,15 @@ class AppAccess:
             raise AuthoringError("Only a relay takes policies")
 
 
+@dataclass(frozen=True)
+class _Relay:
+    operations: tuple[ProvidedOperation, ...]
+    policies: tuple[Policy[Any], ...]
+    approvals: Literal["exact"] | None
+    expiry: DurationInput | None
+    streams: bool
+
+
 class App:
     """Strict public app constructor; the private subtype preserves SDK capture recognition."""
 
@@ -134,6 +144,29 @@ class App:
     def scope(self) -> Scope:
         """The shared settings of this app: `atlas.scope.timeout(seconds(30))`."""
         return Scope(self)
+
+    def _scope_http(self, value: HttpScope) -> None:
+        self.facets(AppFacets(http=value))
+
+    def relays(
+        self,
+        *operations: ProvidedOperation,
+        policies: Sequence[Policy[Any]],
+        approvals: Literal["exact"] | None = None,
+        expiry: DurationInput | None = None,
+        streams: bool = False,
+    ) -> Self:
+        """Forward only the named operations, each from its unique provider in this project."""
+        if (
+            not operations
+            or not policies
+            or any(not isinstance(getattr(op, "ref", None), OperationRef) for op in operations)
+        ):
+            raise AuthoringError("A relay needs registered operations and policies")
+        self._relay_requests.append(_Relay(operations, tuple(policies), approvals, expiry, streams))
+        return self
+
+    _relay_requests: list[_Relay]
 
     def authenticated(self, value: bool = True) -> Self:
         raise NotImplementedError
@@ -380,6 +413,8 @@ class _App(AppDeclaration, App):
         self.pending_execution: tuple[Store | None, tuple[Workflow, ...]] | None = None
         self._provided_groups: list[SourceGroup] = []
         self._relay_checks: list[tuple[_App, Ref]] = []
+        self._relay_requests = []
+        self.http_scope: HttpScope | None = None
 
     def stores(
         self,
@@ -456,6 +491,7 @@ class _App(AppDeclaration, App):
         if facets is None or http_root is not None:
             raise AuthoringError("Use an authored application Facets declaration")
         super().facets(http_root=None if facets.http is None else facets.http.root)
+        self.http_scope = facets.http
         self.http_auth = () if facets.http is None else tuple(c.state for c in facets.http.auth)
         self.http_statuses = (
             () if facets.http is None else tuple(item.raw for item in facets.http.statuses)
@@ -530,6 +566,37 @@ class _App(AppDeclaration, App):
 
     def to_state(self) -> ApplicationState:
         state = super().to_state()
+        if self._relay_requests:
+            # Resolve against this project only. Repeated captures never accumulate grants.
+            resolved = _App(self._key)
+            for request in self._relay_requests:
+                for op in request.operations:
+                    if op.ref is None:
+                        raise AuthoringError("A relay needs a registered operation")
+                    providers = [
+                        app
+                        for app in current().applications
+                        if app is not self and op.ref.ref() in app._provided()
+                    ]
+                    if len(providers) != 1:
+                        raise AuthoringError(
+                            "A relayed operation needs exactly one other provider in the project"
+                        )
+                    resolved._access_app(
+                        AppAccess(
+                            providers[0],
+                            operations=(op,),
+                            relay=True,
+                            policies=request.policies,
+                            approvals=request.approvals
+                            or (
+                                "exact" if getattr(op.ref.declaration, "_approval", None) else None
+                            ),
+                            expiry=request.expiry,
+                            streams=request.streams,
+                        )
+                    )
+            state = replace(state, relays=(*(state.relays or ()), *resolved._relays))
         accesses: list[StoreAccessState] = []
         for selected, can_read, can_write in self.pending_access:
             target = selected if selected is not None else current().app_default(self.ref())

@@ -114,3 +114,36 @@ def test_a_group_root_placeholder_nobody_binds_is_still_reported() -> None:
     ]
     raw = _group_root(_raw(bindings), "/v1/{id}", "/rename")
     assert "ir.http.path_placeholder_unbound" in _codes(raw)
+
+
+@pytest.mark.parametrize(
+    ("app_root", "group_root", "path"),
+    [
+        ("/api", "/notes", "/{id}/{id}"),
+        ("/api", "/notes/{id}", "/{id}"),
+        ("/{id}", "/notes", "/{id}"),
+    ],
+)
+def test_placeholder_names_are_unique_on_the_joined_route(
+    app_root: str, group_root: str, path: str
+) -> None:
+    body = {"kind": "body", "representation": {"kind": "json"}}
+    raw = _group_root(
+        _raw(
+            [
+                {"port": _port("id"), "source": {"kind": "path", "name": "id"}},
+                {"port": _port("title"), "source": body},
+                {"port": _port("text"), "source": body},
+            ]
+        ),
+        group_root,
+        path,
+    )
+    raw["applications"] = {
+        "api": {"groups": [_G], "provides": [{"$ref": _OP}], "facets": {"http": {"root": app_root}}}
+    }
+    assert _codes(raw) == ["ir.http.path_placeholder_repeated"]
+    raw["operations"]["notes.Rename"]["facets"]["http"]["path"] = "/rename"
+    if app_root == "/api" and group_root == "/notes":
+        raw["applications"]["api"]["facets"]["http"]["root"] = "/api/{id}"
+    assert _codes(raw) == []

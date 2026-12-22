@@ -72,7 +72,9 @@ def capture_applications(
         )
         for app in graph.applications
     )
-    with resolving(Resolution(scopes, tuple(group.scope() for group in graph.groups))):
+    with resolving(
+        Resolution(scopes, tuple(group.scope() for group in graph.groups), graph.applications)
+    ):
         state = _assemble_snapshot(
             key,
             info,

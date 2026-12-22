@@ -15,27 +15,12 @@ def _usage(mode: str) -> dict[str, tuple[bool | None, bool | None]]:
     class Publisher(dryv.Schema):
         description = dryv.Field(text).nullable()
 
-    if mode == "modify":
-
-        @group.projection(Publisher)
-        class Edit:
-            purpose = CUSTOM
-            pick = (Publisher.description,)
+    @group.projection(Publisher)
+    class Edit:
+        purpose = CUSTOM
+        pick = (Publisher.description.optional() if mode == "pick" else Publisher.description,)
+        if mode == "modify":
             modify = (Publisher.description.optional(),)
-
-    elif mode == "pick":
-
-        @group.projection(Publisher)
-        class Edit:  # type: ignore[no-redef]
-            purpose = CUSTOM
-            pick = (Publisher.description.optional(),)
-
-    else:
-
-        @group.projection(Publisher)
-        class Edit:  # type: ignore[no-redef]
-            purpose = CUSTOM
-            pick = (Publisher.description,)
 
     state = next(
         item.state

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from copy import copy
 from dataclasses import dataclass
-from typing import ClassVar, Generic, Literal, Self, TypeVar, cast, overload
+from typing import Any, ClassVar, Generic, Literal, Self, TypeVar, cast, overload
 
 from dryv.author.contracts import (
     QueryComparisonState,
@@ -24,6 +24,7 @@ from dryv.author.modules.behavior.handles import (
     Computation,
     Expression,
     ObjectComputation,
+    PolicyValue,
     ReadHandle,
 )
 from dryv.author.modules.foundation.contexts import Context, ObjectSlot, slots
@@ -437,6 +438,7 @@ class Read:
         self.raw: ReadQuery = read_query(schema_ref(schema))
         self.parameters: type[Parameters] | None = None
         self._found: type[Parameters] | None = None
+        self.owner_parameter: tuple[Parameter[Any], PolicyValue[Any]] | None = None
         self._absent: Literal["skip", "empty", "require"] = "skip"
         self.pagination: str | None = None
         self._result_shape: type[Shape] | None = None
@@ -617,6 +619,38 @@ class Read:
         self.raw.include_deleted()
         return self
 
+    def owned(self) -> Read:
+        """Restrict a derived read to one direct owner supplied by a guaranteed policy."""
+        from dryv.author.modules.persistence.storage import _with_class_words, schema_facets
+
+        if self.owner_parameter is not None:
+            raise AuthoringError("This read already has an owner")
+        owners = [
+            owner
+            for base in self.schema.__mro__
+            if base is not Schema
+            and issubclass(base, Schema)
+            and (owner := _with_class_words(base, schema_facets(base)).owner) is not None
+        ]
+        if len(owners) != 1 or isinstance(owners[0], tuple) or owners[0].value is None:
+            raise AuthoringError("owned() needs one direct Owner(field, policy value)")
+        field, value = owners[0].field, owners[0].value
+        if (
+            fields_of(self.schema).get(field.name) is not field
+            or field.spec.to_state().ref != value.slot.reference().ref()
+        ):
+            raise AuthoringError("The owner field must match the policy value")
+        parameter = Parameter(value.slot.value)
+        type("OwnerParameters", (Parameters,), {field.name: parameter})
+        derived = self.derive()
+        derived.owner_parameter = (parameter, value)
+        derived.sync_parameters()
+        column = QueryRow(schema_ref(self.schema)).column(field.reference()).state
+        derived.raw.add_conditions(
+            (QueryComparisonState(column=column, operator="equal", parameter=field.name),)
+        )
+        return derived
+
     def params(self, value: type[Parameters]) -> Read:
         if self.parameters is not None:
             raise AuthoringError("Query parameters are already configured")
@@ -643,6 +677,11 @@ class Read:
             raise AuthoringError(
                 f"find derives {sorted(declared.keys() & found.keys())}, which the read declares too"
             )
+        if self.owner_parameter is not None:
+            parameter, _ = self.owner_parameter
+            if parameter.name in declared or parameter.name in found:
+                raise AuthoringError(f"Owner parameter {parameter.name!r} is already bound")
+            declared[parameter.name] = parameter
         return {**declared, **found}
 
     def sync_parameters(self) -> None:

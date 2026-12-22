@@ -1,6 +1,6 @@
 """Public exports, typed construction and wiring added for the v3 authoring pass."""
 
-from typing import Any, cast
+from typing import cast
 
 import pytest
 
@@ -28,7 +28,7 @@ def test_facade_exports_the_reusable_behavior_settings_and_field_rules() -> None
 def test_find_is_the_operator_module_and_the_field_rule() -> None:
     assert find_module is dryv.find
     assert find_module.EQUAL is dryv.Filter.EQUAL
-    rule = cast(Any, dryv.find)(filter=[find_module.EQUAL], sort=True)
+    rule = dryv.find(filter=[find_module.EQUAL], sort=True)
     assert isinstance(rule, dryv.FieldFind) and rule == dryv.FieldFind((find_module.EQUAL,), True)
 
 
@@ -92,17 +92,14 @@ def test_identity_names_follow_the_declared_storage_with_either_facets_spelling(
     @group.schema
     class Written(dryv.Schema):
         code = dryv.Field(text)
-
-        @classmethod
-        def facets(cls) -> Any:
-            return dryv.Storage("written", identity=(cls.code,))
+        facets = dryv.Storage("written", identity=(code,))
 
     @group.schema
     class Method(dryv.Schema):
         code = dryv.Field(text)
 
         @classmethod
-        def facets(cls) -> Any:
+        def facets(cls) -> dryv.Storage:
             return dryv.Storage("method", identity=(cls.code,))
 
     @group.schema
@@ -112,3 +109,28 @@ def test_identity_names_follow_the_declared_storage_with_either_facets_spelling(
     assert identity_names(Written) == identity_names(Method) == ("code",)
     with pytest.raises(AuthoringError, match="no identity"):
         identity_names(Bare)
+
+
+def test_search_rule_and_class_body_storage_are_typed() -> None:
+    from dryv.author import Field, Group, Property, Schema, find
+    from dryv.author.find import CONTAINS, EQUAL
+    from dryv.author.storage import Storage
+
+    assert Schema.facets().storage is None
+    group = Group("records")
+    name = group.property("Name", Property.string())
+    searchable = find(filter=(EQUAL, CONTAINS), sort=True, search=True)
+
+    @group.schema
+    class Record(Schema):
+        display_name = Field(name).find(searchable)
+        alias = Field(name).find(searchable(sort=False)).optional()
+        facets = Storage("records", identity=(display_name,))
+
+    record = next(
+        item.state
+        for item in dryv.App("app").groups(group).snapshot().declarations
+        if isinstance(item.state, SchemaState) and item.name == "Record"
+    )
+    assert record.facets is not None and record.facets.storage is not None
+    assert searchable.sort and not searchable(sort=False).sort

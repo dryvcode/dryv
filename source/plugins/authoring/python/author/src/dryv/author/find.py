@@ -2,9 +2,10 @@
 
 import sys
 import types
-from typing import Any, Literal
+from typing import Literal, cast
 
 from dryv.author.contracts.foundation.vocabulary import Filter, FilterSet
+from dryv.author.modules.schema.capabilities import find as make_find
 
 ALL = FilterSet.ALL
 EQUAL: Literal[Filter.EQUAL] = Filter.EQUAL
@@ -60,10 +61,31 @@ __all__ = [
 class _FindModule(types.ModuleType):
     """`find` is the operator namespace and the field rule: `find.EQUAL`, `find(filter=[find.IN])`."""
 
-    def __call__(self, *args: Any, **kwargs: Any) -> Any:
-        from dryv.author.modules.schema.capabilities import find as make
-
-        return make(*args, **kwargs)
+    __call__ = staticmethod(make_find)
+    ALL: FilterSet
+    EQUAL: Literal[Filter.EQUAL]
+    NOT_EQUAL: Literal[Filter.NOT_EQUAL]
+    IN: Literal[Filter.IN]
+    NOT_IN: Literal[Filter.NOT_IN]
+    CONTAINS: Literal[Filter.CONTAINS]
+    PREFIX: Literal[Filter.PREFIX]
+    ENDS_WITH: Literal[Filter.ENDS_WITH]
+    GREATER_THAN: Literal[Filter.GREATER_THAN]
+    GREATER_THAN_OR_EQUAL: Literal[Filter.GREATER_THAN_OR_EQUAL]
+    LESS_THAN: Literal[Filter.LESS_THAN]
+    LESS_THAN_OR_EQUAL: Literal[Filter.LESS_THAN_OR_EQUAL]
+    BETWEEN: Literal[Filter.BETWEEN]
+    BEFORE: Literal[Filter.BEFORE]
+    AFTER: Literal[Filter.AFTER]
+    IS_NULL: Literal[Filter.IS_NULL]
+    IS_NOT_NULL: Literal[Filter.IS_NOT_NULL]
+    EXISTS: Literal[Filter.EXISTS]
+    NOT_EXISTS: Literal[Filter.NOT_EXISTS]
+    CONTAINS_ANY: Literal[Filter.CONTAINS_ANY]
+    CONTAINS_ALL: Literal[Filter.CONTAINS_ALL]
+    IS_EMPTY: Literal[Filter.IS_EMPTY]
+    IS_NOT_EMPTY: Literal[Filter.IS_NOT_EMPTY]
 
 
 sys.modules[__name__].__class__ = _FindModule
+find = cast(_FindModule, sys.modules[__name__])

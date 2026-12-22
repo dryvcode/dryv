@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
-from typing import Literal, Self, TypeVar, cast, overload
+from typing import TYPE_CHECKING, Literal, Self, TypeVar, cast, overload
 
 from dryv.author._version import AUTHOR_REPRESENTATION_VERSION, AUTHOR_VERSION
 from dryv.author.contracts import (
@@ -349,11 +349,16 @@ class GroupDeclaration(Declaration, MetadataMixin):
         )
 
 
+if TYPE_CHECKING:
+    from dryv.author.modules.composition.facets import HttpScope
+
+
 class FeatureDeclaration(Declaration, MetadataMixin):
     """A named unit owned by one group; a registration scope for owned declarations."""
 
     def __init__(self) -> None:
         super().__init__("feature")
+        self.http_scope: HttpScope | None = None
         self._base: FeatureDeclaration | None = None
         self._abstract = False
         self._failure_profiles: list[FailureProfile] = []

@@ -8,13 +8,13 @@ The names must match `group.py`; `test_group_stub.py` checks that.
 from __future__ import annotations
 
 import builtins
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any, Literal, Protocol, Self, TypeVar, overload
 
 if TYPE_CHECKING:
     from dryv.author.modules.composition.app import App
     from dryv.author.modules.composition.facets import HttpScope
-    from dryv.author.modules.interface.facets import Rpc
+    from dryv.author.modules.interface.facets import Http, OperationFacets, Rpc, Schedule, WebSocket
 from dryv.author.contracts import EventDelivery, RegistryName, TrustedKeyState
 from dryv.author.contracts.foundation.metadata import KindChoice, Note
 from dryv.author.contracts.foundation.vocabulary import (
@@ -30,6 +30,7 @@ from dryv.author.modules.behavior.events import Event
 from dryv.author.modules.behavior.handles import (
     Calculation,
     Computation,
+    EitherPolicy,
     Expression,
     Failure,
     ObjectComputation,
@@ -37,7 +38,7 @@ from dryv.author.modules.behavior.handles import (
     ReadHandle,
     TransactionHandle,
 )
-from dryv.author.modules.behavior.operations import Operation
+from dryv.author.modules.behavior.operations import NamedOperation, Operation
 from dryv.author.modules.behavior.workflows import Workflow
 from dryv.author.modules.composition import declarative
 from dryv.author.modules.composition.composition import FeatureDeclaration
@@ -94,6 +95,7 @@ _OPERATION_WORDS = frozenset(
         "input",
         "output",
         "policies",
+        "requires",
         "failures",
         "emits",
         "on",
@@ -181,7 +183,22 @@ class __Declarations_projection(Protocol):
         examples: tuple[SchemaExample, ...] = (),
     ) -> ProjectionSchema: ...
 
+_Facet = Http | Rpc | WebSocket | Schedule | OperationFacets
+_Requirement = Policy[Any] | EitherPolicy
+
 class __Declarations_operation(Protocol):
+    @overload
+    def __call__(
+        self,
+        name: str,
+        *,
+        input: type[Schema] | ProjectionSchema | Sequence[type[Schema]] | None = None,
+        output: type[Schema] | ProjectionSchema | Property[Any] | None = None,
+        requires: _Requirement | Sequence[_Requirement] | None = None,
+        failures: Failure | Sequence[Failure] | None = None,
+        emits: Event[Any] | Sequence[Event[Any]] | None = None,
+        facets: _Facet | Sequence[_Facet] | None = None,
+    ) -> NamedOperation: ...
     @overload
     def __call__(self, name: str, value: Operation[P, Q]) -> Operation[P, Q]: ...
     @overload
@@ -189,6 +206,18 @@ class __Declarations_operation(Protocol):
     def __call__(self, name: type[declarative.Operation], /) -> Any: ...
 
 class __Declarations_event(Protocol):
+    @overload
+    def __call__(
+        self, name: str, *, payload: type[S], delivery: EventDelivery | None = None
+    ) -> Event[S]: ...
+    @overload
+    def __call__(
+        self, name: str, *, payload: Property[T], delivery: EventDelivery | None = None
+    ) -> Event[T]: ...
+    @overload
+    def __call__(
+        self, name: str, *, payload: None = None, delivery: EventDelivery | None = None
+    ) -> Event[None]: ...
     @overload
     def __call__(self, name: str, value: Event[T]) -> Event[T]: ...
     @overload
@@ -199,7 +228,7 @@ class __Declarations_failure(Protocol):
     def __call__(
         self,
         name: str,
-        code: str,
+        code: str | None = None,
         *,
         payload: PropertyInfo | type[Schema] | None = None,
         description: str | None = None,

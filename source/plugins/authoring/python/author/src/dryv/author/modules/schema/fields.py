@@ -53,7 +53,7 @@ from dryv.author.modules.schema.schemas import unknown as _unknown
 if TYPE_CHECKING:
     from dryv.author.modules.behavior.handles import Calculation, Computation, Policy
     from dryv.author.modules.foundation.contexts import Context
-    from dryv.author.modules.persistence.storage import Relation, SchemaFacets, Storage
+    from dryv.author.modules.persistence.storage import Relation, SchemaFacets
     from dryv.author.modules.schema.invariants import Invariant
     from dryv.author.modules.schema.sources import Source
 
@@ -178,7 +178,15 @@ class FieldInspection(FieldSpec):
         return value._has_default
 
 
-class Schema:
+class _SchemaType(type):
+    def facets(cls) -> SchemaFacets:
+        """Default for a schema that declares neither storage nor a facets method."""
+        from dryv.author.modules.persistence.storage import SchemaFacets
+
+        return SchemaFacets()
+
+
+class Schema(metaclass=_SchemaType):
     """A declaration, never a record instance. Subclassing maps to canonical extends."""
 
     registration: ClassVar[Registration | None] = None
@@ -187,13 +195,6 @@ class Schema:
     def __init_subclass__(cls, abstract: bool = False, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
         cls.__dryv_abstract__ = abstract
-
-    @classmethod
-    def facets(cls) -> SchemaFacets | Storage:
-        """Storage and key facets: a `facets()` class method returns `Storage(...)` or `SchemaFacets`."""
-        from dryv.author.modules.persistence.storage import SchemaFacets
-
-        return SchemaFacets()
 
     @classmethod
     def relations(cls) -> tuple[Relation, ...]:

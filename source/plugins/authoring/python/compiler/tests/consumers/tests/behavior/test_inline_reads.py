@@ -355,3 +355,87 @@ def test_a_read_may_let_the_caller_sort_and_select() -> None:
     assert dynamic.sort.parameter == "sort"
     assert [item.field for item in dynamic.select.fields] == ["id", "title"]
     assert [item.code for item in validate_runtime_ir(ir).diagnostics] == []
+
+
+def test_owned_infers_the_same_scope_predicate_and_policy_parameter_as_explicit() -> None:
+    from dryv.author.storage import Owner
+    from dryv.compiler.modules.lowering.compile import compile_app
+
+    def sessions(*, shorthand: bool, authorized: bool = True) -> Any:
+        group = dryv.Group("identity")
+        identifier = group.property("Id", dryv.Property.string())
+
+        class Actor(dryv.Context):
+            account = dryv.slot(identifier)
+
+        signed_in = group.policy("SignedIn", provides=Actor)
+        account = signed_in.field(Actor.account)
+
+        @group.schema(role=dryv.SchemaRole.ENTITY)
+        class Session(dryv.Schema):
+            id = dryv.Field(identifier)
+            account_id = dryv.Field(identifier)
+            owner = Owner(account_id, account)
+            facets = dryv.Storage("sessions", identity=(id,))
+
+        count = group.property("Count", dryv.Property.integer())
+
+        class Own(dryv.Parameters):
+            account_id = dryv.Parameter(identifier)
+            after = dryv.Parameter(identifier, optional=True)
+            limit = dryv.Parameter(count, optional=True)
+
+        @group.schema
+        class Paging(dryv.Schema):
+            after = dryv.Field(identifier).optional()
+            limit = dryv.Field(count).optional()
+            account_id = dryv.Field(identifier).optional()
+
+        source = dryv.Read(Session)
+        query = (
+            source.owned()
+            if shorthand
+            else source.derive()
+            .params(Own)
+            .where(
+                lambda row, args: (row.field(Session.account_id).equal(args.field(Own.account_id)),)
+            )
+        )
+        assert not source.all_parameters()
+        rows = group.read(
+            "Rows", query.select(Session.id).order(lambda row: (row.field(Session.id).order(),))
+        )
+
+        @group.schema("Row", query=rows)
+        class Row(dryv.Schema):
+            pass
+
+        @group.schema
+        class Page(dryv.Schema):
+            items = dryv.Field(Row).array()
+            next = dryv.Field(identifier).optional()
+
+        @group.operation
+        class Sessions(Operation):
+            input = Paging
+            output = Page
+            paging = dryv.Keyset(
+                after=Paging.after,
+                limit=Paging.limit,
+                items=Page.items,
+                next=Page.next,
+                default=10,
+                most=20,
+            )
+            role = dryv.OperationRole.LIST
+            requires = (signed_in,) if authorized else ()
+            reads = rows
+            if not shorthand:
+                scope = (Session.account_id, signed_in, Actor.account)
+                binds = (Own.account_id, account)
+
+        return compile_app(dryv.App("api").groups(group))
+
+    assert sessions(shorthand=True) == sessions(shorthand=False)
+    with pytest.raises(AuthoringError, match="guaranteed policy"):
+        sessions(shorthand=True, authorized=False)

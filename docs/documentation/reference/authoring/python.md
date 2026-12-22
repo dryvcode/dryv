@@ -122,7 +122,24 @@ positive and deliberately invalid consumer typing. Published artifacts include `
 
 ## Keys in one call
 
-A schema can state its table and keys at once in its `facets()` class method. The keys are resolved on the finished schema.
+Use the class body for a table whose keys refer to fields already in scope. A shared search rule is callable, so a field can change just one option.
+
+```python
+from dryv.author import Field, Schema, find
+from dryv.author.find import CONTAINS, EQUAL
+from dryv.author.storage import Storage
+
+SEARCHABLE = find(filter=(EQUAL, CONTAINS), sort=True, search=True)
+
+@orders.schema
+class Customer(Schema):
+    id = Field(identifier)
+    name = Field(text).find(SEARCHABLE)
+    alias = Field(text).find(SEARCHABLE(sort=False)).optional()
+    facets = Storage("customers", identity=(id,))
+```
+
+A `facets()` class method can also refer to fields on the finished schema.
 
 ```python
 @orders.schema
@@ -159,6 +176,62 @@ class Customers(dryv.Operation):
 
 `input=` finds `after` and `limit`, and `output=` finds the one collection and a `next` or `next_cursor` field. If more than one field could fit, name it. A role already bound cannot change.
 
+## Register an operation
+
+Write the action once. These alternatives register the same operation. Choose one per group.
+
+```python
+from dryv.author.event import BEST
+from dryv.author.http import Http, RestOf
+from dryv.author.http.io import Req, Res
+from dryv.author.operation import Operation
+from dryv.author.rpc import Rpc
+
+NotFound = projects.failure("NotFound")
+Renamed = projects.event("Renamed", payload=View, delivery=BEST)
+route = Http.patch("/{id}", Req(body=RestOf(Edit)), Res(200, View))
+rpc = Rpc("projects.rename")
+
+Rename = projects.operation(
+    "Rename", input=Edit, output=View, requires=Member,
+    failures=(NotFound,), emits=Renamed, facets=(route, rpc),
+)
+```
+
+```python
+Rename = (
+    projects.operation("Rename")
+    .requires(Member)
+    .input(Edit)
+    .output(View)
+    .fails(NotFound)
+    .emits(Renamed)
+    .facets(route, rpc)
+)
+```
+
+```python
+@projects.operation
+class Rename(Operation):
+    input = Edit
+    output = View
+    requires = Member
+    failures = (NotFound,)
+    emits = Renamed
+    facets = (route, rpc)
+```
+
+```python
+Rename = (
+    projects.operation("Rename", input=Edit, output=View)
+    .requires(Member).fails(NotFound).emits(Renamed).facets(route, rpc)
+)
+```
+
+Pass the registered handle to `api.provides(Rename)`. A named declaration exposes its operation and port handles through `Rename.value`. Write each setting once. In a class, use either `requires` or `policies`. For a combined input, `input=[OrgPath, Edit]` and `.input(OrgPath, Edit)` require distinct field names. Each transport kind can appear once.
+
+A failure derives its code from the name, so `NotFound` gives `NOT_FOUND`. Pass an explicit code when the wire contract needs a different value. The event’s delivery follows the explicit setting or the nearest configured scope.
+
 ## Group-scope placement with inline facets
 
 A group scope supplies the address, the shared input placement and the confirming policy. Facets written inline on a class operation inherit all three, the same as a facet attached after registration.
@@ -180,7 +253,7 @@ class OpenRecord(dryv.Operation):
     facets = OperationFacets(http=Http.post("/open", Request(body=Open.note)))
 ```
 
-`OpenRecord` is placed at `/organizations/{organization_id}/open`, takes `organization_id` from the path confirmed by `member`, and carries the `404` status. `scope("/segment", path=...)` on a scope is the same as `child`. Input fields keep the order they were written in, which is the order of a client's parameters.
+`OpenRecord` is placed at `/organizations/{organization_id}/open`, takes `organization_id` from the path confirmed by `member`, and carries the `404` status. Derive a nested address with `scope("/segment", path=...)`. Input fields keep the order they were written in, which is the order of a client's parameters.
 
 ## Reusable property declarations
 
@@ -359,6 +432,19 @@ for runnable declarations, current authoring checks and separate compilation sta
 
 ## HTTP placement, scopes and standard shapes
 
+```python
+from dryv.author.http import HttpScope
+from dryv.author.http.io import JSON, PROBLEM
+
+api_scope = HttpScope("/v1", req=JSON, res=JSON, errors=PROBLEM, statuses={NotFound: 404})
+organizations = api_scope.scope("/organizations/{organization_id}", path=OrgPath, confirms=Member)
+api.scope.http(api_scope)
+group.scope.http(organizations)
+projects.scope.http(organizations.scope("/projects"))
+```
+
+A feature route `Http.patch("/{id}", ...)` now has the effective address `/v1/organizations/{organization_id}/projects/{id}`. List `OrgPath` alongside the edit schema in the operation input. The policy confirms the field on the scope that placed it. Reusing a placeholder name anywhere in the effective address gives `ir.http.path_placeholder_repeated`. A route can also take a scope directly. Explicit response media and failure representations override defaults. Credentials may narrow at each level.
+
 An HTTP route places the fields of the operation input by name. `{name}` in the address places that field in the path. Anything else is written with `Request` keywords, and `body=RestOf(Change)` takes every field written nowhere else (a field left over without it is an error, and it is refused on `GET`, `DELETE` and `HEAD`).
 
 ```python
@@ -372,7 +458,7 @@ Http.patch(
 )
 ```
 
-`named(field, "wire-name")` writes a different wire name at the placement, and `named(field, exposed=True)` allows a sensitive value in the address. `spread(A, B)` joins schemas flat and refuses a field name in both. A scope (`HttpScope`) can carry shared placements (`input=`), success statuses by method (`success={"POST": 201}`) and an `empty` status; `child()` inherits them, and a route leaves one out with `drop=` or a whole kind with `replace=`.
+`named(field, "wire-name")` writes a different wire name at the placement, and `named(field, exposed=True)` allows a sensitive value in the address. `spread(A, B)` joins schemas flat and refuses a field name in both. A scope (`HttpScope`) can carry shared placements (`input=`), success statuses by method (`success={"POST": 201}`) and an `empty` status. A nested `.scope()` inherits them. A route leaves one out with `drop=` or a whole kind with `replace=`.
 
 A projection is a class: `@docs.projection(Draft)` over a plain class whose name is the projection's name. `purpose` is `READ`, `CREATE`, `EDIT`, `FIND`, `CUSTOM` or `KEY` (from `dryv.author.projection`); the purpose picks the fields, `pick = (...)` or `roles = (...)` picks them for `CUSTOM`, and `modify = (...)` changes them with `drop(field)`, `named(field, "name")` and a field written with usage words, tags, notes or roles (these add to the source field's). A field is out of create and edit by `.system()`, generated or context roles, out of edit by `.fixed()`, and out of read by `.hidden()`; `FIND` takes the fields with a filter, `EDIT` and `FIND` make every field optional, and `KEY` takes the identity fields of `Storage().identity(...)`. The projection description lists the reason for every field that is out. A docstring starts that description, and `tags = (...)` and `notes = (...)` describe the projection itself; `roles` on a projection class selects fields.
 
@@ -675,6 +761,8 @@ An `AuthoringError` has a `code` attribute: a stable dotted name such as `ir.htt
 `output = (Item,)` (or `[Item]`) on a class operation returns a list of the item; one schema without the brackets is a single result, and more than one item is an error.
 
 ### Reads and paging on a class operation
+
+For a record declaring `owner = Owner(account_id, SignedIn.field(Actor.account_id))`, start with `Read(Session).owned()`. Require `SignedIn` on the operation or its enclosing scope. The derived read compares the owner field with a required parameter that only the policy supplies. It retains the operation’s ownership scope. On a paged owned read without an explicit parameter class, the paging style supplies the remaining parameters from its input fields. A missing provider, competing owners or a second binding for that parameter is an error.
 
 A class operation names its one read with `reads` and pages it with `paging`. `reads` takes a registered read (`Rows = group.read(...)`, whose result schema is written with `query=Rows`) or a bare `Read(...)`, which is registered under the operation's name. Each parameter of the read binds to the input field of the same name; a required parameter with no such field, a field of another type, or an optional field feeding a required parameter is an error. An optional parameter with no such field stays unbound.
 
@@ -1014,6 +1102,8 @@ Use `counts` or another available field name since Python reserves `facets` for 
 schema method. See [bucket values and counts](../ir/operations.md#ranked-search-and-facet-counts).
 
 ## What an app may touch
+
+In a project containing both apps, `api.relays(ReadFile, GetJob, policies=(DeviceOwner,))` resolves exactly one other provider per listed operation. A missing or ambiguous provider fails capture. The Engine checks the relay authorization and the selected provider. Approval targets keep exact approval. To select one provider explicitly use `AppAccess`.
 
 `App.access` lists the stores an app uses and the operations it calls on other apps:
 

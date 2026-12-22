@@ -79,10 +79,10 @@ class Scope:
         return self
 
     def http(self, value: HttpScope) -> Scope:
-        """The HTTP scope this group's routes use; only a group takes one."""
+        """Shared HTTP settings on an application, group or feature."""
         setter = getattr(self._owner, "_scope_http", None)
         if setter is None:
-            raise AuthoringError("An HTTP scope is set on a group")
+            raise AuthoringError("An HTTP scope needs an app, group or feature")
         setter(value)
         return self
 

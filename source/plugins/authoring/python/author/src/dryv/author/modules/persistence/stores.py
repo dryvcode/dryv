@@ -6,7 +6,10 @@ from collections.abc import Generator, Mapping, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
-from typing import Self
+from typing import TYPE_CHECKING, Self
+
+if TYPE_CHECKING:
+    from dryv.author.modules.composition.app import _App
 
 from dryv.author.contracts import DeclRef, StoreReferenceState, StoreState
 from dryv.author.modules.composition.composition import store as _store
@@ -84,7 +87,13 @@ class AppScope:
 
 
 class Resolution:
-    def __init__(self, apps: tuple[AppScope, ...], groups: tuple[GroupScope, ...]) -> None:
+    def __init__(
+        self,
+        apps: tuple[AppScope, ...],
+        groups: tuple[GroupScope, ...],
+        applications: tuple[_App, ...] = (),
+    ) -> None:
+        self.applications = applications
         self.apps = {app.identity: app for app in apps}
         self.groups = {group.identity: group for group in groups}
         self.stores: dict[str, Store] = {}

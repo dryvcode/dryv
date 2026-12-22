@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -84,6 +84,14 @@ class HttpScope:
     req: Representation | None = None
     # Placements of the parent scopes, outermost first. Set by child(), not written by hand.
     inherited: tuple[Request, ...] = ()
+    res: Representation | None = None
+    errors: Representation | None = None
+    inherited_policies: tuple[Policy[Any] | None, ...] = ()
+
+    @property
+    def confirmations(self) -> tuple[Policy[Any] | None, ...]:
+        inherited = self.inherited_policies or (self.confirms,) * len(self.inherited)
+        return (*inherited, *(() if self.input is None else (self.confirms,)))
 
     @property
     def inputs(self) -> tuple[Request, ...]:
@@ -130,6 +138,8 @@ class HttpScope:
         paging: Literal["body", "link-header"] | None = None,
         confirms: Policy[Any] | None = None,
         req: Representation | None = None,
+        res: Representation | None = None,
+        errors: Representation | None = None,
     ) -> HttpScope:
         """A nested scope: the paths join, its placements add to its parent's, and the child's
         status of a failure, success status or empty status wins.
@@ -151,7 +161,7 @@ class HttpScope:
         statuses = normalize_statuses(statuses)
         own = {item.raw.failure for item in statuses}
         return HttpScope(
-            address if self.root == "/" else self.root + address,
+            self.root.rstrip("/") + address or "/",
             (*(item for item in self.statuses if item.raw.failure not in own), *statuses),
             auth or self.auth,
             input,
@@ -163,7 +173,10 @@ class HttpScope:
             if self.style is not None and style is not None
             else (style or self.style),
             req=req or self.req,
+            res=res or self.res,
+            errors=errors or self.errors,
             inherited=self.inputs,
+            inherited_policies=self.confirmations,
         )
 
     def scope(self, address: str = "", **settings: Any) -> HttpScope:
@@ -173,8 +186,44 @@ class HttpScope:
         """
         return self.child(address, **settings)
 
+    def under(self, parent: HttpScope | None) -> HttpScope:
+        """Combine independently attached settings, preserving the source of every placement."""
+        if parent is None or self is parent:
+            return self
+        merged = parent.child(
+            local_root(parent.root, self.root),
+            statuses=self.statuses,
+            auth=self.auth,
+            input=self.input,
+            success=dict(self.success),
+            empty=self.empty,
+            style=self.style,
+            paging=self.paging,
+            confirms=self.confirms,
+            req=self.req,
+            res=self.res,
+            errors=self.errors,
+        )
+        extra = [
+            (part, policy)
+            for part, policy in zip(self.inherited, self.confirmations, strict=False)
+            if not any(part is existing for existing in parent.inputs)
+        ]
+        return replace(
+            merged,
+            inherited=(*parent.inputs, *(part for part, _ in extra)),
+            inherited_policies=(*parent.confirmations, *(policy for _, policy in extra)),
+        )
+
     def success_status(self, method: str) -> int | None:
         return dict(self.success).get(method)
+
+
+def local_root(parent: str, root: str) -> str:
+    """The part of a nested scope not already supplied by its owner."""
+    if root == parent or root == "/":
+        return ""
+    return root[len(parent) :] if root.startswith(parent + "/") else root
 
 
 @dataclass(frozen=True, kw_only=True)

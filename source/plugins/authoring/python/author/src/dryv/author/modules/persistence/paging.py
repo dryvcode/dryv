@@ -6,9 +6,10 @@ from dataclasses import dataclass
 from typing import Any, TypeVar, cast
 
 from dryv.author.contracts import OperationPagingState
-from dryv.author.modules.foundation.core import AuthoringError
+from dryv.author.modules.foundation.core import AuthoringError, Ref
+from dryv.author.modules.foundation.property import Property
 from dryv.author.modules.persistence.envelope import ReadEnvelope
-from dryv.author.modules.persistence.query import Parameter, parameters
+from dryv.author.modules.persistence.query import Parameter, Parameters, parameters
 from dryv.author.modules.persistence.reads import Read
 from dryv.author.modules.schema.fields import (
     Field,
@@ -267,6 +268,24 @@ def _parameter(read: Read, field: FieldInfo) -> Parameter[Any]:
 def apply_paging(style: PageStyle, read: Read) -> ReadEnvelope:
     """Configure the read's paging from the style and return the output mapping it implies."""
     require_complete(style)
+    if read.parameters is None and read.owner_parameter is not None:
+        # The page names its input fields. Keep these caller values separate from the owner.
+        if isinstance(style, Keyset):
+            cursor = style.complete()
+            fields = (cursor.after, cursor.limit)
+        elif isinstance(style, Pages):
+            fields = (style.page, style.size)
+        else:
+            fields = (style.limit, style.offset)
+        members: dict[str, Parameter[Any]] = {}
+        for field in fields:
+            target = field.spec._target
+            if not isinstance(target, Ref) or field.name in members:
+                raise AuthoringError("Paging requires distinct property fields")
+            members[field.name] = Parameter(
+                Property[Any](target), optional=FieldInspection.optional_usage(field.spec)
+            )
+        read.params(type("PageParameters", (Parameters,), members))
     if isinstance(style, Keyset):
         style = style.complete()
         read.keyset(

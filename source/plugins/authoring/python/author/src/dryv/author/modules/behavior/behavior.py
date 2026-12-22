@@ -6,7 +6,7 @@ import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from enum import Enum
-from typing import Literal, Protocol, get_args
+from typing import TYPE_CHECKING, Literal, Protocol, get_args
 
 from dryv.author.contracts import (
     AccessState,
@@ -618,6 +618,10 @@ def respond(
 HttpMethod = Literal["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "TRACE"]
 
 
+if TYPE_CHECKING:
+    from dryv.author.modules.composition.facets import HttpScope
+
+
 class HttpFacet(MetadataMixin):
     def __init__(self, method: HttpMethod, path_value: str) -> None:
         self._tags: tuple[str, ...] = ()
@@ -634,7 +638,6 @@ class HttpFacet(MetadataMixin):
         self._clear: list[HttpCredentialState] = []
         self._origin: Literal["any"] | None = None
         self._query_style: QueryStyleState | None = None
-        self._deferred: list[Callable[[], None]] = []
 
     def auth(self, *values: HttpCredentialState) -> HttpFacet:
         self._auth = values
@@ -650,10 +653,15 @@ class HttpFacet(MetadataMixin):
         self._clear.append(cookie_value)
         return self
 
-    def defer(self, step: Callable[[], None]) -> HttpFacet:
-        """Run once, just before this facet becomes a state, when its scope is known."""
-        self._deferred.append(step)
-        return self
+    def for_snapshot(self) -> HttpFacet:
+        """Keep resolved bindings local to one snapshot of an app."""
+        from copy import copy
+
+        result = copy(self)
+        result._inputs = self._inputs.copy()
+        result._outputs = self._outputs.copy()
+        result._issue = self._issue.copy()
+        return result
 
     def query_style(self, value: QueryStyleState) -> HttpFacet:
         self._query_style = value
@@ -701,9 +709,6 @@ class HttpFacet(MetadataMixin):
         return self
 
     def to_state(self) -> HttpFacetState:
-        pending, self._deferred = self._deferred, []
-        for step in pending:
-            step()
         return HttpFacetState(
             method=self._method,
             path=self._path,
@@ -974,6 +979,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         self._authenticated: bool | None = None
         self._policies: tuple[DeclRef | PolicyEitherState, ...] = ()
         self._scope: OperationScopeState | None = None
+        self.owned_provider: DeclRef | None = None
         self._across: tuple[DeclRef, ...] | None = None
         self._job: BackgroundJobState | None = None
         self._mode: Literal["sync", "async"] = "sync"
@@ -992,6 +998,8 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         self._audit: RequiredState | None = None
         self._invalidates: tuple[DeclRef, ...] = ()
         self._facets = OperationFacetsState()
+        self.http_route_scope: HttpScope | None = None
+        self.http_render: Callable[[HttpScope | None], HttpFacetState] | None = None
         self.rpc_excluded = False
         self._parent: DeclRef | None = None
         self._abstract = False

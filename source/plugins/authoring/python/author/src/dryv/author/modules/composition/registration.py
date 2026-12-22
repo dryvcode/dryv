@@ -122,6 +122,20 @@ class SourceGroup(GroupDeclaration):
         from dryv.author.modules.persistence.stores import current, reference
 
         state = super().to_state()
+        if state.facets is not None and state.facets.http is not None:
+            from dryv.author.modules.composition.facets import local_root
+
+            # The app already supplies the parent part of a derived group address.
+            roots = {
+                "/" if app.http_scope is None else app.http_scope.root
+                for app in current().applications
+                if self in app.source_groups()
+            }
+            if len(roots) == 1:
+                root = local_root(next(iter(roots)), state.facets.http.root) or "/"
+                state = replace(
+                    state, facets=replace(state.facets, http=replace(state.facets.http, root=root))
+                )
         store = current().group_default(self.ref())
         # Materialize the selected default using the existing canonical group facet.
         if store is not None:

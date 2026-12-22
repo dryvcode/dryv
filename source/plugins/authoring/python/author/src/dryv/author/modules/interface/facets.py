@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
+from copy import copy
 from dataclasses import dataclass
 from http import HTTPStatus
 from typing import Any, ClassVar, Generic, Literal, Protocol, Self, TypeVar, cast
@@ -11,6 +12,7 @@ from typing import Any, ClassVar, Generic, Literal, Protocol, Self, TypeVar, cas
 from dryv.author.contracts import (
     DailyScheduleState,
     DeclRef,
+    HttpFacetState,
     HttpFileState,
     HttpInputState,
     HttpOutputState,
@@ -67,7 +69,7 @@ from dryv.author.modules.behavior.operations import (
     ValueOutput,
 )
 from dryv.author.modules.composition.facets import HttpScope
-from dryv.author.modules.foundation.core import AuthoringError
+from dryv.author.modules.foundation.core import AuthoringError, Ref
 from dryv.author.modules.foundation.metadata import explanation_kind
 from dryv.author.modules.foundation.property import Property
 from dryv.author.modules.interface.credentials import Credential
@@ -1046,6 +1048,16 @@ class Http:
         """An answer, written as `Res(...)` or as `.res(200, Schema)`: the short name of `output`."""
         return self.output(*values, **kwargs)
 
+    def resolved(
+        self, input_port: object, output_port: object, scope: HttpScope | None
+    ) -> HttpFacetState:
+        """Resolve a fresh set of bindings for each composing application."""
+        route = copy(self)
+        route.raw = self.raw.for_snapshot()
+        route._scope = scope
+        route.resolve(input_port, output_port)
+        return route.raw.to_state()
+
     def resolve(
         self,
         input_port: object | None,
@@ -1159,12 +1171,15 @@ class Http:
                             "any schema this operation lists in its input",
                             code="ir.http.inherited_field_unknown",
                         )
-        confirmer = None if self._scope is None else self._scope.confirms
-        confirmed: set[str] = set()
-        if self._scope is not None and confirmer is not None:
-            confirmed = {
-                name for part in self._scope.inputs for name, _wire in _wire_names(part.path)
-            }
+        confirmed: dict[str, Ref] = {}
+        if self._scope is not None:
+            for part, policy in zip(self._scope.inputs, self._scope.confirmations, strict=True):
+                if policy is None:
+                    continue
+                for name, _wire in _wire_names(part.path):
+                    if name in confirmed and confirmed[name] != policy.ref:
+                        raise AuthoringError(f"Two policies confirm the path field {name!r}")
+                    confirmed[name] = policy.ref
         own = [item for part in self._parts for item in entries(part)]
         dropped = {name for part in self._parts for name, _ in _wire_names(part.drop)}
         replaced = {kind for part in self._parts for kind in part.replace}
@@ -1214,9 +1229,7 @@ class Http:
                     _path(
                         wire,
                         exposed=name in exposed,
-                        confirmed_by=confirmer.ref
-                        if confirmer is not None and name in confirmed
-                        else None,
+                        confirmed_by=confirmed.get(name),
                     )
                 )
             elif kind == "headers":
@@ -1348,11 +1361,22 @@ class Http:
                 extra.append(response_header("Location", value=item.location))
             else:
                 extra.append(response_header("Location", field=cast("FieldInfo", item.location)))
-        response = respond(
+        status = (
             status
             or (None if self._scope is None else self._scope.success_status(self.raw.method))
-            or _DEFAULT_STATUS[self.raw.method],
-            *item.media,
+            or _DEFAULT_STATUS[self.raw.method]
+        )
+        media = item.media
+        if (
+            not media
+            and item.stream is None
+            and self._scope is not None
+            and self._scope.res is not None
+        ):
+            media = (self._scope.res,)
+        response = respond(
+            status,
+            *media,
             *(() if item.stream is None else (item.stream,)),
             headers=tuple(extra),
             entity_tag=None if item.entity_tag is None else cast("Field[Any]", item.entity_tag),

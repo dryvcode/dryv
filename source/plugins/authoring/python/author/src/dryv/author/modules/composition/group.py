@@ -43,7 +43,12 @@ from dryv.author.modules.behavior.handles import (
     ReadHandle,
     TransactionHandle,
 )
-from dryv.author.modules.behavior.operations import InputField, Operation, OutputPort
+from dryv.author.modules.behavior.operations import (
+    InputField,
+    NamedOperation,
+    Operation,
+    OutputPort,
+)
 from dryv.author.modules.behavior.policies import AuthoredPolicy
 from dryv.author.modules.behavior.stream import Stream
 from dryv.author.modules.behavior.workflow_steps import Flow
@@ -135,6 +140,7 @@ _OPERATION_WORDS = frozenset(
         "input",
         "output",
         "policies",
+        "requires",
         "failures",
         "emits",
         "on",
@@ -193,6 +199,10 @@ def _with_streams(members: tuple[Any, ...]) -> tuple[type[Schema], list[str]]:
         fields[name] = Field(value)
         names.append(name)
     return cast("type[Schema]", type("StreamedInput", (Input,), fields)), names
+
+
+def _many(value: Any) -> tuple[Any, ...]:
+    return tuple(value) if isinstance(value, (tuple, list)) else (value,)
 
 
 def _rows(value: Any) -> tuple[Any, ...]:
@@ -850,16 +860,64 @@ class _Declarations:
     @overload
     def operation(self, name: type[declarative.Operation], /) -> Any: ...
 
+    @overload
     def operation(
-        self, name: str | type[declarative.Operation], value: Operation[P, Q] | None = None
+        self,
+        name: str,
+        *,
+        input: type[Schema]
+        | ProjectionSchema
+        | list[type[Schema]]
+        | tuple[type[Schema], ...]
+        | None = None,
+        output: type[Schema] | ProjectionSchema | Property[Any] | None = None,
+        requires: Policy[Any] | tuple[Policy[Any], ...] | None = None,
+        failures: Failure | tuple[Failure, ...] | None = None,
+        emits: Event[Any] | tuple[Event[Any], ...] | None = None,
+        facets: Any = None,
+    ) -> NamedOperation: ...
+
+    def operation(
+        self,
+        name: str | type[declarative.Operation],
+        value: Operation[P, Q] | None = None,
+        *,
+        input: type[Schema]
+        | ProjectionSchema
+        | list[type[Schema]]
+        | tuple[type[Schema], ...]
+        | None = None,
+        output: type[Schema] | ProjectionSchema | Property[Any] | None = None,
+        requires: Policy[Any] | tuple[Policy[Any], ...] | None = None,
+        failures: Failure | tuple[Failure, ...] | None = None,
+        emits: Event[Any] | tuple[Event[Any], ...] | None = None,
+        facets: Any = None,
     ) -> Any:
         """Register an operation by name and value, or as a class: `@docs.operation class X(Operation)`."""
+        if (isinstance(name, type) or value is not None) and any(
+            item is not None for item in (input, output, requires, failures, emits, facets)
+        ):
+            raise AuthoringError("Operation settings belong to one declaration")
         if isinstance(name, type):
             if value is not None:
                 raise AuthoringError("A class registers by its own name")
             return self._operation_class(name)
         if value is None:
-            raise AuthoringError("Register an operation class or a named Operation value")
+            built = NamedOperation(Operation())
+            if input is not None:
+                built.input(*_many(input))
+            if output is not None:
+                built.output(output)
+            if requires is not None:
+                built.requires(*_many(requires))
+            if failures is not None:
+                built.fails(*_many(failures))
+            if emits is not None:
+                built.emits(*_many(emits))
+            if facets is not None:
+                built.facets(*_many(facets))
+            self.operation(name, built.value)
+            return built
         registered = self._register("operations", name, value.raw)
         if not isinstance(registered, OperationRef):
             raise AuthoringError("Expected an operation registration")
@@ -927,12 +985,14 @@ class _Declarations:
         text = declarative.docstring(cls)
         if text is not None:
             built.description(text)
-        if "policies" in words:
-            built.requires(*words["policies"])
+        if "policies" in words and "requires" in words:
+            raise AuthoringError("Write requires or policies once")
+        if "policies" in words or "requires" in words:
+            built.requires(*_many(words.get("requires", words.get("policies"))))
         if "failures" in words:
-            built.failures(*words["failures"])
+            built.failures(*_many(words["failures"]))
         if "emits" in words:
-            built.emits(*words["emits"])
+            built.emits(*_many(words["emits"]))
         if "on" in words:
             built.on(*words["on"])
         declarative.apply_metadata(built, words)
@@ -1008,10 +1068,28 @@ class _Declarations:
     @overload
     def event(self, name: type[declarative.Event], /) -> Event[Any]: ...
 
+    @overload
     def event(
-        self, name: str | type[declarative.Event], value: Event[Any] | None = None
+        self,
+        name: str,
+        *,
+        payload: type[Schema] | Property[Any] | None = None,
+        delivery: EventDelivery | None = None,
+    ) -> Event[Any]: ...
+
+    def event(
+        self,
+        name: str | type[declarative.Event],
+        value: Event[Any] | None = None,
+        *,
+        payload: type[Schema] | Property[Any] | None = None,
+        delivery: EventDelivery | None = None,
     ) -> Event[Any]:
         """Register an event by name and value, or as a class: `@docs.event class X(Event)`."""
+        if (isinstance(name, type) or value is not None) and (
+            payload is not None or delivery is not None
+        ):
+            raise AuthoringError("Event settings belong to one declaration")
         if isinstance(name, type):
             if value is not None:
                 raise AuthoringError("A class registers by its own name")
@@ -1022,7 +1100,9 @@ class _Declarations:
             declarative.apply_metadata(built, words)
             return self.event(name.__name__, built)
         if value is None:
-            raise AuthoringError("Register an event class or a named Event value")
+            value = Event(payload=payload)
+            if delivery is not None:
+                value.delivery(delivery)
         if value.ref is not None:
             raise AuthoringError("Event is already registered")
         value.ref = self._register("events", name, value.raw)
@@ -1033,7 +1113,7 @@ class _Declarations:
     def failure(
         self,
         name: str,
-        code: str,
+        code: str | None = None,
         *,
         payload: PropertyInfo | type[Schema] | None = None,
         description: str | None = None,
@@ -1062,7 +1142,7 @@ class _Declarations:
             declarative.apply_metadata(declared_failure, words)
             return declared_failure
         if code is None:
-            raise AuthoringError("A failure needs a code, or register it as a class")
+            code = declarative.screaming(name)
         raw = _failure(code)
         if payload is not None:
             raw.payload(payload.ref if isinstance(payload, PropertyInfo) else schema_ref(payload))
@@ -1430,6 +1510,9 @@ class Feature(_Declarations):
     def __init__(self, group: SourceGroup, raw: FeatureDeclaration) -> None:
         super().__init__(group, raw)
         self.declaration = raw
+
+    def _scope_http(self, value: HttpScope) -> None:
+        self.declaration.http_scope = value
 
     def failure_defaults(
         self, *profiles: FailureProfile, writes: FailureProfile | None = None

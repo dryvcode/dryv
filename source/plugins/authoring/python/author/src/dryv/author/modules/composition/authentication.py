@@ -42,6 +42,7 @@ from dryv.author.contracts import (
 )
 from dryv.author.modules.behavior.behavior import OperationDeclaration, UnknownProperties
 from dryv.author.modules.behavior.failure_profile import merge_failure_mappings
+from dryv.author.modules.composition.facets import local_root
 from dryv.author.modules.foundation.core import AuthoringError
 
 if TYPE_CHECKING:
@@ -453,6 +454,18 @@ def resolve_settings(
             *item.state.access.policies,
         ]
 
+        if operation.owned_provider is not None:
+            provider = operation.owned_provider
+            base = operation._parent
+            guaranteed = provider in policies
+            while not guaranteed and base is not None and base.identity in operations:
+                inherited = operations[base.identity]
+                guaranteed = provider in inherited._policies
+                base = inherited._parent
+            if not guaranteed or item.state.across:
+                raise AuthoringError(
+                    f"{name}.owned() requires the owner's guaranteed policy and scope"
+                )
         query, mutation = item.state.query, item.state.mutation
         if query is not None and query.missing is None and query.query.identity in single_queries:
             query = replace(query, missing=_declared(composed, lambda value: value.not_found, name))
@@ -480,6 +493,50 @@ def resolve_settings(
                 facets = replace(facets, rpc=offered)
         http_facet = facets.http
         if http_facet is not None:
+            app_scopes = [
+                (app._key, app.http_scope)
+                for app in applications
+                if app.http_scope is not None and groups_by_name[item.group] in app.source_groups()
+            ]
+            # Independent app roots, credentials and status mappings stay on their owners.
+            defaults = _agreed(
+                [
+                    (key, replace(setting, root="/", auth=(), statuses=()))
+                    for key, setting in app_scopes
+                ],
+                "HTTP defaults",
+                name,
+            )
+            roots = {setting.root for _, setting in app_scopes}
+            app_root = next(iter(roots)) if len(roots) == 1 else "/"
+            effective = None if defaults is None else replace(defaults, root=app_root)
+            for ancestor in reversed(lineage):
+                settings = ancestor.scope_facets
+                if settings is not None and settings.http is not None:
+                    effective = settings.http.under(effective)
+            base_root = "/" if effective is None else effective.root
+            for child in (
+                None if feature is None else feature.http_scope,
+                operation.http_route_scope,
+            ):
+                if child is not None:
+                    effective = child.under(effective)
+            if operation.http_render is not None:
+                route = operation.http_render(effective)
+                prefix = "" if effective is None else local_root(base_root, effective.root)
+                http_facet = replace(
+                    route,
+                    path=prefix + route.path if route.path != "/" else prefix or "/",
+                    failures=http_facet.failures,
+                )
+                facets = replace(facets, http=http_facet)
+            if effective is not None and effective.auth:
+                allowed = tuple(credential.state for credential in effective.auth)
+                if not set(http_facet.auth or ()) <= set(allowed):
+                    raise AuthoringError(f"Operation {name} cannot widen its scope credentials")
+                if not http_facet.auth:
+                    http_facet = replace(http_facet, auth=allowed)
+                    facets = replace(facets, http=http_facet)
             accepted = _credentials(name, http_facet.auth or (), lineage, composed)
             if accepted and not http_facet.auth:
                 http_facet = replace(http_facet, auth=accepted)
@@ -503,13 +560,10 @@ def resolve_settings(
                     (),
                     lambda mapping: mapping.failure,
                 )
-                for scope in lineage:
-                    if not found and scope.scope_facets and scope.scope_facets.http:
-                        found = tuple(
-                            status.raw
-                            for status in scope.scope_facets.http.statuses
-                            if status.raw.failure == failure
-                        )
+                if not found and effective is not None:
+                    found = tuple(
+                        status.raw for status in effective.statuses if status.raw.failure == failure
+                    )
                 status = (
                     found[0]
                     if found
@@ -526,6 +580,10 @@ def resolve_settings(
                         f"Operation {name} is reachable over HTTP and fails automatically with "
                         f"{names[failure.identity]}, but no scope gives that failure a status"
                     )
+            if effective is not None and effective.errors is not None:
+                for failure, mapping in mappings.items():
+                    if mapping.representation is None:
+                        mappings[failure] = replace(mapping, representation=effective.errors._state)
             facets = replace(facets, http=replace(http_facet, failures=tuple(mappings.values())))
         settled = replace(
             item.state,

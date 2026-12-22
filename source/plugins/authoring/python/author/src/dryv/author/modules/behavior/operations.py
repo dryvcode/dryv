@@ -59,9 +59,8 @@ from dryv.author.modules.schema.fields import (
 
 if TYPE_CHECKING:
     from dryv.author.modules.behavior.events import EmissionValue, Event
-    from dryv.author.modules.composition.facets import HttpScope
     from dryv.author.modules.composition.registration import SourceGroup
-    from dryv.author.modules.interface.facets import OperationFacets
+    from dryv.author.modules.interface.facets import Http, OperationFacets, Rpc, Schedule, WebSocket
     from dryv.author.modules.persistence.bindings import ParameterBinding
     from dryv.author.modules.persistence.envelope import ReadEnvelope
     from dryv.author.modules.persistence.mutation import DatabaseFailure, FailureProfile, Mutation
@@ -490,7 +489,22 @@ class Operation(Generic[P, Q]):
         output: type[Schema] | ProjectionSchema | Property[T] | None = None,
         array: bool = False,
     ) -> None:
-        raw = OperationDeclaration()
+        self.raw = OperationDeclaration()
+        self.input = cast(P, None)
+        self.output = cast(Q, None)
+        self.ref: OperationRef | None = None
+        self._group: SourceGroup | None = None
+        self._pending_facets: OperationFacets | None = None
+        self._set_ports(input=input, output=output, array=array)
+
+    def _set_ports(
+        self,
+        *,
+        input: type[Schema] | ProjectionSchema | Sequence[type[Schema]] | None = None,
+        output: type[Schema] | ProjectionSchema | Property[T] | None = None,
+        array: bool = False,
+    ) -> None:
+        raw = self.raw
         listed: tuple[type[Schema], ...] | None = None
         if isinstance(input, Sequence):
             listed = _schema_list(input)
@@ -539,33 +553,26 @@ class Operation(Generic[P, Q]):
             if output is None:
                 raise AuthoringError("An output array requires an output value")
             raw.output_array(output.ref if isinstance(output, Property) else schema_ref(output))
-        self.raw = raw
         # The overloads constrain P/Q to the exact present or absent port combination.
-        self.input = cast(
-            P,
-            tuple(
-                InputPort[Schema]._of(item, raw.input(index)) for index, item in enumerate(listed)
+        if listed is not None:
+            self.input = cast(
+                P,
+                tuple(
+                    InputPort[Schema]._of(item, raw.input(index))
+                    for index, item in enumerate(listed)
+                ),
             )
-            if listed is not None
-            else None
-            if input is None
-            else InputPort[Schema]._of(input, raw.input(0)),
-        )
-        self.output = cast(
-            Q,
-            None
-            if output is None
-            else (
+        elif input is not None:
+            self.input = cast(P, InputPort[Schema]._of(input, raw.input(0)))
+        if output is not None:
+            self.output = cast(
+                Q,
                 ArrayOutput[object]._of(output, raw.output(0))
                 if array
                 else ValueOutput[T]._of(output, raw.output(0))
                 if isinstance(output, Property)
-                else OutputPort[Schema]._of(output, raw.output(0))
-            ),
-        )
-        self.ref: OperationRef | None = None
-        self._group: SourceGroup | None = None
-        self._pending_facets: OperationFacets | None = None
+                else OutputPort[Schema]._of(output, raw.output(0)),
+            )
 
     @overload
     def query(
@@ -598,10 +605,14 @@ class Operation(Generic[P, Q]):
         missing: Failure | None = None,
         envelope: ReadEnvelope | None = None,
     ) -> object:
-        from dryv.author.modules.persistence.bindings import query_parameters
+        from dryv.author.modules.persistence.bindings import bind_parameter, query_parameters
         from dryv.author.modules.persistence.envelope import ReadEnvelope
 
         if isinstance(query, ReadHandle):
+            if query._declaration is not None and query._declaration.owner_parameter is not None:
+                parameter, provider = query._declaration.owner_parameter
+                bindings = (bind_parameter(parameter, provider), *bindings)
+                self.raw.owned_provider = provider.policy.ref.ref()
             mapped: dict[str, QueryEnvelopeMember] | None = None
             if envelope is not None:
                 output = self.output
@@ -967,11 +978,6 @@ class Operation(Generic[P, Q]):
             # so inherited placement and confirmation match the post-registration form.
             self._build_facets(pending)
 
-    def _http_scope(self) -> HttpScope | None:
-        """The HTTP scope of the group this operation was registered in."""
-        group = self.group
-        return None if group is None or group.scope_facets is None else group.scope_facets.http
-
     def facets(self, *values: Any) -> Self:
         """Reachability: one container, or one typed facet per kind."""
         from dryv.author.modules.interface.facets import OperationFacets as _Facets
@@ -1010,15 +1016,75 @@ class Operation(Generic[P, Q]):
         rpc = None if isinstance(facets.rpc, Inherit) else facets.rpc
         if facets.http is not None:
             http = facets.http
-            # Placements are resolved when the facet becomes a state, so a scope written on the
-            # operation's group after this call still applies.
-            http.raw.defer(lambda: http.resolve(self.input, self.output, self._http_scope()))
+            # An explicit scope can be checked immediately. App settings arrive at capture.
+            if http._scope is not None:
+                http.resolved(self.input, self.output, http._scope)
+            self.raw.http_route_scope = http._scope
+            self.raw.http_render = lambda scope: http.resolved(self.input, self.output, scope)
         self.raw.facets(
             http=None if facets.http is None else facets.http.raw,
             websocket=None if facets.websocket is None else facets.websocket.raw,
             rpc=None if rpc is None else rpc.raw,
             schedule=None if facets.schedule is None else facets.schedule.raw,
         )
+
+
+class NamedOperation:
+    """Fluent declaration of one registered operation. Its typed ports live on the value."""
+
+    def __init__(self, value: Operation[Any, Any]) -> None:
+        self.value = value
+        self.raw = value.raw
+        self._written: set[str] = set()
+
+    @property
+    def ref(self) -> OperationRef | None:
+        return self.value.ref
+
+    def reference(self) -> OperationRef:
+        return self.value.reference()
+
+    def _claim(self, name: str) -> None:
+        if name in self._written:
+            raise AuthoringError(f"Operation {name} is already set")
+        self._written.add(name)
+
+    def input(self, *schemas: type[Schema] | ProjectionSchema) -> Self:
+        from dryv.author.modules.schema.spread import spread
+
+        self._claim("input")
+        if len(schemas) == 1:
+            self.value._set_ports(input=schemas[0])
+        elif all(isinstance(schema, type) for schema in schemas):
+            self.value._set_ports(input=spread(*cast("tuple[type[Schema], ...]", schemas)))
+        else:
+            raise AuthoringError("A combined input takes schema classes")
+        return self
+
+    def output(self, schema: type[Schema] | ProjectionSchema | Property[Any]) -> Self:
+        self._claim("output")
+        self.value._set_ports(output=schema)
+        return self
+
+    def requires(self, *policies: Policy[Context] | EitherPolicy) -> Self:
+        self._claim("requires")
+        self.value.requires(*policies)
+        return self
+
+    def fails(self, *failures: Failure) -> Self:
+        self._claim("failures")
+        self.value.failures(*failures)
+        return self
+
+    def emits(self, *events: Event[Any]) -> Self:
+        self._claim("emits")
+        self.value.emits(*events)
+        return self
+
+    def facets(self, *values: Http | Rpc | WebSocket | Schedule | OperationFacets) -> Self:
+        self._claim("facets")
+        self.value.facets(*values)
+        return self
 
 
 operation = Operation

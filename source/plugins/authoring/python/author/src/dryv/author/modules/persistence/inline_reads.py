@@ -106,5 +106,7 @@ def bind_inline_read(
     """
     envelope = None if style is None else apply_paging(style, read)
     taken = {item._parameter.name for item in explicit}
+    if read.owner_parameter is not None:
+        taken.add(read.owner_parameter[0].name)
     named = tuple(item for item in bindings_by_name(operation, read, skip=taken))
     operation.query(handle, *explicit, *named, envelope=envelope, missing=missing)
