@@ -50,9 +50,11 @@ needs:
   property.types: required
 
 selections:
-  failures:
-    subject: failure
-    scope: all
+  domain-operations:
+    subject: operation
+    filter:
+      all: { facet: rpc }
+    scope: collects.group
 
   all-operations:
     subject: operation
@@ -61,8 +63,14 @@ selections:
     scope: all
 
 templates:
-  failures:
-    $ref: "#/selections/failures"
+  modules:
+    exports:
+      - $ref: "#/templates/methods"
+
+  methods:
+    $ref: "#/selections/domain-operations"
+    output:
+      path: [$(group.name.snake)]
     imports:
       - $ref: "#/needs/schema.types"
       - $ref: "#/needs/property.enum.types"
@@ -81,7 +89,3 @@ templates:
     $ref: "#/selections/all-operations"
     output:
       name: client
-    imports:
-      - $ref: "#/needs/schema.types"
-      - $ref: "#/needs/property.enum.types"
-      - $ref: "#/needs/property.types"

@@ -21,6 +21,14 @@ plugins:
     extensions: [.j2]
 
 inputs:
+  rpc:
+    type: boolean
+    default: false
+    description: Provide the shared RPC failures and their runtime conversions.
+  runtime_dependency:
+    type: string
+    default: '"0.1"'
+    description: Cargo dependency for dryv-jsonrpc-runtime when rpc is enabled.
   http:
     type: boolean
     default: false
@@ -50,6 +58,9 @@ needs:
   property.enum.types: optional
 
 selections:
+  failures:
+    subject: failure
+    scope: all
   enums:
     subject: property.enum
     scope: collects.group
@@ -74,6 +85,16 @@ selections:
     scope: collects.group
 
 templates:
+  rpc-failures:
+    $ref: "#/selections/failures"
+    imports:
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/primitive"
+      - $ref: "#/templates/temporal"
+      - $ref: "#/templates/union"
+      - $ref: "#/templates/record"
+
   enum:
     $ref: "#/selections/enums"
     output:

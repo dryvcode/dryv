@@ -41,3 +41,7 @@ Enums the bound pack does not generate are declared as usual. With `workspace_de
 ## Domain files
 
 A group owns its models, enums and property definitions. Each file may provide several symbols. Consumers use their shared Cargo dependency and import a type such as `identity::Credentials`. Set `http: true` for the HTTP transport representation used by the Rust client and Axum. Use the same selection or a superset of both consumers.
+
+## Shared RPC types
+
+Enable `rpc: true` on the Rust types activation and supply `runtime_dependency` or `workspace_dependencies: true`. One failure enum carries the sender’s required payload and the receiver’s optional payload through distinct type parameters. Both transports import that enum. Domain modules own the operation methods and service traits. The client root owns connection lifecycle and subscriptions.

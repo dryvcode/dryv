@@ -28,6 +28,8 @@ packs:
     destination: { $ref: "#/destinations/types" }
     inputs:
       crate_name: fixture-types
+      rpc: true
+      runtime_dependency: '{ path = "../../runtime" }'
       deny_unknown_fields: true
       shared_types_crate: fixture-shared
       shared_types_dependency: '{ path = "../shared" }'

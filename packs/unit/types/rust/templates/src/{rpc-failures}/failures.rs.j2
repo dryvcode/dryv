@@ -1,0 +1,69 @@
+{% if pack.inputs.rpc %}
+{%- macro rust_string(value) -%}"{{ value | replace('\\', '\\\\') | replace('"', '\\"') | replace('\n', '\\n') | replace('\r', '\\r') | replace('\t', '\\t') }}"{%- endmacro -%}
+{%- macro symbol_for(link) -%}
+{%- for dependency in file.dependencies -%}{%- if dependency.target.id == link.id -%}crate::models::{{ dependency.symbol }}{%- endif -%}{%- endfor -%}
+{%- endmacro -%}
+{%- macro payload_type(payload) -%}
+{%- if payload.kind == 'reference' -%}{{ symbol_for(payload.target) or 'serde_json::Value' }}
+{%- elif payload.kind == 'primitive' -%}{% if payload.name == 'boolean' %}bool{% elif payload.name == 'number' %}f64{% else %}String{% endif %}
+{%- else -%}serde_json::Value{%- endif -%}
+{%- endmacro -%}
+use dryv_jsonrpc_runtime::RpcError;
+
+{%- set payloads = namespace(any=false) %}
+{% for failure in failures if failure.payload is not none %}{% set payloads.any = true %}{% endfor %}
+{% macro parameters(mode) -%}
+{% if payloads.any %}<{% for failure in failures if failure.payload is not none %}
+    {%- if mode == 'generic' -%}P{{ loop.index0 }}
+    {%- elif mode == 'receive' -%}Option<{{ payload_type(failure.payload) }}>
+    {%- else -%}{{ payload_type(failure.payload) }}
+    {%- endif -%},
+{% endfor %}>{% endif %}
+{%- endmacro %}
+
+/// Senders supply each declared payload. Receivers tolerate missing or malformed remote data.
+pub type DeclaredFailure = Failure{{ parameters('send') }};
+pub type ReceivedFailure = Failure{{ parameters('receive') }};
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Failure{{ parameters('generic') }} {
+{%- set index = namespace(value=0) %}
+{% for failure in failures %}
+    {{ failure.group.name.pascal }}{{ failure.name.pascal }}{% if failure.payload is not none %}(P{{ index.value }}){% set index.value = index.value + 1 %}{% endif %},
+{% endfor %}
+}
+
+impl{{ parameters('generic') }} Failure{{ parameters('generic') }} {
+    /// The Failure's stable `code`, as sent in `data.failure`.
+    pub fn code(&self) -> &'static str {
+        match {% if not failures %}*{% endif %}self {
+{% for failure in failures %}            Self::{{ failure.group.name.pascal }}{{ failure.name.pascal }}{% if failure.payload is not none %}(_){% endif %} => {{ rust_string(failure.code) }},
+{% endfor %}        }
+    }
+}
+
+impl From<DeclaredFailure> for RpcError {
+    fn from(failure: DeclaredFailure) -> Self {
+{% if failures %}        let code = failure.code();
+{% endif %}        match failure {
+{% for failure in failures %}            DeclaredFailure::{{ failure.group.name.pascal }}{{ failure.name.pascal }}{% if failure.payload is not none %}(payload){% endif %} => {
+                RpcError::failure(code, {{ rust_string(failure.description or failure.code) }}, {% if failure.payload is not none %}serde_json::to_value(payload).ok(){% else %}None{% endif %})
+            }
+{% endfor %}        }
+    }
+}
+
+impl ReceivedFailure {
+    /// Reads a declared Failure out of an error, or `None` for any other error.
+    pub fn from_rpc_error(error: &RpcError) -> Option<Self> {
+{% if failures %}
+        match error.failure_code()? {
+{% for failure in failures %}            {{ rust_string(failure.code) }} => Some(Self::{{ failure.group.name.pascal }}{{ failure.name.pascal }}{% if failure.payload is not none %}(error.payload().and_then(|payload| serde_json::from_value(payload.clone()).ok())){% endif %}),
+{% endfor %}            _ => None,
+        }
+{% else %}
+        let _ = error;
+        None
+{% endif %}    }
+}
+{% endif %}

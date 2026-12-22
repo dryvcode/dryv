@@ -1,3 +1,0 @@
-{%- for export in file.exports %}
-pub mod {{ export.path.relative | replace('.rs', '') | replace('./', '') }};
-{%- endfor %}

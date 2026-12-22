@@ -30,23 +30,23 @@ inputs:
 selections:
   enums:
     subject: property.enum
-    scope: each
+    scope: collects.group
 
   records:
     subject: property.record
-    scope: each
+    scope: collects.group
 
   composites:
     subject: property.composite
-    scope: each
+    scope: collects.group
 
   models:
     subject: schema
-    scope: each
+    scope: collects.group
 
   failures:
     subject: failure
-    scope: each
+    scope: collects.group
 
   operations:
     subject: operation
@@ -64,12 +64,14 @@ templates:
   enum:
     $ref: "#/selections/enums"
     output:
-      name: $(subject.name.kebab)
+      path: [$(group.name.kebab)]
       symbol: $(subject.name.pascal)
 
   record:
     $ref: "#/selections/records"
-    output: { name: $(subject.name.kebab), symbol: $(subject.name.pascal) }
+    output:
+      path: [$(group.name.kebab)]
+      symbol: $(subject.name.pascal)
     imports:
       - $ref: "#/templates/model"
       - $ref: "#/templates/enum"
@@ -78,7 +80,9 @@ templates:
 
   composite:
     $ref: "#/selections/composites"
-    output: { name: $(subject.name.kebab), symbol: $(subject.name.pascal) }
+    output:
+      path: [$(group.name.kebab)]
+      symbol: $(subject.name.pascal)
     imports:
       - $ref: "#/templates/model"
       - $ref: "#/templates/enum"
@@ -88,7 +92,7 @@ templates:
   model:
     $ref: "#/selections/models"
     output:
-      name: $(subject.name.kebab)
+      path: [$(group.name.kebab)]
       symbol: $(subject.name.pascal)
     imports:
       - $ref: "#/templates/enum"
@@ -99,7 +103,7 @@ templates:
   failure:
     $ref: "#/selections/failures"
     output:
-      name: $(subject.name.kebab)
+      path: [$(group.name.kebab)]
       symbol: $(subject.name.pascal)
     imports:
       - $ref: "#/templates/model"

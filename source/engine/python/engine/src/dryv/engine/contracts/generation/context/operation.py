@@ -423,6 +423,7 @@ class OperationPagingContext(ContextModel):
 
 
 class OperationContext(OwnedSemanticContext):
+    name_shared: bool
     extends: SemanticLinkContext | None
     lineage: list[SemanticLinkContext]
     relay: ApplicationRelayContext | None

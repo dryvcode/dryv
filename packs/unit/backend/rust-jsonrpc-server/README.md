@@ -57,3 +57,7 @@ approvals.grant(reviewed, expires)?;
 ```
 
 `expires` is a future `std::time::Instant`. The dispatcher compares the selected typed inputs and consumes the matching decision under one lock before invoking the service. A missing field, changed argument, caller or target, expired decision or concurrent second attempt is denied. Failed service calls also consume approval. The in-memory store is for one process. Outstanding decisions disappear on restart. Keep the authority and grant interface private to the trusted service. Authorization policies are still required separately.
+
+## Shared RPC types
+
+Enable `rpc: true` on the Rust types activation and supply `runtime_dependency` or `workspace_dependencies: true`. One failure enum carries the sender’s required payload and the receiver’s optional payload through distinct type parameters. Both transports import that enum. Domain modules own the operation methods and service traits. The client root owns connection lifecycle and subscriptions.

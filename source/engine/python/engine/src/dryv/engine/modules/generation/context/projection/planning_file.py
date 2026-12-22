@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 from dryv.engine.modules.generation.context.models import ContextTypeRef
 from dryv.engine.modules.generation.planning.models import PlannedFileArtifact, SubjectIdentity
+from dryv.engine.modules.generation.planning.resolution.naming import name_variants
 from dryv.engine.modules.generation.planning.selection import reference_name
 
 from .models import (
@@ -21,6 +22,7 @@ from .planning_values import (
     _primary_symbol,
 )
 from .requests import RequestedField, RequestedRoot, requested_children
+from .session import ProjectionSession
 from .session_error import ContextProjectionError
 
 if TYPE_CHECKING:
@@ -47,21 +49,30 @@ def _name_shared(planning: PlanningContextProjector, source: PlannedFileArtifact
     if source.template_key is None or len(source.represented_subjects) != 1:
         return False
 
+    return name_shared(planning.session, source.represented_subjects[0])
+
+
+def name_shared(session: ProjectionSession, member: SubjectIdentity) -> bool:
+    """Check all members of this selection, even when each file owns several."""
+    source = session.artifact
+    if source.template_key is None:
+        return False
+
     def local_name(subject: SubjectIdentity) -> str:
-        return planning.names.value(reference_name(subject.ref), "pascal")
+        return name_variants(reference_name(subject.ref)).pascal
 
     key = (source.pack, source.template_key)
-    counts = planning.session.local_names.get(key)
+    counts = session.local_names.get(key)
     if counts is None:
         subjects = {
-            invocation.represented_subjects[0]
-            for invocation in planning.session.plan.invocations
+            subject
+            for invocation in session.plan.invocations
             if (invocation.pack, invocation.template_key) == key
-            and len(invocation.represented_subjects) == 1
+            for subject in invocation.represented_subjects
         }
         counts = Counter(local_name(subject) for subject in subjects)
-        planning.session.local_names[key] = counts
-    return counts[local_name(source.represented_subjects[0])] > 1
+        session.local_names[key] = counts
+    return counts[local_name(member)] > 1
 
 
 def project_file(

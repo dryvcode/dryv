@@ -8,12 +8,7 @@
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./operations/*": "./src/operations/*.ts",
-    "./models/*": "./src/models/*.ts",
-    "./enums/*": "./src/enums/*.ts",
-    "./events/*": "./src/events/*.ts",
-    "./failures/*": "./src/failures/*.ts"
+    "./*": "./src/*.ts"
   },
   "dependencies": { "@dryvcode/jsonrpc-runtime": {{ pack.inputs.runtime_dependency | tojson }} },
   "sideEffects": false

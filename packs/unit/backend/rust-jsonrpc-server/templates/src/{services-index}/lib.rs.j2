@@ -3,8 +3,17 @@
 
 pub mod dispatcher;
 pub mod events;
-pub mod failures;
-pub mod services;
+pub mod failures {
+    pub use crate::types::failures::DeclaredFailure;
+}
+{% for entry in file.exports %}
+pub mod {{ entry.path.parent }} { pub mod service; }
+{% endfor %}
+pub mod services {
+{% for entry in file.exports %}
+    pub use crate::{{ entry.path.parent }}::service as {{ entry.path.parent }}_service;
+{% endfor %}
+}
 
 pub use dispatcher::Dispatcher;
 pub use dryv_jsonrpc_runtime as runtime;

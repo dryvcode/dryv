@@ -4,8 +4,8 @@ Generates a typed TypeScript client for a daemon that speaks JSON-RPC (newline-d
 
 | IR                              | Generated                                                                                                                  |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| schema, enum, record, composite | `src/models/*`, `src/enums/*`: interfaces and enums (same as `ts-api-client`)                                              |
-| `rpc` Operation                 | `src/operations/<group>/<operation>.ts`: `Params`/`Result` types, a method token and `operation(client, params, options?)` |
+| schema, enum, record, composite | `src/<group>/models.ts`, `src/<group>/enums.ts`: interfaces and enums (same as `ts-api-client`)                                              |
+| `rpc` Operation                 | `src/<group>/operations/<operation>.ts`: `Params`/`Result` types, a method token and `operation(client, params, options?)` |
 | Failure                         | `src/failures/<failure>.ts`: the wire code, `is<Failure>(error)` and a typed `<failure>Payload(error)`                     |
 | emitted Events                  | `src/events.ts`: a payload type and a token per Event in `operation.emissions` (only emitted Events)                       |
 | all `rpc` Operations            | `src/client.ts`: the `client_class` with one method per Operation and one `on<Event>` per emitted Event                    |

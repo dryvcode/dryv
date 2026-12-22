@@ -4,6 +4,9 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
+{% if pack.inputs.rpc %}
+dryv-jsonrpc-runtime = {% if pack.inputs.workspace_dependencies %}{ workspace = true }{% else %}{{ pack.inputs.runtime_dependency }}{% endif %}
+{% endif %}
 {%- if pack.inputs.shared_types_crate %}
 {{ pack.inputs.shared_types_crate }} = {% if pack.inputs.workspace_dependencies %}{ workspace = true }{% else %}{{ pack.inputs.shared_types_dependency }}{% endif %}
 {%- endif %}

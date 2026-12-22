@@ -15,6 +15,7 @@ pub mod {{ domain }} {
 }
 {%- endif %}
 {%- endfor %}
+{% if pack.inputs.rpc %}pub mod failures;{% endif %}
 pub mod models {
 {%- for member in file.exports if member.template in ['enum','model','primitive','temporal','union','record'] %}
     pub use crate::{{ member.path.parent }}::{{ member.path.stem }}::*;

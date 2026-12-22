@@ -31,6 +31,7 @@ from .models import (
     ProjectedScalar,
     ProjectedValue,
 )
+from .planning_file import name_shared
 from .read_plan import mirror, project_context_model
 from .requests import RequestedField, RequestedRoot, requested_children
 from .session_error import ContextProjectionError
@@ -48,7 +49,13 @@ class BehaviorOperationProjector(OperationScopeProjector):
         for child in children:
             if child.name in handled:
                 continue
-            if child.name == "role":
+            if child.name == "name_shared":
+                fields.append(
+                    ProjectedField(
+                        "name_shared", ProjectedScalar(name_shared(self.session, identity))
+                    )
+                )
+            elif child.name == "role":
                 fields.append(ProjectedField("role", _optional(source.role)))
             elif child.name == "input":
                 fields.append(ProjectedField("input", self._project_input(source, child)))

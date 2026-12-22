@@ -17,6 +17,8 @@ packs:
     destination: { $ref: "#/destinations/types" }
     inputs:
       crate_name: engine-types
+      rpc: true
+      runtime_dependency: '{ path = "../../../../runtime/jsonrpc/rust" }'
       deny_unknown_fields: true
   client:
     source:

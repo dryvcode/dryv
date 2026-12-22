@@ -53,9 +53,6 @@ needs:
   property.types: required
 
 selections:
-  failures:
-    subject: failure
-    scope: all
 
   group-operations:
     subject: operation
@@ -70,12 +67,6 @@ selections:
     scope: all
 
 templates:
-  failures:
-    $ref: "#/selections/failures"
-    imports:
-      - $ref: "#/needs/schema.types"
-      - $ref: "#/needs/property.enum.types"
-      - $ref: "#/needs/property.types"
 
   events:
     $ref: "#/selections/all-operations"
@@ -89,7 +80,7 @@ templates:
   service:
     $ref: "#/selections/group-operations"
     output:
-      name: $(group.name.snake)_service
+      path: [$(group.name.snake)]
       symbol: $(group.name.pascal)Service
     imports:
       - $ref: "#/needs/schema.types"

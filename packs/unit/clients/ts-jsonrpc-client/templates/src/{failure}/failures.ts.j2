@@ -12,18 +12,22 @@ import { RpcError } from "@dryvcode/jsonrpc-runtime";
 import type { {{ dependency.symbol }} } from "{{ (dependency.path.prefixed or pack.inputs.package_name ~ "/" ~ (dependency.path.pack | replace("src/", ""))) | replace(".ts", "") }}";
 {%- endif %}{% endfor %}
 
+
+{% for failure in failures %}
 /** The wire code of the `{{ failure.name.raw }}` failure (`error.data.failure`). */
 export const {{ failure.name.camel }}Code = {{ failure.code | tojson }};
 
 /** The payload of the `{{ failure.name.raw }}` failure. */
-export type {{ file.symbol }}Payload = {{ payload_type(failure.payload) }};
+export type {{ failure.name.pascal }}Payload = {{ payload_type(failure.payload) }};
 
 /** True when the error is the declared `{{ failure.name.raw }}` failure. */
-export function is{{ file.symbol }}(error: unknown): error is RpcError {
+export function is{{ failure.name.pascal }}(error: unknown): error is RpcError {
   return error instanceof RpcError && error.is({{ failure.name.camel }}Code);
 }
 
 /** The typed payload of a `{{ failure.name.raw }}` failure, or undefined for any other error. */
-export function {{ failure.name.camel }}Payload(error: unknown): {{ file.symbol }}Payload | undefined {
-  return is{{ file.symbol }}(error) ? (error.payload as {{ file.symbol }}Payload | undefined) : undefined;
+export function {{ failure.name.camel }}Payload(error: unknown): {{ failure.name.pascal }}Payload | undefined {
+  return is{{ failure.name.pascal }}(error) ? (error.payload as {{ failure.name.pascal }}Payload | undefined) : undefined;
 }
+
+{% endfor %}

@@ -1,0 +1,9 @@
+{% for enum in properties.enums %}
+/** {{ enum.description or enum.name.title }} */
+export enum {{ enum.name.pascal }} {
+{%- for item in enum.values %}
+  {{ item.name.constant }} = {{ item.value_json }},
+{%- endfor %}
+}
+
+{% endfor %}

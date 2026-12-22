@@ -3,9 +3,20 @@
 
 pub mod client;
 pub mod events;
-pub mod failures;
+pub mod failures {
+    pub use crate::types::failures::ReceivedFailure as DeclaredFailure;
+}
 
 pub use client::Client;
 pub use dryv_jsonrpc_runtime as runtime;
 pub use {{ pack.inputs.types_crate | replace('-', '_') }} as types;
 pub use failures::DeclaredFailure;
+
+{% for entry in file.exports %}
+pub mod {{ entry.path.parent }} { pub mod operations; }
+{% endfor %}
+pub mod operations {
+{% for entry in file.exports %}
+    pub use crate::{{ entry.path.parent }}::operations::*;
+{% endfor %}
+}
