@@ -9,10 +9,11 @@ field is in or out.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, cast
 
 from dryv.author.contracts.foundation.vocabulary import ProjectionPurpose
+from dryv.author.contracts.schema.projection import ProjectionUsageState
 from dryv.author.modules.foundation.core import AuthoringError
 from dryv.author.modules.interface.facets import Named
 from dryv.author.modules.schema.fields import Field, FieldInfo, FieldInspection, Schema, fields_of
@@ -74,6 +75,23 @@ def _origin_name(item: Field[Any], source: type[Schema]) -> str:
             f"{source.__name__}.<field>"
         )
     return origin[1]
+
+
+def _usage_change(handle: Field[Any], source: Field[Any]) -> ProjectionUsageState:
+    """What a written change adds on top of its source field: optional and nullable, never undone."""
+    usage = handle.usage
+    before, after = source.spec, handle.spec
+    if usage.optional is None and FieldInspection.optional_usage(
+        after
+    ) != FieldInspection.optional_usage(before):
+        usage = replace(usage, optional=FieldInspection.optional_usage(after))
+    if (
+        usage.nullable is None
+        and FieldInspection.nullable_usage(after)
+        and not FieldInspection.nullable_usage(before)
+    ):
+        usage = replace(usage, nullable=True)
+    return usage
 
 
 def _is_out(purpose: ProjectionPurpose, field: FieldInfo) -> str | None:
@@ -191,6 +209,11 @@ def derive_projection(
         if new_name is None and before == after:
             raise AuthoringError(f"the change to {name!r} in {holder.__name__} does nothing")
         changed[name] = (new_name, handle)
+    for item in pick:
+        # A field written changed inside `pick` is a change like one listed in `modify`.
+        picked = _origin_name(item, source)
+        if picked not in changed and item.spec.to_state() != fields[picked].spec.to_state():
+            changed[picked] = (None, item)
     notes: list[str] = []
     members: dict[str, Field[Any]] = {}
     find_map: dict[str, tuple[str, str]] = {}
@@ -227,6 +250,7 @@ def derive_projection(
             new_name, handle = change
             if handle is not None:
                 member.spec = FieldInspection.fresh(cast("Field[Any]", handle).spec)
+                member.usage = _usage_change(cast("Field[Any]", handle), fields[name])
             if new_name is not None:
                 label = new_name
         if optional:
