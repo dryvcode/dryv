@@ -4,6 +4,7 @@ Generates a reusable async Rust HTTP client package from Dryv HTTP operations.
 
 Set the base URL to the service origin. Generated requests include the application and group prefixes as well as the local operation path. Pass a precondition as the unquoted revision. The client sends it as one quoted `If-Match` value and omits the header when the revision is absent.
 
+- For a write with client idempotency, supply `replay_key: &str` immediately after the client. Reuse the same key for retries of that request. A different logical write needs a new key. The operation sends exactly one `Idempotency-Key`, replacing a client default.
 - `reqwest` owns transport. Transport errors omit the URL. The `client` module exposes path, query, header and cookie helpers for custom requests.
 - `serde` owns model/enum serialization.
 - one generated async function represents each HTTP operation;

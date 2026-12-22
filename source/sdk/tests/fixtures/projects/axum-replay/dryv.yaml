@@ -6,9 +6,15 @@ sources:
     local: { path: packs }
 destinations:
   backend: { path: generated }
+  client: { path: client }
 authoring:
   source: { $ref: "#/sources/authoring/main" }
 packs:
+  client:
+    source: { $ref: "#/sources/packs/local", path: client }
+    destination: { $ref: "#/destinations/client" }
+    inputs:
+      crate_name: owned_client
   backend:
     source: { $ref: "#/sources/packs/local", path: axum }
     destination: { $ref: "#/destinations/backend" }

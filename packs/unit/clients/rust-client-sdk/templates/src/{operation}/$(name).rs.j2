@@ -165,6 +165,9 @@ pub fn {{ operation.name.snake }}_path(input: &{% if operation.input.kind == 'sc
 {% endif %}
 pub async fn {{ rust_ident(operation.name.snake) }}(
     client: &Client
+{%- if operation.execution.idempotency.client %},
+    replay_key: &str
+{%- endif %}
 {%- if operation.input %},
     input: {% if operation.input.kind == 'schema' %}{{ rust_type(operation.input.value) }}{% else %}{{ operation.name.pascal }}Input{% endif %}
 {%- endif %}
@@ -175,7 +178,7 @@ pub async fn {{ rust_ident(operation.name.snake) }}(
 {% else %}
 {{ encode_path(operation, http, groups) }}
 {% endif %}
-    let {% if groups.precondition or groups.header or groups.cookie or groups.body or groups.form or groups.multipart %}mut {% endif %}request = client.request(Method::{{ http.method }}, &path);
+    let {% if groups.precondition or groups.header or groups.cookie or groups.body or groups.form or groups.multipart %}mut {% endif %}request = {% if operation.execution.idempotency.client %}client.request_with_key(Method::{{ http.method }}, &path, replay_key)?{% else %}client.request(Method::{{ http.method }}, &path){% endif %};
 {%- for binding in http.input_groups.precondition %}
     if let Some(value) = {{ bound(binding) }}.as_ref() {
         request = crate::client::add_header(request, "If-Match", &format!("\"{}\"", value))?;

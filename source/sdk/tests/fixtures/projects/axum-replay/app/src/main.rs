@@ -49,6 +49,27 @@ fn who(kind: &str, id: &str) -> Option<Caller> {
 }
 #[tokio::main]
 async fn main() {
+    let mut client = owned_client::Client::new("http://127.0.0.1");
+    client.insert_header(
+        reqwest::header::HeaderName::from_static("idempotency-key"),
+        reqwest::header::HeaderValue::from_static("default"),
+    );
+    for invalid in ["", " ", "one,two", "one\r\ntwo"] {
+        assert!(client
+            .request_with_key(reqwest::Method::POST, "/", invalid)
+            .is_err());
+    }
+    let request = client
+        .request_with_key(reqwest::Method::POST, "/", "first")
+        .unwrap()
+        .build()
+        .unwrap();
+    let keys: Vec<_> = request
+        .headers()
+        .get_all("Idempotency-Key")
+        .iter()
+        .collect();
+    assert_eq!(keys, ["first"]);
     let database = Database::connect(std::env::var("DATABASE_URL").unwrap())
         .await
         .unwrap();

@@ -70,6 +70,23 @@ impl Client {
             .headers(self.headers.clone())
     }
 
+    /// Bind one caller-provided key to a logical write, including its retries.
+    pub fn request_with_key(
+        &self,
+        method: Method,
+        path: &str,
+        key: &str,
+    ) -> Result<RequestBuilder, ApiError> {
+        if key.trim().is_empty() || key.trim() != key || key.contains(',') {
+            return Err(ApiError::unsupported("Expected one Idempotency-Key"));
+        }
+        let value = HeaderValue::from_str(key)
+            .map_err(|_| ApiError::unsupported("Invalid Idempotency-Key"))?;
+        let mut headers = self.headers.clone();
+        headers.insert("Idempotency-Key", value);
+        Ok(self.http.request(method, format!("{}{}", self.base_url, path)).headers(headers))
+    }
+
     pub(crate) async fn execute<T>(&self, request: RequestBuilder) -> Result<T, ApiError>
     where
         T: DeserializeOwned,

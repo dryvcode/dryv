@@ -41,6 +41,11 @@ try {
     join(project, "packs/axum"),
     { recursive: true },
   );
+  cpSync(
+    join(root, "packs/unit/clients/rust-client-sdk"),
+    join(project, "packs/client"),
+    { recursive: true },
+  );
   const cli = cliCommand();
   run([...cli, "trust", "--root", project, "--yes"], root);
   run([...cli, "generate", "--yes"]);
