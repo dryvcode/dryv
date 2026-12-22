@@ -273,15 +273,27 @@ static {{ operation.name.snake | upper }}_REQUIREMENTS: crate::security::Require
     record_scope: &[
 {% if operation.scope and not (pack.inputs.repositories and plan_for(operation)) %}
 {% for binding in operation.scope.bindings %}
-{% set path = binding.related or binding.alternative %}
-{% set target = binding.target or path.target %}
         crate::security::RecordScope {
             policy: {{ rust_string(binding.source.policy.id) }},
             source: {{ rust_string(binding.source.name.raw) }},
-            schema: {{ rust_string(target.schema.id) }},
-            field: {{ rust_string(target.field.raw) }},
-            through: &[{% if path %}{% for step in path.through %}({{ rust_string(step.schema.id) }}, {{ rust_string(step.field.raw) }}),{% endfor %}{% endif %}],
-            alternative: {% if binding.alternative %}true{% else %}false{% endif %},
+{% if binding.target is not none %}
+            schema: {{ rust_string(binding.target.schema.id) }},
+            field: {{ rust_string(binding.target.field.raw) }},
+            through: &[],
+            alternative: false,
+{% elif binding.related is not none %}
+            schema: {{ rust_string(binding.related.target.schema.id) }},
+            field: {{ rust_string(binding.related.target.field.raw) }},
+            through: &[{% for step in binding.related.through %}({{ rust_string(step.schema.id) }}, {{ rust_string(step.field.raw) }}),{% endfor %}],
+            alternative: false,
+{% elif binding.alternative is not none %}
+            schema: {{ rust_string(binding.alternative.target.schema.id) }},
+            field: {{ rust_string(binding.alternative.target.field.raw) }},
+            through: &[{% for step in binding.alternative.through %}({{ rust_string(step.schema.id) }}, {{ rust_string(step.field.raw) }}),{% endfor %}],
+            alternative: true,
+{% else %}
+            schema: compile_error!("record binding requires a target"),
+{% endif %}
         },
 {% endfor %}
 {% endif %}
