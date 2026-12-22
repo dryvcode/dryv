@@ -37,6 +37,7 @@ def build_representation_index(
                 key=lambda item: item.sort_key,
             )
         )
+        members = dict(invocation.output.members)
         for subject in invocation.represented_subjects:
             key = RepresentationKey(
                 pack=invocation.pack,
@@ -57,7 +58,11 @@ def build_representation_index(
                     key=key,
                     invocation=invocation.identity,
                     files=tuple(item.identity for item in files),
-                    symbols=invocation.output.symbols,
+                    symbols=(
+                        (members[subject], *invocation.output.symbols)
+                        if members
+                        else invocation.output.symbols
+                    ),
                 )
             )
 

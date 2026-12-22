@@ -1,0 +1,40 @@
+pub mod client;
+mod failure_sets;
+{%- set domains = namespace(names=[]) %}
+{%- for entry in file.exports %}
+{%- set domain = entry.path.parent %}
+{%- if domain not in domains.names %}
+{%- set domains.names = domains.names + [domain] %}
+pub mod {{ domain }} {
+{%- for member in file.exports if member.path.parent == domain %}
+{%- set name = member.path.stem %}
+    pub mod {{ name }};
+{% if member.template != 'operation' and member.template != 'router' %}    pub use self::{{ name }}::*;
+{% endif %}
+{%- endfor %}
+}
+{%- endif %}
+{%- endfor %}
+pub mod models {
+{%- for member in file.exports if member.template in ['enum','model','primitive','temporal','union','record'] %}
+    pub use crate::{{ member.path.parent }}::{{ member.path.stem }}::*;
+{%- endfor %}
+}
+pub mod failures {
+    pub use crate::failure_sets::*;
+{%- for member in file.exports if member.template == 'failure' %}
+    pub use crate::{{ member.path.parent }}::failures::*;
+{%- endfor %}
+}
+
+pub use client::{ApiError, Client};
+pub use failures::*;
+pub use models::*;
+
+
+/// An HTTP file part or bytes body. The server validates the declared media type and size.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct Upload {
+    pub media_type: String,
+    pub bytes: Vec<u8>,
+}

@@ -14,7 +14,7 @@ use upload_api::{
     routers::{build_app_files_router, AppFilesService},
     ApiError,
 };
-use upload_client::{app_replace, app_upload, operations::app_replace::ReplaceInput};
+use upload_client::app::files::{replace as app_replace, upload as app_upload, ReplaceInput};
 
 const DATA: &[u8] = &[0, 255, 13, 10, 4];
 

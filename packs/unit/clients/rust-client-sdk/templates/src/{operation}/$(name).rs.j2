@@ -1,0 +1,234 @@
+{%- macro rust_string(value) -%}"{{ value | replace('\\', '\\\\') | replace('"', '\\"') | replace('\n', '\\n') | replace('\r', '\\r') | replace('\t', '\\t') }}"{%- endmacro -%}
+{%- macro rust_ident(name) -%}
+{%- if name in ['self', 'super', 'crate'] -%}{{ name }}_
+{%- elif name in ['as', 'break', 'const', 'continue', 'else', 'enum', 'extern', 'false', 'fn', 'for', 'if', 'impl', 'in', 'let', 'loop', 'match', 'mod', 'move', 'mut', 'pub', 'ref', 'return', 'static', 'struct', 'trait', 'true', 'type', 'unsafe', 'use', 'where', 'while', 'async', 'await', 'dyn', 'abstract', 'become', 'box', 'do', 'final', 'macro', 'override', 'priv', 'typeof', 'unsized', 'virtual', 'yield', 'try', 'gen'] -%}r#{{ name }}
+{%- else -%}{{ name }}
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro symbol_for(link) -%}
+{%- for dependency in file.dependencies -%}
+{%- if dependency.target.id == link.id -%}crate::models::{{ dependency.symbol }}{%- endif -%}
+{%- endfor -%}
+{%- endmacro -%}
+
+{%- macro rust_type(value) -%}
+{%- if value is none -%}serde_json::Value
+{%- elif value.is.schema -%}{{ symbol_for(value.schema) or 'serde_json::Value' }}
+{%- elif value.is.enum -%}{{ symbol_for(value.property.enum) or 'serde_json::Value' }}
+{%- elif value.is.file -%}crate::Upload
+{%- elif value.is.boolean -%}bool
+{%- elif value.is.integer -%}i64
+{%- elif value.is.number -%}f64
+{%- elif value.is.record and value.property.record.values.kind == 'primitive' -%}std::collections::HashMap<String, {% if value.property.record.values.name == 'boolean' %}bool{% elif value.property.record.values.name == 'number' %}f64{% else %}String{% endif %}>
+{%- elif value.is.record -%}std::collections::HashMap<String, serde_json::Value>
+{%- elif value.is.string or value.is.temporal -%}String
+{%- else -%}serde_json::Value
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro input_type(field) -%}
+{%- set inner = ('Vec<' ~ rust_type(field.value) ~ '>') if field.array is not none else rust_type(field.value) -%}
+{%- if field.optional and field.nullable -%}Option<Option<{{ inner }}>>{% elif field.optional or field.nullable -%}Option<{{ inner }}>{%- else -%}{{ inner }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro bound(binding) -%}
+{%- if binding.port.field is none -%}input
+{%- else -%}input.{{ rust_ident(binding.port.field.snake) }}
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro binding_optional(operation, binding) -%}
+{%- if binding.port.field is not none -%}
+{%- for field in operation.input.fields -%}
+{%- if field.name.raw == binding.port.field.raw and (field.optional or field.nullable) -%}x{%- endif -%}
+{%- endfor -%}
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro port_type(operation, binding) -%}
+{%- if binding.port.field is none -%}{{ rust_type(binding.port.value) }}
+{%- else -%}{%- for field in operation.input.fields -%}{%- if field.name.raw == binding.port.field.raw -%}{%- if field.array is not none -%}Vec<{{ rust_type(field.value) }}>{%- else -%}{{ rust_type(field.value) }}{%- endif -%}{%- endif -%}{%- endfor -%}
+{%- endif -%}
+{%- endmacro -%}
+
+{#- Bindings that each name one field travel together as one body object. -#}
+{%- macro body_fields(http) -%}
+{%- for binding in http.input_groups.body %}{% if binding.port.field is not none and not binding.port.value.is.file %}x{% endif %}{% endfor -%}
+{%- endmacro -%}
+
+use reqwest::Method;
+use crate::{ApiError, Client};
+
+{% for operation in operations %}
+{%- set http = operation.facets.http -%}
+{#- A response with no representations has no body. -#}
+{%- set sent = namespace(any=operation.output and not http.outputs) -%}
+{%- for binding in http.outputs if operation.output and binding.representations %}{% set sent.any = true %}{% endfor -%}
+
+
+
+{%- if operation.input and operation.input.kind != 'schema' %}
+{% set hidden = namespace(any=false) -%}
+{% for field in operation.input.fields %}{% if field.sensitive %}{% set hidden.any = true %}{% endif %}{%- endfor -%}
+{% if hidden.any %}#[derive(Clone, serde::Serialize)]{% else %}#[derive(Clone, Debug, serde::Serialize)]{% endif %}
+pub struct {{ operation.name.pascal }}Input {
+{%- for field in operation.input.fields %}
+    #[serde(rename = "{{ field.name.raw }}"{% if field.optional %}, skip_serializing_if = "Option::is_none"{% endif %})]
+    pub {{ rust_ident(field.name.snake) }}: {{ input_type(field) }},
+{%- endfor %}
+}
+{%- if hidden.any %}
+
+impl std::fmt::Debug for {{ operation.name.pascal }}Input {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("{{ operation.name.pascal }}Input")
+{%- for field in operation.input.fields %}
+            .field("{{ field.name.snake }}", {% if field.sensitive %}&"[redacted]"{% else %}&self.{{ rust_ident(field.name.snake) }}{% endif %})
+{%- endfor %}
+            .finish()
+    }
+}
+{%- endif %}
+
+{%- endif %}
+{%- if body_fields(http) and not http.body_is_input %}
+#[derive(serde::Serialize)]
+struct {{ operation.name.pascal }}Body<'a> {
+{%- for binding in http.input_groups.body %}{% for field in operation.input.fields %}{% if binding.port.field is not none and field.name.raw == binding.port.field.raw %}
+    #[serde(rename = "{{ field.name.raw }}"{% if field.optional %}, skip_serializing_if = "Option::is_none"{% endif %})]
+    {{ rust_ident(field.name.snake) }}: &'a {{ input_type(field) }},{%- endif %}{% endfor %}{% endfor %}
+}
+
+{%- endif %}
+{%- if http.input_groups.query %}
+#[derive(serde::Serialize)]
+struct {{ operation.name.pascal }}Query<'a> {
+{%- for binding in http.input_groups.query %}
+    #[serde(rename = "{{ binding.name or binding.port.name.raw }}"{% if binding_optional(operation, binding) %}, skip_serializing_if = "Option::is_none"{% endif %})]
+    {{ rust_ident(binding.port.name.snake) }}: {% if binding_optional(operation, binding) %}Option<&'a {{ port_type(operation, binding) }}>{% else %}&'a {{ port_type(operation, binding) }}{% endif %},
+{%- endfor %}
+}
+
+{%- endif %}
+{%- if http.input_groups.form and operation.input and operation.input.kind != 'schema' %}
+#[derive(serde::Serialize)]
+struct {{ operation.name.pascal }}Form<'a> {
+{%- for binding in http.input_groups.form %}
+    #[serde(rename = "{{ binding.name or binding.port.name.raw }}"{% if binding_optional(operation, binding) %}, skip_serializing_if = "Option::is_none"{% endif %})]
+    {{ rust_ident(binding.port.name.snake) }}: {% if binding_optional(operation, binding) %}Option<&'a {{ port_type(operation, binding) }}>{% else %}&'a {{ port_type(operation, binding) }}{% endif %},
+{%- endfor %}
+}
+
+{%- endif %}
+pub async fn {{ rust_ident(operation.name.snake) }}(
+    client: &Client
+{%- if operation.input %},
+    input: {% if operation.input.kind == 'schema' %}{{ rust_type(operation.input.value) }}{% else %}{{ operation.name.pascal }}Input{% endif %}
+{%- endif %}
+) -> Result<{% if sent.any %}{{ rust_type(operation.output.value) }}{% else %}(){% endif %}, ApiError> {
+{%- set groups = http.input_groups %}
+    let {% if groups.path or groups.query or groups.query_object %}mut {% endif %}path = {{ rust_string(http.path.effective) }}.to_owned();
+{%- for binding in http.input_groups.path %}
+    path = crate::client::replace_path(&path, "{{ binding.name or binding.port.name.raw }}", &{{ bound(binding) }});
+{%- endfor %}
+
+{%- if http.input_groups.query %}
+    let query = {{ operation.name.pascal }}Query {
+{%- for binding in http.input_groups.query %}
+        {{ rust_ident(binding.port.name.snake) }}: {% if binding_optional(operation, binding) %}{{ bound(binding) }}.as_ref(){% else %}&{{ bound(binding) }}{% endif %},
+{%- endfor %}
+    };
+    path = crate::client::append_query(&path, &query)?;
+{%- endif %}
+{%- for binding in http.input_groups.query_object %}
+    path = crate::client::append_query(&path, &{{ bound(binding) }})?;
+{%- endfor %}
+
+    let {% if groups.precondition or groups.header or groups.cookie or groups.body or groups.form or groups.multipart %}mut {% endif %}request = client.request(Method::{{ http.method }}, &path);
+{%- for binding in http.input_groups.precondition %}
+    if let Some(value) = {{ bound(binding) }}.as_ref() {
+        request = crate::client::add_header(request, "If-Match", &format!("\"{}\"", value))?;
+    }
+{%- endfor %}
+{%- for binding in http.input_groups.header %}
+{%- if binding_optional(operation, binding) %}
+    if let Some(value) = {{ bound(binding) }}.as_ref() {
+        request = crate::client::add_header(request, "{{ binding.name or binding.port.name.raw }}", value)?;
+    }
+{%- else %}
+    request = crate::client::add_header(request, "{{ binding.name or binding.port.name.raw }}", &{{ bound(binding) }})?;
+{%- endif %}
+{%- endfor %}
+{%- for binding in http.input_groups.cookie %}
+{%- if binding_optional(operation, binding) %}
+    if let Some(value) = {{ bound(binding) }}.as_ref() {
+        request = crate::client::add_cookie(request, "{{ binding.name or binding.port.name.raw }}", value)?;
+    }
+{%- else %}
+    request = crate::client::add_cookie(request, "{{ binding.name or binding.port.name.raw }}", &{{ bound(binding) }})?;
+{%- endif %}
+{%- endfor %}
+{%- for binding in http.input_groups.body if binding.port.value.is.file %}
+    let file = {{ bound(binding) }};
+    request = request.header(reqwest::header::CONTENT_TYPE, file.media_type).body(file.bytes);
+{%- endfor %}
+{%- if http.input_groups.multipart %}
+    let mut form = reqwest::multipart::Form::new();
+{%- for binding in http.input_groups.multipart %}{% for field in operation.input.fields %}{% if binding.port.field is not none and binding.port.field.raw == field.name.raw %}
+    {% if field.optional or field.nullable %}if let Some(value) = {{ bound(binding) }} {% endif %}{
+{%- if not field.optional and not field.nullable %}
+        let value = {{ bound(binding) }};
+{%- endif %}
+{%- if field.value.is.file %}
+{%- if field.array is not none %}
+        for value in value {
+{%- endif %}
+        let part = reqwest::multipart::Part::bytes(value.bytes).file_name("upload")
+            .mime_str(&value.media_type).map_err(|_| ApiError::unsupported("invalid file media type"))?;
+        form = form.part({{ rust_string(binding.name) }}, part);
+{%- if field.array is not none %}
+        }
+{%- endif %}
+{%- else %}
+        form = form.text({{ rust_string(binding.name) }}, {% if field.array is none and (field.value.is.string or field.value.is.temporal) %}value{% else %}serde_json::to_string(&value).map_err(|_| ApiError::unsupported("invalid multipart field"))?{% endif %});
+{%- endif %}
+    }
+{%- endif %}{% endfor %}{% endfor %}
+    request = request.multipart(form);
+{%- endif %}
+{%- if body_fields(http) and http.body_is_input %}
+    request = request.json(&input);
+{%- elif body_fields(http) %}
+    request = request.json(&{{ operation.name.pascal }}Body {
+{%- for binding in http.input_groups.body %}{% for field in operation.input.fields %}{% if binding.port.field is not none and field.name.raw == binding.port.field.raw %}
+        {{ rust_ident(field.name.snake) }}: &input.{{ rust_ident(field.name.snake) }},{%- endif %}{% endfor %}{% endfor %}
+    });
+{%- endif %}
+{%- for binding in http.input_groups.body if binding.port.field is none %}
+    request = request.json(&{{ bound(binding) }});
+{%- endfor %}
+{%- if http.input_groups.form %}
+{%- if operation.input.kind == 'schema' %}
+{%- for binding in http.input_groups.form %}
+    request = request.form(&{{ bound(binding) }});
+{%- endfor %}
+{%- else %}
+    let form = {{ operation.name.pascal }}Form {
+{%- for binding in http.input_groups.form %}
+        {{ rust_ident(binding.port.name.snake) }}: {% if binding_optional(operation, binding) %}{{ bound(binding) }}.as_ref(){% else %}&{{ bound(binding) }}{% endif %},
+{%- endfor %}
+    };
+    request = request.form(&form);
+{%- endif %}
+{%- endif %}
+
+{%- if sent.any %}
+    client.execute(request).await
+{%- else %}
+    client.execute_empty(request).await
+{%- endif %}
+}
+
+{% endfor %}

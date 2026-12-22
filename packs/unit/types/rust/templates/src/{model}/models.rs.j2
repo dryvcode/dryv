@@ -1,0 +1,74 @@
+{%- macro rust_ident(name) -%}
+{%- if name in ['self', 'super', 'crate'] -%}{{ name }}_
+{%- elif name in ['as', 'break', 'const', 'continue', 'else', 'enum', 'extern', 'false', 'fn', 'for', 'if', 'impl', 'in', 'let', 'loop', 'match', 'mod', 'move', 'mut', 'pub', 'ref', 'return', 'static', 'struct', 'trait', 'true', 'type', 'unsafe', 'use', 'where', 'while', 'async', 'await', 'dyn', 'abstract', 'become', 'box', 'do', 'final', 'macro', 'override', 'priv', 'typeof', 'unsized', 'virtual', 'yield', 'try', 'gen'] -%}r#{{ name }}
+{%- else -%}{{ name }}
+{%- endif -%}
+{%- endmacro -%}
+{%- macro symbol_for(link) -%}
+{%- for dependency in file.dependencies -%}
+{%- if dependency.target.id == link.id -%}{% if dependency.is_self %}{{ dependency.symbol }}{% else %}crate::models::{{ dependency.symbol }}{% endif %}{%- endif -%}
+{%- endfor -%}
+{%- endmacro -%}
+
+{%- macro base_type(value) -%}
+{%- if value is none -%}serde_json::Value
+{%- elif value.is.schema -%}{{ symbol_for(value.schema) or 'serde_json::Value' }}
+{%- elif not pack.inputs.http and value.kind == 'property' and value.property.kind == 'primitive' and symbol_for(value.property.primitive) -%}{{ symbol_for(value.property.primitive) }}
+{%- elif not pack.inputs.http and value.kind == 'property' and value.property.kind == 'temporal' and symbol_for(value.property.temporal) -%}{{ symbol_for(value.property.temporal) }}
+{%- elif not pack.inputs.http and value.kind == 'property' and value.property.kind == 'union' and symbol_for(value.property.union) -%}{{ symbol_for(value.property.union) }}
+{%- elif not pack.inputs.http and value.kind == 'property' and value.property.kind == 'record' and symbol_for(value.property.record) -%}{{ symbol_for(value.property.record) }}
+{%- elif value.is.enum -%}{{ symbol_for(value.property.enum) or 'serde_json::Value' }}
+{%- elif value.is.file -%}{% if pack.inputs.http %}crate::Upload{% else %}Vec<u8>{% endif %}
+{%- elif value.is.boolean -%}bool
+{%- elif value.is.integer -%}i64
+{%- elif value.is.number -%}f64
+{%- elif pack.inputs.http and value.is.record and value.property.record.values.kind == 'primitive' -%}std::collections::HashMap<String, {% if value.property.record.values.name == 'boolean' %}bool{% elif value.property.record.values.name == 'number' %}f64{% else %}String{% endif %}>
+{%- elif value.is.record -%}std::collections::HashMap<String, serde_json::Value>
+{%- elif value.is.string or value.is.temporal -%}String
+{%- else -%}serde_json::Value
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro field_type(field) -%}
+{%- if field.array is not none -%}{% set inner = 'Vec<' ~ base_type(field.value) ~ '>' %}
+{%- else -%}{% set inner = base_type(field.value) %}
+{%- endif -%}
+{%- if field.optional and field.nullable -%}Option<Option<{{ inner }}>>
+{%- elif field.optional or field.nullable -%}Option<{{ inner }}>{%- else -%}{{ inner }}{%- endif -%}
+{%- endmacro -%}
+{%- macro bounds(field) -%}
+{%- if field.array is not none and (field.array.min or field.array.max is not none) -%}{{ field.array.min or 0 }}, {% if field.array.max is not none %}{{ field.array.max }}{% else %}{ usize::MAX }{% endif %}{%- endif -%}
+{%- endmacro -%}
+use serde::{Deserialize, Serialize};
+
+{% for schema in schemas %}
+{% set symbol = group.name.pascal ~ schema.name.pascal %}
+
+
+{% set hidden = namespace(any=false) -%}
+{% for field in schema.fields %}{% if field.sensitive %}{% set hidden.any = true %}{% endif %}{%- endfor -%}
+{% if hidden.any %}#[derive(Clone, PartialEq, Serialize, Deserialize)]{% else %}#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]{% endif %}
+{% if pack.inputs.deny_unknown_fields %}#[serde(deny_unknown_fields)]
+{% endif %}pub struct {{ symbol }} {
+{%- for field in schema.fields %}
+{%- set limits = bounds(field) %}
+    #[serde(rename = "{{ field.name.raw }}"{% if field.optional %}, default, skip_serializing_if = "Option::is_none"{% elif limits and field.nullable %}, default{% endif %}{% if limits %}, deserialize_with = "crate::{% if field.optional and field.nullable %}present_{% endif %}bounded_items::<_, _, {{ limits }}>"{% elif field.optional and field.nullable %}, deserialize_with = "crate::present_nullable"{% endif %})]
+    pub {{ rust_ident(field.name.snake) }}: {{ field_type(field) }},
+{%- endfor %}
+}
+{%- if hidden.any %}
+
+impl std::fmt::Debug for {{ symbol }} {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("{{ symbol }}")
+{%- for field in schema.fields %}
+            .field("{{ field.name.snake }}", {% if field.sensitive %}&"[redacted]"{% else %}&self.{{ rust_ident(field.name.snake) }}{% endif %})
+{%- endfor %}
+            .finish()
+    }
+}
+{%- endif %}
+
+pub use self::{{ symbol }} as {{ schema.name.pascal }};
+{% endfor %}

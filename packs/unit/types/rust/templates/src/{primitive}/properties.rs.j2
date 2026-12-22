@@ -1,0 +1,144 @@
+{#- The pattern of a string format that has a precise shape; empty for free-form formats. #}
+{%- macro format_pattern(format) -%}
+{%- if format == 'semver' -%}r"^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$"
+{%- elif format == 'email' -%}r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+{%- elif format == 'url' -%}r"^[A-Za-z][A-Za-z0-9+.-]*://[^\s/?#]+[^\s]*$"
+{%- elif format == 'uri' -%}r"^[A-Za-z][A-Za-z0-9+.-]*:[^\s]*$"
+{%- elif format == 'hostname' -%}r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$"
+{%- elif format == 'e164' -%}r"^\+[1-9][0-9]{1,14}$"
+{%- elif format == 'slug' -%}r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
+{%- elif format == 'hex-color' -%}r"^#(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+{%- elif format == 'base64' -%}r"^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"
+{%- elif format == 'hex' -%}r"^[0-9A-Fa-f]+$"
+{%- elif format == 'ulid' -%}r"^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$"
+{%- elif format == 'jwt' -%}r"^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$"
+{%- elif format == 'mime-type' -%}r"^[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+(?:\s*;.*)?$"
+{%- elif format == 'locale' or format == 'language-tag' -%}r"^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*$"
+{%- elif format == 'country-code' -%}r"^[A-Z]{2}$"
+{%- elif format == 'currency-code' -%}r"^[A-Z]{3}$"
+{%- endif -%}
+{%- endmacro -%}
+use serde::{Deserialize, Serialize};
+
+{% for primitive in properties.primitives %}
+{% set symbol = group.name.pascal ~ primitive.name.pascal %}
+
+{%- set unsigned = false %}
+{%- if primitive.type == 'boolean' %}{% set inner = 'bool' %}
+{%- elif primitive.type == 'number' and primitive.kind == 'integer' %}{% set inner = ('u' if primitive.constraints.unsigned else 'i') ~ (primitive.constraints.bits or 64) %}{% set unsigned = primitive.constraints.unsigned %}
+{%- elif primitive.type == 'number' %}{% set inner = 'f64' %}
+{%- elif primitive.format == 'uuid' %}{% set inner = 'uuid::Uuid' %}
+{%- else %}{% set inner = 'String' %}
+{%- endif %}
+{%- set length = primitive.constraints.length if inner == 'String' else none %}
+{%- set range = primitive.constraints.range if primitive.type == 'number' else none %}
+{%- set pattern = primitive.constraints.pattern if inner == 'String' else none %}
+{%- set expression = format_pattern(primitive.format) if inner == 'String' else '' %}
+{%- set address = 'Ipv4Addr' if primitive.format == 'ipv4' else ('Ipv6Addr' if primitive.format == 'ipv6' else '') %}
+{%- set checked = expression or address or (length is not none) or (range is not none) or (pattern is not none and (primitive.constraints.pattern.match or primitive.constraints.pattern.starts or primitive.constraints.pattern.ends)) %}
+{%- set hashable = inner != 'f64' %}
+
+
+#[derive(Clone, Debug, PartialEq{% if hashable %}, Eq, Hash{% endif %}, Serialize, Deserialize)]
+{%- if checked %}
+#[serde(try_from = "{{ inner }}", into = "{{ inner }}")]
+{%- else %}
+#[serde(transparent)]
+{%- endif %}
+pub struct {{ symbol }}({{ inner }});
+
+impl {{ symbol }} {
+{%- if checked %}
+    /// Rejects a value that breaks the contract's constraints.
+    pub fn new(value: {{ inner }}) -> Result<Self, crate::InvalidValue> {
+        let invalid = |rule: &'static str| Err(crate::InvalidValue::new("{{ symbol }}", rule));
+{%- if length is not none %}
+        let length = value.chars().count();
+{%- if primitive.constraints.length.has_exact %}
+        if length != {{ primitive.constraints.length.exact }} {
+            return invalid("length must be {{ primitive.constraints.length.exact }}");
+        }
+{%- endif %}
+{%- if primitive.constraints.length.has_min %}
+        if length < {{ primitive.constraints.length.min }} {
+            return invalid("length must be at least {{ primitive.constraints.length.min }}");
+        }
+{%- endif %}
+{%- if primitive.constraints.length.has_max %}
+        if length > {{ primitive.constraints.length.max }} {
+            return invalid("length must be at most {{ primitive.constraints.length.max }}");
+        }
+{%- endif %}
+{%- endif %}
+{%- if range is not none %}
+{%- if primitive.constraints.range.has_min and not (unsigned and primitive.constraints.range.min == 0) %}
+        if value < {{ primitive.constraints.range.min }}{% if inner == 'f64' %}_f64{% endif %} {
+            return invalid("must be at least {{ primitive.constraints.range.min }}");
+        }
+{%- endif %}
+{%- if primitive.constraints.range.has_max %}
+        if value > {{ primitive.constraints.range.max }}{% if inner == 'f64' %}_f64{% endif %} {
+            return invalid("must be at most {{ primitive.constraints.range.max }}");
+        }
+{%- endif %}
+{%- endif %}
+{%- if expression %}
+        static FORMAT: std::sync::LazyLock<Option<regex::Regex>> =
+            std::sync::LazyLock::new(|| regex::Regex::new({{ expression }}).ok());
+        if !FORMAT.as_ref().is_some_and(|format| format.is_match(&value)) {
+            return invalid("is not a valid {{ primitive.format }}");
+        }
+{%- endif %}
+{%- if address %}
+        if value.parse::<std::net::{{ address }}>().is_err() {
+            return invalid("is not a valid {{ primitive.format }}");
+        }
+{%- endif %}
+{%- if pattern is not none %}
+{%- for expression in primitive.constraints.pattern.match_json %}
+        if !regex::Regex::new({{ expression }}).is_ok_and(|regex| regex.is_match(&value)) {
+            return invalid("does not match the required pattern");
+        }
+{%- endfor %}
+{%- for prefix in primitive.constraints.pattern.starts_json %}
+        if !value.starts_with({{ prefix }}) {
+            return invalid("has the wrong prefix");
+        }
+{%- endfor %}
+{%- for suffix in primitive.constraints.pattern.ends_json %}
+        if !value.ends_with({{ suffix }}) {
+            return invalid("has the wrong suffix");
+        }
+{%- endfor %}
+{%- endif %}
+        Ok(Self(value))
+    }
+{%- else %}
+    pub fn new(value: {{ inner }}) -> Self {
+        Self(value)
+    }
+{%- endif %}
+
+    pub fn get(&self) -> &{{ 'str' if inner == 'String' else inner }} {
+        &self.0
+    }
+}
+{%- if checked %}
+
+impl TryFrom<{{ inner }}> for {{ symbol }} {
+    type Error = crate::InvalidValue;
+
+    fn try_from(value: {{ inner }}) -> Result<Self, Self::Error> {
+        Self::new(value)
+    }
+}
+
+impl From<{{ symbol }}> for {{ inner }} {
+    fn from(value: {{ symbol }}) -> Self {
+        value.0
+    }
+}
+{%- endif %}
+
+pub use self::{{ symbol }} as {{ primitive.name.pascal }};
+{% endfor %}

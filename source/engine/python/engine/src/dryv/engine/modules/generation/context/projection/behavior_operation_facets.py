@@ -18,6 +18,7 @@ from dryv.engine.contracts.semantic.interfaces.facets import (
 )
 from dryv.engine.modules.generation.context.models import ContextTypeRef
 from dryv.engine.modules.generation.planning.models import SubjectIdentity
+from dryv.engine.modules.semantic.operations import body_is_input
 
 from .application_scope import operation_application
 from .behavior_base import _object, _optional
@@ -151,6 +152,13 @@ class BehaviorOperationFacetProjector(BehaviorOperationResponseProjector):
             elif child.name == "inputs":
                 items = [self._http_input(item, child) for item in source.inputs]
                 fields.append(ProjectedField("inputs", ProjectedCollection(tuple(items))))
+            elif child.name == "body_is_input":
+                fields.append(
+                    ProjectedField(
+                        "body_is_input",
+                        ProjectedScalar(body_is_input(self.session.ir, owner, source)),
+                    )
+                )
             elif child.name == "input_groups":
                 groups: list[ProjectedField] = []
                 for group in requested_children(child, ContextTypeRef("http-input-groups")):

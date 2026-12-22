@@ -157,6 +157,8 @@ class ResolvedTemplateOutput:
     name: str | None = None
     path: tuple[str, ...] = ()
     symbols: tuple[PlannedSymbol, ...] = ()
+    members: tuple[tuple[SubjectIdentity, PlannedSymbol], ...] = ()
+    """Individual declarations co-located by a group or feature selection."""
     destination: str | None = None
     """The named output slot, or None for the activation's default destination."""
 

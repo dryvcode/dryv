@@ -325,6 +325,7 @@ class HttpFacetContext(ContextModel):
     status: int
     path: HttpPathContext
     inputs: list[HttpInputBindingContext]
+    body_is_input: bool
     input_groups: HttpInputGroupsContext
     outputs: list[HttpOutputBindingContext]
     failures: list[HttpFailureBindingContext]
@@ -428,6 +429,7 @@ class OperationContext(OwnedSemanticContext):
     role: OperationRole | None
     input: OperationInputContext | None
     output: OperationOutputContext | None
+    failure_set: list[str]
     failures: list[SemanticLinkContext]
     failure_fields: list[OperationFailureFieldContext]
     emits: list[SemanticLinkContext]

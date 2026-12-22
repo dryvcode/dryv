@@ -1,0 +1,89 @@
+{%- macro rust_variant(name) -%}
+{%- if name == 'Self' -%}SelfValue{%- else -%}{{ name }}{%- endif -%}
+{%- endmacro -%}
+
+{% for enum in properties.enums %}
+{% set symbol = group.name.pascal ~ enum.name.pascal %}
+{% set bound = namespace(symbol='') %}
+{% for dependency in file.dependency_groups.property_enum_types if dependency.target.id == enum.id %}
+{% set bound.symbol = dependency.symbol %}
+{% endfor %}
+{% if bound.symbol %}
+pub use {{ pack.inputs.shared_types_crate | replace('-', '_') }}::models::{{ bound.symbol }} as {{ symbol }};
+{% else %}
+mod {{ enum.name.snake }} {
+use std::{fmt, str::FromStr};
+use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
+use serde_json::{Value, json};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum {{ symbol }} {
+{%- for item in enum.values %}
+    {{ rust_variant(item.name.pascal) }},
+{%- endfor %}
+}
+
+impl Serialize for {{ symbol }} {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        match self {
+{%- for item in enum.values %}
+            Self::{{ rust_variant(item.name.pascal) }} => json!({{ item.value_json }}).serialize(serializer),
+{%- endfor %}
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for {{ symbol }} {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let value = Value::deserialize(deserializer)?;
+{%- for item in enum.values %}
+        if value == json!({{ item.value_json }}) {
+            return Ok(Self::{{ rust_variant(item.name.pascal) }});
+        }
+{%- endfor %}
+        Err(de::Error::custom(format!(
+            "invalid {{ enum.name.local }} value: {value}"
+        )))
+    }
+}
+
+impl FromStr for {{ symbol }} {
+    type Err = String;
+
+    fn from_str(raw: &str) -> Result<Self, Self::Err> {
+        let value = serde_json::from_str::<Value>(raw)
+            .unwrap_or_else(|_| Value::String(raw.to_owned()));
+{%- for item in enum.values %}
+        if value == json!({{ item.value_json }}) {
+            return Ok(Self::{{ rust_variant(item.name.pascal) }});
+        }
+{%- endfor %}
+        Err(format!("invalid {{ enum.name.local }} value: {raw}"))
+    }
+}
+
+impl fmt::Display for {{ symbol }} {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let value = match self {
+{%- for item in enum.values %}
+            Self::{{ rust_variant(item.name.pascal) }} => json!({{ item.value_json }}),
+{%- endfor %}
+        };
+        match value {
+            Value::String(value) => formatter.write_str(&value),
+            value => write!(formatter, "{value}"),
+        }
+    }
+}
+
+}
+pub use self::{{ enum.name.snake }}::{{ symbol }};
+{% endif %}
+pub use self::{{ symbol }} as {{ enum.name.pascal }};
+{% endfor %}

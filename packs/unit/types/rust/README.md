@@ -37,3 +37,7 @@ public-types:
 ```
 
 Enums the bound pack does not generate are declared as usual. With `workspace_dependencies: true` the shared crate comes from `[workspace.dependencies]`.
+
+## Domain files
+
+A group owns its models, enums and property definitions. Each file may provide several symbols. Consumers use their shared Cargo dependency and import a type such as `identity::Credentials`. Set `http: true` for the HTTP transport representation used by the Rust client and Axum. Use the same selection or a superset of both consumers.

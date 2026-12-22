@@ -54,6 +54,14 @@ class BehaviorOperationProjector(OperationScopeProjector):
                 fields.append(ProjectedField("input", self._project_input(source, child)))
             elif child.name == "output":
                 fields.append(ProjectedField("output", self._project_output(source, child)))
+            elif child.name == "failure_set":
+                refs = sorted({item.ref for item in source.failures})
+                fields.append(
+                    ProjectedField(
+                        "failure_set",
+                        ProjectedCollection(tuple(ProjectedScalar(ref) for ref in refs)),
+                    )
+                )
             elif child.name == "failures":
                 fields.append(
                     ProjectedField(

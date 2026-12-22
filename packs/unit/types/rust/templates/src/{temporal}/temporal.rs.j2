@@ -1,0 +1,26 @@
+use serde::{Deserialize, Serialize};
+
+{% for temporal in properties.temporal %}
+{% set symbol = group.name.pascal ~ temporal.name.pascal %}
+{%- set kind = temporal.kind %}
+{%- if kind in ['instant', 'zoned-date-time'] %}{% set inner = 'time::OffsetDateTime' %}{% set codec = 'time::serde::rfc3339' %}
+{%- elif kind == 'date' %}{% set inner = 'time::Date' %}{% set codec = 'crate::iso_date' %}
+{%- else %}{% set inner = 'String' %}{% set codec = none %}
+{%- endif %}
+
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct {{ symbol }}({% if codec %}#[serde(with = "{{ codec }}")] {% endif %}{{ inner }});
+
+impl {{ symbol }} {
+    pub fn new(value: {{ inner }}) -> Self {
+        Self(value)
+    }
+
+    pub fn get(&self) -> &{{ 'str' if inner == 'String' else inner }} {
+        &self.0
+    }
+}
+
+pub use self::{{ symbol }} as {{ temporal.name.pascal }};
+{% endfor %}

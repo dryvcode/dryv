@@ -20,3 +20,7 @@ Verification is deferred while the Dryv Engine is under maintenance.
 
 An operation that declares failures gets a tagged union over them, told apart by the error body's
 `code`, with the payload typed. Read it with `<Group><Operation>Failures::from_error(&error)`; other errors give nothing.
+
+## Shared HTTP types
+
+Bind both `schema.types` and `property.enum.types` to one `unit/types/rust` activation with `http: true`. Set `types_crate` and `types_dependency` to its Cargo package and dependency value. A standalone consumer owns its definitions when these inputs are absent. Group modules expose types and contain one module per feature. Complete JSON inputs reuse their serializer. A path field, query parameter or alternate representation requires separate binding.

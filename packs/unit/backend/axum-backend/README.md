@@ -470,3 +470,7 @@ runner reports local HTTP timings and the query plan for the matching predicate.
 ## Caller-chosen sort, search and select
 
 A read whose plan has `dynamic` lets the caller shape the response. `sort` takes `field` or `-field` and leads the read's order; `search` keeps rows where any listed text field contains the text, ignoring case; `select` is a list of field names that limits the members of each row. A name outside the listed fields is a validation error, and a missing input leaves the read as declared.
+
+## Shared HTTP types
+
+Bind both `schema.types` and `property.enum.types` to one `unit/types/rust` activation with `http: true`. Set `types_crate` and `types_dependency` to its Cargo package and dependency value. A standalone consumer owns its definitions when these inputs are absent. Group modules expose types and contain one module per feature. Complete JSON inputs reuse their serializer. A path field, query parameter or alternate representation requires separate binding.

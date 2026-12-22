@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from dryv.engine.contracts.engine import Diagnostic
 from dryv.engine.contracts.generation.packs import OutputDefinition
@@ -10,6 +10,7 @@ from dryv.engine.modules.generation.planning.models import (
     PlannedSymbol,
     PlanningError,
     ResolvedTemplateOutput,
+    SubjectIdentity,
     warning,
 )
 from dryv.engine.modules.generation.planning.selection.index import SemanticIndexes, reference_name
@@ -258,7 +259,28 @@ def resolve_output(
         )
 
     symbols: list[PlannedSymbol] = []
-    if output.symbol is not None:
+    members: list[tuple[SubjectIdentity, PlannedSymbol]] = []
+    if (
+        output.symbol is not None
+        and partition is not None
+        and partition.axis.kind in {"feature", "group"}
+        and "$(subject." in output.symbol
+    ):
+        seen: set[str] = set()
+        for subject in partition.represented_subjects:
+            value = resolve_planning_text(
+                output.symbol,
+                environment=replace(environment, subject=name_variants(subject.local_name)),
+                field=f"templates.{template_key}.output.symbol",
+            )
+            if value in seen:
+                raise PlanningError(
+                    "planner.symbol.duplicate_member",
+                    f"template {template_key!r} declares {value!r} twice in {partition.key!r}",
+                )
+            seen.add(value)
+            members.append((subject, PlannedSymbol(key=None, value=value)))
+    elif output.symbol is not None:
         symbols.append(
             PlannedSymbol(
                 key=None,
@@ -285,6 +307,7 @@ def resolve_output(
         name=resolved_name,
         path=tuple(resolved_path),
         symbols=tuple(symbols),
+        members=tuple(members),
         destination=output.destination,
     )
 

@@ -50,6 +50,14 @@ plugins:
     extensions: [.j2]
 
 inputs:
+  types_crate:
+    type: string
+    default: ""
+    description: Shared HTTP wire types provider. Bind schema.types and property.enum.types.
+  types_dependency:
+    type: string
+    default: '"0.1"'
+    description: Cargo dependency for the shared HTTP types provider.
   repositories:
     type: boolean
     default: false
@@ -62,6 +70,10 @@ inputs:
     type: string
     default: dryv_axum_backend
     description: Cargo package name for the generated Rust library.
+
+needs:
+  schema.types: optional
+  property.enum.types: optional
 
 selections:
   workflows:
@@ -90,11 +102,11 @@ selections:
     scope: all
   enums:
     subject: property.enum
-    scope: each
+    scope: collects.group
 
   models:
     subject: schema
-    scope: each
+    scope: collects.group
 
   policy-targets:
     subject: operation
@@ -151,15 +163,18 @@ templates:
   enum:
     $ref: "#/selections/enums"
     output:
-      name: $(group.name.snake)_$(subject.name.snake)
+      path: [$(group.name.snake)]
       symbol: $(group.name.pascal)$(subject.name.pascal)
+    imports:
+      - $ref: "#/needs/property.enum.types"
 
   model:
     $ref: "#/selections/models"
     output:
-      name: $(group.name.snake)_$(subject.name.snake)
+      path: [$(group.name.snake)]
       symbol: $(group.name.pascal)$(subject.name.pascal)
     imports:
+      - $ref: "#/needs/schema.types"
       - $ref: "#/templates/enum"
       - $ref: "#/templates/model"
 
@@ -176,7 +191,8 @@ templates:
   router:
     $ref: "#/selections/routes"
     output:
-      name: $(group.name.snake)_$(feature.name.snake)
+      name: $(feature.name.snake)
+      path: [$(group.name.snake)]
       symbols:
         service: $(group.name.pascal)$(feature.name.pascal)Service
         router: build_$(group.name.snake)_$(feature.name.snake)_router
@@ -191,8 +207,6 @@ templates:
       - $ref: "#/templates/enum"
       - $ref: "#/templates/model"
 
-  routers-index:
-    exports:
       - $ref: "#/templates/router"
 
 provides:

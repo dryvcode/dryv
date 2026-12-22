@@ -25,50 +25,76 @@ capabilities:
   security: [credentials]
 
 inputs:
+  types_crate:
+    type: string
+    default: ""
+    description: Shared HTTP wire types provider. Bind schema.types and property.enum.types.
+  types_dependency:
+    type: string
+    default: '"0.1"'
+    description: Cargo dependency for the shared HTTP types provider.
   crate_name:
     type: string
     default: dryv_client
     description: Cargo package name for the generated SDK.
 
+needs:
+  schema.types: optional
+  property.enum.types: optional
+
 selections:
   enums:
     subject: property.enum
-    scope: each
+    scope: collects.group
 
   models:
     subject: schema
-    scope: each
+    scope: collects.group
 
   failures:
     subject: failure
-    scope: each
+    scope: collects.group
 
   operations:
     subject: operation
     filter:
       all: { facet: http }
-    scope: each
+    scope: collects.feature
+
+  all-operations:
+    subject: operation
+    filter:
+      all: { facet: http }
+    scope: all
 
 templates:
+  sets:
+    $ref: "#/selections/all-operations"
+    imports:
+      - $ref: "#/templates/failure"
+
   enum:
     $ref: "#/selections/enums"
     output:
-      name: $(group.name.snake)_$(subject.name.snake)
+      path: [$(group.name.snake)]
       symbol: $(group.name.pascal)$(subject.name.pascal)
+    imports:
+      - $ref: "#/needs/property.enum.types"
 
   model:
     $ref: "#/selections/models"
     output:
-      name: $(group.name.snake)_$(subject.name.snake)
+      path: [$(group.name.snake)]
       symbol: $(group.name.pascal)$(subject.name.pascal)
     imports:
+      - $ref: "#/needs/schema.types"
       - $ref: "#/templates/enum"
       - $ref: "#/templates/model"
 
   failure:
     $ref: "#/selections/failures"
     output:
-      name: $(group.name.snake)_$(subject.name.snake)
+      path: [$(group.name.snake)]
       symbol: $(group.name.pascal)$(subject.name.pascal)Failure
     imports:
       - $ref: "#/templates/model"
@@ -77,8 +103,9 @@ templates:
   operation:
     $ref: "#/selections/operations"
     output:
-      name: $(group.name.snake)_$(subject.name.snake)
-      symbol: $(group.name.snake)_$(subject.name.snake)
+      path: [$(group.name.snake)]
+      name: $(feature.name.snake)
+      symbol: $(subject.name.snake)
     imports:
       - $ref: "#/templates/failure"
       - $ref: "#/templates/model"
@@ -89,12 +116,8 @@ templates:
       - $ref: "#/templates/enum"
       - $ref: "#/templates/model"
 
-  failures-index:
-    exports:
       - $ref: "#/templates/failure"
 
-  operations-index:
-    exports:
       - $ref: "#/templates/operation"
 
 provides:

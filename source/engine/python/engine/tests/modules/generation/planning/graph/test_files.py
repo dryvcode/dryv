@@ -205,3 +205,28 @@ templates:
     assert plan.success is False
     assert plan.diagnostics[-1].code == "pack.source.template_marker_missing"
     assert "event" in plan.diagnostics[-1].message
+
+
+def test_collected_definitions_keep_distinct_symbols_in_one_domain_file() -> None:
+    ir = _IR.replace("schemas:\n", "schemas:\n  Admin: {group: {$ref: '#/groups/users'}}\n")
+    pack = (
+        _PACK.replace("scope: each", "scope: collects.group")
+        .replace(
+            "name: $(subject.name.kebab)", "symbol: $(group.name.pascal)$(subject.name.pascal)"
+        )
+        .replace("$(feature.name.kebab)", "$(group.name.kebab)")
+    )
+    project = project_from_documents(
+        ir=ir,
+        manifests={"demo": pack},
+        resources=(TextFile(path="packs/demo/templates/{entity}/models.rs.j2", content="types"),),
+    )
+    plan = plan_project(project)
+    assert plan.success
+    assert [item.workspace_path for item in plan.artifacts] == ["users/models.rs"]
+    assert {
+        subject.local_name: symbol.value for subject, symbol in plan.invocations[0].output.members
+    } == {
+        "Admin": "UsersAdmin",
+        "User": "UsersUser",
+    }

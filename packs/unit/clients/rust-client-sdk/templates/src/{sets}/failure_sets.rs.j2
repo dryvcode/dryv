@@ -1,0 +1,33 @@
+{%- set seen = namespace(keys=[], names=[]) %}
+{% for operation in operations if operation.failure_set %}
+{%- set failures_name = operation.group.name.pascal ~ operation.name.pascal ~ 'Failures' %}
+{%- if operation.failure_set in seen.keys %}
+{%- for key in seen.keys %}{% if key == operation.failure_set %}
+pub use self::{{ seen.names[loop.index0] }} as {{ failures_name }};{% endif %}
+{%- endfor %}
+{%- else %}
+{%- set seen.keys = seen.keys + [operation.failure_set] %}
+{%- set seen.names = seen.names + [failures_name] %}
+/// The failures this operation declares.
+#[derive(Clone, Debug)]
+pub enum {{ failures_name }} {
+{%- for dependency in file.dependencies if dependency.target.id in operation.failure_set %}
+    Declared{{ dependency.symbol }}(crate::failures::{{ dependency.symbol }}),{%- endfor %}
+}
+
+impl {{ failures_name }} {
+    /// Returns `None` when the error is not one of the declared failures.
+    pub fn from_error(error: &crate::ApiError) -> Option<Self> {
+        let body = error.payload.as_ref()?;
+        match body.get("code")?.as_str()? {
+{%- for dependency in file.dependencies if dependency.target.id in operation.failure_set %}
+            crate::failures::{{ dependency.symbol }}::CODE => Some(Self::Declared{{ dependency.symbol }}(
+                crate::failures::{{ dependency.symbol }}::from_body(body),
+            )),{%- endfor %}
+            _ => None,
+        }
+    }
+}
+{%- endif %}
+
+{%- endfor %}

@@ -144,7 +144,7 @@ def resolve_generated_dependencies(
             producer=producer.key,
             producer_file=producer_identity,
             producer_path=producer_artifact.workspace_path,
-            producer_symbols=producer_artifact.symbols,
+            producer_symbols=producer.symbols,
             slot=slot,
         )
         all_edges.append(edge)

@@ -21,6 +21,10 @@ plugins:
     extensions: [.j2]
 
 inputs:
+  http:
+    type: boolean
+    default: false
+    description: Use the HTTP transport representation for schema fields.
   crate_name:
     type: string
     default: dryv_types
@@ -48,32 +52,32 @@ needs:
 selections:
   enums:
     subject: property.enum
-    scope: each
+    scope: collects.group
 
   models:
     subject: schema
-    scope: each
+    scope: collects.group
 
   unions:
     subject: property.union
-    scope: each
+    scope: collects.group
 
   records:
     subject: property.record
-    scope: each
+    scope: collects.group
   primitives:
     subject: property.primitive
-    scope: each
+    scope: collects.group
 
   temporals:
     subject: property.temporal
-    scope: each
+    scope: collects.group
 
 templates:
   enum:
     $ref: "#/selections/enums"
     output:
-      name: $(group.name.snake)_$(subject.name.snake)
+      path: [$(group.name.snake)]
       symbol: $(group.name.pascal)$(subject.name.pascal)
     imports:
       - $ref: "#/needs/property.enum.types"
@@ -81,7 +85,7 @@ templates:
   model:
     $ref: "#/selections/models"
     output:
-      name: $(group.name.snake)_$(subject.name.snake)
+      path: [$(group.name.snake)]
       symbol: $(group.name.pascal)$(subject.name.pascal)
     imports:
       - $ref: "#/templates/enum"
@@ -94,7 +98,7 @@ templates:
   record:
     $ref: "#/selections/records"
     output:
-      name: $(group.name.snake)_$(subject.name.snake)_record
+      path: [$(group.name.snake)]
       symbol: $(group.name.pascal)$(subject.name.pascal)
     imports:
       - $ref: "#/templates/enum"
@@ -107,7 +111,7 @@ templates:
   union:
     $ref: "#/selections/unions"
     output:
-      name: $(group.name.snake)_$(subject.name.snake)_union
+      path: [$(group.name.snake)]
       symbol: $(group.name.pascal)$(subject.name.pascal)
     imports:
       - $ref: "#/templates/enum"
@@ -120,13 +124,13 @@ templates:
   primitive:
     $ref: "#/selections/primitives"
     output:
-      name: $(group.name.snake)_$(subject.name.snake)_value
+      path: [$(group.name.snake)]
       symbol: $(group.name.pascal)$(subject.name.pascal)
 
   temporal:
     $ref: "#/selections/temporals"
     output:
-      name: $(group.name.snake)_$(subject.name.snake)_value
+      path: [$(group.name.snake)]
       symbol: $(group.name.pascal)$(subject.name.pascal)
 
   models-index:

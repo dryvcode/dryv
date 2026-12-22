@@ -1,0 +1,46 @@
+pub mod audit;
+pub mod error;
+pub mod failures;
+pub mod http;
+pub mod jobs;
+pub mod live;
+{%- set domains = namespace(names=[]) %}
+{%- for entry in file.exports %}
+{%- set domain = entry.path.parent %}
+{%- if domain not in domains.names %}
+{%- set domains.names = domains.names + [domain] %}
+pub mod {{ domain }} {
+{%- for member in file.exports if member.path.parent == domain %}
+{%- set name = member.path.stem %}
+    pub mod {{ name }};
+{% if member.template != 'operation' and member.template != 'router' %}    pub use self::{{ name }}::*;
+{% endif %}
+{%- endfor %}
+}
+{%- endif %}
+{%- endfor %}
+pub mod models {
+{%- for member in file.exports if member.template in ['enum','model','primitive','temporal','union','record'] %}
+    pub use crate::{{ member.path.parent }}::{{ member.path.stem }}::*;
+{%- endfor %}
+}
+pub mod relay;
+pub mod routers {
+{% for member in file.exports if member.template == 'router' %}
+    pub use crate::{{ member.path.parent }}::{{ member.path.stem }}::*;
+{% endfor %}
+}
+pub mod security;
+pub mod workflows;
+
+pub use error::ApiError;
+
+{% if pack.inputs.repositories %}pub mod persistence;
+pub mod policies;
+{% endif %}
+
+/// Preserve omission separately from explicit null in patch requests.
+pub fn present_nullable<'de, D, T>(deserializer: D) -> Result<Option<Option<T>>, D::Error>
+where D: serde::Deserializer<'de>, T: serde::Deserialize<'de> {
+    serde::Deserialize::deserialize(deserializer).map(Some)
+}

@@ -16,6 +16,7 @@ from dryv.engine.contracts.semantic import (
     ValuePort,
     ValueRef,
 )
+from dryv.engine.contracts.semantic.interfaces.facets import BodyInput, HttpFacet
 
 from .schemas import effective_field, effective_fields, ordered_effective_fields
 
@@ -96,6 +97,27 @@ def operation_input_fields(ir: DryvIR, operation: Operation) -> tuple[InputField
         )
         for name, field in ordered_effective_fields(ir, schema_name)
     )
+
+
+def body_is_input(ir: DryvIR, operation: Operation, http: HttpFacet) -> bool:
+    """A complete JSON input can use its own serializer, including field presence rules."""
+    if operation.input is None or not http.inputs:
+        return False
+    names: set[str] = set()
+    for binding in http.inputs:
+        source = binding.source
+        if not isinstance(source, BodyInput) or source.representation.kind != "json":
+            return False
+        if source.representation.media_type not in (None, "application/json"):
+            return False
+        name = binding.port.field
+        if name is None:
+            return len(http.inputs) == 1 and operation.input.schema_ is not None
+        if name in names:
+            return False
+        names.add(name)
+    fields = operation_input_fields(ir, operation)
+    return not any(field.stream for field in fields) and names == {field.name for field in fields}
 
 
 def operation_input_field(ir: DryvIR, operation: Operation, name: str) -> InputField | None:

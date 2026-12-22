@@ -15,6 +15,8 @@ CI triggers stay on `main` pushes and pull requests into `main`. `develop` is in
 
 ## Official packs
 
+Follow the [required output structure](packs/README.md#required-output-structure) for every language. Reject flat cross-domain output and redundant generated definitions.
+
 Work on official packs under `packs/<layout>/<purpose>/<name>/` on `develop`. Choose `inject` for a contribution to an existing project or `unit` for a generated unit root. Keep the manifest, templates and usage documentation together. Preserve existing keys and paths when updating a pack because project manifests reference them directly. Keep consumer names and destination paths in the consuming project’s `dryv.yaml`.
 
 See the [official pack guide](packs/README.md) for a Git activation example. The runnable examples have their own fixtures under [examples/packs](examples/packs/); `bun run check:examples` exercises those examples.

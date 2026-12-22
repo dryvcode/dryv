@@ -1,0 +1,23 @@
+{%- macro symbol_for(link) -%}
+{%- for dependency in file.dependencies -%}
+{%- if dependency.target.id == link.id -%}{% if dependency.is_self %}{{ dependency.symbol }}{% else %}crate::models::{{ dependency.symbol }}{% endif %}{%- endif -%}
+{%- endfor -%}
+{%- endmacro -%}
+
+{%- macro item_type(type) -%}
+{%- if type.kind == 'reference' -%}{{ symbol_for(type.target) or 'serde_json::Value' }}
+{%- elif type.kind == 'primitive' and type.name == 'boolean' -%}bool
+{%- elif type.kind == 'primitive' and type.name == 'number' -%}f64
+{%- elif type.kind == 'primitive' -%}String
+{%- else -%}serde_json::Value
+{%- endif -%}
+{%- endmacro -%}
+
+{% for record in properties.records %}
+{% set symbol = group.name.pascal ~ record.name.pascal %}
+
+
+pub type {{ symbol }} = std::collections::HashMap<String, {% if property.record['values'].kind == 'array' %}Vec<{{ item_type(property.record['values']['items']) }}>{% else %}{{ item_type(property.record['values']) }}{% endif %}>;
+
+pub use self::{{ symbol }} as {{ record.name.pascal }};
+{% endfor %}

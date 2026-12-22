@@ -67,3 +67,60 @@ def test_schema_input_keeps_authored_order_with_inherited_fields_first() -> None
     names = [field.name for field in operation_input_fields(ir, ir.operations["Write"])]
 
     assert names == ["checkout", "path", "text", "expected_revision"]
+
+
+def test_whole_json_input_reuse_requires_every_field_once() -> None:
+    from dryv.engine.contracts.semantic.interfaces.facets import HttpFacet
+    from dryv.engine.modules.semantic.operations import body_is_input
+
+    ir = DryvIR.model_validate(
+        {
+            "version": "dryv.ir/v1alpha1",
+            "key": "test",
+            "info": {"title": "Test", "version": "1"},
+            "operations": {
+                "Write": {
+                    "group": {"$ref": "#/groups/files"},
+                    "input": {
+                        "fields": [
+                            {"name": "id", "value": {"$ref": "#/properties/primitives/Text"}},
+                            {
+                                "name": "text",
+                                "value": {"$ref": "#/properties/primitives/Text"},
+                                "sensitive": True,
+                            },
+                        ]
+                    },
+                }
+            },
+        }
+    )
+    op = ir.operations["Write"]
+
+    def binding(name: str, source: str = "body") -> HttpFacet:
+        return HttpFacet.model_validate(
+            {
+                "method": "POST",
+                "path": "/files",
+                "inputs": [
+                    {
+                        "port": {"$ref": "#/operations/Write", "direction": "input", "field": name},
+                        "source": {"kind": "body"}
+                        if source == "body"
+                        else {"kind": "query", "name": name},
+                    },
+                    {
+                        "port": {
+                            "$ref": "#/operations/Write",
+                            "direction": "input",
+                            "field": "text",
+                        },
+                        "source": {"kind": "body"},
+                    },
+                ],
+            }
+        )
+
+    assert body_is_input(ir, op, binding("id"))
+    assert not body_is_input(ir, op, binding("id", "query"))
+    assert not body_is_input(ir, op, binding("text"))

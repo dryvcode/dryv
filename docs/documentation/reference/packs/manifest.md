@@ -350,3 +350,9 @@ The JSON Schema checks shapes, reference _kinds_, enums, interpolation syntax an
 ## Relationship to the old template generator
 
 An older, separate template generator was used as a usability benchmark only. Dryv makes no compatibility promise for its `paths.yaml`, selectors, template variables or `meta`/`lang`/`emit` model.
+
+### Several declarations in a domain file
+
+For `collects.group` and `collects.feature` templates, a primary `output.symbol` containing `$(subject.name.pascal)` or another subject variant resolves once per represented subject. The planner associates each dependency with its own symbol even when several symbols use one file. A repeated member symbol fails with `planner.symbol.duplicate_member`. Only the declaration uses this expression. The path still belongs to the collection. For instance, use `path: [$(group.name.snake)]` and `symbol: $(group.name.pascal)$(subject.name.pascal)` for `{model}/models.rs.j2`.
+
+A generated dependency or export exposes the parent directory name as `path.parent` and filename without its final extension as `path.stem`. Use `operation.facets.http.body_is_input` for a complete JSON input and `operation.failure_set` for a sorted collection of distinct canonical failure references. This comparison shares the failure type while preserving each operation’s status mappings.

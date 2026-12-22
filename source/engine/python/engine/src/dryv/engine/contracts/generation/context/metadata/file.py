@@ -33,6 +33,8 @@ class FileSymbolsContext(RootModel[dict[str, str]]):
 
 
 class GeneratedArtifactPathContext(ContextModel):
+    parent: str
+    stem: str
     pack: str
     workspace: str
     relative: str

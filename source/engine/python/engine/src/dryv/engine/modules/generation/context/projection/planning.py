@@ -463,6 +463,8 @@ class PlanningContextProjector:
                 import_root, prefixed = _address(*addressing, producer.workspace_path)
         values = {
             "pack": producer.pack_path,
+            "parent": PurePosixPath(producer.pack_path).parent.name,
+            "stem": PurePosixPath(producer.pack_path).stem,
             "workspace": producer.workspace_path,
             "relative": _relative_path(
                 self.session.artifact.workspace_path,

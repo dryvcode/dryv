@@ -1,0 +1,36 @@
+{%- macro symbol_for(link) -%}
+{%- for dependency in file.dependencies -%}
+{%- if dependency.target.id == link.id -%}{% if dependency.is_self %}Box<{{ dependency.symbol }}>{% else %}crate::models::{{ dependency.symbol }}{% endif %}{%- endif -%}
+{%- endfor -%}
+{%- endmacro -%}
+
+{%- macro item_type(type) -%}
+{%- if type.kind == 'reference' -%}{{ symbol_for(type.target) or 'serde_json::Value' }}
+{%- elif type.kind == 'primitive' and type.name == 'boolean' -%}bool
+{%- elif type.kind == 'primitive' and type.name == 'number' -%}f64
+{%- elif type.kind == 'primitive' -%}String
+{%- else -%}serde_json::Value
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro member_type(type) -%}
+{%- if type.kind == 'array' -%}Vec<{{ item_type(type['items']) }}>{%- else -%}{{ item_type(type) }}{%- endif -%}
+{%- endmacro -%}
+use serde::{Deserialize, Serialize};
+
+{% for union in properties.unions %}
+{% set symbol = group.name.pascal ~ union.name.pascal %}
+
+
+/// On the wire: `{"{{ union.discriminant.raw }}": <member>, "value": <value>}`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "{{ union.discriminant.raw }}", content = "value")]
+pub enum {{ symbol }} {
+{%- for member in union.members %}
+    #[serde(rename = "{{ member.name.raw }}")]
+    {{ member.name.pascal }}({{ member_type(member.type) }}),
+{%- endfor %}
+}
+
+pub use self::{{ symbol }} as {{ union.name.pascal }};
+{% endfor %}
