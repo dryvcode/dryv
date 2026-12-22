@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- Resolve embedded imports from Bun and TypeScript when the source folder lives outside the application.
+
 ## 0.2.1
 
 - Support embedding the generated sources in an existing app with `standalone: false`.

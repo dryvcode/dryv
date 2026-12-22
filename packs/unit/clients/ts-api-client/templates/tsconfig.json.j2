@@ -1,6 +1,12 @@
 {
   "compilerOptions": {
     "target": "ES2022",
+{% if not pack.inputs.standalone %}
+    "paths": {
+      "{{ pack.inputs.package_name }}": ["./src/index.ts"],
+      "{{ pack.inputs.package_name }}/*": ["./src/*"]
+    },
+{% endif %}
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "strict": true,
