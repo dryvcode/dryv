@@ -9,7 +9,8 @@ pub mod {{ domain }} {
 {%- for member in file.exports if member.path.parent == domain %}
 {%- set name = member.path.stem %}
     pub mod {{ name }};
-{% if member.template != 'operation' and member.template != 'router' %}    pub use self::{{ name }}::*;
+{% if member.template == 'http-failure' %}    pub use self::{{ name }}::*;
+{% else %}    pub use self::{{ name }}::{local::*, qualified::*};
 {% endif %}
 {%- endfor %}
 }
@@ -25,7 +26,7 @@ pub mod failures {
 {% endif %}
 pub mod models {
 {%- for member in file.exports if member.template in ['enum','model','primitive','temporal','union','record'] %}
-    pub use crate::{{ member.path.parent }}::{{ member.path.stem }}::*;
+    pub use crate::{{ member.path.parent }}::{{ member.path.stem }}::qualified::*;
 {%- endfor %}
 }
 {% if pack.inputs.http and pack.inputs.has_uploads %}

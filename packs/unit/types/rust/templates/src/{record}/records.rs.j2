@@ -19,5 +19,17 @@
 
 pub type {{ symbol }} = std::collections::HashMap<String, {% if record['values'].kind == 'array' %}Vec<{{ item_type(record['values']['items']) }}>{% else %}{{ item_type(record['values']) }}{% endif %}>;
 
-pub use self::{{ symbol }} as {{ record.name.pascal }};
 {% endfor %}
+
+pub mod qualified {
+{% for item in properties.records %}
+    pub use super::{{ group.name.pascal }}{{ item.name.pascal }};
+{% endfor %}
+}
+
+pub mod local {
+{% for item in properties.records %}
+    pub use super::{{ group.name.pascal }}{{ item.name.pascal }} as {{ item.name.pascal }};
+{% endfor %}
+}
+pub use local::*;

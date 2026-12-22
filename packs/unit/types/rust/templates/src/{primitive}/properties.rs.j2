@@ -163,12 +163,41 @@ impl std::ops::Deref for {{ symbol }} {
     type Target = str;
     fn deref(&self) -> &str { self.get() }
 }
-{% elif inner == 'uuid::Uuid' %}
+{% endif %}
+impl std::str::FromStr for {{ symbol }} {
+    type Err = crate::InvalidValue;
+
+    fn from_str(raw: &str) -> Result<Self, Self::Err> {
+{% if inner == 'String' %}
+        let value = raw.to_owned();
+{% else %}
+        let value = raw.parse().map_err(|_| crate::InvalidValue::new("{{ symbol }}", "invalid {{ inner }}"))?;
+{% endif %}
+{% if checked %}
+        Self::new(value)
+{% else %}
+        Ok(Self::new(value))
+{% endif %}
+    }
+}
+{% if inner != 'String' %}
 impl std::fmt::Display for {{ symbol }} {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         std::fmt::Display::fmt(self.get(), f)
     }
 }
 {% endif %}
-pub use self::{{ symbol }} as {{ primitive.name.pascal }};
 {% endfor %}
+
+pub mod qualified {
+{% for item in properties.primitives %}
+    pub use super::{{ group.name.pascal }}{{ item.name.pascal }};
+{% endfor %}
+}
+
+pub mod local {
+{% for item in properties.primitives %}
+    pub use super::{{ group.name.pascal }}{{ item.name.pascal }} as {{ item.name.pascal }};
+{% endfor %}
+}
+pub use local::*;

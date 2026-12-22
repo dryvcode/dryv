@@ -65,5 +65,17 @@ impl {{ symbol }} {
 }
 
 {% endif %}
-pub use self::{{ symbol }} as {{ temporal.name.pascal }};
 {% endfor %}
+
+pub mod qualified {
+{% for item in properties.temporal %}
+    pub use super::{{ group.name.pascal }}{{ item.name.pascal }};
+{% endfor %}
+}
+
+pub mod local {
+{% for item in properties.temporal %}
+    pub use super::{{ group.name.pascal }}{{ item.name.pascal }} as {{ item.name.pascal }};
+{% endfor %}
+}
+pub use local::*;

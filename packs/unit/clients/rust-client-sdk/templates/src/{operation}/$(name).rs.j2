@@ -42,6 +42,14 @@
 {%- endif -%}
 {%- endmacro -%}
 
+{%- macro wire_scalar(binding, value, borrow=true) -%}
+{%- if pack.inputs.types_crate and binding.port.value.kind == 'property' and binding.port.value.property.kind == 'primitive' and not binding.port.value.is.file -%}
+{{ value }}.get()
+{%- else -%}
+{{ '&' if borrow else '' }}{{ value }}
+{%- endif -%}
+{%- endmacro -%}
+
 {%- macro binding_optional(operation, binding) -%}
 {%- if binding.port.field is not none -%}
 {%- for field in operation.input.fields -%}
@@ -64,7 +72,7 @@
 {%- macro encode_path(operation, http, groups) -%}
     let {% if groups.path or groups.query or groups.query_object %}mut {% endif %}path = {{ rust_string(http.path.effective) }}.to_owned();
 {%- for binding in http.input_groups.path %}
-    path = crate::client::replace_path(&path, "{{ binding.name or binding.port.name.raw }}", &{{ bound(binding) }});
+    path = crate::client::replace_path(&path, "{{ binding.name or binding.port.name.raw }}", {{ wire_scalar(binding, bound(binding)) }});
 {%- endfor %}
 
 {%- if http.input_groups.query %}
@@ -176,19 +184,19 @@ pub async fn {{ rust_ident(operation.name.snake) }}(
 {%- for binding in http.input_groups.header %}
 {%- if binding_optional(operation, binding) %}
     if let Some(value) = {{ bound(binding) }}.as_ref() {
-        request = crate::client::add_header(request, "{{ binding.name or binding.port.name.raw }}", value)?;
+        request = crate::client::add_header(request, "{{ binding.name or binding.port.name.raw }}", {{ wire_scalar(binding, 'value', false) }})?;
     }
 {%- else %}
-    request = crate::client::add_header(request, "{{ binding.name or binding.port.name.raw }}", &{{ bound(binding) }})?;
+    request = crate::client::add_header(request, "{{ binding.name or binding.port.name.raw }}", {{ wire_scalar(binding, bound(binding)) }})?;
 {%- endif %}
 {%- endfor %}
 {%- for binding in http.input_groups.cookie %}
 {%- if binding_optional(operation, binding) %}
     if let Some(value) = {{ bound(binding) }}.as_ref() {
-        request = crate::client::add_cookie(request, "{{ binding.name or binding.port.name.raw }}", value)?;
+        request = crate::client::add_cookie(request, "{{ binding.name or binding.port.name.raw }}", {{ wire_scalar(binding, 'value', false) }})?;
     }
 {%- else %}
-    request = crate::client::add_cookie(request, "{{ binding.name or binding.port.name.raw }}", &{{ bound(binding) }})?;
+    request = crate::client::add_cookie(request, "{{ binding.name or binding.port.name.raw }}", {{ wire_scalar(binding, bound(binding)) }})?;
 {%- endif %}
 {%- endfor %}
 {%- for binding in http.input_groups.body if binding.port.value.is.file %}

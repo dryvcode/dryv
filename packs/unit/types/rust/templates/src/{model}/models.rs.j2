@@ -78,5 +78,17 @@ impl std::fmt::Debug for {{ symbol }} {
 {%- endif %}
 
 {% endif %}
-pub use self::{{ symbol }} as {{ schema.name.pascal }};
 {% endfor %}
+
+pub mod qualified {
+{% for item in schemas %}
+    pub use super::{{ group.name.pascal }}{{ item.name.pascal }};
+{% endfor %}
+}
+
+pub mod local {
+{% for item in schemas %}
+    pub use super::{{ group.name.pascal }}{{ item.name.pascal }} as {{ item.name.pascal }};
+{% endfor %}
+}
+pub use local::*;

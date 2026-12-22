@@ -32,5 +32,17 @@ pub enum {{ symbol }} {
 {%- endfor %}
 }
 
-pub use self::{{ symbol }} as {{ union.name.pascal }};
 {% endfor %}
+
+pub mod qualified {
+{% for item in properties.unions %}
+    pub use super::{{ group.name.pascal }}{{ item.name.pascal }};
+{% endfor %}
+}
+
+pub mod local {
+{% for item in properties.unions %}
+    pub use super::{{ group.name.pascal }}{{ item.name.pascal }} as {{ item.name.pascal }};
+{% endfor %}
+}
+pub use local::*;
