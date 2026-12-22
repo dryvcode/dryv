@@ -22,7 +22,7 @@ def _operation(rpc: dict[str, Any] | None, *, feature: bool = True) -> dict[str,
     return value
 
 
-def _ir(operations: dict[str, Any]) -> DryvIR:
+def _ir(operations: dict[str, Any], *, failures: tuple[str, ...] = ()) -> DryvIR:
     return DryvIR.model_validate(
         {
             "version": "dryv.ir/v1alpha1",
@@ -30,6 +30,10 @@ def _ir(operations: dict[str, Any]) -> DryvIR:
             "info": {"title": "Rpc", "version": "1"},
             "groups": {"files": {}},
             "features": {"files.Sync": {"group": {"$ref": "#/groups/files"}}},
+            "failures": {
+                name: {"group": {"$ref": "#/groups/files"}, "code": "UNAVAILABLE"}
+                for name in failures
+            },
             "operations": operations,
         }
     )
@@ -55,6 +59,22 @@ def test_the_default_method_is_feature_dot_operation_and_an_explicit_method_over
 def test_a_valid_rpc_facet_raises_no_rpc_diagnostic() -> None:
     codes = _codes({"Push": _operation({}), "Pull": _operation({"method": "files.fetch"})})
     assert not [code for code in codes if code.startswith("ir.rpc.")]
+
+
+def test_rpc_failure_code_uniqueness_applies_to_distinct_rpc_failures() -> None:
+    operations = {
+        "Push": {**_operation({}), "failures": [{"$ref": "#/failures/Offline"}]},
+        "Pull": {**_operation({}), "failures": [{"$ref": "#/failures/Offline"}]},
+        "Local": {**_operation(None), "failures": [{"$ref": "#/failures/Other"}]},
+    }
+
+    def duplicates() -> int:
+        report = validate_runtime_ir(_ir(operations, failures=("Offline", "Other")))
+        return sum(d.code == "ir.rpc.failure_code_duplicate" for d in report.diagnostics)
+
+    assert duplicates() == 0
+    operations["Local"]["facets"] = {"rpc": {}}
+    assert duplicates() == 1
 
 
 def test_duplicate_methods_are_rejected() -> None:

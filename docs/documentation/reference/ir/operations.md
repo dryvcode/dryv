@@ -577,6 +577,7 @@ Rules, checked by validation:
 - Without `method`, the method is the owning feature's name, a dot, and the Operation's own name: the part of the registry name after the last dot. `files.Write` in feature `TextFiles` is `TextFiles.Write`, whatever its group is called. Names are used as written, with no case conversion. An explicit `method` always wins, and `rpc: null` (Python `Rpc` opt-out) leaves the Operation out of RPC entirely. The group is never part of the default.
 - A method is dot-separated names of letters, digits, `_` and `-`, each starting with a letter. It must not start with `rpc.`, which JSON-RPC reserves (`ir.rpc.method_invalid`).
 - Methods are unique across the project, defaults included (`ir.rpc.method_duplicate`).
+- RPC methods may share a Failure. Distinct Failures used by RPC methods need distinct codes because the response carries only the code and payload (`ir.rpc.failure_code_duplicate`).
 - Like `http`, an `rpc` Operation must belong to a feature (`ir.rpc.feature_required`).
 - The facet has no framing or transport fields. Newline-delimited JSON, stdio and sockets are defined by the [JSON-RPC protocol](../protocols/rpc.md) and implemented by packs and their runtime.
 

@@ -393,6 +393,8 @@ _RPC_METHOD = re.compile(RPC_METHOD_PATTERN)
 def _validate_rpc(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
     diagnostics: list[RuntimeIRDiagnostic] = []
     owners: dict[str, str] = {}
+    failure_codes: dict[str, str] = {}
+    checked: set[str] = set()
     for operation_name, operation in ir.operations.items():
         method = rpc_method(operation_name, operation)
         if method is None:
@@ -416,6 +418,23 @@ def _validate_rpc(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
                     _child(path, "method"),
                 )
             )
+        # The wire identifies a failure by code alone. Several methods may share
+        # the same failure, but decoding cannot select between two definitions.
+        for reference in operation.failures:
+            name = _registry_name(reference.ref, "failures")
+            if name is None or name in checked or name not in ir.failures:
+                continue
+            checked.add(name)
+            code = ir.failures[name].code
+            owner = failure_codes.setdefault(code, name)
+            if owner != name:
+                diagnostics.append(
+                    _error(
+                        "ir.rpc.failure_code_duplicate",
+                        f"rpc failure code {code!r} is already used by failure {owner!r}",
+                        _child("#/failures", name, "code"),
+                    )
+                )
         first = owners.setdefault(method, operation_name)
         if first != operation_name:
             diagnostics.append(
