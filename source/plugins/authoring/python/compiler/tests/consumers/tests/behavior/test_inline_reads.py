@@ -439,3 +439,46 @@ def test_owned_infers_the_same_scope_predicate_and_policy_parameter_as_explicit(
     assert sessions(shorthand=True) == sessions(shorthand=False)
     with pytest.raises(AuthoringError, match="guaranteed policy"):
         sessions(shorthand=True, authorized=False)
+
+
+def test_owned_uses_the_concrete_schema_for_an_inherited_owner() -> None:
+    from dryv.author.storage import Owner
+
+    group = dryv.Group("identity")
+    identifier = group.property("Id", dryv.Property.string())
+
+    class Actor(dryv.Context):
+        account = dryv.slot(identifier)
+
+    signed_in = group.policy("SignedIn", provides=Actor)
+
+    @group.schema(abstract=True)
+    class PrivateRecord(dryv.Schema):
+        account_id = dryv.Field(identifier)
+        owner = Owner(account_id, signed_in.field(Actor.account))
+
+    @group.schema(role=dryv.SchemaRole.ENTITY)
+    class Session(PrivateRecord):
+        id = dryv.Field(identifier)
+        facets = dryv.Storage("sessions", identity=(id,))
+
+    query = dryv.Read(Session).owned()
+    assert query.owner_parameter is not None
+    assert query.owner_parameter[0].name == "account_id"
+    assert query.owner_parameter[1].slot is Actor.account
+    group.read("Rows", query.most(25).select(Session.id))
+    ir = compile_ir(dryv.App("api").groups(group).snapshot())
+    assert ir.queries is not None
+    rows = ir.queries["identity.Rows"]
+    assert rows.root.ref == "#/schemas/identity.Session"
+    assert rows.where[0].kind == "comparison"
+    assert rows.where[0].column.field.ref == rows.root.ref
+    assert rows.where[0].column.field.field == "account_id"
+
+    @group.schema
+    class Unrelated(dryv.Schema):
+        account_id = dryv.Field(identifier)
+        owner = Owner(PrivateRecord.account_id, signed_in.field(Actor.account))
+
+    with pytest.raises(AuthoringError, match="owner field"):
+        dryv.Read(Unrelated).owned()

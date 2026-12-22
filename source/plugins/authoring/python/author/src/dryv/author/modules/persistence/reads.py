@@ -634,9 +634,14 @@ class Read:
         ]
         if len(owners) != 1 or isinstance(owners[0], tuple) or owners[0].value is None:
             raise AuthoringError("owned() needs one direct Owner(field, policy value)")
-        field, value = owners[0].field, owners[0].value
+        declared, value = owners[0].field, owners[0].value
+        # Inherited descriptors are rebound on lookup. The declaration and its
+        # bound field share a spec, but the query must use the concrete schema.
+        field = fields_of(self.schema).get(declared.name)
         if (
-            fields_of(self.schema).get(field.name) is not field
+            field is None
+            or declared.owner not in self.schema.__mro__
+            or field.spec is not declared.spec
             or field.spec.to_state().ref != value.slot.reference().ref()
         ):
             raise AuthoringError("The owner field must match the policy value")
