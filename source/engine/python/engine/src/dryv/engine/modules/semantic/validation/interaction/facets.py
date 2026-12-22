@@ -21,6 +21,7 @@ from dryv.engine.modules.semantic.operations import (
 from dryv.engine.modules.semantic.validation.common import (
     _PATH_PARAMETER,
     _child,
+    _effective_group_http_root,
     _error,
     _reference_kind,
     _registry_name,
@@ -28,6 +29,7 @@ from dryv.engine.modules.semantic.validation.common import (
 )
 from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 
+from .connections import validate_connections
 from .credentials import validate_credentials
 from .files import validate_files
 from .response_headers import validate_response_headers
@@ -53,7 +55,16 @@ def _validate_http(
     operation = ir.operations[operation_name]
     path = _child("#/operations", operation_name, "facets", facet_name)
 
-    placeholders = set(_PATH_PARAMETER.findall(facet.path))
+    group_name = None if operation.group is None else _registry_name(operation.group.ref, "groups")
+    group_root = (
+        None
+        if group_name is None or group_name not in ir.groups
+        else _effective_group_http_root(ir, group_name)
+    )
+    # A group's HTTP root can carry placeholders; they place inputs for every route beneath it.
+    placeholders = set(_PATH_PARAMETER.findall(facet.path)) | set(
+        _PATH_PARAMETER.findall(group_root or "")
+    )
     bound_placeholders: set[str] = set()
     fields = {item.name: item for item in operation_input_fields(ir, operation)}
     whole_input_bound = False
@@ -401,6 +412,7 @@ def _validate_facets(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
         *_validate_rpc(ir),
         *validate_files(ir),
         *validate_streams(ir),
+        *validate_connections(ir),
     ]
     for operation_name, operation in ir.operations.items():
         if operation.facets.http is not None:

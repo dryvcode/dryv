@@ -68,6 +68,9 @@ class ApplicationConnectionContext(ContextModel):
 
 class ApplicationRelayContext(ApplicationConnectionContext):
     policies: list[SemanticLinkContext]
+    approvals: str | None = None
+    expiry_seconds: int | None = None
+    streams: bool = False
 
 
 class ApplicationStoreContext(ContextModel):

@@ -86,3 +86,31 @@ def test_a_request_without_a_body_cannot_bind_one(method: str) -> None:
         {"port": _port("text"), "source": {"kind": "query", "name": "text"}},
     ]
     assert _codes(raw) == ["ir.http.body_not_allowed"]
+
+
+def _group_root(raw: dict[str, Any], root: str, path: str) -> dict[str, Any]:
+    raw["groups"]["notes"] = {"facets": {"http": {"root": root}}}
+    raw["operations"]["notes.Rename"]["facets"]["http"]["path"] = path
+    return raw
+
+
+def test_a_group_root_placeholder_is_placed_by_a_binding_on_every_route_beneath_it() -> None:
+    body = {"kind": "body", "representation": {"kind": "json"}}
+    bindings = [
+        {"port": _port("id"), "source": {"kind": "path", "name": "id"}},
+        {"port": _port("title"), "source": body},
+        {"port": _port("text"), "source": body},
+    ]
+    raw = _group_root(_raw(bindings), "/v1/{id}", "/rename")
+    assert _codes(raw) == []
+
+
+def test_a_group_root_placeholder_nobody_binds_is_still_reported() -> None:
+    body = {"kind": "body", "representation": {"kind": "json"}}
+    bindings = [
+        {"port": _port("id"), "source": body},
+        {"port": _port("title"), "source": body},
+        {"port": _port("text"), "source": body},
+    ]
+    raw = _group_root(_raw(bindings), "/v1/{id}", "/rename")
+    assert "ir.http.path_placeholder_unbound" in _codes(raw)

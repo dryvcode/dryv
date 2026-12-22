@@ -8,6 +8,8 @@ from dryv.engine.contracts.semantic.definitions.expressions import (
     DateExpression,
     DateTimeExpression,
     DurationExpression,
+    EmptyExpression,
+    ExistsExpression,
     Expression,
     ExpressionNode,
     ExpressionValue,
@@ -16,7 +18,9 @@ from dryv.engine.contracts.semantic.definitions.expressions import (
     LiteralExpression,
     LogicalExpression,
     NowExpression,
+    NullExpression,
     SpatialExpression,
+    TextExpression,
     TimeExpression,
     UnaryExpression,
     YearMonthExpression,
@@ -55,6 +59,15 @@ class BehaviorExpressionProjector(BehaviorProjectionBase):
             if child.name == "node":
                 fields.append(
                     ProjectedField("node", self._project_expression_node(source.value, child))
+                )
+            elif child.name == "unknown":
+                fields.append(
+                    ProjectedField(
+                        "unknown",
+                        ProjectedNull()
+                        if source.unknown is None
+                        else ProjectedScalar(source.unknown),
+                    )
                 )
             else:
                 self._unsupported("ExpressionContext", child.name)
@@ -126,7 +139,13 @@ class BehaviorExpressionProjector(BehaviorProjectionBase):
                     )
                 )
             elif child.name == "right":
-                right = node.right if isinstance(node, ComparisonExpression) else None
+                right = (
+                    node.right
+                    if isinstance(node, ComparisonExpression)
+                    else node.operand
+                    if isinstance(node, TextExpression)
+                    else None
+                )
                 fields.append(
                     ProjectedField(
                         "right",
@@ -149,6 +168,10 @@ class BehaviorExpressionProjector(BehaviorProjectionBase):
                         node,
                         (
                             NowExpression,
+                            NullExpression,
+                            EmptyExpression,
+                            ExistsExpression,
+                            TextExpression,
                             SpatialExpression,
                             InTimeZoneExpression,
                             DateExpression,
@@ -206,6 +229,10 @@ class BehaviorExpressionProjector(BehaviorProjectionBase):
             node,
             (
                 NowExpression,
+                NullExpression,
+                EmptyExpression,
+                ExistsExpression,
+                TextExpression,
                 SpatialExpression,
                 InTimeZoneExpression,
                 DateExpression,
@@ -234,6 +261,10 @@ class BehaviorExpressionProjector(BehaviorProjectionBase):
             node,
             (
                 UnaryExpression,
+                NullExpression,
+                EmptyExpression,
+                ExistsExpression,
+                TextExpression,
                 InTimeZoneExpression,
                 DateExpression,
                 TimeExpression,

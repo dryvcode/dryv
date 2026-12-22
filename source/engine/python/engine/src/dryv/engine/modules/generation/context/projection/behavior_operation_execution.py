@@ -16,6 +16,7 @@ from dryv.engine.contracts.semantic.behavior.operations import (
     Transaction,
     TrustedKey,
 )
+from dryv.engine.contracts.semantic.behavior.streams import StreamLimits
 from dryv.engine.contracts.semantic.foundation.refs import OperationPortRef
 from dryv.engine.modules.generation.context.models import ContextTypeRef
 from dryv.engine.modules.semantic.cache import invalidated_reads
@@ -118,6 +119,24 @@ class BehaviorOperationExecutionProjector(BehaviorEventProjector):
                         ),
                     )
                 )
+            elif child.name == "expiry":
+                fields.append(
+                    ProjectedField(
+                        "expiry",
+                        ProjectedNull()
+                        if execution.expiry is None
+                        else self._seconds(execution.expiry.seconds, child),
+                    )
+                )
+            elif child.name == "stream":
+                fields.append(
+                    ProjectedField(
+                        "stream",
+                        ProjectedNull()
+                        if execution.stream is None
+                        else self._stream(execution.stream, child),
+                    )
+                )
             elif child.name == "audit":
                 fields.append(ProjectedField("audit", self._audit(execution.audit, child)))
             elif child.name == "invalidates":
@@ -212,6 +231,58 @@ class BehaviorOperationExecutionProjector(BehaviorEventProjector):
                         else self._seconds(source.backoff.seconds, child),
                     )
                 )
+            elif child.name == "growth":
+                fields.append(ProjectedField("growth", _optional(source.growth)))
+            elif child.name == "ceiling":
+                fields.append(
+                    ProjectedField(
+                        "ceiling",
+                        ProjectedNull()
+                        if source.ceiling is None
+                        else self._seconds(source.ceiling.seconds, child),
+                    )
+                )
+            elif child.name == "deadline":
+                fields.append(ProjectedField("deadline", _optional(source.deadline)))
+        return _object(fields)
+
+    def _stream(self, source: StreamLimits, request: RequestedField) -> ProjectedObject:
+        fields: list[ProjectedField] = []
+        for child in requested_children(request, ContextTypeRef("stream-limits")):
+            if child.name == "idle":
+                fields.append(
+                    ProjectedField(
+                        "idle",
+                        ProjectedNull()
+                        if source.idle is None
+                        else self._seconds(source.idle.seconds, child),
+                    )
+                )
+            elif child.name == "resume":
+                resume = source.resume
+                resume_fields: list[ProjectedField] = []
+                if resume is not None:
+                    for item in requested_children(child, ContextTypeRef("stream-resume")):
+                        if item.name == "kind":
+                            resume_fields.append(
+                                ProjectedField("kind", ProjectedScalar(resume.kind))
+                            )
+                        elif item.name == "cursor":
+                            resume_fields.append(ProjectedField("cursor", _optional(resume.cursor)))
+                fields.append(
+                    ProjectedField(
+                        "resume", ProjectedNull() if resume is None else _object(resume_fields)
+                    )
+                )
+            elif child.name in {
+                "message_bytes",
+                "messages",
+                "buffer",
+                "pressure",
+                "half_close",
+                "partial",
+            }:
+                fields.append(ProjectedField(child.name, _optional(getattr(source, child.name))))
         return _object(fields)
 
     def _policy_source(

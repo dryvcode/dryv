@@ -1,6 +1,8 @@
-from dryv.engine.modules.generation.context.projection.behavior_operation_facets import (
-    _http_path_segments,
-    _join_http_paths,
+from dryv.engine.modules.generation.context.projection.behavior_http_paths import (
+    http_path_segments as _http_path_segments,
+)
+from dryv.engine.modules.generation.context.projection.behavior_http_paths import (
+    join_http_paths as _join_http_paths,
 )
 
 

@@ -20,6 +20,7 @@ from dryv.engine.contracts.semantic.foundation.refs import (
     ViewRef,
 )
 from dryv.engine.contracts.semantic.foundation.scopes import ScopeFacets
+from dryv.engine.contracts.semantic.foundation.usage import Duration
 
 from .execution import ApplicationExecution
 from .stores import StoreAccess
@@ -98,6 +99,13 @@ class ApplicationRelay(ConsumedOperation):
     """The caller must pass every relay policy and all requirements at the target."""
 
     policies: list[PolicyRef] = Field(min_length=1)
+    # exact: the provider's approval still binds the original caller, target and input values.
+    # Required when the target operation declares an approval.
+    approvals: Literal["exact"] | None = None
+    # How long a relayed approval decision is honoured. Only for a target with an approval.
+    expiry: Duration | None = None
+    # Whether a streamed input or output may be relayed. A target that streams requires true.
+    streams: bool = False
 
 
 class Application(RoledMetadata):

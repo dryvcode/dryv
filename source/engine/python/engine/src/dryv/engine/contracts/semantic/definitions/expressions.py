@@ -111,6 +111,37 @@ class YearMonthExpression(ContractModel):
 
 
 SpatialFunction: TypeAlias = Literal["envelope", "centroid", "area"]
+TextFunction: TypeAlias = Literal["contains", "starts-with", "ends-with"]
+UnknownOutcome: TypeAlias = Literal["false", "true"]
+
+
+class NullExpression(ContractModel):
+    """True when the value is null. Never unknown: a null operand is a definite answer."""
+
+    function: Literal["is-null"]
+    value: ExpressionValue
+
+
+class EmptyExpression(ContractModel):
+    """True when a text is empty or a collection has no member. A null value is unknown."""
+
+    function: Literal["is-empty"]
+    value: ExpressionValue
+
+
+class ExistsExpression(ContractModel):
+    """True when the related record or collection member the value names is present."""
+
+    function: Literal["exists"]
+    value: ExpressionValue
+
+
+class TextExpression(ContractModel):
+    """Match a text against another text, case-sensitively. A null value or operand is unknown."""
+
+    function: TextFunction
+    value: ExpressionValue
+    operand: ExpressionValue
 
 
 class SpatialExpression(ContractModel):
@@ -134,6 +165,10 @@ ExpressionNode: TypeAlias = (
     | InstantExpression
     | YearMonthExpression
     | SpatialExpression
+    | NullExpression
+    | EmptyExpression
+    | ExistsExpression
+    | TextExpression
     | ExpressionRef
 )
 
@@ -157,6 +192,9 @@ class Expression(RoledMetadata):
     feature: FeatureRef | None = None
     description: str | None = None
     value: ExpressionValue
+    # What a condition that evaluates to unknown (a comparison with a null operand) means where
+    # this expression decides something. Omission means false: the record or request is not matched.
+    unknown: UnknownOutcome | None = None
 
 
 ExpressionValue.model_rebuild()
@@ -171,5 +209,9 @@ for _model in (
     DateTimeExpression,
     InstantExpression,
     YearMonthExpression,
+    NullExpression,
+    EmptyExpression,
+    ExistsExpression,
+    TextExpression,
 ):
     _model.model_rebuild()

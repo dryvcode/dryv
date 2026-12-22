@@ -38,11 +38,65 @@ def _http(facet: HttpFacet, operation: Operation, inputs: set[str], path: str) -
     return problems
 
 
+def _limits(
+    ir: DryvIR, name: str, operation: Operation, inputs: set[str], output: bool
+) -> list[RuntimeIRDiagnostic]:
+    limits = operation.execution.stream
+    if limits is None:
+        return []
+    path = _child("#/operations", name, "execution", "stream")
+    diagnostics: list[RuntimeIRDiagnostic] = []
+    if not inputs and not output:
+        diagnostics.append(
+            _error(
+                "ir.stream.limits_without_stream",
+                f"operation {name!r} declares stream limits but streams nothing",
+                path,
+            )
+        )
+        return diagnostics
+    if limits.half_close is not None and not inputs:
+        diagnostics.append(
+            _error(
+                "ir.stream.half_close_invalid",
+                "half-close needs a streamed input the caller can finish sending",
+                _child(path, "half_close"),
+            )
+        )
+    if limits.pressure is not None and limits.buffer is None:
+        diagnostics.append(
+            _error(
+                "ir.stream.pressure_unbounded",
+                "a backpressure rule needs the buffer it applies to",
+                _child(path, "pressure"),
+            )
+        )
+    if limits.resume is not None and limits.resume.cursor is not None:
+        cursor = next(
+            (
+                item
+                for item in operation_input_fields(ir, operation)
+                if item.name == limits.resume.cursor
+            ),
+            None,
+        )
+        if cursor is None or cursor.stream:
+            diagnostics.append(
+                _error(
+                    "ir.stream.resume_cursor_invalid",
+                    "the resume cursor names a non-streamed input of this operation",
+                    _child(path, "resume", "cursor"),
+                )
+            )
+    return diagnostics
+
+
 def validate_streams(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
     diagnostics: list[RuntimeIRDiagnostic] = []
     for name, operation in ir.operations.items():
         inputs = {item.name for item in operation_input_fields(ir, operation) if item.stream}
         output = operation.output is not None and operation.output.stream is True
+        diagnostics.extend(_limits(ir, name, operation, inputs, output))
         if not inputs and not output:
             continue
         path = _child("#/operations", name)

@@ -6,10 +6,14 @@ from dryv.engine.contracts.semantic.definitions.expressions import (
     ArithmeticExpression,
     ComparisonExpression,
     ContextExpression,
+    EmptyExpression,
+    ExistsExpression,
     ExpressionValue,
     LiteralExpression,
     LogicalExpression,
     NowExpression,
+    NullExpression,
+    TextExpression,
     UnaryExpression,
 )
 
@@ -45,4 +49,19 @@ def rule_plan(
         return RulePlan(kind="not", children=[rule_plan(ir, node.value, seen)])
     if isinstance(node, NowExpression):
         return RulePlan(kind="now")
+    if isinstance(node, NullExpression):
+        return RulePlan(kind="null", children=[rule_plan(ir, node.value, seen)])
+    if isinstance(node, EmptyExpression):
+        return RulePlan(kind="empty", children=[rule_plan(ir, node.value, seen)])
+    if isinstance(node, TextExpression):
+        return RulePlan(
+            kind="text",
+            operator=node.function,
+            children=[rule_plan(ir, node.value, seen), rule_plan(ir, node.operand, seen)],
+        )
+    if isinstance(node, ExistsExpression):
+        raise ValueError(
+            "rule function exists names a related record and cannot be generated as a "
+            "persistence check; use it in a policy or condition instead"
+        )
     raise ValueError(f"rule node {type(node).__name__} is unsupported by persistence generation")

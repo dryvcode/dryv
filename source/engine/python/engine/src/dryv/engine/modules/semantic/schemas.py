@@ -229,6 +229,45 @@ def effective_fields(ir: DryvIR, schema_name: str) -> tuple[tuple[str, SchemaFie
     return tuple(resolved)
 
 
+def ordered_effective_field_names(
+    ir: DryvIR,
+    schema_name: str,
+    seen: frozenset[str] = frozenset(),
+) -> tuple[str, ...]:
+    """Every field name in authored order: inherited fields first, then local, then projected."""
+
+    if schema_name in seen:
+        return ()
+    schema = ir.schemas.get(schema_name)
+    if schema is None:
+        return ()
+    if schema.from_query is not None:
+        return tuple(sorted(effective_field_names(ir, schema_name)))
+    names: list[str] = []
+    if schema.extends is not None:
+        parent = _schema_name(schema.extends.ref)
+        if parent is not None:
+            names.extend(ordered_effective_field_names(ir, parent, seen | {schema_name}))
+    if schema.field_order is not None:
+        names.extend(schema.field_order)
+    else:
+        names.extend(sorted(schema.fields))
+        if schema.projection is not None:
+            names.extend(sorted(schema.projection.fields))
+    return tuple(dict.fromkeys(names))
+
+
+def ordered_effective_fields(ir: DryvIR, schema_name: str) -> tuple[tuple[str, SchemaField], ...]:
+    """The effective fields in authored order (see `ordered_effective_field_names`)."""
+
+    resolved: list[tuple[str, SchemaField]] = []
+    for name in ordered_effective_field_names(ir, schema_name):
+        field = effective_field(ir, schema_name, name)
+        if field is not None:
+            resolved.append((name, field))
+    return tuple(resolved)
+
+
 def rule_spatial_fields(
     ir: DryvIR,
     expression: ExpressionValue | ExpressionRef,
@@ -246,7 +285,7 @@ def rule_spatial_fields(
     if isinstance(node, SpatialExpression):
         return (node.field,)
     children: list[ExpressionValue] = []
-    for attribute in ("left", "right", "value"):
+    for attribute in ("left", "right", "value", "operand"):
         child = getattr(node, attribute, None)
         if isinstance(child, ExpressionValue):
             children.append(child)
@@ -273,7 +312,7 @@ def rule_context_paths(
     if isinstance(node, ContextExpression):
         return (node,)
     children: list[ExpressionValue] = []
-    for attribute in ("left", "right", "value"):
+    for attribute in ("left", "right", "value", "operand"):
         child = getattr(node, attribute, None)
         if isinstance(child, ExpressionValue):
             children.append(child)

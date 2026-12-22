@@ -18,7 +18,18 @@ from dryv.engine.contracts.semantic.foundation.common import CanonicalValue, Con
 
 
 class RulePlan(ContractModel):
-    kind: Literal["literal", "context", "compare", "arithmetic", "logical", "not", "now"]
+    kind: Literal[
+        "literal",
+        "context",
+        "compare",
+        "arithmetic",
+        "logical",
+        "not",
+        "now",
+        "null",
+        "empty",
+        "text",
+    ]
     operator: str = ""
     context: str = ""
     path: list[str] = Field(default_factory=list)

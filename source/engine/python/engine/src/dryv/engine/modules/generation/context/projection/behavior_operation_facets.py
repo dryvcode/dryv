@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import re
-
 from dryv.engine.contracts.semantic.behavior.operations import Operation
 from dryv.engine.contracts.semantic.interfaces.facets import (
     BodyInput,
@@ -23,6 +21,7 @@ from dryv.engine.modules.generation.planning.models import SubjectIdentity
 
 from .application_scope import operation_application
 from .behavior_base import _object, _optional
+from .behavior_http_paths import http_path_segments, join_http_paths
 from .behavior_operation_credentials import project_credential, project_issue
 from .behavior_operation_responses import BehaviorOperationResponseProjector, success_status
 from .behavior_operation_rpc import project_rpc
@@ -328,7 +327,7 @@ class BehaviorOperationFacetProjector(BehaviorOperationResponseProjector):
                         ProjectedCollection(
                             tuple(
                                 self._http_path_segment(kind, value, child)
-                                for kind, value in _http_path_segments(local)
+                                for kind, value in http_path_segments(local)
                             )
                         ),
                     )
@@ -368,7 +367,7 @@ class BehaviorOperationFacetProjector(BehaviorOperationResponseProjector):
             current_ref = group.parent.ref if group.parent is not None else None
 
         group_roots.reverse()
-        return _join_http_paths(application_root, *group_roots, local)
+        return join_http_paths(application_root, *group_roots, local)
 
     def _http_path_segment(self, kind: str, value: str, request: RequestedField) -> ProjectedObject:
         fields: list[ProjectedField] = []
@@ -411,6 +410,21 @@ class BehaviorOperationFacetProjector(BehaviorOperationResponseProjector):
                 fields.append(metadata)
             elif child.name == "path":
                 fields.append(ProjectedField("path", self._http_path(source.path, owner, child)))
+            elif child.name == "recheck":
+                fields.append(
+                    ProjectedField(
+                        "recheck",
+                        ProjectedNull()
+                        if source.recheck is None
+                        else _object(
+                            [
+                                ProjectedField("seconds", ProjectedScalar(source.recheck.seconds))
+                                for item in requested_children(child, ContextTypeRef("seconds"))
+                                if item.name == "seconds"
+                            ]
+                        ),
+                    )
+                )
         return _object(fields)
 
     def _project_schedule(
@@ -425,6 +439,14 @@ class BehaviorOperationFacetProjector(BehaviorOperationResponseProjector):
                 continue
             if child.name == "identity":
                 fields.append(ProjectedField("identity", ProjectedScalar("system")))
+                continue
+            if child.name in {"authority", "overlap", "missed", "batch"}:
+                value = getattr(source, child.name)
+                fields.append(
+                    ProjectedField(
+                        child.name, ProjectedNull() if value is None else ProjectedScalar(value)
+                    )
+                )
                 continue
             if child.name != "schedule":
                 continue
@@ -452,35 +474,15 @@ class BehaviorOperationFacetProjector(BehaviorOperationResponseProjector):
                     schedule_fields.append(
                         ProjectedField("time_zone", ProjectedScalar(schedule.time_zone))
                     )
+                elif requested.name in {"skipped", "repeated"} and isinstance(
+                    schedule, DailySchedule
+                ):
+                    value = getattr(schedule, requested.name)
+                    schedule_fields.append(
+                        ProjectedField(
+                            requested.name,
+                            ProjectedNull() if value is None else ProjectedScalar(value),
+                        )
+                    )
             fields.append(ProjectedField("schedule", _object(schedule_fields)))
         return _object(fields)
-
-
-def _join_http_paths(*parts: str | None) -> str:
-    meaningful = [part for part in parts if part is not None and part != "/"]
-    if not meaningful:
-        return "/"
-
-    result = ""
-    for part in meaningful:
-        if not result:
-            result = "/" + part.lstrip("/")
-        else:
-            result = result.rstrip("/") + "/" + part.lstrip("/")
-    return result
-
-
-_HTTP_PARAMETER = re.compile(r"\{([^{}]+)\}")
-
-
-def _http_path_segments(path: str) -> tuple[tuple[str, str], ...]:
-    segments: list[tuple[str, str]] = []
-    offset = 0
-    for match in _HTTP_PARAMETER.finditer(path):
-        if match.start() > offset:
-            segments.append(("literal", path[offset : match.start()]))
-        segments.append(("parameter", match.group(1)))
-        offset = match.end()
-    if offset < len(path):
-        segments.append(("literal", path[offset:]))
-    return tuple(segments)

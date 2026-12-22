@@ -1,0 +1,13 @@
+{
+  "version": "dryv.conformance/v1alpha1",
+  "id": "invalid-ir-websocket-unbound",
+  "description": "A WebSocket path placeholder and a required input that no binding places; validation must report ir.websocket.path_placeholder_unbound and ir.websocket.required_input_unbound.",
+  "entrypoint": "dryv.yaml",
+  "mounts": [
+    {
+      "from": "case:input",
+      "to": "",
+      "exclude": []
+    }
+  ]
+}

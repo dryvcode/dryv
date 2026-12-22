@@ -1,0 +1,15 @@
+version: dryv.pack/v1alpha1
+key: quickstart.schemas
+info:
+  title: Quickstart schema listing
+  version: 0.1.0
+  description: Renders one small text file per schema, to show the whole path from Runtime IR to output.
+source: templates
+plugins: [{ name: jinja, extensions: [.j2] }]
+selections:
+  schemas: { subject: schema, scope: each }
+templates:
+  schema:
+    $ref: "#/selections/schemas"
+    output:
+      name: $(subject.name.kebab)

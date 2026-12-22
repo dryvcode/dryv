@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dryv.engine.contracts.semantic import DryvIR, Operation, OperationPortRef
-from dryv.engine.contracts.semantic.behavior.operations import PolicyProvidedValueRef
+from dryv.engine.contracts.semantic.behavior.operations import PolicyProvidedValueRef, Retry
 from dryv.engine.contracts.semantic.definitions.queries import Query
 from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
 from dryv.engine.modules.semantic.operations import (
@@ -16,6 +16,19 @@ from dryv.engine.modules.semantic.validation.common import _child, _error
 from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 
 from .cache import validate_cache
+
+
+def _total_delay(first: float, retry: Retry) -> float:
+    """The delays between all attempts, added up, with growth and ceiling applied."""
+    total = 0.0
+    delay = float(first)
+    for _ in range(retry.max_attempts - 1):
+        total += delay
+        if retry.growth == "exponential":
+            delay *= 2
+        if retry.ceiling is not None:
+            delay = min(delay, float(retry.ceiling.seconds))
+    return total
 
 
 def _scalar(ir: DryvIR, ref: str | None) -> bool:
@@ -180,6 +193,52 @@ def validate_execution(
         approved.add(segments)
     replay = operation.execution.idempotency
     retry = operation.execution.retry
+    if retry is not None:
+        retry_path = _child(path, "execution", "retry")
+        if retry.backoff is None and (retry.growth is not None or retry.ceiling is not None):
+            diagnostics.append(
+                _error(
+                    "ir.execution.retry_backoff_required",
+                    "growth and ceiling shape the delay, so they need a backoff",
+                    retry_path,
+                )
+            )
+        if retry.growth == "exponential" and retry.max_attempts < 3:
+            diagnostics.append(
+                _error(
+                    "ir.execution.retry_growth_invalid",
+                    "exponential growth shows only from the third attempt",
+                    _child(retry_path, "growth"),
+                )
+            )
+        if (
+            retry.ceiling is not None
+            and retry.backoff is not None
+            and retry.ceiling.seconds < retry.backoff.seconds
+        ):
+            diagnostics.append(
+                _error(
+                    "ir.execution.retry_ceiling_invalid",
+                    "the ceiling cannot be shorter than the first delay",
+                    _child(retry_path, "ceiling"),
+                )
+            )
+        if retry.deadline is not None and operation.execution.timeout is None:
+            diagnostics.append(
+                _error(
+                    "ir.execution.retry_deadline_invalid",
+                    "a deadline scope needs the timeout it applies to",
+                    _child(retry_path, "deadline"),
+                )
+            )
+    if operation.execution.expiry is not None and not operation.execution.approval:
+        diagnostics.append(
+            _error(
+                "ir.execution.approval_expiry_invalid",
+                "an expiry belongs to an approval",
+                _child(path, "execution", "expiry"),
+            )
+        )
     if retry is not None and retry.max_attempts > 1 and not _safe_read(ir, operation):
         if replay is None:
             diagnostics.append(
@@ -191,7 +250,7 @@ def validate_execution(
             )
         elif (
             retry.backoff is not None
-            and retry.backoff.seconds * (retry.max_attempts - 1) >= replay.retention.seconds
+            and _total_delay(retry.backoff.seconds, retry) >= replay.retention.seconds
         ):
             diagnostics.append(
                 _error(

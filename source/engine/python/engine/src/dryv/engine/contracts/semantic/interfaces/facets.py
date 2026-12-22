@@ -240,6 +240,31 @@ class HttpFacet(RoledMetadata):
     query_style: QueryStyle | None = None
 
 
+class WebSocketPathInput(ContractModel):
+    kind: Literal["path"]
+    name: str = Field(min_length=1)
+
+
+class WebSocketOpeningInput(ContractModel):
+    kind: Literal["opening"]
+
+
+WebSocketInput: TypeAlias = Annotated[
+    WebSocketPathInput | WebSocketOpeningInput, Field(discriminator="kind")
+]
+
+
+class WebSocketInputBinding(ContractModel):
+    port: OperationPortRef
+    source: WebSocketInput
+
+    @model_validator(mode="after")
+    def whole_value(self) -> WebSocketInputBinding:
+        if self.port.path:
+            raise ValueError("a WebSocket binding places a whole input, not a nested field")
+        return self
+
+
 class WebSocketFacet(RoledMetadata):
     """Operation-owned WebSocket reachability.
 
@@ -251,6 +276,12 @@ class WebSocketFacet(RoledMetadata):
 
     description: str | None = None
     path: str = Field(min_length=1)
+    # Where each non-streamed input comes from. A `{name}` in the path is bound by a path input;
+    # the rest arrive in the one typed opening message, before any streamed data flows.
+    inputs: list[WebSocketInputBinding] = Field(default_factory=list)
+    # How often access is checked again while the connection is open. Omission checks once, when
+    # the connection opens, so a revoked permission would not close it.
+    recheck: Duration | None = None
 
 
 RPC_METHOD_PATTERN = r"^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z][A-Za-z0-9_-]*)*$"
@@ -282,6 +313,12 @@ class DailySchedule(ContractModel):
     hour: int = Field(ge=0, le=23)
     minute: int = Field(default=0, ge=0, le=59)
     time_zone: str = Field(default="UTC", min_length=1)
+    # A local time that does not exist that day (clocks go forward): run right after the gap, or
+    # skip the day. Omission means after.
+    skipped: Literal["after", "skip"] | None = None
+    # A local time that happens twice (clocks go back): run on the first, the second or both.
+    # Omission means first.
+    repeated: Literal["first", "second", "both"] | None = None
 
     @field_validator("time_zone")
     @classmethod
@@ -307,6 +344,16 @@ class ScheduleFacet(RoledMetadata):
 
     description: str | None = None
     schedule: Schedule
+    # Who runs it. system: a trusted system identity, never a caller. An operation that reaches
+    # across owners requires it.
+    authority: Literal["system"] | None = None
+    # When a run starts before the last one ended: skip it, queue it behind, or run both. Allowing
+    # overlap requires replay protection so the work is idempotent.
+    overlap: Literal["skip", "queue", "allow"] | None = None
+    # Runs the scheduler missed while it was down: drop them, run each, or run once for all.
+    missed: Literal["skip", "catch-up", "merge"] | None = None
+    # Most records one run may visit. Required when the operation reaches across owners.
+    batch: int | None = Field(default=None, gt=0)
 
 
 class OperationFacets(ContractModel):

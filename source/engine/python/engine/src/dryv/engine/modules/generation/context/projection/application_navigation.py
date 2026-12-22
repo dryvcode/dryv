@@ -90,6 +90,26 @@ def project_relay(
                     ),
                 )
             )
+        elif child.name == "approvals":
+            fields.append(
+                ProjectedField(
+                    "approvals",
+                    ProjectedNull()
+                    if relay.approvals is None
+                    else ProjectedScalar(relay.approvals),
+                )
+            )
+        elif child.name == "streams":
+            fields.append(ProjectedField("streams", ProjectedScalar(relay.streams)))
+        elif child.name == "expiry_seconds":
+            fields.append(
+                ProjectedField(
+                    "expiry_seconds",
+                    ProjectedNull()
+                    if relay.expiry is None
+                    else ProjectedScalar(relay.expiry.seconds),
+                )
+            )
         else:
             ref = relay.application if child.name == "application" else relay.operation
             fields.append(

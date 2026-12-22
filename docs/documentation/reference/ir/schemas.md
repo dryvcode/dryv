@@ -12,8 +12,8 @@ Schema meaning is resolved and inspectable. Packs consume that meaning; they do 
 
 ## Field order
 
-With two or more fields, `field_order` lists `projection.fields` and `fields` in authored order, so
-forms keep a stable reading order. Inherited fields come first, in the parent's order. A View does the
+`field_order` lists `projection.fields` and `fields` in authored order, so
+forms keep a stable reading order. Every schema with a field has it, including one with a single field. Inherited fields come first, in the parent's order. A View does the
 same for its parts in `part_order`. Renaming an entry never moves it.
 
 ## Copied fields
@@ -530,6 +530,43 @@ schemas:
 - A rule may read only the `value` context, and every path must resolve to one of the schema's effective fields. Diagnostics: `ir.schema.invariant_unknown_context`, `ir.schema.invariant_unresolved_field`, `ir.schema.invariant_type_mismatch`.
 - Invariants are for rules across fields or computed rules. Single-field limits (range, length, pattern) stay field constraints.
 - **Effective invariants.** `extends` inherits every parent invariant. A projection carries over a source invariant only when every field the rule reads is projected under the same name; otherwise it's dropped. A local invariant with the same name replaces an inherited one.
+
+### Expression nodes
+
+An expression is one tree of nodes, shared by invariants, read rules, policies and checks. Beside comparisons (`equal`, `not-equal`, `less-than`, `less-than-or-equal`, `greater-than`, `greater-than-or-equal`), arithmetic, `and`, `or`, `not` and the temporal functions, four function nodes test a value:
+
+| Node                                     | Result                                                                                                                                                       |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `{ function: contains, value, operand }` | The text `value` contains the text `operand`. `starts-with` and `ends-with` match its start and end. Matching is case-sensitive and both sides must be text. |
+| `{ function: is-null, value }`           | The value is null.                                                                                                                                           |
+| `{ function: is-empty, value }`          | A text is empty or a collection has no member.                                                                                                               |
+| `{ function: exists, value }`            | The related record or collection member that `value` names is present.                                                                                       |
+
+```yaml
+expressions:
+  accounts.Unclosed:
+    group: { $ref: "#/groups/accounts" }
+    unknown: "false"
+    value:
+      operator: and
+      values:
+        - { function: is-null, value: { context: value, path: [closed_at] } }
+        - {
+            function: starts-with,
+            value: { context: value, path: [name] },
+            operand: { value: "tmp-" },
+          }
+```
+
+**Null and unknown.** Null is a value, not an error. `is-null` is always true or false. `equal` and `not-equal` compare null as a value: null equals null and nothing else. An ordering comparison (`less-than` and the rest), a text match or `is-empty` with a null operand is _unknown_. Logic is three-valued: `and` is false when any operand is false and unknown when none is false but one is unknown; `or` is true when any operand is true and unknown when none is true but one is unknown; `not` of unknown is unknown.
+
+| a       | b       | a `and` b | a `or` b | `not` a |
+| ------- | ------- | --------- | -------- | ------- |
+| true    | unknown | unknown   | true     | false   |
+| false   | unknown | false     | unknown  | true    |
+| unknown | unknown | unknown   | unknown  | unknown |
+
+Where a condition decides something (a read filter, a rule, a policy, an index predicate), unknown means the expression's `unknown` outcome: `"false"` when omitted, so a record with a null is not matched, or `"true"`. Operand types are checked: a text match on a number is `ir.expression.operand_type_mismatch`.
 
 ## Metadata
 

@@ -109,7 +109,7 @@ input:
 
 Both are optional. Field names are unique, and values are `ValueRef`s (`PropertyRef | SchemaRef`). Operations don't own anonymous type expressions: richer meaning is modelled as Properties or Schemas first.
 
-Templates always see named fields: for a schema input, `operation.input.fields` lists the schema's effective fields (ordered by name), and `operation.input.value` is the schema itself.
+Templates always see named fields: for a schema input, `operation.input.fields` lists the schema's effective fields (inherited fields first, then local fields, in authored order), and `operation.input.value` is the schema itself.
 
 ## Port references
 
@@ -193,6 +193,19 @@ an operation marked `list`. With replay, use the same identity for every attempt
 alone must fit inside the retention period. Stop retrying if the original replay window can
 no longer be guaranteed. An elapsed timeout does not establish that a write rolled back.
 
+`retry.growth` is `fixed` (every delay is `backoff`) or `exponential` (each delay doubles the one before it). `retry.ceiling` caps any one delay and cannot be shorter than `backoff`. `retry.deadline` says whether `timeout` bounds each `attempt` or the whole `call`, delays included, and needs a `timeout`. `growth` and `ceiling` need a `backoff`, and exponential growth needs at least three attempts. The delays checked against the replay window are the grown delays after the ceiling applies.
+
+```yaml
+execution:
+  timeout: { seconds: 30 }
+  retry:
+    max_attempts: 5
+    backoff: { seconds: 1 }
+    growth: exponential
+    ceiling: { seconds: 30 }
+    deadline: call
+```
+
 ### Background jobs
 
 Use `operation.background()` in Python or TypeScript. Declare the operation output as the eventual result, then require authentication or supply a system schedule.
@@ -223,6 +236,8 @@ execution:
     - { $ref: "#/operations/Run", direction: input, field: checkout }
     - { $ref: "#/operations/Run", direction: input, field: command }
 ```
+
+`execution.expiry` is how long a decision stays valid and exists only with `approval`. The selection is an ordered list: reordering arguments is a different approval.
 
 A selection names an input of this operation, optionally with a nested path. It must be available before execution. Include every argument that can change the approved action. The implementation must compare the values and atomically consume the unexpired decision before executing. Concurrent uses cannot both succeed. A refused or missing decision prevents execution. Approval never replaces authorization. Packs without the `approval` capability report `planner.pack.security_unhandled`.
 
@@ -458,6 +473,30 @@ Both bindings are independent. If two credentials must be mutually exclusive, th
 
 A named input field or the output may carry `stream: true`: the values arrive over time. JSON-RPC and WebSocket carry both directions. Over HTTP a streamed output names `event-stream`, `json-lines`, `json-seq`, `bytes` or `text`, and a streamed input is a body of one of those except `event-stream`. A stream is not an array, not scheduled and not replayed. A pack that answers once warns unless it declares `streams`.
 
+`execution.stream` bounds and ends a stream. Every field is optional and the whole object requires a streamed input or output.
+
+| Field           | Meaning                                                                                                                                  |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `message_bytes` | The largest message. A larger one fails the call. Each message is validated alone.                                                       |
+| `messages`      | The most messages one call carries in each streamed direction.                                                                           |
+| `idle`          | A call with no message for this long ends.                                                                                               |
+| `buffer`        | Messages held for a slow reader.                                                                                                         |
+| `pressure`      | `wait` stops reading the writer until the reader catches up. `fail` ends the call. Needs `buffer`.                                       |
+| `half_close`    | `allowed` lets the caller finish sending while it still receives. `refused` does not. Needs a streamed input.                            |
+| `partial`       | What the caller sees when the call fails after a message arrived: a typed `failure`, or a normal `end`.                                  |
+| `resume`        | `reopen` starts again. `cursor` continues from the last position the caller received, carried in the non-streamed input `resume.cursor`. |
+
+```yaml
+execution:
+  stream:
+    message_bytes: 4096
+    buffer: 8
+    pressure: wait
+    half_close: allowed
+    partial: failure
+    resume: { kind: cursor, cursor: after }
+```
+
 ```python
 tail.streams(tail.output)
 terminal.streams(terminal.input.field(Terminal.keys), terminal.output)
@@ -477,11 +516,43 @@ facets:
       time_zone: Africa/Nairobi
 ```
 
-A daily run uses its named time zone. An interval measures elapsed time. A scheduled invocation runs as a trusted system identity, including when it submits a background job. This identity grants no automatic access to owned records. An operation working across owners lists the affected schemas in `across` and requires an authorization policy. The pack sees the system identity and the explicit schema list. A pack without schedule support warns.
+A daily run uses its named time zone. An interval measures elapsed time. A daily `skipped` says what happens when the local time does not exist that day (`after` runs right after the gap, `skip` drops the day). `repeated` says which of a local time that happens twice runs: `first`, `second` or `both`. Omissions mean `after` and `first`.
+
+| Facet field | Meaning                                                                                                                     |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `authority` | `system`: a trusted system identity, never a caller.                                                                        |
+| `overlap`   | A run that starts before the last ended: `skip`, `queue` behind it, or `allow` both. `allow` needs `execution.idempotency`. |
+| `missed`    | Runs missed while the scheduler was down: `skip` them, `catch-up` (run each) or `merge` (run once).                         |
+| `batch`     | The most records one run visits, so an expiry sweep stays bounded.                                                          |
+
+An operation that lists `across` needs an authorization policy (`ir.operation.across_requires_authorization`). The Engine reports `ir.schedule.overlap_unsafe` and `ir.schedule.local_time_invalid`.
+A scheduled invocation runs as a trusted system identity, including when it submits a background job. This identity grants no automatic access to owned records. An operation working across owners lists the affected schemas in `across` and requires an authorization policy. The pack sees the system identity and the explicit schema list. A pack without schedule support warns.
 
 ### WebSocket
 
 WebSocket reachability is Operation-owned. Event emission/listening remains represented through Operation `emits` and Event `listeners`, not duplicated inside WebSocket transport configuration.
+
+`inputs` places each non-streamed input field before any data flows, so access to the named target is decided first. A `path` source binds a `{name}` placeholder of the route. The `opening` source takes the field from the one typed opening message the caller sends first. Every placeholder needs a path binding and every required non-streamed input needs one binding. A streamed field is never bound; its messages follow the opening. `recheck` is how often access is checked again while the connection is open. Omission checks once, when it opens.
+
+```yaml
+facets:
+  websocket:
+    path: /terminals/{terminal_id}
+    recheck: { seconds: 30 }
+    inputs:
+      - port:
+          {
+            $ref: "#/operations/Interact",
+            direction: input,
+            field: terminal_id,
+          }
+        source: { kind: path, name: terminal_id }
+      - port:
+          { $ref: "#/operations/Interact", direction: input, field: columns }
+        source: { kind: opening }
+```
+
+The Engine reports `ir.websocket.input_port_invalid`, `ir.websocket.input_port_duplicate`, `ir.websocket.path_input_unknown`, `ir.websocket.path_placeholder_unbound` and `ir.websocket.required_input_unbound`. A live event subscription has its own access and recovery rules under [Events](events.md#live-delivery).
 
 ### RPC
 
@@ -503,7 +574,7 @@ facets:
 
 Rules, checked by validation:
 
-- Without `method`, the method is the Operation's group name, a dot, and the Operation's registry name (`files.GetFile` in group `files` gives `files.files.GetFile`, so name the method when the registry name already carries its group). Names are used as written, with no case conversion.
+- Without `method`, the method is the owning feature's name, a dot, and the Operation's own name: the part of the registry name after the last dot. `files.Write` in feature `TextFiles` is `TextFiles.Write`, whatever its group is called. Names are used as written, with no case conversion. An explicit `method` always wins, and `rpc: null` (Python `Rpc` opt-out) leaves the Operation out of RPC entirely. The group is never part of the default.
 - A method is dot-separated names of letters, digits, `_` and `-`, each starting with a letter. It must not start with `rpc.`, which JSON-RPC reserves (`ir.rpc.method_invalid`).
 - Methods are unique across the project, defaults included (`ir.rpc.method_duplicate`).
 - Like `http`, an `rpc` Operation must belong to a feature (`ir.rpc.feature_required`).
@@ -518,9 +589,19 @@ In Python a group, feature or app can offer all of its operations. An operation 
 ```python
 daemon.rpc(Rpc())
 
-files.operation("read", Operation())  # files.read
+files.operation("read", Operation())  # <feature>.read, for example Files.read
 debug = files.operation("debug", Operation())
 debug.facets(OperationFacets(rpc=None))  # not offered
+```
+
+## Cost hint
+
+`cost` on an operation or a read is `cheap` or `costly`: a planning hint about the work one call does. It never replaces `most`, paging or relation bounds and never relaxes access. A packaged tool may show it. A derived read keeps its parent's hint unless it sets its own.
+
+```yaml
+operations:
+  ExportReport:
+    cost: costly
 ```
 
 ## Boundaries
@@ -838,6 +919,18 @@ applications:
       - application: { $ref: "#/applications/worker" }
         operation: { $ref: "#/operations/Run" }
         policies: [{ $ref: "#/policies/DeviceOwner" }]
+```
+
+A relay to an operation that declares `approval` always keeps the approval exact, and `approvals: exact` says so explicitly: the provider's decision still binds the original caller, target and input values, never the relaying application. `expiry` may shorten, never lengthen, how long the target's decision is honoured. A target that streams requires `streams: true` on the relay. Codes: `ir.application.relay_approval_unneeded`, `relay_expiry_invalid`, `relay_stream_unsupported`.
+
+```yaml
+relays:
+  - application: { $ref: "#/applications/worker" }
+    operation: { $ref: "#/operations/Run" }
+    policies: [{ $ref: "#/policies/DeviceOwner" }]
+    approvals: exact
+    expiry: { seconds: 120 }
+    streams: false
 ```
 
 Each operation has one handler per application. A relay cannot target itself, a second relay or a provider that does not provide the operation. An application can consume the operation from the relay. Selecting dependencies includes the original provider. An application pack without the `relay` capability warns and receives no relay handler.

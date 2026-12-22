@@ -42,6 +42,7 @@ class ExpressionNodeContext(ContextModel):
 
 class ExpressionContext(OwnedSemanticContext):
     node: ExpressionNodeContext
+    unknown: Literal["false", "true"] | None = None
 
 
 ExpressionNodeContext.model_rebuild()

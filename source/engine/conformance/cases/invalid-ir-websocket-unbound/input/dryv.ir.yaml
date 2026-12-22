@@ -1,0 +1,27 @@
+version: dryv.ir/v1alpha1
+key: socket
+info:
+  title: Socket
+  version: "1"
+groups:
+  terminal:
+    description: Terminals
+features:
+  terminal.Session:
+    group: { $ref: "#/groups/terminal" }
+properties:
+  primitives:
+    terminal.Id:
+      group: { $ref: "#/groups/terminal" }
+      type: string
+operations:
+  terminal.Interact:
+    group: { $ref: "#/groups/terminal" }
+    feature: { $ref: "#/features/terminal.Session" }
+    input:
+      fields:
+        - name: terminal_id
+          value: { $ref: "#/properties/primitives/terminal.Id" }
+    facets:
+      websocket:
+        path: /terminals/{terminal_id}

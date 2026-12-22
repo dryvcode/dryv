@@ -10,13 +10,17 @@ from dryv.engine.contracts.semantic.definitions.expressions import (
     DateExpression,
     DateTimeExpression,
     DurationExpression,
+    EmptyExpression,
+    ExistsExpression,
     ExpressionValue,
     InstantExpression,
     InTimeZoneExpression,
     LiteralExpression,
     LogicalExpression,
     NowExpression,
+    NullExpression,
     SpatialExpression,
+    TextExpression,
     TimeExpression,
     UnaryExpression,
     YearMonthExpression,
@@ -53,10 +57,15 @@ def _dependencies(expression: ExpressionValue) -> set[str]:
         for item in node.values:
             result |= _dependencies(item)
         return result
+    if isinstance(node, TextExpression):
+        return _dependencies(node.value) | _dependencies(node.operand)
     if isinstance(
         node,
         (
             UnaryExpression,
+            NullExpression,
+            EmptyExpression,
+            ExistsExpression,
             InTimeZoneExpression,
             DateExpression,
             TimeExpression,
@@ -159,6 +168,35 @@ def _validate_node(ir: DryvIR, expression: ExpressionValue, path: str) -> list[R
                     _child(path, "value"),
                 )
             )
+        return diagnostics
+    if isinstance(node, (NullExpression, ExistsExpression)):
+        diagnostics.extend(_validate_node(ir, node.value, _child(path, "value")))
+        return diagnostics
+    if isinstance(node, EmptyExpression):
+        diagnostics.extend(_validate_node(ir, node.value, _child(path, "value")))
+        source = infer_expression(ir, node.value)
+        if source.kind in {"number", "boolean", "temporal", "duration"}:
+            diagnostics.append(
+                _error(
+                    "ir.expression.operand_type_mismatch",
+                    "is-empty requires a text or a collection",
+                    _child(path, "value"),
+                )
+            )
+        return diagnostics
+    if isinstance(node, TextExpression):
+        diagnostics.extend(_validate_node(ir, node.value, _child(path, "value")))
+        diagnostics.extend(_validate_node(ir, node.operand, _child(path, "operand")))
+        for field, operand in (("value", node.value), ("operand", node.operand)):
+            result = infer_expression(ir, operand)
+            if result.kind not in {"string", "unknown"}:
+                diagnostics.append(
+                    _error(
+                        "ir.expression.operand_type_mismatch",
+                        f"{node.function} requires text values",
+                        _child(path, field),
+                    )
+                )
         return diagnostics
     if isinstance(node, InTimeZoneExpression):
         diagnostics.extend(_validate_node(ir, node.value, _child(path, "value")))

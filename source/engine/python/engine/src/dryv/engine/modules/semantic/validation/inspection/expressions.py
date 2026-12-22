@@ -10,13 +10,17 @@ from dryv.engine.contracts.semantic.definitions.expressions import (
     DateExpression,
     DateTimeExpression,
     DurationExpression,
+    EmptyExpression,
+    ExistsExpression,
     ExpressionValue,
     InstantExpression,
     InTimeZoneExpression,
     LiteralExpression,
     LogicalExpression,
     NowExpression,
+    NullExpression,
     SpatialExpression,
+    TextExpression,
     TimeExpression,
     UnaryExpression,
     YearMonthExpression,
@@ -53,10 +57,17 @@ def _inspect_expression_value(
         for value in node.values:
             _inspect_expression_value(value, source=source, dependencies=dependencies)
         return
+    if isinstance(node, TextExpression):
+        _inspect_expression_value(node.value, source=source, dependencies=dependencies)
+        _inspect_expression_value(node.operand, source=source, dependencies=dependencies)
+        return
     if isinstance(
         node,
         (
             UnaryExpression,
+            NullExpression,
+            EmptyExpression,
+            ExistsExpression,
             InTimeZoneExpression,
             DateExpression,
             TimeExpression,

@@ -27,6 +27,12 @@ from dryv.engine.contracts.semantic import (
     YearMonthExpression,
 )
 from dryv.engine.contracts.semantic.definitions.constraints import TemporalValue
+from dryv.engine.contracts.semantic.definitions.expressions import (
+    EmptyExpression,
+    ExistsExpression,
+    NullExpression,
+    TextExpression,
+)
 from dryv.engine.modules.generation.planning.models import SubjectIdentity
 
 from .reference_identity import _add_raw_ref, _add_reference
@@ -73,10 +79,16 @@ def _expression_value_refs(value: ExpressionValue, target: set[SubjectIdentity])
     elif isinstance(node, (ArithmeticExpression, LogicalExpression)):
         for item in node.values:
             _expression_value_refs(item, target)
+    elif isinstance(node, TextExpression):
+        _expression_value_refs(node.value, target)
+        _expression_value_refs(node.operand, target)
     elif isinstance(
         node,
         (
             UnaryExpression,
+            NullExpression,
+            EmptyExpression,
+            ExistsExpression,
             InTimeZoneExpression,
             DateExpression,
             TimeExpression,

@@ -289,6 +289,8 @@ class Query(RoledMetadata):
 
     role_words: ClassVar[frozenset[str]] = QUERY_ROLES
 
+    # A planning hint about the work one run does. It never replaces `most`, paging or access.
+    cost: Literal["cheap", "costly"] | None = None
     group: GroupRef
     feature: FeatureRef | None = None
     # One abstract parent over the same root. A base supplies parameters, rules, filters, order and

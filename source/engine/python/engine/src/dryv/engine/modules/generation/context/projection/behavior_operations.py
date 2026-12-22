@@ -163,6 +163,8 @@ class BehaviorOperationProjector(OperationScopeProjector):
                 )
             elif child.name == "owns_output":
                 fields.append(ProjectedField("owns_output", _optional(source.owns_output)))
+            elif child.name == "cost":
+                fields.append(ProjectedField("cost", _optional(source.cost)))
             elif child.name == "owns":
                 fields.append(ProjectedField("owns", _optional(source.owns)))
             elif child.name == "read":

@@ -40,6 +40,7 @@ from dryv.engine.contracts.semantic.interfaces.facets import OperationFacets
 from .execution import EventEmission
 from .persistence import DatabaseFailureBinding, Mutation, OperationCheck
 from .ports import ValuePort
+from .streams import StreamLimits
 
 PolicyRole: TypeAlias = Literal[
     "authentication", "authorization", "ownership", "rate", "feature-flag"
@@ -271,8 +272,16 @@ class Transaction(ContractModel):
 
 
 class Retry(ContractModel):
+    """Repeat a failed attempt. `backoff` is the first delay; `growth` says how later delays follow."""
+
     max_attempts: int = Field(ge=1)
     backoff: Duration | None = None
+    # fixed: every delay is `backoff`. exponential: each delay doubles the one before it.
+    growth: Literal["fixed", "exponential"] | None = None
+    # The longest delay between two attempts. Only meaningful with `backoff`.
+    ceiling: Duration | None = None
+    # Whether `timeout` bounds each attempt or the whole call, retries and delays included.
+    deadline: Literal["attempt", "call"] | None = None
 
 
 class Idempotency(ContractModel):
@@ -331,6 +340,9 @@ class Execution(ContractModel):
     idempotency: Idempotency | None = None
     # A single-use decision for the operation, trusted caller, target and these input values.
     approval: list[OperationPortRef] | None = Field(default=None, min_length=1)
+    # How long a decision stays valid. Only with `approval`.
+    expiry: Duration | None = None
+    stream: StreamLimits | None = None
     audit: Audit | None = None
     invalidates: list[OperationRef] = Field(default_factory=list)
 
@@ -431,6 +443,8 @@ class OperationFailureField(ContractModel):
 
 class Operation(RoledMetadata):
     role_words: ClassVar[frozenset[str]] = OPERATION_ROLES
+    # A planning hint about the work one call does. It never relaxes a bound or an access rule.
+    cost: Literal["cheap", "costly"] | None = None
     effects: OperationEffects | None = None
     paging: OperationPaging | None = None
     # The input field that says who the records this operation creates belong to, for a flow that

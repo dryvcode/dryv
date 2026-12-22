@@ -91,6 +91,25 @@ class RateLimitContext(ContextModel):
 class RetryContext(ContextModel):
     attempts: int
     backoff: SecondsContext | None
+    growth: Literal["fixed", "exponential"] | None = None
+    ceiling: SecondsContext | None = None
+    deadline: Literal["attempt", "call"] | None = None
+
+
+class StreamResumeContext(ContextModel):
+    kind: Literal["reopen", "cursor"]
+    cursor: str | None = None
+
+
+class StreamLimitsContext(ContextModel):
+    message_bytes: int | None = None
+    messages: int | None = None
+    idle: SecondsContext | None = None
+    buffer: int | None = None
+    pressure: Literal["wait", "fail"] | None = None
+    half_close: Literal["allowed", "refused"] | None = None
+    partial: Literal["failure", "end"] | None = None
+    resume: StreamResumeContext | None = None
 
 
 class OperationPolicyRequirementContext(ContextModel):
@@ -186,6 +205,8 @@ class OperationExecutionContext(ContextModel):
     retry: RetryContext | None
     idempotency: OperationIdempotencyContext
     approval: list[OperationPortLinkContext]
+    expiry: SecondsContext | None = None
+    stream: StreamLimitsContext | None = None
     audit: OperationAuditContext
     invalidates: list[SemanticLinkContext]
 
@@ -318,6 +339,7 @@ class WebSocketFacetContext(ContextModel):
     roles: list[str]
     notes: list[NoteContext]
     path: HttpPathContext
+    recheck: SecondsContext | None = None
 
 
 class RpcFacetContext(ContextModel):
@@ -340,6 +362,8 @@ class DailyScheduleContext(ContextModel):
     hour: int
     minute: int
     time_zone: str
+    skipped: Literal["after", "skip"] | None = None
+    repeated: Literal["first", "second", "both"] | None = None
 
 
 ScheduleNode: TypeAlias = Annotated[
@@ -358,6 +382,10 @@ class ScheduleFacetContext(ContextModel):
     notes: list[NoteContext]
     identity: Literal["system"]
     schedule: ScheduleContext
+    authority: Literal["system"] | None = None
+    overlap: Literal["skip", "queue", "allow"] | None = None
+    missed: Literal["skip", "catch-up", "merge"] | None = None
+    batch: int | None = None
 
 
 class OperationFacetsContext(ContextModel):
@@ -409,6 +437,7 @@ class OperationContext(OwnedSemanticContext):
     paging: OperationPagingContext | None
     owns: str | None
     owns_output: str | None
+    cost: Literal["cheap", "costly"] | None = None
     # The read and the write behind the operation, as typed plans.
     read: ReadPlanQueryContext | None
     write: ReadPlanWriteContext | None

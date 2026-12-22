@@ -21,13 +21,17 @@ from dryv.engine.contracts.semantic.definitions.expressions import (
     DateExpression,
     DateTimeExpression,
     DurationExpression,
+    EmptyExpression,
+    ExistsExpression,
     ExpressionValue,
     InstantExpression,
     InTimeZoneExpression,
     LiteralExpression,
     LogicalExpression,
     NowExpression,
+    NullExpression,
     SpatialExpression,
+    TextExpression,
     TimeExpression,
     UnaryExpression,
     YearMonthExpression,
@@ -226,6 +230,14 @@ def infer_expression(
         return ExpressionResult("temporal", temporal_kind="year-month")
     if isinstance(node, SpatialExpression):
         return ExpressionResult("number" if node.function == "area" else "geometry")
+    if isinstance(node, (NullExpression, EmptyExpression, ExistsExpression)):
+        return BOOLEAN_RESULT
+    if isinstance(node, TextExpression):
+        value = infer_expression(ir, node.value, contexts, seen)
+        operand = infer_expression(ir, node.operand, contexts, seen)
+        if value.kind == "unknown" or operand.kind == "unknown":
+            return UNKNOWN_RESULT
+        return BOOLEAN_RESULT if value.kind == operand.kind == "string" else UNKNOWN_RESULT
     assert_never(node)
 
 
@@ -304,6 +316,8 @@ def evaluate_expression(
         return value.astimezone(UTC)
     if isinstance(node, UnaryExpression):
         value = evaluate_expression(ir, node.value, contexts=contexts, now=stable_now, seen=seen)
+        if value is None:
+            return None
         if not isinstance(value, bool):
             raise ValueError("not requires a boolean value")
         return not value
@@ -312,9 +326,42 @@ def evaluate_expression(
             evaluate_expression(ir, item, contexts=contexts, now=stable_now, seen=seen)
             for item in node.values
         ]
-        if not all(isinstance(item, bool) for item in values):
+        if not all(item is None or isinstance(item, bool) for item in values):
             raise ValueError(f"{node.operator} requires boolean values")
-        return all(values) if node.operator == "and" else any(values)
+        # Three-valued logic: None is unknown. A decisive operand wins over an unknown one.
+        decisive = node.operator == "or"
+        if any(item is decisive for item in values):
+            return decisive
+        return None if any(item is None for item in values) else not decisive
+    if isinstance(node, NullExpression):
+        return (
+            evaluate_expression(ir, node.value, contexts=contexts, now=stable_now, seen=seen)
+            is None
+        )
+    if isinstance(node, EmptyExpression):
+        value = evaluate_expression(ir, node.value, contexts=contexts, now=stable_now, seen=seen)
+        if value is None:
+            return None
+        if not isinstance(value, (str, list, tuple, Mapping)):
+            raise ValueError("is-empty requires a text or a collection")
+        return len(value) == 0
+    if isinstance(node, ExistsExpression):
+        value = evaluate_expression(ir, node.value, contexts=contexts, now=stable_now, seen=seen)
+        return value is not None and not (isinstance(value, (list, tuple)) and not value)
+    if isinstance(node, TextExpression):
+        value = evaluate_expression(ir, node.value, contexts=contexts, now=stable_now, seen=seen)
+        operand = evaluate_expression(
+            ir, node.operand, contexts=contexts, now=stable_now, seen=seen
+        )
+        if value is None or operand is None:
+            return None
+        if not isinstance(value, str) or not isinstance(operand, str):
+            raise ValueError(f"{node.function} requires text values")
+        if node.function == "contains":
+            return operand in value
+        return (
+            value.startswith(operand) if node.function == "starts-with" else value.endswith(operand)
+        )
     if isinstance(node, ComparisonExpression):
         left = cast(
             Any, evaluate_expression(ir, node.left, contexts=contexts, now=stable_now, seen=seen)
@@ -326,6 +373,9 @@ def evaluate_expression(
             return type(left) is type(right) and left == right
         if node.operator == "not-equal":
             return not (type(left) is type(right) and left == right)
+        if left is None or right is None:
+            # Ordering against null is unknown, never false: `not` keeps it unknown.
+            return None
         operations = {
             "less-than": lambda: left < right,
             "less-than-or-equal": lambda: left <= right,

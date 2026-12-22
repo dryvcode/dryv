@@ -17,7 +17,7 @@ from dryv.engine.contracts.semantic import (
     ValueRef,
 )
 
-from .schemas import effective_field, effective_fields
+from .schemas import effective_field, effective_fields, ordered_effective_fields
 
 _VALUE_REF: TypeAdapter[ValueRef] = TypeAdapter(ValueRef)
 
@@ -63,7 +63,7 @@ def unknown_properties(ir: DryvIR, declared: OperationInput) -> str | None:
 
 
 def operation_input_fields(ir: DryvIR, operation: Operation) -> tuple[InputField, ...]:
-    """Inline fields in declaration order, or a schema input's fields ordered by name."""
+    """Inline fields in declaration order, or a schema input's fields in authored order (inherited first)."""
 
     declared = operation.input
     if declared is None:
@@ -94,7 +94,7 @@ def operation_input_fields(ir: DryvIR, operation: Operation) -> tuple[InputField
             sensitive=field.sensitive is True,
             array=field.array,
         )
-        for name, field in effective_fields(ir, schema_name)
+        for name, field in ordered_effective_fields(ir, schema_name)
     )
 
 

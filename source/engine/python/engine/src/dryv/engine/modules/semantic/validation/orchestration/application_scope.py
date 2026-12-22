@@ -1,8 +1,50 @@
 from __future__ import annotations
 
 from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.contracts.semantic.composition.application import ApplicationRelay
+from dryv.engine.modules.semantic.operations import operation_input_fields
 from dryv.engine.modules.semantic.validation.common import _child, _error, _require
 from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
+
+
+def _validate_relay_terms(
+    ir: DryvIR, relay: ApplicationRelay, location: str
+) -> list[RuntimeIRDiagnostic]:
+    """A relay keeps the target's approval exact and states whether it carries streams."""
+    target = ir.operations.get(relay.operation.ref.removeprefix("#/operations/"))
+    if target is None:
+        return []
+    diagnostics: list[RuntimeIRDiagnostic] = []
+    approval = target.execution.approval
+    if relay.approvals is not None and not approval:
+        diagnostics.append(
+            _error(
+                "ir.application.relay_approval_unneeded",
+                "the target declares no approval for the relay to keep exact",
+                _child(location, "approvals"),
+            )
+        )
+    if relay.expiry is not None:
+        limit = target.execution.expiry
+        if not approval or (limit is not None and relay.expiry.seconds > limit.seconds):
+            diagnostics.append(
+                _error(
+                    "ir.application.relay_expiry_invalid",
+                    "a relay expiry needs an approving target and cannot outlast the target's",
+                    _child(location, "expiry"),
+                )
+            )
+    streams = target.output is not None and target.output.stream is True
+    streams = streams or any(item.stream for item in operation_input_fields(ir, target))
+    if streams and not relay.streams:
+        diagnostics.append(
+            _error(
+                "ir.application.relay_stream_unsupported",
+                "the target streams, so the relay declares streams",
+                _child(location, "streams"),
+            )
+        )
+    return diagnostics
 
 
 def _validate_application_scopes(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
@@ -39,6 +81,7 @@ def _validate_application_scopes(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
                     )
                 )
             handled.add(relay.operation.ref)
+            diagnostics.extend(_validate_relay_terms(ir, relay, location))
             policies = [
                 ir.policies.get(item.ref.removeprefix("#/policies/")) for item in relay.policies
             ]
