@@ -88,13 +88,17 @@ async fn shared_transcripts_pass_against_the_rust_server() {
 }
 
 async fn socket_pair() -> (RpcClient, PathBuf) {
+    configured_pair(config()).await
+}
+
+async fn configured_pair(server: ServerConfig) -> (RpcClient, PathBuf) {
     let dir =
         std::env::temp_dir().join(format!("dryv-rs-{}-{}", std::process::id(), rand_suffix()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("d.sock");
     let listen_path = path.to_str().unwrap().to_owned();
     tokio::spawn(async move {
-        serve_socket(Arc::new(FixtureHandler), &listen_path, Arc::new(config())).await
+        serve_socket(Arc::new(FixtureHandler), &listen_path, Arc::new(server)).await
     });
     for _ in 0..100 {
         if path.exists() {
@@ -106,6 +110,28 @@ async fn socket_pair() -> (RpcClient, PathBuf) {
         .await
         .unwrap();
     (client, dir)
+}
+
+#[tokio::test]
+async fn agent_port_dispatches_registered_operations_only_after_initialize() {
+    let (client, dir) = configured_pair(ServerConfig {
+        agent_enabled: true,
+        ..config()
+    })
+    .await;
+    let call = || client.call::<Value, String>("agent.run", &Value::Null, CallOptions::default());
+    assert_eq!(call().await.unwrap_err().code, NOT_INITIALIZED);
+    client.initialize().await.unwrap();
+    assert_eq!(call().await.unwrap(), "dispatched");
+    let unknown = client
+        .call::<Value, Value>("agent.unknown", &Value::Null, CallOptions::default())
+        .await;
+    assert_eq!(
+        unknown.unwrap_err().code,
+        dryv_jsonrpc_runtime::error::METHOD_NOT_FOUND
+    );
+    drop(client);
+    let _ = std::fs::remove_dir_all(dir);
 }
 
 fn rand_suffix() -> u128 {

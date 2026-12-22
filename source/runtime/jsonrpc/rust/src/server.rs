@@ -42,6 +42,8 @@ const QUEUE: usize = 1024;
 
 pub struct ServerConfig {
     pub daemon_version: String,
+    /// Dispatch the reserved agent namespace only when the host implements that port.
+    pub agent_enabled: bool,
     /// The local access token clients must present. `None` accepts any client.
     pub token: Option<String>,
     /// Requests one session may have running at once.
@@ -54,6 +56,7 @@ impl Default for ServerConfig {
     fn default() -> Self {
         Self {
             daemon_version: String::new(),
+            agent_enabled: false,
             token: None,
             max_in_flight: 64,
             events: Arc::default(),
@@ -231,7 +234,7 @@ where
             refuse(&tx, &id, error::NOT_INITIALIZED, "not initialized").await;
             continue;
         };
-        if method.starts_with(AGENT_NAMESPACE) {
+        if !config.agent_enabled && method.starts_with(AGENT_NAMESPACE) {
             reply(
                 &tx,
                 &protocol::error_response(&id, &RpcError::not_available()),

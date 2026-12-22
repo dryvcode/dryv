@@ -41,6 +41,7 @@ impl Handler for FixtureHandler {
                     _ => Err(RpcError::invalid_params("invalid params")),
                 },
                 "system.ping" => Ok(Value::Null),
+                "agent.run" => Ok(json!("dispatched")),
                 "slow" => {
                     context.cancel.cancelled().await;
                     Err(RpcError::cancelled())

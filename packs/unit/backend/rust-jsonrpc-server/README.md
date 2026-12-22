@@ -23,11 +23,11 @@ impl CoreService for Service {
     }
 }
 let handler = Arc::new(Dispatcher::new(Service));
-serve_stdio(handler, &ServerConfig { daemon_version: "0.1.0".into(), token: Some(token) }).await;
+serve_stdio(handler, &ServerConfig { daemon_version: "0.1.0".into(), token: Some(token), ..ServerConfig::default() }).await;
 // or: serve_socket(handler, "/run/user/1000/dryvd.sock", Arc::new(config)).await
 ```
 
-`CallContext` also has `progress(..)` and a `cancel` token to honour `cancel` requests. The session answers `1004` before `initialize`, `1003` for a wrong token and `1002` for `agent.*`. Params keys are the Operation input field names as written; method names come from the contract.
+`CallContext` also has `progress(..)` and a `cancel` token to honour `cancel` requests. The session answers `1004` before `initialize`, `1003` for a wrong token and `1002` for `agent.*` by default. Hosts implementing this port set `ServerConfig.agent_enabled` to dispatch these methods after initialization. Params keys are the Operation input field names as written; method names come from the contract.
 
 **Needs:** `schema.types` and `property.enum.types`, bound to the Rust types pack. Set `types_crate` to its crate name and `types_dependency` to the Cargo dependency value.
 
