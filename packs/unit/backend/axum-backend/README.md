@@ -17,10 +17,13 @@ The generated boundary is intentionally split:
 | query              | generated `Query<T>` extractor struct             |
 | query-object       | `Query<Model>`                                    |
 | header             | `HeaderMap` + typed parsing                       |
+| precondition       | One strong `If-Match` tag as an optional revision |
 | cookie             | `HeaderMap` + explicit cookie parsing             |
 | body               | `Json<T>`                                         |
 | form               | `Form<T>`                                         |
 | multipart          | typed `http::Upload` parts with optional metadata |
+
+The router passes the unquoted revision to the service and rejects malformed or multiple tags. The service must compare it with the stored revision inside the write transaction and return `412 Precondition Failed` on a mismatch. For a response with `entity_tag`, return an unquoted revision in that field. The router quotes it in `ETag`.
 
 A file travels in a named multipart field or as the sole bytes body. The service receives
 `http::Upload { media_type, bytes }`. The router checks the declared media type against exact

@@ -139,7 +139,7 @@ suspend fun {{ kotlin_ident(file.symbol) }}(
     client: DryvClient{% if operation.input %},
     input: {% if operation.input.kind == 'schema' %}{{ base_type(operation.input.value) }}{% else %}{{ input_name }}{% endif %}{% endif %}
 ): {% if operation.output %}{{ base_type(operation.output.value) }}{% else %}Unit{% endif %} {
-    var path = {{ http.path.local | tojson }}
+    var path = {{ http.path.effective | tojson }}
 {%- for binding in http.input_groups.path %}
 {%- if binding_optional(operation, binding) %}
     val pathValue{{ loop.index }} = {{ bound(binding) }}
@@ -189,6 +189,11 @@ suspend fun {{ kotlin_ident(file.symbol) }}(
         query.forEach { name, values ->
             values.forEach { value -> url.parameters.append(name, value) }
         }
+{%- for binding in http.input_groups.precondition %}
+        {{ bound(binding) }}?.let { value ->
+            header("If-Match", "\"" + value + "\"")
+        }
+{%- endfor %}
 {%- for binding in http.input_groups.header %}
 {%- if binding_optional(operation, binding) %}
         {{ bound(binding) }}?.let { value ->

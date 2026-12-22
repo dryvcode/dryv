@@ -47,6 +47,25 @@ try {
   const cli = cliCommand();
   run([...cli, "trust", "--root", project, "--yes"], root);
   run([...cli, "generate", "--yes"], project);
+  for (const [client, extension] of [
+    ["kotlin", "kt"],
+    ["swift", "swift"],
+  ] as const) {
+    const sources = new Bun.Glob(`**/*.${extension}`);
+    let found = false;
+    for (const file of sources.scanSync({ cwd: join(project, client) })) {
+      const source = await Bun.file(join(project, client, file)).text();
+      if (
+        source.includes("/v1/files/uploads") &&
+        source.includes('"If-Match"')
+      ) {
+        found = true;
+        break;
+      }
+    }
+    if (!found)
+      throw new Error(`${client} lost the scoped path or precondition`);
+  }
   cpSync(join(project, "app/client.ts"), join(project, "typescript/client.ts"));
   run(["cargo", "test", "--quiet"], join(project, "app"));
 } finally {

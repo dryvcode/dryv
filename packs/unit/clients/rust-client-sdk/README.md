@@ -2,6 +2,8 @@
 
 Generates a reusable async Rust HTTP client package from Dryv HTTP operations.
 
+Set the base URL to the service origin. Generated requests include the application and group prefixes as well as the local operation path. Pass a precondition as the unquoted revision. The client sends it as one quoted `If-Match` value and omits the header when the revision is absent.
+
 - `reqwest` owns transport.
 - `serde` owns model/enum serialization.
 - one generated async function represents each HTTP operation;

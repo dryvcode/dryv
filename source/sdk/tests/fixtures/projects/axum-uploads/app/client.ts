@@ -12,4 +12,4 @@ assert.equal(
   (await upload({ title: "夏", photo, extras: [photo, photo] })).status,
   204,
 );
-assert.equal((await replace({ image: photo })).status, 204);
+assert.equal((await replace({ image: photo, revision: "v1" })).status, 204);

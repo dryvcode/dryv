@@ -113,7 +113,7 @@ public func {{ swift_ident(file.symbol) }}(
     client: DryvClient{% if operation.input %},
     input: {% if operation.input.kind == 'schema' %}{{ base_type(operation.input.value) }}{% else %}{{ input_name }}{% endif %}{% endif %}
 ) async throws{% if operation.output %} -> {{ base_type(operation.output.value) }}{% endif %} {
-    var path = {{ http.path.local | tojson }}
+    var path = {{ http.path.effective | tojson }}
 {%- for binding in http.input_groups.path %}
 {%- if binding_optional(operation, binding) %}
     guard let pathValue{{ loop.index }} = {{ bound(binding) }} else {
@@ -157,6 +157,11 @@ public func {{ swift_ident(file.symbol) }}(
         path: path,
         queryItems: queryItems
     )
+{%- for binding in http.input_groups.precondition %}
+    if let value = {{ bound(binding) }} {
+        request.setValue("\"" + value + "\"", forHTTPHeaderField: "If-Match")
+    }
+{%- endfor %}
 {%- for binding in http.input_groups.header %}
 {%- if binding_optional(operation, binding) %}
     if let value = {{ bound(binding) }} {

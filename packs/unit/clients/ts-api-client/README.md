@@ -2,6 +2,8 @@
 
 Generates a framework-free TypeScript client package: interfaces for every schema, enums, and one typed `fetch` call per HTTP operation. Any TypeScript frontend can use it; `frontend/react-native-app` binds it.
 
+Set the base URL to the service origin. Generated requests include the application and group prefixes as well as the local operation path. Pass a precondition as the unquoted revision. The client sends it as one quoted `If-Match` value and omits the header when the revision is absent.
+
 | IR             | Generated                                                                                                                       |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | schema         | `src/models/<schema>.ts`: an interface                                                                                          |

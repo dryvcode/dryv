@@ -287,6 +287,7 @@ class HttpInputGroupsContext(ContextModel):
     query_object: list[HttpInputBindingContext]
     header: list[HttpInputBindingContext]
     cookie: list[HttpInputBindingContext]
+    precondition: list[HttpInputBindingContext]
     body: list[HttpInputBindingContext]
     multipart: list[HttpInputBindingContext]
     form: list[HttpInputBindingContext]

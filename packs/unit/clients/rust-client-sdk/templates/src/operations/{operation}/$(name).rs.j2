@@ -132,7 +132,7 @@ pub async fn {{ file.symbol }}(
     input: {% if operation.input.kind == 'schema' %}{{ rust_type(operation.input.value) }}{% else %}{{ operation.name.pascal }}Input{% endif %}
 {%- endif %}
 ) -> Result<{% if sent.any %}{{ rust_type(operation.output.value) }}{% else %}(){% endif %}, ApiError> {
-    let mut path = "{{ http.path.local }}".to_owned();
+    let mut path = {{ rust_string(http.path.effective) }}.to_owned();
 {%- for binding in http.input_groups.path %}
     path = replace_path(&path, "{{ binding.name or binding.port.name.raw }}", &{{ bound(binding) }});
 {%- endfor %}
@@ -150,6 +150,11 @@ pub async fn {{ file.symbol }}(
 {%- endfor %}
 
     let mut request = client.request(Method::{{ http.method }}, &path);
+{%- for binding in http.input_groups.precondition %}
+    if let Some(value) = {{ bound(binding) }}.as_ref() {
+        request = add_header(request, "If-Match", &format!("\"{}\"", value))?;
+    }
+{%- endfor %}
 {%- for binding in http.input_groups.header %}
 {%- if binding_optional(operation, binding) %}
     if let Some(value) = {{ bound(binding) }}.as_ref() {

@@ -4,12 +4,14 @@ info:
   title: Uploads
   version: "1"
 groups:
-  app: {}
+  app:
+    facets: { http: { root: /files } }
 features:
   app.Files:
     group: { $ref: "#/groups/app" }
 applications:
   app.Api:
+    facets: { http: { root: /v1 } }
     groups:
       - $ref: "#/groups/app"
     destinations: {}
@@ -74,6 +76,9 @@ operations:
       fields:
         - name: image
           value: { $ref: "#/properties/primitives/app.Image" }
+        - name: revision
+          value: { $ref: "#/properties/primitives/app.Title" }
+          optional: true
     facets:
       http:
         method: PUT
@@ -84,3 +89,8 @@ operations:
               direction: input
               field: image
             source: { kind: body, representation: { kind: bytes } }
+          - port:
+              $ref: "#/operations/app.Replace"
+              direction: input
+              field: revision
+            source: { kind: precondition }

@@ -4,6 +4,29 @@ use axum::http::{HeaderMap, header::COOKIE};
 
 use crate::ApiError;
 
+fn valid_revision(value: &str) -> bool {
+    value.bytes().all(|byte| byte == b'!' || (b'#'..=b'~').contains(&byte))
+}
+
+pub fn entity_tag(revision: &str) -> Result<axum::http::HeaderValue, ApiError> {
+    if !valid_revision(revision) {
+        return Err(ApiError::internal());
+    }
+    axum::http::HeaderValue::from_str(&format!("\"{}\"", revision)).map_err(|_| ApiError::internal())
+}
+
+/// A single optional revision maps to one strong entity tag. Never discard an invalid condition.
+pub fn if_match(headers: &HeaderMap) -> Result<Option<String>, ApiError> {
+    let mut values = headers.get_all(axum::http::header::IF_MATCH).iter();
+    let Some(value) = values.next() else { return Ok(None) };
+    let revision = value.to_str().ok()
+        .and_then(|tag| tag.strip_prefix('"'))
+        .and_then(|tag| tag.strip_suffix('"'))
+        .filter(|tag| valid_revision(tag) && values.next().is_none())
+        .ok_or_else(|| ApiError::bad_request("expected one strong If-Match entity tag"))?;
+    Ok(Some(revision.to_owned()))
+}
+
 pub fn required_header<T>(headers: &HeaderMap, name: &str) -> Result<T, ApiError>
 where
     T: FromStr,

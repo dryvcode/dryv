@@ -337,10 +337,14 @@ class BehaviorOperationFacetProjector(BehaviorOperationResponseProjector):
         return _object(fields)
 
     def _effective_http_path(self, owner: Operation, local: str) -> str:
-        application = operation_application(self.session, owner)
+        application = (
+            operation_application(self.session, owner) if self.session.ir.applications else None
+        )
         application_root = (
             application.facets.http.root
-            if application.facets is not None and application.facets.http is not None
+            if application is not None
+            and application.facets is not None
+            and application.facets.http is not None
             else None
         )
 

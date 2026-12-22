@@ -93,6 +93,10 @@ async def {{ file.symbol }}(
 {%- endfor %}
 
     headers: dict[str, str] = {}
+{%- for binding in http.input_groups.precondition %}
+    if {{ bound(binding) }} is not None:
+        headers["If-Match"] = '"' + {{ bound(binding) }} + '"'
+{%- endfor %}
 {%- for binding in http.input_groups.header %}
     if {{ bound(binding) }} is not None:
         headers[{{ (binding.name or binding.port.name.raw) | tojson }}] = str(to_wire({{ bound(binding) }}))

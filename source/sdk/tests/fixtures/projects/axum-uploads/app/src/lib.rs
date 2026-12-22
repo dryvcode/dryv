@@ -28,10 +28,22 @@ impl AppFilesService for Files {
         let extras = input.extras.unwrap();
         assert_eq!(extras.len(), 2);
         assert!(extras.iter().all(|upload| upload.bytes == DATA));
-        self.replace(input.photo).await
+        self.record(input.photo)
     }
 
-    async fn replace(&self, image: Upload) -> Result<(), ApiError> {
+    async fn replace(&self, image: Upload, revision: Option<String>) -> Result<(), ApiError> {
+        if revision.as_deref() != Some("v1") {
+            return Err(ApiError::new(
+                StatusCode::PRECONDITION_FAILED,
+                "stale revision",
+            ));
+        }
+        self.record(image)
+    }
+}
+
+impl Files {
+    fn record(&self, image: Upload) -> Result<(), ApiError> {
         assert_eq!(image.bytes, DATA);
         assert_eq!(image.media_type, "image/png");
         self.0.fetch_add(1, SeqCst);
@@ -66,7 +78,25 @@ async fn clients_send_bytes_and_typed_multipart_fields() {
     )
     .await
     .unwrap();
-    app_replace(&client, ReplaceInput { image }).await.unwrap();
+    let stale = app_replace(
+        &client,
+        ReplaceInput {
+            image: image.clone(),
+            revision: Some("v0".into()),
+        },
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(stale.status, Some(StatusCode::PRECONDITION_FAILED));
+    app_replace(
+        &client,
+        ReplaceInput {
+            image,
+            revision: Some("v1".into()),
+        },
+    )
+    .await
+    .unwrap();
     let status = tokio::process::Command::new("bun")
         .arg("../typescript/client.ts")
         .arg(url)
@@ -81,7 +111,18 @@ async fn clients_send_bytes_and_typed_multipart_fields() {
 async fn invalid_requests_never_reach_the_service() {
     let (files, url) = serve().await;
     let client = reqwest::Client::new();
-    let path = format!("{url}/uploads");
+    let path = format!("{url}/v1/files/uploads");
+    for tag in ["v1", "W/\"v1\"", "\"v1\", \"v2\""] {
+        let response = client
+            .put(&path)
+            .header("If-Match", tag)
+            .header("Content-Type", "image/png")
+            .body(DATA)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    }
     let file = || Part::bytes(DATA).mime_str("image/png").unwrap();
     for (form, status) in [
         (

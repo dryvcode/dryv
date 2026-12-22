@@ -67,7 +67,7 @@
 {%- set state.found = true -%}
 {%- if binding.is.path -%}path.{{ rust_ident(field.name.snake) }}
 {%- elif binding.is.query -%}query.{{ rust_ident(field.name.snake) }}
-{%- elif binding.is.header or binding.is.cookie -%}{{ rust_ident(field.name.snake) }}
+{%- elif binding.is.header or binding.is.cookie or binding.is.precondition -%}{{ rust_ident(field.name.snake) }}
 {%- elif binding.is.form -%}form.{{ rust_ident(field.name.snake) }}
 {%- elif binding.is.query_object -%}query_object_{{ field.name.snake }}
 {%- elif binding.is.multipart or (binding.is.body and binding.port.value.is.file) -%}upload_{{ field.name.snake }}
@@ -335,7 +335,8 @@ pub fn {{ file.symbols.router }}{% if guarded.repository %}<P: crate::persistenc
 {%- set http = operation.facets.http %}
 {%- set response = namespace(headers=http.issue or http.clear, reads_field=false) %}
 {%- for binding in http.outputs %}
-{%- if binding.headers %}{% set response.headers = true %}{% endif %}
+{%- if binding.headers or binding.entity_tag %}{% set response.headers = true %}{% endif %}
+{%- if binding.entity_tag %}{% set response.reads_field = true %}{% endif %}
 {%- for header in binding.headers %}{% if header.field %}{% set response.reads_field = true %}{% endif %}{% endfor %}
 {%- endfor %}
 {%- if response.reads_field and operation.output.array is not none %}
@@ -396,7 +397,7 @@ async fn {{ rust_ident(operation.name.snake) }}(
 {%- for binding in http.input_groups.query_object %}
     axum::extract::Query({{ body_var(binding, 'query_object') }}): axum::extract::Query<{{ rust_type(binding.port.value) }}>,
 {%- endfor %}
-{%- if http.input_groups.header or http.input_groups.cookie or operation.execution.idempotency.client or file_body(http) %}
+{%- if http.input_groups.header or http.input_groups.precondition or http.input_groups.cookie or operation.execution.idempotency.client or file_body(http) %}
     headers: axum::http::HeaderMap,
 {%- endif %}
 {%- if input_keys(operation) %}
@@ -487,6 +488,9 @@ async fn {{ rust_ident(operation.name.snake) }}(
 {%- endif %}
 {%- endif %}{% endfor %}{% endfor %}
 {%- endif %}
+{%- for binding in http.input_groups.precondition %}
+    let {{ rust_ident(binding.port.name.snake) }} = crate::http::if_match(&headers)?;
+{%- endfor %}
 {%- for binding in http.input_groups.header %}
     let {{ rust_ident(binding.port.name.snake) }}: {{ bound_type(operation, binding) }} =
         crate::http::{% if binding_optional(operation, binding) %}optional_header{% else %}required_header{% endif %}::<{{ rust_type(binding.port.value) }}>(
@@ -535,6 +539,12 @@ async fn {{ rust_ident(operation.name.snake) }}(
 {%- if response.headers %}
     let mut response_headers = axum::http::HeaderMap::new();
 {%- for binding in http.outputs %}
+{%- if binding.entity_tag %}
+    response_headers.insert(
+        axum::http::header::ETAG,
+        crate::http::entity_tag(&output.{{ output_field(operation, binding.entity_tag) }})?,
+    );
+{%- endif %}
 {%- for header in binding.headers %}
     response_headers.insert(
         axum::http::HeaderName::from_bytes({{ rust_string(header.name) }}.as_bytes()).map_err(|_| ApiError::internal())?,

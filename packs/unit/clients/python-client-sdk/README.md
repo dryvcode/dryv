@@ -2,6 +2,8 @@
 
 Generates a reusable async Python 3.11+ HTTP client package using HTTPX and Pydantic v2.
 
+Set the base URL to the service origin. Generated requests include the application and group prefixes as well as the local operation path. Pass a precondition as the unquoted revision. The client sends it as one quoted `If-Match` value and omits the header when the revision is absent.
+
 The package owns one `DryvClient`, typed Pydantic models/enums/generics and one async function per Dryv HTTP operation. Path, query, query-object, header, cookie, JSON body and URL-encoded form bindings are explicit. Pydantic `TypeAdapter` performs typed response decoding.
 
 Multipart remains unsupported until Dryv has first-class semantic file/multipart meaning. Non-2xx responses raise `ApiError` with status, message and decoded payload when available.

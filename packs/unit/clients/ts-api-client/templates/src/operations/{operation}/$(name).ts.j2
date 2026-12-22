@@ -50,7 +50,7 @@ import { type {{ dependency.symbol }}, is{{ dependency.symbol }} } from "{{ (dep
 /**
  * {{ operation.description or operation.name.title }}
  *
- * {{ http.method }} {{ http.path.local }}
+ * {{ http.method }} {{ http.path.effective }}
  */
 export function {{ file.symbol }}(
 {%- if operation.input %}
@@ -72,7 +72,7 @@ export function {{ file.symbol }}(
 {%- endif %}
   return request(
     "{{ http.method }}",
-    `{% for segment in http.path.segments %}{% if segment.is.parameter %}${encodeURIComponent(String({% for binding in http.input_groups.path %}{% if binding.name == segment.parameter.raw %}{{ bound(binding) }}{% endif %}{% endfor %}))}{% else %}{{ segment.literal }}{% endif %}{% endfor %}`,
+    {{ http.path.effective | tojson }}{% for binding in http.input_groups.path %}.replace({{ ('{' ~ (binding.name or binding.port.name.raw) ~ '}') | tojson }}, encodeURIComponent(String({{ bound(binding) }}))){% endfor %},
     {
 {%- if http.input_groups.query_object %}
 {%- for binding in http.input_groups.query_object %}
@@ -92,7 +92,7 @@ export function {{ file.symbol }}(
       body: { {% for binding in http.input_groups.body %}{{ binding.port.field.raw | tojson }}: {{ bound(binding) }}{% if not loop.last %}, {% endif %}{% endfor %} },
 {%- endif %}
     },
-{% if http.input_groups.header %}
+{% if http.input_groups.header or http.input_groups.precondition %}
     {
 {% if cookies.any %}
       credentials: "include",
@@ -100,6 +100,9 @@ export function {{ file.symbol }}(
       ...options,
       headers: {
         ...options?.headers,
+{% for binding in http.input_groups.precondition %}
+        ...({{ bound(binding) }} == null ? {} : { "If-Match": '"' + {{ bound(binding) }} + '"' }),
+{% endfor %}
 {% for binding in http.input_groups.header %}
 {% if binding_optional(operation, binding) %}
         ...({{ bound(binding) }} === undefined ? {} : { {{ binding.name | tojson }}: {{ bound(binding) }} }),
