@@ -8,7 +8,7 @@ source: templates
 
 info:
   title: TypeScript API Client
-  version: 0.2.0
+  version: 0.2.1
   description: Generates a framework-free TypeScript client package — models, enums and one typed fetch call per HTTP operation.
   purpose: clients
   summary: A framework-free TypeScript API client over fetch, with typed models and one call per operation.
@@ -24,6 +24,7 @@ capabilities:
   security: [credentials]
 
 inputs:
+  standalone: { type: boolean, default: true }
   extra_export: { type: string, default: "" }
   camel_case_fields: { type: boolean, default: false }
   zod_validation: { type: boolean, default: false }
@@ -68,6 +69,7 @@ selections:
     scope: all
 
 templates:
+  standalone: { when: standalone }
   sets:
     $ref: "#/selections/all-operations"
     imports:

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Support embedding the generated sources in an existing app with `standalone: false`.
+
 ## 0.2.0
 
 - Group declarations by domain and operations by feature. Emit typed tagged unions, reuse equivalent schemas and share failure decoders.

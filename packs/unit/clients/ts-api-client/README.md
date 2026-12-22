@@ -34,6 +34,8 @@ import { requestBlob } from "@fixture/api-client/transport";
 
 **Provides:** `operation.client` (the calls), `schema.types` (models), `property.enum.types` (enums).
 
+Set `standalone: false` to generate only the client sources for an existing TypeScript application. Map the configured `package_name` to the generated `src/index.ts` and its subpaths to `src/*` in the application’s TypeScript configuration. Standalone generation is the default.
+
 The generated package manifest uses `package_name` for its package name and the
 optional `package_private` boolean to prevent publication of project-internal
 clients. It defaults to `false` for distributable client packages.
