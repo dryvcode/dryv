@@ -51,6 +51,7 @@ def template_source_boundaries(discovery: PackDiscoveryResult) -> dict[str, str]
 
 def plan_producer_invocations(
     *,
+    enabled: frozenset[str],
     pack_activation: str,
     pack: DryvPack,
     discovery: PackDiscoveryResult,
@@ -63,6 +64,8 @@ def plan_producer_invocations(
     overrides = output_overrides or {}
 
     for template_key, template in sorted(pack.templates.items()):
+        if template.when is not None and template.when not in enabled:
+            continue
         template_output = _merged_output(template.output, overrides.get(template_key))
         if isinstance(template, SelectionTemplateDefinition):
             selection_key = template.selection.key

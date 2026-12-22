@@ -21,6 +21,10 @@
 {%- if value is none -%}serde_json::Value
 {%- elif value.is.schema -%}{{ symbol_for(value.schema) or 'serde_json::Value' }}
 {%- elif value.is.enum -%}{{ symbol_for(value.property.enum) or 'serde_json::Value' }}
+{%- elif pack.inputs.types_crate and not value.is.file and value.kind == 'property' and value.property.kind == 'primitive' -%}{{ symbol_for(value.property.primitive) or 'compile_error!("missing shared property binding")' }}
+{%- elif pack.inputs.types_crate and not value.is.file and value.kind == 'property' and value.property.kind == 'temporal' -%}{{ symbol_for(value.property.temporal) or 'compile_error!("missing shared property binding")' }}
+{%- elif pack.inputs.types_crate and not value.is.file and value.kind == 'property' and value.property.kind == 'record' -%}{{ symbol_for(value.property.record) or 'compile_error!("missing shared property binding")' }}
+{%- elif pack.inputs.types_crate and not value.is.file and value.kind == 'property' and value.property.kind == 'union' -%}{{ symbol_for(value.property.union) or 'compile_error!("missing shared property binding")' }}
 {%- elif value.is.file -%}crate::http::Upload
 {%- elif value.is.boolean -%}bool
 {%- elif value.is.integer -%}i64
@@ -81,7 +85,7 @@
 
 {%- macro service_params(operation) -%}
 {%- if operation.execution.idempotency.client -%}, dryv_replay_key: String{%- endif -%}
-{%- if pack.inputs.repositories and operation.persistence is not none -%}, __dryv_caller: Option<crate::persistence::Caller>
+{%- if pack.inputs.repositories and plan_for(operation) -%}, __dryv_caller: Option<crate::persistence::Caller>
 {%- elif operation.access.authenticated and operation.execution.job is none -%}, __dryv_caller: crate::security::Caller
 {%- endif -%}
 {%- if operation.input -%}
@@ -107,7 +111,7 @@ Result<{% if operation.output %}{% if operation.output.array is not none %}Vec<{
 
 {%- macro service_args(operation, http) -%}
 {%- if operation.execution.idempotency.client -%}dryv_replay_key, {% endif -%}
-{%- if pack.inputs.repositories and operation.persistence is not none -%}
+{%- if pack.inputs.repositories and plan_for(operation) -%}
 __dryv_caller.map(|axum::Extension(caller)| caller),
 {%- elif operation.access.authenticated -%}
 __dryv_caller.ok_or_else(ApiError::denied)?.0,
@@ -257,7 +261,7 @@ struct {{ operation.name.pascal }}Form {
 {%- set guarded = namespace(any=false, jobs=false, audit=false, repository=false) %}
 {%- for operation in operations %}
 {%- if operation.execution.job is not none %}{% set guarded.jobs = true %}{% endif %}
-{%- if pack.inputs.repositories and operation.persistence is not none and (operation.execution.cache is not none or operation.execution.invalidates) %}{% set guarded.repository = true %}{% endif %}
+{%- if pack.inputs.repositories and plan_for(operation) and (operation.execution.cache is not none or operation.execution.invalidates) %}{% set guarded.repository = true %}{% endif %}
 {%- if operation.execution.audit.required %}{% set guarded.audit = true %}{% endif %}
 {%- if secured(operation) %}
 {%- set guarded.any = true %}
@@ -349,7 +353,7 @@ pub fn {{ file.symbols.router }}{% if guarded.repository %}<P: crate::persistenc
 async fn {{ rust_ident(operation.name.snake) }}() -> ApiError {
     ApiError::not_implemented("Response header fields require a single output.")
 }
-{%- elif (operation.execution.cache is not none or operation.execution.invalidates) and (not pack.inputs.repositories or operation.persistence is none) %}
+{%- elif (operation.execution.cache is not none or operation.execution.invalidates) and (not pack.inputs.repositories or not plan_for(operation)) %}
 
 // These reads and writes must use a repository that honors the cache contract.
 async fn {{ rust_ident(operation.name.snake) }}() -> ApiError {
@@ -386,7 +390,7 @@ async fn {{ rust_ident(operation.name.snake) }}(
     axum::Extension(submitter): axum::Extension<crate::security::Caller>,
 {%- else %}
     State(service): State<Arc<dyn {{ file.symbols.service }}>>,
-{%- if pack.inputs.repositories and operation.persistence is not none %}
+{%- if pack.inputs.repositories and plan_for(operation) %}
     __dryv_caller: Option<axum::Extension<crate::persistence::Caller>>,
 {%- elif operation.access.authenticated %}
     __dryv_caller: Option<axum::Extension<crate::security::Caller>>,
@@ -420,7 +424,7 @@ async fn {{ rust_ident(operation.name.snake) }}(
     axum::Json(body): axum::Json<{% if http.body_is_input and operation.input.kind == 'schema' %}{{ rust_type(operation.input.value) }}{% else %}{{ operation.name.pascal }}Body{% endif %}>,
 {%- endif %}
 {%- for binding in http.input_groups.body if binding.port.field is none %}
-{% if pack.inputs.repositories and operation.persistence is not none and binding.port.field is none %}
+{% if pack.inputs.repositories and plan_for(operation) and binding.port.field is none %}
     {{ body_var(binding, 'body') }}: crate::persistence::JsonRequest<{{ rust_type(binding.port.value) }}>,
 {% else %}    axum::Json({{ body_var(binding, 'body') }}): axum::Json<{{ rust_type(binding.port.value) }}>,
 {% endif %}
@@ -432,7 +436,7 @@ async fn {{ rust_ident(operation.name.snake) }}(
     bytes: axum::body::Bytes,
 {%- endif %}
 ) -> Result<Response, ApiError> {
-{% if pack.inputs.repositories and operation.persistence is not none %}
+{% if pack.inputs.repositories and plan_for(operation) %}
 {% for binding in http.input_groups.body %}{% if binding.port.field is none %}
     let input = input.decode({{ plan_for(operation) }})?;
 {% endif %}{% endfor %}{% endif %}
@@ -440,7 +444,7 @@ async fn {{ rust_ident(operation.name.snake) }}(
     if headers.get_all(axum::http::header::CONTENT_TYPE).iter().count() != 1 {
         return Err(ApiError::new(StatusCode::UNSUPPORTED_MEDIA_TYPE, "expected one file media type"));
     }
-    let upload_{{ binding.port.name.snake }} = crate::http::Upload::new(
+    let upload_{{ binding.port.name.snake }} = crate::http::upload(
         headers.get(axum::http::header::CONTENT_TYPE).and_then(|value| value.to_str().ok()),
         bytes.to_vec(), {{ file_rules(binding.port.value) }},
     )?;
@@ -463,11 +467,11 @@ async fn {{ rust_ident(operation.name.snake) }}(
 {%- if field.array.max is not none %}
                 if values.len() >= {{ field.array.max }} { return Err(ApiError::bad_request("too many files")); }
 {%- endif %}
-                values.push(crate::http::Upload::part(part, {{ file_rules(field.value) }}).await?);
+                values.push(crate::http::part(part, {{ file_rules(field.value) }}).await?);
 {%- else %}
                 if upload_{{ field.name.snake }}.is_some() { return Err(ApiError::bad_request("duplicate multipart field")); }
 {%- if field.value.is.file %}
-                upload_{{ field.name.snake }} = Some(crate::http::Upload::part(part, {{ file_rules(field.value) }}).await?);
+                upload_{{ field.name.snake }} = Some(crate::http::part(part, {{ file_rules(field.value) }}).await?);
 {%- else %}
                 let data = part.bytes().await.map_err(crate::http::multipart_error)?;
                 upload_{{ field.name.snake }} = Some({% if field.array is none and (field.value.is.string or field.value.is.temporal) %}String::from_utf8(data.to_vec()){% else %}serde_json::from_slice(&data){% endif %}
@@ -622,7 +626,7 @@ async fn {{ rust_ident(operation.name.snake) }}(
 impl<P: crate::persistence::PolicyEvaluator> {{ file.symbols.service }} for crate::persistence::DatabaseService<P> {
 {% for operation in operations %}
     async fn {{ rust_ident(operation.name.snake) }}(&self{{ service_params(operation) }}) -> {{ service_result(operation) }} {
-{% if operation.persistence is not none and not (operation.output and operation.output.stream) %}
+{% if plan_for(operation) and not (operation.output and operation.output.stream) %}
         const PLAN: &str = {{ plan_for(operation) }};
 {% if operation.input and operation.input.kind == 'schema' %}
         {% if operation.execution.idempotency.client %}self.execute_with_key(PLAN, input, __dryv_caller, Some(&dryv_replay_key)).await{% else %}self.execute(PLAN, input, __dryv_caller).await{% endif %}

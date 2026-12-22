@@ -35,7 +35,7 @@ use serde::{Deserialize, Serialize};
 {%- set pattern = primitive.constraints.pattern if inner == 'String' else none %}
 {%- set expression = format_pattern(primitive.format) if inner == 'String' else '' %}
 {%- set address = 'Ipv4Addr' if primitive.format == 'ipv4' else ('Ipv6Addr' if primitive.format == 'ipv6' else '') %}
-{%- set checked = expression or address or (length is not none) or (range is not none) or (pattern is not none and (primitive.constraints.pattern.match or primitive.constraints.pattern.starts or primitive.constraints.pattern.ends)) %}
+{%- set checked = expression or address or (length is not none) or (range is not none) or (pattern is not none and (primitive.constraints.pattern.match or primitive.constraints.pattern.starts or primitive.constraints.pattern.ends or primitive.constraints.pattern.allow or primitive.constraints.pattern.deny)) %}
 {%- set hashable = inner != 'f64' %}
 
 
@@ -95,21 +95,39 @@ impl {{ symbol }} {
         }
 {%- endif %}
 {%- if pattern is not none %}
-{%- for expression in primitive.constraints.pattern.match_json %}
-        if !regex::Regex::new({{ expression }}).is_ok_and(|regex| regex.is_match(&value)) {
-            return invalid("does not match the required pattern");
+{%- for pattern in primitive.constraints.pattern.match_json %}
+        {
+            static RULE: std::sync::LazyLock<Option<regex::Regex>> =
+                std::sync::LazyLock::new(|| regex::Regex::new({{ pattern }}).ok());
+            if !RULE.as_ref().is_some_and(|re| re.is_match(&value)) {
+                return invalid("does not match the required pattern");
+            }
         }
 {%- endfor %}
-{%- for prefix in primitive.constraints.pattern.starts_json %}
-        if !value.starts_with({{ prefix }}) {
+{%- if primitive.constraints.pattern.allow %}
+        static ALLOW: std::sync::LazyLock<Option<regex::RegexSet>> =
+            std::sync::LazyLock::new(|| regex::RegexSet::new([{% for rule in primitive.constraints.pattern.allow_json %}{{ rule }},{% endfor %}]).ok());
+        if !ALLOW.as_ref().is_some_and(|re| re.is_match(&value)) {
+            return invalid("does not match any allowed pattern");
+        }
+{%- endif %}
+{%- if primitive.constraints.pattern.deny %}
+        static DENY: std::sync::LazyLock<Option<regex::RegexSet>> =
+            std::sync::LazyLock::new(|| regex::RegexSet::new([{% for rule in primitive.constraints.pattern.deny_json %}{{ rule }},{% endfor %}]).ok());
+        if !DENY.as_ref().is_some_and(|re| !re.is_match(&value)) {
+            return invalid("contains a denied pattern");
+        }
+{%- endif %}
+{%- if primitive.constraints.pattern.starts %}
+        if ![{% for prefix in primitive.constraints.pattern.starts_json %}{{ prefix }},{% endfor %}].iter().any(|s| value.starts_with(*s)) {
             return invalid("has the wrong prefix");
         }
-{%- endfor %}
-{%- for suffix in primitive.constraints.pattern.ends_json %}
-        if !value.ends_with({{ suffix }}) {
+{%- endif %}
+{%- if primitive.constraints.pattern.ends %}
+        if ![{% for suffix in primitive.constraints.pattern.ends_json %}{{ suffix }},{% endfor %}].iter().any(|s| value.ends_with(*s)) {
             return invalid("has the wrong suffix");
         }
-{%- endfor %}
+{%- endif %}
 {%- endif %}
         Ok(Self(value))
     }
@@ -140,5 +158,17 @@ impl From<{{ symbol }}> for {{ inner }} {
 }
 {%- endif %}
 
+{% if inner == 'String' %}
+impl std::ops::Deref for {{ symbol }} {
+    type Target = str;
+    fn deref(&self) -> &str { self.get() }
+}
+{% elif inner == 'uuid::Uuid' %}
+impl std::fmt::Display for {{ symbol }} {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        std::fmt::Display::fmt(self.get(), f)
+    }
+}
+{% endif %}
 pub use self::{{ symbol }} as {{ primitive.name.pascal }};
 {% endfor %}

@@ -50,6 +50,12 @@ plugins:
     extensions: [.j2]
 
 inputs:
+  has_jobs: { type: boolean, selected: jobs }
+  has_workflows: { type: boolean, selected: workflows }
+  has_relays: { type: boolean, selected: relays }
+  has_live: { type: boolean, selected: events }
+  has_uploads: { type: boolean, selected: uploads }
+  has_nullable_edits: { type: boolean, selected: nullable-edits }
   types_crate:
     type: string
     default: ""
@@ -72,10 +78,13 @@ inputs:
     description: Cargo package name for the generated Rust library.
 
 needs:
+  property.types: optional
   schema.types: optional
   property.enum.types: optional
 
 selections:
+  uploads: { subject: property.primitive, filter: { all: { file: true } }, scope: all }
+  nullable-edits: { subject: schema, filter: { all: { present_nullable: true } }, scope: all }
   workflows:
     subject: workflow
     filter:
@@ -93,6 +102,7 @@ selections:
     scope: all
   events:
     subject: event
+    filter: { all: { live: true } }
     scope: all
   policies:
     subject: policy
@@ -117,7 +127,7 @@ selections:
   persistence-operations:
     subject: operation
     filter:
-      all: { facet: http, relayed: false }
+      all: { facet: http, relayed: false, persistent: true }
     scope: each
 
   routes:
@@ -127,6 +137,7 @@ selections:
     scope: collects.feature
 
 templates:
+  persistence: { when: repositories }
   workflow:
     $ref: "#/selections/workflows"
     output:
@@ -135,24 +146,29 @@ templates:
     imports:
       - $ref: "#/templates/model"
   workflows-index:
+    when: has_workflows
     exports:
       - $ref: "#/templates/workflow"
   jobs:
+    when: has_jobs
     $ref: "#/selections/jobs"
     imports:
       - $ref: "#/templates/enum"
       - $ref: "#/templates/model"
   relay:
+    when: has_relays
     $ref: "#/selections/relays"
     imports:
       - $ref: "#/templates/enum"
       - $ref: "#/templates/model"
   live:
+    when: has_live
     $ref: "#/selections/events"
     imports:
       - $ref: "#/templates/enum"
       - $ref: "#/templates/model"
   policies:
+    when: repositories
     $ref: "#/selections/policies"
     imports:
       - $ref: "#/templates/model"
@@ -179,11 +195,13 @@ templates:
       - $ref: "#/templates/model"
 
   policy-targets:
+    when: repositories
     $ref: "#/selections/policy-targets"
     imports:
       - $ref: "#/templates/enum"
 
   repository-plan:
+    when: repositories
     $ref: "#/selections/persistence-operations"
     output:
       name: $(group.name.snake)_$(subject.name.snake)
@@ -197,6 +215,8 @@ templates:
         service: $(group.name.pascal)$(feature.name.pascal)Service
         router: build_$(group.name.snake)_$(feature.name.snake)_router
     imports:
+      - $ref: "#/needs/property.types"
+        transitive: true
       - $ref: "#/templates/repository-plan"
         members: true
       - $ref: "#/templates/enum"

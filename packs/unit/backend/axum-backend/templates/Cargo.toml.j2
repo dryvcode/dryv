@@ -9,15 +9,15 @@ edition = "2021"
 {% endif %}
 async-trait = "0.1"
 futures-util = "0.3"
-mime = "0.3"
-axum = { version = "0.8", features = ["form", "json", "multipart"] }
+{% if pack.inputs.has_uploads %}mime = "0.3"
+{% endif %}
+axum = { version = "0.8", features = ["form", "json"{% if pack.inputs.has_uploads %}, "multipart"{% endif %}] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["rt"] }
 uuid = { version = "1", features = ["v4"] }
-jiff = { version = "0.2", default-features = false, features = ["tzdb-zoneinfo"] }
-
-{% if pack.inputs.repositories %}
+{% if pack.inputs.has_jobs %}jiff = { version = "0.2", default-features = false, features = ["tzdb-zoneinfo"] }
+{% endif %}{% if pack.inputs.repositories %}
 sea-orm = { version = "=2.0.4", default-features = false, features = ["sqlx-postgres", "runtime-tokio-rustls", "with-json", "with-uuid", "with-time", "with-rust_decimal"] }
 async-recursion = "1"
 regex = "1"

@@ -157,6 +157,7 @@ ImportReference: TypeAlias = TemplateReference | NeedReference
 
 
 class SelectionTemplateDefinition(ContractModel):
+    when: ContextKey | None = None
     selection: SelectionRef = Field(validation_alias="$ref", serialization_alias="$ref")
     output: OutputDefinition | None = None
     imports: list[ImportReference] | None = None
@@ -177,6 +178,7 @@ class SelectionTemplateDefinition(ContractModel):
 
 
 class ExportTemplateDefinition(ContractModel):
+    when: ContextKey | None = None
     output: OutputDefinition | None = None
     barrel: BarrelMode = "all"
     exports: list[TemplateReference]
@@ -195,6 +197,7 @@ class ExportTemplateDefinition(ContractModel):
 
 
 class GlobalTemplateDefinition(ContractModel):
+    when: ContextKey | None = None
     output: OutputDefinition | None = None
 
 

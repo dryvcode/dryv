@@ -25,6 +25,8 @@ capabilities:
   security: [credentials]
 
 inputs:
+  has_uploads: { type: boolean, selected: uploads }
+  has_nullable_edits: { type: boolean, selected: nullable-edits }
   types_crate:
     type: string
     default: ""
@@ -39,10 +41,13 @@ inputs:
     description: Cargo package name for the generated SDK.
 
 needs:
+  property.types: optional
   schema.types: optional
   property.enum.types: optional
 
 selections:
+  uploads: { subject: property.primitive, filter: { all: { file: true } }, scope: all }
+  nullable-edits: { subject: schema, filter: { all: { present_nullable: true } }, scope: all }
   enums:
     subject: property.enum
     scope: collects.group
@@ -107,6 +112,8 @@ templates:
       name: $(feature.name.snake)
       symbol: $(subject.name.snake)
     imports:
+      - $ref: "#/needs/property.types"
+        transitive: true
       - $ref: "#/templates/failure"
       - $ref: "#/templates/model"
       - $ref: "#/templates/enum"

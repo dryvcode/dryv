@@ -10,3 +10,5 @@ Read the [maintained documentation](../../../../../docs/documentation/reference/
 ## Test organization
 
 Tests group properties, schemas, behavior, ownership and public API evidence under `tests/`. Reusable file inputs stay in fixtures; helpers preserve typed scenario inputs and explicit resource cleanup.
+
+A named operation can use `.tags("login")` to participate in the same tag selections as a class declaration.

@@ -93,6 +93,21 @@ pub(super) fn validate_value(plan: &Plan, field: &Field, item: &Wire, name: &str
                 "The text length is outside its allowed range.",
             ));
         }
+        let matches_any = |patterns: &[String]| -> Result<bool, ApiError> {
+            for pattern in patterns {
+                if regex::Regex::new(pattern).map_err(|_| ApiError::internal())?.is_match(text) {
+                    return Ok(true);
+                }
+            }
+            Ok(false)
+        };
+        if (!field.starts.is_empty() && !field.starts.iter().any(|prefix| text.starts_with(prefix)))
+            || (!field.ends.is_empty() && !field.ends.iter().any(|suffix| text.ends_with(suffix)))
+            || (!field.allow.is_empty() && !matches_any(&field.allow)?)
+            || matches_any(&field.deny)?
+        {
+            return Err(ApiError::validation(name, "The text does not match the required format."));
+        }
         for pattern in &field.patterns {
             if !regex::Regex::new(pattern)
                 .map_err(|_| ApiError::internal())?

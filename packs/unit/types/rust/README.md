@@ -45,3 +45,7 @@ A group owns its models, enums and property definitions. Each file may provide s
 ## Shared RPC types
 
 Enable `rpc: true` on the Rust types activation and supply `runtime_dependency` or `workspace_dependencies: true`. One failure enum carries the sender’s required payload and the receiver’s optional payload through distinct type parameters. Both transports import that enum. Domain modules own the operation methods and service traits. The client root owns connection lifecycle and subscriptions.
+
+## HTTP properties
+
+HTTP models retain named primitives and temporal types. An instant with declared precision normalizes clock values to UTC and serializes exactly the authored number of fractional digits. Invalid wire timestamps and constrained strings fail deserialization. HTTP failures live in their group with a public failure index.

@@ -359,3 +359,43 @@ templates:
 
     assert plan.success is False
     assert [item.code for item in plan.diagnostics] == ["usage.pack.outputs.unknown"]
+
+
+def test_selected_inputs_gate_files_and_public_exports() -> None:
+    pack = """version: dryv.pack/v1alpha1
+key: demo
+source: templates
+info: { title: Demo, version: "1" }
+inputs:
+  has_models: { type: boolean, selected: models }
+selections:
+  models: { subject: schema, scope: all }
+templates:
+  support: { when: has_models }
+  model: { $ref: '#/selections/models', when: has_models }
+  index: { exports: [{ $ref: '#/templates/model' }], when: has_models }
+"""
+    base = """version: dryv.ir/v1alpha1
+key: demo
+info: { title: Demo, version: "1" }
+groups: { example: {} }
+"""
+    for schemas, expected in [
+        ("", []),
+        (
+            "schemas: { 'example.Person': { group: { $ref: '#/groups/example' } } }",
+            ["index.txt", "model.txt", "support.txt"],
+        ),
+    ]:
+        plan = plan_project(
+            project_from_documents(
+                ir=base + schemas,
+                manifests={"demo": pack},
+                resources=tuple(
+                    TextFile(path=f"packs/demo/templates/{{{name}}}/{name}.txt", content=name)
+                    for name in ("support", "model", "index")
+                ),
+            )
+        )
+        assert plan.success, plan.diagnostics
+        assert sorted(item.workspace_path for item in plan.artifacts) == expected

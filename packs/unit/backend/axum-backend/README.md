@@ -474,3 +474,9 @@ A read whose plan has `dynamic` lets the caller shape the response. `sort` takes
 ## Shared HTTP types
 
 Bind both `schema.types` and `property.enum.types` to one `unit/types/rust` activation with `http: true`. Set `types_crate` and `types_dependency` to its Cargo package and dependency value. A standalone consumer owns its definitions when these inputs are absent. Group modules expose types and contain one module per feature. Complete JSON inputs reuse their serializer. A path field, query parameter or alternate representation requires separate binding.
+
+## Checked shared values
+
+When using shared types, bind `property.types` alongside `schema.types` and `property.enum.types`. Use `http: true` in the providing Rust types activation. Request components, response models and upload representations reuse those types.
+
+Jobs, workflows, live events, relays and uploads select their runtime support. PostgreSQL support requires `repositories: true`. Only operations with persistence plans emit plan files. The schedule dependency follows the jobs module.

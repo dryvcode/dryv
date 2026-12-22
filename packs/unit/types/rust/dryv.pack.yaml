@@ -21,6 +21,9 @@ plugins:
     extensions: [.j2]
 
 inputs:
+  has_bounded_items: { type: boolean, selected: bounded-items }
+  has_uploads: { type: boolean, selected: uploads }
+  has_nullable_edits: { type: boolean, selected: nullable-edits }
   rpc:
     type: boolean
     default: false
@@ -58,6 +61,10 @@ needs:
   property.enum.types: optional
 
 selections:
+  bounded-items: { subject: schema, filter: { all: { bounded_items: true } }, scope: all }
+  http-failures: { subject: failure, scope: collects.group }
+  uploads: { subject: property.primitive, filter: { all: { file: true } }, scope: all }
+  nullable-edits: { subject: schema, filter: { all: { present_nullable: true } }, scope: all }
   failures:
     subject: failure
     scope: all
@@ -85,7 +92,21 @@ selections:
     scope: collects.group
 
 templates:
+  http-failure:
+    when: http
+    $ref: "#/selections/http-failures"
+    output:
+      path: [$(group.name.snake)]
+      symbol: $(group.name.pascal)$(subject.name.pascal)Failure
+    imports:
+      - $ref: "#/templates/model"
+      - $ref: "#/templates/enum"
+      - $ref: "#/templates/primitive"
+      - $ref: "#/templates/temporal"
+      - $ref: "#/templates/union"
+      - $ref: "#/templates/record"
   rpc-failures:
+    when: rpc
     $ref: "#/selections/failures"
     imports:
       - $ref: "#/templates/model"
@@ -156,6 +177,7 @@ templates:
 
   models-index:
     exports:
+      - $ref: "#/templates/http-failure"
       - $ref: "#/templates/primitive"
       - $ref: "#/templates/temporal"
       - $ref: "#/templates/enum"

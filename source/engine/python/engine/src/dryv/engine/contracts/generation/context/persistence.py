@@ -80,6 +80,10 @@ class FieldPlan(ContractModel):
     maximum: float | None = None
     multiple_of: float | None = None
     patterns: list[str] = Field(default_factory=list)
+    allow: list[str] = Field(default_factory=list)
+    deny: list[str] = Field(default_factory=list)
+    starts: list[str] = Field(default_factory=list)
+    ends: list[str] = Field(default_factory=list)
     values: list[CanonicalValue] = Field(default_factory=list)
 
 

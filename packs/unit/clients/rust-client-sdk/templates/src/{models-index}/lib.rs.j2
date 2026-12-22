@@ -15,10 +15,17 @@ pub mod {{ domain }} {
 }
 {%- endif %}
 {%- endfor %}
+{% if pack.inputs.types_crate %}
+pub use {{ pack.inputs.types_crate | replace('-', '_') }} as types;
+{% endif %}
 pub mod models {
+{% if pack.inputs.types_crate %}
+    pub use crate::types::models::*;
+{% else %}
 {%- for member in file.exports if member.template in ['enum','model','primitive','temporal','union','record'] %}
     pub use crate::{{ member.path.parent }}::{{ member.path.stem }}::*;
 {%- endfor %}
+{% endif %}
 }
 pub mod failures {
     pub use crate::failure_sets::*;
@@ -32,9 +39,15 @@ pub use failures::*;
 pub use models::*;
 
 
+{% if pack.inputs.has_uploads %}
+{% if pack.inputs.types_crate %}
+pub use crate::types::Upload;
+{% else %}
 /// An HTTP file part or bytes body. The server validates the declared media type and size.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Upload {
     pub media_type: String,
     pub bytes: Vec<u8>,
 }
+{% endif %}
+{% endif %}

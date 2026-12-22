@@ -42,3 +42,7 @@ Reviewers must check both reuse and separation. Equal field lists alone cannot m
 `bun run dryvx pack validate packs/<layout>/<purpose>/<name>` checks a manifest and its templates. Packs with a build check generate with the CLI, compile the result and run it: `bun source/sdk/checks/rpc-packs.ts` (types, JSON-RPC server and client, CLI commands and MCP server) and `bun source/sdk/checks/sqlite-pack.ts`. Both need Cargo. Other packs do not have a build check yet.
 
 Pack definitions use the repository's [Apache License 2.0](../LICENSE). Code-emitting template material under `packs/*/*/*/templates/` uses [0BSD](LICENSE-0BSD).
+
+### Conditional output
+
+A boolean pack input with `selected: jobs` is computed after application and pack selection. It is true when the named selection matches at least one subject. Projects cannot override it. A template with `when: has_jobs` runs only if that boolean input is true. Use the same flag in dependency manifests and public module declarations. An ordinary boolean input can gate opt-in support in the same way.

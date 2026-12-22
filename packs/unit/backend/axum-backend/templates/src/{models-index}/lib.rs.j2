@@ -2,8 +2,8 @@ pub mod audit;
 pub mod error;
 pub mod failures;
 pub mod http;
-pub mod jobs;
-pub mod live;
+{% if pack.inputs.has_jobs %}pub mod jobs;{% endif %}
+{% if pack.inputs.has_live %}pub mod live;{% endif %}
 {%- set domains = namespace(names=[]) %}
 {%- for entry in file.exports %}
 {%- set domain = entry.path.parent %}
@@ -19,19 +19,26 @@ pub mod {{ domain }} {
 }
 {%- endif %}
 {%- endfor %}
+{% if pack.inputs.types_crate %}
+pub use {{ pack.inputs.types_crate | replace('-', '_') }} as types;
+{% endif %}
 pub mod models {
+{% if pack.inputs.types_crate %}
+    pub use crate::types::models::*;
+{% else %}
 {%- for member in file.exports if member.template in ['enum','model','primitive','temporal','union','record'] %}
     pub use crate::{{ member.path.parent }}::{{ member.path.stem }}::*;
 {%- endfor %}
+{% endif %}
 }
-pub mod relay;
+{% if pack.inputs.has_relays %}pub mod relay;{% endif %}
 pub mod routers {
 {% for member in file.exports if member.template == 'router' %}
     pub use crate::{{ member.path.parent }}::{{ member.path.stem }}::*;
 {% endfor %}
 }
 pub mod security;
-pub mod workflows;
+{% if pack.inputs.has_workflows %}pub mod workflows;{% endif %}
 
 pub use error::ApiError;
 
@@ -39,8 +46,12 @@ pub use error::ApiError;
 pub mod policies;
 {% endif %}
 
+{% if pack.inputs.types_crate and pack.inputs.has_nullable_edits %}
+pub use crate::types::present_nullable;
+{% elif pack.inputs.has_nullable_edits %}
 /// Preserve omission separately from explicit null in patch requests.
 pub fn present_nullable<'de, D, T>(deserializer: D) -> Result<Option<Option<T>>, D::Error>
 where D: serde::Deserializer<'de>, T: serde::Deserialize<'de> {
     serde::Deserialize::deserialize(deserializer).map(Some)
 }
+{% endif %}

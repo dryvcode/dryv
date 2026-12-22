@@ -243,6 +243,7 @@ def _attach_export_edges(
 
 def plan_export_templates(
     *,
+    enabled: frozenset[str],
     pack_activation: str,
     pack: DryvPack,
     discovery: PackDiscoveryResult,
@@ -267,6 +268,8 @@ def plan_export_templates(
 
     for template_key in export_template_order(pack):
         template = pack.templates[template_key]
+        if template.when is not None and template.when not in enabled:
+            continue
         if not isinstance(template, ExportTemplateDefinition):
             raise AssertionError("export order returned a non-export template")
 

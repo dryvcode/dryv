@@ -13,10 +13,10 @@
 {%- macro base_type(value) -%}
 {%- if value is none -%}serde_json::Value
 {%- elif value.is.schema -%}{{ symbol_for(value.schema) or 'serde_json::Value' }}
-{%- elif not pack.inputs.http and value.kind == 'property' and value.property.kind == 'primitive' and symbol_for(value.property.primitive) -%}{{ symbol_for(value.property.primitive) }}
-{%- elif not pack.inputs.http and value.kind == 'property' and value.property.kind == 'temporal' and symbol_for(value.property.temporal) -%}{{ symbol_for(value.property.temporal) }}
-{%- elif not pack.inputs.http and value.kind == 'property' and value.property.kind == 'union' and symbol_for(value.property.union) -%}{{ symbol_for(value.property.union) }}
-{%- elif not pack.inputs.http and value.kind == 'property' and value.property.kind == 'record' and symbol_for(value.property.record) -%}{{ symbol_for(value.property.record) }}
+{%- elif value.kind == 'property' and value.property.kind == 'primitive' and symbol_for(value.property.primitive) -%}{{ symbol_for(value.property.primitive) }}
+{%- elif value.kind == 'property' and value.property.kind == 'temporal' and symbol_for(value.property.temporal) -%}{{ symbol_for(value.property.temporal) }}
+{%- elif value.kind == 'property' and value.property.kind == 'union' and symbol_for(value.property.union) -%}{{ symbol_for(value.property.union) }}
+{%- elif value.kind == 'property' and value.property.kind == 'record' and symbol_for(value.property.record) -%}{{ symbol_for(value.property.record) }}
 {%- elif value.is.enum -%}{{ symbol_for(value.property.enum) or 'serde_json::Value' }}
 {%- elif value.is.file -%}{% if pack.inputs.http %}crate::Upload{% else %}Vec<u8>{% endif %}
 {%- elif value.is.boolean -%}bool
@@ -57,7 +57,9 @@ pub use self::{{ group.name.pascal }}{{ schema.source.schema.name.pascal }} as {
 {% endif %}pub struct {{ symbol }} {
 {%- for field in schema.fields %}
 {%- set limits = bounds(field) %}
+{%- if field.name.raw != field.name.snake or field.optional or limits %}
     #[serde(rename = "{{ field.name.raw }}"{% if field.optional %}, default, skip_serializing_if = "Option::is_none"{% elif limits and field.nullable %}, default{% endif %}{% if limits %}, deserialize_with = "crate::{% if field.optional and field.nullable %}present_{% endif %}bounded_items::<_, _, {{ limits }}>"{% elif field.optional and field.nullable %}, deserialize_with = "crate::present_nullable"{% endif %})]
+{%- endif %}
     pub {{ rust_ident(field.name.snake) }}: {{ field_type(field) }},
 {%- endfor %}
 }

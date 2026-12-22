@@ -119,3 +119,9 @@ def test_a_relay_lists_operations_and_requires_policies() -> None:
         AppAccess(daemon, operations=(run,), relay=True)
     with pytest.raises(AuthoringError, match="Only a relay takes"):
         AppAccess(daemon, operations=(run,), approvals="exact")
+
+
+def test_named_operation_keeps_selection_tags() -> None:
+    group = dryv.Group("identity")
+    group.feature("Auth").operation("SignIn").tags("login").facets(Http.post("/login"))
+    assert _operation(group, "SignIn", "api").tags == ("login",)

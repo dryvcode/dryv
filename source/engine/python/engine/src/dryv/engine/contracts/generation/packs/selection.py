@@ -100,6 +100,11 @@ def _values(value: str | Sequence[str] | None) -> set[str]:
 class SelectionFilterClause(ContractModel):
     relayed: bool | None = None
     background: bool | None = None
+    persistent: bool | None = None
+    live: bool | None = None
+    file: bool | None = None
+    present_nullable: bool | None = None
+    bounded_items: bool | None = None
     durable: bool | None = None
     tags: list[str] | None = None
     role: RoleValue | None = None
@@ -137,6 +142,11 @@ class SelectionFilterClause(ContractModel):
         if (
             self.relayed is None
             and self.background is None
+            and self.persistent is None
+            and self.live is None
+            and self.file is None
+            and self.present_nullable is None
+            and self.bounded_items is None
             and self.durable is None
             and self.tags is None
             and self.role is None
@@ -176,6 +186,16 @@ class Selection(ContractModel):
         for clause in self.filter.clauses():
             if clause.durable is not None and self.subject != "workflow":
                 raise ValueError("only a workflow can be a durable workflow root")
+            if clause.persistent is not None and self.subject != "operation":
+                raise ValueError("only an operation can have a persistence plan")
+            if clause.live is not None and self.subject != "event":
+                raise ValueError("live delivery requires an event")
+            if clause.file is not None and self.subject != "property.primitive":
+                raise ValueError("file selection requires a primitive")
+            if (
+                clause.present_nullable is not None or clause.bounded_items is not None
+            ) and self.subject != "schema":
+                raise ValueError("field constraints require a schema")
             if clause.background is not None and self.subject != "operation":
                 raise ValueError("only an operation can declare a background job")
             if clause.relayed is not None and self.subject != "operation":

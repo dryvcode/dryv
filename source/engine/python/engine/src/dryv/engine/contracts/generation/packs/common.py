@@ -178,6 +178,8 @@ PackRequirement = PackPlugin
 
 
 class PackInputDeclaration(ContractModel):
+    selected: RegistryKey | None = None
+    """A read-only boolean indicating whether the named selection has any subjects."""
     type: PackInputType
     required: bool = False
     description: str | None = Field(default=None, min_length=1)
@@ -186,6 +188,13 @@ class PackInputDeclaration(ContractModel):
 
     @model_validator(mode="after")
     def validate_constraints(self) -> Self:
+        if self.selected is not None and (
+            self.type != "boolean"
+            or self.required
+            or self.default is not None
+            or self.allowed is not None
+        ):
+            raise ValueError("a selection-derived input must be a boolean without overrides")
         if self.default is not None and not _matches_input_type(self.default, self.type):
             raise ValueError(f"default does not match declared type {self.type!r}")
         if self.allowed is not None:

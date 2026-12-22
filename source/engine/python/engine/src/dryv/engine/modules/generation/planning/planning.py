@@ -48,6 +48,7 @@ from .resolution.security import delegated_rules, unhandled_security_rules
 from .selection import build_semantic_indexes
 from .selection.applications import activation_indexes, application_closure
 from .selection.index import SemanticIndexes
+from .selection.matching import matched_subjects
 
 _PACK_MANIFEST = "dryv.pack.yaml"
 
@@ -321,7 +322,22 @@ def plan_project(project: EngineProject) -> GenerationPlan:
                         f"pack {document.key} does not declare application-reference support",
                     )
 
-            resolved_inputs = _resolved_pack_inputs(document.inputs, activation.inputs)
+            supplied = dict(activation.inputs)
+            for name, declaration in document.inputs.items():
+                if declaration.selected is None:
+                    continue
+                if name in supplied:
+                    raise PlanningError(
+                        "pack.inputs.read_only",
+                        f"input {name!r} is computed from a selection",
+                        source="usage",
+                    )
+                selection = document.selections[declaration.selected]
+                supplied[name] = bool(
+                    matched_subjects(selection, indexes.selection.for_subject(selection.subject))
+                )
+            resolved_inputs = _resolved_pack_inputs(document.inputs, supplied)
+            enabled = frozenset(item.name for item in resolved_inputs if item.value is True)
             destination_root = _resolve_destination_root(entrypoint, activation)
             destinations = _resolve_destination_roots(
                 entrypoint, pack_activation, activation, document
@@ -359,6 +375,7 @@ def plan_project(project: EngineProject) -> GenerationPlan:
                 )
 
             producer_invocations = plan_producer_invocations(
+                enabled=enabled,
                 pack_activation=pack_activation,
                 pack=document,
                 discovery=discovery,
@@ -382,6 +399,7 @@ def plan_project(project: EngineProject) -> GenerationPlan:
                 pack_ownership,
                 pack_export_edges,
             ) = plan_export_templates(
+                enabled=enabled,
                 pack_activation=pack_activation,
                 pack=document,
                 discovery=discovery,

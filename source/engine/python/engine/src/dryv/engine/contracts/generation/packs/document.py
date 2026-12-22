@@ -196,7 +196,18 @@ class DryvPack(ContractModel):
                     )
                 claimed_extensions[extension] = requirement.name
 
+        for key, declaration in self.inputs.items():
+            if declaration.selected is not None and declaration.selected not in self.selections:
+                raise ValueError(
+                    f"input {key!r} references missing selection {declaration.selected!r}"
+                )
         for template_key, template in self.templates.items():
+            if template.when is not None:
+                gate = self.inputs.get(template.when)
+                if gate is None or gate.type != "boolean":
+                    raise ValueError(
+                        f"template {template_key!r} requires a declared boolean input for when"
+                    )
             references: Sequence[TemplateReference | NeedReference]
             if isinstance(template, SelectionTemplateDefinition):
                 if template.selection.key not in self.selections:

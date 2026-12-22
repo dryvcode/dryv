@@ -62,14 +62,15 @@ def field_plan(ir: DryvIR, name: str, field: SchemaField) -> FieldPlan:
                     }
                 )
             if prop.pattern:
-                if (
-                    prop.pattern.deny
-                    or prop.pattern.allow
-                    or prop.pattern.starts
-                    or prop.pattern.ends
-                ):
-                    raise ValueError("persistence validation supports match patterns only")
-                result = result.model_copy(update={"patterns": prop.pattern.match or []})
+                result = result.model_copy(
+                    update={
+                        "patterns": prop.pattern.match or [],
+                        "allow": prop.pattern.allow or [],
+                        "deny": prop.pattern.deny or [],
+                        "starts": prop.pattern.starts or [],
+                        "ends": prop.pattern.ends or [],
+                    }
+                )
             if prop.format == "json":
                 # A JSON value travels as its JSON text; the runtime reads it back with ::text and writes it with ::jsonb.
                 result = result.model_copy(update={"scalar": "json"})

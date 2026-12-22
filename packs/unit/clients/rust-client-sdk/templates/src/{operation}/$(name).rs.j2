@@ -16,6 +16,10 @@
 {%- if value is none -%}serde_json::Value
 {%- elif value.is.schema -%}{{ symbol_for(value.schema) or 'serde_json::Value' }}
 {%- elif value.is.enum -%}{{ symbol_for(value.property.enum) or 'serde_json::Value' }}
+{%- elif pack.inputs.types_crate and not value.is.file and value.kind == 'property' and value.property.kind == 'primitive' -%}{{ symbol_for(value.property.primitive) or 'compile_error!("missing shared property binding")' }}
+{%- elif pack.inputs.types_crate and not value.is.file and value.kind == 'property' and value.property.kind == 'temporal' -%}{{ symbol_for(value.property.temporal) or 'compile_error!("missing shared property binding")' }}
+{%- elif pack.inputs.types_crate and not value.is.file and value.kind == 'property' and value.property.kind == 'record' -%}{{ symbol_for(value.property.record) or 'compile_error!("missing shared property binding")' }}
+{%- elif pack.inputs.types_crate and not value.is.file and value.kind == 'property' and value.property.kind == 'union' -%}{{ symbol_for(value.property.union) or 'compile_error!("missing shared property binding")' }}
 {%- elif value.is.file -%}crate::Upload
 {%- elif value.is.boolean -%}bool
 {%- elif value.is.integer -%}i64

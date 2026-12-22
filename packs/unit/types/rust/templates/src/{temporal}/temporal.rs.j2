@@ -8,6 +8,48 @@ use serde::{Deserialize, Serialize};
 {%- else %}{% set inner = 'String' %}{% set codec = none %}
 {%- endif %}
 
+{% if kind == 'instant' and temporal.precision %}
+{%- set digits = 3 if temporal.precision == 'millisecond' else (6 if temporal.precision == 'microsecond' else 0) %}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Deserialize)]
+#[serde(try_from = "String")]
+pub struct {{ symbol }}(time::OffsetDateTime);
+
+impl {{ symbol }} {
+    const FORMAT: &'static [time::format_description::BorrowedFormatItem<'static>] =
+        time::macros::format_description!("[year]-[month]-[day]T[hour]:[minute]:[second]{% if digits %}.[subsecond digits:{{ digits }}]{% endif %}Z");
+
+    /// Normalize the supplied clock reading to the declared UTC resolution.
+    pub fn new(value: time::OffsetDateTime) -> Self {
+        let utc = value.to_offset(time::UtcOffset::UTC);
+        Self(utc.replace_nanosecond({% if digits == 3 %}u32::from(utc.millisecond()) * 1_000_000{% elif digits == 6 %}utc.microsecond() * 1_000{% else %}0{% endif %}).expect("valid fractional second"))
+    }
+
+    pub fn get(&self) -> &time::OffsetDateTime {
+        &self.0
+    }
+}
+
+impl TryFrom<String> for {{ symbol }} {
+    type Error = crate::InvalidValue;
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        time::PrimitiveDateTime::parse(&value, Self::FORMAT)
+            .map(|date| Self(date.assume_utc()))
+            .map_err(|_| crate::InvalidValue::new("{{ symbol }}", "expected a UTC instant with {{ temporal.precision }} precision"))
+    }
+}
+
+impl Serialize for {{ symbol }} {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&self.0.format(Self::FORMAT).map_err(serde::ser::Error::custom)?)
+    }
+}
+
+impl std::fmt::Display for {{ symbol }} {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0.format(Self::FORMAT).map_err(|_| std::fmt::Error)?)
+    }
+}
+{% else %}
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct {{ symbol }}({% if codec %}#[serde(with = "{{ codec }}")] {% endif %}{{ inner }});
@@ -22,5 +64,6 @@ impl {{ symbol }} {
     }
 }
 
+{% endif %}
 pub use self::{{ symbol }} as {{ temporal.name.pascal }};
 {% endfor %}

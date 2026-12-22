@@ -1081,6 +1081,10 @@ class NamedOperation:
         self.value.emits(*events)
         return self
 
+    def tags(self, *values: str) -> Self:
+        self.value.tags(*values)
+        return self
+
     def facets(self, *values: Http | Rpc | WebSocket | Schedule | OperationFacets) -> Self:
         self._claim("facets")
         self.value.facets(*values)

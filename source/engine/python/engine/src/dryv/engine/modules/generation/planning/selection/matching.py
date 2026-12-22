@@ -23,6 +23,7 @@ from dryv.engine.contracts.semantic import (
     WebSurface,
     Workflow,
 )
+from dryv.engine.contracts.semantic.definitions.properties import FileProperty
 from dryv.engine.modules.generation.planning.models import PlanningError
 
 from .index import IndexedSemanticSubject
@@ -116,6 +117,27 @@ def _predicates(
 
     if clause.durable is not None:
         predicates["durable"] = clause.durable == subject.durable
+    item = subject.item
+    if clause.persistent is not None and isinstance(item, Operation):
+        predicates["persistent"] = clause.persistent == (
+            item.query is not None
+            or item.mutation is not None
+            or (item.effects is not None and item.effects.transaction == "participant")
+        )
+    if clause.live is not None and isinstance(item, Event):
+        predicates["live"] = clause.live == (item.live is not None)
+    if clause.file is not None:
+        predicates["file"] = clause.file == isinstance(item, FileProperty)
+    if isinstance(item, Schema):
+        if clause.present_nullable is not None:
+            predicates["present_nullable"] = clause.present_nullable == any(
+                field.optional and field.nullable for field in item.fields.values()
+            )
+        if clause.bounded_items is not None:
+            predicates["bounded_items"] = clause.bounded_items == any(
+                field.array is not None and (field.array.min or field.array.max is not None)
+                for field in item.fields.values()
+            )
     if clause.background is not None:
         predicates["background"] = isinstance(subject.item, Operation) and clause.background == (
             subject.item.execution.job is not None

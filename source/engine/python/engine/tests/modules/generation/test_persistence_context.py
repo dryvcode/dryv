@@ -98,3 +98,27 @@ def test_a_read_plan_mirrors_into_typed_context() -> None:
     assert [item.operator for item in context.where] == [item.operator for item in plan.read.where]
     assert context.most == plan.read.most
     assert context.paging in {None, "keyset", "offset", "pages"}
+
+
+def test_storage_retains_all_pattern_categories() -> None:
+    from dryv.engine.modules.generation.persistence.schemas import field_plan
+
+    raw = _ir().model_dump(mode="json", by_alias=True, exclude_none=True)
+    raw["properties"]["primitives"]["reference.Code"]["pattern"] = {
+        "match": ["^."],
+        "starts": ["a", "b"],
+        "ends": ["x", "y"],
+        "allow": ["1", "2"],
+        "deny": ["3", "4"],
+    }
+    ir = DryvIR.model_validate(raw)
+    field = field_plan(
+        ir,
+        "code",
+        SchemaField.model_validate(
+            {"kind": "property", "$ref": "#/properties/primitives/reference.Code"}
+        ),
+    )
+    assert field.patterns == ["^."]
+    assert field.starts == ["a", "b"] and field.ends == ["x", "y"]
+    assert field.allow == ["1", "2"] and field.deny == ["3", "4"]
