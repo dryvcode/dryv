@@ -102,8 +102,13 @@ class AppAccess:
     operations: Sequence[ProvidedOperation]
     relay: bool = False
     policies: Sequence[Policy[Any]] = ()
+    approvals: Literal["exact"] | None = None
+    expiry: DurationInput | None = None
+    streams: bool = False
 
     def __post_init__(self) -> None:
+        if (self.approvals or self.expiry is not None or self.streams) and not self.relay:
+            raise AuthoringError("Only a relay takes approvals, expiry or streams")
         if not self.operations:
             raise AuthoringError("App access must list its operations")
         if self.relay and not self.policies:
@@ -142,7 +147,15 @@ class App:
     def timeout(self, seconds: DurationInput) -> Self:
         raise NotImplementedError
 
-    def retry(self, *, max_attempts: int, backoff: DurationInput | None = None) -> Self:
+    def retry(
+        self,
+        *,
+        max_attempts: int,
+        backoff: DurationInput | None = None,
+        growth: Literal["fixed", "exponential"] | None = None,
+        ceiling: DurationInput | None = None,
+        deadline: Literal["attempt", "call"] | None = None,
+    ) -> Self:
         raise NotImplementedError
 
     def rate_limit(self, *, limit: int, window: DurationInput, key: TrustedKeyState) -> Self:
@@ -194,7 +207,10 @@ class App:
         raise NotImplementedError
 
     def provides(self, *operations: ProvidedOperation | Group | type[Group]) -> Self:
-        """Provide operations one by one, or every operation a group registers."""
+        """Provide operations one by one, or every operation a group registers.
+
+        A group is read when the app is built, so an operation added to it later is provided too.
+        """
         raise NotImplementedError
 
     def policies(self, *values: Policy[ContextType]) -> Self:
@@ -264,8 +280,18 @@ class _App(AppDeclaration, App):
         self.rpc_default = scope_rpc(value.raw)
         return self
 
-    def retry(self, *, max_attempts: int, backoff: DurationInput | None = None) -> Self:
-        self.retry_default = retry_state(max_attempts, backoff)
+    def retry(
+        self,
+        *,
+        max_attempts: int,
+        backoff: DurationInput | None = None,
+        growth: Literal["fixed", "exponential"] | None = None,
+        ceiling: DurationInput | None = None,
+        deadline: Literal["attempt", "call"] | None = None,
+    ) -> Self:
+        self.retry_default = retry_state(
+            max_attempts, backoff, growth=growth, ceiling=ceiling, deadline=deadline
+        )
         return self
 
     def rate_limit(self, *, limit: int, window: DurationInput, key: TrustedKeyState) -> Self:
@@ -352,6 +378,8 @@ class _App(AppDeclaration, App):
         self.default_store: Store | None = None
         self.pending_access: list[tuple[Store | None, bool, bool]] = []
         self.pending_execution: tuple[Store | None, tuple[Workflow, ...]] | None = None
+        self._provided_groups: list[SourceGroup] = []
+        self._relay_checks: list[tuple[_App, Ref]] = []
 
     def stores(
         self,
@@ -408,7 +436,15 @@ class _App(AppDeclaration, App):
             if isinstance(policy, Ref):
                 raise AuthoringError("Relay requires typed policy handles")
             required.append(policy.ref)
-        self.add_relay(provider, *refs, policies=required)
+        self.add_relay(
+            provider,
+            *refs,
+            policies=required,
+            approvals=value.approvals,
+            expiry=value.expiry,
+            streams=value.streams,
+        )
+        self._relay_checks.extend((provider, ref) for ref in refs)
 
     def policies(self, *values: Ref | Policy[ContextType]) -> Self:
         if any(isinstance(item, Ref) for item in values):
@@ -520,7 +556,16 @@ class _App(AppDeclaration, App):
                 store=StoreReferenceState(ref=f"#/stores/{current().named(target)}"),
                 workflows=tuple(value.reference().ref() for value in workflows),
             )
-        return replace(state, stores=tuple(accesses), execution=execution)
+        relays = state.relays or ()
+        for provider, ref in self._relay_checks:
+            wanted = as_decl_ref(ref, frozenset({"operation"}), "relayed operation")
+            if wanted not in provider._provided():
+                raise AuthoringError("A relayed operation must be provided by its provider app")
+        if len({(item.application, item.operation) for item in relays}) != len(relays):
+            raise AuthoringError("An operation is relayed more than once from the same app")
+        return replace(
+            state, stores=tuple(accesses), execution=execution, provides=self._provided()
+        )
 
     def snapshot(self) -> AuthorState:
         from dryv.author.modules.composition.graph import capture_applications
@@ -528,18 +573,27 @@ class _App(AppDeclaration, App):
         return capture_applications(self._key, self._info, self._info_origin, (self,))
 
     def provides(self, *operations: Ref | ProvidedOperation | Group | type[Group]) -> Self:
-        refs: list[Ref] = []
         for value in operations:
             if isinstance(value, (Group, type)):
-                refs.extend(_group_operations(cast("Any", value).raw))
+                # Read when the app is built, so operations added afterwards are included.
+                self._provided_groups.append(cast("Any", value).raw)
             elif isinstance(value, Ref):
-                refs.append(value)
+                super().provides(value)
             elif value.ref is None:
                 raise AuthoringError("Provided operations must be registered")
             else:
-                refs.append(value.ref)
-        super().provides(*refs)
+                super().provides(value.ref)
         return self
+
+    def _provided(self) -> tuple[DeclRef, ...]:
+        """Every provided operation: the listed ones, then those of provided groups, once each."""
+        listed = list(self._provides)
+        for group in self._provided_groups:
+            listed.extend(
+                as_decl_ref(ref, frozenset({"operation"}), "provided operation")
+                for ref in _group_operations(group)
+            )
+        return tuple(dict.fromkeys(listed))
 
 
 def _group_operations(group: SourceGroup) -> list[Ref]:

@@ -111,8 +111,9 @@ def _is_out(purpose: ProjectionPurpose, field: FieldInfo) -> str | None:
 
 
 def identity_names(owner: type[Schema]) -> tuple[str, ...]:
-    facets = cast("Any", owner).facets() if "facets" in vars(owner) else None
-    storage = None if facets is None else getattr(facets, "storage", None)
+    from dryv.author.modules.persistence.storage import schema_facets
+
+    storage = schema_facets(owner).storage
     names = None if storage is None else storage.raw.to_state().primary_key
     if not names:
         raise AuthoringError(
@@ -250,7 +251,9 @@ def derive_projection(
             new_name, handle = change
             if handle is not None:
                 member.spec = FieldInspection.fresh(cast("Field[Any]", handle).spec)
-                member.usage = _usage_change(cast("Field[Any]", handle), fields[name])
+                member.usage = _usage_change(
+                    cast("Field[Any]", handle), cast("Field[Any]", fields[name])
+                )
             if new_name is not None:
                 label = new_name
         if optional:

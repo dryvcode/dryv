@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
+from copy import copy
 from dataclasses import dataclass
 from typing import ClassVar, Generic, Literal, Self, TypeVar, cast, overload
 
@@ -443,6 +444,12 @@ class Read:
         self._parent: Ref | None = None
         self._abstract = False
 
+    def derive(self) -> Read:
+        """A new read that starts as this one; the two change independently."""
+        clone = copy(self)
+        clone.raw = self.raw.derive()
+        return clone
+
     @overload
     def select(self, shape: type[Shape], /) -> Read: ...
 
@@ -618,9 +625,15 @@ class Read:
         return self
 
     def where(self, configure: Callable[[Row, Arguments], Sequence[Predicate]]) -> Read:
-        """Add conditions; every condition written, here or by `find`, must hold."""
-        self.raw.where(lambda row, _: predicates(configure, self.schema, row, self.parameters))
-        return self
+        """A new read with these conditions added; every condition, here or by `find`, must hold.
+
+        This read is unchanged, so one base can branch into many reads.
+        """
+        derived = self.derive()
+        derived.raw.where(
+            lambda row, _: predicates(configure, derived.schema, row, derived.parameters)
+        )
+        return derived
 
     def all_parameters(self) -> dict[str, ParameterInfo]:
         """The declared parameters and the ones `find` derived."""
@@ -691,8 +704,10 @@ class Read:
         return self
 
     def order(self, configure: Callable[[Row], Sequence[Order]]) -> Read:
-        self.raw.order_by(lambda row: ordering(configure, self.schema, row))
-        return self
+        """A new read with this order; this read is unchanged."""
+        derived = self.derive()
+        derived.raw.order_by(lambda row: ordering(configure, derived.schema, row))
+        return derived
 
     def parameter(self, value: Parameter[T]) -> str:
         if value.owner is not self.parameters or value.owner is None:
@@ -744,8 +759,9 @@ class Read:
         """The most rows an unpaged read of many rows returns; a paged read has its own limits."""
         if isinstance(rows, bool) or rows <= 0:
             raise AuthoringError("most is a positive number of rows")
-        self.raw.most(rows)
-        return self
+        derived = self.derive()
+        derived.raw.most(rows)
+        return derived
 
     def dynamic(
         self,

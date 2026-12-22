@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
+from copy import copy
 from dataclasses import dataclass
 from typing import Literal, Self, TypeAlias
 
@@ -184,6 +185,15 @@ class ReadQuery(Declaration, MetadataMixin):
         self._distinct: Literal[True] | None = None
         self._parent: DeclRef | None = None
         self._abstract = False
+
+    def derive(self) -> Self:
+        """An unregistered copy with its own identity; changing it never touches this query."""
+        clone = copy(self)
+        Declaration.__init__(clone, "query")
+        clone._explanations = list(self._explanations)
+        clone._parameters = dict(self._parameters)
+        clone._select = dict(self._select)
+        return clone
 
     def full_text(self, value: QueryFullTextState) -> Self:
         if self._full_text is not None:

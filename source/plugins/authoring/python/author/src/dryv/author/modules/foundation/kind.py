@@ -131,3 +131,82 @@ class Path(StringKind):
 @dataclass(frozen=True)
 class Regex(StringKind):
     factory: ClassVar[str] = "regex"
+
+
+@dataclass(frozen=True)
+class NumberKind:
+    """The representation of a number, given by keyword: `Property.number(kind=kind.Decimal, ...)`."""
+
+    factory: ClassVar[str]
+
+
+@dataclass(frozen=True)
+class Integer(NumberKind):
+    factory: ClassVar[str] = "integer"
+
+
+@dataclass(frozen=True)
+class Decimal(NumberKind):
+    factory: ClassVar[str] = "decimal"
+
+
+@dataclass(frozen=True)
+class Money(NumberKind):
+    factory: ClassVar[str] = "money"
+
+
+@dataclass(frozen=True)
+class Float(NumberKind):
+    factory: ClassVar[str] = "float"
+
+
+@dataclass(frozen=True)
+class Double(NumberKind):
+    factory: ClassVar[str] = "double"
+
+
+@dataclass(frozen=True)
+class TemporalKind:
+    """The meaning of a date or time value: `Property.temporal(kind=kind.Instant, ...)`."""
+
+    factory: ClassVar[str]
+
+
+@dataclass(frozen=True)
+class Date(TemporalKind):
+    factory: ClassVar[str] = "date"
+
+
+@dataclass(frozen=True)
+class Time(TemporalKind):
+    factory: ClassVar[str] = "time"
+
+
+@dataclass(frozen=True)
+class DateTime(TemporalKind):
+    factory: ClassVar[str] = "datetime"
+
+
+@dataclass(frozen=True)
+class Instant(TemporalKind):
+    factory: ClassVar[str] = "instant"
+
+
+@dataclass(frozen=True)
+class Zoned(TemporalKind):
+    factory: ClassVar[str] = "zoned"
+
+
+@dataclass(frozen=True)
+class Duration(TemporalKind):
+    factory: ClassVar[str] = "duration"
+
+
+@dataclass(frozen=True)
+class YearMonth(TemporalKind):
+    factory: ClassVar[str] = "yearmonth"
+
+
+@dataclass(frozen=True)
+class MonthDay(TemporalKind):
+    factory: ClassVar[str] = "monthday"

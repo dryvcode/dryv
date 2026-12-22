@@ -72,6 +72,23 @@ class ConvertExpressionState:
     value: ExpressionNodeState
 
 
+@dataclass(frozen=True, slots=True)
+class ProbeExpressionState:
+    """A null, empty or presence test of one value."""
+
+    function: Literal["is-null", "is-empty", "exists"]
+    value: ExpressionNodeState
+
+
+@dataclass(frozen=True, slots=True)
+class TextExpressionState:
+    """A case-sensitive text match of a value against an operand."""
+
+    function: Literal["contains", "starts-with", "ends-with"]
+    value: ExpressionNodeState
+    operand: ExpressionNodeState
+
+
 SpatialFunction: TypeAlias = Literal["envelope", "centroid", "area"]
 
 
@@ -93,6 +110,8 @@ ExpressionNodeState: TypeAlias = (
     | NowExpressionState
     | InTimeZoneExpressionState
     | ConvertExpressionState
+    | ProbeExpressionState
+    | TextExpressionState
     | DeclRef
 )
 
@@ -106,3 +125,5 @@ class ExpressionState:
     roles: tuple[str, ...] | None = None
     notes: tuple[NoteState, ...] | None = None
     description: str | None = None
+    # What a condition that evaluates to unknown means where this expression decides something.
+    unknown: Literal["false", "true"] | None = None

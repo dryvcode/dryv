@@ -158,11 +158,61 @@ class Storage:
             if self.namespace is not None and not self.namespace.strip():
                 raise AuthoringError("Storage view namespace must not be blank")
 
-    def __init__(self, name: str | None = None, *, store: Store | None = None) -> None:
+    def __init__(
+        self,
+        name: str | None = None,
+        *,
+        store: Store | None = None,
+        identity: tuple[FieldInfo, ...] | None = None,
+        unique: tuple[tuple[FieldInfo, ...], ...] = (),
+        indexes: tuple[tuple[FieldInfo, ...], ...] = (),
+    ) -> None:
+        """A table name and, optionally, its keys in one call.
+
+        Fields written in a class body have no owner yet, so `identity`, `unique` and `indexes`
+        are resolved on the finished schema; `identity` is the ordered primary key, each entry
+        of `unique` one unique index and each entry of `indexes` one ordinary index.
+        """
         self.raw: StorageFacet = _storage(name)
         self.store = store
         self.owner: type[Schema] | None = None
         self.pending: list[PendingReference] = []
+        self._keys = identity
+        self._unique = unique
+        self._indexes = indexes
+        self._resolved = False
+
+    def resolve(self, schema: type[Schema]) -> Storage:
+        """Apply the keys given to the constructor to the finished schema, once."""
+        if self._resolved:
+            return self
+        self._resolved = True
+        groups = [
+            *(() if self._keys is None else (("identity", self._keys),)),
+            *(("unique", item) for item in self._unique),
+            *(("index", item) for item in self._indexes),
+        ]
+        for kind, fields in groups:
+            if not fields or not isinstance(fields, tuple):
+                raise AuthoringError(f"Storage {kind} lists at least one field in a tuple")
+            for item in fields:
+                if getattr(item, "owner", None) is None:
+                    raise AuthoringError(
+                        f"Storage {kind} names a field that belongs to no schema; "
+                        "write fields of the schema declaring the storage"
+                    )
+                if item.owner is not schema and item.owner not in schema.__mro__:
+                    raise AuthoringError(f"Storage {kind} names a field of another schema")
+            names = tuple(item.name for item in fields)
+            if len(set(names)) != len(names):
+                raise AuthoringError(f"Storage {kind} repeats a field")
+            if kind == "identity":
+                self.identity(*fields)
+            elif kind == "unique":
+                self.unique(*fields)
+            else:
+                self.index(*fields)
+        return self
 
     def _names(self, fields: tuple[FieldInfo, ...]) -> tuple[str, ...]:
         for item in fields:
@@ -521,7 +571,7 @@ def lower_schema(
             for source in FieldInspection.expression_sources(field.spec)
         ):
             raise AuthoringError("Generated expression source belongs to a different schema")
-    facets = require_facets(schema.facets()) if "facets" in vars(schema) else SchemaFacets()
+    facets = schema_facets(schema)
     facets = _with_class_words(schema, facets)
     views = dict(state.views or {})
     for view in facets.views:
@@ -727,7 +777,26 @@ def resolve_target(field: FieldInfo) -> Callable[[], SchemaFieldRefState]:
     return resolve
 
 
-def require_facets(value: object) -> SchemaFacets:
+def require_facets(value: object, schema: type[Schema] | None = None) -> SchemaFacets:
+    """`SchemaFacets`, or a bare `Storage` standing for `SchemaFacets(storage=...)`."""
+    if isinstance(value, Storage):
+        if schema is not None:
+            value.resolve(schema)
+        return SchemaFacets(storage=value)
     if not isinstance(value, SchemaFacets):
-        raise AuthoringError("Schema facets() must return SchemaFacets")
+        raise AuthoringError("Schema facets() must return SchemaFacets or Storage")
+    if schema is not None and value.storage is not None:
+        value.storage.resolve(schema)
     return value
+
+
+def schema_facets(schema: type[Schema]) -> SchemaFacets:
+    """The facets a schema writes: a `facets()` method, or `facets = Storage(...)` in the body."""
+    if "facets" not in vars(schema):
+        return SchemaFacets()
+    written = vars(schema)["facets"]
+    if isinstance(written, (Storage, SchemaFacets)):
+        return require_facets(written, schema)
+    if not isinstance(written, (classmethod, staticmethod)):
+        raise AuthoringError("facets must be a Storage, SchemaFacets or a facets() class method")
+    return require_facets(written.__get__(None, schema)(), schema)

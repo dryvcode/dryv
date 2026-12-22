@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Final, Generic, Self, TypeVar, overload
+from typing import Any, Final, Generic, Self, TypeVar, overload
 
 from dryv.author.contracts import DeclRef, EventDelivery, EventRole, ExecutionValueState
 from dryv.author.contracts.foundation.metadata import KindChoice
@@ -118,6 +118,46 @@ class Event(Generic[EventPayload]):
         if self.ref is None:
             raise AuthoringError("Event must be registered")
         return self.ref
+
+
+def listener_input(*events: Event[Any]) -> type[Schema] | None:
+    """The input a listener can take from these events without a mapping.
+
+    One event, or several that carry the same payload schema, supply it entirely. Events whose
+    payloads differ are ambiguous: an automatic union could expose more than the listener needs,
+    so declare a common accepted shape or a mapping per event. An event with no payload gives
+    no input.
+    """
+    if not events:
+        raise AuthoringError("A listener reacts to at least one event")
+    schemas = {id(item.schema): item.schema for item in events}
+    if len(schemas) != 1:
+        raise AuthoringError(
+            "Events carry different payloads; give the listener an explicit input shape or "
+            "a mapping for each event"
+        )
+    return next(iter(schemas.values()))
+
+
+def event_secrets(event: Event[Any]) -> tuple[str, ...]:
+    """Payload fields marked sensitive. A payload leaves the producer's boundary: keep it empty."""
+    if event.schema is None:
+        return ()
+    return tuple(
+        name
+        for name, info in fields_of(event.schema).items()
+        if info.spec.to_state().sensitive is True
+    )
+
+
+def require_secret_free(event: Event[Any]) -> Event[Any]:
+    """Refuse a payload that carries a sensitive field, naming each one."""
+    secrets = event_secrets(event)
+    if secrets:
+        raise AuthoringError(
+            "An event payload cannot carry sensitive fields: " + ", ".join(secrets)
+        )
+    return event
 
 
 @dataclass(frozen=True)

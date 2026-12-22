@@ -120,6 +120,68 @@ From the repository root, `bun run typecheck:python` also runs Pyright with the 
 interpreter. `bun run check:python-packages` checks independently installed wheels and both
 positive and deliberately invalid consumer typing. Published artifacts include `py.typed`.
 
+## Keys in one call
+
+A schema can state its table and keys at once in its `facets()` class method. The keys are resolved on the finished schema.
+
+```python
+@orders.schema
+class Order(dryv.Schema):
+    id = dryv.Field(identifier)
+    customer_id = dryv.Field(identifier)
+    number = dryv.Field(text)
+
+    @classmethod
+    def facets(cls) -> dryv.Storage:
+        return dryv.Storage(
+            "orders",
+            identity=(cls.id,),
+            unique=((cls.number,),),
+            indexes=((cls.customer_id,),),
+        )
+```
+
+`identity` is the ordered primary key, each entry of `unique` one unique index and each entry of `indexes` one ordinary index. A field of another schema, a repeated field or an empty key is an error. The chained `Storage("orders").identity(...)` form still works.
+
+## Sharing a page limit
+
+A `Keyset` may leave its fields out, so the limits are written once. Calling it completes a copy for one consumer; a partial one cannot be attached to an operation.
+
+```python
+STANDARD = dryv.Keyset(default=50, most=100)
+
+class Orders(dryv.Operation):
+    paging = STANDARD(after=Paging.after, limit=Paging.limit, items=Page.items, next=Page.next)
+
+class Customers(dryv.Operation):
+    paging = STANDARD(input=CustomerPaging, output=CustomerPage)
+```
+
+`input=` finds `after` and `limit`, and `output=` finds the one collection and a `next` or `next_cursor` field. If more than one field could fit, name it. A role already bound cannot change.
+
+## Group-scope placement with inline facets
+
+A group scope supplies the address, the shared input placement and the confirming policy. Facets written inline on a class operation inherit all three, the same as a facet attached after registration.
+
+```python
+orgs.scope.http(
+    dryv.HttpScope(
+        "/organizations/{organization_id}",
+        input=Request(path=Open.organization_id),
+        confirms=member,
+        statuses={Missing: 404},
+    )
+)
+
+@orgs.operation
+class OpenRecord(dryv.Operation):
+    input = Open
+    policies = (member,)
+    facets = OperationFacets(http=Http.post("/open", Request(body=Open.note)))
+```
+
+`OpenRecord` is placed at `/organizations/{organization_id}/open`, takes `organization_id` from the path confirmed by `member`, and carries the `404` status. `scope("/segment", path=...)` on a scope is the same as `child`. Input fields keep the order they were written in, which is the order of a client's parameters.
+
 ## Reusable property declarations
 
 Registering the same property specification under different explicit names creates independent
@@ -196,6 +258,46 @@ Port direction and explicit input field value types are checked statically. `Sou
 uses the containing field's type, which is checked by canonical consumers. No source-purpose output
 type equality or executable lookup behavior is inferred. Complex cyclic declarations can require
 explicit field/operation annotations under standard Python typing.
+
+### One-call numbers, times, files and enums
+
+Each property is built in one call. The `kind` chooses the representation, and only the options of
+that kind are accepted; a conflicting unit (minor units with a scale, a currency on a plain
+decimal, a precision on a calendar date) is an authoring error.
+
+```python
+from dryv.author import PDF, dryv, kind, megabytes
+from dryv.author.rules import Range, Size
+
+Age = values.property("Age", dryv.Property.number(kind=kind.Integer, range=Range(min=0)))
+Price = values.property("Price", dryv.Property.number(kind=kind.Decimal, precision=12, scale=2))
+Cents = values.property("Cents", dryv.Property.number(kind=kind.Money, currency="KES", minor_units=True))
+Birthday = values.property("Birthday", dryv.Property.temporal(kind=kind.Date, past=True))
+CreatedAt = values.property("CreatedAt", dryv.Property.temporal(kind=kind.Instant, precision="millisecond"))
+Contract = values.property("Contract", dryv.Property.file(kinds=(PDF,), size=Size(max=megabytes(10))))
+Priority = values.property("Priority", dryv.Property.enum(PriorityEnum, ordered=True))
+```
+
+The one-call form compiles to the same property as the chained form. `Field(Name, nullable=True)`
+is typed `Name | None`, like `.nullable()`.
+
+### Generic schemas
+
+A schema written with a type parameter is a template. `@group.schema` remembers where it lives;
+each `Page[Item]` is an ordinary registered schema, created once per item type and named
+`<Item><Generic>`. `Page.specialize(Item, name="SessionPage")` gives a public name. A wrong number
+of arguments, an argument that is not a schema or property, a name collision and the template
+itself used as a field are errors.
+
+```python
+@group.schema
+class Page[Item](Paged):
+    items = dryv.Field(Item).array()
+
+
+class BrowsePublishers(dryv.Operation):
+    output = Page[PublisherCard]  # registered as PublisherCardPage
+```
 
 ## Schema and projection registration
 
@@ -297,6 +399,15 @@ class DraftCard:
 class DraftRow:
     purpose = CUSTOM
     roles = (FieldRole.LISTED,)
+```
+
+A presence word on a selected field survives in both spellings, `pick = (Draft.language.optional(),)` and `modify = (Draft.language.optional(),)`. The projection field is optional while the source field stays required, nullability is inherited from the source, and every generated request and model (`optional` on the IR field) follows the projection, so a caller may leave `language` out of a `DraftCard` request.
+
+```python
+@docs.projection(Draft)
+class DraftPatch:
+    purpose = CUSTOM
+    pick = (Draft.title, Draft.language.optional())
 ```
 
 `query=RestOf(Search)` sends the leftover fields in the query string, the same way `body=RestOf(...)` sends them in the body; one field cannot be in both. `media=` names the media types a body travels as: `Req(body=RestOf(Upload), media=XML)` for a request, `Res(200, Report, media=(JSON, CSV))` for an answer. The constants `JSON`, `XML`, `CSV`, `TEXT`, `BYTES`, `JSONL`, `JSONSEQ`, `PROBLEM`, `STREAM` and `MULTIPART` come from `dryv.author.http.io`. `Res(200, SignInResult, drop=(SignInResult.session_token,))` leaves fields out of the body, and `Res(204)` (also 205, 304 and the redirect statuses 301, 302, 303, 307 and 308) with no schema sends no body; a redirect that takes its `Location` from an output field is `Res(303, location=Redirect.location)`.
@@ -787,6 +898,22 @@ refresh.idempotent_by("client", boundary="caller", retention=60)
 
 The first operation uses a required input field within a trusted tenant. The second uses a separate client key for each caller. Both require explicit retention in seconds. See [replay protection](../ir/operations.md#replay-protection) for conflicts and expiry.
 
+## Shared settings
+
+`Retry`, `Timeout`, `Cache`, `Limit` and `Once` are immutable values. Build one, check it once, and apply it to any number of operations; a setting written on the operation afterwards overrides the shared one.
+
+```python
+from dryv.author import Retry, Timeout
+
+STANDARD_RETRY = Retry(attempts=4, backoff=2, growth="exponential", ceiling=30, deadline="call")
+
+sync = reports.operation("Sync", dryv.Operation().retry(STANDARD_RETRY).timeout(Timeout(20)))
+push = reports.operation("Push", dryv.Operation().use(STANDARD_RETRY))
+once = reports.operation("Once", dryv.Operation().retry(max_attempts=2))
+```
+
+`growth="exponential"` doubles each wait and needs at least three attempts, `ceiling` caps one wait, and `deadline` says whether the timeout bounds each `"attempt"` or the whole `"call"`. A bad value fails when the setting is built, not when an operation uses it. Retrying a write is still rejected unless the operation is repeatable.
+
 ## Timeouts and retries
 
 ```python
@@ -824,6 +951,21 @@ found = group.read(
 ```
 
 An empty `AllOf()` or `AnyOf()` is an error. See [read conditions](../ir/operations.md#read-conditions).
+
+### Text and null checks in expressions
+
+An expression value has the same checks as a read condition: `is_null()`, `is_not_null()`, `is_empty()`, `exists()`, and for text `contains`, `starts_with` and `ends_with`. Text matches are case-sensitive, and a null value or operand is unknown rather than false. `unknown("true")` on an expression declaration says what an unknown result means where it decides something; omission means false.
+
+```python
+expr = dryv.expression
+
+nickname = expr.context("value", "nickname")
+is_staff = (
+    nickname.starts_with("staff-") & ~nickname.is_empty()
+).unknown("false")
+```
+
+A persistence check lowers `is_null`, `is_empty` and the text matches. `exists()` names a related record, so a check that uses it is refused with a diagnostic; use it in a policy or condition.
 
 ## Aggregates
 

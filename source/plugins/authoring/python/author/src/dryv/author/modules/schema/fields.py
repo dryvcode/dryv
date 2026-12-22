@@ -16,6 +16,7 @@ from typing import (
     Literal,
     Protocol,
     Self,
+    TypeVar,
     cast,
     overload,
 )
@@ -36,6 +37,7 @@ from dryv.author.contracts.foundation.vocabulary import (
 from dryv.author.modules.composition.composition import FeatureDeclaration
 from dryv.author.modules.composition.registration import SourceGroup
 from dryv.author.modules.foundation.core import AuthoringError, Ref, SchemaRef
+from dryv.author.modules.schema.capabilities import FieldFind, FieldPolicy, FieldTemplate
 from dryv.author.modules.schema.schemas import (
     FieldSpec,
     Projection,
@@ -51,7 +53,7 @@ from dryv.author.modules.schema.schemas import unknown as _unknown
 if TYPE_CHECKING:
     from dryv.author.modules.behavior.handles import Calculation, Computation, Policy
     from dryv.author.modules.foundation.contexts import Context
-    from dryv.author.modules.persistence.storage import Relation, SchemaFacets
+    from dryv.author.modules.persistence.storage import Relation, SchemaFacets, Storage
     from dryv.author.modules.schema.invariants import Invariant
     from dryv.author.modules.schema.sources import Source
 
@@ -187,7 +189,8 @@ class Schema:
         cls.__dryv_abstract__ = abstract
 
     @classmethod
-    def facets(cls) -> SchemaFacets:
+    def facets(cls) -> SchemaFacets | Storage:
+        """Storage and key facets: a `facets()` class method returns `Storage(...)` or `SchemaFacets`."""
         from dryv.author.modules.persistence.storage import SchemaFacets
 
         return SchemaFacets()
@@ -202,6 +205,19 @@ class Schema:
 
     def __new__(cls) -> Self:
         raise TypeError("Schema classes describe software; they are not runtime records")
+
+    def __class_getitem__(cls, item: object) -> Any:
+        """`Page[PublisherCard]`: the schema registered once for these arguments."""
+        from dryv.author.modules.schema.generics import specialize
+
+        return specialize(cls, item if isinstance(item, tuple) else (item,), None)
+
+    @classmethod
+    def specialize(cls, *arguments: object, name: str | None = None) -> Any:
+        """`Page.specialize(SessionView, name="SessionPage")`: a public name for one specialization."""
+        from dryv.author.modules.schema.generics import specialize
+
+        return specialize(cls, arguments, name)
 
 
 class Composite(Schema):
@@ -252,34 +268,96 @@ def _deferred_schema(value: object) -> type[Schema] | ProjectionSchema:
     return cast("type[Schema] | ProjectionSchema", value)
 
 
+_N = TypeVar("_N")
+
+
 class Field(Generic[T]):
     @overload
-    def __init__(self, value: Property[T] | type[Property[T]]) -> None: ...
-
-    @overload
-    def __init__(self: Field[E], value: type[E]) -> None: ...
-
-    @overload
-    def __init__(self: Field[S], value: type[S] | Callable[[], type[S]]) -> None: ...
-
-    @overload
     def __init__(
-        self: Field[Schema], value: ProjectionSchema | Callable[[], ProjectionSchema]
+        self,
+        value: Property[T] | type[Property[T]],
+        *,
+        optional: bool = False,
+        nullable: Literal[False] = False,
     ) -> None: ...
 
     @overload
-    def __init__(self: Field[str], value: type[object]) -> None:
+    def __init__(
+        self: Field[_N | None],
+        value: Property[_N] | type[Property[_N]],
+        *,
+        optional: bool = False,
+        nullable: Literal[True],
+    ) -> None:
+        """`Field(Name, nullable=True)` is typed `Field[Name | None]`, like `.nullable()`."""
+
+    @overload
+    def __init__(
+        self: Field[E],
+        value: type[E],
+        *,
+        optional: bool = False,
+        nullable: Literal[False] = False,
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Field[E | None], value: type[E], *, optional: bool = False, nullable: Literal[True]
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Field[S],
+        value: type[S] | Callable[[], type[S]],
+        *,
+        optional: bool = False,
+        nullable: Literal[False] = False,
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Field[S | None],
+        value: type[S] | Callable[[], type[S]],
+        *,
+        optional: bool = False,
+        nullable: Literal[True],
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Field[Any],
+        value: TypeVar,
+        *,
+        optional: bool = False,
+        nullable: bool = False,
+    ) -> None:
+        """A type parameter of a generic schema: `class Page[Item](Paged): items = Field(Item)`."""
+
+    @overload
+    def __init__(
+        self: Field[Schema],
+        value: ProjectionSchema | Callable[[], ProjectionSchema],
+        *,
+        optional: bool = False,
+        nullable: bool = False,
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Field[str],
+        value: type[object],
+        *,
+        optional: bool = False,
+        nullable: bool = False,
+    ) -> None:
         """A class registered with `Property.enum()`; the checker sees only a plain class."""
 
     def __init__(
         self,
-        value: Property[T]
-        | type[Property[T]]
-        | type[E]
-        | type[Schema]
-        | ProjectionSchema
-        | Callable[[], type[Schema] | ProjectionSchema]
-        | type[object],
+        value: object,
+        *,
+        optional: bool = False,
+        nullable: bool = False,
         **unsupported: object,
     ) -> None:
         if unsupported:
@@ -287,10 +365,18 @@ class Field(Generic[T]):
                 f"Field() has no {', '.join(map(repr, unsupported))} argument; "
                 "use modifiers, for example dryv.Field(Name).optional()"
             )
-        if not isinstance(value, (type, Property, ProjectionSchema)) and not (
+        if not isinstance(value, (type, Property, ProjectionSchema, TypeVar)) and not (
             isfunction(value) or ismethod(value) or isinstance(value, partial)
         ):
             raise AuthoringError(_field_value_message(value))
+        if isinstance(value, type) and issubclass(value, Schema):
+            from dryv.author.modules.schema.generics import is_generic
+
+            if is_generic(value):
+                raise AuthoringError(
+                    f"{value.__name__} is generic; use a specialization such as "
+                    f"{value.__name__}[Item], not the template"
+                )
         if isinstance(value, type) and issubclass(value, Enum):
             from dryv.author.modules.foundation.enum_registration import enum_reference
 
@@ -301,7 +387,11 @@ class Field(Generic[T]):
 
             family_base = family_reference(value)
             value = Property[T](family_base.ref, family_base._shape)
-        if isinstance(value, Property):
+        if isinstance(value, TypeVar):
+            from dryv.author.modules.schema.generics import UnboundParameter
+
+            self.spec = _field(UnboundParameter(value))
+        elif isinstance(value, Property):
             self.spec = _field(value.ref)
         elif isinstance(value, (type, ProjectionSchema)):
             self.spec = _field(lambda: schema_ref(cast(type[Schema] | ProjectionSchema, value)))
@@ -312,6 +402,8 @@ class Field(Generic[T]):
         ) = (
             value._shape
             if isinstance(value, Property)
+            else None
+            if isinstance(value, TypeVar)
             else cast(
                 type[Schema] | ProjectionSchema | Callable[[], type[Schema] | ProjectionSchema],
                 value,
@@ -321,6 +413,10 @@ class Field(Generic[T]):
         self.owner: type[Schema] | None = None
         self.source: FieldInfo | None = None
         self.usage = ProjectionUsageState()
+        if optional:
+            self.spec = FieldInspection.fresh(self.spec).optional()
+        if nullable:
+            self.spec = FieldInspection.fresh(self.spec).nullable()
 
     @staticmethod
     def unknown() -> Field[object]:
@@ -352,10 +448,27 @@ class Field(Generic[T]):
         )
 
     @staticmethod
-    def project(value: Field[Projected]) -> Field[Projected]:
-        """Select a source field without inventing a new property or losing its value type."""
+    def template() -> FieldTemplate:
+        """Common modifiers recorded once; call the result with a property: `title(Name)`."""
+        return FieldTemplate()
+
+    @staticmethod
+    def project(
+        value: Field[Projected], *, optional: bool | None = None, nullable: bool | None = None
+    ) -> Field[Projected]:
+        """Select a source field without inventing a new property or losing its value type.
+
+        An omitted `optional` or `nullable` inherits the source; `True` sets it and `False`
+        resets it on this copy only.
+        """
         projected = copy(value)
         projected.spec = FieldInspection.fresh(value.spec)
+        if optional is not None:
+            projected.spec._optional = optional
+        if nullable is not None:
+            projected.spec._nullable = nullable
+        if optional is not None or nullable is not None:
+            projected.usage = replace(value.usage, optional=optional, nullable=nullable)
         projected.name = ""
         projected.owner = None
         projected.source = value
@@ -551,8 +664,12 @@ class Field(Generic[T]):
         )
 
     @overload
+    def find(self, rule: FieldFind, /) -> Field[T]: ...
+
+    @overload
     def find(
         self: Field[str],
+        /,
         *,
         filter: Sequence[TextFilter] | FilterSet | None = None,
         sort: bool = False,
@@ -564,6 +681,7 @@ class Field(Generic[T]):
     @overload
     def find(
         self: Field[str | None],
+        /,
         *,
         filter: Sequence[TextFilter] | FilterSet | None = None,
         sort: bool = False,
@@ -575,6 +693,7 @@ class Field(Generic[T]):
     @overload
     def find(
         self: Field[list[str]],
+        /,
         *,
         filter: Sequence[TextFilter | ArrayFilter] | FilterSet | None = None,
         sort: bool = False,
@@ -586,6 +705,7 @@ class Field(Generic[T]):
     @overload
     def find(
         self: Field[list[str] | None],
+        /,
         *,
         filter: Sequence[TextFilter | ArrayFilter] | FilterSet | None = None,
         sort: bool = False,
@@ -597,6 +717,7 @@ class Field(Generic[T]):
     @overload
     def find(
         self: Field[int],
+        /,
         *,
         filter: Sequence[NumberFilter] | FilterSet | None = None,
         sort: bool = False,
@@ -607,6 +728,7 @@ class Field(Generic[T]):
     @overload
     def find(
         self: Field[int | None],
+        /,
         *,
         filter: Sequence[NumberFilter] | FilterSet | None = None,
         sort: bool = False,
@@ -617,6 +739,7 @@ class Field(Generic[T]):
     @overload
     def find(
         self: Field[list[int]],
+        /,
         *,
         filter: Sequence[NumberFilter | ArrayFilter] | FilterSet | None = None,
         sort: bool = False,
@@ -627,6 +750,7 @@ class Field(Generic[T]):
     @overload
     def find(
         self: Field[list[int] | None],
+        /,
         *,
         filter: Sequence[NumberFilter | ArrayFilter] | FilterSet | None = None,
         sort: bool = False,
@@ -637,6 +761,7 @@ class Field(Generic[T]):
     @overload
     def find(
         self: Field[float],
+        /,
         *,
         filter: Sequence[NumberFilter] | FilterSet | None = None,
         sort: bool = False,
@@ -647,6 +772,7 @@ class Field(Generic[T]):
     @overload
     def find(
         self: Field[float | None],
+        /,
         *,
         filter: Sequence[NumberFilter] | FilterSet | None = None,
         sort: bool = False,
@@ -657,6 +783,7 @@ class Field(Generic[T]):
     @overload
     def find(
         self: Field[list[float]],
+        /,
         *,
         filter: Sequence[NumberFilter | ArrayFilter] | FilterSet | None = None,
         sort: bool = False,
@@ -667,6 +794,7 @@ class Field(Generic[T]):
     @overload
     def find(
         self: Field[list[float] | None],
+        /,
         *,
         filter: Sequence[NumberFilter | ArrayFilter] | FilterSet | None = None,
         sort: bool = False,
@@ -677,6 +805,7 @@ class Field(Generic[T]):
     @overload
     def find(
         self: Field[bool],
+        /,
         *,
         filter: Sequence[ValueFilter] | FilterSet | None = None,
         sort: bool = False,
@@ -687,6 +816,7 @@ class Field(Generic[T]):
     @overload
     def find(
         self: Field[bool | None],
+        /,
         *,
         filter: Sequence[ValueFilter] | FilterSet | None = None,
         sort: bool = False,
@@ -697,6 +827,7 @@ class Field(Generic[T]):
     @overload
     def find(
         self: Field[list[bool]],
+        /,
         *,
         filter: Sequence[ValueFilter | ArrayFilter] | FilterSet | None = None,
         sort: bool = False,
@@ -707,6 +838,7 @@ class Field(Generic[T]):
     @overload
     def find(
         self: Field[list[bool] | None],
+        /,
         *,
         filter: Sequence[ValueFilter | ArrayFilter] | FilterSet | None = None,
         sort: bool = False,
@@ -717,6 +849,7 @@ class Field(Generic[T]):
     @overload
     def find(
         self: Field[E],
+        /,
         *,
         filter: Sequence[EnumFilter] | FilterSet | None = None,
         sort: bool = False,
@@ -727,6 +860,7 @@ class Field(Generic[T]):
     @overload
     def find(
         self: Field[E | None],
+        /,
         *,
         filter: Sequence[EnumFilter] | FilterSet | None = None,
         sort: bool = False,
@@ -737,6 +871,7 @@ class Field(Generic[T]):
     @overload
     def find(
         self: Field[list[E]],
+        /,
         *,
         filter: Sequence[EnumFilter | ArrayFilter] | FilterSet | None = None,
         sort: bool = False,
@@ -747,6 +882,7 @@ class Field(Generic[T]):
     @overload
     def find(
         self: Field[list[E] | None],
+        /,
         *,
         filter: Sequence[EnumFilter | ArrayFilter] | FilterSet | None = None,
         sort: bool = False,
@@ -757,6 +893,7 @@ class Field(Generic[T]):
     @overload
     def find(
         self: Field[list[Element]],
+        /,
         *,
         filter: Sequence[ArrayFilter] | FilterSet | None = None,
         sort: bool = False,
@@ -767,6 +904,7 @@ class Field(Generic[T]):
     @overload
     def find(
         self: Field[list[Element] | None],
+        /,
         *,
         filter: Sequence[ArrayFilter] | FilterSet | None = None,
         sort: bool = False,
@@ -777,6 +915,7 @@ class Field(Generic[T]):
     @overload
     def find(
         self,
+        /,
         *,
         filter: Sequence[UsageFilter] | FilterSet | None = None,
         sort: bool = False,
@@ -786,6 +925,8 @@ class Field(Generic[T]):
 
     def find(
         self,
+        rule: FieldFind | None = None,
+        /,
         *,
         filter: Sequence[Filter] | FilterSet | None = None,
         sort: bool = False,
@@ -794,6 +935,13 @@ class Field(Generic[T]):
         select: Selection | None = None,
     ) -> Field[T]:
         self.require_modifiable()
+        if rule is not None:
+            if not isinstance(rule, FieldFind):
+                raise AuthoringError("find() takes a FieldFind rule, for example find(sort=True)")
+            if filter is not None or sort or search or allow_nested or select is not None:
+                raise AuthoringError("find(rule) takes no other options; call the rule instead")
+            filter, sort, search = rule.filter, rule.sort, rule.search
+            allow_nested, select = rule.allow_nested, rule.select
         selected = (
             filter.value
             if isinstance(filter, FilterSet)
@@ -813,10 +961,29 @@ class Field(Generic[T]):
             shape=self._shape,
         )
 
+    @overload
+    def policy(self, rule: FieldPolicy, /) -> Field[T]: ...
+
+    @overload
     def policy(
-        self, *, read: Policy[Context] | None = None, write: Policy[Context] | None = None
+        self, /, *, read: Policy[Context] | None = None, write: Policy[Context] | None = None
+    ) -> Field[T]: ...
+
+    def policy(
+        self,
+        rule: FieldPolicy | None = None,
+        /,
+        *,
+        read: Policy[Context] | None = None,
+        write: Policy[Context] | None = None,
     ) -> Field[T]:
         self.require_modifiable()
+        if rule is not None:
+            if not isinstance(rule, FieldPolicy):
+                raise AuthoringError("policy() takes a FieldPolicy, not a find rule or role")
+            if read is not None or write is not None:
+                raise AuthoringError("policy(rule) takes no other options")
+            read, write = rule.read, rule.write
         return Field[T]._from_spec(
             FieldInspection.fresh(self.spec).policy(
                 read=None if read is None else read.ref, write=None if write is None else write.ref
@@ -948,6 +1115,13 @@ class Registration:
 def declaration(schema: type[Schema]) -> SchemaDeclaration:
     registration = vars(schema).get("registration")
     if not isinstance(registration, Registration):
+        from dryv.author.modules.schema.generics import is_generic
+
+        if is_generic(schema):
+            raise AuthoringError(
+                f"{schema.__name__} is generic; use a specialization such as "
+                f"{schema.__name__}[Item], not the template"
+            )
         raise AuthoringError(f"Schema {schema.__name__} has not been registered")
     return registration.raw
 

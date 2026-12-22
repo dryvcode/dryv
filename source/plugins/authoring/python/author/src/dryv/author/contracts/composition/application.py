@@ -6,7 +6,12 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from dryv.author.contracts.composition.scopes import ScopeFacetsState
-from dryv.author.contracts.foundation.common import CanonicalValue, DeclRef, NoteState
+from dryv.author.contracts.foundation.common import (
+    CanonicalValue,
+    DeclRef,
+    DurationState,
+    NoteState,
+)
 from dryv.author.contracts.persistence.stores import StoreAccessState, StoreReferenceState
 
 
@@ -35,6 +40,9 @@ class ApplicationRelayState:
     application: DeclRef
     operation: DeclRef
     policies: tuple[DeclRef, ...]
+    approvals: Literal["exact"] | None = None
+    expiry: DurationState | None = None
+    streams: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

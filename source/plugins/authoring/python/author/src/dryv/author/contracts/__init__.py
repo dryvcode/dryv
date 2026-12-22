@@ -33,10 +33,12 @@ from dryv.author.contracts.behavior.expression import (
     LogicalExpressionState as LogicalExpressionState,
 )
 from dryv.author.contracts.behavior.expression import NowExpressionState as NowExpressionState
+from dryv.author.contracts.behavior.expression import ProbeExpressionState as ProbeExpressionState
 from dryv.author.contracts.behavior.expression import (
     SpatialExpressionState as SpatialExpressionState,
 )
 from dryv.author.contracts.behavior.expression import SpatialFunction as SpatialFunction
+from dryv.author.contracts.behavior.expression import TextExpressionState as TextExpressionState
 from dryv.author.contracts.behavior.expression import UnaryExpressionState as UnaryExpressionState
 from dryv.author.contracts.behavior.failure import FailureState as FailureState
 from dryv.author.contracts.behavior.operation import AccessState as AccessState
@@ -75,6 +77,8 @@ from dryv.author.contracts.behavior.operation import (
 from dryv.author.contracts.behavior.operation import RateLimitState as RateLimitState
 from dryv.author.contracts.behavior.operation import RequiredState as RequiredState
 from dryv.author.contracts.behavior.operation import RetryState as RetryState
+from dryv.author.contracts.behavior.operation import StreamLimitsState as StreamLimitsState
+from dryv.author.contracts.behavior.operation import StreamResumeState as StreamResumeState
 from dryv.author.contracts.behavior.operation import TrustedKeyState as TrustedKeyState
 from dryv.author.contracts.behavior.operation import ValuePortState as ValuePortState
 from dryv.author.contracts.behavior.policy import PolicyContextState as PolicyContextState
@@ -222,6 +226,15 @@ from dryv.author.contracts.interface.facets import OperationFacetsState as Opera
 from dryv.author.contracts.interface.facets import RpcFacetState as RpcFacetState
 from dryv.author.contracts.interface.facets import ScheduleFacetState as ScheduleFacetState
 from dryv.author.contracts.interface.facets import WebSocketFacetState as WebSocketFacetState
+from dryv.author.contracts.interface.facets import (
+    WebSocketInputBindingState as WebSocketInputBindingState,
+)
+from dryv.author.contracts.interface.facets import (
+    WebSocketOpeningInputState as WebSocketOpeningInputState,
+)
+from dryv.author.contracts.interface.facets import (
+    WebSocketPathInputState as WebSocketPathInputState,
+)
 from dryv.author.contracts.interface.http import (
     HttpCredentialIssueState as HttpCredentialIssueState,
 )

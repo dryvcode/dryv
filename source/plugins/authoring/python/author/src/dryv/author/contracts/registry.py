@@ -18,7 +18,9 @@ from dryv.author.contracts.behavior.expression import (
     LiteralExpressionState,
     LogicalExpressionState,
     NowExpressionState,
+    ProbeExpressionState,
     SpatialExpressionState,
+    TextExpressionState,
     UnaryExpressionState,
 )
 from dryv.author.contracts.behavior.failure import FailureState
@@ -47,6 +49,8 @@ from dryv.author.contracts.behavior.operation import (
     RateLimitState,
     RequiredState,
     RetryState,
+    StreamLimitsState,
+    StreamResumeState,
     TrustedKeyState,
     ValuePortState,
 )
@@ -163,6 +167,9 @@ from dryv.author.contracts.interface.facets import (
     RpcFacetState,
     ScheduleFacetState,
     WebSocketFacetState,
+    WebSocketInputBindingState,
+    WebSocketOpeningInputState,
+    WebSocketPathInputState,
 )
 from dryv.author.contracts.interface.http import (
     HttpCredentialIssueState,
@@ -383,6 +390,8 @@ SNAPSHOT_CONTRACTS: tuple[type[object], ...] = (
     ArithmeticExpressionState,
     LogicalExpressionState,
     UnaryExpressionState,
+    ProbeExpressionState,
+    TextExpressionState,
     NowExpressionState,
     InTimeZoneExpressionState,
     ConvertExpressionState,
@@ -407,6 +416,8 @@ SNAPSHOT_CONTRACTS: tuple[type[object], ...] = (
     CacheState,
     RequiredState,
     RetryState,
+    StreamResumeState,
+    StreamLimitsState,
     BackgroundJobState,
     IdempotencyState,
     ExecutionState,
@@ -434,6 +445,9 @@ SNAPSHOT_CONTRACTS: tuple[type[object], ...] = (
     HttpOutputBindingState,
     HttpFailureState,
     HttpFacetState,
+    WebSocketPathInputState,
+    WebSocketOpeningInputState,
+    WebSocketInputBindingState,
     WebSocketFacetState,
     RpcFacetState,
     DailyScheduleState,

@@ -23,6 +23,7 @@ from dryv.author.contracts import (
 from dryv.author.contracts import NoteLabel as WireNoteLabel
 from dryv.author.contracts.foundation.metadata import KindChoice
 from dryv.author.modules.behavior.behavior import (
+    DurationInput,
     Inherit,
     OperationDeclaration,
     RpcFacet,
@@ -35,6 +36,7 @@ from dryv.author.modules.behavior.behavior import body as _body
 from dryv.author.modules.behavior.behavior import bytes_ as _bytes_
 from dryv.author.modules.behavior.behavior import cookie as _cookie
 from dryv.author.modules.behavior.behavior import csv as _csv
+from dryv.author.modules.behavior.behavior import daily_at as _daily_at
 from dryv.author.modules.behavior.behavior import event_stream as _event_stream
 from dryv.author.modules.behavior.behavior import form as _form
 from dryv.author.modules.behavior.behavior import header as _header
@@ -406,8 +408,8 @@ Place = PlaceItem | Sequence[PlaceItem]
 BodyPlace = Place | RestOf
 
 
-def _is_inline(schema: type) -> bool:
-    return issubclass(schema, Input)
+def _is_inline(schema: object) -> bool:
+    return isinstance(schema, type) and issubclass(schema, Input)
 
 
 @dataclass(frozen=True, init=False)
@@ -713,10 +715,67 @@ class WebSocket(_TransportFacet[WebSocketFacet]):
     def __init__(self, path: str) -> None:
         super().__init__(_websocket(path))
 
+    def input(
+        self, field: InputField[Any], *, path: str | None = None, opening: bool = False
+    ) -> Self:
+        """Place a non-streamed input from a `{name}` of the route or from the opening message."""
+        self._detached()
+        self.raw.input(field.port, path=path, opening=opening)
+        return self
+
+    def recheck(self, every: DurationInput) -> Self:
+        """Authorize again at this interval while the connection stays open."""
+        self._detached()
+        self.raw.recheck(every)
+        return self
+
+
+_RPC_COMPONENT = re.compile(r"[A-Za-z][A-Za-z0-9_\-]*")
+
+
+def _rpc_name(method: str, what: str = "RPC method") -> str:
+    """A public RPC method: dot-separated components that begin with a letter; `rpc.` is reserved."""
+    if not isinstance(method, str) or not method:
+        raise AuthoringError(f"{what} must be a non-empty string")
+    parts = method.split(".")
+    if any(_RPC_COMPONENT.fullmatch(part) is None for part in parts):
+        raise AuthoringError(
+            f"{what} {method!r} is made of dot-separated components that begin with a letter "
+            "and use letters, digits, underscores or hyphens"
+        )
+    if parts[0] == "rpc":
+        raise AuthoringError(f"{what} {method!r} uses the reserved 'rpc.' prefix")
+    return method
+
+
+class RpcNamespace:
+    """A shared public prefix: `FILES = Rpc.namespace("files")`, then `FILES("write")`.
+
+    The prefix alone exposes nothing; each method is still named on its operation.
+    """
+
+    def __init__(self, prefix: str) -> None:
+        self.prefix = _rpc_name(prefix, "RPC namespace")
+        self._names: set[str] = set()
+
+    def __call__(self, name: str) -> Rpc:
+        method = _rpc_name(f"{self.prefix}.{name}" if name else self.prefix + ".", "RPC method")
+        if method in self._names:
+            raise AuthoringError(
+                f"RPC method {method!r} is named twice in namespace {self.prefix!r}"
+            )
+        self._names.add(method)
+        return Rpc(method)
+
 
 class Rpc(_TransportFacet[RpcFacet]):
     def __init__(self, method: str | None = None) -> None:
-        super().__init__(_rpc(method))
+        super().__init__(_rpc(None if method is None else _rpc_name(method)))
+
+    @staticmethod
+    def namespace(prefix: str) -> RpcNamespace:
+        """Share a prefix between stable method names: `Rpc.namespace("files")("write")`."""
+        return RpcNamespace(prefix)
 
 
 @dataclass(frozen=True)
@@ -729,6 +788,8 @@ class Daily:
     hour: int
     minute: int = 0
     time_zone: str = "UTC"
+    skipped: Literal["after", "skip"] | None = None
+    repeated: Literal["first", "second", "both"] | None = None
 
 
 class Schedule(_TransportFacet[ScheduleFacet]):
@@ -737,8 +798,61 @@ class Schedule(_TransportFacet[ScheduleFacet]):
         if isinstance(value, Interval):
             state = interval(value.seconds)
         else:
-            state = daily(value.hour, value.minute, value.time_zone)
+            state = daily(
+                value.hour,
+                value.minute,
+                value.time_zone,
+                skipped=value.skipped,
+                repeated=value.repeated,
+            )
         super().__init__(_schedule(state))
+
+    def system(self) -> Self:
+        """Run as a trusted system identity, never a caller; required with `across`."""
+        self._detached()
+        self.raw.system()
+        return self
+
+    def overlap(self, value: Literal["skip", "queue", "allow"]) -> Self:
+        """A run that starts before the last ended; `allow` needs replay protection."""
+        self._detached()
+        self.raw.overlap(value)
+        return self
+
+    def missed(self, value: Literal["skip", "catch-up", "merge"]) -> Self:
+        """Runs missed while the scheduler was down."""
+        self._detached()
+        self.raw.missed(value)
+        return self
+
+    def batch(self, records: int) -> Self:
+        """The most records one run visits; required with `across`."""
+        self._detached()
+        self.raw.batch(records)
+        return self
+
+    @classmethod
+    def daily(
+        cls,
+        *,
+        at: str,
+        zone: str = "UTC",
+        skipped: Literal["after", "skip"] | None = None,
+        repeated: Literal["first", "second", "both"] | None = None,
+    ) -> Schedule:
+        """Run once a day at local clock time `at` ("03:00") in a named IANA zone.
+
+        `skipped` and `repeated` say what a daylight-saving gap or overlap does."""
+        schedule = cls.__new__(cls)
+        _TransportFacet.__init__(
+            schedule, _schedule(_daily_at(at, zone, skipped=skipped, repeated=repeated))
+        )
+        return schedule
+
+    @classmethod
+    def every(cls, seconds: int) -> Schedule:
+        """Run at a fixed interval in seconds."""
+        return cls(Interval(seconds))
 
 
 class Http:
@@ -918,6 +1032,8 @@ class Http:
             drop=drop,
             replace=replace,
         )
+        if media is not None and any(part.media is not None for part in self._parts):
+            raise AuthoringError("input() sets the request media more than once")
         if inline.used():
             self._parts.append(inline)
         return self
@@ -976,12 +1092,24 @@ class Http:
             self._resolve_output(item, output_port)
 
     def _resolve_input(self, port: object | None) -> None:
-        if not isinstance(port, InputPort):
+        ports = port if isinstance(port, tuple) else (port,)
+        if not ports or not all(isinstance(item, InputPort) for item in ports):
             raise AuthoringError("Placements need an operation with an input")
+        ports = cast("tuple[InputPort[Any], ...]", ports)
+        port = ports[0]
         schema = port.schema
-        if not isinstance(schema, type):
+        if not all(isinstance(item.schema, type) for item in ports):
             raise AuthoringError("Place a schema or inline input; bind a projection with bind()")
-        members = fields_of(schema)
+        members: dict[str, FieldInfo] = {}
+        owners: dict[str, InputPort[Any]] = {}
+        for each in ports:
+            for field_name, member in fields_of(cast("type", each.schema)).items():
+                if field_name in members:
+                    raise AuthoringError(
+                        f"input field {field_name!r} appears in more than one listed input schema"
+                    )
+                members[field_name] = member
+                owners[field_name] = each
         sources: dict[str, InputSource] = {}
         wanted_rest = False
 
@@ -1009,7 +1137,12 @@ class Http:
             if not isinstance(value, RestOf)
             for name in _exposed_names(value)
         }
-        listed = (schema, *getattr(schema, "__dryv_members__", ()))
+        listed = tuple(
+            item
+            for each in ports
+            for item in (each.schema, *getattr(each.schema, "__dryv_members__", ()))
+            if isinstance(item, type) and issubclass(item, Schema)
+        )
         for part in () if self._scope is None else self._scope.inputs:
             for value in (part.path, part.query, part.headers, part.cookies):
                 for wanted in _schemas_placed(value):
@@ -1099,6 +1232,17 @@ class Http:
             else:
                 sources[name] = InputSource._of(_body(None if media is None else media._state))
         address = re.findall(r"\{([A-Za-z_][A-Za-z0-9_]*)\}", self.raw.path)
+        root = "" if self._scope is None or self._scope.root == "/" else self._scope.root
+        joined = re.findall(r"\{([A-Za-z_][A-Za-z0-9_]*)\}", root + self.raw.path)
+        path_wires = {wire for _, kind, wire in (*inherited, *own) if kind == "path"}
+        for wire in sorted(path_wires - set(joined)):
+            raise AuthoringError(
+                f"path field {wire!r} has no {{{wire}}} segment in the joined path "
+                f"{root + self.raw.path!r}"
+            )
+        for name in joined:
+            if name not in members and name not in path_wires:
+                raise AuthoringError(f"address name {{{name}}} matches no input field")
         for name in address:
             if name not in members:
                 raise AuthoringError(f"address name {{{name}}} matches no input field")
@@ -1135,6 +1279,7 @@ class Http:
             part = self._parts[0]
             if (
                 isinstance(part.body, RestOf)
+                and len(ports) == 1
                 and not _is_inline(schema)
                 and set(fields_of(part.body.schema)) == set(members)
             ):
@@ -1143,12 +1288,16 @@ class Http:
                     port.ref, InputSource._of(_body(None if media is None else media._state))
                 )
                 return
-            if isinstance(part.query, RestOf) and set(fields_of(part.query.schema)) == set(members):
+            if (
+                isinstance(part.query, RestOf)
+                and len(ports) == 1
+                and set(fields_of(part.query.schema)) == set(members)
+            ):
                 self._whole = True
                 self._bind(port.ref, InputSource._of(_query_object()))
                 return
         for name in members:
-            self._bind(port.field(cast("Field[Any]", members[name])).port, sources[name])
+            self._bind(owners[name].field(cast("Field[Any]", members[name])).port, sources[name])
 
     @staticmethod
     def _query_source(field: FieldInfo | None, wire: str, exposed: bool = False) -> InputSource:
@@ -1362,6 +1511,42 @@ class OperationFacets:
     # `rpc=None` leaves the operation out of a scope's rpc default.
     rpc: Rpc | Inherit | None = Inherit.INHERIT
     schedule: Schedule | None = None
+
+    @classmethod
+    def of(cls, *values: Http | WebSocket | Rpc | Schedule | OperationFacets) -> OperationFacets:
+        """One typed value per kind, in any order: `OperationFacets.of(Http.get(...), Rpc(...))`.
+
+        A container may be mixed in; each kind may appear once. Leaving `Rpc` out keeps an
+        inherited RPC default; `rpc=None` on the container opts the operation out.
+        """
+        slots: dict[str, Any] = {}
+
+        def put(kind: str, value: Any) -> None:
+            if kind in slots:
+                raise AuthoringError(f"An operation takes one {kind} facet; {kind} is repeated")
+            slots[kind] = value
+
+        for value in values:
+            if isinstance(value, OperationFacets):
+                for kind in ("http", "websocket", "rpc", "schedule"):
+                    item = getattr(value, kind)
+                    if kind == "rpc" and isinstance(item, Inherit):
+                        continue
+                    if item is not None or kind == "rpc":
+                        put(kind, item)
+            elif isinstance(value, Http):
+                put("http", value)
+            elif isinstance(value, WebSocket):
+                put("websocket", value)
+            elif isinstance(value, Rpc):
+                put("rpc", value)
+            elif isinstance(value, Schedule):
+                put("schedule", value)
+            else:
+                raise AuthoringError(
+                    f"Not an operation facet: {value!r}; use Http, Rpc, WebSocket or Schedule"
+                )
+        return cls(**slots)
 
 
 def require_input(value: object) -> None:

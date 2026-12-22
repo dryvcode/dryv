@@ -26,11 +26,36 @@ class Scope:
         return self
 
     def timeout(self, seconds: Any) -> Scope:
-        self._owner.timeout(seconds)
+        # A shared Timeout value carries its duration.
+        self._owner.timeout(getattr(seconds, "duration", seconds))
         return self
 
-    def retry(self, *, max_attempts: int, backoff: Any = None) -> Scope:
-        self._owner.retry(max_attempts=max_attempts, backoff=backoff)
+    def retry(
+        self,
+        setting: Any = None,
+        *,
+        max_attempts: int | None = None,
+        backoff: Any = None,
+        growth: Any = None,
+        ceiling: Any = None,
+        deadline: Any = None,
+    ) -> Scope:
+        """A shared `Retry(...)` value, or `max_attempts=` with an optional `backoff=`."""
+        if setting is not None:
+            if any(v is not None for v in (max_attempts, backoff, growth, ceiling, deadline)):
+                raise AuthoringError("retry takes a Retry value or its arguments, not both")
+            state = setting.state()
+            max_attempts, backoff = state.max_attempts, state.backoff
+            growth, ceiling, deadline = state.growth, state.ceiling, state.deadline
+        if max_attempts is None:
+            raise AuthoringError("retry needs max_attempts or a Retry value")
+        self._owner.retry(
+            max_attempts=max_attempts,
+            backoff=backoff,
+            growth=growth,
+            ceiling=ceiling,
+            deadline=deadline,
+        )
         return self
 
     def rpc(self, value: Any) -> Scope:

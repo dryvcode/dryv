@@ -10,7 +10,13 @@ from dryv.author.modules.foundation.core import AuthoringError
 from dryv.author.modules.persistence.envelope import ReadEnvelope
 from dryv.author.modules.persistence.query import Parameter, parameters
 from dryv.author.modules.persistence.reads import Read
-from dryv.author.modules.schema.fields import Field, FieldInfo, Schema
+from dryv.author.modules.schema.fields import (
+    Field,
+    FieldInfo,
+    FieldInspection,
+    Schema,
+    fields_of,
+)
 
 S = TypeVar("S", bound=Schema)
 
@@ -31,22 +37,28 @@ class Keyset:
 
     `after` and `limit` are fields of the operation input, `items` and `next` fields of its
     output. Each input field names the read parameter of the same name.
+
+    The fields may be left out to share the limits: `STANDARD = Keyset(default=50, most=100)` is a
+    partial definition, and calling it completes a copy for one consumer,
+    `STANDARD(after=Paging.after, limit=Paging.limit, items=Page.items, next=Page.next)`, or
+    `STANDARD(input=Paging, output=Page)` when each role is the only one that could fit.
+    A partial definition cannot be attached to an operation.
     """
 
-    after: FieldInfo
-    limit: FieldInfo
-    items: FieldInfo
-    next: FieldInfo
+    after: FieldInfo | None
+    limit: FieldInfo | None
+    items: FieldInfo | None
+    next: FieldInfo | None
     default: int | None
     most: int
 
     def __init__(
         self,
         *,
-        after: Field[str] | Field[str | None],
-        limit: Field[int] | Field[int | None],
-        items: Field[list[S]],
-        next: Field[str] | Field[str | None],
+        after: Field[str] | Field[str | None] | None = None,
+        limit: Field[int] | Field[int | None] | None = None,
+        items: Field[list[S]] | None = None,
+        next: Field[str] | Field[str | None] | None = None,
         most: int,
         default: int | None = None,
     ) -> None:
@@ -57,6 +69,101 @@ class Keyset:
         object.__setattr__(self, "next", next)
         object.__setattr__(self, "default", default)
         object.__setattr__(self, "most", most)
+
+    def __call__(
+        self,
+        *,
+        after: Field[str] | Field[str | None] | None = None,
+        limit: Field[int] | Field[int | None] | None = None,
+        items: Field[list[S]] | None = None,
+        next: Field[str] | Field[str | None] | None = None,
+        input: type[Schema] | None = None,
+        output: type[Schema] | None = None,
+    ) -> Keyset:
+        """A copy with the missing roles filled in; a role already bound cannot change."""
+        given: dict[str, FieldInfo | None] = {
+            "after": after,
+            "limit": limit,
+            "items": items,
+            "next": next,
+        }
+        if input is not None:
+            for role in ("after", "limit"):
+                if given[role] is not None:
+                    raise AuthoringError(f"Name {role} or give the input schema, not both")
+                given[role] = _named(input, role, ("after",) if role == "after" else ("limit",))
+        if output is not None:
+            if given["items"] is not None:
+                raise AuthoringError("Name items or give the output schema, not both")
+            given["items"] = _collection(output)
+            if given["next"] is not None:
+                raise AuthoringError("Name next or give the output schema, not both")
+            given["next"] = _named(output, "next", ("next", "next_cursor"))
+        values: dict[str, FieldInfo | None] = {}
+        for role, value in given.items():
+            bound = getattr(self, role)
+            if value is not None and bound is not None:
+                raise AuthoringError(f"The {role} of this paging is already bound")
+            values[role] = value if value is not None else bound
+        return Keyset(
+            after=cast("Field[str]", values["after"]),
+            limit=cast("Field[int]", values["limit"]),
+            items=cast("Field[list[Schema]]", values["items"]),
+            next=cast("Field[str]", values["next"]),
+            most=self.most,
+            default=self.default,
+        )
+
+    def complete(self) -> CompleteKeyset:
+        """This paging with every role bound, or the error that names the missing ones."""
+        missing = [
+            role for role in ("after", "limit", "items", "next") if getattr(self, role) is None
+        ]
+        if missing:
+            raise AuthoringError(
+                f"Keyset paging is incomplete; bind {', '.join(missing)} before attaching it"
+            )
+        return cast("CompleteKeyset", self)
+
+
+class CompleteKeyset(Keyset):
+    """A Keyset whose four roles are all bound; only the type checker sees it."""
+
+    after: FieldInfo
+    limit: FieldInfo
+    items: FieldInfo
+    next: FieldInfo
+
+
+def _named(schema: type[Schema], role: str, names: tuple[str, ...]) -> FieldInfo:
+    found = [item for name, item in fields_of(schema).items() if name in names]
+    if len(found) != 1:
+        raise AuthoringError(
+            f"{schema.__name__} has {'no' if not found else 'several'} field to use as {role} "
+            f"(looked for {', '.join(names)}); name it explicitly"
+        )
+    return found[0]
+
+
+def _collection(schema: type[Schema]) -> FieldInfo:
+    found = [
+        item
+        for item in fields_of(schema).values()
+        if FieldInspection.array_usage(item.spec) is not None
+    ]
+    if len(found) != 1:
+        raise AuthoringError(
+            f"{schema.__name__} has {'no' if not found else 'several'} collection to use as "
+            "items; name it with items="
+        )
+    return found[0]
+
+
+def require_complete(style: PageStyle) -> PageStyle:
+    """The style, if it can be attached; a shared partial `Keyset` is not."""
+    if isinstance(style, Keyset):
+        style.complete()
+    return style
 
 
 @dataclass(frozen=True, init=False)
@@ -159,7 +266,9 @@ def _parameter(read: Read, field: FieldInfo) -> Parameter[Any]:
 
 def apply_paging(style: PageStyle, read: Read) -> ReadEnvelope:
     """Configure the read's paging from the style and return the output mapping it implies."""
+    require_complete(style)
     if isinstance(style, Keyset):
+        style = style.complete()
         read.keyset(
             limit=_parameter(read, style.limit),
             after=cast("Parameter[str]", _parameter(read, style.after)),
@@ -203,11 +312,13 @@ def apply_paging(style: PageStyle, read: Read) -> ReadEnvelope:
 
 def operation_paging(style: PageStyle) -> OperationPagingState:
     """The paging of a handwritten list, as the input and output fields it names."""
+    require_complete(style)
 
     def names(**roles: FieldInfo | None) -> dict[str, str]:
         return {role: field.name for role, field in roles.items() if field is not None}
 
     if isinstance(style, Keyset):
+        style = style.complete()
         return OperationPagingState(
             kind="keyset",
             inputs=names(after=style.after, limit=style.limit),

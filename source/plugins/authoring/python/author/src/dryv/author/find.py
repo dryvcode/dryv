@@ -1,6 +1,8 @@
 """Typed field-query operator values; stored-read predicates have their own vocabulary."""
 
-from typing import Literal
+import sys
+import types
+from typing import Any, Literal
 
 from dryv.author.contracts.foundation.vocabulary import Filter, FilterSet
 
@@ -53,3 +55,15 @@ __all__ = [
     "NOT_IN",
     "PREFIX",
 ]
+
+
+class _FindModule(types.ModuleType):
+    """`find` is the operator namespace and the field rule: `find.EQUAL`, `find(filter=[find.IN])`."""
+
+    def __call__(self, *args: Any, **kwargs: Any) -> Any:
+        from dryv.author.modules.schema.capabilities import find as make
+
+        return make(*args, **kwargs)
+
+
+sys.modules[__name__].__class__ = _FindModule

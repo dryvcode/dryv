@@ -89,6 +89,9 @@ class RequiredState:
 class RetryState:
     max_attempts: int
     backoff: DurationState | None = None
+    growth: Literal["fixed", "exponential"] | None = None
+    ceiling: DurationState | None = None
+    deadline: Literal["attempt", "call"] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,6 +110,24 @@ class BackgroundJobState:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class StreamResumeState:
+    kind: Literal["reopen", "cursor"]
+    cursor: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StreamLimitsState:
+    message_bytes: int | None = None
+    messages: int | None = None
+    idle: DurationState | None = None
+    buffer: int | None = None
+    pressure: Literal["wait", "fail"] | None = None
+    half_close: Literal["allowed", "refused"] | None = None
+    partial: Literal["failure", "end"] | None = None
+    resume: StreamResumeState | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ExecutionState:
     job: BackgroundJobState | None = None
     mode: Literal["sync", "async"] = "sync"
@@ -116,6 +137,8 @@ class ExecutionState:
     transaction: RequiredState | None = None
     retry: RetryState | None = None
     approval: tuple[OperationPortRefState, ...] | None = None
+    expiry: DurationState | None = None
+    stream: StreamLimitsState | None = None
     idempotency: IdempotencyState | None = None
     audit: RequiredState | None = None
     invalidates: tuple[DeclRef, ...] = ()
@@ -221,6 +244,7 @@ class OperationPagingState:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class OperationState:
+    cost: Literal["cheap", "costly"] | None = None
     effects: OperationEffectsState | None = None
     paging: OperationPagingState | None = None
     owns: str | None = None

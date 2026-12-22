@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Generic, Self, TypeAlias, TypeVar, cast, overload
+from typing import TYPE_CHECKING, Any, Generic, Literal, Self, TypeAlias, TypeVar, cast, overload
 
 from dryv.author.contracts.schema.geometry import GeometryValue
 from dryv.author.modules.behavior.expressions import ExpressionDeclaration
@@ -696,6 +696,61 @@ class Expressions:
     @staticmethod
     def not_(value: Expr[bool]) -> Expr[bool]:
         return Expr._scalar(_expression.not_(value.raw), value._sources, contexts=value._contexts)
+
+    @staticmethod
+    def is_null(value: Expr[Any]) -> Expr[bool]:
+        """True exactly when the value is null; never unknown."""
+        return Expr._scalar(
+            _expression.is_null(value.raw), value._sources, contexts=value._contexts
+        )
+
+    @staticmethod
+    def is_not_null(value: Expr[Any]) -> Expr[bool]:
+        return Expr._scalar(
+            _expression.is_not_null(value.raw), value._sources, contexts=value._contexts
+        )
+
+    @staticmethod
+    def is_empty(value: Expr[Any]) -> Expr[bool]:
+        """True for an empty text or a collection with no member; unknown for a null value."""
+        return Expr._scalar(
+            _expression.is_empty(value.raw), value._sources, contexts=value._contexts
+        )
+
+    @staticmethod
+    def exists(value: Expr[Any]) -> Expr[bool]:
+        """True when the related record or collection member the value names is present."""
+        return Expr._scalar(_expression.exists(value.raw), value._sources, contexts=value._contexts)
+
+    @staticmethod
+    def contains(value: Expr[str], operand: Expr[str] | str) -> Expr[bool]:
+        """Case-sensitive text match; unknown when the value or operand is null."""
+        return _text_match("contains", value, operand)
+
+    @staticmethod
+    def starts_with(value: Expr[str], operand: Expr[str] | str) -> Expr[bool]:
+        return _text_match("starts_with", value, operand)
+
+    @staticmethod
+    def ends_with(value: Expr[str], operand: Expr[str] | str) -> Expr[bool]:
+        return _text_match("ends_with", value, operand)
+
+    @staticmethod
+    def unknown(value: Expr[bool], outcome: Literal["false", "true"]) -> Expr[bool]:
+        """Declare what unknown means where `value` decides something (default `"false"`)."""
+        return Expr._scalar(
+            _expression.unknown(value.raw, outcome), value._sources, contexts=value._contexts
+        )
+
+
+def _text_match(function: str, value: Expr[str], operand: Expr[str] | str) -> Expr[bool]:
+    right = operand.raw if isinstance(operand, Expr) else operand
+    sources, contexts = value._sources, value._contexts
+    if isinstance(operand, Expr):
+        sources = merge_sources(sources, operand._sources)
+        contexts = merge_contexts(contexts, operand._contexts)
+    raw = getattr(_expression, function)(value.raw, right)
+    return Expr._scalar(raw, sources, contexts=contexts)
 
 
 def require_geometry(field: FieldInfo) -> None:

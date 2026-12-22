@@ -612,3 +612,18 @@ def test_explicit_schema_input_field_preserves_the_schema_contract() -> None:
     assert compiled.input.schema_.ref == "#/schemas/schema-field.Request"
     assert compiled.facets.http is not None
     assert compiled.facets.http.inputs[0].port.field == "title"
+
+
+def test_every_schema_with_a_field_records_its_order_even_with_one_field() -> None:
+    group = dryv.group("order")
+    values = group.properties({"Code": prop.string()})
+    group.schemas(
+        {
+            "Single": schema({"code": field(values.Code)}),
+            "Pair": schema({"b": field(values.Code), "a": field(values.Code)}),
+        }
+    )
+    ir = compile_ir(dryv.app("order").groups(group).snapshot())
+    by_suffix = {name.rsplit(".", 1)[-1]: item for name, item in ir.schemas.items()}
+    assert by_suffix["Single"].field_order == ["code"]
+    assert by_suffix["Pair"].field_order == ["b", "a"]

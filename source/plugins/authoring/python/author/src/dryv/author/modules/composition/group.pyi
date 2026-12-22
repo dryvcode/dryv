@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import builtins
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any, Protocol, Self, TypeVar, overload
+from typing import TYPE_CHECKING, Any, Literal, Protocol, Self, TypeVar, overload
 
 if TYPE_CHECKING:
     from dryv.author.modules.composition.app import App
@@ -150,6 +150,8 @@ class __Declarations_schema(Protocol):
         notes: tuple[Note, ...] = (),
         examples: tuple[SchemaExample, ...] = (),
     ) -> Callable[[type[S]], type[S]]: ...
+    @builtins.property
+    def projection(self) -> __Declarations_projection: ...
 
 class __Declarations_projection(Protocol):
     @overload
@@ -330,7 +332,15 @@ class _Declarations:
     def timeout(self, seconds: DurationInput) -> Self: ...
     def delivery(self, value: EventDelivery) -> Self: ...
     def rpc(self, value: Rpc) -> Self: ...
-    def retry(self, *, max_attempts: int, backoff: DurationInput | None = None) -> Self: ...
+    def retry(
+        self,
+        *,
+        max_attempts: int,
+        backoff: DurationInput | None = None,
+        growth: Literal["fixed", "exponential"] | None = None,
+        ceiling: DurationInput | None = None,
+        deadline: Literal["attempt", "call"] | None = None,
+    ) -> Self: ...
     def rate_limit(self, *, limit: int, window: DurationInput, key: TrustedKeyState) -> Self: ...
     def unknown_properties(self, policy: UnknownProperties) -> Self: ...
     def tags(self, *values: str) -> Self: ...

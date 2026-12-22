@@ -37,3 +37,10 @@ class Pattern(Rule):
 class Range(Rule):
     min: int | float | None = None
     max: int | float | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class Size(Rule):
+    """The most bytes a file may have: `Size(max=megabytes(10))`."""
+
+    max: int | None = None

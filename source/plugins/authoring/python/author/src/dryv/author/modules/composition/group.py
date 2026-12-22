@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import builtins
 import re
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any, Self, TypeVar, cast, overload
+from typing import TYPE_CHECKING, Any, Literal, Self, TypeVar, cast, overload
 
 if TYPE_CHECKING:
     from dryv.author.modules.composition.app import App
@@ -85,6 +86,7 @@ from dryv.author.modules.persistence.transaction import (
     build_transaction,
 )
 from dryv.author.modules.persistence.transaction_values import Result
+from dryv.author.modules.schema.capabilities import FieldTemplate
 from dryv.author.modules.schema.condition import define_conditions
 from dryv.author.modules.schema.derivation import derive_projection
 from dryv.author.modules.schema.fields import (
@@ -208,21 +210,15 @@ def _port(built: Operation[Any, Any], value: Any) -> Any:
 
 
 def _read_bindings(handle: Any, read: Any, value: Any) -> tuple[Any, ...]:
-    """`binds = (Params.id, SignedIn, Actor.account)` or a list of such: a read parameter that takes a policy value."""
-    from dryv.author.modules.persistence.bindings import bind_parameter
+    """`binds = (Params.id, ACCOUNT)`, `(Params.id, SignedIn, Actor.account)` or a list of rows."""
+    from dryv.author.modules.persistence.bindings import binding_row
 
     if value is None:
         return ()
     rows = list(value) if isinstance(value, list) else [value]
     if rows and not isinstance(rows[0], (tuple, list)):
         rows = [tuple(rows)]
-    found = []
-    for row in rows:
-        if len(row) != 3:
-            raise AuthoringError("binds takes (parameter, policy, slot) or a list of those")
-        parameter, policy, slot = row
-        found.append(bind_parameter(parameter, policy.field(slot)))
-    return tuple(found)
+    return tuple(binding_row(row) for row in rows)
 
 
 def _custom_effects(built: Operation[Any, Any], value: Any) -> None:
@@ -354,6 +350,12 @@ def _reject_dropped_words(schema: type) -> None:
         and name not in _SCHEMA_WORDS
         and isinstance(value, (str, int, float, tuple, list, dict, set, frozenset))
     )
+    templates = [name for name, value in vars(schema).items() if isinstance(value, FieldTemplate)]
+    if templates:
+        raise AuthoringError(
+            f"Schema {schema.__name__} holds an unbound field template ({', '.join(templates)}); "
+            "call it with a property: title = template(Name)"
+        )
     if dropped:
         raise AuthoringError(
             f"Schema {schema.__name__} does not read {', '.join(dropped)}; a schema class takes "
@@ -377,6 +379,20 @@ def _seconds(value: object) -> int:
     if isinstance(seconds_value, bool) or not isinstance(seconds_value, int):
         raise AuthoringError("A duration is a number of seconds or seconds(), minutes(), hours()")
     return seconds_value
+
+
+class SchemaRegistrar:
+    """The bound `group.schema`: callable for schemas, `.projection` for projections."""
+
+    def __init__(self, declarations: _Declarations) -> None:
+        self._declarations = declarations
+
+    def __call__(self, name: Any = None, /, **options: Any) -> Any:
+        return self._declarations._register_schema(name, **options)
+
+    @property
+    def projection(self) -> Any:
+        return self._declarations.projection
 
 
 class _Declarations:
@@ -431,9 +447,19 @@ class _Declarations:
         target.rpc_default = scope_rpc(value.raw)
         return self
 
-    def retry(self, *, max_attempts: int, backoff: DurationInput | None = None) -> Self:
+    def retry(
+        self,
+        *,
+        max_attempts: int,
+        backoff: DurationInput | None = None,
+        growth: Literal["fixed", "exponential"] | None = None,
+        ceiling: DurationInput | None = None,
+        deadline: Literal["attempt", "call"] | None = None,
+    ) -> Self:
         target = self.raw if self.owner is None else self.owner
-        target.retry_default = retry_state(max_attempts, backoff)
+        target.retry_default = retry_state(
+            max_attempts, backoff, growth=growth, ceiling=ceiling, deadline=deadline
+        )
         return self
 
     def rate_limit(self, *, limit: int, window: DurationInput, key: TrustedKeyState) -> Self:
@@ -639,25 +665,16 @@ class _Declarations:
         self.property(holder.__name__)(family)
         return cast("Property[T]", family)
 
-    @overload
-    def schema(self, name: type[S], /) -> type[S]: ...
+    @builtins.property
+    def schema(self) -> SchemaRegistrar:
+        """`@group.schema`, `@group.schema(...)` and `@group.schema.projection(Source)`."""
+        return SchemaRegistrar(self)
 
-    @overload
-    def schema(
-        self,
-        name: str | None = None,
-        *,
-        role: SchemaRole | None = None,
-        abstract: bool = False,
-        query: ReadHandle | None = None,
-        selection: tuple[Member | FieldInfo, ...] = (),
-        description: str | None = None,
-        tags: tuple[str, ...] = (),
-        notes: tuple[Note, ...] = (),
-        examples: tuple[SchemaExample, ...] = (),
-    ) -> Callable[[type[S]], type[S]]: ...
+    def _register_specialization(self, name: str, concrete: type[Schema]) -> None:
+        """Register a specialization of a generic schema under its own name."""
+        self._register_schema(name)(concrete)
 
-    def schema(
+    def _register_schema(
         self,
         name: str | type[S] | None = None,
         *,
@@ -672,7 +689,7 @@ class _Declarations:
     ) -> Callable[[type[S]], type[S]] | type[S]:
         """Register a schema class; the name is the class name unless a string is given."""
         if isinstance(name, type):
-            return self.schema(None)(name)
+            return self._register_schema(None)(name)
         SchemaMetadata(description, tags, notes, examples)  # a bad value fails here, not later
         if selection and query is None:
             raise AuthoringError("A schema result selection requires a registered read")
@@ -686,6 +703,15 @@ class _Declarations:
             path = resolve_path
 
         def decorate(schema: type[S]) -> type[S]:
+            from dryv.author.modules.schema.generics import HOME, ORIGIN, type_params
+
+            if type_params(schema) and ORIGIN not in vars(schema):
+                if query is not None or abstract:
+                    raise AuthoringError(
+                        "A generic schema is a template; it takes no query or abstract"
+                    )
+                setattr(schema, HOME, self)
+                return schema
             _reject_dropped_words(schema)
             metadata = SchemaMetadata(
                 description if description is not None else declarative.docstring(schema),

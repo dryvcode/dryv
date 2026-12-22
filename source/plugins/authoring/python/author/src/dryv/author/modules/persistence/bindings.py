@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TypeVar
+from typing import Any, TypeVar
 
 from dryv.author.contracts import DeclRef, OperationPortRefState, PolicyProvidedValueState
 from dryv.author.modules.behavior.handles import PolicyValue, ReadHandle
@@ -40,6 +40,27 @@ def bind_parameter(
     else:
         value = PolicyProvidedValueState(policy=source.policy.ref.ref(), name=source.slot.name)
     return ParameterBinding._of(target, value)
+
+
+def binding_row(row: tuple[Any, ...] | list[Any]) -> ParameterBinding:
+    """One `binds` entry: `(parameter, ACCOUNT)` for a named policy value, or the long form
+    `(parameter, policy, slot)`. The source is a verified policy slot, never a caller field."""
+    if len(row) == 2:
+        parameter, value = row
+        if not isinstance(value, PolicyValue):
+            raise AuthoringError(
+                "binds takes (parameter, Policy.field(slot)) or (parameter, policy, slot)"
+            )
+    elif len(row) == 3:
+        parameter, policy, slot = row
+        if not hasattr(policy, "field"):
+            raise AuthoringError("binds names a policy and one of its slots")
+        value = policy.field(slot)
+    else:
+        raise AuthoringError("binds takes (parameter, policy value) or (parameter, policy, slot)")
+    if not isinstance(parameter, Parameter):
+        raise AuthoringError("binds starts with a read parameter")
+    return bind_parameter(parameter, value)
 
 
 def query_parameters(

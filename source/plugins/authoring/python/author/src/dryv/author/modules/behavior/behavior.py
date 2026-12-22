@@ -6,7 +6,7 @@ import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from enum import Enum
-from typing import Literal, get_args
+from typing import Literal, Protocol, get_args
 
 from dryv.author.contracts import (
     AccessState,
@@ -65,13 +65,19 @@ from dryv.author.contracts import (
     ScheduleFacetState,
     SchemaFieldRefState,
     StoreReferenceState,
+    StreamLimitsState,
+    StreamResumeState,
     TrustedKeyState,
     TypeExpressionState,
     ValuePortState,
     WebSocketFacetState,
+    WebSocketInputBindingState,
+    WebSocketOpeningInputState,
+    WebSocketPathInputState,
     WorkflowListenerState,
 )
 from dryv.author.contracts.behavior.operation import BackgroundJobState
+from dryv.author.contracts.foundation.roles import CostRole
 from dryv.author.modules.behavior.failure_profile import FailureProfile, merge_failure_mappings
 from dryv.author.modules.foundation.core import (
     AuthoringError,
@@ -84,6 +90,12 @@ from dryv.author.modules.foundation.core import (
 )
 from dryv.author.modules.foundation.properties import VALUE_KINDS, TypeParameter, input_expression
 from dryv.author.modules.persistence.persistence import MutationDeclaration
+
+
+class ExecutionSetting(Protocol):
+    """A reusable value that refines an operation's execution without being consumed."""
+
+    def apply(self, operation: OperationDeclaration) -> OperationDeclaration: ...
 
 
 class NamedPort:
@@ -124,12 +136,83 @@ def port_states(
 DurationInput = DurationState | int
 
 
-def retry_state(max_attempts: int, backoff: DurationInput | None) -> RetryState:
+def retry_state(
+    max_attempts: int,
+    backoff: DurationInput | None,
+    *,
+    growth: Literal["fixed", "exponential"] | None = None,
+    ceiling: DurationInput | None = None,
+    deadline: Literal["attempt", "call"] | None = None,
+) -> RetryState:
+    """Validate what is knowable here; the Engine still checks the operation as a whole."""
     if isinstance(max_attempts, bool) or not isinstance(max_attempts, int) or max_attempts < 1:
         raise AuthoringError("retry max_attempts must be >= 1")
+    if growth not in (None, "fixed", "exponential"):
+        raise AuthoringError("retry growth is 'fixed' or 'exponential'")
+    if deadline not in (None, "attempt", "call"):
+        raise AuthoringError("retry deadline is 'attempt' or 'call'")
+    delay = None if backoff is None else _duration(backoff, "retry backoff")
+    cap = None if ceiling is None else _duration(ceiling, "retry ceiling")
+    if (growth is not None or cap is not None) and delay is None:
+        raise AuthoringError("retry growth and ceiling need a backoff")
+    if growth == "exponential" and max_attempts < 3:
+        raise AuthoringError("exponential retry growth needs at least three attempts")
+    if cap is not None and delay is not None and cap.seconds < delay.seconds:
+        raise AuthoringError("retry ceiling cannot be shorter than the backoff")
     return RetryState(
-        max_attempts=max_attempts,
-        backoff=None if backoff is None else _duration(backoff, "retry backoff"),
+        max_attempts=max_attempts, backoff=delay, growth=growth, ceiling=cap, deadline=deadline
+    )
+
+
+def stream_limits_state(
+    *,
+    message_bytes: int | None = None,
+    messages: int | None = None,
+    idle: DurationInput | None = None,
+    buffer: int | None = None,
+    pressure: Literal["wait", "fail"] | None = None,
+    half_close: Literal["allowed", "refused"] | None = None,
+    partial: Literal["failure", "end"] | None = None,
+    resume: Literal["reopen"] | tuple[Literal["cursor"], str] | None = None,
+) -> StreamLimitsState:
+    """Bounds and endings of a stream; every field is optional, none is inferred."""
+    for name, count in (
+        ("message_bytes", message_bytes),
+        ("messages", messages),
+        ("buffer", buffer),
+    ):
+        if count is not None and (
+            isinstance(count, bool) or not isinstance(count, int) or count < 1
+        ):
+            raise AuthoringError(f"stream {name} must be a positive integer")
+    if pressure not in (None, "wait", "fail"):
+        raise AuthoringError("stream pressure is 'wait' or 'fail'")
+    if pressure is not None and buffer is None:
+        raise AuthoringError("stream pressure needs a buffer")
+    if half_close not in (None, "allowed", "refused"):
+        raise AuthoringError("stream half_close is 'allowed' or 'refused'")
+    if partial not in (None, "failure", "end"):
+        raise AuthoringError("stream partial is 'failure' or 'end'")
+    resume_state: StreamResumeState | None
+    if resume is None:
+        resume_state = None
+    elif resume == "reopen":
+        resume_state = StreamResumeState(kind="reopen")
+    elif isinstance(resume, tuple) and len(resume) == 2 and resume[0] == "cursor":
+        resume_state = StreamResumeState(
+            kind="cursor", cursor=require_text(resume[1], "cursor input")
+        )
+    else:
+        raise AuthoringError("stream resume is 'reopen' or ('cursor', input_name)")
+    return StreamLimitsState(
+        message_bytes=message_bytes,
+        messages=messages,
+        idle=None if idle is None else _duration(idle, "stream idle"),
+        buffer=buffer,
+        pressure=pressure,
+        half_close=half_close,
+        partial=partial,
+        resume=resume_state,
     )
 
 
@@ -650,14 +733,46 @@ class WebSocketFacet(MetadataMixin):
         self._explanations: list[NoteState] = []
         self._path = require_text(path_value, "WebSocket path")
         self._description: str | None = None
+        self._inputs: list[WebSocketInputBindingState] = []
+        self._recheck: DurationState | None = None
 
     def description(self, value: str) -> WebSocketFacet:
         self._description = require_text(value, "WebSocket facet description")
         return self
 
+    def input(
+        self,
+        port: OperationPortRefState,
+        *,
+        path: str | None = None,
+        opening: bool = False,
+    ) -> WebSocketFacet:
+        """Place a non-streamed input before data flows: from a `{name}` of the route, or from
+        the one typed opening message the caller sends first."""
+        if (path is None) == (not opening):
+            raise AuthoringError("a WebSocket input comes from `path=` or `opening=True`")
+        if port.direction != "input":
+            raise AuthoringError("a WebSocket binding places an operation input")
+        if any(item.port == port for item in self._inputs):
+            raise AuthoringError("a WebSocket input is placed once")
+        source = (
+            WebSocketOpeningInputState()
+            if path is None
+            else WebSocketPathInputState(require_text(path, "WebSocket path input"))
+        )
+        self._inputs.append(WebSocketInputBindingState(port, source))
+        return self
+
+    def recheck(self, every: DurationInput) -> WebSocketFacet:
+        """Authorize again at this interval while the connection stays open."""
+        self._recheck = _duration(every, "WebSocket recheck")
+        return self
+
     def to_state(self) -> WebSocketFacetState:
         return WebSocketFacetState(
             path=self._path,
+            inputs=tuple(self._inputs),
+            recheck=self._recheck,
             description=self._description,
             tags=self._metadata_tags(),
             roles=self._metadata_roles(),
@@ -716,14 +831,53 @@ def interval(every: DurationInput) -> IntervalScheduleState:
     return IntervalScheduleState(_duration(every, "schedule interval"))
 
 
-def daily(hour: int, minute: int = 0, time_zone: str = "UTC") -> DailyScheduleState:
+def daily(
+    hour: int,
+    minute: int = 0,
+    time_zone: str = "UTC",
+    *,
+    skipped: Literal["after", "skip"] | None = None,
+    repeated: Literal["first", "second", "both"] | None = None,
+) -> DailyScheduleState:
+    if skipped not in (None, "after", "skip"):
+        raise AuthoringError("a skipped local time runs 'after' the gap or is skipped ('skip')")
+    if repeated not in (None, "first", "second", "both"):
+        raise AuthoringError("a repeated local time runs 'first', 'second' or 'both'")
     if not 0 <= hour <= 23:
         raise AuthoringError("daily schedule hour must be 0-23")
     if not 0 <= minute <= 59:
         raise AuthoringError("daily schedule minute must be 0-59")
     return DailyScheduleState(
-        hour=hour, minute=minute, time_zone=require_text(time_zone, "time zone")
+        hour=hour,
+        minute=minute,
+        time_zone=require_text(time_zone, "time zone"),
+        skipped=skipped,
+        repeated=repeated,
     )
+
+
+_TIME_OF_DAY = re.compile(r"(\d{1,2}):(\d{2})")
+_ZONE = re.compile(r"UTC|[A-Za-z]+(?:/[A-Za-z0-9_+\-]+)+")
+
+
+def daily_at(
+    at: str,
+    zone: str = "UTC",
+    *,
+    skipped: Literal["after", "skip"] | None = None,
+    repeated: Literal["first", "second", "both"] | None = None,
+) -> DailyScheduleState:
+    """`daily_at("03:00", "Africa/Nairobi")`: local clock time in a named IANA zone.
+
+    The zone name, not a fixed offset, is kept so the scheduler can apply the local clock rules.
+    """
+
+    match = _TIME_OF_DAY.fullmatch(at.strip()) if isinstance(at, str) else None
+    if match is None:
+        raise AuthoringError("a daily time is written HH:MM, for example '03:00'")
+    if zone != "UTC" and not _ZONE.fullmatch(zone):
+        raise AuthoringError("a schedule zone is an IANA name such as 'Africa/Nairobi' or 'UTC'")
+    return daily(int(match.group(1)), int(match.group(2)), zone, skipped=skipped, repeated=repeated)
 
 
 class ScheduleFacet(MetadataMixin):
@@ -733,14 +887,48 @@ class ScheduleFacet(MetadataMixin):
         self._explanations: list[NoteState] = []
         self._schedule = schedule
         self._description: str | None = None
+        self._authority: Literal["system"] | None = None
+        self._overlap: Literal["skip", "queue", "allow"] | None = None
+        self._missed: Literal["skip", "catch-up", "merge"] | None = None
+        self._batch: int | None = None
 
     def description(self, value: str) -> ScheduleFacet:
         self._description = require_text(value, "schedule facet description")
         return self
 
+    def system(self) -> ScheduleFacet:
+        """Run as a trusted system identity, never a caller; required with `across`."""
+        self._authority = "system"
+        return self
+
+    def overlap(self, value: Literal["skip", "queue", "allow"]) -> ScheduleFacet:
+        """A run that starts before the last ended; `allow` needs replay protection."""
+        if value not in ("skip", "queue", "allow"):
+            raise AuthoringError("schedule overlap is 'skip', 'queue' or 'allow'")
+        self._overlap = value
+        return self
+
+    def missed(self, value: Literal["skip", "catch-up", "merge"]) -> ScheduleFacet:
+        """Runs missed while the scheduler was down."""
+        if value not in ("skip", "catch-up", "merge"):
+            raise AuthoringError("schedule missed is 'skip', 'catch-up' or 'merge'")
+        self._missed = value
+        return self
+
+    def batch(self, records: int) -> ScheduleFacet:
+        """The most records one run visits; required with `across`."""
+        if isinstance(records, bool) or not isinstance(records, int) or records < 1:
+            raise AuthoringError("schedule batch must be a positive integer")
+        self._batch = records
+        return self
+
     def to_state(self) -> ScheduleFacetState:
         return ScheduleFacetState(
             schedule=self._schedule,
+            authority=self._authority,
+            overlap=self._overlap,
+            missed=self._missed,
+            batch=self._batch,
             description=self._description,
             tags=self._metadata_tags(),
             roles=self._metadata_roles(),
@@ -796,6 +984,9 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         self._cache: CacheState | None = None
         self._transaction: RequiredState | None = None
         self._retry: RetryState | None = None
+        self._expiry: DurationState | None = None
+        self._stream: StreamLimitsState | None = None
+        self._cost: Literal["cheap", "costly"] | None = None
         self._approval: tuple[OperationPortRefState, ...] | None = None
         self._idempotency: IdempotencyState | None = None
         self._audit: RequiredState | None = None
@@ -1018,9 +1209,54 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         return self
 
     def retry(
-        self, *, max_attempts: int, backoff: DurationInput | None = None
+        self,
+        *,
+        max_attempts: int,
+        backoff: DurationInput | None = None,
+        growth: Literal["fixed", "exponential"] | None = None,
+        ceiling: DurationInput | None = None,
+        deadline: Literal["attempt", "call"] | None = None,
     ) -> OperationDeclaration:
-        self._retry = retry_state(max_attempts, backoff)
+        self._retry = retry_state(
+            max_attempts, backoff, growth=growth, ceiling=ceiling, deadline=deadline
+        )
+        return self
+
+    def expiry(self, value: DurationInput) -> OperationDeclaration:
+        """How long an approval decision stays valid; needs `confirm`."""
+        self._expiry = _duration(value, "approval expiry")
+        return self
+
+    def stream_limits(
+        self,
+        *,
+        message_bytes: int | None = None,
+        messages: int | None = None,
+        idle: DurationInput | None = None,
+        buffer: int | None = None,
+        pressure: Literal["wait", "fail"] | None = None,
+        half_close: Literal["allowed", "refused"] | None = None,
+        partial: Literal["failure", "end"] | None = None,
+        resume: Literal["reopen"] | tuple[Literal["cursor"], str] | None = None,
+    ) -> OperationDeclaration:
+        """Bound and end a stream; the operation must stream an input or its output."""
+        self._stream = stream_limits_state(
+            message_bytes=message_bytes,
+            messages=messages,
+            idle=idle,
+            buffer=buffer,
+            pressure=pressure,
+            half_close=half_close,
+            partial=partial,
+            resume=resume,
+        )
+        return self
+
+    def cost(self, value: str | CostRole) -> OperationDeclaration:
+        """A planning hint about the work one call does; never relaxes bounds or access."""
+        hint = str(getattr(value, "value", value))
+        super().cost(hint)  # keeps the role word packs already read
+        self._cost = "costly" if hint == "costly" else "cheap"
         return self
 
     def confirm(self, *ports: OperationPortRefState) -> OperationDeclaration:
@@ -1088,6 +1324,12 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
         )
         return self
 
+    def use(self, *settings: ExecutionSetting) -> OperationDeclaration:
+        """Apply reusable execution settings (Retry, Timeout, Cache, Limit, Once) in order."""
+        for setting in settings:
+            setting.apply(self)
+        return self
+
     def use_failures(self, *profiles: FailureProfile) -> OperationDeclaration:
         self._failure_profiles.extend(profiles)
         return self
@@ -1148,6 +1390,7 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
                 )
             )
         return OperationState(
+            cost=self._cost,
             paging=self._paging,
             owns=self._owns,
             owns_output=self._owns_output,
@@ -1194,6 +1437,8 @@ class OperationDeclaration(Declaration, MetadataMixin, OperationPorts):
                 transaction=self._transaction,
                 retry=self._retry,
                 approval=self._approval,
+                expiry=self._expiry,
+                stream=self._stream,
                 idempotency=self._idempotency,
                 audit=self._audit,
                 invalidates=self._invalidates,

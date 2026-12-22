@@ -40,7 +40,7 @@ from dryv.author.contracts import (
     StoreState,
 )
 from dryv.author.contracts.composition.application import ApplicationRelayState
-from dryv.author.modules.behavior.behavior import UnknownProperties
+from dryv.author.modules.behavior.behavior import DurationInput, UnknownProperties, _duration
 from dryv.author.modules.behavior.failure_profile import FailureProfile
 from dryv.author.modules.foundation.core import (
     AuthoringError,
@@ -499,10 +499,21 @@ class ApplicationDeclaration(Declaration, MetadataMixin):
         return self
 
     def add_relay(
-        self, provider: ApplicationDeclaration, *operations: Ref, policies: Sequence[Ref]
+        self,
+        provider: ApplicationDeclaration,
+        *operations: Ref,
+        policies: Sequence[Ref],
+        approvals: Literal["exact"] | None = None,
+        expiry: DurationInput | None = None,
+        streams: bool = False,
     ) -> Self:
         if not operations or not policies or provider is self:
             raise AuthoringError("A relay needs another application, operations and policies")
+        if approvals not in (None, "exact"):
+            raise AuthoringError("relay approvals is 'exact'")
+        if expiry is not None and approvals is None:
+            raise AuthoringError("relay expiry needs approvals")
+        wait = None if expiry is None else _duration(expiry, "relay expiry")
         required = tuple(
             as_decl_ref(item, frozenset({"policy"}), "relay policy") for item in policies
         )
@@ -511,6 +522,9 @@ class ApplicationDeclaration(Declaration, MetadataMixin):
                 application=provider.ref(),
                 operation=as_decl_ref(op, frozenset({"operation"}), "relayed operation"),
                 policies=required,
+                approvals=approvals,
+                expiry=wait,
+                streams=streams,
             )
             for op in operations
         )

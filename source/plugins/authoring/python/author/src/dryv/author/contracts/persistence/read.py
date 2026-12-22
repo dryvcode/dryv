@@ -213,6 +213,7 @@ class QueryState:
     group_by: tuple[QueryColumnState, ...] | None = None
     distinct: Literal[True] | None = None
     extends: DeclRef | None = None
+    cost: Literal["cheap", "costly"] | None = None
     abstract: Literal[True] | None = None
     pages: QueryPagesState | None = None
     dynamic: QueryDynamicState | None = None

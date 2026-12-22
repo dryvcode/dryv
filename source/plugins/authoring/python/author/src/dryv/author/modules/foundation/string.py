@@ -27,6 +27,13 @@ class StringFactory:
     ) -> StringSpec:
         if length is not None and (min_length is not None or max_length is not None):
             raise AuthoringError("Give length= or min_length=/max_length=, not both")
+        if kind is not None and not (
+            isinstance(kind, StringKind)
+            or (isinstance(kind, type) and issubclass(kind, StringKind))
+        ):
+            raise AuthoringError(
+                f"Property.string takes a string kind such as kind.Email, not {kind!r}"
+            )
         if kind is None:
             value = prop.string()
             if min_length is not None or max_length is not None:

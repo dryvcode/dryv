@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Generic, Literal, Protocol, Self, TypeVar, cast, overload
 
 from dryv.author.contracts import (
+    DurationState,
     IdempotencyState,
     OperationEffectsState,
     OperationPortRefState,
@@ -22,6 +24,7 @@ from dryv.author.contracts.foundation.roles import CostRole
 from dryv.author.contracts.foundation.vocabulary import OperationRole, Participation, require_choice
 from dryv.author.modules.behavior.behavior import (
     DurationInput,
+    ExecutionSetting,
     Inherit,
     UnknownProperties,
     _duration,
@@ -100,6 +103,27 @@ def _input_fields(schema: type[Schema]) -> dict[str, FieldInfo]:
         if issubclass(base, Input):
             fields.update(local_fields(base))
     return fields
+
+
+def _schema_list(values: Sequence[object]) -> tuple[type[Schema], ...]:
+    """An ordered list of input schemas; each is a schema class and no field name repeats."""
+    if not values:
+        raise AuthoringError("Use an absent input instead of an empty list of schemas")
+    seen: dict[str, type[Schema]] = {}
+    schemas: list[type[Schema]] = []
+    for item in values:
+        if not isinstance(item, type) or not issubclass(item, Schema) or issubclass(item, Input):
+            raise AuthoringError("An input list takes schema classes")
+        if any(item is previous for previous in schemas):
+            raise AuthoringError(f"Input schema {item.__name__} is listed twice")
+        for name in fields_of(item):
+            if name in seen:
+                raise AuthoringError(
+                    f"Input field {name!r} appears in both {seen[name].__name__} and {item.__name__}"
+                )
+            seen[name] = item
+        schemas.append(item)
+    return tuple(schemas)
 
 
 @dataclass(frozen=True, init=False)
@@ -441,14 +465,37 @@ class Operation(Generic[P, Q]):
         array: Literal[False] = False,
     ) -> None: ...
 
+    @overload
+    def __init__(
+        self: Operation[tuple[InputPort[Schema], ...], OutputPort[OutputSchema]],
+        *,
+        input: Sequence[type[Schema]],
+        output: type[OutputSchema],
+        array: Literal[False] = False,
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Operation[tuple[InputPort[Schema], ...], None],
+        *,
+        input: Sequence[type[Schema]],
+        output: None = None,
+        array: Literal[False] = False,
+    ) -> None: ...
+
     def __init__(
         self,
         *,
-        input: type[Schema] | ProjectionSchema | None = None,
+        input: type[Schema] | ProjectionSchema | Sequence[type[Schema]] | None = None,
         output: type[Schema] | ProjectionSchema | Property[T] | None = None,
         array: bool = False,
     ) -> None:
         raw = OperationDeclaration()
+        listed: tuple[type[Schema], ...] | None = None
+        if isinstance(input, Sequence):
+            listed = _schema_list(input)
+            raw.inputs(*(schema_ref(item) for item in listed))
+            input = None
         for direction, target in (("input", input), ("output", output)):
             if target is None:
                 continue
@@ -494,7 +541,16 @@ class Operation(Generic[P, Q]):
             raw.output_array(output.ref if isinstance(output, Property) else schema_ref(output))
         self.raw = raw
         # The overloads constrain P/Q to the exact present or absent port combination.
-        self.input = cast(P, None if input is None else InputPort[Schema]._of(input, raw.input(0)))
+        self.input = cast(
+            P,
+            tuple(
+                InputPort[Schema]._of(item, raw.input(index)) for index, item in enumerate(listed)
+            )
+            if listed is not None
+            else None
+            if input is None
+            else InputPort[Schema]._of(input, raw.input(0)),
+        )
         self.output = cast(
             Q,
             None
@@ -508,7 +564,8 @@ class Operation(Generic[P, Q]):
             ),
         )
         self.ref: OperationRef | None = None
-        self.group: SourceGroup | None = None
+        self._group: SourceGroup | None = None
+        self._pending_facets: OperationFacets | None = None
 
     @overload
     def query(
@@ -666,9 +723,57 @@ class Operation(Generic[P, Q]):
         self.raw.async_(value)
         return self
 
-    def timeout(self, seconds: DurationInput) -> Self:
-        self.raw.timeout(seconds)
+    def use(self, *settings: ExecutionSetting) -> Self:
+        """Apply reusable settings (Retry, Timeout, Cache, Limit, Once) in order; a later local
+        setting of the same kind replaces them. The shared values are never consumed."""
+        self.raw.use(*settings)
         return self
+
+    def timeout(self, seconds: DurationInput | ExecutionSetting) -> Self:
+        if isinstance(seconds, (DurationState, int)):
+            self.raw.timeout(seconds)
+            return self
+        if not isinstance(seconds, (float, str)) and hasattr(seconds, "apply"):
+            self.raw.use(seconds)
+            return self
+        self.raw.timeout(cast("DurationInput", seconds))
+        return self
+
+    def limit(
+        self,
+        setting: ExecutionSetting | None = None,
+        *,
+        requests: int | None = None,
+        within: DurationInput | None = None,
+        key: InputField[T] | TrustedKeyState | None = None,
+    ) -> Self:
+        """A shared `Limit(...)` value, or `.limit(requests=5, within=60, key=...)`."""
+        if setting is not None:
+            if requests is not None or within is not None or key is not None:
+                raise AuthoringError("limit takes a Limit value or its arguments, not both")
+            self.raw.use(setting)
+            return self
+        if requests is None or within is None or key is None:
+            raise AuthoringError("limit needs requests, within and key")
+        return self.rate_limit(limit=requests, window=cast("int", within), key=key)
+
+    def once(
+        self,
+        setting: ExecutionSetting | None = None,
+        *,
+        key: InputField[Any] | Literal["client"] | None = None,
+        boundary: PolicyValue[Any] | Literal["caller"] | None = None,
+        retention: DurationInput | None = None,
+    ) -> Self:
+        """A shared `Once(...)` value, or `.once(key=..., boundary=..., retention=...)`."""
+        if setting is not None:
+            if key is not None or boundary is not None or retention is not None:
+                raise AuthoringError("once takes a Once value or its arguments, not both")
+            self.raw.use(setting)
+            return self
+        if key is None or boundary is None or retention is None:
+            raise AuthoringError("once needs key, boundary and retention")
+        return self.idempotent_by(key, boundary=boundary, retention=retention)
 
     def rate_limit(self, *, limit: int, window: int, key: InputField[T] | TrustedKeyState) -> Self:
         """Add a limit keyed by an input of this operation or a trusted value."""
@@ -680,8 +785,24 @@ class Operation(Generic[P, Q]):
             self.raw.rate_limit(limit=limit, window=window, key=key)
         return self
 
-    def cache(self, *, ttl: int, shared: bool = False) -> Self:
-        """Reuse results within the verified caller and record scope unless explicitly public."""
+    def cache(
+        self,
+        setting: ExecutionSetting | None = None,
+        *,
+        ttl: int | None = None,
+        shared: bool = False,
+    ) -> Self:
+        """Reuse results within the verified caller and record scope unless explicitly public.
+
+        Takes a shared `Cache(...)` value, or `ttl=` and `shared=`.
+        """
+        if setting is not None:
+            if ttl is not None or shared:
+                raise AuthoringError("cache takes a Cache value or its arguments, not both")
+            self.raw.use(setting)
+            return self
+        if ttl is None:
+            raise AuthoringError("cache needs a duration (ttl=) or a Cache value")
         self.raw.cache(ttl=ttl, shared=shared)
         return self
 
@@ -689,8 +810,32 @@ class Operation(Generic[P, Q]):
         self.raw.transactional(required)
         return self
 
-    def retry(self, *, max_attempts: int, backoff: DurationInput | None = None) -> Self:
-        self.raw.retry(max_attempts=max_attempts, backoff=backoff)
+    def retry(
+        self,
+        setting: ExecutionSetting | None = None,
+        *,
+        max_attempts: int | None = None,
+        backoff: DurationInput | None = None,
+        growth: Literal["fixed", "exponential"] | None = None,
+        ceiling: DurationInput | None = None,
+        deadline: Literal["attempt", "call"] | None = None,
+    ) -> Self:
+        """A shared `Retry(...)` value, or `max_attempts=` with optional `backoff=`, `growth=`,
+        `ceiling=` and `deadline=`."""
+        if setting is not None:
+            if any(v is not None for v in (max_attempts, backoff, growth, ceiling, deadline)):
+                raise AuthoringError("retry takes a Retry value or its arguments, not both")
+            self.raw.use(setting)
+            return self
+        if max_attempts is None:
+            raise AuthoringError("retry needs max_attempts or a Retry value")
+        self.raw.retry(
+            max_attempts=max_attempts,
+            backoff=backoff,
+            growth=growth,
+            ceiling=ceiling,
+            deadline=deadline,
+        )
         return self
 
     def audit(self, required: bool = True) -> Self:
@@ -705,8 +850,39 @@ class Operation(Generic[P, Q]):
         self.raw.roles(*values)
         return self
 
-    def cost(self, value: CostRole) -> Self:
+    def cost(self, value: CostRole | Literal["cheap", "costly"]) -> Self:
+        """A planning hint about the work one call does; never relaxes bounds or access."""
         self.raw.cost(value)
+        return self
+
+    def expiry(self, value: DurationInput) -> Self:
+        """How long an approval decision stays valid; needs `confirm`."""
+        self.raw.expiry(value)
+        return self
+
+    def stream_limits(
+        self,
+        *,
+        message_bytes: int | None = None,
+        messages: int | None = None,
+        idle: DurationInput | None = None,
+        buffer: int | None = None,
+        pressure: Literal["wait", "fail"] | None = None,
+        half_close: Literal["allowed", "refused"] | None = None,
+        partial: Literal["failure", "end"] | None = None,
+        resume: Literal["reopen"] | tuple[Literal["cursor"], str] | None = None,
+    ) -> Self:
+        """Bound and end a stream; the operation must stream an input or its output."""
+        self.raw.stream_limits(
+            message_bytes=message_bytes,
+            messages=messages,
+            idle=idle,
+            buffer=buffer,
+            pressure=pressure,
+            half_close=half_close,
+            partial=partial,
+            resume=resume,
+        )
         return self
 
     def notes(self, kind: KindChoice, text: str) -> Self:
@@ -777,35 +953,72 @@ class Operation(Generic[P, Q]):
         self.raw.invalidates(*refs)
         return self
 
+    @property
+    def group(self) -> SourceGroup | None:
+        """The group this operation was registered in; unset until registration."""
+        return self._group
+
+    @group.setter
+    def group(self, value: SourceGroup | None) -> None:
+        self._group = value
+        pending, self._pending_facets = self._pending_facets, None
+        if value is not None and pending is not None:
+            # Facets written inline on a class are built once the group's HTTP scope is known,
+            # so inherited placement and confirmation match the post-registration form.
+            self._build_facets(pending)
+
     def _http_scope(self) -> HttpScope | None:
         """The HTTP scope of the group this operation was registered in."""
         group = self.group
         return None if group is None or group.scope_facets is None else group.scope_facets.http
 
-    def facets(self, facets: OperationFacets) -> Self:
+    def facets(self, *values: Any) -> Self:
+        """Reachability: one container, or one typed facet per kind."""
+        from dryv.author.modules.interface.facets import OperationFacets as _Facets
+
+        if len(values) == 1 and isinstance(values[0], (tuple, list)):
+            values = tuple(values[0])
+        if len(values) == 1 and isinstance(values[0], _Facets):
+            facets = values[0]
+        else:
+            facets = _Facets.of(*values)
         if facets.http is not None:
             facets.http._validate_attachment(self.raw)
         rpc = None if isinstance(facets.rpc, Inherit) else facets.rpc
         for value in (facets.websocket, rpc, facets.schedule):
             if value is not None:
                 value._validate_attachment(self.raw)
+        self.raw.rpc_excluded = facets.rpc is None
+        # Ownership is claimed now, so a facet already used by another operation is refused here
+        # whether or not the group's scope is known yet.
+        self._claim_facets(facets)
+        if self._group is None and self.ref is None:
+            self._pending_facets = facets
+            return self
+        self._build_facets(facets)
+        return self
+
+    def _claim_facets(self, facets: OperationFacets) -> None:
+        rpc = None if isinstance(facets.rpc, Inherit) else facets.rpc
+        if facets.http is not None:
+            facets.http.attach(self.raw)
+        for value in (facets.websocket, rpc, facets.schedule):
+            if value is not None:
+                value._attach(self.raw)
+
+    def _build_facets(self, facets: OperationFacets) -> None:
+        rpc = None if isinstance(facets.rpc, Inherit) else facets.rpc
         if facets.http is not None:
             http = facets.http
             # Placements are resolved when the facet becomes a state, so a scope written on the
             # operation's group after this call still applies.
             http.raw.defer(lambda: http.resolve(self.input, self.output, self._http_scope()))
-            http.attach(self.raw)
-        for value in (facets.websocket, rpc, facets.schedule):
-            if value is not None:
-                value._attach(self.raw)
         self.raw.facets(
             http=None if facets.http is None else facets.http.raw,
             websocket=None if facets.websocket is None else facets.websocket.raw,
             rpc=None if rpc is None else rpc.raw,
             schedule=None if facets.schedule is None else facets.schedule.raw,
         )
-        self.raw.rpc_excluded = facets.rpc is None
-        return self
 
 
 operation = Operation

@@ -22,6 +22,7 @@ from dryv.author.modules.persistence.storage import (
 from dryv.author.modules.schema.fields import Composite, schema_ref
 from dryv.author.modules.schema.invariants import local_invariants
 from dryv.author.modules.snapshot.capture import detach_snapshot, validate_references
+from dryv.author.modules.snapshot.checks import check_failure_codes, check_guaranteed_context
 
 
 def validate_expression_dependencies(state: AuthorState, groups: tuple[SourceGroup, ...]) -> None:
@@ -95,6 +96,8 @@ def infer_owner_policies(
 
 def lower_snapshot(state: AuthorState, groups: tuple[SourceGroup, ...]) -> AuthorState:
     validate_expression_dependencies(state, groups)
+    check_failure_codes(state)
+    check_guaranteed_context(state)
     schemas = {
         raw.identity: schema for group in groups for schema, raw in group.schemas_by_class.items()
     }

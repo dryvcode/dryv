@@ -488,6 +488,12 @@ def resolve_settings(
                 *(() if feature is None else feature._profiles_for(mutation is not None)),
                 *operation._failure_profiles,
             )
+            for mapping in http_facet.failures:
+                if mapping.failure not in failures:
+                    raise AuthoringError(
+                        f"Operation {name} maps a failure it does not declare; "
+                        "declare it with failures(...) or remove the HTTP status"
+                    )
             mappings = {mapping.failure: mapping for mapping in http_facet.failures}
             for failure in failures:
                 if failure in mappings:

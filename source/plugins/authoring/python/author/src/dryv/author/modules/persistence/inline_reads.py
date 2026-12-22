@@ -9,7 +9,7 @@ from dryv.author.modules.behavior.handles import Failure, ReadHandle
 from dryv.author.modules.behavior.operations import InputPort, Operation, OutputPort
 from dryv.author.modules.foundation.core import AuthoringError
 from dryv.author.modules.persistence.bindings import ParameterBinding, bind_parameter
-from dryv.author.modules.persistence.paging import PageStyle, apply_paging
+from dryv.author.modules.persistence.paging import PageStyle, apply_paging, require_complete
 from dryv.author.modules.persistence.query import Parameter
 from dryv.author.modules.persistence.reads import Read
 from dryv.author.modules.schema.fields import ProjectionSchema, Schema
@@ -43,6 +43,9 @@ def read_of(
 def _rows_schema(operation: Operation[Any, Any], style: PageStyle | None) -> type[Schema]:
     """The schema of the rows an operation returns: its page items, its list or its result."""
     if style is not None:
+        require_complete(style)
+        if style.items is None:
+            raise AuthoringError("The page style names no items field")
         shape = style.items._shape
         found = shape if isinstance(shape, (type, ProjectionSchema)) or shape is None else shape()
     else:

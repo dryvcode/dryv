@@ -195,7 +195,7 @@ class Encoder:
             projected = projection["fields"]
             assert isinstance(projected, dict)
             order = [*projected, *order]
-        if len(order) > 1:
+        if order:
             result["field_order"] = order
         return result
 

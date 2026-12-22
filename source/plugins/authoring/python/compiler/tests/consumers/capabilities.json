@@ -7575,6 +7575,14 @@
     "source": "behavior/operation.ts",
     "status": "implemented"
   },
+  "typescript:OperationDeclaration.approvalExpiry": {
+    "capability": "behavior.operation",
+    "domain": "behavior",
+    "evidence": [],
+    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "source": "behavior/operation.ts",
+    "status": "missing"
+  },
   "typescript:OperationDeclaration.async": {
     "capability": "behavior.operation",
     "domain": "behavior",
@@ -7612,6 +7620,22 @@
     "prototype": "Operation.confirm(*inputs)",
     "source": "behavior/operation.ts",
     "status": "implemented"
+  },
+  "typescript:OperationDeclaration.cost": {
+    "capability": "behavior.operation",
+    "domain": "behavior",
+    "evidence": [],
+    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "source": "behavior/operation.ts",
+    "status": "missing"
+  },
+  "typescript:OperationDeclaration.streamLimits": {
+    "capability": "behavior.operation",
+    "domain": "behavior",
+    "evidence": [],
+    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "source": "behavior/operation.ts",
+    "status": "missing"
   },
   "typescript:OperationDeclaration.unknownProperties": {
     "capability": "behavior.operation",
@@ -8982,6 +9006,14 @@
     "prototype": "Row.field returns typed QueryValue; compare/equal/literal/null/order use scoped arguments and existing canonical predicates",
     "source": "definitions/queries.ts",
     "status": "implemented"
+  },
+  "typescript:StreamLimitsState": {
+    "capability": "behavior.retry",
+    "domain": "behavior",
+    "evidence": [],
+    "prototype": "Not yet fully mapped; see the domain status table in decision 0021.",
+    "source": "contracts/behavior.ts",
+    "status": "missing"
   },
   "typescript:allOf": {
     "capability": "reads.query-column",

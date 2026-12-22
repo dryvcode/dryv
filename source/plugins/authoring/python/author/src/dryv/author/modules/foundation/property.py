@@ -27,7 +27,7 @@ from dryv.author.modules.foundation.enum_registration import EnumRule
 from dryv.author.modules.foundation.families import FamilyContract
 from dryv.author.modules.foundation.number import NumberFactory
 from dryv.author.modules.foundation.properties import prop
-from dryv.author.modules.foundation.rules import Range
+from dryv.author.modules.foundation.rules import Range, Size
 from dryv.author.modules.foundation.string import StringFactory
 from dryv.author.modules.foundation.temporal import TemporalFactory
 from dryv.author.modules.foundation.values import (
@@ -133,10 +133,27 @@ class Property(PropertyInfo, FamilyContract[T], Generic[T]):
         return PropertySpec(prop.boolean())
 
     @staticmethod
-    def file(*kinds: str | tuple[str, ...]) -> FilePropertySpec:
-        """A file of the given media types; `.size(max=...)` limits its bytes."""
-        names = [n for kind in kinds for n in ((kind,) if isinstance(kind, str) else kind)]
-        return FilePropertySpec(prop.file(tuple(dict.fromkeys(names)), None))
+    def file(
+        *media: str | tuple[str, ...],
+        kinds: tuple[str, ...] | tuple[tuple[str, ...], ...] | None = None,
+        size: Size | None = None,
+        description: str | None = None,
+    ) -> FilePropertySpec:
+        """A file of the given media types, in one call: `Property.file(kinds=(PDF,), size=Size(max=...))`.
+
+        The media types are positional or `kinds=`, a group such as `PDF` or a single type; `size`
+        limits the bytes. A file property is the finite content; whether it travels as multipart
+        or a download is the transport's choice.
+        """
+        chosen = (*media, *(kinds or ()))
+        names = [n for kind in chosen for n in ((kind,) if isinstance(kind, str) else kind)]
+        spec = FilePropertySpec(prop.file(tuple(dict.fromkeys(names)), None))
+        if size is not None:
+            given = size.given()
+            if "max" not in given:
+                raise AuthoringError("Size needs a max in bytes")
+            spec = spec.size(max=given["max"])
+        return spec if description is None else spec.description(description)
 
     @staticmethod
     def json(
@@ -160,16 +177,21 @@ class Property(PropertyInfo, FamilyContract[T], Generic[T]):
 
     @staticmethod
     @overload
-    def enum(value: type[E], *, members: tuple[Member[E], ...] = ()) -> EnumSpec[E]: ...
+    def enum(
+        value: type[E], *, members: tuple[Member[E], ...] = (), ordered: bool = False
+    ) -> EnumSpec[E]: ...
 
     @staticmethod
     def enum(
-        value: type[E] | None = None, *, members: tuple[Member[E], ...] = ()
+        value: type[E] | None = None,
+        *,
+        members: tuple[Member[E], ...] = (),
+        ordered: bool = False,
     ) -> EnumSpec[E] | EnumRule:
         """An enum of `value`, or with no argument the rule for a class that lists its values."""
         if value is None:
-            if members:
-                raise AuthoringError("Enum metadata needs the enum it describes")
+            if members or ordered:
+                raise AuthoringError("Enum metadata and order need the enum they describe")
             return EnumRule()
         metadata: dict[str, Member[E]] = {}
         for member in members:
@@ -189,7 +211,8 @@ class Property(PropertyInfo, FamilyContract[T], Generic[T]):
                 title=None if annotation is None else annotation.title,
                 description=None if annotation is None else annotation.description,
             )
-        return EnumSpec(prop.enum(declarations), _value_type=value)
+        spec: EnumSpec[E] = EnumSpec(prop.enum(declarations), _value_type=value)
+        return spec.ordered(True) if ordered else spec
 
     @staticmethod
     @overload
