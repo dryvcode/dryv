@@ -6,6 +6,7 @@ from types import MappingProxyType
 
 from dryv.engine.contracts.generation.usage.packs import ActivationFilter, PackActivation
 from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
 from dryv.engine.modules.generation.planning.models import PlanningError, SubjectIdentity
 from dryv.engine.modules.generation.planning.resolution.references import semantic_references
 from dryv.engine.modules.semantic.schemas import effective_storage_store
@@ -68,6 +69,18 @@ def _relay_types(indexes: SemanticIndexes, relays: frozenset[str]) -> set[Subjec
     return needed
 
 
+def _selection_store(ir: DryvIR, name: str) -> str | None:
+    # A result belongs to its query's store without becoming a stored entity.
+    source = ir.schemas[name].from_query
+    if source is not None:
+        query = ir.queries.get(source.query.ref.removeprefix("#/queries/"))
+        if isinstance(query, TransactionQuery):
+            return query.store.ref.removeprefix("#/stores/")
+        if query is not None:
+            name = query.root.ref.removeprefix("#/schemas/")
+    return effective_storage_store(ir, name)
+
+
 def scope_indexes(
     indexes: SemanticIndexes,
     app_name: str | None,
@@ -117,7 +130,7 @@ def scope_indexes(
         if (
             stores
             and identity.subject == "schema"
-            and effective_storage_store(ir, identity.ref.removeprefix("#/schemas/")) not in stores
+            and _selection_store(ir, identity.ref.removeprefix("#/schemas/")) not in stores
         ):
             continue
         if identity.ref in relays:

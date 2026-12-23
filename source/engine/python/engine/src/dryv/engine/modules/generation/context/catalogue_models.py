@@ -149,6 +149,7 @@ from dryv.engine.contracts.generation.context.properties import (
     UnionPropertyContext,
 )
 from dryv.engine.contracts.generation.context.read_plan import (
+    QueryResultContext,
     ReadPlanAssignmentContext,
     ReadPlanColumnContext,
     ReadPlanDynamicContext,
@@ -373,6 +374,7 @@ SEMANTIC_CONTEXT_MODELS: tuple[type[BaseModel], ...] = (
     ReadPlanColumnContext,
     ReadPlanPredicateContext,
     ReadPlanOrderContext,
+    QueryResultContext,
     ReadPlanSelectionContext,
     ReadPlanSourceContext,
     ReadPlanParameterContext,

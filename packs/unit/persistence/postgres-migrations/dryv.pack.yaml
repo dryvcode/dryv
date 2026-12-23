@@ -31,6 +31,7 @@ migrations:
       set-comment,
       create-table,
       create-partition,
+      rename-column,
       add-column,
       create-index,
       add-foreign-key,

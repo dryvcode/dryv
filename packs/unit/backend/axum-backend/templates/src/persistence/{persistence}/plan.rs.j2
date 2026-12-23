@@ -337,7 +337,12 @@ pub struct Atomic {
     pub result: Value,
 }
 #[derive(Clone, Debug, Deserialize)]
+pub struct Participant {
+    pub result: Option<String>,
+}
+#[derive(Clone, Debug, Deserialize)]
 pub struct Plan {
+    pub custom: Option<Participant>,
     pub extension: Option<String>,
     pub cache_seconds: Option<i64>,
     #[serde(default)]

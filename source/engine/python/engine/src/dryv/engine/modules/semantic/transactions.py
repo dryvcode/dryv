@@ -73,6 +73,12 @@ def validate_value(
     else:
         source = value_shape(ir, query, value, available)
         if (
+            isinstance(source, SchemaField)
+            and source.sensitive
+            and not (isinstance(target, SchemaField) and target.sensitive)
+        ):
+            raise ValueError("sensitive transaction source requires a sensitive destination")
+        if (
             source.ref != target.ref
             or source.kind != target.kind
             or source.array != target.array
@@ -125,9 +131,7 @@ def validate_data_step(
             ir,
             query,
             value,
-            FieldShape.model_validate(
-                target.model_dump(by_alias=True, include=set(FieldShape.model_fields))
-            ),
+            target,
             available,
         )
         if selector:
@@ -378,6 +382,31 @@ def validate_transaction(
     validate_value(ir, query, query.result, shape(ir, query.output.ref), available)
 
 
+def transaction_participants(ir: DryvIR, op: Operation) -> list[str]:
+    """Reachable local participant identities, including calls in nested programs."""
+    pending = [op]
+    visited: set[str] = set()
+    found: set[str] = set()
+    while pending:
+        current = pending.pop()
+        if current.query is None:
+            continue
+        query = ir.queries.get(current.query.query.ref.removeprefix("#/queries/"))
+        if not isinstance(query, TransactionQuery):
+            continue
+        for ref in transaction_operations(query):
+            if ref in visited:
+                continue
+            visited.add(ref)
+            child = ir.operations.get(ref.removeprefix("#/operations/"))
+            if child is None:
+                continue
+            if child.effects and child.effects.transaction == "participant":
+                found.add(ref)
+            pending.append(child)
+    return sorted(found)
+
+
 def validate_transaction_operation(
     ir: DryvIR, name: str, op: Operation, query: TransactionQuery
 ) -> None:
@@ -397,6 +426,12 @@ def validate_transaction_operation(
         raise ValueError("transaction query results cannot use shared result caching")
     for called in transaction_operations(query):
         child = ir.operations[called.removeprefix("#/operations/")]
+        if child.effects and child.effects.transaction == "participant":
+            missing = {item.ref for item in child.failures} - {item.ref for item in op.failures}
+            if missing:
+                raise ValueError(
+                    f"transaction must declare participant failures: {sorted(missing)}"
+                )
         if not op.access.covers(child.access):
             raise ValueError("transaction operation must require policies needed by its calls")
     validate_transaction(ir, query, frozenset({f"#/operations/{name}"}))

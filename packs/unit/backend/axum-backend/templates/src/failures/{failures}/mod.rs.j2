@@ -12,16 +12,20 @@ pub enum DeclaredFailure {
 {% for failure in failures %}    {{ failure.group.name.pascal }}{{ failure.name.pascal }}{% if failure.payload is not none %}({{ payload_type(failure.payload) }}){% endif %},
 {% endfor %}}
 impl DeclaredFailure {
-    pub fn into_api_error(self, _status: axum::http::StatusCode) -> crate::ApiError {
+    #[cfg(feature = "http")]
+    pub fn into_api_error(self, status: axum::http::StatusCode) -> crate::ApiError {
+        crate::ApiError {status, ..self.into_execution_error()}
+    }
+    fn into_execution_error(self) -> crate::ApiError {
         match self {
 {% for failure in failures %}            Self::{{ failure.group.name.pascal }}{{ failure.name.pascal }}{% if failure.payload is not none %}(payload){% endif %} => {
 {% if pack.inputs.types_crate %}
                 use {{ pack.inputs.types_crate | replace('-', '_') }}::failures::{{ failure.group.name.pascal }}{{ failure.name.pascal }}Failure as Definition;
-                let mut error = crate::ApiError::new(_status, Definition::MESSAGE);
+                let mut error = crate::ApiError::execution("declared", Definition::MESSAGE);
                 error.code = Definition::CODE.into();
                 error.declared = Some(Definition::ID);
 {% else %}
-                let mut error = crate::ApiError::new(_status, {{ rust_string(failure.description or failure.code) }});
+                let mut error = crate::ApiError::execution("declared", {{ rust_string(failure.description or failure.code) }});
                 error.code = {{ rust_string(failure.code) }}.into();
                 error.declared = Some({{ rust_string(failure.id) }});
 {% endif %}
@@ -34,7 +38,7 @@ impl DeclaredFailure {
 /// Lets a handwritten service use `?`; the generated router sets the status the operation declares.
 impl From<DeclaredFailure> for crate::ApiError {
     fn from(failure: DeclaredFailure) -> Self {
-        failure.into_api_error(axum::http::StatusCode::INTERNAL_SERVER_ERROR)
+        failure.into_execution_error()
     }
 }
 /// Writes only the payload; the error body's `code` tells the variants apart.

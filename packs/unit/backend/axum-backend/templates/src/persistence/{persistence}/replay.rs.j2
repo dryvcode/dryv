@@ -191,8 +191,8 @@ impl Receipt {
             .try_get("", "request_hash")
             .map_err(|_| ApiError::internal())?;
         if hash != self.request {
-            return Err(ApiError::new(
-                axum::http::StatusCode::CONFLICT,
+            return Err(ApiError::execution(
+                "conflict",
                 "Replay key already used for a different request",
             ));
         }

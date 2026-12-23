@@ -180,6 +180,51 @@ async fn round_trips_and_constraints() {
         tx.rollback()?;
         Ok(())
     }).await.expect("filtered index traversal");
+    // The worker reopens the same store. A revision change and the data
+    // change commit together, including changes to the original anchor.
+    use fixture_storage::entities::blog_revision as revisions;
+    use fixture_types::models::{BlogWindow,BlogRevision};
+    use fixture_client::{Client,DeclaredFailure,runtime::ClientConfig};
+    async fn spawn_reader() -> Client {
+        Client::spawn(env!("CARGO_BIN_EXE_fixture-sqlite-app"),&[],ClientConfig::default()).await.unwrap()
+    }
+    db.call(|conn|{
+        let tx=conn.transaction()?;
+        revisions::insert_in(&tx,&BlogRevision{author:id(1),version:id(110)})?;
+        posts::insert_in(&tx,&post(21,"Second"))?;
+        posts::insert_in(&tx,&post(22,"Third"))?;
+        let mut hidden=post(23,"Private");
+        hidden.status=BlogStatus::Draft;
+        posts::insert_in(&tx,&hidden)?;
+        tx.commit()?;
+        Ok(())
+    }).await.unwrap();
+    let client=spawn_reader().await;
+    let input=BlogWindow{author:id(1),after:None};
+    let initial=fixture_sqlite_app::browse(&db,input.clone()).await.unwrap();
+    assert_eq!(initial.ids,[id(10),id(21)]);
+    let first=client.browse(input.clone()).await.unwrap();
+    assert_eq!(initial.ids,first.ids);
+    let next=BlogWindow{after:Some(first.next.unwrap()),..input.clone()};
+    client.close().await;
+    let client=spawn_reader().await;
+    let tail=client.browse(next.clone()).await.unwrap();
+    assert_eq!(tail.ids,[id(22)]);
+    assert!(tail.next.is_none());
+    db.call(|conn|{
+        let tx=conn.transaction()?;
+        assert!(posts::delete_in(&tx,&id(21))?);
+        assert!(revisions::update_in(&tx,&BlogRevision{author:id(1),version:id(111)})?);
+        tx.commit()?;
+        Ok(())
+    }).await.unwrap();
+    let error=client.browse(next.clone()).await.err().unwrap();
+    assert!(matches!(DeclaredFailure::from_rpc_error(&error),Some(DeclaredFailure::BlogStale)));
+    assert!(fixture_sqlite_app::browse(&db,next).await.is_err());
+    assert_eq!(client.browse(input).await.unwrap().ids,[id(10),id(22)]);
+    client.close().await;
+    for number in [22,23] {assert!(posts::delete(&db,id(number)).await.unwrap());}
+    println!("Independent RPC delegation, direct lookup, filtering, restart, typed stale failure and restart from page one passed.");
 
     // A transaction that fails leaves nothing behind.
     let failed = db

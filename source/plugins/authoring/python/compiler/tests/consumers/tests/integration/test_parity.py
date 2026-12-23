@@ -54,6 +54,7 @@ def test_contexts_reads_and_defaults_match_both_existing_sdks() -> None:
     @domain.schema("Task", role=dryv.SchemaRole.ENTITY)
     class Task(dryv.Schema):
         id = dryv.field(text)
+        reviewer_id = dryv.field(text).nullable()
         user_id = dryv.field(text)
 
         @classmethod
@@ -62,7 +63,7 @@ def test_contexts_reads_and_defaults_match_both_existing_sdks() -> None:
 
         @classmethod
         def relations(cls) -> tuple[dryv.Relation, ...]:
-            return (dryv.relation(cls.user_id, User.id),)
+            return (dryv.relation(cls.user_id, User.id), dryv.relation(cls.reviewer_id, User.id))
 
     @domain.schema("Request")
     class Request(dryv.Schema):
@@ -93,6 +94,7 @@ def test_contexts_reads_and_defaults_match_both_existing_sdks() -> None:
     class TaskView(dryv.Shape):
         id = dryv.column(Task.id)
         user = dryv.related(Task.user_id, UserView)
+        reviewer = dryv.related(Task.reviewer_id, UserView)
 
     domain.read("TaskList", dryv.read(Task).most(100).select(TaskView))
     lookup = domain.operation(
@@ -155,6 +157,9 @@ def test_contexts_reads_and_defaults_match_both_existing_sdks() -> None:
             "Task": native_schema(
                 {
                     "id": native_field(props.Text),
+                    "reviewer_id": native_field(props.Text)
+                    .nullable()
+                    .relation(target=lambda: users.User.field("id"), cardinality="many-to-one"),
                     "user_id": native_field(props.Text).relation(
                         target=lambda: users.User.field("id"), cardinality="many-to-one"
                     ),
@@ -181,6 +186,9 @@ def test_contexts_reads_and_defaults_match_both_existing_sdks() -> None:
             .select(
                 lambda row: {
                     "id": row.column(models.Task.field("id")),
+                    "reviewer": row.follow(models.Task.field("reviewer_id"), users.User).select(
+                        lambda user: {"display_name": user.column(users.User.field("display_name"))}
+                    ),
                     "user": row.follow(models.Task.field("user_id"), users.User).select(
                         lambda user: {"display_name": user.column(users.User.field("display_name"))}
                     ),
@@ -249,3 +257,23 @@ def test_contexts_reads_and_defaults_match_both_existing_sdks() -> None:
     assert semantic_ir_digest(preview) == semantic_ir_digest(
         typescript_ir("python-authoring-concise.ts")
     )
+
+    from dryv.engine.contracts.semantic import DryvIR
+    from dryv.engine.contracts.semantic.definitions.queries import Query, QueryRelatedSelection
+    from dryv.engine.modules.semantic.query_paths import resolve_query_path
+    from dryv.engine.modules.semantic.validation import validate_runtime_ir
+
+    direct = DryvIR.model_validate_json(preview.model_dump_json(by_alias=True, exclude_none=True))
+    assert semantic_ir_digest(direct) == semantic_ir_digest(preview)
+    read_query = direct.queries["concise.TaskList"]
+    assert isinstance(read_query, Query)
+    for alias, source, optional in [("user", "user_id", False), ("reviewer", "reviewer_id", True)]:
+        selected = read_query.select[alias]
+        assert isinstance(selected, QueryRelatedSelection)
+        assert selected.path[0].field.field == source
+        target = resolve_query_path(direct, "concise.Task", selected.path)
+        assert target.schema == "concise.User"
+        assert target.nullable == optional
+    assert validate_runtime_ir(direct).valid
+    direct.schemas.pop("concise.User")
+    assert not validate_runtime_ir(direct).valid

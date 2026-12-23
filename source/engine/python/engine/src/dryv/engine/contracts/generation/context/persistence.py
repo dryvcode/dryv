@@ -307,6 +307,7 @@ class TransactionPlan(ContractModel):
 
 
 class CustomOperationPlan(ContractModel):
+    result: str | None = None
     reads: list[str]
     writes: list[str]
     output_schema: ValueSchema

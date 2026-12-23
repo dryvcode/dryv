@@ -4,14 +4,30 @@ sources:
     main: { type: ir, path: dryv.ir.yaml }
   packs:
     local: { path: packs }
+stores:
+  main:
+    {
+      driver: postgresql,
+      database: search,
+      runtime_env: DATABASE_URL,
+      admin_env: ADMIN_URL,
+    }
 destinations:
   backend: { path: generated }
+  entities: { path: entities }
 authoring:
   source: { $ref: "#/sources/authoring/main" }
 packs:
   backend:
     source: { $ref: "#/sources/packs/local", path: axum }
     destination: { $ref: "#/destinations/backend" }
+    production: true
+    policy_providers: [{ $ref: "#/policies/catalog.Member" }]
     inputs:
       crate_name: search_api
       repositories: true
+  entities:
+    store: { $ref: "#/stores/main" }
+    source: { $ref: "#/sources/packs/local", path: entities }
+    destination: { $ref: "#/destinations/entities" }
+    inputs: { crate_name: search_entities }

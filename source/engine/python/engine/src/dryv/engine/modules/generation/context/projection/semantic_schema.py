@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+from dryv.engine.contracts.generation.context.read_plan import (
+    QueryResultContext,
+    ReadPlanSelectionContext,
+)
 from dryv.engine.contracts.semantic.definitions.schema_owner import SchemaOwner
 from dryv.engine.contracts.semantic.definitions.schema_storage import SchemaStorageLookup
 from dryv.engine.contracts.semantic.definitions.schemas import (
@@ -9,16 +13,19 @@ from dryv.engine.contracts.semantic.definitions.schemas import (
 )
 from dryv.engine.contracts.semantic.foundation.refs import ExpressionRef
 from dryv.engine.modules.generation.context.models import ContextTypeRef
+from dryv.engine.modules.generation.persistence.planning import selections
 from dryv.engine.modules.generation.planning.models import SubjectIdentity
 from dryv.engine.modules.semantic.invariant_forms import (
     invariant_form,
 )
+from dryv.engine.modules.semantic.query_paths import query_result_cardinality
 from dryv.engine.modules.semantic.schemas import (
     effective_fields,
     effective_invariants,
     effective_owners,
     effective_storage_namespace,
     effective_storage_store,
+    query_result_selection,
     reusable_projection,
     soft_delete_marker,
 )
@@ -39,6 +46,7 @@ from .models import (
     ProjectedObject,
     ProjectedScalar,
 )
+from .read_plan import mirror, project_context_value
 from .requests import RequestedField, RequestedRoot, requested_children
 from .schema_storage import project_schema_storage
 from .semantic_base import _object, _optional_scalar, project_canonical_value
@@ -96,7 +104,24 @@ class SemanticSchemaProjector(SchemaInvariantProjector):
         for child in children:
             if child.name in handled:
                 continue
-            if child.name == "reuse_source":
+            if child.name == "from_query":
+                binding = source.from_query
+                result = None
+                if binding is not None:
+                    ir = self.session.ir
+                    root, selected = query_result_selection(ir, binding)
+                    result = QueryResultContext(
+                        query=binding.query.ref,
+                        root=f"#/schemas/{root}",
+                        selection_path=binding.selection_path,
+                        cardinality=query_result_cardinality(ir, binding),
+                        select=[
+                            ReadPlanSelectionContext.model_validate(mirror(item))
+                            for item in selections(ir, root, selected)
+                        ],
+                    )
+                fields.append(ProjectedField("from_query", project_context_value(result, child)))
+            elif child.name == "reuse_source":
                 name = identity.ref.removeprefix("#/schemas/")
                 fields.append(
                     ProjectedField(

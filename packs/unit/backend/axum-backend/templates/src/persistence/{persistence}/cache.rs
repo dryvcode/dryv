@@ -99,6 +99,7 @@ impl Key {
             });
         let data = serde_json::to_vec(&(
             authority.document,
+            authority.ranking,
             subject,
             trusted,
             input,

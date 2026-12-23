@@ -1,0 +1,10 @@
+use shelf_api::{ApiError, models::{{ operation.group.name.pascal }}{{ operation.output.value.schema.name.pascal }}};
+use shelf_api::routers::{{ operation.group.name.pascal }}{{ operation.feature.name.pascal }}Service;
+
+pub struct {{ file.symbol }}<'a, T>(pub &'a T);
+
+impl<T: {{ operation.group.name.pascal }}{{ operation.feature.name.pascal }}Service> {{ file.symbol }}<'_, T> {
+    pub async fn execute(&self) -> Result<Vec<{{ operation.group.name.pascal }}{{ operation.output.value.schema.name.pascal }}>, ApiError> {
+        self.0.{{ operation.name.snake }}(None).await
+    }
+}

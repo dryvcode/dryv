@@ -18,6 +18,10 @@ const work = mkdtempSync(join(tmpdir(), "dryv-sqlite-pack-"));
 const project = join(work, "project");
 const app = join(project, "app");
 cpSync(FIXTURE, project, { recursive: true });
+cpSync(join(ROOT, "source/runtime/jsonrpc/rust"), join(project, "runtime"), {
+  recursive: true,
+  filter: (file) => !file.endsWith("/target"),
+});
 cpSync(join(ROOT, "packs"), join(project, "packs"), { recursive: true });
 // Trust and CLI bookkeeping for the temporary project stay out of the user's own state.
 const env = {

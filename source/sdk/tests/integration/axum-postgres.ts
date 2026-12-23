@@ -5,10 +5,22 @@ import { delimiter, join, resolve } from "node:path";
 import { cliCommand } from "#repo/source/sdk/checks/cli.ts";
 
 const root = resolve(import.meta.dir, "../../../..");
-interface Plan {
+interface Table {
+  name: string;
+  namespace: string;
+  schema_ref: string;
+}
+export interface Snapshot {
+  store: string;
+  tables?: Table[];
+}
+export interface Plan {
+  id: string;
+  before: Snapshot;
+  after: Snapshot;
   ready: boolean;
   issues: string[];
-  changes: { kind: string }[];
+  changes: { id: string; kind: string; intervention_required: boolean }[];
 }
 
 interface Release {
@@ -18,8 +30,16 @@ interface Release {
 interface Requests {
   plan: {
     store: string;
-    before: { store: string };
-    observation: { database: string };
+    before: Snapshot;
+    observation: {
+      database: string;
+      tables?: (Omit<Table, "schema_ref"> & { has_rows: boolean })[];
+    };
+    interventions?: {
+      change_id: string;
+      instructions: string;
+      generated_drop_check: true;
+    }[];
     target: { content: string; format: "yaml" };
   };
   render: {
@@ -34,7 +54,7 @@ interface Responses {
   render: Release;
 }
 
-async function migrations<T extends keyof Requests>(
+export async function migrations<T extends keyof Requests>(
   action: T,
   input: Requests[T],
 ): Promise<Responses[T]> {
@@ -59,6 +79,21 @@ async function initialMigration(ir: string): Promise<string> {
     },
   });
   if (!plan.ready) throw new Error(JSON.stringify(plan.issues));
+  const release = await renderRelease(plan);
+  if (
+    !release.steps.length ||
+    release.steps.some((step) => step.destructive || !step.transactional)
+  ) {
+    throw new Error("Expected an initial, transactional migration");
+  }
+  console.log(
+    "Generated migration",
+    plan.changes.map((item) => item.kind),
+  );
+  return release.steps.map((step) => step.sql).join("\n");
+}
+
+export async function renderRelease(plan: Plan): Promise<Release> {
   const pack = join(root, "packs/unit/persistence/postgres-migrations");
   const source = "migrations/up.sql.j2";
   const content = readFileSync(join(pack, source), "utf8");
@@ -73,17 +108,7 @@ async function initialMigration(ir: string): Promise<string> {
       },
     ],
   });
-  if (
-    !release.steps.length ||
-    release.steps.some((step) => step.destructive || !step.transactional)
-  ) {
-    throw new Error("Expected an initial, transactional migration");
-  }
-  console.log(
-    "Generated migration",
-    plan.changes.map((item) => item.kind),
-  );
-  return release.steps.map((step) => step.sql).join("\n");
+  return release;
 }
 
 interface PythonVariant {
@@ -100,7 +125,12 @@ export async function runPostgresFixture(
     | "axum-search"
     | "axum-workspaces"
     | "postgres-checks",
-  inspect?: (sql: (statement: string) => string, project: string) => void,
+  inspect?: (
+    sql: (statement: string) => string,
+    project: string,
+    container: string,
+    connection: string,
+  ) => void | Promise<void>,
   variant?: PythonVariant,
 ): Promise<void> {
   const work = mkdtempSync(join(tmpdir(), `dryv-${fixture}-`));
@@ -158,6 +188,13 @@ export async function runPostgresFixture(
             recursive: true,
           });
         }
+      }
+      if (fixture === "axum-search") {
+        cpSync(
+          join(root, "packs/unit/persistence/seaorm-entities"),
+          join(project, "packs/entities"),
+          { recursive: true },
+        );
       }
       variant?.prepare(project);
       const cli = cliCommand();
@@ -227,18 +264,20 @@ export async function runPostgresFixture(
       {},
       sql,
     );
+    let connection = "";
     if (app) {
       const port = run(["docker", "port", container, "5432/tcp"])
         .split(":")
         .at(-1);
+      connection = `postgres://postgres:${password}@127.0.0.1:${port}/postgres`;
       console.log(
         run(["cargo", "run", "--quiet", "--", ...(variant?.args ?? [])], app, {
-          DATABASE_URL: `postgres://postgres:${password}@127.0.0.1:${port}/postgres`,
+          DATABASE_URL: connection,
         }),
       );
     }
     const id = container;
-    inspect?.(
+    await inspect?.(
       (statement) =>
         run(
           [
@@ -258,6 +297,8 @@ export async function runPostgresFixture(
           statement,
         ),
       project,
+      id,
+      connection,
     );
   } finally {
     if (container)

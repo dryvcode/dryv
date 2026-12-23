@@ -1,0 +1,5 @@
+use shelf_api::models::{% raw %}{{% endraw %}{{ operation.group.name.pascal }}{{ operation.input.value.schema.name.pascal }}, {{ operation.group.name.pascal }}{{ operation.output.value.schema.name.pascal }}};
+
+pub fn execute(_input: {{ operation.group.name.pascal }}{{ operation.input.value.schema.name.pascal }}) -> Result<Vec<{{ operation.group.name.pascal }}{{ operation.output.value.schema.name.pascal }}>, &'static str> {
+    Err("Missing implementation for {{ operation.id }}")
+}

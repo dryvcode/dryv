@@ -46,6 +46,7 @@ pub fn prepare(
     schema: &Schema,
     query: &mut SelectStatement,
     params: &Row,
+    ranking: super::Ranking,
 ) -> Result<Sorting, ApiError> {
     let mut order = Sorting {
         rank: None,
@@ -116,7 +117,10 @@ pub fn prepare(
         if chosen.is_none() {
             // A fixed-point key round-trips exactly through PostgreSQL JSON and the cursor.
             order.rank = Some(Expr::cust_with_exprs(
-                "round(ts_rank_cd($1, $2)::numeric * 1000000)::bigint",
+                match ranking {
+                    super::Ranking::CoverDensity => "round(ts_rank_cd($1, $2)::numeric * 1000000)::bigint",
+                    super::Ranking::Frequency => "round(ts_rank($1, $2)::numeric * 1000000)::bigint",
+                },
                 [document, words],
             ));
         }

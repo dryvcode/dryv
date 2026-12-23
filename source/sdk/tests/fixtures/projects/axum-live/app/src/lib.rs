@@ -42,6 +42,7 @@ struct Fixture {
     scenario: Scenario,
     checks: AtomicUsize,
     subscriptions: AtomicUsize,
+    transient: Option<std::sync::Mutex<std::collections::VecDeque<AppUpdate>>>,
 }
 
 #[async_trait::async_trait]
@@ -111,6 +112,10 @@ fn update(tenant: &str, user: Option<&str>, org: Option<&str>) -> AppUpdate {
 impl Live for Fixture {
     async fn subscribe_app_changed(&self) -> Result<Subscription<AppUpdate>, ApiError> {
         self.subscriptions.fetch_add(1, SeqCst);
+        if let Some(queue) = &self.transient {
+            let pending = std::mem::take(&mut *queue.lock().unwrap());
+            return Ok(Box::pin(stream::iter(pending.into_iter().map(Ok))));
+        }
         let mut explicit_null = update("home", None, None);
         explicit_null.org_id = Some(None);
         let mut candidates = vec![
@@ -162,6 +167,7 @@ async fn request(path: &str, scenario: Scenario, expected: StatusCode) -> (Strin
         scenario,
         checks: 0.into(),
         subscriptions: 0.into(),
+        transient: None,
     });
     let mut request = Request::get(path).body(Body::empty()).unwrap();
     request.extensions_mut().insert(Caller::new("untrusted"));
@@ -266,6 +272,7 @@ async fn disconnect_releases_the_stream_and_reopen_checks_access_again() {
         scenario: Scenario::Reopen,
         checks: 0.into(),
         subscriptions: 0.into(),
+        transient: None,
     });
     let router = build_live_router(fixture.clone());
     let baseline = Arc::strong_count(&fixture);
@@ -284,4 +291,48 @@ async fn disconnect_releases_the_stream_and_reopen_checks_access_again() {
     assert_eq!(response.status(), StatusCode::FORBIDDEN);
     assert_eq!(fixture.subscriptions.load(SeqCst), 1);
     assert_eq!(fixture.checks.load(SeqCst), 3);
+}
+
+#[tokio::test]
+async fn bounded_source_truncates_and_does_not_replay_after_restart() {
+    fn start(scenario: Scenario) -> Arc<Fixture> {
+        Arc::new(Fixture {
+            scenario,
+            checks: 0.into(),
+            subscriptions: 0.into(),
+            transient: Some(Default::default()),
+        })
+    }
+    fn publish(source: &Fixture, label: &str) {
+        let mut queue = source.transient.as_ref().unwrap().lock().unwrap();
+        if queue.len() == 2 {
+            queue.pop_front();
+        }
+        queue.push_back(update("home", Some("me"), Some(label)));
+    }
+    async fn receive(source: &Arc<Fixture>) -> String {
+        let response = build_live_router(source.clone())
+            .oneshot(Request::get(CHANGES).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        String::from_utf8(to_bytes(response.into_body(), 4096).await.unwrap().to_vec()).unwrap()
+    }
+    let source = start(Scenario::User);
+    for marker in ["evicted", "kept-one", "kept-two"] {
+        publish(&source, marker);
+    }
+    let response = receive(&source).await;
+    assert!(!response.contains("evicted"));
+    assert!(response.contains("kept-one") && response.contains("kept-two"));
+    assert!(!receive(&source).await.contains("data: "));
+    publish(&source, "lost");
+    drop(source);
+    let fresh = start(Scenario::Revoked);
+    publish(&fresh, "visible");
+    publish(&fresh, "revoked");
+    let result = receive(&fresh).await;
+    assert!(result.contains("visible"));
+    assert!(!result.contains("lost") && !result.contains("revoked"));
+    assert_eq!(fresh.checks.load(SeqCst), 3);
 }

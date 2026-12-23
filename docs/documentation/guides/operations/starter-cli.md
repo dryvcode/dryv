@@ -242,3 +242,39 @@ State includes project receipts, plans, journals, logs, local checkpoints, and t
 `DRYV_HOME` sets a custom base containing `cache/` and `state/`. `DRYV_STATE_HOME` overrides the state directory independently and takes precedence over `DRYV_HOME` for state, including trust records. Blank overrides are ignored; relative paths resolve against the working directory. Tests use temporary storage.
 
 Existing `dryv` storage and trust approvals are not imported automatically. Existing project-root `cache/` and `state/` folders are left intact. With the default settings, new CLI bookkeeping goes to the OS folders above.
+
+## Starting a project-owned implementation
+
+A template ending in `.sf` before its renderer extension offers a starter.
+Run `dryv generate --dry-run` to find the exact output path. For example,
+`dryv generate --starter checks/adapter_lookup.rs --yes` requests one creation.
+Dryv publishes the new file exclusively. If you already wrote it, Dryv preserves
+your version. Deleting a starter never requests another creation.
+
+Ordinary generation updates managed interfaces and saves proposals separately
+in the project's client state under `proposals/`. The CLI prints the location.
+Compare the proposal with your implementation and review the delivery contract
+for semantic changes. A saved plan covers managed changes only. Use a separate
+explicit starter request after applying a plan. Undo and recovery leave transferred
+files in place. A complete run reports retired paths, while a partial run keeps
+registrations for omitted packs. Preserve that state when moving the project.
+
+Never convert an existing implementation path into managed output. Choose a fresh
+destination and review any retired code and independent tests manually. Use staged
+file actions for generated formatting. Keep directory-wide final actions away
+from handwritten code. Only run trusted actions, which execute with your permissions.
+
+A generated starter may deliberately return a missing-implementation error.
+Successful generation says nothing about whether the implementation satisfies
+the contract. Run the separately reviewed compatibility and behavior checks.
+
+Each proposal registration includes its latest text and trace. On a change,
+inspect `difference.proposal` for the previous and current declarations and
+`difference.contracts` for changed responsibility and semantic fact digests.
+For a production application, match the stable responsibility IDs in the
+trace to the generated delivery inventory. Review the actual interface
+and run its checks even when the proposed source text stays identical.
+A full generation can report a possible new location for an orphan when
+the same responsibility appears in another pack. Review the binding and
+rerun verification before using it. The CLI never moves a function body or
+transfers a previous verification result.

@@ -1,15 +1,6 @@
 //! What the authored operations require of a request. The application implements `Guard`; there is
 //! no default implementation, and a request reaches its handler only when every check succeeds.
 
-use std::sync::{Arc, atomic::{AtomicU64, Ordering}};
-
-use axum::{
-    extract::{Request, State},
-    http::{HeaderMap, HeaderValue, Method, header, request::Parts},
-    middleware::Next,
-    response::{IntoResponse, Response},
-};
-
 use crate::ApiError;
 
 /// Who the request comes from, as established by `Guard::authenticate`.
@@ -45,6 +36,24 @@ impl std::fmt::Debug for Caller {
         f.debug_struct("Caller").field("subject", &self.subject).finish_non_exhaustive()
     }
 }
+
+#[cfg(feature = "http")]
+pub(crate) use adapter::{Admission, enforce, set_cookie};
+#[cfg(feature = "http")]
+pub use adapter::{Guard, RateLimit, RateKey, Proof, Requirements, RecordScope, retry_after};
+#[cfg(feature = "http")]
+mod adapter {
+use super::Caller;
+use std::sync::{Arc, atomic::{AtomicU64, Ordering}};
+
+use axum::{
+    extract::{Request, State},
+    http::{HeaderMap, HeaderValue, Method, header, request::Parts},
+    middleware::Next,
+    response::{IntoResponse, Response},
+};
+
+use crate::ApiError;
 
 /// Where a limit's counter key comes from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -394,4 +403,6 @@ pub(crate) async fn enforce(
         ticket.complete(response.status()).await?;
     }
     Ok(response)
+}
+
 }

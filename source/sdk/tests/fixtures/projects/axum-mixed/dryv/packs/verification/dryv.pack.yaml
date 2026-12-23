@@ -1,0 +1,27 @@
+version: dryv.pack/v1alpha1
+key: fixture.verification
+layout: inject
+source: templates
+info: { title: Verification, version: "1", purpose: testing }
+plugins: [{ name: jinja, extensions: [.j2] }]
+selections:
+  bounded:
+    subject: operation
+    scope: each
+    filter: { all: { tags: [bounded] } }
+  operations:
+    subject: operation
+    scope: all
+    filter: { all: { facet: http } }
+templates:
+  operations:
+    $ref: "#/selections/operations"
+  boundary:
+    $ref: "#/selections/bounded"
+    output:
+      name: $(subject.name.snake)
+      symbol: $(subject.name.pascal)
+  starter:
+    $ref: "#/selections/bounded"
+    output:
+      name: $(subject.name.snake)

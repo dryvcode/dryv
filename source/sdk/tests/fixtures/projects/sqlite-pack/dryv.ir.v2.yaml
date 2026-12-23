@@ -10,6 +10,14 @@ groups:
     facets:
       storage:
         store: { $ref: "#/stores/local" }
+features:
+  blog.Library:
+    group: { $ref: "#/groups/blog" }
+applications:
+  blog.Reader:
+    groups: [{ $ref: "#/groups/blog" }]
+    provides: [{ $ref: "#/operations/blog.Browse" }]
+    stores: [{ store: { $ref: "#/stores/local" }, write: true }]
 properties:
   primitives:
     Id:
@@ -56,6 +64,35 @@ expressions:
       left: { context: value, path: [status] }
       right: { value: live }
 schemas:
+  Revision:
+    group: { $ref: "#/groups/blog" }
+    role: entity
+    fields:
+      author: { kind: property, $ref: "#/properties/primitives/Id" }
+      version: { kind: property, $ref: "#/properties/primitives/Id" }
+    facets:
+      storage: { name: revisions, primary_key: [author] }
+  Position:
+    group: { $ref: "#/groups/blog" }
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/Id" }
+      views: { kind: property, $ref: "#/properties/primitives/Count" }
+      revision: { kind: property, $ref: "#/properties/primitives/Id" }
+  Window:
+    group: { $ref: "#/groups/blog" }
+    fields:
+      author: { kind: property, $ref: "#/properties/primitives/Id" }
+      after: { kind: schema, $ref: "#/schemas/Position", optional: true }
+  Batch:
+    group: { $ref: "#/groups/blog" }
+    fields:
+      ids:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Id",
+          array: { max: 2 },
+        }
+      next: { kind: schema, $ref: "#/schemas/Position", optional: true }
   Author:
     group: { $ref: "#/groups/blog" }
     role: entity
@@ -189,3 +226,21 @@ schemas:
         primary_key: [id]
         constraints:
           - { name: Tree, kind: acyclic, field: parentId }
+
+failures:
+  Stale:
+    group: { $ref: "#/groups/blog" }
+    feature: { $ref: "#/features/blog.Library" }
+    code: stale
+operations:
+  blog.Browse:
+    failures: [{ $ref: "#/failures/Stale" }]
+    group: { $ref: "#/groups/blog" }
+    feature: { $ref: "#/features/blog.Library" }
+    role: list
+    input:
+      schema: { $ref: "#/schemas/Window" }
+    output:
+      value: { $ref: "#/schemas/Batch" }
+    facets:
+      rpc: { method: blog.browse }

@@ -1,3 +1,8 @@
+import {
+  selectStarters,
+  inspectStarters,
+  saveProposals,
+} from "#root/src/workspace/starters.js";
 import { clearStatus, showStatus } from "#root/src/cli/style.js";
 import type { ActionReporter } from "#root/src/workspace/actions.js";
 import chalk from "chalk";
@@ -189,17 +194,31 @@ export async function runPlan(options: CommonCommandOptions): Promise<void> {
   } finally {
     await closeProjectConnection(client, session, build, sourceBuilds);
   }
-  const produced = collector.finish();
+  const proposed = collector.finish();
+  const baselineDigests = await receiptArtifactDigests(snapshot.root);
+  const produced = await selectStarters(
+    snapshot.root,
+    proposed,
+    baselineDigests,
+  );
+  const proposals = proposed
+    .filter((item) => item.ownership === "scaffold")
+    .map((item) => item.path);
+  if (!options.json && proposals.length)
+    console.log(
+      "Saved plans exclude starters. Use generate --starter <path> for " +
+        proposals.join(", "),
+    );
   const artifacts = [
     ...produced,
-    ...(await staleDeleteArtifacts(snapshot.root, produced)),
+    ...(await staleDeleteArtifacts(snapshot.root, proposed)),
   ];
   const changes = await inspectArtifactChanges(
     snapshot.root,
     artifacts,
     prefetch,
   );
-  const baselineDigests = await receiptArtifactDigests(snapshot.root);
+
   const conflicts = generationConflicts(
     await buildDriftFacts(snapshot.root, artifacts, baselineDigests),
   );
@@ -218,6 +237,7 @@ export async function runPlan(options: CommonCommandOptions): Promise<void> {
 
   if (options.json) {
     printMachineResult("plan", "saved", {
+      proposals,
       planId: bundle.planId,
       pending: pending.length,
       conflicts: unresolvedConflicts,
@@ -300,6 +320,7 @@ export async function assertSavedPlanPreconditions(
 ): Promise<readonly ArtifactChange[]> {
   const bundle = await readSavedPlanBundle(root, bundlePlanId);
   const artifacts = await savedPlanArtifacts(root, bundlePlanId);
+  await selectStarters(root, artifacts, new Map());
   const changes = await inspectArtifactChanges(root, artifacts);
   const expectedByPath = new Map(
     bundle.artifacts.map((artifact) => [
@@ -350,6 +371,7 @@ export async function assertGenerationInputPreconditions(
 ): Promise<Awaited<ReturnType<typeof desiredGenerationFacts>>> {
   const bundle = await readSavedPlanBundle(options.root, bundlePlanId);
   const current = await desiredGenerationFacts(options, false, true);
+  await inspectStarters(current.snapshot.root, current.artifacts, true, []);
   const currentByPath = new Map(
     (current.evidence?.artifacts ?? []).map((artifact) => [
       artifact.path,
@@ -409,7 +431,7 @@ async function recordAppliedCheckpoint(
   )
     return;
   const artifacts = [
-    ...current.artifacts,
+    ...current.artifacts.filter((a) => a.ownership === "managed"),
     ...(await staleDeleteArtifacts(snapshot.root, current.artifacts)),
   ];
   const changes = await inspectArtifactChanges(snapshot.root, artifacts);
@@ -526,6 +548,7 @@ export async function runApply(
     }
     return;
   }
+  await saveProposals(current.snapshot.root, current.artifacts);
   if (applyPending.length === 0) {
     await recordAppliedCheckpoint(current);
     if (options.json) {

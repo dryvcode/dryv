@@ -1,4 +1,5 @@
 //! Verify generated HTTP results against an independent, fixed corpus on PostgreSQL.
+mod sources;
 use axum::{
     body::{to_bytes, Body},
     http::{request::Parts, Request, StatusCode},
@@ -28,13 +29,33 @@ impl PolicyEvaluator for Access {
         member(request.caller)
     }
 }
+static REVOKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static CLOCK: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+struct Rank;
+impl search_api::persistence::SearchRanking for Rank {
+    fn choose(&self, _: &str, term: &str) -> search_api::persistence::Ranking {
+        use search_api::persistence::Ranking;
+        if term.contains(' ') {
+            Ranking::Frequency
+        } else {
+            Ranking::CoverDensity
+        }
+    }
+}
 fn member(caller: Option<&Caller>) -> Result<CatalogMemberContext, ApiError> {
+    if REVOKED.load(std::sync::atomic::Ordering::SeqCst) {
+        return Err(ApiError::denied());
+    }
     match caller.map(|c| c.subject.as_str()) {
         Some("alice") => Ok(CatalogMemberContext {
             tenant: "east".into(),
+            clock: sources::clock(),
         }),
         Some("bob") => Ok(CatalogMemberContext {
             tenant: "west".into(),
+            clock: CLOCK
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+                .to_string(),
         }),
         _ => Err(ApiError::denied()),
     }
@@ -110,16 +131,57 @@ fn ids(page: &CatalogPage) -> Vec<i64> {
 
 #[tokio::main]
 async fn main() {
-    let db = Database::connect(std::env::var("DATABASE_URL").unwrap())
+    let mut db = Database::connect(std::env::var("DATABASE_URL").unwrap())
         .await
         .unwrap();
-    let app = build_catalog_discovery_router(
-        Arc::new(DatabaseService::new(db.clone(), Access)),
-        Arc::new(Access),
-    );
+    db.execute_unprepared(search_api::persistence::CACHE_TABLE)
+        .await
+        .unwrap();
+    db.set_metric_callback(|_| {
+        sources::QUERIES.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    });
+    use search_api::{models::CatalogSort, routers::CatalogDiscoveryService};
+    let service =
+        Arc::new(DatabaseService::new(db.clone(), Access).with_search_ranking(Arc::new(Rank)));
+    let app = build_catalog_discovery_router(service.clone(), Arc::new(Access));
     db.execute_unprepared(include_str!("corpus.sql"))
         .await
         .unwrap();
+    assert_eq!(
+        get(&app, "a", "q=lake&sort=relevance&limit=2&unauthorized=1")
+            .await
+            .unwrap_err(),
+        StatusCode::BAD_REQUEST
+    );
+    // The worker consumes the same service and continues the HTTP traversal.
+    let query = "q=lake&sort=relevance&limit=2";
+    let initial = get(&app, "a", query).await.unwrap();
+    let resume = || {
+        service.search(
+            Some(Caller::new("alice")),
+            Some("lake".to_owned()),
+            None,
+            None,
+            2,
+            initial.after.clone(),
+            CatalogSort::Relevance,
+        )
+    };
+    REVOKED.store(true, std::sync::atomic::Ordering::SeqCst);
+    assert!(resume().await.is_err());
+    assert!(get(&app, "a", query).await.is_err());
+    REVOKED.store(false, std::sync::atomic::Ordering::SeqCst);
+    let next = resume().await.unwrap();
+    assert_eq!(ids(&next), [3, 4]);
+    // A client may excerpt only the visible projection.
+    let snippets = initial
+        .items
+        .iter()
+        .chain(&next.items)
+        .map(|hit| hit.display_name.chars().take(6).collect::<String>())
+        .collect::<Vec<_>>();
+    assert_eq!(snippets, ["C lake", "D lake", "B lake", "A lake"]);
+    assert!(CLOCK.load(std::sync::atomic::Ordering::SeqCst) > 1);
     for (sort, expected) in [
         ("relevance", [2, 1, 3, 4]),
         ("popularity", [4, 2, 1, 3]),
@@ -210,5 +272,6 @@ async fn main() {
         assert_eq!(page.counts.kinds[0].count, 100);
     }
     times.sort();
+    sources::exercise(db).await;
     println!("All seven sorts, totals, scoped counts, keysets, changed visibility and Unicode passed. 20,000 added records, 100 matches, 12 local HTTP calls, median {} us, max {} us.",(times[5]+times[6])/2,times[11]);
 }

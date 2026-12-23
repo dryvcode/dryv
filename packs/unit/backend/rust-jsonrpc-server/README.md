@@ -68,3 +68,8 @@ When an operation declares `execution.expiry`, `grant` rejects a deadline beyond
 that many seconds from the trusted grant time. Rejection leaves a valid decision
 intact. The server's production activation checks the selected RPC operations
 before rendering. A database plan, retry or timeout requires another executor.
+
+For an application with production delivery enabled, bind the optional
+`operation.implementation` slot to a service pack. Provide one managed symbol
+per selected operation and construct the dispatcher with that implementation.
+See the `sqlite-pack` fixture for a generated delegate calling a typed service.

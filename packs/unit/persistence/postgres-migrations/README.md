@@ -196,3 +196,8 @@ The expression uses the simple configuration and substitutes empty text for null
 Keep it identical to the expression used by Axum repositories. Run
 `bun source/sdk/tests/integration/axum-search.ts` with an Engine, Docker and Rust to
 apply the migration and inspect the plan for a selective search after adding 20,000 rows.
+
+A column with explicit, unambiguous `renamed_from` lineage and an unchanged
+definition renders as a column rename. An explicitly reviewed check replacement
+can use `generated_drop_check` on the intervention. The database client must
+apply the reviewed replacement transactionally and verify the resulting catalog.

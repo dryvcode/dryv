@@ -4,7 +4,9 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 
-[dev-dependencies]
+[dependencies]
+fixture_client = { path = "../generated/client" }
+fixture_server = { path = "../generated/server" }
 fixture_storage = { path = "../generated/storage" }
 fixture-types = { path = "../generated/types" }
 tokio = { version = "1", features = ["full"] }

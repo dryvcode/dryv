@@ -1,0 +1,10 @@
+use fixture_server::{runtime::{CallContext, RpcResult}, services::{{ operation.group.name.snake }}_service::{{ operation.group.name.pascal }}Service};
+use fixture_types::models::{% raw %}{{% endraw %}{{ operation.group.name.pascal }}{{ operation.input.value.schema.name.pascal }}, {{ operation.group.name.pascal }}{{ operation.output.value.schema.name.pascal }}};
+
+pub struct {{ file.symbol }}(pub fixture_storage::Database);
+
+impl {{ operation.group.name.pascal }}Service for {{ file.symbol }} {
+    async fn {{ operation.name.snake }}(&self, params: {{ operation.group.name.pascal }}{{ operation.input.value.schema.name.pascal }}, _context: CallContext) -> RpcResult<{{ operation.group.name.pascal }}{{ operation.output.value.schema.name.pascal }}> {
+        fixture_sqlite_app::{{ operation.name.snake }}(&self.0, params).await
+    }
+}

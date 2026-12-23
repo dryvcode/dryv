@@ -1,9 +1,12 @@
+mod delivery;
+mod evolution;
 mod races;
+mod seed;
 use axum::{
     body::{to_bytes, Body},
     http::{request::Parts, Request},
 };
-use sea_orm::{ConnectionTrait, Database, DbBackend, Statement};
+use sea_orm::{ConnectionTrait, Database};
 use shelf_api::{
     models::{ShelfLabel, ShelfResult},
     persistence::{Caller, DatabaseService, Execution, PolicyEvaluator},
@@ -86,10 +89,31 @@ impl Guard for Policies {
     }
 }
 
-struct Adapters;
+struct Adapters {
+    lifetime_seconds: i64,
+}
 
 #[async_trait::async_trait]
 impl ShelfLibraryServiceExtensions for Adapters {
+    async fn issue_delivery_shelf_prepare(
+        &self,
+        ctx: Execution<'_>,
+        input: ShelfLabel,
+    ) -> Result<shelf_api::models::ShelfPrepared, ApiError> {
+        if input.code == "refuse" {
+            return Err(shelf_api::failures::DeclaredFailure::ShelfRefused.into());
+        }
+        let now = ctx.transaction_time().await?.unix_timestamp();
+        Ok(shelf_api::models::ShelfPrepared {
+            secret: format!("private-{}", input.code),
+            expires: if input.code == "broken" {
+                -1
+            } else {
+                now + self.lifetime_seconds
+            },
+        })
+    }
+
     async fn provider_check(&self, ctx: Execution<'_>, input: &ShelfLabel) -> Result<(), ApiError> {
         if input.code == "rollback" {
             assert_eq!(shelf_worker::remove(ctx.transaction, "a").await.unwrap(), 1);
@@ -103,12 +127,48 @@ impl ShelfLibraryServiceExtensions for Adapters {
         ctx: Execution<'_>,
         input: &ShelfLabel,
     ) -> Result<Vec<ShelfResult>, ApiError> {
+        if input.code == "mismatch" {
+            return Ok(vec![ShelfResult {
+                code: "unrequested".into(),
+            }]);
+        }
+        if input.code == "oversized" {
+            return Ok((0..11)
+                .map(|_| ShelfResult {
+                    code: input.code.clone(),
+                })
+                .collect());
+        }
         Ok(shelf_worker::lookup(ctx.transaction, &input.code)
             .await
             .unwrap()
             .into_iter()
             .map(|code| ShelfResult { code })
             .collect())
+    }
+
+    async fn service_redeem(
+        &self,
+        ctx: Execution<'_>,
+        input: &ShelfLabel,
+    ) -> Result<ShelfResult, ApiError> {
+        use sea_orm::{sea_query::Expr, ColumnTrait, EntityTrait, QueryFilter};
+        use shelf_entities::shelf_delivery::{Column, Entity};
+        let now = ctx.transaction_time().await?.unix_timestamp();
+        let changed = Entity::update_many()
+            .col_expr(Column::State, Expr::value("redeemed"))
+            .filter(Column::Code.eq(&input.code))
+            .filter(Column::State.eq("delivered"))
+            .filter(Column::Expires.gt(now))
+            .exec(ctx.transaction)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if changed.rows_affected != 1 {
+            return Err(shelf_api::failures::DeclaredFailure::ShelfRefused.into());
+        }
+        Ok(ShelfResult {
+            code: input.code.clone(),
+        })
     }
 
     async fn service_preview(
@@ -127,23 +187,18 @@ async fn main() {
     let db = Database::connect(std::env::var("DATABASE_URL").unwrap())
         .await
         .unwrap();
-    db.execute_unprepared("INSERT INTO shelf.books (code, notes) VALUES ('a', 'private')")
-        .await
-        .unwrap();
+    if let Ok(phase) = std::env::var("MIGRATION_PHASE") {
+        return evolution::exercise(&db, &phase).await;
+    }
+    if let Some(mode) = std::env::args().nth(1) {
+        return delivery::worker(&db, &mode, &std::env::args().nth(2).unwrap()).await;
+    }
+    seed::catalog(&db).await;
     assert_eq!(shelf_worker::lookup(&db, "a").await.unwrap(), ["a"]);
     assert!(shelf_worker::lookup(&db, "x' OR TRUE")
         .await
         .unwrap()
         .is_empty());
-    db.execute_unprepared(
-        "INSERT INTO shelf.titles (code, branch) VALUES ('same','east'),('same','north'),('same','south'),('same','west');
-         INSERT INTO shelf.books (code, notes) VALUES ('catalog', 'not projected');
-         UPDATE shelf.titles SET book = 'catalog' WHERE branch = 'east';
-         INSERT INTO shelf.ratings (id,title,branch,score,published) VALUES
-            ('1','same','east',2,true),('2','same','east',5,true),('3','same','east',97,false),
-            ('4','same','north',null,true),('5','same','west',8,true),('6','same','south',9,false)"
-    ).await.unwrap();
-    assert!(db.execute_unprepared("INSERT INTO shelf.ratings (id,title,branch,score,published) VALUES ('bad','same','missing',10,true)").await.is_err());
     for (id, branch) in [("1", "east"), ("4", "north"), ("5", "west"), ("6", "south")] {
         assert_eq!(
             shelf_worker::title_branch(&db, id)
@@ -163,10 +218,30 @@ async fn main() {
     assert_eq!(
         ranked,
         vec![
-            ("5".into(), "west".into(), None),
-            ("2".into(), "east".into(), Some("catalog".into())),
-            ("1".into(), "east".into(), Some("catalog".into())),
-            ("4".into(), "north".into(), None),
+            shelf_entities::results::ShelfRanked {
+                rating: "5".into(),
+                fallback: Some("alternate".into()),
+                branch: "west".into(),
+                label: None
+            },
+            shelf_entities::results::ShelfRanked {
+                rating: "2".into(),
+                fallback: Some("alternate".into()),
+                branch: "east".into(),
+                label: Some("catalog".into())
+            },
+            shelf_entities::results::ShelfRanked {
+                rating: "1".into(),
+                fallback: None,
+                branch: "east".into(),
+                label: Some("catalog".into())
+            },
+            shelf_entities::results::ShelfRanked {
+                rating: "4".into(),
+                fallback: None,
+                branch: "north".into(),
+                label: None
+            },
         ]
     );
     assert_eq!(
@@ -178,8 +253,11 @@ async fn main() {
     println!("Compound join, optional second hop, null-last ranking, visibility and limit passed.");
     races::verify(&db).await;
     let policies = Policies::default();
-    let service =
-        Arc::new(DatabaseService::new(db.clone(), policies.clone()).with_extensions(Adapters));
+    let service = Arc::new(
+        DatabaseService::new(db.clone(), policies.clone()).with_extensions(Adapters {
+            lifetime_seconds: 600,
+        }),
+    );
     let reports = serde_json::json!([
         {"branch":"east","reviews":2,"available":true,"low":2.0,"high":5.0,"total":7.0,"mean":3.5},
         {"branch":"north","reviews":1,"available":true,"low":null,"high":null,"total":null,"mean":null},
@@ -190,6 +268,31 @@ async fn main() {
         serde_json::to_value(service.stats(None).await.unwrap()).unwrap(),
         reports
     );
+    assert_eq!(
+        serde_json::to_value(shelf_worker::report(&service).await.unwrap()).unwrap(),
+        reports
+    );
+    policies.0.store(true, Ordering::SeqCst);
+    assert!(shelf_worker::report(&service).await.is_err());
+    policies.0.store(false, Ordering::SeqCst);
+    assert!(service
+        .lookup(
+            None,
+            ShelfLabel {
+                code: "oversized".into()
+            }
+        )
+        .await
+        .is_err());
+    assert!(service
+        .lookup(
+            None,
+            ShelfLabel {
+                code: "mismatch".into()
+            }
+        )
+        .await
+        .is_err());
     let label = || ShelfLabel { code: "a".into() };
     assert!(service
         .check(
@@ -272,20 +375,52 @@ async fn main() {
             .status()
             .is_success());
     }
-    let saved = db
-        .query_one_raw(Statement::from_string(
-            DbBackend::Postgres,
-            "SELECT notes FROM shelf.books WHERE code='b'",
-        ))
+    let saved = shelf_entities::shelf_book::Entity::find_by_id("b".to_owned())
+        .one(&db)
         .await
         .unwrap()
         .unwrap();
-    assert_eq!(saved.try_get::<String>("", "notes").unwrap(), "issued");
+    assert_eq!(saved.notes, "issued");
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let client = shelf_client::Client::new(format!("http://{}", listener.local_addr().unwrap()));
     let server = tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
     use shelf_client::shelf::library::{browse, check, lookup, preview};
     let wire = |code: &str| shelf_client::models::ShelfLabel { code: code.into() };
+    use sea_orm::EntityTrait;
+    use shelf_client::shelf::library::issue_delivery;
+    use shelf_entities::shelf_delivery::Entity as Deliveries;
+    let start = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    let receipt = issue_delivery(&client, wire("new")).await.unwrap();
+    assert_eq!(receipt.code, "new");
+    assert!(receipt.expires >= start + 600);
+    let stored = Deliveries::find_by_id("new".to_owned())
+        .one(&db)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(stored.secret, "private-new");
+    assert_eq!(stored.expires, receipt.expires);
+    assert_eq!(
+        issue_delivery(&client, wire("refuse"))
+            .await
+            .unwrap_err()
+            .status
+            .unwrap()
+            .as_u16(),
+        409
+    );
+    for code in ["broken", "new"] {
+        assert!(issue_delivery(&client, wire(code)).await.is_err());
+    }
+    policies.0.store(true, Ordering::SeqCst);
+    assert!(issue_delivery(&client, wire("forbidden")).await.is_err());
+    policies.0.store(false, Ordering::SeqCst);
+    assert_eq!(Deliveries::find().all(&db).await.unwrap(), [stored]);
+    println!("Typed participant, database expiry, denial, invalid result, declared refusal and write conflict passed.");
+    delivery::verify(&db, &client).await;
     let client_reports = shelf_client::shelf::library::stats(&client).await.unwrap();
     assert_eq!(serde_json::to_value(client_reports).unwrap(), reports);
     println!("Filtered related aggregates preserve composite keys, null scores and empty groups.");
@@ -318,16 +453,14 @@ async fn main() {
         403
     );
     assert_eq!(browse(&client, wire("a")).await.unwrap()[0].code, "a");
+    assert!(shelf_client::shelf::library::stats(&client).await.is_err());
+    policies.0.store(false, Ordering::SeqCst);
     // Measure only these reads. The disposable PostgreSQL fixture preloads
     // pg_stat_statements so this also catches unbounded child transfer.
-    db.execute_unprepared(
-        "CREATE EXTENSION pg_stat_statements;
-         INSERT INTO shelf.ratings (id,title,branch,score,published)
-         SELECT 'extra'||i,'same','east',1,true FROM generate_series(1,10000) i;
-         SELECT pg_stat_statements_reset()",
-    )
-    .await
-    .unwrap();
+    seed::volume(&db).await;
+    db.execute_unprepared("CREATE EXTENSION pg_stat_statements; SELECT pg_stat_statements_reset()")
+        .await
+        .unwrap();
     let large = shelf_client::shelf::library::stats(&client).await.unwrap();
     let large = serde_json::to_value(large).unwrap();
     assert_eq!(large[0]["reviews"], 10002);

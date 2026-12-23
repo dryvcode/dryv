@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import {
+  link,
   lstat,
   mkdir,
   readFile,
@@ -437,6 +438,11 @@ export async function applyArtifactChanges(
   const conflicts: ManagedArtifactConflict[] = [];
   for (const change of changes) {
     if (change.kind === "unchanged" || change.kind === "skip") continue;
+    if (
+      change.artifact.ownership === "scaffold" &&
+      (change.kind !== "create" || change.currentContent !== null)
+    )
+      throw new Error("Project-owned files cannot be modified or deleted");
     const target = resolveSafeProjectPath(root, change.artifact.path);
     await assertNoSymlinkTraversal(root, target);
     const before = await currentContent(target, change.artifact);
@@ -501,8 +507,14 @@ export async function applyArtifactChanges(
           `.dryv-${path.basename(target)}-${randomUUID()}.tmp`,
         );
         try {
-          await writeFile(temporary, change.artifact.content);
-          await rename(temporary, target);
+          await writeFile(temporary, change.artifact.content, { flag: "wx" });
+          if (change.artifact.ownership === "scaffold") {
+            // Publish complete bytes exclusively. Another process may have won since inspection.
+            await link(temporary, target);
+            await unlink(temporary);
+          } else {
+            await rename(temporary, target);
+          }
         } catch (error: unknown) {
           try {
             await unlink(temporary);
@@ -517,6 +529,11 @@ export async function applyArtifactChanges(
   } catch (error: unknown) {
     for (const item of [...applied].reverse()) {
       try {
+        // Creation transfers ownership immediately, including on interrupted apply.
+        if (item.change.artifact.ownership === "scaffold") continue;
+        const current = await currentContent(item.target, item.change.artifact);
+        if (!contentEqual(current, item.change.artifact.content))
+          throw new Error("Intervening edit during rollback");
         await restoreArtifactContent(item.target, item.before);
       } catch (rollbackError: unknown) {
         const message =

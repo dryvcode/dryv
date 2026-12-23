@@ -972,6 +972,20 @@
     "ApplicationActivation": {
       "additionalProperties": false,
       "properties": {
+        "production": { "type": "boolean", "default": false },
+        "verifier": { "$ref": "#/$defs/PackActivationRef" },
+        "workers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["operation", "service"],
+            "properties": {
+              "operation": { "$ref": "#/$defs/OperationRef" },
+              "service": { "$ref": "#/$defs/PackActivationRef" }
+            }
+          }
+        },
         "authoring": {
           "$ref": "#/$defs/AuthoringSourceRef"
         },

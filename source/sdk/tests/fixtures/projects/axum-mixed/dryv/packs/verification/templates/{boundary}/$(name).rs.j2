@@ -1,0 +1,11 @@
+use shelf_api::models::{% raw %}{{% endraw %}{{ operation.group.name.pascal }}{{ operation.input.value.schema.name.pascal }}, {{ operation.group.name.pascal }}{{ operation.output.value.schema.name.pascal }}};
+
+pub type {{ file.symbol }} = fn({{ operation.group.name.pascal }}{{ operation.input.value.schema.name.pascal }}) -> Result<Vec<{{ operation.group.name.pascal }}{{ operation.output.value.schema.name.pascal }}>, &'static str>;
+
+pub fn check(implementation: {{ file.symbol }}, code: String) -> Result<Vec<{{ operation.group.name.pascal }}{{ operation.output.value.schema.name.pascal }}>, &'static str> {
+    let rows = implementation({{ operation.group.name.pascal }}{{ operation.input.value.schema.name.pascal }} { code })?;
+    if rows.len() > {{ operation.read.most }} {
+        return Err("Declared read bound exceeded");
+    }
+    Ok(rows)
+}

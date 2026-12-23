@@ -47,7 +47,44 @@ policies:
     context:
       provides:
         tenant: { $ref: "#/properties/primitives/catalog.Text" }
+        clock: { $ref: "#/properties/primitives/catalog.Text" }
 schemas:
+  catalog.Revision:
+    group: { $ref: "#/groups/catalog" }
+    role: entity
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/catalog.Number" }
+      version:
+        { kind: property, $ref: "#/properties/primitives/catalog.Number" }
+    facets:
+      storage: { name: revisions, primary_key: [id] }
+  catalog.Guide:
+    group: { $ref: "#/groups/catalog" }
+    role: entity
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/catalog.Number" }
+      title: { kind: property, $ref: "#/properties/primitives/catalog.Text" }
+      published:
+        { kind: property, $ref: "#/properties/primitives/catalog.Flag" }
+    facets:
+      storage: { name: guides, primary_key: [id] }
+  catalog.Package:
+    group: { $ref: "#/groups/catalog" }
+    role: entity
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/catalog.Number" }
+      title: { kind: property, $ref: "#/properties/primitives/catalog.Text" }
+      released: { kind: property, $ref: "#/properties/primitives/catalog.Flag" }
+    facets:
+      storage: { name: packages, primary_key: [id] }
+  catalog.Membership:
+    group: { $ref: "#/groups/catalog" }
+    role: entity
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/catalog.Number" }
+      allowed: { kind: property, $ref: "#/properties/primitives/catalog.Flag" }
+    facets:
+      storage: { name: memberships, primary_key: [id] }
   catalog.Item:
     group: { $ref: "#/groups/catalog" }
     role: entity
@@ -219,12 +256,15 @@ operations:
   catalog.Search:
     group: { $ref: "#/groups/catalog" }
     role: list
+    execution:
+      cache: { ttl: { seconds: 120 } }
     feature: { $ref: "#/features/catalog.Discovery" }
     access:
       authenticated: true
       policies:
         - { $ref: "#/policies/catalog.Member" }
     input:
+      unknown_properties: reject
       fields:
         - name: q
           value: { $ref: "#/properties/primitives/catalog.Text" }

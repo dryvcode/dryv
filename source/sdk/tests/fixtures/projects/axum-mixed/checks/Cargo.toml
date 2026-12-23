@@ -1,0 +1,12 @@
+[package]
+name = "check-bound"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "check-bound"
+path = "oracle.rs"
+
+[dependencies]
+shelf_api = { path = "../generated", default-features = false }

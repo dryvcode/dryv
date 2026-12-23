@@ -24,6 +24,7 @@ from dryv.engine.contracts.generation.context.expression import ExpressionContex
 from dryv.engine.contracts.generation.context.metadata.file import GeneratedRepresentationsContext
 from dryv.engine.contracts.generation.context.partitioning import TablePartitionContext
 from dryv.engine.contracts.generation.context.policy import PolicyContext
+from dryv.engine.contracts.generation.context.read_plan import QueryResultContext
 from dryv.engine.contracts.semantic.common import CanonicalValue
 from dryv.engine.contracts.semantic.definitions.expressions import SpatialFunction
 from dryv.engine.contracts.semantic.definitions.schemas import IndexMethod, SchemaRole
@@ -381,6 +382,7 @@ class SchemaOwnerContext(ContextModel):
 
 
 class SchemaContext(OwnedSemanticContext):
+    from_query: QueryResultContext | None = None
     reuse_source: bool
     # The nullable instant that marks a record deleted, with an ancestor's if inherited.
     soft_delete: str | None

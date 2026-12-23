@@ -3,6 +3,10 @@ name = "{{ pack.inputs.crate_name }}"
 version = "0.1.0"
 edition = "2021"
 
+[features]
+default = ["http"]
+http = ["dep:axum"]
+
 [dependencies]
 {% if pack.inputs.types_crate %}
 {{ pack.inputs.types_crate }} = {{ pack.inputs.types_dependency }}
@@ -11,7 +15,7 @@ async-trait = "0.1"
 futures-util = "0.3"
 {% if pack.inputs.has_uploads %}mime = "0.3"
 {% endif %}
-axum = { version = "0.8", features = ["form", "json"{% if pack.inputs.has_uploads %}, "multipart"{% endif %}] }
+axum = { optional = true, version = "0.8", features = ["form", "json"{% if pack.inputs.has_uploads %}, "multipart"{% endif %}] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["rt"] }

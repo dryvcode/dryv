@@ -16,6 +16,7 @@ from dryv.engine.contracts.engine import (
 from dryv.engine.contracts.engine import (
     PlannedSymbol as PublicPlannedSymbol,
 )
+from dryv.engine.contracts.generation.delivery import DeliveryPlan
 from dryv.engine.contracts.generation.packs import BarrelMode, SelectionScope, SelectionSubject
 from dryv.engine.contracts.generation.packs.templates import ArtifactOwnership
 from dryv.engine.modules.generation.memo import ObjectMemo
@@ -435,6 +436,7 @@ _public_artifact = ObjectMemo(_build_public_artifact, limit=16384)
 
 @dataclass(frozen=True, slots=True)
 class GenerationPlan:
+    deliveries: tuple[DeliveryPlan, ...] = ()
     packs: tuple[PlannedPack, ...] = ()
     invocations: tuple[TemplateInvocationPlan, ...] = ()
     artifacts: tuple[PlannedFileArtifact, ...] = ()

@@ -39,12 +39,24 @@ pub trait PageRevision: Send + Sync {
     ) -> Result<u64, ApiError>;
 }
 
+/// A ranking extension can choose a scoring function, never change the authorized set.
+#[derive(Clone, Copy, serde::Serialize)]
+pub enum Ranking {
+    CoverDensity,
+    Frequency,
+}
+
+pub trait SearchRanking: Send + Sync {
+    fn choose(&self, operation: &str, term: &str) -> Ranking;
+}
+
 #[derive(Clone)]
 pub struct DatabaseService<P, X = ()> {
     pub(crate) extensions: Arc<X>,
     pub database: DatabaseConnection,
     pub policies: Arc<P>,
     pub events: Option<Arc<dyn EventPublisher>>,
+    ranking: Option<Arc<dyn SearchRanking>>,
     cursor_key: [u8; 32],
     page_revision: Option<Arc<dyn PageRevision>>,
 }
@@ -61,6 +73,7 @@ impl<P: PolicyEvaluator> DatabaseService<P> {
             policies: Arc::new(policies),
             events: None,
             cursor_key: *PROCESS_KEY,
+            ranking: None,
             page_revision: None,
         }
     }
@@ -73,6 +86,7 @@ impl<P: PolicyEvaluator> DatabaseService<P> {
             policies: self.policies,
             events: self.events,
             cursor_key: self.cursor_key,
+            ranking: self.ranking,
             page_revision: self.page_revision,
         }
     }
@@ -86,10 +100,28 @@ pub struct Execution<'a> {
 
 #[async_trait::async_trait]
 pub(crate) trait Extension: Sync {
+    async fn participate(&self, _operation: &str, _context: Execution<'_>, _row: &Row) -> Result<Wire, ApiError> {
+        Err(ApiError::internal())
+    }
     async fn invoke(&self, context: Execution<'_>) -> Result<Option<Wire>, ApiError>;
 }
 
+impl Execution<'_> {
+    /// Transaction time, stable across participant calls.
+    pub async fn transaction_time(&self) -> Result<time::OffsetDateTime, ApiError> {
+        use sea_orm::ConnectionTrait;
+        let query = Query::select().expr_as(Expr::current_timestamp(), Alias::new("instant")).to_owned();
+        self.transaction.query_one(&query).await.map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::internal)?.try_get("", "instant").map_err(|_| ApiError::internal())
+    }
+}
+
 impl<P: PolicyEvaluator, X: Send + Sync> DatabaseService<P, X> {
+    pub fn with_search_ranking(mut self, ranking: Arc<dyn SearchRanking>) -> Self {
+        self.ranking = Some(ranking);
+        self
+    }
+
     /// Reject stale continuations instead of following a moving keyset.
     pub fn with_page_revision(mut self, source: Arc<dyn PageRevision>) -> Self {
         self.page_revision = Some(source);
@@ -175,7 +207,17 @@ impl<P: PolicyEvaluator, X: Send + Sync> DatabaseService<P, X> {
             }
             _ => None,
         };
+        let mut ranking = Ranking::CoverDensity;
+        if let (Some(adapter), Some(read)) = (&self.ranking, &plan.read) {
+            if let Some(search) = &read.full_text {
+                let parameter = read.parameters.iter().find(|p| p.name == search.parameter).ok_or_else(ApiError::internal)?;
+                let value = source(&parameter.source, &input, &trusted)?;
+                let term = value.as_ref().and_then(Wire::text).unwrap_or("").trim();
+                ranking = adapter.choose(&plan.operation, term);
+            }
+        }
         let authority = cursor::Authority {
+            ranking,
             key: &self.cursor_key, document, caller: caller.as_ref(), revision,
         };
         let cache_key = cache::Key::resolve(&plan, &authority, &trusted, &input)?;
@@ -195,9 +237,23 @@ impl<P: PolicyEvaluator, X: Send + Sync> DatabaseService<P, X> {
             }).await?,
         };
         let result = if let Some(answer) = supplied {
+            if let Some(read) = &plan.read {
+                if read.keyset.is_some() || read.page.is_some() || read.pages.is_some() {
+                    return Err(ApiError::internal());
+                }
+                if let Some(maximum) = read.most {
+                    match &answer {
+                        Wire::Array(rows) if rows.len() as u64 <= maximum => {
+                            validate_supplied_rows(read, rows, &input, &trusted)?;
+                        }
+                        _ => return Err(ApiError::internal()),
+                    }
+                }
+            }
             Ok(answer)
         } else if let Some(atomic) = &plan.atomic {
             let mut run = atomic::Run {
+                extension,
                 authority: &authority,
                 tx: &transaction,
                 caller: caller.as_ref(),
@@ -250,6 +306,37 @@ impl<P: PolicyEvaluator, X: Send + Sync> DatabaseService<P, X> {
             }
         }
     }
+}
+
+/// Compare every projected occurrence before accepting a supplied result.
+/// The adapter must still prove completeness and provenance independently.
+fn validate_supplied_rows(read: &plan::Read, rows: &[Wire], input: &Row, trusted: &Trusted) -> Result<(), ApiError> {
+    for predicate in &read.r#where {
+        if predicate.operator != "equal" || !predicate.column.path.is_empty() {
+            return Err(ApiError::internal());
+        }
+        let wanted = if let Some(name) = &predicate.parameter {
+            let param = read.parameters.iter().find(|p| &p.name == name).ok_or_else(ApiError::internal)?;
+            source(&param.source, input, trusted)?
+        } else {
+            predicate.constant.clone()
+        }.filter(|v| !v.is_null()).ok_or_else(ApiError::internal)?;
+        let mut found = false;
+        for field in &read.select {
+            if field.column.as_ref().is_some_and(|column|
+                column.path.is_empty() && column.field == predicate.column.field
+            ) {
+                found = true;
+                for row in rows {
+                    if row.object()?.get(&field.name) != Some(&wanted) {
+                        return Err(ApiError::internal());
+                    }
+                }
+            }
+        }
+        if !found { return Err(ApiError::internal()); }
+    }
+    Ok(())
 }
 
 /// The input rules of an operation, before anything runs.
@@ -400,10 +487,12 @@ fn owned(
 }
 
 /// Validate the original JSON tree before serde can erase omitted/null distinctions.
+#[cfg(feature = "http")]
 pub struct JsonRequest<T> {
     raw: Wire,
     marker: std::marker::PhantomData<T>,
 }
+#[cfg(feature = "http")]
 impl<S: Send + Sync, T: Send> axum::extract::FromRequest<S> for JsonRequest<T> {
     type Rejection = ApiError;
     async fn from_request(
@@ -419,6 +508,7 @@ impl<S: Send + Sync, T: Send> axum::extract::FromRequest<S> for JsonRequest<T> {
         })
     }
 }
+#[cfg(feature = "http")]
 impl<T: serde::de::DeserializeOwned> JsonRequest<T> {
     pub fn decode(self, document: &str) -> Result<T, ApiError> {
         let plan = plan::Plan::parse(document)?;

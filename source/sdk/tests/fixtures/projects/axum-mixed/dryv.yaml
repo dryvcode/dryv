@@ -4,6 +4,7 @@ sources:
     main: { type: ir, path: dryv.ir.yaml }
   packs:
     local: { path: packs }
+    project: { path: dryv/packs }
 stores:
   main:
     {
@@ -13,11 +14,31 @@ stores:
       admin_env: ADMIN_URL,
     }
 destinations:
+  verification: { path: checks }
+  services: { path: worker/src/services }
+  repository: { path: worker/src/repository }
   backend: { path: generated }
   client: { path: client }
   entities: { path: entities }
 authoring:
   source: { $ref: "#/sources/authoring/main" }
+applications:
+  api:
+    production: true
+    authoring: { $ref: "#/sources/authoring/main" }
+    application: { $ref: "#/applications/shelf.Api" }
+    workers:
+      - operation: { $ref: "#/operations/shelf.Tickets" }
+        service: { $ref: "#/packs/services" }
+      - operation: { $ref: "#/operations/shelf.Stats" }
+        service: { $ref: "#/packs/services" }
+    verifier: { $ref: "#/packs/verification" }
+    packs:
+      - { $ref: "#/packs/backend" }
+      - { $ref: "#/packs/client" }
+      - { $ref: "#/packs/services" }
+      - { $ref: "#/packs/repository" }
+      - { $ref: "#/packs/verification" }
 packs:
   backend:
     source: { $ref: "#/sources/packs/local", path: axum }
@@ -30,13 +51,18 @@ packs:
       - { $ref: "#/policies/shelf.Allowed" }
       - { $ref: "#/policies/shelf.Issue" }
     implementations:
+      - operation: { $ref: "#/operations/shelf.IssueDelivery" }
+        role: provider
       - operation: { $ref: "#/operations/shelf.Check" }
         role: provider
       - operation: { $ref: "#/operations/shelf.Lookup" }
         role: query
+      - operation: { $ref: "#/operations/shelf.Redeem" }
+        role: service
       - operation: { $ref: "#/operations/shelf.Preview" }
         role: service
   client:
+    exclude: { tags: private }
     source: { $ref: "#/sources/packs/local", path: client }
     destination: { $ref: "#/destinations/client" }
     inputs: { crate_name: shelf_client }
@@ -44,4 +70,16 @@ packs:
     store: { $ref: "#/stores/main" }
     source: { $ref: "#/sources/packs/local", path: entities }
     destination: { $ref: "#/destinations/entities" }
-    inputs: { crate_name: shelf_entities }
+    inputs: { crate_name: shelf_entities, query_results: true }
+  verification:
+    source: { $ref: "#/sources/packs/project", path: verification }
+    destination: { $ref: "#/destinations/verification" }
+  services:
+    select: { tags: report }
+    bind:
+      operation.implementation: { $ref: "#/packs/repository" }
+    source: { $ref: "#/sources/packs/project", path: services }
+    destination: { $ref: "#/destinations/services" }
+  repository:
+    source: { $ref: "#/sources/packs/project", path: repository }
+    destination: { $ref: "#/destinations/repository" }

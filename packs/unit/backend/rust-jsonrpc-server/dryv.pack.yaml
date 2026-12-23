@@ -48,6 +48,7 @@ inputs:
     description: The Cargo dependency value for that crate, written as TOML.
 
 needs:
+  operation.implementation: optional
   schema.types: required
   property.enum.types: required
   property.types: required

@@ -28,6 +28,10 @@ const users = domain.schemas({
 const models = domain.schemas({
   Task: schema({
     id: field(props.Text),
+    reviewer_id: field(props.Text).nullable().relation({
+      target: users.User.fields.id,
+      cardinality: "many-to-one",
+    }),
     user_id: field(props.Text).relation({
       target: users.User.fields.id,
       cardinality: "many-to-one",
@@ -53,6 +57,9 @@ domain.queries({
     .most(100)
     .select((row) => ({
       id: row.fields.id,
+      reviewer: row
+        .follow(models.Task.fields.reviewer_id, users.User)
+        .select((user) => ({ display_name: user.fields.display_name })),
       user: row
         .follow(models.Task.fields.user_id, users.User)
         .select((user) => ({ display_name: user.fields.display_name })),

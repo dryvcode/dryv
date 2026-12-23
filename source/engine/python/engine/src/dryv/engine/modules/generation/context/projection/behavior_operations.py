@@ -71,6 +71,19 @@ class BehaviorOperationProjector(OperationScopeProjector):
                         "rpc.schema.unsupported", f"{identity.ref}: {error}"
                     ) from error
                 fields.append(ProjectedField(child.name, _optional(document)))
+            elif child.name == "participants":
+                from dryv.engine.modules.semantic.transactions import transaction_participants
+
+                ir = self.session.ir
+                participants = tuple(
+                    self.project_operation(
+                        SubjectIdentity(subject="operation", ref=ref),
+                        ir.operations[ref.removeprefix("#/operations/")],
+                        child,
+                    )
+                    for ref in transaction_participants(ir, source)
+                )
+                fields.append(ProjectedField(child.name, ProjectedCollection(participants)))
             elif child.name == "implementation":
                 bindings = self.session.usage.packs[self.session.pack.activation].implementations
                 role = next(

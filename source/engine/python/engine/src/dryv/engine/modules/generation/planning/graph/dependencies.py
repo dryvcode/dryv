@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from typing import cast
 
 from dryv.engine.contracts.generation.packs import SLOT_SUBJECTS, SlotName
+from dryv.engine.contracts.semantic import Operation
 from dryv.engine.modules.generation.planning.models import (
     BoundProvider,
     FileIdentity,
@@ -21,6 +22,7 @@ from dryv.engine.modules.generation.planning.selection import (
     SemanticIndexes,
     subject_identity_from_ref,
 )
+from dryv.engine.modules.semantic.transactions import transaction_participants
 
 
 def _reachable(
@@ -40,6 +42,14 @@ def _reachable(
         except PlanningError:  # an identity the selection index cannot resolve has no references
             continue
         nexts = set(semantic_references(indexed, indexes.ir, queries=True))
+        if isinstance(indexed.item, Operation):
+            # Participant interfaces need their own value types, even when the
+            # participant is intentionally absent from the transport selection.
+            for ref in transaction_participants(indexes.ir, indexed.item):
+                op = indexes.ir.operations[ref.removeprefix("#/operations/")]
+                for _, value in op.value_refs():
+                    if (identity := subject_identity_from_ref(value.ref)) is not None:
+                        nexts.add(identity)
         projection = getattr(getattr(indexed, "item", None), "projection", None)
         if projection is not None:
             source = subject_identity_from_ref(projection.source.ref)

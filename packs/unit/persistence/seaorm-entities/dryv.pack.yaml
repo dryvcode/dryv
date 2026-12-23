@@ -25,12 +25,14 @@ plugins:
     extensions: [.j2]
 
 inputs:
+  query_results: { type: boolean, default: false }
   crate_name:
     type: string
     default: dryv_entities
     description: Cargo package name for generated entities.
 
 selections:
+  results: { subject: schema, scope: all }
   entities:
     subject: schema
     filter:
@@ -38,6 +40,9 @@ selections:
     scope: each
 
 templates:
+  results:
+    when: query_results
+    $ref: "#/selections/results"
   entity:
     $ref: "#/selections/entities"
     output:

@@ -75,6 +75,8 @@ CREATE TABLE {{ quote(change.namespace) }}.{{ quote(change.table) }} (
 {% elif change.kind == 'create-partition' %}
 CREATE TABLE {{ quote(change.namespace) }}.{{ quote(change.partition.name) }} PARTITION OF {{ quote(change.namespace) }}.{{ quote(change.partition.parent) }}
 {% if change.partition.bound.kind == 'default' %}DEFAULT{% elif change.partition.bound.kind == 'list' %}FOR VALUES IN ({% for value in change.partition.bound.values %}{{ literal(value) }}{% if not loop.last %}, {% endif %}{% endfor %}){% elif change.partition.bound.kind == 'range' %}FOR VALUES FROM ({% for value in change.partition.bound.lower %}{{ literal(value) }}{% if not loop.last %}, {% endif %}{% endfor %}) TO ({% for value in change.partition.bound.upper %}{{ literal(value) }}{% if not loop.last %}, {% endif %}{% endfor %}){% elif change.partition.bound.kind == 'hash' %}FOR VALUES WITH (MODULUS {{ change.partition.bound.modulus }}, REMAINDER {{ change.partition.bound.remainder }}){% endif %}{% if change.partition.strategy %} PARTITION BY {{ change.partition.strategy | upper }} ({% for key in change.partition.keys %}{{ quote(key.raw) }}{% if not loop.last %}, {% endif %}{% endfor %}){% endif %};
+{% elif change.kind == 'rename-column' %}
+ALTER TABLE {{ quote(change.namespace) }}.{{ quote(change.table) }} RENAME COLUMN {{ quote(change.previous_name) }} TO {{ quote(change.columns[0].name) }};
 {% elif change.kind == 'add-column' %}
 {% for item in change.columns %}ALTER TABLE {{ quote(change.namespace) }}.{{ quote(change.table) }} ADD COLUMN {{ column(item) }};
 {% endfor %}

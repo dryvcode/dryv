@@ -107,9 +107,11 @@ async def render_migration(
     if pack is None:
         raise ValueError("selected pack does not declare migration templates")
     interventions = {item.change_id: item for item in plan.interventions}
-    unsupported = {change.kind for change in plan.changes if change.id not in interventions} - set(
-        pack.supports
-    )
+    unsupported = {
+        change.kind
+        for change in plan.changes
+        if change.id not in interventions or interventions[change.id].generated_drop_check
+    } - set(pack.supports)
     if "field-checks" not in pack.supports:
         for change in plan.changes:
             if change.id in interventions or change.kind != "add-check" or change.check is None:
@@ -148,12 +150,15 @@ async def render_migration(
     steps = []
     for change in plan.changes:
         intervention = interventions.get(change.id)
+        if intervention and intervention.generated_drop_check and change.kind != "drop-check":
+            raise ValueError("generated approval only applies to drop-check")
         if change.intervention_required and intervention is None:
             raise ValueError(f"change {change.id} needs a verified intervention")
         foreign = change.foreign_key
         index = change.index
         view = change.view
         context_change = MigrationChangeContext(
+            previous_name=change.previous_name,
             check=None if change.check is None else check_context(change.check),
             comment=None
             if change.comment is None

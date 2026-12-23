@@ -188,6 +188,7 @@ export interface WhyCommandOptions extends CommonCommandOptions {
 }
 
 export interface GenerateCommandOptions extends CommonCommandOptions {
+  readonly starter?: string;
   readonly dryRun: boolean;
   readonly check: boolean;
   /** false with --no-actions: skip resolved file and final actions. */

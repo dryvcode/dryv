@@ -85,6 +85,7 @@ class MigrationCheckContext(ContextModel):
 
 
 class MigrationChangeContext(ContextModel):
+    previous_name: str | None = None
     check: MigrationCheckContext | None = None
     comment: MigrationCommentContext | None
     id: str

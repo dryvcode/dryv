@@ -275,6 +275,7 @@ ChangeKind = Literal[
 
 
 class MigrationChange(ContractModel):
+    previous_name: str | None = None
     check: CheckSnapshot | None = None
     comment: StorageComment | None = None
     id: str
@@ -295,6 +296,8 @@ class MigrationChange(ContractModel):
     @model_serializer(mode="wrap")
     def omit_optional_fields(self, handler: SerializerFunctionWrapHandler) -> object:
         value = handler(self)
+        if self.previous_name is None:
+            value.pop("previous_name", None)
         if self.check is None:
             value.pop("check", None)
         if self.comment is None:
@@ -313,8 +316,19 @@ class MigrationChange(ContractModel):
 class MigrationIntervention(ContractModel):
     change_id: str
     instructions: str = Field(min_length=1)
-    sql: str = Field(min_length=1)
-    verify_sql: str = Field(min_length=1)
+    sql: str | None = Field(default=None, min_length=1)
+    verify_sql: str | None = Field(default=None, min_length=1)
+    generated_drop_check: bool = False
+
+    @model_validator(mode="after")
+    def validate_sql(self) -> MigrationIntervention:
+        if self.generated_drop_check:
+            if self.sql is not None or self.verify_sql is not None or not self.transactional:
+                raise ValueError("generated check replacement must use the transactional renderer")
+        elif not self.sql or not self.verify_sql:
+            raise ValueError("manual intervention requires SQL and verification")
+        return self
+
     destructive: bool = False
     transactional: bool = True
 

@@ -570,3 +570,47 @@ A router containing a generated repository operation requires a concrete
 extensions with `with_extensions`. A replacement service could bypass the
 repository's transaction and policy checks. Stream handlers retain their
 record-scope checks at the transport boundary.
+
+## Calling the repository from another process
+
+Set `repositories: true` and depend on the generated crate with Cargo
+`default-features = false` for a worker using the repository service traits.
+The default `http` feature supplies the Axum adapter. Use the same policy
+evaluator and caller identity on every path. The worker profile covers typed
+database operations without HTTP-only ports, file uploads or server middleware.
+
+An uncached provider can check a request, or implement a private synchronous
+transaction participant with a named input and result. Bind the calling
+operation with `role: provider`, implement its generated extension trait,
+and pass it to `with_extensions`. Participants use the parent transaction.
+Keep external delivery outside it. A rollback cannot undo a provider call.
+The mixed fixture uses persisted state, separate receipts and fenced recovery.
+
+A result adapter cannot take over a paged, scoped or cached read. For full-text
+queries use `with_search_ranking` to select a supported ranking function.
+Generated code owns predicates, facet counts, ordering, limits and continuation
+validation. Reauthorize each call. A cursor binds the caller, session, policy
+grants, owner slots, resolved filters, ranking and optional dataset revision.
+Reissue old cursors after upgrading the format. Unused trusted clock values
+do not invalidate a traversal. A time used as a filter must be stable or the
+client must restart. A revision source must read the transaction snapshot
+and advance atomically on every relevant change. Historical reads require a
+separate retained data source.
+
+The `axum-search` PostgreSQL example materializes multiple sources into
+one search projection. A writer commits changes to visibility, rank or
+membership with the revision increment. Read the revision through the
+supplied transaction. An old continuation returns a validation issue asking
+the caller to restart. Reevaluate access on every call. Only stable scope
+bindings participate in cursor authority. All trusted values partition
+cached answers, including transient values. The example uses a changing
+policy clock with no time cutoff in the search predicate. Time-dependent
+predicates that need stable results require their own fixed cutoff or
+revision policy. A revision cannot recover past records.
+
+Transaction bindings preserve sensitivity through nested fields. Extracting
+a child of a sensitive provider result still requires a sensitive destination.
+Verify every external transfer independently. The mixed fixture attempts
+redemption through the public client after delivery failure, lost acknowledgement,
+recovery and expiration. Receipts and fenced state changes protect this one
+simulated effect. A live subscription has no durable replay guarantee.

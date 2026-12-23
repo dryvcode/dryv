@@ -1,9 +1,13 @@
+#[cfg(feature = "http")]
 pub mod audit;
 pub mod error;
 pub mod failures;
+#[cfg(feature = "http")]
 pub mod http;
-{% if pack.inputs.has_jobs %}pub mod jobs;{% endif %}
-{% if pack.inputs.has_live %}pub mod live;{% endif %}
+{% if pack.inputs.has_jobs %}#[cfg(feature = "http")]
+pub mod jobs;{% endif %}
+{% if pack.inputs.has_live %}#[cfg(feature = "http")]
+pub mod live;{% endif %}
 {%- set domains = namespace(names=[]) %}
 {%- for entry in file.exports %}
 {%- set domain = entry.path.parent %}
@@ -31,7 +35,8 @@ pub mod models {
 {%- endfor %}
 {% endif %}
 }
-{% if pack.inputs.has_relays %}pub mod relay;{% endif %}
+{% if pack.inputs.has_relays %}#[cfg(feature = "http")]
+pub mod relay;{% endif %}
 pub mod routers {
 {% for member in file.exports if member.template == 'router' %}
     pub use crate::{{ member.path.parent }}::{{ member.path.stem }}::*;

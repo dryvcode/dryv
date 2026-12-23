@@ -66,6 +66,10 @@ capabilities:
       relay,
       background-jobs,
       cache-isolation,
+      full-text,
+      replay-protection,
+      audit,
+      unknown-properties,
       read-paging,
       read-bound,
       list-filters,
@@ -250,6 +254,7 @@ templates:
         members: true
       - $ref: "#/templates/enum"
       - $ref: "#/templates/model"
+        transitive: true
 
   models-index:
     exports:

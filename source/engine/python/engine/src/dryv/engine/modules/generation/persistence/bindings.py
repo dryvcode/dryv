@@ -41,8 +41,8 @@ def bind_implementations(
             return [
                 item.model_copy(
                     update={
-                        "operation": None
-                        if item.operation is None
+                        "operation": item.operation
+                        if item.operation is None or item.definition.kind != "call"
                         else bind_implementations(item.operation, bindings, root=False),
                         "steps": steps(item.steps),
                         "otherwise": steps(item.otherwise),

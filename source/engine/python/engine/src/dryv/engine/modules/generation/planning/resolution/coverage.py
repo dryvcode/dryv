@@ -8,12 +8,50 @@ from dryv.engine.contracts.engine import Diagnostic
 from dryv.engine.contracts.generation.packs import DryvPack
 from dryv.engine.contracts.generation.usage import DryvUsage
 from dryv.engine.contracts.semantic import Operation
+from dryv.engine.contracts.semantic.definitions.queries import (
+    Query,
+    QueryComparison,
+    QueryFieldSelection,
+)
 from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
 from dryv.engine.modules.generation.planning.models import PlanningError
 from dryv.engine.modules.generation.planning.selection import SemanticIndexes
+from dryv.engine.modules.semantic.transactions import transaction_participants
 
 from .http_responses import check_http_responses
 from .security import delegated_rules, selected_operations, unhandled_security_rules
+
+
+def _adapter_projection(query: Query) -> bool:
+    """An extension cannot enforce criteria that its projection does not expose."""
+    if (
+        query.cardinality != "many"
+        or not query.most
+        or query.full_text
+        or query.order
+        or query.group_by
+        or query.distinct
+        or query.dynamic
+    ):
+        return False
+    projected = [
+        item.column.field.field
+        for item in query.select.values()
+        if isinstance(item, QueryFieldSelection) and not item.column.path
+    ]
+    return len(projected) == len(query.select) and all(
+        isinstance(test, QueryComparison)
+        and test.operator == "equal"
+        and not test.column.path
+        and test.column.field.field in projected
+        and (
+            test.parameter is None
+            or (
+                test.parameter in query.parameters and not query.parameters[test.parameter].optional
+            )
+        )
+        for test in query.where
+    )
 
 
 def check_coverage(
@@ -102,10 +140,73 @@ def check_coverage(
                 else indexes.ir.queries[op.query.query.ref.removeprefix("#/queries/")]
             )
             persistent = query is not None or op.mutation is not None
+            from dryv.engine.modules.semantic.operations import unknown_properties
+
+            unknown = unknown_properties(indexes.ir, op.input) if op.input else None
+            if unknown and (
+                unknown != "reject"
+                or (op.input and op.input.schema_ and op.facets.http.method == "GET")
+            ):
+                raise PlanningError(
+                    "operation.input.unsupported",
+                    f"{label}: use reject with named query fields or a JSON body",
+                )
+            if query and not isinstance(query, TransactionQuery) and query.rules:
+                raise PlanningError(
+                    "operation.execution.unsupported",
+                    f"{label}: read eligibility expressions require an evaluator",
+                )
+            participants = transaction_participants(indexes.ir, op)
+            if participants and role != "provider":
+                raise PlanningError(
+                    "operation.participant.missing",
+                    f"{label}: bind a provider for {', '.join(participants)}",
+                )
+            for participant in participants:
+                child = indexes.ir.operations[participant.removeprefix("#/operations/")]
+                if (
+                    not child.input
+                    or not child.input.schema_
+                    or not child.output
+                    or child.output.array
+                    or child.output.stream
+                    or not child.output.value.ref.startswith("#/schemas/")
+                    or child.execution.idempotency
+                    or child.execution.retry
+                    or child.execution.timeout
+                    or child.execution.cache
+                    or child.scope
+                    or child.execution.job
+                    or child.execution.approval
+                ):
+                    raise PlanningError(
+                        "operation.participant.unsupported",
+                        f"{label}: {participant} requires a synchronous schema-to-schema participant without separate execution controls",
+                    )
             if role == "query" and (query is None or isinstance(query, TransactionQuery)):
                 raise PlanningError(
                     "operation.implementation.unsupported",
                     f"{label}: a query extension requires an ordinary read",
+                )
+            if (
+                role == "query"
+                and query is not None
+                and not isinstance(query, TransactionQuery)
+                and (query.keyset or query.page or query.pages)
+            ):
+                raise PlanningError(
+                    "operation.implementation.paging",
+                    f"{label}: a result adapter cannot enforce query paging or continuations; "
+                    "use the generated reader",
+                )
+            if (
+                role == "query"
+                and isinstance(query, Query)
+                and (not _adapter_projection(query) or (op.query and op.query.envelope))
+            ):
+                raise PlanningError(
+                    "operation.implementation.projection",
+                    f"{label}: result adapters need a bounded flat selection with projected equality filters. Use the generated reader for ordered, dynamic or grouped results",
                 )
             if role == "provider" and (not persistent or op.execution.cache):
                 raise PlanningError(

@@ -1,0 +1,11 @@
+use shelf_api::{ApiError, models::{{ operation.group.name.pascal }}{{ operation.output.value.schema.name.pascal }}};
+use crate::repository::{{ operation.name.snake }}::{{ operation.name.pascal }} as Repository;
+use shelf_api::routers::{{ operation.group.name.pascal }}{{ operation.feature.name.pascal }}Service;
+
+pub struct {{ file.symbol }};
+
+impl {{ file.symbol }} {
+pub async fn execute<T: {{ operation.group.name.pascal }}{{ operation.feature.name.pascal }}Service>(repository: Repository<'_, T>) -> Result<Vec<{{ operation.group.name.pascal }}{{ operation.output.value.schema.name.pascal }}>, ApiError> {
+    repository.execute().await
+}
+}

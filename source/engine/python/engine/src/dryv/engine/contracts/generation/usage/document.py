@@ -11,7 +11,7 @@ from dryv.engine.contracts.generation.actions import (
     ProjectCommand,
 )
 from dryv.engine.contracts.semantic.common import ContractModel
-from dryv.engine.contracts.semantic.foundation.refs import ApplicationRef
+from dryv.engine.contracts.semantic.foundation.refs import ApplicationRef, OperationRef
 
 from .build import BuildSettings, DestinationSet, IRDestinationRef
 from .packs import AuthoringSourceRef, PackActivation, PackActivationRef, PackActivationSource
@@ -136,7 +136,17 @@ class StoreConnection(ContractModel):
     admin_env: str = Field(pattern=r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
+class WorkerBinding(ContractModel):
+    """An additional direct consumer of the generated service in this application."""
+
+    operation: OperationRef
+    service: PackActivationRef
+
+
 class ApplicationActivation(ContractModel):
+    workers: list[WorkerBinding] = Field(default_factory=list)
+    production: bool = False
+    verifier: PackActivationRef | None = None
     authoring: AuthoringSourceRef
     application: ApplicationRef
     packs: list[PackActivationRef] = Field(default_factory=list)

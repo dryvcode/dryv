@@ -206,16 +206,7 @@ __dryv_caller.ok_or_else(ApiError::denied)?.0,
 {% endfor %}
 {% endif %}
 {%- macro bounds() -%}P: crate::persistence::PolicyEvaluator, X: {% if custom.required %}{{ file.symbols.service }}Extensions{% else %}Send + Sync + 'static{% endif %}{%- endmacro %}
-use std::sync::Arc;
-
 use async_trait::async_trait;
-use axum::{
-    Router,
-    extract::State,
-    http::StatusCode,
-    response::{IntoResponse, Response},
-    routing::{MethodFilter, on},
-};
 use crate::ApiError;
 
 #[async_trait]
@@ -225,6 +216,21 @@ pub trait {{ file.symbols.service }}: Send + Sync + 'static {
 {%- endfor %}
 }
 
+#[cfg(feature = "http")]
+pub use transport::*;
+#[cfg(feature = "http")]
+mod transport {
+use super::*;
+use std::sync::Arc;
+
+
+use axum::{
+    Router,
+    extract::State,
+    http::StatusCode,
+    response::{IntoResponse, Response},
+    routing::{MethodFilter, on},
+};
 {%- for operation in operations %}
 {%- set http = operation.facets.http %}
 {%- if http.input_groups.path %}
@@ -240,7 +246,8 @@ struct {{ operation.name.pascal }}Path {
 {%- if http.input_groups.query %}
 
 #[derive(serde::Deserialize)]
-struct {{ operation.name.pascal }}Query {
+{% if operation.input and operation.input.unknown_properties == 'reject' %}#[serde(deny_unknown_fields)]
+{% endif %}struct {{ operation.name.pascal }}Query {
 {%- for binding in http.input_groups.query %}
     #[serde(rename = "{{ binding.name or binding.port.name.raw }}")]
     {{ rust_ident(binding.port.name.snake) }}: {{ bound_type(operation, binding) }},
@@ -710,15 +717,25 @@ async fn {{ rust_ident(operation.name.snake) }}(
 {%- endif %}
 {%- endfor %}
 
+
+}
 {% if pack.inputs.repositories %}
 {% if custom.required %}
 #[async_trait]
 pub trait {{ file.symbols.service }}Extensions: Send + Sync + 'static {
 {% for op in operations %}
 {% if op.implementation %}
+{% if op.participants %}
+{% for call in op.participants %}
+    async fn {{ op.name.snake }}_{{ call.group.name.snake }}_{{ call.name.snake }}(
+        &self, context: crate::persistence::Execution<'_>, input: {{ symbol_for(call.input.value.schema) or 'compile_error!("missing participant input model")' }},
+    ) -> Result<{{ symbol_for(call.output.value.schema) or 'compile_error!("missing participant output model")' }}, ApiError>;
+{% endfor %}
+{% else %}
     async fn {{ op.implementation }}_{{ op.name.snake }}(
         &self, context: crate::persistence::Execution<'_>, input: &{{ rust_type(op.input.value) }},
     ) -> {% if op.implementation == 'provider' %}Result<(), ApiError>{% else %}{{ service_result(op) }}{% endif %};
+{% endif %}
 {% elif not plan_for(op) or (op.output and op.output.stream) %}
     async fn {{ rust_ident(op.name.snake) }}(&self{{ service_params(op) }}) -> {{ service_result(op) }};
 {% endif %}
@@ -730,6 +747,27 @@ struct {{ op.name.pascal }}Adapter<'a, X>(&'a X, &'a {{ rust_type(op.input.value
 
 #[async_trait]
 impl<X: {{ file.symbols.service }}Extensions> crate::persistence::Extension for {{ op.name.pascal }}Adapter<'_, X> {
+{% if op.participants %}
+    async fn invoke(&self, _: crate::persistence::Execution<'_>) -> Result<Option<crate::persistence::Wire>, ApiError> {
+        Ok(None)
+    }
+    async fn participate(&self, operation: &str, context: crate::persistence::Execution<'_>, row: &crate::persistence::Row) -> Result<crate::persistence::Wire, ApiError> {
+        match operation {
+{% for call in op.participants %}
+            {{ rust_string(call.id) }} => {
+                let input = serde_json::from_value(serde_json::to_value(row).map_err(|_| ApiError::internal())?).map_err(|_| ApiError::internal())?;
+                let result = self.0.{{ op.name.snake }}_{{ call.group.name.snake }}_{{ call.name.snake }}(context, input).await.map_err(|error| {
+                    match error.declared {
+{% for failure in call.failures %}                        Some({{ rust_string(failure.id) }}) => error,
+{% endfor %}                        _ => ApiError::internal(),
+                    }
+                })?;
+                serde_json::from_value(serde_json::to_value(result).map_err(|_| ApiError::internal())?).map_err(|_| ApiError::internal())
+            }
+{% endfor %}
+            _ => Err(ApiError::internal()),
+        }
+{% else %}
     async fn invoke(&self, context: crate::persistence::Execution<'_>) -> Result<Option<crate::persistence::Wire>, ApiError> {
 {% if op.implementation == 'provider' %}
         self.0.provider_{{ op.name.snake }}(context, self.1).await?;
@@ -738,6 +776,7 @@ impl<X: {{ file.symbols.service }}Extensions> crate::persistence::Extension for 
         let result = self.0.{{ op.implementation }}_{{ op.name.snake }}(context, self.1).await?;
         let value = serde_json::to_value(result).map_err(|_| ApiError::internal())?;
         serde_json::from_value(value).map(Some).map_err(|_| ApiError::internal())
+{% endif %}
 {% endif %}
     }
 }

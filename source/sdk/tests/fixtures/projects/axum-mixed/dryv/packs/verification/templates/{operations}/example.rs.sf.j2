@@ -1,0 +1,6 @@
+// Supply independent expected outcomes before accepting this implementation.
+{% for operation in operations %}
+pub fn check_{{ operation.name.snake }}() -> Result<(), &'static str> {
+    Err("Missing independent scenario for {{ operation.id }}")
+}
+{% endfor %}

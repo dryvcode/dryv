@@ -87,6 +87,16 @@ class ReadPlanSelectionContext(ContextModel):
     where: list[ReadPlanPredicateContext]
 
 
+class QueryResultContext(ContextModel):
+    """Selection lineage of a named result, including uses outside operations."""
+
+    query: str
+    root: str
+    selection_path: list[str]
+    cardinality: Literal["many", "zero-or-one", "one"]
+    select: list[ReadPlanSelectionContext]
+
+
 class ReadPlanSourceContext(ContextModel):
     kind: Literal["input", "policy", "literal", "uuid", "now", "default", "increment"]
     name: str

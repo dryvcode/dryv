@@ -9,6 +9,7 @@ use sea_orm::DatabaseTransaction;
 use std::collections::BTreeMap;
 
 pub(super) struct Run<'a> {
+    pub extension: Option<&'a dyn super::Extension>,
     pub authority: &'a super::cursor::Authority<'a>,
     pub tx: &'a DatabaseTransaction,
     pub caller: Option<&'a Caller>,
@@ -187,6 +188,16 @@ impl Run<'_> {
             write::execute(self.tx, plan, write, input, self.trusted).await
         } else if let Some(atomic) = &plan.atomic {
             self.execute(atomic, input).await
+        } else if plan.custom.is_some() {
+            let context = super::Execution { transaction: self.tx, caller: self.caller, trusted: self.trusted };
+            let value = self.extension.ok_or_else(ApiError::internal)?
+                .participate(&plan.operation, context, input).await?;
+            let Wire::Object(row) = &value else { return Err(ApiError::internal()); };
+            let id = plan.custom.as_ref().and_then(|call| call.result.as_deref()).ok_or_else(ApiError::internal)?;
+            let schema = plan.schema(id)?;
+            validation::validate_fields(plan, &schema.fields, row, "", validation::Origin::Stored)?;
+            validation::checks(&schema.checks, &Row::from([("value".into(), value.clone())]))?;
+            Ok(value)
         } else {
             Err(ApiError::internal())
         }

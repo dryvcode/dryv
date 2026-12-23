@@ -933,6 +933,10 @@ export function createProgram(): Command {
       "do not write; exit with status 2 when generated output differs",
       false,
     )
+    .option(
+      "--starter <path>",
+      "create one absent project-owned file from its current proposal",
+    )
     .option("--no-actions", "skip resolved file and final actions")
     .addOption(
       new Option("--diff <mode>", "diff output mode: stat, names, or full")

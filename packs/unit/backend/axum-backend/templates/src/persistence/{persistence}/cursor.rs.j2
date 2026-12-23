@@ -15,6 +15,7 @@ use hmac::{Hmac, Mac};
 use sha2::{Digest, Sha256};
 
 pub(super) struct Authority<'a> {
+    pub ranking: super::Ranking,
     pub key: &'a [u8; 32],
     pub revision: Option<u64>,
     pub document: &'a str,
@@ -29,6 +30,12 @@ impl Authority<'_> {
     pub fn subject(&self) -> Option<&str> {
         self.caller.map(|caller| caller.subject.as_str())
     }
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+struct Position {
+    revision: Option<u64>,
+    values: Vec<Wire>,
 }
 
 pub struct Page<'a> {
@@ -53,9 +60,16 @@ impl Page<'_> {
             .filter(|(name, _)| **name != self.keyset.after && **name != self.keyset.limit)
             .map(|(name, value)| (name.clone(), value.clone()))
             .collect();
+        // Recheck live policies on every request. Bind only their decisions,
+        // owner slots and resolved filters, excluding unrelated transient outputs.
+        let owners: Vec<_> = self.plan.scope.iter().map(|scope| {
+            self.trusted.get(&scope.policy).and_then(|values| values.get(&scope.name))
+        }).collect();
+        let grants: Vec<_> = self.trusted.keys().collect();
         let context = serde_json::to_vec(&(
-            "keyset/v1", self.authority.document, &self.plan.operation,
-            self.authority.subject(), self.trusted, filters, self.authority.revision,
+            "keyset/v2", self.authority.document, &self.plan.operation,
+            self.authority.subject(), self.authority.caller.and_then(super::Caller::session_ref),
+            owners, grants, filters, self.authority.ranking,
         )).map_err(|_| ApiError::internal())?;
         let mut mac = Hmac::<Sha256>::new_from_slice(self.authority.key)
             .map_err(|_| ApiError::internal())?;
@@ -84,7 +98,11 @@ impl Page<'_> {
             .map_err(|_| self.invalid())?;
         let (tag, payload) = bytes.split_at(32);
         self.signer(payload)?.verify_slice(tag).map_err(|_| self.invalid())?;
-        let values: Vec<Wire> = serde_json::from_slice(payload).map_err(|_| self.invalid())?;
+        let position: Position = serde_json::from_slice(payload).map_err(|_| self.invalid())?;
+        if position.revision != self.authority.revision {
+            return Err(ApiError::validation(&self.keyset.after, "Stale continuation. Restart from the first page."));
+        }
+        let values = position.values;
         if values.len() != self.key_count() {
             return Err(self.invalid());
         }
@@ -92,7 +110,7 @@ impl Page<'_> {
     }
 
     fn encode_cursor(&self, values: Vec<Wire>) -> Result<Wire, ApiError> {
-        let payload = serde_json::to_vec(&values).map_err(|_| ApiError::internal())?;
+        let payload = serde_json::to_vec(&Position { revision: self.authority.revision, values }).map_err(|_| ApiError::internal())?;
         let mut bytes = self.signer(&payload)?.finalize().into_bytes().to_vec();
         bytes.extend_from_slice(&payload);
         Ok(Wire::Text(

@@ -289,7 +289,7 @@ pub async fn execute(
         trusted,
     )?);
     super::dynamic::search(read, schema, &mut query, &params)?;
-    let sorting = super::search::prepare(read, schema, &mut query, &params)?;
+    let sorting = super::search::prepare(read, schema, &mut query, &params, authority.ranking)?;
     let integer = |name: &str, default: Option<u64>, min: u64, max: u64| -> Result<u64, ApiError> {
         match params.get(name) {
             Some(Wire::Number(value)) => value.as_u64(),

@@ -1,0 +1,22 @@
+version: dryv.pack/v1alpha1
+key: fixture.services
+layout: inject
+source: templates
+info: { title: Services, version: "1", purpose: services }
+plugins: [{ name: jinja, extensions: [.j2] }]
+selections:
+  operations:
+    subject: operation
+    scope: each
+    filter: { all: { tags: [report] } }
+templates:
+  operations:
+    $ref: "#/selections/operations"
+    output:
+      name: $(subject.name.snake)
+      symbol: $(subject.name.pascal)
+provides:
+  operation.usecase:
+    $ref: "#/templates/operations"
+needs:
+  operation.implementation: { strength: required }

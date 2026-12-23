@@ -5,5 +5,6 @@ edition = "2021"
 publish = false
 
 [dependencies]
+shelf_api = { path = "../generated", default-features = false }
 shelf_entities = { path = "../entities" }
 sea-orm = { version = "=2.0.4", default-features = false, features = ["sqlx-postgres", "runtime-tokio-rustls"] }

@@ -2,13 +2,20 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass
+from typing import Literal
 
 from pydantic import BaseModel
 
 from dryv.engine.contracts.semantic import DryvIR, SchemaField
-from dryv.engine.contracts.semantic.definitions.queries import QueryColumn, QueryRelation
+from dryv.engine.contracts.semantic.definitions.queries import (
+    QueryColumn,
+    QueryRelatedSelection,
+    QueryRelation,
+    QueryResultSource,
+)
+from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
 
-from .schemas import effective_field, effective_storage_store
+from .schemas import effective_field, effective_storage_store, query_result_selection
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,3 +126,29 @@ def entered_schema(ir: DryvIR, relation: QueryRelation) -> str | None:
     if relation.direction == "forward":
         return field.relation.target.ref.removeprefix("#/schemas/")
     return child
+
+
+def query_result_cardinality(
+    ir: DryvIR, source: QueryResultSource
+) -> Literal["one", "zero-or-one", "many"]:
+
+    query = ir.queries[source.query.ref.removeprefix("#/queries/")]
+    if not source.selection_path:
+        return "one" if isinstance(query, TransactionQuery) else query.cardinality
+    parent = source.model_copy(update={"selection_path": source.selection_path[:-1]})
+    root, select = query_result_selection(ir, parent)
+    alias = source.selection_path[-1]
+    if isinstance(query, TransactionQuery):
+        field = effective_field(ir, root, alias)
+        if field is None:
+            raise ValueError(f"unresolved transaction field {alias}")
+        if field.array is not None:
+            return "many"
+        return "zero-or-one" if field.optional or field.nullable else "one"
+    item = select[alias]
+    if not isinstance(item, QueryRelatedSelection):
+        raise ValueError(f"expected a related selection at {alias}")
+    path = resolve_query_path(ir, root, item.path)
+    if path.many:
+        return "many"
+    return "zero-or-one" if path.nullable else "one"

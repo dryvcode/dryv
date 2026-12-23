@@ -1,0 +1,40 @@
+//! Named database rows for flat, scalar projections. Never serialize these as API responses.
+
+{% macro scalar(value) -%}
+{% if value.is.enum %}String
+{%- elif value.is.uuid %}sea_orm::prelude::Uuid
+{%- elif value.is.integer %}{% if value.property.primitive.constraints.bits == 64 %}i64{% else %}i32{% endif %}
+{%- elif value.is.boolean %}bool
+{%- elif value.is.decimal or value.is.money %}sea_orm::prelude::Decimal
+{%- elif value.is.number %}f64
+{%- elif value.is.temporal and value.is.date %}sea_orm::prelude::Date
+{%- elif value.is.temporal and value.is.time %}sea_orm::prelude::Time
+{%- elif value.is.temporal and value.is.date_time %}sea_orm::prelude::DateTime
+{%- elif value.is.temporal and (value.is.instant or value.is.zoned_date_time) %}sea_orm::prelude::DateTimeWithTimeZone
+{%- elif value.is.temporal or value.is.string %}String
+{%- endif %}
+{%- endmacro %}
+{% for schema in schemas if schema.from_query %}
+{% set supported = namespace(flat=true) %}
+{% for field in schema.fields %}
+{% if field.array or not field.value or not scalar(field.value) %}
+{% set supported.flat = false %}
+{% endif %}
+{% endfor %}
+{% if supported.flat %}
+{% set name = schema.group.name.pascal ~ schema.name.pascal %}
+/// {{ schema.from_query.query }} rooted at {{ schema.from_query.root }}.
+#[derive(Debug, Clone, PartialEq, sea_orm::FromQueryResult)]
+pub struct {{ name }} {
+{% for field in schema.fields %}
+    pub {{ field.name.snake }}: {% if field.nullable or field.optional %}Option<{% endif %}{{ scalar(field.value) }}{% if field.nullable or field.optional %}>{% endif %},
+{% endfor %}
+}
+
+impl {{ name }} {
+{% for item in schema.from_query.select %}
+    pub const {{ item.names.constant }}: &'static str = "{{ item.names.snake }}";
+{% endfor %}
+}
+{% endif %}
+{% endfor %}

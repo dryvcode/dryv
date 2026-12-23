@@ -171,12 +171,12 @@ templates/README.md.sf                              -> scaffold  README.md
 
 One selection or template can therefore produce both managed and scaffold files. A template-level `ownership:` key is rejected.
 
-| Ownership           | Behaviour                                                                                                                                                                                                          |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `managed` (default) | Dryv owns the file and rewrites it on every generate.                                                                                                                                                              |
-| `scaffold`          | The client writes the file only when it's missing. Once it exists, it belongs to the project: Dryv never edits or deletes it, and the client reports it as `SKIP … scaffold already exists; owned by the project`. |
+| Ownership           | Behaviour                                                                                                                        |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `managed` (default) | Dryv owns the file and rewrites it on every generate.                                                                            |
+| `scaffold`          | The starter CLI saves a proposal and creates a missing implementation only on explicit request. Ownership transfers on creation. |
 
-Planned and generated artifacts carry `ownership`, so the client decides with the file on disk as the only state. Because there's no record of which files Dryv once scaffolded, orphaned scaffolds (whose meaning was removed) aren't reported yet; that waits on lock state.
+Clients should record registrations separately from managed receipts. Use an exclusive create primitive and preserve transferred files through apply, undo and recovery. See [starter creation](../../guides/operations/starter-cli.md#starting-a-project-owned-implementation).
 
 ## Commands
 

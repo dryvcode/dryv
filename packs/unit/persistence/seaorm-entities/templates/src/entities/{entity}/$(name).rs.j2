@@ -16,7 +16,7 @@
 {%- elif value.is.schema or value.is.record or value.is.unknown or value.is.dynamic or value.is.generic or value.is.composite or value.is.union or value.is.tuple or value.is.literal -%}Json
 {%- elif value.is.enum -%}String
 {%- elif value.is.boolean -%}bool
-{%- elif value.is.integer -%}i64
+{%- elif value.is.integer -%}{% if value.property.primitive.constraints.bits == 64 %}i64{% else %}i32{% endif %}
 {%- elif value.is.decimal or value.is.money -%}Decimal
 {%- elif value.is.number -%}f64
 {%- elif value.is.uuid -%}Uuid
@@ -60,7 +60,7 @@
 
 {%- macro column(field) -%}
 {%- set custom = custom_column_type(field) -%}
-    #[sea_orm(column_name = "{{ field.name.snake }}"{% if field.storage is not none and field.storage.primary_key %}, primary_key{% if not (field.value.is.integer and field.mutation == 'system') %}, auto_increment = false{% endif %}{% endif %}{% if custom %}, column_type = "{{ custom }}"{% endif %}{% if field.optional or field.nullable %}, nullable{% endif %}{% if field.relation is not none and field.relation.is.one_to_one %}, unique{% endif %})]
+    #[sea_orm(column_name = "{{ field.name.raw }}"{% if field.storage is not none and field.storage.primary_key %}, primary_key{% if not (field.value.is.integer and field.mutation == 'system') %}, auto_increment = false{% endif %}{% endif %}{% if custom %}, column_type = "{{ custom }}"{% endif %}{% if field.optional or field.nullable %}, nullable{% endif %}{% if field.relation is not none and field.relation.is.one_to_one %}, unique{% endif %})]
     pub {{ rust_ident(field.name.snake) }}: {{ field_type(field) }},
 {%- endmacro -%}
 
@@ -144,6 +144,17 @@ impl ActiveModelBehavior for ActiveModel {}
 
 pub type {{ file.symbol }} = Entity;
 {% if schema.facets.storage %}
+{% set emitted = namespace(keys=[]) %}
+{% for index in schema.facets.storage.indexes if index.method == 'btree' and not index.where and not index.operator_class and not index.text_search %}
+{% set names = namespace(key='') %}
+{% for field in index.fields %}{% set names.key = names.key ~ '_' ~ field.snake %}{% endfor %}
+{% set key = names.key | upper %}
+{% if key not in emitted.keys %}
+/// Ordered columns of a full B-tree index.
+pub const INDEX{{ key }}: [Column; {{ index.fields | length }}] = [{% for field in index.fields %}Column::{{ field.pascal }}, {% endfor %}];
+{% set emitted.keys = emitted.keys + [key] %}
+{% endif %}
+{% endfor %}
 {%- for index in schema.facets.storage.indexes if index.unique and index.method == 'btree' and index.operator_class is none and index.text_search is none %}
 {%- if index.where is not none and index.where.form.kind == 'comparison' %}
 {%- for comparison in index.where.form.comparisons if comparison.is.equal %}
@@ -158,3 +169,12 @@ pub type {{ file.symbol }} = Entity;
 {%- endif %}
 {%- endfor %}
 {%- endif %}
+
+{% for field in schema.fields if field.value and field.value.is.enum and not field.array %}
+/// Storage literals for typed filters and updates on this column.
+pub mod {{ rust_ident(field.name.snake ~ '_values') }} {
+{% for variant in field.value.property.enum.values if variant.value is string %}
+    pub const {{ variant.name.snake | upper }}: &str = {{ variant.value_json }};
+{% endfor %}
+}
+{% endfor %}

@@ -17,6 +17,7 @@ from dryv.engine.contracts.generation.migrations import (
     ViewSnapshot,
 )
 from dryv.engine.contracts.generation.migrations.checks import CheckSnapshot
+from dryv.engine.modules.semantic.schemas import effective_fields
 from dryv.engine.modules.semantic.storage_partitioning import (
     PartitionColumn,
     normalize_partitioning,
@@ -161,6 +162,7 @@ def plan_migration(request: MigrationPlanRequest) -> MigrationPlan:
         table: TableSnapshot,
         *,
         identity: str = "",
+        previous_name: str | None = None,
         intervention: bool = False,
         reason: str | None = None,
         column: ColumnSnapshot | None = None,
@@ -174,6 +176,7 @@ def plan_migration(request: MigrationPlanRequest) -> MigrationPlan:
                     7:31
                 ],
                 kind=kind,
+                previous_name=previous_name,
                 namespace=table.namespace,
                 table=table.name,
                 definition=table,
@@ -224,6 +227,39 @@ def plan_migration(request: MigrationPlanRequest) -> MigrationPlan:
         old_columns = {column.name: column for column in old.columns}
         new_columns = {column.name: column for column in new.columns}
         live = observed.get((old.namespace, old.name))
+        # A declaration can survive several releases. Consume it only while the
+        # source still exists and the replacement does not. Never infer a rename.
+        mappings: dict[str, str] = {}
+        for name, field in effective_fields(
+            request.target, new.schema_ref.removeprefix("#/schemas/")
+        ):
+            source = field.renamed_from
+            if source is None or name not in new_columns:
+                continue
+            if source not in old_columns and name in old_columns:
+                continue
+            if (
+                source not in old_columns
+                or source in new_columns
+                or name in old_columns
+                or source in mappings
+                or old_columns[source].model_copy(update={"name": name}) != new_columns[name]
+            ):
+                issues.append(
+                    f"{new.schema_ref}: unsafe rename {source} to {name}; review a unique source and migrate type changes separately"
+                )
+                continue
+            mappings[source] = name
+        for source, name in sorted(mappings.items()):
+            add(
+                "rename-column",
+                new,
+                identity=f"{source}->{name}",
+                previous_name=source,
+                column=new_columns[name],
+            )
+            old_columns.pop(source)
+            old_columns[name] = new_columns[name]
         for name in sorted(old_columns.keys() | new_columns.keys()):
             before_column = old_columns.get(name)
             after_column = new_columns.get(name)
@@ -279,7 +315,13 @@ def plan_migration(request: MigrationPlanRequest) -> MigrationPlan:
                     add(
                         "drop-check",
                         new,
-                        identity=check_name,
+                        identity=content_digest(
+                            [
+                                check_name,
+                                old_check.model_dump(mode="json"),
+                                new_check.model_dump(mode="json") if new_check else None,
+                            ]
+                        ),
                         check=old_check,
                         intervention=True,
                         reason=f"review removal or replacement of check {check_name}",
@@ -375,6 +417,7 @@ def plan_migration(request: MigrationPlanRequest) -> MigrationPlan:
         "create-table": 0,
         "create-partition": 3,
         "rename-table": 1,
+        "rename-column": 2,
         "add-column": 2,
         "alter-column": 3,
         "drop-foreign-key": 1,
@@ -397,6 +440,10 @@ def plan_migration(request: MigrationPlanRequest) -> MigrationPlan:
         change.id for change in changes
     }:
         issues.append("interventions must uniquely identify changes in this plan")
+    for change in changes:
+        approval = interventions.get(change.id)
+        if approval and approval.generated_drop_check and change.kind != "drop-check":
+            issues.append(f"{change.id}: generated approval only applies to drop-check")
     missing = [
         change.id
         for change in changes

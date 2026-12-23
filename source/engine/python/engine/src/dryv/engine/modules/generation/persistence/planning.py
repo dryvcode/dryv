@@ -338,6 +338,8 @@ def persistence_plan(
     for bound in scope:
         for step in bound.through:
             required.update((step.source, step.target))
+    if op.effects and op.output and op.output.value.ref.startswith("#/schemas/"):
+        required.add(op.output.value.ref)
     required = schema_closure(ir, required)
     from dryv.engine.contracts.semantic import SchemaField
 
@@ -401,6 +403,7 @@ def persistence_plan(
                 max_items=op.output.array.max,
             )
         custom = CustomOperationPlan(
+            result=op.output.value.ref if op.output else None,
             reads=[item.ref for item in op.effects.reads],
             writes=[item.ref for item in op.effects.writes],
             output_schema=value_schemas.close(output_schema),

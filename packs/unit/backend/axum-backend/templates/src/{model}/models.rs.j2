@@ -53,7 +53,8 @@ pub use self::{{ group.name.pascal }}{{ schema.source.schema.name.pascal }} as {
 {% set hidden = namespace(any=false) -%}
 {% for field in schema.fields %}{% if field.sensitive %}{% set hidden.any = true %}{% endif %}{%- endfor -%}
 {% if hidden.any %}#[derive(Clone, Serialize, Deserialize)]{% else %}#[derive(Clone, Debug, Serialize, Deserialize)]{% endif %}
-pub struct {{ symbol }} {
+{% if schema.unknown_properties == 'reject' %}#[serde(deny_unknown_fields)]
+{% endif %}pub struct {{ symbol }} {
 {%- for field in schema.fields %}
     #[serde(rename = "{{ field.name.raw }}"{% if field.optional %}, default, skip_serializing_if = "Option::is_none"{% if field.nullable %}, deserialize_with = "crate::present_nullable"{% endif %}{% endif %})]
     pub {{ rust_ident(field.name.snake) }}: {{ field_type(field) }},

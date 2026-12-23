@@ -48,6 +48,8 @@ class GenerationTraceRecorder:
     """Collect bounded, value-redacted generation evidence."""
 
     def __init__(self, project: EngineProject, plan: GenerationPlan) -> None:
+        self._deliveries = plan.deliveries
+        self._application_by_pack: dict[str, str] = {}
         self._started = perf_counter()
         self._nodes: list[GenerationTraceNode] = []
         self._artifacts: list[ArtifactGenerationTrace] = []
@@ -75,6 +77,11 @@ class GenerationTraceRecorder:
         )
         usage = load_project_entrypoint(project)
         if isinstance(usage, DryvUsage):
+            self._application_by_pack = {
+                pack.name: app.application.ref
+                for app in usage.applications.values()
+                for pack in app.packs
+            }
             self._source_by_pack = {
                 name: usage.pack_authoring_source_name(activation)
                 for name, activation in usage.packs.items()
@@ -310,7 +317,26 @@ class GenerationTraceRecorder:
                 ),
             ]
         )
-        return [TraceReference(kind="trace-node", id=node_id) for node_id in node_ids]
+        references = [TraceReference(kind="trace-node", id=node_id) for node_id in node_ids]
+        if artifact.ownership == "scaffold":
+            subjects = {subject.ref for subject in artifact.represented_subjects}
+            for delivery in self._deliveries:
+                if delivery.source != self._source_by_pack.get(
+                    artifact.pack
+                ) or delivery.application != self._application_by_pack.get(artifact.pack):
+                    continue
+                for row in delivery.responsibilities:
+                    if row.operation in subjects:
+                        references.append(
+                            TraceReference(kind="responsibility", id=row.id, reason=row.contract)
+                        )
+                        references.extend(
+                            TraceReference(
+                                kind="contract-fact", id=f"{row.id}/{fact.ref}", reason=fact.digest
+                            )
+                            for fact in row.facts
+                        )
+        return references
 
     def diagnostic(self, diagnostic: Diagnostic) -> None:
         self._add_node(

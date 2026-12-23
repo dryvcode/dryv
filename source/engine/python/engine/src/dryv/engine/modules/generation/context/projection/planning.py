@@ -25,6 +25,7 @@ from .models import (
 )
 from .naming import NameProjector
 from .pack_connection import project_pack_connection
+from .pack_documents import project_document
 from .planning_values import (
     _SLOT_FIELDS,
     _address,
@@ -117,58 +118,8 @@ class PlanningContextProjector:
                         )
                 fields.append(ProjectedField("database", _object(database_fields)))
                 continue
-            elif child.name == "execution":
-                import json
-
-                from dryv.engine.contracts.generation.execution import (
-                    ExecutionDocument,
-                    ExecutionPlan,
-                )
-                from dryv.engine.modules.generation.execution.planning import (
-                    execution_plan,
-                    plan_digest,
-                )
-                from dryv.engine.modules.generation.persistence.data_steps import (
-                    require_transaction_support,
-                )
-
-                from .application_scope import active_application
-
-                application, _ = active_application(self.session)
-                try:
-                    plan = execution_plan(self.session.ir, application)
-                    require_transaction_support(
-                        [item.persistence for item in plan.operations.values() if item.persistence],
-                        self.session.pack_document.capabilities,
-                        "execution pack",
-                    )
-                except ValueError as error:
-                    raise ContextProjectionError("execution.invalid", str(error)) from error
-                values = {
-                    "document": plan.model_dump_json(by_alias=True),
-                    "schema_document": json.dumps(
-                        ExecutionPlan.model_json_schema(by_alias=True), sort_keys=True
-                    ),
-                    "record_schema_document": json.dumps(
-                        ExecutionDocument.model_json_schema(by_alias=True), sort_keys=True
-                    ),
-                    "digest": plan_digest(plan),
-                }
-                fields.append(
-                    ProjectedField(
-                        "execution",
-                        _object(
-                            [
-                                ProjectedField(
-                                    requested.name, ProjectedScalar(values[requested.name])
-                                )
-                                for requested in requested_children(
-                                    child, ContextTypeRef("execution")
-                                )
-                            ]
-                        ),
-                    )
-                )
+            if child.name in {"delivery", "execution"}:
+                fields.append(ProjectedField(child.name, project_document(self.session, child)))
                 continue
             if child.name == "connection":
                 fields.append(

@@ -50,3 +50,20 @@ Use a migration pack that declares `field-checks` in its supported operations to
 Operations, queries and schemas remain canonical declarations. Target packs implement a bounded subset; a declared transaction, workflow, event or schedule does not prove runtime execution. Store's [enforcement matrix](../../../../examples/store/README.md#what-the-contract-covers-and-what-actually-runs) records generated, handwritten and declaration-only behavior.
 
 Historical external client procedures, experiments and broader pack claims remain in the [application/store review](../../../design/archive/applications-stores-review.md). They are not installation instructions for this checkout.
+
+## Preserving existing data
+
+Supply the applied storage snapshot and a current database observation before
+planning an upgrade. Compare the live catalog with the approved baseline, check
+the release checksum and apply only reviewed transactional steps. Keep the ledger
+and reconcile the catalog after interruption before retrying.
+
+For an unchanged column definition, declare `renamed_from` on the replacement
+field. Ambiguous sources, collisions and simultaneous type conversions require
+manual review. A check replacement can use a reviewed intervention with the exact
+change ID, instructions and `generated_drop_check: true`. This delegates the
+drop to the migration renderer. Apply the replacement in the same transaction.
+For new enum storage values, first permit old and new values, backfill through
+the typed client, verify old records and then remove the old values. Never
+assume an enum rename supplies a data conversion. Manual interventions still
+require SQL and verification SQL. The client controls connections and approval.

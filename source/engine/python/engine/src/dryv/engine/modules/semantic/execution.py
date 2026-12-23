@@ -53,7 +53,13 @@ def resolve_path(ir: DryvIR, ref: str, path: list[str]) -> FieldShape:
             fields = children(ir, current)
             if segment not in fields:
                 raise ValueError(f"unknown binding field {segment}")
-            current = fields[segment]
+            child = fields[segment]
+            if isinstance(current, SchemaField) and current.sensitive:
+                # Selecting a child never declassifies its enclosing object.
+                child = SchemaField.model_validate(child.model_dump(by_alias=True)).model_copy(
+                    update={"sensitive": True}
+                )
+            current = child
     return current
 
 

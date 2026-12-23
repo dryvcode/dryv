@@ -425,6 +425,7 @@ class OperationPagingContext(ContextModel):
 
 
 class OperationContext(OwnedSemanticContext):
+    participants: list[OperationContext] = Field(default_factory=list)
     name_shared: bool
     input_json_schema: str | None = None
     output_json_schema: str | None = None

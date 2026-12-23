@@ -1,0 +1,20 @@
+version: dryv.pack/v1alpha1
+key: fixture.delegate
+layout: inject
+source: templates
+info: { title: Reader, version: "1", purpose: services }
+plugins: [{ name: jinja, extensions: [.j2] }]
+selections:
+  rpc:
+    subject: operation
+    scope: each
+    filter: { all: { facet: rpc } }
+templates:
+  rpc:
+    $ref: "#/selections/rpc"
+    output:
+      name: $(subject.name.snake)
+      symbol: $(subject.name.pascal)
+provides:
+  operation.implementation:
+    $ref: "#/templates/rpc"

@@ -47,6 +47,7 @@ class DatabaseObjectsContext(ContextModel):
 
 
 class PackContext(ContextModel):
+    delivery: ExecutionContext | None = None
     database: DatabaseObjectsContext | None = None
     execution: ExecutionContext | None = None
     connection: PackConnectionContext | None

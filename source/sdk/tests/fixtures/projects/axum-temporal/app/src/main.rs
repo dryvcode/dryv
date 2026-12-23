@@ -270,6 +270,7 @@ async fn main() {
         let issue: Value = stale.json().await.unwrap();
         assert_eq!(issue["code"], "validation_error");
         assert_eq!(issue["issues"][0]["path"], "after");
+        assert_eq!(issue["issues"][0]["message"], "Stale continuation. Restart from the first page.");
         let current = get(&stable, "").await;
         assert_eq!(current["items"][0]["id"], id(2));
         writer

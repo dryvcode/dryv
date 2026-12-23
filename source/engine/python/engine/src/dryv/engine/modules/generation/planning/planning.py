@@ -38,6 +38,7 @@ from .models import (
 )
 from .resolution.bindings import binding_order, validate_bindings
 from .resolution.coverage import check_coverage
+from .resolution.delivery import deliveries
 from .resolution.diagnostics import diagnostic_from_error, ordered_diagnostics
 from .resolution.inputs import (
     _resolve_destination_root,
@@ -428,6 +429,7 @@ def plan_project(project: EngineProject) -> GenerationPlan:
         validate_artifact_collisions(ordered_artifacts)
 
         return GenerationPlan(
+            deliveries=deliveries(entrypoint, manifests, source_indexes, owners, ordered_artifacts),
             packs=tuple(sorted(planned_packs, key=lambda item: item.activation)),
             invocations=tuple(
                 sorted(

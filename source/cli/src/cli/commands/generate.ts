@@ -1,3 +1,9 @@
+import {
+  inspectStarters,
+  selectStarters,
+  proposalPath,
+  saveProposals,
+} from "#root/src/workspace/starters.js";
 import chalk from "chalk";
 import type { AuthoringBuildReference } from "#root/src/api/client.js";
 import {
@@ -170,12 +176,41 @@ export async function runGenerate(
     await closeProjectConnection(client, session, build, sourceBuilds);
   }
 
-  const produced = collector.finish();
+  const proposed = collector.finish();
+  const baselineDigests = await receiptArtifactDigests(snapshot.root);
+  const produced = await selectStarters(
+    snapshot.root,
+    proposed,
+    baselineDigests,
+    options.starter,
+  );
+  for (const file of proposed.filter((item) => item.ownership === "scaffold")) {
+    reporter.note(
+      "Starter " +
+        file.path +
+        " → " +
+        proposalPath(snapshot.root, file.path) +
+        (options.starter === file.path
+          ? " (create only if absent)"
+          : " (proposal only)"),
+    );
+  }
   let artifacts: readonly GeneratedArtifact[] = [
     ...produced,
-    ...(await staleDeleteArtifacts(snapshot.root, produced)),
+    ...(await staleDeleteArtifacts(snapshot.root, proposed)),
   ];
   if (!options.actions) actions = [];
+  const starterNotes = await inspectStarters(
+    snapshot.root,
+    proposed,
+    Boolean(
+      options.app?.length || options.pack?.length || options.store?.length,
+    ),
+    actions
+      .filter((action) => action.stage === "final" && action.invocations.length)
+      .map((action) => action.directory),
+  );
+  for (const note of starterNotes) reporter.note(note);
   if (actions.length > 0) {
     const files = await applyFileActions(
       snapshot.root,
@@ -192,7 +227,7 @@ export async function runGenerate(
     artifacts,
     prefetch,
   );
-  const baselineDigests = await receiptArtifactDigests(snapshot.root);
+
   const conflicts = generationConflicts(
     await buildDriftFacts(snapshot.root, artifacts, baselineDigests),
   );
@@ -239,6 +274,8 @@ export async function runGenerate(
     pending.length === 0 &&
     (options.check || options.dryRun || finalActions.length === 0)
   ) {
+    if (!options.check && !options.dryRun)
+      await saveProposals(snapshot.root, proposed);
     await saveSuccessfulCheckpoint();
     reporter.verdict({
       status: "ok",
@@ -373,6 +410,7 @@ export async function runGenerate(
     return;
   }
 
+  await saveProposals(snapshot.root, proposed);
   if (applyPending.length > 0) {
     await writeSavedPlanBundle(
       snapshot.root,
