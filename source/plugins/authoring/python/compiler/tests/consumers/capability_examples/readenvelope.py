@@ -17,7 +17,7 @@ class Database(dryv.Stores):
     main = dryv.Store("main")
 
 
-@reads.schema("Record")
+@reads.schema("Record", role=dryv.SchemaRole.ENTITY)
 class Record(Schema):
     id = Field(Id)
     title = Field(Text)

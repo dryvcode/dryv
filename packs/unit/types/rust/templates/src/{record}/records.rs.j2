@@ -13,12 +13,21 @@
 {%- endif -%}
 {%- endmacro -%}
 
+{% set shared = namespace(ids=[]) %}
+{% for dep in file.dependency_groups.property_types %}{% set shared.ids = shared.ids + [dep.target.id] %}{% endfor %}
 {% for record in properties.records %}
 {% set symbol = group.name.pascal ~ record.name.pascal %}
+{% if record.id in shared.ids %}
+{% for dep in file.dependency_groups.property_types if dep.target.id == record.id %}
+pub use {{ pack.inputs.shared_types_crate | replace('-', '_') }}::models::{{ dep.symbol }} as {{ symbol }};
+{% endfor %}
+{% else %}
+
 
 
 pub type {{ symbol }} = std::collections::HashMap<String, {% if record['values'].kind == 'array' %}Vec<{{ item_type(record['values']['items']) }}>{% else %}{{ item_type(record['values']) }}{% endif %}>;
 
+{% endif %}
 {% endfor %}
 
 pub mod qualified {

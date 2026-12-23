@@ -18,14 +18,22 @@
 {%- elif format == 'currency-code' -%}r"^[A-Z]{3}$"
 {%- endif -%}
 {%- endmacro -%}
+{% set shared = namespace(ids=[]) %}
+{% for dep in file.dependency_groups.property_types %}{% set shared.ids = shared.ids + [dep.target.id] %}{% endfor %}
 {%- set fields = namespace(serde=false) %}
 {%- for primitive in properties.primitives %}
-{%- if primitive.type != 'file' %}{% set fields.serde = true %}{% endif %}
+{%- if primitive.type != 'file' and primitive.id not in shared.ids %}{% set fields.serde = true %}{% endif %}
 {%- endfor %}
 {% if fields.serde %}use serde::{Deserialize, Serialize};{% endif %}
 
 {% for primitive in properties.primitives %}
 {% set symbol = group.name.pascal ~ primitive.name.pascal %}
+{% if primitive.id in shared.ids %}
+{% for dep in file.dependency_groups.property_types if dep.target.id == primitive.id %}
+pub use {{ pack.inputs.shared_types_crate | replace('-', '_') }}::models::{{ dep.symbol }} as {{ symbol }};
+{% endfor %}
+{% else %}
+
 
 {%- if primitive.type == 'file' %}
 {% if pack.inputs.http %}pub use crate::Upload as {{ symbol }};{% else %}pub type {{ symbol }} = Vec<u8>;{% endif %}
@@ -41,7 +49,7 @@
 {%- set range = primitive.constraints.range if primitive.type == 'number' else none %}
 {%- set pattern = primitive.constraints.pattern if inner == 'String' else none %}
 {%- set expression = format_pattern(primitive.format) if inner == 'String' else '' %}
-{%- set address = 'Ipv4Addr' if primitive.format == 'ipv4' else ('Ipv6Addr' if primitive.format == 'ipv6' else '') %}
+{%- set address = 'IpAddr' if primitive.format == 'ip' else 'Ipv4Addr' if primitive.format == 'ipv4' else ('Ipv6Addr' if primitive.format == 'ipv6' else '') %}
 {%- set checked = expression or address or (length is not none) or (range is not none) or (pattern is not none and (primitive.constraints.pattern.match or primitive.constraints.pattern.starts or primitive.constraints.pattern.ends or primitive.constraints.pattern.allow or primitive.constraints.pattern.deny)) %}
 {%- set hashable = inner != 'f64' %}
 
@@ -193,6 +201,7 @@ impl std::fmt::Display for {{ symbol }} {
         std::fmt::Display::fmt(self.get(), f)
     }
 }
+{% endif %}
 {% endif %}
 {% endif %}
 {% endfor %}

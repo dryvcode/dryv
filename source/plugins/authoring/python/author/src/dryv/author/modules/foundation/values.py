@@ -112,7 +112,7 @@ class PropertyCopy(PropertyDeclaration):
 class PropertySpec(Generic[T]):
     declaration: PropertyDeclaration
     _shape: type[Schema] | None = None
-    _derived_from: PropertyDeclaration | None = None
+    _ancestors: tuple[PropertyDeclaration, ...] = field(default=(), compare=False, repr=False)
     _variant_name: str | None = None
     _value_type: type[object] | None = None
     _binding: PropertyBinding = field(default_factory=PropertyBinding, compare=False, repr=False)
@@ -132,6 +132,9 @@ class PropertySpec(Generic[T]):
         spec = self.derive()
         return spec if description is None else spec.description(description)
 
+    def derives_from(self, base: PropertyDeclaration) -> bool:
+        return any(parent is base for parent in self._ancestors)
+
     def derive(self, *, name: str | None = None) -> Self:
         from dryv.author.modules.foundation.core import require_scoped_key
 
@@ -140,7 +143,7 @@ class PropertySpec(Generic[T]):
         return replace(
             self,
             declaration=PropertyCopy.of(self.declaration),
-            _derived_from=self._derived_from or self.declaration,
+            _ancestors=(*self._ancestors, self.declaration),
             _variant_name=name,
             _binding=PropertyBinding(),
         )

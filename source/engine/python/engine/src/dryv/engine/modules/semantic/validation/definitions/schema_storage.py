@@ -147,38 +147,52 @@ def store_partitioning(ir: DryvIR, store: str) -> dict[str, PostgresPartitioning
     }
 
 
-def composite_enforces_relation(ir: DryvIR, schema_name: str, field_name: str) -> bool:
+def relation_key_pairs(
+    ir: DryvIR, schema_name: str, field_name: str, *, constrained_only: bool = False
+) -> tuple[tuple[str, str], ...]:
+    """The owning reference first, then the required columns that qualify it."""
     from dryv.engine.modules.semantic.schemas import effective_fields
 
     fields = dict(effective_fields(ir, schema_name))
     field = fields.get(field_name)
     relation = None if field is None else field.relation
     if relation is None:
-        return False
+        return ()
+    anchor = (field_name, relation.target.field)
+    covered = False
+    pairs: set[tuple[str, str]] = set()
     for constraint in effective_storage_constraints(ir, schema_name):
         if (
             constraint.kind == "same-as"
             and constraint.field == field_name
             and relation.target.ref == f"#/schemas/{schema_name}"
         ):
-            companions = constraint.match
+            companions = [(name, name) for name in constraint.match]
         elif (
             constraint.kind == "references"
             and constraint.target is not None
             and constraint.target.ref == relation.target.ref
-            and field_name in constraint.fields
-            and constraint.target_fields[constraint.fields.index(field_name)]
-            == relation.target.field
+            and len(constraint.fields) == len(constraint.target_fields)
         ):
-            companions = [name for name in constraint.fields if name != field_name]
+            columns = list(zip(constraint.fields, constraint.target_fields, strict=True))
+            if anchor not in columns:
+                continue
+            companions = [pair for pair in columns if pair != anchor]
         else:
             continue
         if all(
             name in fields and not fields[name].nullable and not fields[name].optional
-            for name in companions
+            for name, _ in companions
         ):
-            return True
-    return False
+            covered = True
+            pairs.update(companions)
+    if constrained_only and not covered:
+        return ()
+    return (anchor, *sorted(pairs))
+
+
+def composite_enforces_relation(ir: DryvIR, schema_name: str, field_name: str) -> bool:
+    return bool(relation_key_pairs(ir, schema_name, field_name, constrained_only=True))
 
 
 def validate_storage(

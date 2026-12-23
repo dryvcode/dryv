@@ -106,3 +106,32 @@ def test_a_bound_use_case_pack_counts_as_enforcing_its_rules() -> None:
     )
     assert delegated_rules(activation, {"orm": usecase}) == {"read-bound", "list-filters"}
     assert delegated_rules(activation, {}) == frozenset()
+
+
+def test_production_activation_stops_on_unhandled_requirements() -> None:
+    project = project_from_documents(
+        ir=_IR,
+        manifests={"demo": _PACK},
+        resources=(
+            TextFile(
+                path="packs/demo/templates/{handler}/$(subject.name.kebab).rs", content="handler"
+            ),
+        ),
+    )
+    usage = project.workspace.files[0]
+    assert isinstance(usage, TextFile)
+    changed = usage.model_copy(
+        update={
+            "content": usage.content.replace("    source:", "    production: true\n    source:")
+        }
+    )
+    workspace = project.workspace.model_copy(
+        update={"files": [changed, *project.workspace.files[1:]]}
+    )
+    plan = plan_project(project.model_copy(update={"workspace": workspace}))
+    assert not plan.success
+    assert not plan.artifacts
+    assert any(
+        problem.severity == "error" and "rate-limit-keys" in problem.message
+        for problem in plan.diagnostics
+    )

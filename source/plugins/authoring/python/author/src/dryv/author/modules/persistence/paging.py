@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any, TypeVar, cast
 
 from dryv.author.contracts import OperationPagingState
+from dryv.author.contracts.foundation.common import CanonicalValue
 from dryv.author.modules.foundation.core import AuthoringError, Ref
 from dryv.author.modules.foundation.property import Property
 from dryv.author.modules.persistence.envelope import ReadEnvelope
@@ -58,7 +59,7 @@ class Keyset:
         *,
         after: Field[str] | Field[str | None] | None = None,
         limit: Field[int] | Field[int | None] | None = None,
-        items: Field[list[S]] | None = None,
+        items: Field[list[S]] | Field[list[CanonicalValue]] | None = None,
         next: Field[str] | Field[str | None] | None = None,
         most: int,
         default: int | None = None,
@@ -76,7 +77,7 @@ class Keyset:
         *,
         after: Field[str] | Field[str | None] | None = None,
         limit: Field[int] | Field[int | None] | None = None,
-        items: Field[list[S]] | None = None,
+        items: Field[list[S]] | Field[list[CanonicalValue]] | None = None,
         next: Field[str] | Field[str | None] | None = None,
         input: type[Schema] | None = None,
         output: type[Schema] | None = None,
@@ -188,7 +189,7 @@ class Offset:
         *,
         offset: Field[int] | Field[int | None],
         limit: Field[int] | Field[int | None],
-        items: Field[list[S]],
+        items: Field[list[S]] | Field[list[CanonicalValue]],
         most: int,
         total: Field[int] | None = None,
         echo_limit: Field[int] | None = None,
@@ -231,7 +232,7 @@ class Pages:
         *,
         page: Field[int] | Field[int | None],
         size: Field[int] | Field[int | None],
-        items: Field[list[S]],
+        items: Field[list[S]] | Field[list[CanonicalValue]],
         most: int,
         total: Field[int] | None = None,
         pages: Field[int] | None = None,

@@ -3,13 +3,7 @@
  * Run with bun source/sdk/tests/integration/axum-relay.ts from a prepared checkout.
  */
 import { strict as assert } from "node:assert";
-import {
-  readFileSync,
-  readdirSync,
-  cpSync,
-  mkdtempSync,
-  rmSync,
-} from "node:fs";
+import { readFileSync, cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { cliCommand } from "#repo/source/sdk/checks/cli.ts";
@@ -44,7 +38,11 @@ try {
   const relay = readFileSync(join(generated, "relay/mod.rs"), "utf8");
   assert.match(relay, /pub async fn worker_submit\(/);
   assert.doesNotMatch(relay, /worker_private|worker\.Private|\/private/);
-  assert.deepEqual(readdirSync(join(generated, "routers")), ["mod.rs"]);
+  const gateway = readFileSync(join(generated, "lib.rs"), "utf8");
+  assert.match(gateway, /pub mod routers\s*\{\s*\}/);
+  assert.doesNotMatch(gateway, /pub mod jobs|worker_jobs|worker::jobs/);
+  const provider = readFileSync(join(project, "provider/src/lib.rs"), "utf8");
+  assert.match(provider, /pub use crate::worker::jobs::\*/);
   run(["cargo", "test", "--quiet"], join(project, "app"));
 } finally {
   rmSync(work, { recursive: true, force: true });

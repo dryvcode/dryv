@@ -21,7 +21,7 @@ plugins:
     extensions: [.j2]
 
 capabilities:
-  security: [credentials]
+  security: [credentials, response-variants]
 
 inputs:
   standalone: { type: boolean, default: true }

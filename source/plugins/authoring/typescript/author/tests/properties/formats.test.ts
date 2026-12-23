@@ -3,6 +3,9 @@ import { property, type StringFormatState } from "#/index";
 
 describe("string formats", () => {
   test("canonical formats build formatted string properties", () => {
+    expect(property.string.ip().toState()).toEqual(
+      expect.objectContaining({ primitiveKind: "format", format: "ip" }),
+    );
     expect(property.string.email().toState()).toEqual(
       expect.objectContaining({ primitiveKind: "format", format: "email" }),
     );

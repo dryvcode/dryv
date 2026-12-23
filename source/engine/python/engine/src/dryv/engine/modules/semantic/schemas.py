@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 from dryv.engine.contracts.semantic import (
@@ -268,61 +269,40 @@ def ordered_effective_fields(ir: DryvIR, schema_name: str) -> tuple[tuple[str, S
     return tuple(resolved)
 
 
-def rule_spatial_fields(
-    ir: DryvIR,
-    expression: ExpressionValue | ExpressionRef,
-    seen: frozenset[str] = frozenset(),
-) -> tuple[str, ...]:
-    """The fields of the schema's own value that spatial functions in an expression read."""
-
+def _rule_accesses(
+    ir: DryvIR, expression: ExpressionValue | ExpressionRef, seen: frozenset[str]
+) -> Iterator[ContextExpression | SpatialExpression]:
+    """Walk references on the current path, keeping repeated uses in sibling branches."""
     node = expression.root if isinstance(expression, ExpressionValue) else expression
     if isinstance(node, ExpressionRef):
         name = node.ref.removeprefix("#/expressions/")
         declaration = ir.expressions.get(name)
-        if declaration is None or name in seen:
-            return ()
-        return rule_spatial_fields(ir, declaration.value, seen | {name})
-    if isinstance(node, SpatialExpression):
-        return (node.field,)
-    children: list[ExpressionValue] = []
+        if declaration is not None and name not in seen:
+            yield from _rule_accesses(ir, declaration.value, seen | {name})
+        return
+    if isinstance(node, (ContextExpression, SpatialExpression)):
+        yield node
     for attribute in ("left", "right", "value", "operand"):
         child = getattr(node, attribute, None)
         if isinstance(child, ExpressionValue):
-            children.append(child)
+            yield from _rule_accesses(ir, child, seen)
     values = getattr(node, "values", None)
     if isinstance(values, list):
-        children.extend(item for item in values if isinstance(item, ExpressionValue))
-    return tuple(field for child in children for field in rule_spatial_fields(ir, child, seen))
+        for child in values:
+            if isinstance(child, ExpressionValue):
+                yield from _rule_accesses(ir, child, seen)
+
+
+def rule_spatial_fields(ir: DryvIR, expression: ExpressionValue | ExpressionRef) -> tuple[str, ...]:
+    accesses = _rule_accesses(ir, expression, frozenset())
+    return tuple(node.field for node in accesses if isinstance(node, SpatialExpression))
 
 
 def rule_context_paths(
-    ir: DryvIR,
-    expression: ExpressionValue | ExpressionRef,
-    seen: frozenset[str] = frozenset(),
+    ir: DryvIR, expression: ExpressionValue | ExpressionRef
 ) -> tuple[ContextExpression, ...]:
-    """Every context access in an expression tree, following expression references."""
-
-    node = expression.root if isinstance(expression, ExpressionValue) else expression
-    if isinstance(node, ExpressionRef):
-        name = node.ref.removeprefix("#/expressions/")
-        declaration = ir.expressions.get(name)
-        if declaration is None or name in seen:
-            return ()
-        return rule_context_paths(ir, declaration.value, seen | {name})
-    if isinstance(node, ContextExpression):
-        return (node,)
-    children: list[ExpressionValue] = []
-    for attribute in ("left", "right", "value", "operand"):
-        child = getattr(node, attribute, None)
-        if isinstance(child, ExpressionValue):
-            children.append(child)
-    values = getattr(node, "values", None)
-    if isinstance(values, list):
-        children.extend(item for item in values if isinstance(item, ExpressionValue))
-    found: list[ContextExpression] = []
-    for child in children:
-        found.extend(rule_context_paths(ir, child, seen))
-    return tuple(found)
+    accesses = _rule_accesses(ir, expression, frozenset())
+    return tuple(node for node in accesses if isinstance(node, ContextExpression))
 
 
 def effective_invariants(

@@ -682,6 +682,7 @@ _STRING_FORMATS: dict[str, StringFormat] = {
     "uri": "uri",
     "slug": "slug",
     "hostname": "hostname",
+    "ip": "ip",
     "ipv4": "ipv4",
     "ipv6": "ipv6",
     "uuid": "uuid",

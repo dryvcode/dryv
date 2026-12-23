@@ -122,3 +122,34 @@ def test_complete_review_example_compiles_and_validates_through_project_python()
     assert ir.schemas["profiles.Profile"].fields["previousName"].nullable is True
     untrimmed = ir.properties.primitives["shared.Name.untrimmed"]
     assert untrimmed.type == "string" and untrimmed.normalization is None
+
+
+def test_explicit_null_and_fractional_offsets_reach_semantic_ir() -> None:
+    group = dryv.Group("timing")
+    group.property("Empty", dryv.Property.literal(None))
+    group.property(
+        "Later",
+        dryv.Property.temporal.instant()
+        .precision("millisecond")
+        .future(dryv.Property.temporal.offset(seconds=1.125, milliseconds=6)),
+    )
+    snapshot = dryv.App("calendar").groups(group).snapshot()
+    ir = compile_ir(snapshot)
+    assert ir.properties.literals["timing.Empty"].value is None
+    delta = ir.properties.temporal["timing.Later"].future
+    assert delta is not None and delta is not True
+    assert (delta.seconds, delta.milliseconds) == (1, 131)
+
+
+def test_submillisecond_offset_cannot_be_truncated() -> None:
+    from dryv.compiler.modules.resolution.index import AuthoringValidationError
+
+    group = dryv.Group("timing")
+    group.property(
+        "Later",
+        dryv.Property.temporal.instant()
+        .precision("microsecond")
+        .future(dryv.Property.temporal.offset(seconds=0.0001)),
+    )
+    with pytest.raises(AuthoringValidationError, match="whole milliseconds"):
+        compile_ir(dryv.App("calendar").groups(group).snapshot())

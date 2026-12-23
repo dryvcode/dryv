@@ -35,16 +35,16 @@ from .models import (
     PlanningError,
     RepresentationIndex,
     TemplateInvocationPlan,
-    diagnostic_from_error,
 )
 from .resolution.bindings import binding_order, validate_bindings
+from .resolution.coverage import check_coverage
+from .resolution.diagnostics import diagnostic_from_error, ordered_diagnostics
 from .resolution.inputs import (
     _resolve_destination_root,
     _resolve_destination_roots,
     _resolved_pack_inputs,
 )
 from .resolution.operation_bindings import validate_operation_bindings
-from .resolution.security import delegated_rules, unhandled_security_rules
 from .selection import build_semantic_indexes
 from .selection.applications import activation_indexes, application_closure
 from .selection.index import SemanticIndexes
@@ -55,25 +55,6 @@ _PACK_MANIFEST = "dryv.pack.yaml"
 
 def _manifest_path(pack_root: str) -> str:
     return f"{pack_root.rstrip('/')}/{_PACK_MANIFEST}"
-
-
-def _ordered_diagnostics(values: list[Diagnostic]) -> tuple[Diagnostic, ...]:
-    severity_order = {"info": 0, "warning": 1, "error": 2}
-
-    def key(item: Diagnostic) -> tuple[int, str, str, str, str, int, int]:
-        location = item.location
-        return (
-            severity_order[item.severity],
-            item.code,
-            item.source,
-            item.message,
-            location.path if location is not None else "",
-            location.line if location is not None and location.line is not None else 0,
-            location.column if location is not None and location.column is not None else 0,
-        )
-
-    unique = {key(item): item for item in values}
-    return tuple(unique[item] for item in sorted(unique))
 
 
 def plan_project(project: EngineProject) -> GenerationPlan:
@@ -182,6 +163,7 @@ def plan_project(project: EngineProject) -> GenerationPlan:
         validate_bindings(entrypoint, manifests)
         provided: dict[str, dict[str, BoundProvider]] = {}
 
+        owners: dict[tuple[str, str, str], str] = {}
         for pack_activation in binding_order(entrypoint, manifests):
             activation = entrypoint.packs[pack_activation]
             document = manifests[pack_activation]
@@ -202,9 +184,7 @@ def plan_project(project: EngineProject) -> GenerationPlan:
 
             validate_operation_bindings(entrypoint, activation, document, indexes)
             diagnostics.extend(
-                unhandled_security_rules(
-                    pack_activation, document, indexes, delegated_rules(activation, manifests)
-                )
+                check_coverage(entrypoint, pack_activation, manifests, indexes, owners)
             )
 
             if (
@@ -499,7 +479,7 @@ def plan_project(project: EngineProject) -> GenerationPlan:
                     )
                 )
             ),
-            diagnostics=_ordered_diagnostics(diagnostics),
+            diagnostics=ordered_diagnostics(diagnostics),
         )
     except LoaderError as exc:
         diagnostics.append(
@@ -513,4 +493,4 @@ def plan_project(project: EngineProject) -> GenerationPlan:
     except PlanningError as exc:
         diagnostics.append(diagnostic_from_error(exc))
 
-    return GenerationPlan(diagnostics=_ordered_diagnostics(diagnostics))
+    return GenerationPlan(diagnostics=ordered_diagnostics(diagnostics))

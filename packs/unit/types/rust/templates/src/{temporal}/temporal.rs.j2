@@ -1,7 +1,17 @@
-use serde::{Deserialize, Serialize};
+{% set shared = namespace(ids=[]) %}
+{% for dep in file.dependency_groups.property_types %}{% set shared.ids = shared.ids + [dep.target.id] %}{% endfor %}
+{% set local = namespace(needed=false) %}
+{% for item in properties.temporal if item.id not in shared.ids %}{% set local.needed = true %}{% endfor %}
+{% if local.needed %}use serde::{Deserialize, Serialize};{% endif %}
 
 {% for temporal in properties.temporal %}
 {% set symbol = group.name.pascal ~ temporal.name.pascal %}
+{% if temporal.id in shared.ids %}
+{% for dep in file.dependency_groups.property_types if dep.target.id == temporal.id %}
+pub use {{ pack.inputs.shared_types_crate | replace('-', '_') }}::models::{{ dep.symbol }} as {{ symbol }};
+{% endfor %}
+{% else %}
+
 {%- set kind = temporal.kind %}
 {%- if kind in ['instant', 'zoned-date-time'] %}{% set inner = 'time::OffsetDateTime' %}{% set codec = 'time::serde::rfc3339' %}
 {%- elif kind == 'date' %}{% set inner = 'time::Date' %}{% set codec = 'crate::iso_date' %}
@@ -64,6 +74,7 @@ impl {{ symbol }} {
     }
 }
 
+{% endif %}
 {% endif %}
 {% endfor %}
 

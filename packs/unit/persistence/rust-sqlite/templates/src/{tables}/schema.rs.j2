@@ -287,6 +287,25 @@ pub const {{ schema.group.name.constant }}_{{ schema.name.constant }}: Table = T
             sql: r###"CREATE {% if index.unique %}UNIQUE {% endif %}INDEX "{{ index_name }}" ON "{{ table_name(schema) }}" ({{ columns_sql(index.fields) }}){% if index.where is not none %} WHERE {{ predicate(index.where.form, schema.id ~ ' index ' ~ index_name) }}{% endif %}"###,
         },
 {%- endfor %}
+{%- set covered = namespace(paths=[]) %}
+{%- for index in schema.facets.storage.indexes if index.where is none %}
+{%- set path = namespace(items=[]) %}{% for key in index.fields %}{% set path.items = path.items + [key.snake] %}{% endfor %}
+{%- set covered.paths = covered.paths + [path.items] %}
+{%- endfor %}
+{%- for lookup in schema.facets.storage.lookups %}
+{%- set path = namespace(items=[], found=false) %}
+{%- for key in lookup.by %}{% set path.items = path.items + [key.snake] %}{% endfor %}
+{%- for key in lookup.seek_order %}{% set path.items = path.items + [key.snake] %}{% endfor %}
+{%- for existing in covered.paths %}{% if existing[:path.items | length] == path.items %}{% set path.found = true %}{% endif %}{% endfor %}
+{%- if not path.found %}
+{%- set covered.paths = covered.paths + [path.items] %}
+{%- set name = 'ix_' ~ table_name(schema) ~ '__lookup_' ~ path.items | join('_') %}
+        Index {
+            name: "{{ name }}",
+            sql: r###"CREATE INDEX "{{ name }}" ON "{{ table_name(schema) }}" ({% for item in path.items %}"{{ item }}"{% if not loop.last %}, {% endif %}{% endfor %}){% if schema.soft_delete %} WHERE {% for f in schema.fields if f.name.raw == schema.soft_delete %}"{{ f.name.snake }}"{% endfor %} IS NULL{% endif %}"###,
+        },
+{%- endif %}
+{%- endfor %}
 {{- key_indexes(schema) }}
     ],
     triggers: &[

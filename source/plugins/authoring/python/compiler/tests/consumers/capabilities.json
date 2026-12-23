@@ -13827,6 +13827,16 @@
     "source": "definitions/properties/property.ts",
     "status": "missing"
   },
+  "typescript:property.string.ip": {
+    "capability": "properties.property",
+    "domain": "properties",
+    "evidence": [
+      "tests/inventory/test_authoring_checklist.py::test_every_supported_string_format_has_a_public_example"
+    ],
+    "prototype": "dryv.Property.string.ip()",
+    "source": "definitions/properties/property.ts",
+    "status": "implemented"
+  },
   "typescript:property.string.ipv4": {
     "capability": "properties.property",
     "domain": "properties",

@@ -45,7 +45,16 @@ class Named(Identity):
     role=dryv.SchemaRole.ENTITY,
     description="A named account",
     tags=("public",),
-    examples=({"title": "Ada"},),
+    examples=(
+        {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "title": "Ada",
+            "secret": "private",
+            "created": "today",
+            "maybe": None,
+            "labels": [],
+        },
+    ),
     notes=(dryv.Note(dryv.Note.Kind.ADVICE, "Use a display title"),),
 )
 class User(Named):
@@ -157,7 +166,8 @@ Selection = records.computation(
 
 
 def forward(tx: dryv.Transaction[Envelope]) -> dryv.Result[Schema]:
-    return dryv.result(Picked, tx.input.field(Envelope.selected))
+    selected = tx.evaluate("selected", Selection, dryv.bind(SelectionContext.request, tx.input))
+    return dryv.result(Picked, selected)
 
 
 Forward = records.transaction(
@@ -173,19 +183,22 @@ class NamesResult(Schema):
     pass
 
 
-@records.schema("Address")
+@records.schema("Address", role=dryv.SchemaRole.ENTITY)
 class Address(Schema):
+    id = Field(Id)
     street = Field(Text)
+    facets = dryv.Storage("addresses", identity=(id,))
 
 
-@records.schema("Contact")
+@records.schema("Contact", role=dryv.SchemaRole.ENTITY)
 class Contact(Schema):
-    address = Field(Address)
+    address = Field(Id)
+    facets = dryv.Storage("contacts")
     owner_id = Field(Id)
 
     @classmethod
     def relations(cls) -> tuple[dryv.Relation, ...]:
-        return (dryv.relation(cls.owner_id, User.id),)
+        return (dryv.relation(cls.owner_id, User.id), dryv.relation(cls.address, Address.id))
 
 
 @dryv.shape(source=User)
@@ -193,10 +206,15 @@ class UserShape(dryv.Shape):
     display = dryv.column(User.title)
 
 
+@dryv.shape(source=Address)
+class AddressShape(dryv.Shape):
+    street = dryv.column(Address.street)
+
+
 @dryv.shape(source=Contact)
 class ContactShape(dryv.Shape):
     owner = dryv.related(Contact.owner_id, UserShape)
-    address = dryv.column(Contact.address)
+    address = dryv.related(Contact.address, AddressShape)
 
 
 Contacts = records.read("Contacts", dryv.Read(Contact).most(100).select(ContactShape))
@@ -220,9 +238,10 @@ NamedObject = records.generic(
 TextObject = records.property("TextObject", NamedObject.apply(Type.ref(Text)))
 
 
-@records.schema("GenericEnvelope")
+@records.schema("GenericEnvelope", role=dryv.SchemaRole.ENTITY)
 class GenericEnvelope(Schema):
     payload = Field(TextObject)
+    facets = dryv.Storage("envelopes")
 
 
 Payloads = records.read(
@@ -230,7 +249,7 @@ Payloads = records.read(
 )
 
 
-@records.schema("GenericPayload", query=Payloads, selection=(GenericEnvelope.payload,))
+@records.schema("GenericPayload", query=Payloads)
 class GenericPayload(Schema):
     pass
 

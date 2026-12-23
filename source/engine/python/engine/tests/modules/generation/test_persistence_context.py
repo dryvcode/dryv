@@ -1,12 +1,22 @@
 from __future__ import annotations
 
-from dryv.engine.contracts.generation.context.persistence import PersistencePlan, SelectionPlan
+import pytest
+
+from dryv.engine.contracts.generation.context.persistence import (
+    PersistencePlan,
+    SchemaPlan,
+    SelectionPlan,
+)
 from dryv.engine.contracts.generation.context.read_plan import ReadPlanQueryContext
 from dryv.engine.contracts.semantic import DryvIR, SchemaField
 from dryv.engine.modules.generation.context.projection.behavior_operations import (
     persistence_selections,
 )
 from dryv.engine.modules.generation.persistence.planning import persistence_plan
+from dryv.engine.modules.semantic.validation.definitions.schema_storage import (
+    composite_enforces_relation,
+    relation_key_pairs,
+)
 from tests.modules.semantic.validation.test_queries import _ir, _related_ir
 
 
@@ -46,6 +56,23 @@ def test_stored_geometry_does_not_block_a_typed_read_plan() -> None:
     assert field.scalar == "geometry"
     assert field.geometry is not None and field.geometry.srid == 4326
     assert PersistencePlan.model_validate_json(plan.model_dump_json()) == plan
+
+
+def test_single_column_constraint_still_covers_its_relation() -> None:
+    ir, _ = _related_ir(ordered=True)
+    raw = ir.model_dump(mode="json", by_alias=True, exclude_none=True)
+    raw["schemas"]["reference.Value"]["facets"]["storage"]["constraints"] = [
+        {
+            "name": "scheme",
+            "kind": "references",
+            "fields": ["schemeCode"],
+            "target": {"$ref": "#/schemas/reference.Scheme"},
+            "target_fields": ["code"],
+        }
+    ]
+    ir = DryvIR.model_validate(raw)
+    assert composite_enforces_relation(ir, "reference.Value", "schemeCode")
+    assert relation_key_pairs(ir, "reference.Value", "schemeCode") == (("schemeCode", "code"),)
 
 
 def test_composite_country_relation_survives_query_path_lowering() -> None:
@@ -122,3 +149,50 @@ def test_storage_retains_all_pattern_categories() -> None:
     assert field.patterns == ["^."]
     assert field.starts == ["a", "b"] and field.ends == ["x", "y"]
     assert field.allow == ["1", "2"] and field.deny == ["3", "4"]
+
+
+@pytest.mark.parametrize("precision", ["second", "millisecond", "microsecond"])
+def test_persistence_document_preserves_instant_precision(precision: str) -> None:
+    raw = _ir().model_dump(mode="json", by_alias=True, exclude_none=True)
+    group = {"$ref": "#/groups/reference"}
+    raw["properties"]["temporal"] = {
+        "reference.Moment": {"group": group, "kind": "instant", "precision": precision},
+        "reference.Day": {"group": group, "kind": "date"},
+    }
+    fields = raw["schemas"]["reference.Scheme"]["fields"]
+    fields["first"] = {"kind": "property", "$ref": "#/properties/temporal/reference.Moment"}
+    fields["day"] = {"kind": "property", "$ref": "#/properties/temporal/reference.Day"}
+    ir = DryvIR.model_validate(raw)
+    plan = persistence_plan(ir, "reference.List", ir.operations["reference.List"])
+    document = plan.schemas[0].model_dump_json(by_alias=True, exclude_none=True)
+    stored = {field.name: field for field in SchemaPlan.model_validate_json(document).fields}
+    assert stored["first"].scalar == "instant"
+    assert stored["first"].precision == precision
+    assert stored["day"].scalar == "date" and stored["day"].precision is None
+    assert stored["code"].precision is None
+
+
+def test_temporal_collection_cannot_bypass_scalar_projection() -> None:
+    raw = _ir().model_dump(mode="json", by_alias=True, exclude_none=True)
+    raw["properties"]["temporal"] = {
+        "reference.Moment": {
+            "group": {"$ref": "#/groups/reference"},
+            "kind": "instant",
+            "precision": "microsecond",
+        }
+    }
+    raw["schemas"]["reference.Scheme"]["fields"]["entries"] = {
+        "kind": "property",
+        "$ref": "#/properties/temporal/reference.Moment",
+        "array": {},
+    }
+    ir = DryvIR.model_validate(raw)
+    with pytest.raises(ValueError, match="temporal collection 'entries'"):
+        persistence_plan(ir, "reference.List", ir.operations["reference.List"])
+
+
+def test_inline_plan_round_trips_without_a_named_input() -> None:
+    ir = _ir()
+    plan = persistence_plan(ir, "reference.List", ir.operations["reference.List"])
+    assert plan.input is None
+    assert PersistencePlan.model_validate_json(plan.model_dump_json(exclude_none=True)) == plan

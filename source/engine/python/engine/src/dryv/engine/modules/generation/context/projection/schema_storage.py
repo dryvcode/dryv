@@ -25,6 +25,16 @@ if TYPE_CHECKING:
     from .semantic_schema import SemanticSchemaProjector
 
 
+def lookup_seek_order(
+    lookup: SchemaStorageLookup, primary_key: tuple[str, ...] | None
+) -> tuple[str, ...]:
+    """Stable order within a fixed equality scope. No key means no seek guarantee."""
+    if not primary_key:
+        return ()
+    columns = dict.fromkeys((*lookup.order, *primary_key))
+    return tuple(name for name in columns if name not in lookup.by)
+
+
 def project_schema_storage(
     self: SemanticSchemaProjector,
     source: SchemaStorage,
@@ -143,15 +153,17 @@ def project_schema_storage(
                         lookup_fields.append(
                             ProjectedField("description", _optional_scalar(lookup.description))
                         )
-                    elif requested.name in ("by", "order"):
+                    elif requested.name in ("by", "order", "seek_order"):
+                        names = (
+                            lookup_seek_order(lookup, primary_key)
+                            if requested.name == "seek_order"
+                            else getattr(lookup, requested.name)
+                        )
                         lookup_fields.append(
                             ProjectedField(
                                 requested.name,
                                 ProjectedCollection(
-                                    tuple(
-                                        self.names.project(name, requested)
-                                        for name in getattr(lookup, requested.name)
-                                    )
+                                    tuple(self.names.project(name, requested) for name in names)
                                 ),
                             )
                         )

@@ -128,6 +128,8 @@ class RelationContext(ContextModel):
     )
     enforcement: Literal["foreign-key", "reference"]
     target: SchemaFieldLinkContext
+    source_fields: list[NameContext]
+    target_fields: list[NameContext]
     cardinality: RelationCardinality
     on_delete: RelationLifecycle | None
     on_update: RelationLifecycle | None
@@ -304,6 +306,7 @@ class SchemaStorageLookupContext(ContextModel):
     description: str | None = None
     by: list[NameContext]
     order: list[NameContext]
+    seek_order: list[NameContext]
 
 
 class SchemaStorageConstraintContext(ContextModel):

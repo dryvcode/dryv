@@ -39,6 +39,14 @@ fn profile(id: CoreUserId) -> CoreUserProfile {
 }
 
 impl CoreService for Service {
+    async fn echo_audit(
+        &self,
+        params: fixture_server::services::core_service::EchoAuditParams,
+        _context: CallContext,
+    ) -> RpcResult<fixture_types::models::CoreAudit> {
+        Ok(params.audit)
+    }
+
     async fn get_user_profile(&self, params: GetUserProfileParams, _context: CallContext) -> RpcResult<CoreUserProfile> {
         if params.id.get().as_u128() == 1 {
             Ok(profile(params.id))

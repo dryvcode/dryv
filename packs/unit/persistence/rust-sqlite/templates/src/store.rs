@@ -66,7 +66,88 @@ pub struct Table {
     pub empty_lists: &'static [&'static str],
 }
 
+/// Traversal in the declared primary key order or its reverse.
+#[derive(Clone, Copy, Debug)]
+pub enum Direction {
+    Forward,
+    Reverse,
+}
+
+/// Column identities are supplied only by generated repositories.
+pub(crate) struct Lookup {
+    pub(crate) by: &'static [&'static str],
+    pub(crate) order: &'static [&'static str],
+    pub(crate) deleted: Option<&'static str>,
+}
+
+impl Lookup {
+    pub(crate) fn sql(&self, table: &Table, direction: Direction, anchored: bool) -> String {
+        let (op, order) = match direction {
+            Direction::Forward => (">", "ASC"),
+            Direction::Reverse => ("<", "DESC"),
+        };
+        let keys: Vec<_> = self.order.iter().map(|name| quote(name)).collect();
+        let mut terms: Vec<_> = self.by.iter().map(|name| format!("{} IS ?", quote(name))).collect();
+        if let Some(deleted) = self.deleted {
+            terms.push(format!("{} IS NULL", quote(deleted)));
+        }
+        if anchored {
+            if keys.is_empty() {
+                terms.push("0".into());
+            } else {
+                let fields = keys.join(", ");
+                let params = vec!["?"; keys.len()].join(", ");
+                terms.push(format!("({fields}) {op} ({params})"));
+            }
+        }
+        let mut sql = table.select();
+        if !terms.is_empty() {
+            sql.push_str(&format!(" WHERE {}", terms.join(" AND ")));
+        }
+        if !keys.is_empty() {
+            let orders: Vec<_> = keys.iter().map(|name| format!("{name} {order}")).collect();
+            sql.push_str(&format!(" ORDER BY {}", orders.join(", ")));
+        }
+        sql.push_str(" LIMIT ?");
+        sql
+    }
+
+    pub(crate) fn seek<T: DeserializeOwned>(
+        &self, connection: &Connection, table: &Table,
+        filters: &[Value], after: Option<&[Value]>,
+        direction: Direction, limit: std::num::NonZeroU32,
+    ) -> Result<Vec<T>> {
+        if filters.len() != self.by.len() {
+            return Err(invalid("Expected a complete lookup filter".into()));
+        }
+        let mut params = table.values(self.by, filters)?;
+        if let Some(key) = after {
+            if key.len() != self.order.len() || key.iter().any(Value::is_null) {
+                return Err(invalid("Expected a complete non-null seek key".into()));
+            }
+            params.extend(table.values(self.order, key)?);
+        }
+        params.push(SqlValue::Integer(i64::from(limit.get())));
+        let mut statement = connection.prepare(&self.sql(table, direction, after.is_some()))?;
+        let mut rows = statement.query(params_from_iter(params))?;
+        let mut items = Vec::new();
+        while let Some(row) = rows.next()? {
+            items.push(from_row(table, row)?);
+        }
+        Ok(items)
+    }
+}
+
 impl Table {
+    fn primary(&self) -> Lookup {
+        Lookup { by: &[], order: self.primary_key, deleted: None }
+    }
+
+    /// Expose the same parameterized statement for query plan inspection.
+    pub fn seek_sql(&self, direction: Direction, anchored: bool) -> String {
+        self.primary().sql(self, direction, anchored)
+    }
+
     fn column(&self, name: &str) -> Result<&Column> {
         self.columns
             .iter()
@@ -89,8 +170,11 @@ impl Table {
     }
 
     fn key_values(&self, key: &[Value]) -> Result<Vec<SqlValue>> {
-        self.primary_key
-            .iter()
+        self.values(self.primary_key, key)
+    }
+
+    fn values(&self, names: &[&str], key: &[Value]) -> Result<Vec<SqlValue>> {
+        names.iter()
             .zip(key)
             .map(|(name, value)| to_sql(self.column(name)?.kind, value))
             .collect()
@@ -147,8 +231,12 @@ fn from_row<T: DeserializeOwned>(table: &Table, row: &Row<'_>) -> Result<T> {
 }
 
 /// The columns present in `value`, with their SQL values.
+pub(crate) fn parameter(value: &impl Serialize) -> Result<Value> {
+    Ok(serde_json::to_value(value)?)
+}
+
 fn values<T: Serialize>(table: &Table, value: &T) -> Result<Vec<(&'static str, SqlValue)>> {
-    let object = serde_json::to_value(value)?;
+    let object = parameter(value)?;
     table
         .columns
         .iter()
@@ -183,6 +271,17 @@ pub fn get<T: DeserializeOwned>(
     let mut statement = connection.prepare(&sql)?;
     let mut rows = statement.query(params_from_iter(table.key_values(key)?))?;
     rows.next()?.map(|row| from_row(table, row)).transpose()
+}
+
+/// Page by a complete, exclusive key on the caller's connection.
+pub fn seek<T: DeserializeOwned>(
+    connection: &Connection,
+    table: &Table,
+    after: Option<&[Value]>,
+    direction: Direction,
+    limit: std::num::NonZeroU32,
+) -> Result<Vec<T>> {
+    table.primary().seek(connection, table, &[], after, direction, limit)
 }
 
 /// Rows in primary key order.

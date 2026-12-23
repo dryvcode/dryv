@@ -76,7 +76,7 @@ impl Jobs {
 {% if op.facets.schedule is not none and op.facets.schedule.identity == 'system' and not op.execution.rate_limits %}
 {% set clock = op.facets.schedule.schedule %}
 {% set plan = op.facets.schedule %}
-{% if plan.overlap in ['skip', 'allow'] or plan.missed in ['skip', 'catch-up'] or clock.skipped == 'skip' or clock.repeated in ['second', 'both'] %}
+{% if plan.overlap in ['skip', 'allow'] or plan.missed in ['skip', 'catch-up'] or (clock.kind == 'daily' and (clock.skipped == 'skip' or clock.repeated in ['second', 'both'])) %}
     compile_error!("this backend runs one latest due occurrence queued behind earlier work: schedule overlap skip/allow, missed skip/catch-up, skipped gap skip and repeated second/both are not supported");
 {% endif %}
     /// Tick this operation from trusted scheduler code. Commit a due occurrence at most once.

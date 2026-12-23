@@ -70,6 +70,9 @@ class StringFactory:
     def hostname(self) -> StringSpec:
         return self.format("hostname")
 
+    def ip(self) -> StringSpec:
+        return self.format("ip")
+
     def ipv4(self) -> StringSpec:
         return self.format("ipv4")
 

@@ -145,23 +145,44 @@ def _operand(ir: DryvIR, value: ExpressionValue) -> InvariantOperand:
     return InvariantOperand(term.kind, field=term.field, value=term.value)
 
 
+@dataclass(frozen=True, slots=True)
+class IndexCondition:
+    field: str
+    equal: bool
+    value: bool | None
+
+
+def index_conditions(ir: DryvIR, rule: ExpressionRef) -> tuple[IndexCondition, ...]:
+    """Only a conjunction of field-to-null or field-to-boolean comparisons is portable."""
+    form = invariant_form(ir, rule)
+    if form.kind not in ("comparison", "all"):
+        return ()
+    result: list[IndexCondition] = []
+    for comparison in form.comparisons:
+        left, right = comparison.left, comparison.right
+        if left.kind == "literal":
+            left, right = right, left
+        if (
+            left.kind != "field"
+            or left.field is None
+            or right.kind != "literal"
+            or right.value is None
+            or comparison.operator not in ("equal", "not-equal")
+        ):
+            return ()
+        value = right.value.root
+        if value is not None and not isinstance(value, bool):
+            return ()
+        result.append(IndexCondition(left.field, comparison.operator == "equal", value))
+    return tuple(result)
+
+
 def null_condition(ir: DryvIR, rule: ExpressionRef) -> tuple[str, bool] | None:
     """The `(field, is_null)` condition of a partial index, when that single test is all it says."""
-    form = invariant_form(ir, rule)
-    if form.kind != "comparison" or len(form.comparisons) != 1:
+    terms = index_conditions(ir, rule)
+    if len(terms) != 1 or terms[0].value is not None:
         return None
-    comparison = form.comparisons[0]
-    if comparison.operator not in {"equal", "not-equal"}:
-        return None
-    fields = [side for side in (comparison.left, comparison.right) if side.kind == "field"]
-    nulls = [
-        side
-        for side in (comparison.left, comparison.right)
-        if side.kind == "literal" and side.value is not None and side.value.root is None
-    ]
-    if len(fields) != 1 or len(nulls) != 1 or fields[0].field is None:
-        return None
-    return fields[0].field, comparison.operator == "equal"
+    return terms[0].field, terms[0].equal
 
 
 def spatial_calculation(ir: DryvIR, rule: ExpressionRef) -> SpatialExpression | None:

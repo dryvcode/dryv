@@ -454,6 +454,26 @@ class Field(Generic[T]):
         return FieldTemplate()
 
     @staticmethod
+    def selected(schema: type[Schema], source: Field[Projected]) -> Field[Projected]:
+        """Refer to a projected field by its typed source, including after a rename."""
+        matches = [
+            field
+            for field in fields_of(schema).values()
+            if field.source is not None
+            and field.source.owner is source.owner
+            and field.source.name == source.name
+        ]
+        if len(matches) != 1 or (
+            FieldInspection.array_usage(matches[0].spec) != FieldInspection.array_usage(source.spec)
+            or FieldInspection.nullable_usage(matches[0].spec)
+            != FieldInspection.nullable_usage(source.spec)
+        ):
+            raise AuthoringError(
+                f"{schema.__name__} needs one matching projection of {source.name!r}"
+            )
+        return cast("Field[Projected]", matches[0])
+
+    @staticmethod
     def project(
         value: Field[Projected], *, optional: bool | None = None, nullable: bool | None = None
     ) -> Field[Projected]:

@@ -97,7 +97,7 @@ async fn check_{{ event_name(event) }}(
     live: &impl Live, request: &Parts, {% if event.live.across %}_{% endif %}payload: Option<&{{ rust_type(event.payload) }}>,
 ) -> Result<(Caller, bool), ApiError> {
     static ACCESS: Requirements = Requirements {
-        operation: {{ rust_string(event.id) }}, authenticated: true,
+        operation: {{ rust_string(event.id) }}, authenticated: true, record_scope: &[],
         policies: &[{% for requirement in event.live.policies %}&[{% for policy in requirement.any_of %}{{ rust_string(policy.id) }}, {% endfor %}], {% endfor %}],
         rate_limits: &[], accepts: &[], sets_cookie: false, any_origin: false, failures: &[],
     };

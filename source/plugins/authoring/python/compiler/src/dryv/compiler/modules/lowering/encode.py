@@ -8,6 +8,7 @@ selections into canonical projection fields. Runtime then validates the typed re
 from __future__ import annotations
 
 from dataclasses import fields, is_dataclass, replace
+from decimal import Decimal
 from typing import TYPE_CHECKING, Literal
 
 from dryv.author.contracts import (
@@ -17,6 +18,8 @@ from dryv.author.contracts import (
     ExecutionValueState,
     FieldArrayState,
     LiteralExpressionState,
+    LiteralPropertyState,
+    LiteralTypeState,
     OperationPortRefState,
     OperationState,
     ProjectionSelectionState,
@@ -24,6 +27,7 @@ from dryv.author.contracts import (
     SchemaFieldRefState,
     SchemaFieldState,
     SchemaState,
+    TemporalDurationState,
     TransactionValueState,
     ViewContextRefState,
     ViewState,
@@ -58,6 +62,17 @@ class Encoder:
             and value.kind == "literal"
         ):
             return {"kind": "literal", "value": self.encode(value.value)}
+        if isinstance(value, LiteralPropertyState | LiteralTypeState):
+            # Explicit null is a value. Generic optional fields omit None.
+            return {**self._object(value), "value": self.encode(value.value)}
+        if isinstance(value, TemporalDurationState) and isinstance(value.seconds, float):
+            total = Decimal(str(value.seconds)) * 1000
+            if total != total.to_integral_value():
+                raise AuthoringValidationError("Temporal offsets require whole milliseconds")
+            seconds, remainder = divmod(int(total), 1000)
+            return self._object(
+                replace(value, seconds=seconds, milliseconds=(value.milliseconds or 0) + remainder)
+            )
         if isinstance(value, LiteralExpressionState):
             return {"value": self.encode(value.value)}
         if isinstance(value, AssignmentState):

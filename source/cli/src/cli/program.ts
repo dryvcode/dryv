@@ -826,6 +826,11 @@ export function createProgram(): Command {
 
   program
     .command("undo")
+    .option(
+      "--interrupted",
+      "recover the last incomplete managed file apply",
+      false,
+    )
     .description(
       "undo the most recent generated file apply when its journal is still valid",
     )

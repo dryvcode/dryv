@@ -1,0 +1,47 @@
+version: dryv/v1alpha1
+sources:
+  authoring:
+    main: { type: ir, path: dryv.ir.yaml }
+  packs:
+    local: { path: packs }
+stores:
+  main:
+    {
+      driver: postgresql,
+      database: shelves,
+      runtime_env: DATABASE_URL,
+      admin_env: ADMIN_URL,
+    }
+destinations:
+  backend: { path: generated }
+  client: { path: client }
+  entities: { path: entities }
+authoring:
+  source: { $ref: "#/sources/authoring/main" }
+packs:
+  backend:
+    source: { $ref: "#/sources/packs/local", path: axum }
+    destination: { $ref: "#/destinations/backend" }
+    inputs:
+      crate_name: shelf_api
+      repositories: true
+    production: true
+    policy_providers:
+      - { $ref: "#/policies/shelf.Allowed" }
+      - { $ref: "#/policies/shelf.Issue" }
+    implementations:
+      - operation: { $ref: "#/operations/shelf.Check" }
+        role: provider
+      - operation: { $ref: "#/operations/shelf.Lookup" }
+        role: query
+      - operation: { $ref: "#/operations/shelf.Preview" }
+        role: service
+  client:
+    source: { $ref: "#/sources/packs/local", path: client }
+    destination: { $ref: "#/destinations/client" }
+    inputs: { crate_name: shelf_client }
+  entities:
+    store: { $ref: "#/stores/main" }
+    source: { $ref: "#/sources/packs/local", path: entities }
+    destination: { $ref: "#/destinations/entities" }
+    inputs: { crate_name: shelf_entities }

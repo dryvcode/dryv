@@ -182,6 +182,7 @@ class SemanticSchemaProjector(SchemaInvariantProjector):
                         name,
                         value,
                         child,
+                        owner=schema_name,
                         primary_key=None if primary_key is None else name in primary_key,
                     )
                     for name, value in effective_fields(self.session.ir, schema_name)

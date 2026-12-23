@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { delimiter, join, resolve } from "node:path";
 import { cliCommand } from "#repo/source/sdk/checks/cli.ts";
 
 const root = resolve(import.meta.dir, "../../../..");
@@ -48,13 +48,13 @@ async function migrations<T extends keyof Requests>(
   return (await response.json()) as Responses[T];
 }
 
-async function initialMigration(project: string): Promise<string> {
+async function initialMigration(ir: string): Promise<string> {
   const plan = await migrations("plan", {
     store: "main",
     before: { store: "main" },
     observation: { database: "postgres" },
     target: {
-      content: readFileSync(join(project, "dryv.ir.yaml"), "utf8"),
+      content: readFileSync(ir, "utf8"),
       format: "yaml",
     },
   });
@@ -86,14 +86,36 @@ async function initialMigration(project: string): Promise<string> {
   return release.steps.map((step) => step.sql).join("\n");
 }
 
+interface PythonVariant {
+  prepare: (project: string) => void;
+  args: string[];
+  cargoTarget: string;
+}
+
 /** Apply a real initial migration to an empty database and optionally exercise a generated app. */
 export async function runPostgresFixture(
-  fixture: "axum-search" | "axum-workspaces" | "postgres-checks",
+  fixture:
+    | "axum-mixed"
+    | "axum-temporal"
+    | "axum-search"
+    | "axum-workspaces"
+    | "postgres-checks",
   inspect?: (sql: (statement: string) => string, project: string) => void,
+  variant?: PythonVariant,
 ): Promise<void> {
   const work = mkdtempSync(join(tmpdir(), `dryv-${fixture}-`));
   const project = join(work, "project");
-  const env = { ...process.env, XDG_STATE_HOME: join(work, "state") };
+  const env = {
+    ...process.env,
+    XDG_STATE_HOME: join(work, "state"),
+    ...(variant && {
+      PATH: [
+        join(root, "source/plugins/authoring/python/compiler/.venv/bin"),
+        process.env.PATH,
+      ].join(delimiter),
+      CARGO_TARGET_DIR: variant.cargoTarget,
+    }),
+  };
   function run(
     cmd: string[],
     cwd: string = project,
@@ -118,7 +140,7 @@ export async function runPostgresFixture(
     cpSync(join(root, "source/sdk/tests/fixtures/projects", fixture), project, {
       recursive: true,
     });
-    const sql = await initialMigration(project);
+    let ir = join(project, "dryv.ir.yaml");
     const app =
       fixture === "postgres-checks" ? undefined : join(project, "app");
     if (app) {
@@ -127,11 +149,29 @@ export async function runPostgresFixture(
         join(project, "packs/axum"),
         { recursive: true },
       );
+      if (fixture === "axum-mixed") {
+        for (const [name, pack] of Object.entries({
+          client: "clients/rust-client-sdk",
+          entities: "persistence/seaorm-entities",
+        })) {
+          cpSync(join(root, "packs/unit", pack), join(project, "packs", name), {
+            recursive: true,
+          });
+        }
+      }
+      variant?.prepare(project);
       const cli = cliCommand();
       run([...cli, "trust", "--root", project, "--yes"], root);
-      console.log(run([...cli, "generate", "--yes"]));
-      run(["cargo", "build", "--quiet"], app);
+      const dryv = (...args: string[]) => run([...cli, ...args, "--yes"]);
+      if (variant) {
+        console.log(dryv("ir", "build", "--out", "compiled"));
+        ir = join(project, "compiled/dryv.ir.yaml");
+      }
+      console.log(dryv("generate"));
+      if (variant) console.log(dryv("generate", "--check"));
     }
+    const sql = await initialMigration(ir);
+    if (app) run(["cargo", "build", "--quiet"], app);
     const password = randomBytes(24).toString("hex");
     container = run(
       [
@@ -145,6 +185,9 @@ export async function runPostgresFixture(
         "-e",
         "POSTGRES_PASSWORD",
         "postgres:17-alpine",
+        ...(fixture === "axum-mixed"
+          ? ["-c", "shared_preload_libraries=pg_stat_statements"]
+          : []),
       ],
       project,
       { POSTGRES_PASSWORD: password },
@@ -189,7 +232,7 @@ export async function runPostgresFixture(
         .split(":")
         .at(-1);
       console.log(
-        run(["cargo", "run", "--quiet"], app, {
+        run(["cargo", "run", "--quiet", "--", ...(variant?.args ?? [])], app, {
           DATABASE_URL: `postgres://postgres:${password}@127.0.0.1:${port}/postgres`,
         }),
       );

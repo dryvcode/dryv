@@ -16,9 +16,14 @@ pub mod {{ domain }} {
 }
 {%- endif %}
 {%- endfor %}
-{% if pack.inputs.rpc %}pub mod failures;
+{% if pack.inputs.rpc and not pack.inputs.http %}pub mod failures;
 {% elif pack.inputs.http %}
+{% if pack.inputs.rpc %}#[path = "failures.rs"]
+mod rpc_failures;
+{% endif %}
 pub mod failures {
+{% if pack.inputs.rpc %}    pub use crate::rpc_failures::*;
+{% endif %}
 {% for member in file.exports if member.template == 'http-failure' %}
     pub use crate::{{ member.path.parent }}::failures::*;
 {% endfor %}

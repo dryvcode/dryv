@@ -40,6 +40,7 @@ StringFormat: TypeAlias = Literal[
     "url",
     "uri",
     "hostname",
+    "ip",
     "ipv4",
     "ipv6",
     "phone",

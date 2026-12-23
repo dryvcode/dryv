@@ -107,7 +107,7 @@ uv run --project source/plugins/authoring/python/compiler python source/plugins/
 ```
 
 The driver executes the actual compiler bootstrap subprocess, decodes the snapshot, resolves
-references, lowers with `compile_document`, and serializes JSON. Its report contains entrypoints,
+references, lowers with `compile_document`, serializes JSON and validates the serialized document with the Engine. Its report contains entrypoints,
 output checksums and a source digest. Regression tests reject stale or missing compilation evidence.
 After any change to the author or compiler sources or to these consumers, rerun the command above
 and commit the updated `compilation_results.json` (and `authoring_checklist.json` when it changes).

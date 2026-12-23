@@ -61,3 +61,5 @@ approvals.grant(reviewed, expires)?;
 ## Shared RPC types
 
 Enable `rpc: true` on the Rust types activation and supply `runtime_dependency` or `workspace_dependencies: true`. One failure enum carries the sender’s required payload and the receiver’s optional payload through distinct type parameters. Both transports import that enum. Domain modules own the operation methods and service traits. The client root owns connection lifecycle and subscriptions.
+
+Generated parameter structs reject unknown keys. A misspelled input fails before the service is called, including calls from a tool adapter.

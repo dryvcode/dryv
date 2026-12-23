@@ -274,6 +274,7 @@ def _validate_http(
 
     output_bound = False
     answered: set[str] = set()
+    statuses: set[int] = set()
     whole_answered = False
     members = _output_union_members(ir, operation)
     for index, output_binding in enumerate(facet.outputs):
@@ -307,6 +308,16 @@ def _validate_http(
                         _child(binding_path, "member"),
                     )
                 )
+            status = output_binding.response.status
+            if status in statuses:
+                diagnostics.append(
+                    _error(
+                        "ir.http.answer_status_duplicate",
+                        f"HTTP status {status} cannot distinguish these union members",
+                        _child(binding_path, "response", "status"),
+                    )
+                )
+            statuses.add(status)
             answered.add(member)
             if whole_answered:
                 diagnostics.append(

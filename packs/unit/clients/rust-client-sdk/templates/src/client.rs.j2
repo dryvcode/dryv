@@ -46,7 +46,10 @@ impl Client {
     pub fn new(base_url: impl Into<String>) -> Self {
         Self {
             base_url: base_url.into().trim_end_matches('/').to_owned(),
-            http: reqwest::Client::new(),
+            http: reqwest::Client::builder()
+                .redirect(reqwest::redirect::Policy::none())
+                .build()
+                .expect("initialize HTTP client"),
             headers: HeaderMap::new(),
         }
     }
@@ -115,7 +118,10 @@ impl Client {
 }
 
 pub fn replace_path(path: &str, name: &str, value: impl Display) -> String {
-    let encoded: String = url::form_urlencoded::byte_serialize(value.to_string().as_bytes()).collect();
+    // Form encoding escapes literal plus signs but spells spaces as +. In a path + is literal.
+    let encoded = url::form_urlencoded::byte_serialize(value.to_string().as_bytes())
+        .collect::<String>()
+        .replace('+', "%20");
     path.replace(&format!("{% raw %}{{{name}}}{% endraw %}"), &encoded)
 }
 
@@ -162,7 +168,7 @@ pub fn add_cookie(
     Ok(request.header(COOKIE, cookie))
 }
 
-fn transport_error(error: reqwest::Error) -> ApiError {
+pub(crate) fn transport_error(error: reqwest::Error) -> ApiError {
     ApiError {
         status: error.status(),
         message: error.without_url().to_string(),
@@ -170,7 +176,7 @@ fn transport_error(error: reqwest::Error) -> ApiError {
     }
 }
 
-fn response_error(status: StatusCode, bytes: &[u8]) -> ApiError {
+pub(crate) fn response_error(status: StatusCode, bytes: &[u8]) -> ApiError {
     let payload = serde_json::from_slice::<Value>(bytes).ok();
     let message = payload
         .as_ref()

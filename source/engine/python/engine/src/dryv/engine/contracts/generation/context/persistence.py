@@ -9,6 +9,7 @@ from dryv.engine.contracts.generation.value_schema import ValueSchema
 from dryv.engine.contracts.semantic.behavior.execution import ExecutionValue
 from dryv.engine.contracts.semantic.behavior.operations import EventDelivery, Idempotency
 from dryv.engine.contracts.semantic.definitions.hooks import StorageHook
+from dryv.engine.contracts.semantic.definitions.properties import TemporalPrecision
 from dryv.engine.contracts.semantic.definitions.schemas import Geometry
 from dryv.engine.contracts.semantic.definitions.transactions import (
     TransactionStep,
@@ -72,6 +73,7 @@ class FieldPlan(ContractModel):
     min_items: int | None = None
     max_items: int | None = None
     geometry: Geometry | None = None
+    precision: TemporalPrecision | None = None
     schema_id: str | None = None
     default: CanonicalValue | None = None
     min_length: int | None = None
@@ -332,6 +334,7 @@ class EmissionPlan(ContractModel):
 
 
 class PersistencePlan(ContractModel):
+    extension: Literal["provider", "query", "service"] | None = None
     idempotency: Idempotency | None = None
     hooks: list[StorageHookPlan] = Field(default_factory=list)
     native: NativeOperationPlan | None = None
@@ -344,7 +347,7 @@ class PersistencePlan(ContractModel):
     store: str | None = None
     operation: str
     schemas: list[SchemaPlan]
-    input: str | None
+    input: str | None = None
     input_fields: list[FieldPlan]
     read: ReadPlan | None = None
     write: WritePlan | None = None
@@ -365,7 +368,7 @@ class PersistenceSelectionContext(ContextModel):
     index: int
     parent: int | None
     name: str
-    kind: Literal["field", "related", "count", "expression"]
+    kind: Literal["field", "related", "count", "aggregate", "exists", "expression"]
     field: str | None
     source: str
     target: str

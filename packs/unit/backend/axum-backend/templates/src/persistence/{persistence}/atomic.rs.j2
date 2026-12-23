@@ -9,6 +9,7 @@ use sea_orm::DatabaseTransaction;
 use std::collections::BTreeMap;
 
 pub(super) struct Run<'a> {
+    pub authority: &'a super::cursor::Authority<'a>,
     pub tx: &'a DatabaseTransaction,
     pub caller: Option<&'a Caller>,
     pub trusted: &'a Trusted,
@@ -181,7 +182,7 @@ impl Run<'_> {
     async fn operation(&mut self, plan: &Plan, input: &Row) -> Result<Wire, ApiError> {
         if let Some(read) = &plan.read {
             // A read inside a transaction must see the in-flight writes.
-            read::execute(self.tx, plan, read, input, self.trusted, None).await
+            read::execute(self.tx, plan, read, input, self.trusted, self.authority, None).await
         } else if let Some(write) = &plan.write {
             write::execute(self.tx, plan, write, input, self.trusted).await
         } else if let Some(atomic) = &plan.atomic {

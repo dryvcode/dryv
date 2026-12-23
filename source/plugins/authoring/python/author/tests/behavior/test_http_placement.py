@@ -261,3 +261,60 @@ def test_a_scope_names_the_policy_that_confirms_its_address_values() -> None:
     assert isinstance(state, OperationState) and state.facets.http is not None
     paths = [item.source for item in state.facets.http.inputs if item.source.kind == "path"]
     assert [item.confirmed_by is not None for item in paths] == [True]
+
+
+def test_redirect_header_must_belong_to_the_selected_member() -> None:
+    import pytest
+
+    from dryv.author import AuthoringError
+    from dryv.author.http import Response
+
+    group = dryv.Group("answers")
+    text = group.property("Text", dryv.Property.string())
+
+    @group.schema("Draft")
+    class Draft(dryv.Schema):
+        id = dryv.field(text)
+
+    @group.schema("Job")
+    class Job(dryv.Schema):
+        id = dryv.field(text)
+
+    result = group.property(
+        "Result",
+        dryv.Property.union(
+            discriminant="kind",
+            members=(dryv.Variant("draft", Draft), dryv.Variant("job", Job)),
+        ),
+    )
+    operation = group.operation("Follow", dryv.Operation(output=result))
+    operation.facets(
+        dryv.OperationFacets(
+            http=Http.get(
+                "/follow",
+                Response.of(200, Draft, member="draft").or_(307, location=Job.id, member="job"),
+            )
+        )
+    )
+    state = next(
+        item.state
+        for item in dryv.App("answers").groups(group).snapshot().declarations
+        if item.name == "Follow"
+    )
+    assert isinstance(state, OperationState) and state.facets.http is not None
+    redirect = state.facets.http.outputs[1].response
+    assert redirect.representations == ()
+    assert redirect.headers[0].field == "id"
+    invalid = group.operation("Wrong", dryv.Operation(output=result))
+    with pytest.raises(AuthoringError, match="union member"):
+        invalid.facets(
+            dryv.OperationFacets(
+                http=Http.get(
+                    "/wrong",
+                    Response.of(200, Draft, member="draft").or_(
+                        307, location=Draft.id, member="job"
+                    ),
+                )
+            )
+        )
+        dryv.App("other").groups(group).snapshot()

@@ -50,6 +50,7 @@ export async function request<T>(
   path: string,
   input: { query?: Record<string, unknown>; body?: unknown },
   options: RequestOptions = {},
+  outcome?: (response: Response, text: string) => T,
 ): Promise<ApiResult<T>> {
   const send = config.fetch ?? fetch;
   try {
@@ -69,7 +70,7 @@ export async function request<T>(
     }
     const response = await send(`${config.baseUrl}${path}${queryString(input.query)}`, {
       method,
-      redirect: config.redirect,
+      redirect: outcome ? "manual" : config.redirect,
       credentials: options.credentials ?? config.credentials,
       headers,
       body: binary ? input.body as Blob | FormData
@@ -77,6 +78,13 @@ export async function request<T>(
       signal: options.signal,
     });
     const text = await response.text();
+    if (outcome && response.status >= 200 && response.status < 400) {
+      try {
+        return { ok: true, status: response.status, data: outcome(response, text) };
+      } catch {
+        return { ok: false, status: response.status, message: "Invalid HTTP outcome" };
+      }
+    }
     const payload: unknown = text ? JSON.parse(text) : null;
     if (response.ok) return { ok: true, status: response.status, data: payload as T };
     return { ok: false, status: response.status, message: errorMessage(response, payload), error: payload };

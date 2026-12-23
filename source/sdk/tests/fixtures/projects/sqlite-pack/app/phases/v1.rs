@@ -118,6 +118,69 @@ async fn round_trips_and_constraints() {
     assert!(posts::delete(&db, id(11)).await.expect("delete"));
     assert!(!posts::delete(&db, id(11)).await.expect("delete"));
 
+    // Seek past a composite key without scanning or depending on the anchor row.
+    use fixture_storage::store::Direction::{Forward, Reverse};
+    use std::num::NonZeroU32;
+    let two = NonZeroU32::new(2).unwrap();
+    db.call(move |connection| {
+        let tx = connection.transaction()?;
+        for number in 2..=1000 {
+            comments::insert_in(&tx, &BlogComment { number: count(number), ..comment(1) })?;
+        }
+        let anchor = comments::Key { post_id: id(10), number: count(500) };
+        assert!(comments::delete_in(&tx, &anchor.post_id, &anchor.number)?);
+        for (direction, expected) in [(Forward, [501,502]),(Reverse, [499,498])] {
+            let rows = comments::seek_in(&tx, Some(&anchor), direction, two)?;
+            assert_eq!(rows.into_iter().map(|row| row.number).collect::<Vec<_>>(), expected.map(count));
+            let sql = fixture_storage::schema::BLOG_COMMENT.seek_sql(direction, true);
+            let plan: String = tx.query_row(&format!("EXPLAIN QUERY PLAN {sql}"),
+                fixture_storage::rusqlite::params![Uuid::from_u128(10).to_string(), 500, 2],
+                |row| row.get(3))?;
+            assert!(plan.contains("SEARCH") && plan.contains("INDEX"), "{plan}");
+        }
+        tx.rollback()?;
+        Ok(())
+    }).await.expect("seek in transaction");
+    let rows = comments::seek(&db, None, Forward, two).await.unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].number, count(1));
+
+    // The equality scope and order come from a storage lookup, with id breaking ties.
+    use posts::{ByAuthorIdStatusOrderByViews as Filter, ByAuthorIdStatusOrderByViewsKey as Anchor};
+    let filter = Filter { author_id: id(1), status: BlogStatus::Live };
+    assert_eq!(filter.seek(&db, None, Reverse, two).await.unwrap().len(), 1);
+    db.call(move |connection| {
+        let tx = connection.transaction()?;
+        for n in 100..1100 {
+            let mut row = post(n, &format!("Post {n}"));
+            if n % 2 == 0 { row.status = BlogStatus::Draft; }
+            if n > 800 { row.views = count(1); }
+            posts::insert_in(&tx, &row)?;
+        }
+        let filter = Filter { author_id: id(1), status: BlogStatus::Live };
+        let empty = Filter { author_id: id(2), status: BlogStatus::Live };
+        let key = Anchor { views: count(2), id: id(501) };
+        assert!(posts::delete_in(&tx, &key.id)?);
+        assert!(empty.seek_in(&tx, Some(&key), Forward, two)?.is_empty());
+        let first = filter.seek_in(&tx, None, Forward, two)?;
+        assert_eq!(first[0].id, id(801));
+        for (direction, expected) in [(Forward, [503, 505]), (Reverse, [499, 497])] {
+            let rows = filter.seek_in(&tx, Some(&key), direction, two)?;
+            assert_eq!(rows.into_iter().map(|row| row.id).collect::<Vec<_>>(), expected.map(id));
+            let sql = Filter::seek_sql(direction, true);
+            let mut query = tx.prepare(&format!("EXPLAIN QUERY PLAN {sql}"))?;
+            let plans = query.query_map(
+                fixture_storage::rusqlite::params![Uuid::from_u128(1).to_string(), "live", 2, Uuid::from_u128(501).to_string(), 2],
+                |row| row.get::<_, String>(3),
+            )?.collect::<fixture_storage::rusqlite::Result<Vec<_>>>()?;
+            assert_eq!(plans.len(), 1, "{plans:?}");
+            assert!(plans[0].contains("SEARCH") && plans[0].contains("ix_posts__lookup_"), "{plans:?}");
+            println!("{direction:?} {plans:?}");
+        }
+        tx.rollback()?;
+        Ok(())
+    }).await.expect("filtered index traversal");
+
     // A transaction that fails leaves nothing behind.
     let failed = db
         .call(|connection| {

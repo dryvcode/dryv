@@ -53,6 +53,7 @@ pub type {{ op.name.pascal }}Params = {{ base_type(op.input.value) }};
 {% elif op.input is not none %}
 /// Params of `{{ op.facets.rpc.method }}`, keyed by the input field names.
 #[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct {{ op.name.pascal }}Params {
 {%- for field in op.input.fields %}
 {%- set limits = bounds(field) %}

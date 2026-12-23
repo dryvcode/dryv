@@ -18,6 +18,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { parseDocument } from "yaml";
 import { cliCommand } from "#repo/source/sdk/checks/cli.ts";
 
 const ROOT = resolve(import.meta.dir, "../../..");
@@ -58,11 +59,7 @@ function useWorkspace(project: string): void {
   const settings = join(project, "dryv.yaml");
   const text = readFileSync(settings, "utf8")
     .replaceAll(/runtime_dependency: .*/g, "workspace_dependencies: true")
-    .replaceAll(/\n\s+(shared_)?types_dependency: .*/g, "")
-    .replace(
-      "shared_types_crate: fixture-shared",
-      "shared_types_crate: fixture-shared\n      workspace_dependencies: true",
-    );
+    .replaceAll(/\n\s+(shared_)?types_dependency: .*/g, "");
   writeFileSync(settings, text);
   const members = CRATES.map((crate) => `"generated/${crate}"`).join(", ");
   writeFileSync(
@@ -199,10 +196,9 @@ function check(work: string, contract: string | null): boolean {
     cpSync(contract, join(project, "dryv.ir.yaml"));
     // The status-only contract exposes its own Operation to agents.
     const settings = join(project, "dryv.yaml");
-    writeFileSync(
-      settings,
-      readFileSync(settings, "utf8").replace("[users.get]", "[jobs.status]"),
-    );
+    const usage = parseDocument(readFileSync(settings, "utf8"));
+    usage.setIn(["packs", "mcp", "inputs", "operations"], ["jobs.status"]);
+    writeFileSync(settings, usage.toString());
   }
   cpSync(join(ROOT, "packs"), join(project, "packs"), { recursive: true });
   copyRuntime(join(project, "runtime"));

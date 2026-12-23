@@ -15,7 +15,7 @@ from dryv.engine.contracts.semantic.definitions.queries import (
     QueryParameter,
     QueryPredicate,
 )
-from dryv.engine.modules.semantic.invariant_forms import null_condition
+from dryv.engine.modules.semantic.invariant_forms import IndexCondition, index_conditions
 from dryv.engine.modules.semantic.query_paths import resolve_query_column
 from dryv.engine.modules.semantic.schemas import soft_delete_marker
 
@@ -29,16 +29,23 @@ def _index_applies(ir: DryvIR, index: SchemaStorageIndex, where: Sequence[QueryP
     """
     if index.where is None:
         return True
-    condition = null_condition(ir, index.where)
-    if condition is None:
-        return False
-    field, is_null = condition
-    return any(
-        isinstance(predicate, QueryNullCheck)
-        and not predicate.column.path
-        and predicate.column.field.field == field
-        and predicate.is_null == is_null
-        for predicate in where
+    conditions = index_conditions(ir, index.where)
+
+    def proves(term: IndexCondition, predicate: QueryPredicate) -> bool:
+        if not isinstance(predicate, (QueryNullCheck, QueryComparison)):
+            return False
+        if predicate.column.path or predicate.column.field.field != term.field:
+            return False
+        if isinstance(predicate, QueryNullCheck):
+            return term.value is None and predicate.is_null == term.equal
+        return (
+            term.value is not None
+            and predicate.constant is term.value
+            and predicate.operator == ("equal" if term.equal else "not-equal")
+        )
+
+    return bool(conditions) and all(
+        any(proves(term, item) for item in where) for term in conditions
     )
 
 

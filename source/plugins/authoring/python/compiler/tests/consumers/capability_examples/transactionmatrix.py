@@ -174,6 +174,7 @@ Run.query(Plan)
 
 
 def identity(tx: Transaction[Request]) -> Result[Request]:
+    tx.require(Positive, Denied, bind(Check.amount, tx.input.field(Request.amount)))
     return result(Request, tx.input)
 
 

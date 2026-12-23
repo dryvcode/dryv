@@ -39,12 +39,22 @@
 {%- macro bounds(field) -%}
 {%- if field.array is not none and (field.array.min or field.array.max is not none) -%}{{ field.array.min or 0 }}, {% if field.array.max is not none %}{{ field.array.max }}{% else %}{ usize::MAX }{% endif %}{%- endif -%}
 {%- endmacro -%}
-use serde::{Deserialize, Serialize};
+{% set shared = namespace(ids=[]) %}
+{% for dep in file.dependency_groups.schema_types %}{% set shared.ids = shared.ids + [dep.target.id] %}{% endfor %}
+{% set local = namespace(needed=false) %}
+{% for item in schemas if item.id not in shared.ids %}{% set local.needed = true %}{% endfor %}
+{% if local.needed %}use serde::{Deserialize, Serialize};{% endif %}
 
 {% set available = namespace(ids=[]) %}
 {% for item in schemas %}{% set available.ids = available.ids + [item.id] %}{% endfor %}
 {% for schema in schemas %}
 {% set symbol = group.name.pascal ~ schema.name.pascal %}
+{% if schema.id in shared.ids %}
+{% for dep in file.dependency_groups.schema_types if dep.target.id == schema.id %}
+pub use {{ pack.inputs.shared_types_crate | replace('-', '_') }}::models::{{ dep.symbol }} as {{ symbol }};
+{% endfor %}
+{% else %}
+
 {% if schema.reuse_source and schema.source.schema.id in available.ids %}
 pub use self::{{ group.name.pascal }}{{ schema.source.schema.name.pascal }} as {{ symbol }};
 {% else %}
@@ -77,6 +87,7 @@ impl std::fmt::Debug for {{ symbol }} {
 }
 {%- endif %}
 
+{% endif %}
 {% endif %}
 {% endfor %}
 

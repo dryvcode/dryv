@@ -23,11 +23,39 @@ from .models import (
     ProjectedField,
     ProjectedNull,
     ProjectedObject,
+    ProjectedScalar,
 )
 from .requests import RequestedField, requested_children
 
 
 class OperationScopeProjector(BehaviorOperationExecutionProjector):
+    def _project_access(
+        self,
+        source: Operation,
+        request: RequestedField,
+    ) -> ProjectedObject:
+        fields: list[ProjectedField] = []
+        for child in requested_children(request, ContextTypeRef("operation-access")):
+            if child.name == "authenticated":
+                fields.append(
+                    ProjectedField(
+                        "authenticated", ProjectedScalar(bool(source.access.authenticated))
+                    )
+                )
+            elif child.name == "policies":
+                fields.append(
+                    ProjectedField(
+                        "policies",
+                        ProjectedCollection(
+                            tuple(
+                                self._project_requirement(group, child)
+                                for group in source.access.requirements()
+                            )
+                        ),
+                    )
+                )
+        return _object(fields)
+
     def _project_scope(self, source: Operation, request: RequestedField) -> ProjectedObject:
         assert source.scope is not None
         fields: list[ProjectedField] = []

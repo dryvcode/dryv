@@ -11,7 +11,13 @@ info:
   languages: [sql]
   tags: [database, migrations, postgresql, sql]
 capabilities:
-  { persistence: true, stores: true, references: true, partitioning: true }
+  {
+    persistence: true,
+    stores: true,
+    references: true,
+    partitioning: true,
+    backend: { backend: postgresql },
+  }
 migrations:
   dialect: postgresql
   renderer: jinja
@@ -20,6 +26,7 @@ migrations:
     [
       add-check,
       field-checks,
+      index-conditions,
       drop-check,
       set-comment,
       create-table,

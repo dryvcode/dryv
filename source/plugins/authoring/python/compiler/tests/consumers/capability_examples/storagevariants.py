@@ -35,10 +35,13 @@ class Notice(Schema):
     change = Field(Text)
 
 
-Notify = records.operation("Notify", dryv.Operation(input=Notice))
+Notify = records.operation(
+    "Notify",
+    dryv.Operation(input=Notice).effects(writes=True, transaction=dryv.Participation.PARTICIPANT),
+)
 
 
-@records.schema("Node")
+@records.schema("Node", role=dryv.SchemaRole.ENTITY)
 class Node(Schema):
     id = Field(Text)
     tenant = Field(Text)
@@ -104,7 +107,7 @@ class Node(Schema):
         )
 
 
-@records.schema("Regional")
+@records.schema("Regional", role=dryv.SchemaRole.ENTITY)
 class Regional(Schema):
     id = Field(Count)
     region = Field(Text)
@@ -138,7 +141,7 @@ class Regional(Schema):
         )
 
 
-@records.schema("NumberRange")
+@records.schema("NumberRange", role=dryv.SchemaRole.ENTITY)
 class NumberRange(Schema):
     id = Field(Count)
 
@@ -158,7 +161,7 @@ class NumberRange(Schema):
         )
 
 
-@records.schema("Daily")
+@records.schema("Daily", role=dryv.SchemaRole.ENTITY)
 class Daily(Schema):
     id = Field(Count)
     at = Field(Instant)
@@ -172,7 +175,7 @@ class Daily(Schema):
                 Partitioning(
                     strategy="range",
                     keys=(cls.at,),
-                    series=Series("2026-01-01", "2026-02-01", "day", "day_{start}"),
+                    series=Series("2026-01-01", "2026-02-01", "day", "day_{year}_{month}_{day}"),
                 )
             )
         )
@@ -183,7 +186,7 @@ class Timestamped(Schema):
     at = Field(Instant)
 
 
-@records.schema("Monthly")
+@records.schema("Monthly", role=dryv.SchemaRole.ENTITY)
 class Monthly(Timestamped):
     @classmethod
     def facets(cls) -> sh.Facets:
@@ -192,13 +195,15 @@ class Monthly(Timestamped):
                 Partitioning(
                     strategy="range",
                     keys=(cls.at,),
-                    series=Series("2026-01-01", "2027-01-01", "month", "month_{start}", step=2),
+                    series=Series(
+                        "2026-01-01", "2027-01-01", "month", "month_{year}_{month}", step=2
+                    ),
                 )
             )
         )
 
 
-@records.schema("Yearly")
+@records.schema("Yearly", role=dryv.SchemaRole.ENTITY)
 class Yearly(Timestamped):
     @classmethod
     def facets(cls) -> sh.Facets:
@@ -207,13 +212,13 @@ class Yearly(Timestamped):
                 Partitioning(
                     strategy="range",
                     keys=(cls.at,),
-                    series=Series("2026-01-01", "2029-01-01", "year", "year_{start}"),
+                    series=Series("2026-01-01", "2029-01-01", "year", "year_{year}"),
                 )
             )
         )
 
 
-@audit.schema("AuditEntry")
+@audit.schema("AuditEntry", role=dryv.SchemaRole.ENTITY)
 class AuditEntry(Schema):
     id = Field(Text)
 
@@ -222,7 +227,7 @@ class AuditEntry(Schema):
         return sh.Facets(storage=Storage("audit_entries"))
 
 
-@audit.schema("Session")
+@audit.schema("Session", role=dryv.SchemaRole.ENTITY)
 class Session(Schema):
     id = Field(Text)
 

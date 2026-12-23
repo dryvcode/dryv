@@ -153,6 +153,17 @@
       ]
     },
     {
+      "id": "property.IpAddress",
+      "section": 1,
+      "declaration": "IpAddress",
+      "public_api": "properties.property('IpAddress', dryv.Property.string.ip())",
+      "example": "capability_examples/propertymatrix.py",
+      "authoring": "passing",
+      "compilation": "passing",
+      "diagnostic": null,
+      "baseline_entrypoints": []
+    },
+    {
       "id": "property.Ipv4",
       "section": 1,
       "declaration": "Ipv4",

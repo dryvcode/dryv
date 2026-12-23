@@ -3,7 +3,7 @@
 use fixture_server::events::{EmitEvents, USER_AUDITED};
 use fixture_server::runtime::EventHub;
 use fixture_types::models::CoreAudit;
-use fixture_types::serde_json::{Value, from_value, json};
+use fixture_types::serde_json::{from_value, json, Value};
 
 fn decodes(value: Value) -> bool {
     from_value::<CoreAudit>(value).is_ok()
@@ -30,4 +30,14 @@ fn background_work_publishes_typed_events() {
     hub.emit_user_audited(&audit);
     hub.emit_user_audited_in("one", &audit);
     assert!(USER_AUDITED.ends_with("UserAudited"));
+}
+
+#[test]
+fn the_provider_and_client_share_one_record_and_value_type() {
+    let audit: fixture_shared::models::CoreAudit = from_value(json!({ "entries": ["a"] })).unwrap();
+    let consumer: CoreAudit = audit;
+    let _: fixture_shared::models::CoreAudit = consumer;
+    let value: fixture_shared::models::CoreUserId =
+        from_value(json!("00000000-0000-0000-0000-000000000001")).unwrap();
+    let _: fixture_types::models::CoreUserId = value;
 }

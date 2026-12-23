@@ -1,6 +1,6 @@
 # Rust MCP server
 
-Generates an MCP server over newline-delimited JSON. Set the `operations` input to the rpc methods agents may call; only those are exposed, and an unknown method stops the build. `serve()` takes an initialized daemon connection, a reader and a writer. A schema input is described by its fields; nested values are left open and validated by the daemon. An operation returning one record also declares an `outputSchema`, and its result arrives as `structuredContent` as well as text.
+Generates an MCP server over newline-delimited JSON. Set the `operations` input to the rpc methods agents may call; only those are exposed, and an unknown method stops the build. `serve()` takes an initialized daemon connection, a reader and a writer. The Engine describes nested records, constrained arrays, tagged unions and recursive references with JSON Schema. The daemon validates each call. Descriptors are grouped by domain and feature. An operation returning one record also declares an `outputSchema`, and its result arrives as `structuredContent` as well as text.
 
 ## Cargo workspaces
 

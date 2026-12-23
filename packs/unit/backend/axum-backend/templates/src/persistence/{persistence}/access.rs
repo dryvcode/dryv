@@ -18,7 +18,7 @@ pub(super) struct Attempt {
     pub cached: Option<serde_json::Value>,
 }
 
-impl<P: PolicyEvaluator> DatabaseService<P> {
+impl<P: PolicyEvaluator, X: Send + Sync> DatabaseService<P, X> {
     pub(super) async fn authorize(
         &self,
         plan: &Plan,
@@ -128,7 +128,7 @@ fn check_scope(plan: &Plan, trusted: &Trusted) -> Result<(), ApiError> {
             .or_else(|| plan.write.as_ref().map(|write| &write.root))
             .ok_or_else(ApiError::denied)?;
         let field = plan.schema(record)?.field(&scope.field)?;
-        validation::validate_value(plan, field, value, &scope.field)
+        validation::validate_value(plan, field, value, &scope.field, validation::Origin::Input)
             .map_err(|_| ApiError::denied())?;
         alternative |= scope.any_of;
     }

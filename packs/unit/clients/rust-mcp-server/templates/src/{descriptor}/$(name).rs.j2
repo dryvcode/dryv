@@ -1,0 +1,14 @@
+{%- macro quoted(text) -%}{{ '"' ~ (text | replace('\\', '\\\\') | replace('"', '\\"') | replace('\n', '\\n') | replace('\r', '\\r')) ~ '"' }}{%- endmacro -%}
+{% if operation.facets.rpc.method in pack.inputs.operations %}
+pub const ENTRY: crate::Tool = crate::Tool {
+    name: {{ (operation.group.name.snake ~ '_' ~ operation.name.snake) | tojson }},
+    method: {{ operation.facets.rpc.method | tojson }},
+    description: {{ quoted(operation.description or operation.name.title) }},
+    input: {{ quoted(operation.input_json_schema) }},
+{% if operation.output is not none and operation.output.array is none and operation.output.value.is.schema %}
+    output: Some({{ quoted(operation.output_json_schema) }}),
+{% else %}
+    output: None,
+{% endif %}
+};
+{% endif %}

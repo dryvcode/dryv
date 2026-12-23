@@ -20,6 +20,9 @@ plugins:
   - name: jinja
     extensions: [.j2]
 
+capabilities:
+  http_types: { $ref: "#/inputs/http" }
+
 inputs:
   has_bounded_items: { type: boolean, selected: bounded-items }
   has_uploads: { type: boolean, selected: uploads }
@@ -51,20 +54,25 @@ inputs:
   shared_types_crate:
     type: string
     default: ""
-    description: Cargo package name of another types crate to reuse enums from. Bind property.enum.types to its pack.
+    description: Cargo package name of the bound types provider. Bind the slots whose definitions are shared.
   shared_types_dependency:
     type: string
     default: '"0.1"'
     description: The Cargo dependency value for that crate, written as TOML.
 
 needs:
+  schema.types: optional
+  property.types: optional
   property.enum.types: optional
 
 selections:
-  bounded-items: { subject: schema, filter: { all: { bounded_items: true } }, scope: all }
+  bounded-items:
+    { subject: schema, filter: { all: { bounded_items: true } }, scope: all }
   http-failures: { subject: failure, scope: collects.group }
-  uploads: { subject: property.primitive, filter: { all: { file: true } }, scope: all }
-  nullable-edits: { subject: schema, filter: { all: { present_nullable: true } }, scope: all }
+  uploads:
+    { subject: property.primitive, filter: { all: { file: true } }, scope: all }
+  nullable-edits:
+    { subject: schema, filter: { all: { present_nullable: true } }, scope: all }
   failures:
     subject: failure
     scope: all
@@ -130,6 +138,7 @@ templates:
       path: [$(group.name.snake)]
       symbol: $(group.name.pascal)$(subject.name.pascal)
     imports:
+      - $ref: "#/needs/schema.types"
       - $ref: "#/templates/enum"
       - $ref: "#/templates/model"
       - $ref: "#/templates/primitive"
@@ -143,6 +152,7 @@ templates:
       path: [$(group.name.snake)]
       symbol: $(group.name.pascal)$(subject.name.pascal)
     imports:
+      - $ref: "#/needs/property.types"
       - $ref: "#/templates/enum"
       - $ref: "#/templates/model"
       - $ref: "#/templates/primitive"
@@ -156,6 +166,7 @@ templates:
       path: [$(group.name.snake)]
       symbol: $(group.name.pascal)$(subject.name.pascal)
     imports:
+      - $ref: "#/needs/property.types"
       - $ref: "#/templates/enum"
       - $ref: "#/templates/model"
       - $ref: "#/templates/primitive"
@@ -168,12 +179,16 @@ templates:
     output:
       path: [$(group.name.snake)]
       symbol: $(group.name.pascal)$(subject.name.pascal)
+    imports:
+      - $ref: "#/needs/property.types"
 
   temporal:
     $ref: "#/selections/temporals"
     output:
       path: [$(group.name.snake)]
       symbol: $(group.name.pascal)$(subject.name.pascal)
+    imports:
+      - $ref: "#/needs/property.types"
 
   models-index:
     exports:

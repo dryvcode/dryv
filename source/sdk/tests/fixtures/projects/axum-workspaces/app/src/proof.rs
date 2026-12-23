@@ -380,3 +380,82 @@ pub async fn finished(db: &DatabaseConnection, log: &Log) {
     }
     println!("Audit and cache passed. {} sanitized outcomes, two readers, two tenants, expiry and concurrent invalidation.", entries.len());
 }
+
+/// Queue the protected update after its policy read, then attempt to revoke that role.
+pub async fn revoke_during_write(db: &DatabaseConnection, router: &Router, mine: &str) {
+    let gate = db.begin().await.unwrap();
+    gate.execute_unprepared("LOCK TABLE organization.organizations IN SHARE MODE")
+        .await
+        .unwrap();
+    let api = router.clone();
+    let path = mine.to_owned();
+    let writer = tokio::spawn(async move {
+        call(
+            &api,
+            "alice",
+            "PATCH",
+            &path,
+            r#"{"name":"Committed","version":2}"#,
+            200,
+        )
+        .await
+    });
+    // A relation lock wait here means policy evaluation has completed and the UPDATE is pending.
+    wait_for_lock(db, "SELECT count(*) AS n FROM pg_locks WHERE relation = 'organization.organizations'::regclass AND NOT granted AND mode = 'RowExclusiveLock'").await;
+    let role = |sql: &str| {
+        Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            sql,
+            [
+                mine.trim_start_matches("/organizations/").to_owned().into(),
+                ALICE.to_owned().into(),
+            ],
+        )
+    };
+    let downgrade = role(
+        "UPDATE organization.memberships SET role = 'viewer'
+        WHERE organization_id = $1::text::uuid AND account_id = $2::text::uuid AND role = 'owner'",
+    );
+    let other = db.clone();
+    let revoker = tokio::spawn(async move { other.execute_raw(downgrade).await.unwrap() });
+    wait_for_lock(db, "SELECT count(*) AS n FROM pg_stat_activity
+        WHERE datname = current_database() AND query LIKE 'UPDATE organization.memberships SET role%'
+          AND cardinality(pg_blocking_pids(pid)) > 0").await;
+    assert!(!revoker.is_finished());
+    gate.commit().await.unwrap();
+    let updated: OrganizationWorkspaceView =
+        serde_json::from_slice(&writer.await.unwrap()).unwrap();
+    assert_eq!(updated.version, 3);
+    assert_eq!(revoker.await.unwrap().rows_affected(), 1);
+    call(
+        router,
+        "alice",
+        "PATCH",
+        mine,
+        r#"{"name":"Forbidden","version":3}"#,
+        403,
+    )
+    .await;
+    let visible: OrganizationWorkspace =
+        serde_json::from_slice(&call(router, "alice", "GET", mine, "", 200).await).unwrap();
+    assert_eq!(visible.name, "Committed");
+    assert_eq!(visible.version, 3);
+    let restore = role(
+        "UPDATE organization.memberships SET role = 'owner'
+        WHERE organization_id = $1::text::uuid AND account_id = $2::text::uuid AND role = 'viewer'",
+    );
+    assert_eq!(db.execute_raw(restore).await.unwrap().rows_affected(), 1);
+    println!(
+        "Role change blocked until the authorized update committed. A second update was denied."
+    );
+}
+
+async fn wait_for_lock(db: &DatabaseConnection, sql: &'static str) {
+    tokio::time::timeout(Duration::from_secs(8), async {
+        while number(db, sql).await == 0 {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .unwrap_or_else(|_| panic!("No lock wait observed for {sql}"));
+}

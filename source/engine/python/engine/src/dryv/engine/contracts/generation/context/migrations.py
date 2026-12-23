@@ -16,6 +16,13 @@ class MigrationPredicateContext(ContextModel):
     is_null: bool
 
 
+class MigrationIndexTermContext(ContextModel):
+    field: str
+    is_null: bool | None
+    boolean: bool | None
+    negated: bool
+
+
 class MigrationColumnContext(ContextModel):
     name: str
     type: str
@@ -92,7 +99,7 @@ class MigrationChangeContext(ContextModel):
     index_nulls_not_distinct: bool = False
     index_unique: bool
     index_method: IndexMethod
-    index_where: MigrationPredicateContext | None
+    index_where: list[MigrationIndexTermContext]
     view: MigrationViewContext | None
     extension: str | None
     foreign_key_name: str | None

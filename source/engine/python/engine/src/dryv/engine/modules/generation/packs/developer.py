@@ -242,6 +242,13 @@ def _synthetic_project(
             "destinations": {"ir": {}, **destinations},
             "authoring": {"source": {"$ref": "#/sources/authoring/main"}},
             "packs": packs,
+            "applications": {
+                "example": {
+                    "authoring": {"$ref": "#/sources/authoring/main"},
+                    "application": {"$ref": f"#/applications/{scenario.application}"},
+                    "packs": [{"$ref": f"#/packs/{name}"} for name in packs],
+                }
+            },
         }
     )
     files.append(

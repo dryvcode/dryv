@@ -46,8 +46,8 @@ def register_family(
         key: value for key, value in vars(family).items() if isinstance(value, PropertySpec)
     }
     base = members.get("base")
-    if base is None or base._derived_from is not None:
-        raise AuthoringError("A property family requires one non-derived base contract")
+    if base is None:
+        raise AuthoringError("A property family requires a base contract")
     # Runtime validation complements the inherited generic base annotation for untyped callers.
     bases = cast(tuple[object, ...], vars(family).get("__orig_bases__", ()))
     expected = next((get_args(value)[0] for value in bases if get_origin(value) is Property), None)
@@ -79,7 +79,7 @@ def register_family(
     for key, member in members.items():
         if member._binding.owner is not None:
             raise AuthoringError("A property member declaration cannot be reused")
-        if key != "base" and member._derived_from is not base.declaration:
+        if key != "base" and not member.derives_from(base.declaration):
             raise AuthoringError("Property alternatives must derive from their family's base")
         identity = name if key == "base" else member._variant_name or f"{name}.{key}"
         for component in identity.split("."):

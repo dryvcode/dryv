@@ -3,8 +3,13 @@ key: sqlite-pack
 info:
   title: SQLite pack
   version: "1"
+stores:
+  local: {}
 groups:
-  blog: {}
+  blog:
+    facets:
+      storage:
+        store: { $ref: "#/stores/local" }
 properties:
   primitives:
     Id:
@@ -104,6 +109,9 @@ schemas:
             unique: true
             where: { $ref: "#/expressions/blog.Live" }
           - fields: [authorId, status]
+        lookups:
+          - by: [authorId, status]
+            order: [views]
   Comment:
     group: { $ref: "#/groups/blog" }
     role: entity

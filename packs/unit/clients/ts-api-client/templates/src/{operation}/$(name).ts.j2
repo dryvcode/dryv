@@ -37,7 +37,8 @@
 {%- set cookies = namespace(any=http.issue or http.clear) %}
 {%- for item in http.auth if item.kind == 'cookie' %}{% set cookies.any = true %}{% endfor %}
 {#- A response with no representations has no body. -#}
-{%- set sent = namespace(any=operation.output and not http.outputs) %}
+{%- set sent = namespace(any=operation.output and not http.outputs, variants=false) %}
+{%- for binding in http.outputs if binding.member %}{% set sent.variants = true %}{% endfor %}
 {%- for binding in http.outputs if operation.output and binding.representations %}{% set sent.any = true %}{% endfor %}
 import { type ApiResult, type RequestOptions, request } from "{{ pack.inputs.package_name }}/transport";
 {%- for dependency in file.dependencies %}{% if dependency.symbol and dependency.template in ['model', 'record', 'composite', 'union'] %}
@@ -46,6 +47,12 @@ import type { {{ dependency.symbol }} } from "{{ (dependency.path.prefixed or pa
 import type { {{ dependency.symbol }} } from "{{ (dependency.path.prefixed or pack.inputs.package_name ~ "/" ~ (dependency.path.pack | replace("src/", ""))) | replace(".ts", "") }}";
 {%- endif %}{% endfor %}
 
+{% if sent.variants %}
+export type {{ operation.name.pascal }}Response =
+{% for binding in http.outputs %}
+  | { member: {{ binding.member | tojson }}; headers: Headers;{% if binding.representations %} body: Extract<{{ ts_type(operation.output.value) }}, { {{ operation.output.value.property.union.discriminant.raw | tojson }}: {{ binding.member | tojson }} }>["value"];{% endif %} }{% if loop.last %};{% endif %}
+{% endfor %}
+{% endif %}
 /**
  * {{ operation.description or operation.name.title }}
  *
@@ -56,7 +63,7 @@ export function {{ file.symbol }}(
   input: {{ input_type(operation) }},
 {%- endif %}
   options?: RequestOptions,
-): Promise<ApiResult<{% if sent.any %}{{ ts_type(operation.output.value) }}{% if operation.output.array is not none %}[]{% endif %}{% else %}void{% endif %}>> {
+): Promise<ApiResult<{% if sent.variants %}{{ operation.name.pascal }}Response{% elif sent.any %}{{ ts_type(operation.output.value) }}{% if operation.output.array is not none %}[]{% endif %}{% else %}void{% endif %}>> {
 {%- if http.input_groups.multipart %}
   const form = new FormData();
 {%- for binding in http.input_groups.multipart %}{% for field in operation.input.fields %}{% if binding.port.field is not none and binding.port.field.raw == field.name.raw %}
@@ -69,7 +76,7 @@ export function {{ file.symbol }}(
   }
 {%- endif %}{% endfor %}{% endfor %}
 {%- endif %}
-  return request(
+  return request{% if sent.variants %}<{{ operation.name.pascal }}Response>{% endif %}(
     "{{ http.method }}",
     {{ http.path.effective | tojson }}{% for binding in http.input_groups.path %}.replace({{ ('{' ~ (binding.name or binding.port.name.raw) ~ '}') | tojson }}, encodeURIComponent(String({{ bound(binding) }}))){% endfor %},
     {
@@ -115,6 +122,28 @@ export function {{ file.symbol }}(
     { credentials: "include", ...options },
 {% else %}
     options,
+{% endif %}
+{% if sent.variants %}
+    ({ status, headers }, text) => {
+      switch (status) {
+{% for binding in http.outputs %}
+        case {{ binding.status }}: {
+{% for header in binding.headers %}
+          if (!headers.get({{ header.name | tojson }})) throw new Error("Missing outcome header");
+{% endfor %}
+{% if binding.representations %}
+          const body = JSON.parse(text);
+          if (typeof body !== "object" || !body || Array.isArray(body)) throw new Error("Expected an object");
+          return { member: {{ binding.member | tojson }}, headers, body };
+{% else %}
+          if (text) throw new Error("Unexpected outcome body");
+          return { member: {{ binding.member | tojson }}, headers };
+{% endif %}
+        }
+{% endfor %}
+        default: throw new Error("Unexpected outcome status");
+      }
+    },
 {% endif %}
   );
 }

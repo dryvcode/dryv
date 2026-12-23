@@ -16,10 +16,11 @@ class Database(dryv.Stores):
     main = dryv.Store("main")
 
 
-@operations.schema("Request")
+@operations.schema("Request", role=dryv.SchemaRole.ENTITY)
 class Request(Schema):
     id = Field(Id)
     title = Field(Text)
+    facets = dryv.Storage("requests", identity=(id,))
 
 
 @operations.schema("Response")
@@ -96,7 +97,9 @@ Async = operations.operation("Async", Operation().async_().effects(external=True
 Profiled = operations.operation("Profiled", Operation().use_failures(Errors, Writes))
 Mapped = operations.operation(
     "Mapped",
-    Operation().database_failures(dryv.database_failure("check", Rejected, field=Request.title)),
+    Operation()
+    .failures(Rejected)
+    .database_failures(dryv.database_failure("check", Rejected, field=Request.title)),
 )
 
 Changed = operations.event("Changed", dryv.Event(payload=Response).delivery(dryv.GUARANTEED))
@@ -105,7 +108,8 @@ TitleChanged = operations.event("TitleChanged", dryv.Event(payload=Text).deliver
 Write.emits(Changed, Ping).emission(Changed, dryv.Emission.output(Write.output))
 Receive.emission(TitleChanged, dryv.Emission.input(Receive.input.field(Request.title)))
 Noop.emits(Ping)
-Scalar.emission(TitleChanged, dryv.Emission.output(Scalar.output))
+PublishScalar = operations.operation("PublishScalar", Operation(output=Text))
+PublishScalar.emission(TitleChanged, dryv.Emission.output(PublishScalar.output))
 
 
 @operations.schema("Batch")
@@ -114,10 +118,11 @@ class Batch(Schema):
 
 
 BatchChanged = operations.event("BatchChanged", dryv.Event(payload=Batch).delivery(dryv.GUARANTEED))
-ArrayResult.emission(
+PublishArray = operations.operation("PublishArray", Operation(output=Response, array=True))
+PublishArray.emission(
     BatchChanged,
     dryv.Emission.object(
-        Batch, dryv.Emission.bind(Batch.items, dryv.Emission.output(ArrayResult.output))
+        Batch, dryv.Emission.bind(Batch.items, dryv.Emission.output(PublishArray.output))
     ),
 )
 PublishLiteral = operations.operation("PublishLiteral", Operation())

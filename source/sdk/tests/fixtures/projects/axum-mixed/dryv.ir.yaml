@@ -1,0 +1,388 @@
+version: dryv.ir/v1alpha1
+key: shelves
+info: { title: Shelves, version: "1" }
+stores:
+  main: {}
+groups:
+  shelf:
+    facets:
+      storage:
+        namespace: shelf
+        store: { $ref: "#/stores/main" }
+features:
+  shelf.Library:
+    group: { $ref: "#/groups/shelf" }
+applications:
+  shelf.Api:
+    groups:
+      - { $ref: "#/groups/shelf" }
+policies:
+  shelf.Allowed:
+    group: { $ref: "#/groups/shelf" }
+    custom: true
+  shelf.Issue:
+    group: { $ref: "#/groups/shelf" }
+    context:
+      provides:
+        stamp: { $ref: "#/properties/primitives/shelf.Code" }
+properties:
+  primitives:
+    shelf.Code:
+      group: { $ref: "#/groups/shelf" }
+      type: string
+      kind: text
+    shelf.Score:
+      group: { $ref: "#/groups/shelf" }
+      type: number
+      kind: double
+    shelf.Count:
+      group: { $ref: "#/groups/shelf" }
+      type: number
+      kind: integer
+      bits: 64
+      range: { min: 0 }
+    shelf.Flag:
+      group: { $ref: "#/groups/shelf" }
+      type: boolean
+expressions:
+  shelf.Pending:
+    group: { $ref: "#/groups/shelf" }
+    value:
+      operator: equal
+      left: { context: value, path: [pending] }
+      right: { value: true }
+schemas:
+  shelf.Custodian:
+    group: { $ref: "#/groups/shelf" }
+    role: entity
+    fields:
+      collection: { $ref: "#/properties/primitives/shelf.Code", kind: property }
+      actor: { $ref: "#/properties/primitives/shelf.Code", kind: property }
+    facets:
+      storage:
+        name: custodians
+        primary_key: [collection, actor]
+  shelf.Offer:
+    group: { $ref: "#/groups/shelf" }
+    role: entity
+    fields:
+      id: { $ref: "#/properties/primitives/shelf.Code", kind: property }
+      collection: { $ref: "#/properties/primitives/shelf.Code", kind: property }
+      recipient: { $ref: "#/properties/primitives/shelf.Code", kind: property }
+      deadline: { $ref: "#/properties/primitives/shelf.Count", kind: property }
+      pending: { $ref: "#/properties/primitives/shelf.Flag", kind: property }
+    facets:
+      storage:
+        name: offers
+        primary_key: [id]
+        indexes:
+          - fields: [collection]
+            unique: true
+            where: { $ref: "#/expressions/shelf.Pending" }
+  shelf.Acceptance:
+    group: { $ref: "#/groups/shelf" }
+    role: entity
+    fields:
+      offer: { $ref: "#/properties/primitives/shelf.Code", kind: property }
+      actor: { $ref: "#/properties/primitives/shelf.Code", kind: property }
+    facets:
+      storage:
+        name: acceptances
+        primary_key: [offer]
+  shelf.Title:
+    group: { $ref: "#/groups/shelf" }
+    role: entity
+    fields:
+      code: { $ref: "#/properties/primitives/shelf.Code", kind: property }
+      branch: { $ref: "#/properties/primitives/shelf.Code", kind: property }
+      book:
+        kind: property
+        $ref: "#/properties/primitives/shelf.Code"
+        nullable: true
+        relation:
+          cardinality: many-to-one
+          target: { $ref: "#/schemas/shelf.Book", field: code }
+    facets:
+      storage:
+        name: titles
+        primary_key: [code, branch]
+  shelf.Rating:
+    group: { $ref: "#/groups/shelf" }
+    role: entity
+    fields:
+      id: { $ref: "#/properties/primitives/shelf.Code", kind: property }
+      title:
+        kind: property
+        $ref: "#/properties/primitives/shelf.Code"
+        relation:
+          cardinality: many-to-one
+          target: { $ref: "#/schemas/shelf.Title", field: code }
+      branch: { $ref: "#/properties/primitives/shelf.Code", kind: property }
+      score:
+        {
+          $ref: "#/properties/primitives/shelf.Score",
+          kind: property,
+          nullable: true,
+        }
+      published: { $ref: "#/properties/primitives/shelf.Flag", kind: property }
+    facets:
+      storage:
+        name: ratings
+        primary_key: [id]
+        constraints:
+          - name: TitleAtBranch
+            kind: references
+            fields: [title, branch]
+            target: { $ref: "#/schemas/shelf.Title" }
+            target_fields: [code, branch]
+  shelf.Report:
+    group: { $ref: "#/groups/shelf" }
+    from_query:
+      query: { $ref: "#/queries/shelf.Reports" }
+  shelf.Book:
+    group: { $ref: "#/groups/shelf" }
+    role: entity
+    fields:
+      code: { $ref: "#/properties/primitives/shelf.Code", kind: property }
+      notes: { $ref: "#/properties/primitives/shelf.Code", kind: property }
+    facets:
+      storage:
+        name: books
+        primary_key: [code]
+  shelf.Label:
+    group: { $ref: "#/groups/shelf" }
+    fields:
+      code: { $ref: "#/properties/primitives/shelf.Code", kind: property }
+  shelf.Result:
+    group: { $ref: "#/groups/shelf" }
+    from_query:
+      query: { $ref: "#/queries/shelf.Labels" }
+queries:
+  shelf.Reports:
+    most: 10
+    group: { $ref: "#/groups/shelf" }
+    root: { $ref: "#/schemas/shelf.Title" }
+    order:
+      - column: { field: { $ref: "#/schemas/shelf.Title", field: branch } }
+        direction: asc
+    select:
+      branch:
+        kind: field
+        column: { field: { $ref: "#/schemas/shelf.Title", field: branch } }
+      reviews:
+        kind: count
+        path: &ratings
+          - direction: reverse
+            field: { $ref: "#/schemas/shelf.Rating", field: title }
+        value: { $ref: "#/properties/primitives/shelf.Count" }
+        where: &published
+          - kind: comparison
+            column:
+              { field: { $ref: "#/schemas/shelf.Rating", field: published } }
+            operator: equal
+            constant: true
+      available:
+        kind: exists
+        path: *ratings
+        value: { $ref: "#/properties/primitives/shelf.Flag" }
+        where: *published
+      low:
+        kind: aggregate
+        function: min
+        path: *ratings
+        field: { $ref: "#/schemas/shelf.Rating", field: score }
+        value: { $ref: "#/properties/primitives/shelf.Score" }
+        where: *published
+      high:
+        kind: aggregate
+        function: max
+        path: *ratings
+        field: { $ref: "#/schemas/shelf.Rating", field: score }
+        value: { $ref: "#/properties/primitives/shelf.Score" }
+        where: *published
+      total:
+        kind: aggregate
+        function: sum
+        path: *ratings
+        field: { $ref: "#/schemas/shelf.Rating", field: score }
+        value: { $ref: "#/properties/primitives/shelf.Score" }
+        where: *published
+      mean:
+        kind: aggregate
+        function: average
+        path: *ratings
+        field: { $ref: "#/schemas/shelf.Rating", field: score }
+        value: { $ref: "#/properties/primitives/shelf.Score" }
+        where: *published
+    cardinality: many
+  shelf.Labels:
+    most: 10
+    group: { $ref: "#/groups/shelf" }
+    root: { $ref: "#/schemas/shelf.Book" }
+    parameters:
+      code:
+        value: { $ref: "#/properties/primitives/shelf.Code" }
+    select:
+      code:
+        kind: field
+        column:
+          field: { $ref: "#/schemas/shelf.Book", field: code }
+    where:
+      - kind: comparison
+        column:
+          field: { $ref: "#/schemas/shelf.Book", field: code }
+        operator: equal
+        parameter: code
+    cardinality: many
+operations:
+  shelf.Stats:
+    group: { $ref: "#/groups/shelf" }
+    feature: { $ref: "#/features/shelf.Library" }
+    role: list
+    access: { authenticated: false }
+    output:
+      value: { $ref: "#/schemas/shelf.Report" }
+      array: {}
+    facets:
+      http: { method: GET, path: /stats, inputs: [] }
+    query:
+      query: { $ref: "#/queries/shelf.Reports" }
+  shelf.Browse:
+    group: { $ref: "#/groups/shelf" }
+    feature: { $ref: "#/features/shelf.Library" }
+    role: list
+    access: { authenticated: false }
+    input:
+      schema: { $ref: "#/schemas/shelf.Label" }
+    output:
+      value: { $ref: "#/schemas/shelf.Result" }
+      array: {}
+    facets:
+      http:
+        method: POST
+        path: /browse
+        inputs:
+          - port: { $ref: "#/operations/shelf.Browse", direction: input }
+            source: { kind: body }
+    query:
+      query: { $ref: "#/queries/shelf.Labels" }
+      parameters:
+        code:
+          kind: input
+          port:
+            { $ref: "#/operations/shelf.Browse", direction: input, field: code }
+  shelf.Check:
+    group: { $ref: "#/groups/shelf" }
+    feature: { $ref: "#/features/shelf.Library" }
+    role: list
+    access:
+      authenticated: false
+      policies:
+        - { $ref: "#/policies/shelf.Allowed" }
+    input:
+      schema: { $ref: "#/schemas/shelf.Label" }
+    output:
+      value: { $ref: "#/schemas/shelf.Result" }
+      array: {}
+    facets:
+      http:
+        method: POST
+        path: /check/{code}
+        inputs:
+          - port:
+              {
+                $ref: "#/operations/shelf.Check",
+                direction: input,
+                field: code,
+              }
+            source: { kind: path, name: code }
+    query:
+      query: { $ref: "#/queries/shelf.Labels" }
+      parameters:
+        code:
+          kind: input
+          port:
+            { $ref: "#/operations/shelf.Check", direction: input, field: code }
+  shelf.Lookup:
+    group: { $ref: "#/groups/shelf" }
+    feature: { $ref: "#/features/shelf.Library" }
+    role: list
+    access:
+      authenticated: false
+      policies:
+        - { $ref: "#/policies/shelf.Allowed" }
+    input:
+      schema: { $ref: "#/schemas/shelf.Label" }
+    output:
+      value: { $ref: "#/schemas/shelf.Result" }
+      array: {}
+    facets:
+      http:
+        method: POST
+        path: /lookup
+        inputs:
+          - port: { $ref: "#/operations/shelf.Lookup", direction: input }
+            source: { kind: body }
+    query:
+      query: { $ref: "#/queries/shelf.Labels" }
+      parameters:
+        code:
+          kind: input
+          port:
+            { $ref: "#/operations/shelf.Lookup", direction: input, field: code }
+  shelf.Preview:
+    group: { $ref: "#/groups/shelf" }
+    feature: { $ref: "#/features/shelf.Library" }
+    role: list
+    access:
+      authenticated: false
+      policies:
+        - { $ref: "#/policies/shelf.Allowed" }
+    input:
+      schema: { $ref: "#/schemas/shelf.Label" }
+    output:
+      value: { $ref: "#/schemas/shelf.Result" }
+      array: {}
+    facets:
+      http:
+        method: POST
+        path: /preview
+        inputs:
+          - port: { $ref: "#/operations/shelf.Preview", direction: input }
+            source: { kind: body }
+  shelf.Register:
+    group: { $ref: "#/groups/shelf" }
+    feature: { $ref: "#/features/shelf.Library" }
+    role: create
+    access:
+      authenticated: false
+      policies:
+        - { $ref: "#/policies/shelf.Allowed" }
+        - { $ref: "#/policies/shelf.Issue" }
+    input:
+      schema: { $ref: "#/schemas/shelf.Label" }
+    facets:
+      http:
+        method: POST
+        path: /register
+        inputs:
+          - port: { $ref: "#/operations/shelf.Register", direction: input }
+            source: { kind: body }
+    mutation:
+      kind: create
+      target: { $ref: "#/schemas/shelf.Book" }
+      set:
+        - field: { $ref: "#/schemas/shelf.Book", field: code }
+          value:
+            kind: input
+            port:
+              {
+                $ref: "#/operations/shelf.Register",
+                direction: input,
+                field: code,
+              }
+        - field: { $ref: "#/schemas/shelf.Book", field: notes }
+          value:
+            kind: policy
+            policy: { $ref: "#/policies/shelf.Issue" }
+            name: stamp

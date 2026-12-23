@@ -740,6 +740,7 @@ export async function writeLastAppliedReceipt(
     path.join(stateDirectory, "last-applied.json"),
     receipt,
   );
+  await clearPendingApply(root);
   await autoCleanProject(root);
 }
 
@@ -802,6 +803,11 @@ export async function writeApplyJournal(
     );
   }
   await writeJsonAtomic(path.join(journalRoot, "journal.json"), journal);
+  await writeJsonAtomic(pendingPath(root), {
+    runId: journal.runId,
+    journal: contentDigest(JSON.stringify(journal)),
+    baseline: await receiptDigest(root),
+  });
   await autoCleanProject(root);
 }
 
@@ -840,4 +846,48 @@ export function assertPlanTargetsDoNotDependOnUnrelatedFiles(
 
 export function safeStateTarget(root: string, relative: string): string {
   return resolveSafeProjectPath(root, relative);
+}
+
+function pendingPath(root: string): string {
+  return projectStatePath(root, "state", "pending-apply.json");
+}
+
+async function receiptDigest(root: string): Promise<string> {
+  try {
+    return contentDigest(JSON.stringify(await readLastAppliedReceipt(root)));
+  } catch (error: unknown) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT")
+      return "missing";
+    throw error;
+  }
+}
+
+/** Only the newest incomplete apply can be recovered, with its exact prior receipt. */
+export async function interruptedApply(root: string): Promise<ApplyJournal> {
+  const pending = parseJson(
+    await readFile(pendingPath(root), "utf8"),
+    "pending apply",
+  );
+  if (!isRecord(pending)) throw new TypeError("invalid pending apply");
+  const journal = await readApplyJournal(
+    root,
+    requireStateId(pending.runId, "pending run id"),
+  );
+  if (
+    pending.runId !== journal.runId ||
+    pending.journal !== contentDigest(JSON.stringify(journal)) ||
+    pending.baseline !== (await receiptDigest(root))
+  )
+    throw new TypeError("pending apply journal or last receipt has changed");
+  return journal;
+}
+
+export async function clearPendingApply(root: string): Promise<void> {
+  try {
+    await unlink(pendingPath(root));
+  } catch (error: unknown) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT")
+      return;
+    throw error;
+  }
 }

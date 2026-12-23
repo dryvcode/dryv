@@ -1,6 +1,6 @@
 //! Shared by every process using the same database. A read and its fill use the same
 //! transaction. Invalidations commit with writes and disappear on rollback.
-use super::{plan::Plan, Caller, Row, Trusted, Wire};
+use super::{plan::Plan, Row, Trusted, Wire};
 use crate::ApiError;
 use sea_orm::{ConnectionTrait, DatabaseTransaction, DbBackend, Statement};
 use sha2::{Digest, Sha256};
@@ -48,8 +48,7 @@ pub(super) struct Key {
 impl Key {
     pub(super) fn resolve(
         plan: &Plan,
-        document: &str,
-        caller: Option<&Caller>,
+        authority: &super::cursor::Authority<'_>,
         trusted: &Trusted,
         input: &Row,
     ) -> Result<Option<Self>, ApiError> {
@@ -77,7 +76,7 @@ impl Key {
             None
         } else {
             // There is no safe implicit cache partition for an anonymous visitor.
-            let Some(caller) = caller else {
+            let Some(caller) = authority.caller else {
                 return Ok(None);
             };
             if caller.subject.trim().is_empty() {
@@ -87,8 +86,19 @@ impl Key {
         };
         // Trusted contains only verified policy values, including each granted owner.
         // Both maps have stable key order. A changed plan has a distinct cache key.
-        let data = serde_json::to_vec(&(document, subject, trusted, input))
-            .map_err(|_| ApiError::internal())?;
+        let cursor_partition = plan
+            .read
+            .as_ref()
+            .and_then(|read| read.keyset.as_ref())
+            .map(|_| (authority.partition(), authority.subject()));
+        let data = serde_json::to_vec(&(
+            authority.document,
+            subject,
+            trusted,
+            input,
+            cursor_partition,
+        ))
+        .map_err(|_| ApiError::internal())?;
         Ok(Some(Self {
             identity: Sha256::digest(data).to_vec(),
             ttl,

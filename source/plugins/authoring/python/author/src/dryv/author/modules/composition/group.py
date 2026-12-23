@@ -245,6 +245,12 @@ def _operation_behavior(built: Operation[Any, Any], words: dict[str, Any]) -> No
     if "role" in words:
         built.role(words["role"])
     for binding in _rows(words["scope"]) if "scope" in words else ():
+        if isinstance(binding, tuple) and len(binding) == 2:
+            from dryv.author.modules.behavior.handles import PolicyValue
+
+            if isinstance(binding[1], PolicyValue):
+                built.scope(binding[0], binding[1])
+                continue
         if not isinstance(binding, tuple) or len(binding) != 3:
             raise AuthoringError(
                 "scope = (Field, Policy, slot) ties a record field to a policy value"
@@ -577,9 +583,8 @@ class _Declarations:
                     if isinstance(value, PropertySpec)
                 }
                 if isinstance(rule, PropertySpec):
-                    root = rule._derived_from or rule.declaration
                     for key, value in variants.items():
-                        if value._derived_from is not root:
+                        if not value.derives_from(rule.declaration):
                             raise AuthoringError(
                                 f"{holder.__name__}.{key} is not made from the class's rule"
                             )

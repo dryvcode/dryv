@@ -64,12 +64,18 @@
     pub {{ rust_ident(field.name.snake) }}: {{ field_type(field) }},
 {%- endmacro -%}
 
+{%- macro columns(names) -%}
+{%- if names | length > 1 -%}({%- endif -%}
+{%- for name in names -%}{{ name.snake }}{% if not loop.last %}, {% endif %}{%- endfor -%}
+{%- if names | length > 1 -%}){%- endif -%}
+{%- endmacro -%}
+
 {%- macro owning_relation(field) -%}
 {%- if field.relation is not none and module_for(field.relation.target.schema) %}
     #[sea_orm(
         belongs_to,
-        from = "{{ field.name.snake }}",
-        to = "{{ field.relation.target.field.snake }}"{% if field.relation.on_update is not none %},
+        from = "{{ columns(field.relation.source_fields) }}",
+        to = "{{ columns(field.relation.target_fields) }}"{% if field.relation.on_update is not none %},
         on_update = "{{ action(field.relation.on_update) }}"{% endif %}{% if field.relation.on_delete is not none %},
         on_delete = "{{ action(field.relation.on_delete) }}"{% endif %}
     )]
@@ -91,13 +97,40 @@
 {%- endif -%}
 {%- endmacro -%}
 
+{%- set targets = namespace(names=[]) %}
+{%- macro conflict_target(index, field, flag) -%}
+{%- set keys = namespace(prefix='conflict_on_') %}
+{%- for key in index.fields %}{% set keys.prefix = keys.prefix ~ key.snake ~ '_' %}{% endfor %}
+{%- set name = keys.prefix ~ 'where_' ~ field.snake ~ '_is_' ~ flag %}
+{%- if name in targets.names %}{{ {}[schema.id ~ ': ambiguous conflict target ' ~ name] }}{% endif %}
+{%- set targets.names = targets.names + [name] -%}
+/// PostgreSQL must see the same constant predicate when inferring a partial unique index.
+pub fn {{ name }}() -> sea_orm::sea_query::OnConflict {
+    use sea_orm::sea_query::{Expr, ExprTrait, OnConflict};
+    OnConflict::columns([{% for key in index.fields %}Column::{{ key.pascal }}{% if not loop.last %}, {% endif %}{% endfor %}])
+        .target_and_where(Expr::col(Column::{{ field.pascal }}).eq(Expr::Constant({{ flag }}.into())))
+        .to_owned()
+}
+{%- endmacro -%}
+
 use sea_orm::entity::prelude::*;
 
 #[sea_orm::model]
 #[derive(Clone, Debug, PartialEq, DeriveEntityModel)]
 #[sea_orm(table_name = "{% if schema.facets.storage and schema.facets.storage.name %}{{ schema.facets.storage.name }}{% else %}{{ schema.name.snake }}{% endif %}"{% if schema.facets.storage and schema.facets.storage.namespace %}, schema_name = "{{ schema.facets.storage.namespace }}"{% endif %})]
 pub struct Model {
-{%- for field in schema.fields %}
+{#- SeaORM derives its key tuple from model field order. #}
+{%- set keys = namespace(names=[]) %}
+{%- if schema.facets.storage and schema.facets.storage.primary_key | length > 1 %}
+{%- for key in schema.facets.storage.primary_key %}
+{%- set keys.names = keys.names + [key.raw] %}
+{%- for field in schema.fields if field.name.raw == key.raw %}
+{{ column(field) }}
+{{ owning_relation(field) }}
+{%- endfor %}
+{%- endfor %}
+{%- endif %}
+{%- for field in schema.fields if field.name.raw not in keys.names %}
 {%- if field.related is not none %}
 {{ inverse_relation(field) }}
 {%- else %}
@@ -110,3 +143,18 @@ pub struct Model {
 impl ActiveModelBehavior for ActiveModel {}
 
 pub type {{ file.symbol }} = Entity;
+{% if schema.facets.storage %}
+{%- for index in schema.facets.storage.indexes if index.unique and index.method == 'btree' and index.operator_class is none and index.text_search is none %}
+{%- if index.where is not none and index.where.form.kind == 'comparison' %}
+{%- for comparison in index.where.form.comparisons if comparison.is.equal %}
+{%- if comparison.left.is.field and comparison.right.is.literal and comparison.right.value is boolean %}
+
+{{ conflict_target(index, comparison.left.field, comparison.right.value_json) }}
+{%- elif comparison.right.is.field and comparison.left.is.literal and comparison.left.value is boolean %}
+
+{{ conflict_target(index, comparison.right.field, comparison.left.value_json) }}
+{%- endif %}
+{%- endfor %}
+{%- endif %}
+{%- endfor %}
+{%- endif %}

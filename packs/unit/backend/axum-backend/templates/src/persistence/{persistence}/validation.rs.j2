@@ -5,12 +5,18 @@ use super::{
 use crate::ApiError;
 use std::collections::BTreeMap;
 
-pub fn validate_fields(
+#[derive(Clone, Copy)]
+pub(super) enum Origin {
+    Input,
+    Stored,
+}
+
+pub(super) fn validate_fields(
     plan: &Plan,
     fields: &[Field],
     value: &Row,
     path: &str,
-    partial: bool,
+    origin: Origin,
 ) -> Result<(), ApiError> {
     for name in value.keys() {
         if !fields.iter().any(|field| &field.name == name) {
@@ -24,7 +30,7 @@ pub fn validate_fields(
             format!("{path}.{}", field.name)
         };
         let Some(item) = value.get(&field.name) else {
-            if !partial && !field.optional && field.default.is_null() {
+            if !field.optional && field.default.is_null() {
                 return Err(ApiError::validation(&name, "A required field is missing."));
             }
             continue;
@@ -54,29 +60,39 @@ pub fn validate_fields(
                 if child.is_null() {
                     return Err(ApiError::validation(&name, "Array members cannot be null."));
                 }
-                validate_value(plan, &element, child, &name)?;
+                validate_value(plan, &element, child, &name, origin)?;
             }
         } else {
-            validate_value(plan, field, item, &name)?;
+            validate_value(plan, field, item, &name, origin)?;
         }
     }
     Ok(())
 }
-pub(super) fn validate_value(plan: &Plan, field: &Field, item: &Wire, name: &str) -> Result<(), ApiError> {
+pub(super) fn validate_value(
+    plan: &Plan,
+    field: &Field,
+    item: &Wire,
+    name: &str,
+    origin: Origin,
+) -> Result<(), ApiError> {
     if let Some(id) = &field.schema_id {
         let schema = plan.schema(id)?;
         let Wire::Object(object) = item else {
             return Err(ApiError::validation(name, "Expected an object."));
         };
-        validate_fields(plan, &schema.fields, object, name, false)?;
+        validate_fields(plan, &schema.fields, object, name, origin)?;
         checks(
             &schema.checks,
             &BTreeMap::from([("value".into(), item.clone())]),
         )?;
         return Ok(());
     }
-    item.sql(field)
-        .map_err(|_| ApiError::validation(name, "The value has an invalid type."))?;
+    // An undecodable RETURNING value is a storage error even when the request
+    // changed a different column. Keep authored value constraints below.
+    item.sql(field).map_err(|_| match origin {
+        Origin::Input => ApiError::validation(name, "The value has an invalid type."),
+        Origin::Stored => ApiError::internal(),
+    })?;
     if !field.values.is_empty() && !field.values.contains(item) {
         return Err(ApiError::validation(
             name,

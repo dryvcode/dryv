@@ -95,12 +95,14 @@ def _string_format_matches(format_name: str, native: str) -> bool:
         return _SLUG.fullmatch(native) is not None
     if format_name == "hostname":
         return _HOSTNAME.fullmatch(native) is not None
-    if format_name in {"ipv4", "ipv6"}:
+    if format_name in {"ip", "ipv4", "ipv6"}:
+        if format_name == "ip" and "%" in native:
+            return False
         try:
             address = ipaddress.ip_address(native)
         except ValueError:
             return False
-        return address.version == (4 if format_name == "ipv4" else 6)
+        return format_name == "ip" or address.version == (4 if format_name == "ipv4" else 6)
     if format_name == "uuid":
         try:
             return str(uuid.UUID(native)) == native.lower()

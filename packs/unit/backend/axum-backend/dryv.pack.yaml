@@ -18,6 +18,29 @@ info:
   tags: [backend, rest, http, rust]
 
 capabilities:
+  shared_http_types: { $ref: "#/inputs/types_crate" }
+  execution: { $ref: "#/inputs/repositories" }
+  extensions: [provider, query, service]
+  backend:
+    backend: postgresql
+    queries:
+      [
+        fields,
+        filters,
+        relations,
+        nested,
+        counts,
+        direct-aggregates,
+        list-filters,
+        page-numbers,
+        dynamic,
+      ]
+    related_filters: true
+    related_order: true
+    foreign_keys: true
+    transactions: true
+    transaction_baseline: repeatable-read
+    isolation: [repeatable-read, serializable]
   transaction_queries: true
   transaction_data_steps: true
   security:
@@ -28,18 +51,21 @@ capabilities:
       rate-limit,
       rate-limit-keys,
       query-absent-empty,
+      query-aggregates,
       unique-rules,
       soft-delete,
       record-scope,
       record-scope-alternatives,
       record-scope-relation,
       response-exclusion,
+      response-variants,
       credentials,
       streams,
       event-delivery,
       live-delivery,
       relay,
       background-jobs,
+      cache-isolation,
       read-paging,
       read-bound,
       list-filters,
@@ -84,8 +110,10 @@ needs:
   property.enum.types: optional
 
 selections:
-  uploads: { subject: property.primitive, filter: { all: { file: true } }, scope: all }
-  nullable-edits: { subject: schema, filter: { all: { present_nullable: true } }, scope: all }
+  uploads:
+    { subject: property.primitive, filter: { all: { file: true } }, scope: all }
+  nullable-edits:
+    { subject: schema, filter: { all: { present_nullable: true } }, scope: all }
   workflows:
     subject: workflow
     filter:

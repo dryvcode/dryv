@@ -13,6 +13,9 @@ from dryv.engine.contracts.generation.usage.packs import OperationImplementation
 def bind_implementations(
     plan: PersistencePlan, bindings: list[OperationImplementationBinding], *, root: bool = True
 ) -> PersistencePlan:
+    extension = next((item.role for item in bindings if item.operation.ref == plan.operation), None)
+    if extension and not root:
+        raise ValueError(f"{plan.operation}: nested execution cannot invoke a {extension} adapter")
     native = plan.native
     atomic = plan.atomic
     binding = next(
@@ -55,4 +58,6 @@ def bind_implementations(
         )
         for hook in plan.hooks
     ]
-    return plan.model_copy(update={"native": native, "atomic": atomic, "hooks": hooks})
+    return plan.model_copy(
+        update={"extension": extension, "native": native, "atomic": atomic, "hooks": hooks}
+    )

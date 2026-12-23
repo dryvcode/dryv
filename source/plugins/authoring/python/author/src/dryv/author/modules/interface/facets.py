@@ -78,6 +78,7 @@ from dryv.author.modules.schema.fields import (
     FieldInfo,
     FieldInspection,
     Input,
+    ProjectionSchema,
     Schema,
     field_shape,
     fields_of,
@@ -407,7 +408,7 @@ PlaceKind = Literal["path", "query", "headers", "cookies", "body", "form", "mult
 _PLACE_KINDS = frozenset({"path", "query", "headers", "cookies", "body", "form", "multipart"})
 PlaceItem = Field[Any] | Named | type[Schema]
 Place = PlaceItem | Sequence[PlaceItem]
-BodyPlace = Place | RestOf
+BodyPlace = Place | RestOf | ProjectionSchema
 
 
 def _is_inline(schema: object) -> bool:
@@ -1103,6 +1104,42 @@ class Http:
         for item in self._answers:
             self._resolve_output(item, output_port)
 
+    def _place_projection(self, schema: ProjectionSchema, port: OperationPortRefState) -> None:
+        # Builder projections have no Python field descriptors. Bind the registered
+        # port itself so the Engine resolves its effective fields and policies.
+        if len(self._parts) != 1 or (self._scope is not None and self._scope.inputs):
+            raise AuthoringError("Place a builder projection once as a whole input")
+        part = self._parts[0]
+        if (
+            any(
+                value is not None
+                for value in (
+                    part.path,
+                    part.headers,
+                    part.cookies,
+                    part.form,
+                    part.multipart,
+                    part.drop,
+                )
+            )
+            or part.replace
+            or "{" in self.raw.path
+        ):
+            raise AuthoringError("A builder projection cannot be split across placements")
+        if part.query is schema and part.body is None:
+            source = _query_object()
+        elif part.body is schema and part.query is None:
+            if self.raw.method in _BODYLESS:
+                raise AuthoringError(f"{self.raw.method} has no body")
+            media = part.media or (self._scope.req if self._scope else None)
+            if media is MULTIPART:
+                raise AuthoringError("Multipart requires individual fields")
+            source = _body(None if media is None else media._state)
+        else:
+            raise AuthoringError("Place the registered input projection in body or query")
+        self._whole = True
+        self._bind(port, InputSource._of(source))
+
     def _resolve_input(self, port: object | None) -> None:
         ports = port if isinstance(port, tuple) else (port,)
         if not ports or not all(isinstance(item, InputPort) for item in ports):
@@ -1110,8 +1147,17 @@ class Http:
         ports = cast("tuple[InputPort[Any], ...]", ports)
         port = ports[0]
         schema = port.schema
+        if len(ports) == 1 and isinstance(schema, ProjectionSchema):
+            self._place_projection(schema, port.ref)
+            return
+        if any(
+            isinstance(place, ProjectionSchema)
+            for part in self._parts
+            for place in (part.query, part.body)
+        ):
+            raise AuthoringError("The placement must name the operation input projection")
         if not all(isinstance(item.schema, type) for item in ports):
-            raise AuthoringError("Place a schema or inline input; bind a projection with bind()")
+            raise AuthoringError("A builder projection requires a single input")
         members: dict[str, FieldInfo] = {}
         owners: dict[str, InputPort[Any]] = {}
         for each in ports:
@@ -1247,8 +1293,10 @@ class Http:
         address = re.findall(r"\{([A-Za-z_][A-Za-z0-9_]*)\}", self.raw.path)
         root = "" if self._scope is None or self._scope.root == "/" else self._scope.root
         joined = re.findall(r"\{([A-Za-z_][A-Za-z0-9_]*)\}", root + self.raw.path)
-        path_wires = {wire for _, kind, wire in (*inherited, *own) if kind == "path"}
-        for wire in sorted(path_wires - set(joined)):
+        path_wires = [wire for kind, wire in merged.values() if kind == "path"]
+        if len(set(path_wires)) != len(path_wires):
+            raise AuthoringError("Two input fields cannot bind the same path placeholder")
+        for wire in sorted(set(path_wires) - set(joined)):
             raise AuthoringError(
                 f"path field {wire!r} has no {{{wire}}} segment in the joined path "
                 f"{root + self.raw.path!r}"
@@ -1257,10 +1305,11 @@ class Http:
             if name not in members and name not in path_wires:
                 raise AuthoringError(f"address name {{{name}}} matches no input field")
         for name in address:
-            if name not in members:
-                raise AuthoringError(f"address name {{{name}}} matches no input field")
-            if name not in sources:
-                sources[name] = InputSource._of(_path(name))
+            if name in path_wires:
+                continue
+            if name in sources:
+                raise AuthoringError(f"address name {{{name}}} is placed elsewhere")
+            sources[name] = InputSource._of(_path(name))
         for name in [item for item in members if item not in sources and item in query_rest]:
             sources[name] = self._query_source(members.get(name), name)
         leftover = [name for name in members if name not in sources]
@@ -1507,7 +1556,21 @@ class Http:
             if isinstance(port, OutputPort)
             else None
         )
-        if fields and (
+        if fields and member is not None and isinstance(port, ValueOutput):
+            from dryv.author.contracts import ReferenceTypeState
+            from dryv.author.modules.foundation.properties import UnionProperty
+            from dryv.author.modules.schema.fields import schema_ref
+
+            union = port.value.ref.declaration
+            target = (
+                union.to_state().members.get(member) if isinstance(union, UnionProperty) else None
+            )
+            if not isinstance(target, ReferenceTypeState) or any(
+                field.owner is None or schema_ref(field.owner).ref() != target.ref
+                for field in fields
+            ):
+                raise AuthoringError(f"Response field does not belong to union member {member!r}")
+        elif fields and (
             any(field.owner is not schema for field in fields)
             or (many and response._state.headers and any(h.field for h in response._state.headers))
         ):

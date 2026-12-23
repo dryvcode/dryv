@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { runUndo } from "#root/src/cli/commands/plan-apply.js";
 import {
   chmod,
   mkdir,
@@ -419,6 +420,79 @@ test("cleanStorage removes legacy in-project storage and honours dry runs", asyn
     // Generated IR output is user-facing and must not be touched.
     await mkdir(path.join(root, ".dryv", "ir"), { recursive: true });
   } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("interrupted apply restores only managed writes and preserves the prior receipt", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "dryv-interrupted-"));
+  const previousExit = process.exitCode ?? 0;
+  try {
+    const prior = buildLastAppliedReceipt("prior", [], null);
+    await writeLastAppliedReceipt(root, prior);
+    await mkdir(path.join(root, "src"));
+    const changes = [
+      managedChange(),
+      new ArtifactChange(
+        "create",
+        new GeneratedArtifact("artifact:new", "new.txt", "write", "new", []),
+      ),
+      new ArtifactChange(
+        "delete",
+        new GeneratedArtifact("artifact:old", "old.bin", "delete", null, []),
+        new Uint8Array([0, 255]),
+      ),
+      new ArtifactChange(
+        "create",
+        new GeneratedArtifact("artifact:last", "last.txt", "write", "last", []),
+      ),
+    ];
+    const id = "interrupted";
+    const evidence = buildEvidenceSnapshot(
+      id,
+      changes.map((change) => change.artifact),
+      0,
+    );
+    await writeSavedPlanBundle(
+      root,
+      buildSavedPlanBundle(id, changes, evidence),
+      changes,
+    );
+    await writeApplyJournal(root, buildApplyJournal(id, changes), changes);
+    await writeFile(path.join(root, "src/user.ts"), "old user\n");
+    await writeFile(path.join(root, "old.bin"), new Uint8Array([0, 255]));
+    await writeFile(path.join(root, "custom.txt"), "manual");
+    // Stop after three writes without a receipt. New edits must block the whole recovery.
+    await applyArtifactChanges(root, changes.slice(0, 3));
+    const options = { root, interrupted: true, json: true };
+    await writeFile(path.join(root, "new.txt"), "my edit");
+    await runUndo(options);
+    expect(process.exitCode).toBe(3);
+    process.exitCode = previousExit;
+    expect(await readFile(path.join(root, "new.txt"), "utf8")).toBe("my edit");
+    expect(await readFile(path.join(root, "src/user.ts"), "utf8")).toBe(
+      "new user\n",
+    );
+    await writeFile(path.join(root, "new.txt"), "new");
+    await runUndo(options);
+    expect(await readFile(path.join(root, "src/user.ts"), "utf8")).toBe(
+      "old user\n",
+    );
+    expect(Array.from(await readFile(path.join(root, "old.bin")))).toEqual([
+      0, 255,
+    ]);
+    for (const file of ["new.txt", "last.txt"]) {
+      await expect(readFile(path.join(root, file))).rejects.toThrow();
+    }
+    expect(await readFile(path.join(root, "custom.txt"), "utf8")).toBe(
+      "manual",
+    );
+    expect(await readLastAppliedReceipt(root)).toEqual(prior);
+    await expect(runUndo(options)).rejects.toThrow();
+    await applyArtifactChanges(root, changes);
+    expect(await readFile(path.join(root, "last.txt"), "utf8")).toBe("last");
+  } finally {
+    process.exitCode = previousExit;
     await rm(root, { recursive: true, force: true });
   }
 });

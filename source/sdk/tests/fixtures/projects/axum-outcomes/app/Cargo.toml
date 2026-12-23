@@ -1,0 +1,16 @@
+[package]
+name = "test-axum-outcomes"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dev-dependencies]
+answer_api = { path = "generated/api" }
+answer_client = { path = "generated/client" }
+answer_types = { path = "generated/types" }
+axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "time", "sync"] }
+async-trait = "0.1"
+reqwest = "0.13"
+answer_rpc_server = { path = "generated/rpc_server" }
+answer_rpc_client = { path = "generated/rpc_client" }

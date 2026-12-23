@@ -23,6 +23,7 @@ class CanonicalIRScenario:
     name: CanonicalScenarioName
     content: str
     ir: DryvIR
+    application: str
 
 
 def canonical_ir_scenario_names() -> tuple[CanonicalScenarioName, ...]:
@@ -52,7 +53,10 @@ def load_canonical_ir_scenario(name: CanonicalScenarioName = "complete") -> Cano
         )
         raise RuntimeError(f"canonical IR scenario {name!r} is semantically invalid: {details}")
 
-    return CanonicalIRScenario(name=name, content=content, ir=document)
+    # Exercise a concrete provider even when the same operation is relayed elsewhere.
+    return CanonicalIRScenario(
+        name=name, content=content, ir=document, application="AccountsService"
+    )
 
 
 def canonical_ir_scenarios() -> tuple[CanonicalIRScenario, ...]:

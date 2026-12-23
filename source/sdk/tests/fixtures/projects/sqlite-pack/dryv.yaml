@@ -4,6 +4,12 @@ sources:
     main: { type: ir, path: dryv.ir.yaml }
   packs:
     local: { path: packs }
+stores:
+  local:
+    driver: sqlite
+    database: blog
+    runtime_env: BLOG_DATABASE
+    admin_env: BLOG_ADMIN
 destinations:
   types: { path: generated/types }
   storage: { path: generated/storage }
@@ -16,6 +22,7 @@ packs:
     inputs:
       crate_name: fixture-types
   storage:
+    store: { $ref: "#/stores/local" }
     source:
       { $ref: "#/sources/packs/local", path: unit/persistence/rust-sqlite }
     destination: { $ref: "#/destinations/storage" }

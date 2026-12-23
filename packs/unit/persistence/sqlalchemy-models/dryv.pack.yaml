@@ -39,11 +39,11 @@ selections:
       all: { role: entity }
     scope: each
 
-  # One use case per HTTP operation: a typed query for a read.
+  # Only a bound operation has a persistence plan. Unsupported writes still fail.
   usecases:
     subject: operation
     filter:
-      all: { facet: http }
+      all: { facet: http, persistent: true }
     scope: each
 
 templates:

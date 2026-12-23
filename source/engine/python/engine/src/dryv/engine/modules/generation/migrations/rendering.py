@@ -7,6 +7,7 @@ from dryv.engine.contracts.generation.context.migrations import (
     MigrationColumnContext,
     MigrationCommentContext,
     MigrationContext,
+    MigrationIndexTermContext,
     MigrationPredicateContext,
     MigrationViewColumnContext,
     MigrationViewContext,
@@ -119,6 +120,13 @@ async def render_migration(
                 for token in check_context(change.check).tokens
             ):
                 raise ValueError("migration pack must support field-checks for this plan")
+    if "index-conditions" not in pack.supports:
+        for change in plan.changes:
+            if change.id in interventions or change.index is None:
+                continue
+            predicate = change.index.where
+            if predicate is not None and (predicate.additional or predicate.boolean is not None):
+                raise ValueError("migration pack must support index-conditions for this plan")
     if unsupported:
         raise ValueError(
             f"migration pack does not support {sorted(unsupported)}; provide explicit SQL interventions"
@@ -188,11 +196,17 @@ async def render_migration(
             index_full_text=index is not None and index.full_text,
             index_nulls_not_distinct=False if index is None else index.nulls_not_distinct,
             index_method=(index.method or "btree") if index else "btree",
-            index_where=(
-                MigrationPredicateContext(field=index.where.field, is_null=index.where.is_null)
-                if index is not None and index.where is not None
-                else None
-            ),
+            index_where=[]
+            if index is None or index.where is None
+            else [
+                MigrationIndexTermContext(
+                    field=term.field,
+                    is_null=term.is_null,
+                    boolean=term.boolean,
+                    negated=term.negated,
+                )
+                for term in (index.where, *index.where.additional)
+            ],
             extension=change.extension,
             view=None
             if view is None

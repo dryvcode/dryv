@@ -66,6 +66,30 @@ class NullPredicateSnapshot(ContractModel):
     is_null: bool
 
 
+class IndexTermSnapshot(ContractModel):
+    field: str
+    is_null: bool | None = None
+    boolean: bool | None = None
+    negated: bool = False
+
+    @model_validator(mode="after")
+    def check_operand(self) -> IndexTermSnapshot:
+        if (self.is_null is None) == (self.boolean is None) or (
+            self.negated and self.boolean is None
+        ):
+            raise ValueError("A partial index term needs one null test or boolean comparison")
+        return self
+
+
+class IndexPredicateSnapshot(IndexTermSnapshot):
+    additional: list[IndexTermSnapshot] = Field(default_factory=list)
+
+    def identity(self) -> str:
+        if self.is_null is not None and not self.additional:
+            return f"{self.field}:{self.is_null}"
+        return self.model_dump_json(exclude_none=True)
+
+
 class IndexSnapshot(ContractModel):
     full_text: bool = False
     nulls_not_distinct: bool = False
@@ -73,7 +97,7 @@ class IndexSnapshot(ContractModel):
     columns: list[str]
     unique: bool = False
     method: IndexMethod | None = None
-    where: NullPredicateSnapshot | None = None
+    where: IndexPredicateSnapshot | None = None
 
     @model_validator(mode="after")
     def validate_null_equality(self) -> IndexSnapshot:

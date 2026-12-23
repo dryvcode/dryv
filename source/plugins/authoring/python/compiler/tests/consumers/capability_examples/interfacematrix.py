@@ -11,6 +11,7 @@ from dryv.author.schedule import Daily, Interval, Schedule
 from dryv.author.websocket import WebSocket
 
 domain = dryv.Group("interfacematrix")
+transport_feature = domain.feature("Transport")
 Text = domain.property("Text", dryv.Property.string())
 
 
@@ -28,7 +29,9 @@ class SearchInput(Input):
 
 
 Invalid = domain.failure("Invalid", "INVALID", payload=Message)
-Echo = domain.operation("Echo", Operation(input=Message, output=Message).failures(Invalid))
+Echo = transport_feature.operation(
+    "Echo", Operation(input=Message, output=Message).failures(Invalid)
+)
 Echo.facets(
     dryv.OperationFacets(
         http=Http.post("/messages")
@@ -51,7 +54,9 @@ Echo.facets(
         rpc=Rpc("messages.echo").description("Explicit RPC method"),
     )
 )
-Search = domain.operation("Search", Operation(input=SearchInput, output=Message, array=True))
+Search = transport_feature.operation(
+    "Search", Operation(input=SearchInput, output=Message, array=True)
+)
 Search.facets(
     dryv.OperationFacets(
         http=Http.get("/messages/{id}")
@@ -63,11 +68,11 @@ Search.facets(
         .res(OK, media=(http.json(), http.csv()))
     )
 )
-ObjectSearch = domain.operation("ObjectSearch", Operation(input=Message, output=Message))
+ObjectSearch = transport_feature.operation("ObjectSearch", Operation(input=Message, output=Message))
 ObjectSearch.facets(
     dryv.OperationFacets(http=Http.get("/object-search").req(query=RestOf(Message)).res(OK))
 )
-FieldSearch = domain.operation("FieldSearch", Operation(input=Message, output=Message))
+FieldSearch = transport_feature.operation("FieldSearch", Operation(input=Message, output=Message))
 FieldSearch.facets(
     dryv.OperationFacets(
         http=Http.get("/field-search").input(query=[Message.id, Message.title]).res(OK)
@@ -79,13 +84,13 @@ class TextInput(Input):
     value = dryv.Field(Text)
 
 
-Form = domain.operation("Form", Operation(input=TextInput, output=Text))
+Form = transport_feature.operation("Form", Operation(input=TextInput, output=Text))
 Form.facets(
     dryv.OperationFacets(
         http=Http.post("/form").input(form=TextInput.value).res(OK, media=http.text())
     )
 )
-Multipart = domain.operation("Multipart", Operation(input=TextInput, output=Text))
+Multipart = transport_feature.operation("Multipart", Operation(input=TextInput, output=Text))
 Multipart.facets(
     dryv.OperationFacets(
         http=Http.post("/multipart")
@@ -93,9 +98,9 @@ Multipart.facets(
         .res(OK, media=http.bytes_())
     )
 )
-Stream = domain.operation("Stream", Operation(output=Text))
+Stream = transport_feature.operation("Stream", Operation(output=Text))
 Stream.facets(dryv.OperationFacets(http=Http.get("/events").res(OK, media=http.event_stream())))
-Binary = domain.operation("Binary", Operation(input=TextInput, output=Text))
+Binary = transport_feature.operation("Binary", Operation(input=TextInput, output=Text))
 Binary.facets(
     dryv.OperationFacets(
         http=Http.put("/binary")
@@ -112,11 +117,11 @@ for name, transport in (
     ("Options", Http.options("/options")),
     ("Trace", Http.trace("/trace")),
 ):
-    domain.operation(name, Operation()).facets(dryv.OperationFacets(http=transport))
-Tick = domain.operation("Tick", Operation())
+    transport_feature.operation(name, Operation()).facets(dryv.OperationFacets(http=transport))
+Tick = transport_feature.operation("Tick", Operation())
 Tick.facets(dryv.OperationFacets(schedule=Schedule(Interval(60)).description("Interval contract")))
-DailyTask = domain.operation("DailyTask", Operation())
+DailyTask = transport_feature.operation("DailyTask", Operation())
 DailyTask.facets(dryv.OperationFacets(schedule=Schedule(Daily(9, 30, "Africa/Nairobi"))))
-DefaultRpc = domain.operation("DefaultRpc", Operation())
+DefaultRpc = transport_feature.operation("DefaultRpc", Operation())
 DefaultRpc.facets(dryv.OperationFacets(rpc=Rpc()))
 app = dryv.App("interfacematrix").groups(domain)

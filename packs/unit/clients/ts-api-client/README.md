@@ -48,3 +48,5 @@ Set `camel_case_fields: true` when the API serializes model and composite fields
 
 An operation that declares failures gets a tagged union over them, told apart by the error body's
 `code`, with the payload typed. Read it with `<operation>Failure(result.error)`; other errors give nothing.
+
+For an operation with one response per union member, switch on `result.data.member` after checking `result.ok`. Each member exposes its response headers. A JSON member also exposes `body`. Fetch uses manual redirect handling so a declared redirect can be distinguished from its destination. A runtime that hides redirect details returns a failed result. Missing required headers, unexpected success statuses and invalid body framing also fail.

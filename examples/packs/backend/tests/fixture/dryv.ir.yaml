@@ -8,6 +8,7 @@
   "stores": {},
   "groups": {
     "library": {
+      "abstract": false,
       "policies": [],
       "facets": {
         "http": {
@@ -682,6 +683,7 @@
       "feature": {
         "$ref": "#/features/library.Books"
       },
+      "abstract": false,
       "input": {
         "schema": {
           "$ref": "#/schemas/library.BookCreate"
@@ -741,7 +743,8 @@
                     "kind": "json"
                   }
                 ],
-                "headers": []
+                "headers": [],
+                "exclude": []
               }
             }
           ],
@@ -752,7 +755,10 @@
               },
               "status": 409
             }
-          ]
+          ],
+          "auth": [],
+          "issue": [],
+          "clear": []
         }
       }
     },
@@ -763,6 +769,7 @@
       "feature": {
         "$ref": "#/features/library.Books"
       },
+      "abstract": false,
       "input": {
         "fields": [
           {
@@ -809,7 +816,10 @@
             }
           ],
           "outputs": [],
-          "failures": []
+          "failures": [],
+          "auth": [],
+          "issue": [],
+          "clear": []
         }
       }
     },
@@ -820,6 +830,7 @@
       "feature": {
         "$ref": "#/features/library.Shelf"
       },
+      "abstract": false,
       "input": {
         "schema": {
           "$ref": "#/schemas/library.Presence"
@@ -875,11 +886,15 @@
                     "kind": "json"
                   }
                 ],
-                "headers": []
+                "headers": [],
+                "exclude": []
               }
             }
           ],
-          "failures": []
+          "failures": [],
+          "auth": [],
+          "issue": [],
+          "clear": []
         }
       }
     },
@@ -890,6 +905,7 @@
       "feature": {
         "$ref": "#/features/library.Shelf"
       },
+      "abstract": false,
       "input": {
         "schema": {
           "$ref": "#/schemas/library.Shapes"
@@ -945,11 +961,15 @@
                     "kind": "json"
                   }
                 ],
-                "headers": []
+                "headers": [],
+                "exclude": []
               }
             }
           ],
-          "failures": []
+          "failures": [],
+          "auth": [],
+          "issue": [],
+          "clear": []
         }
       }
     },
@@ -960,6 +980,7 @@
       "feature": {
         "$ref": "#/features/library.Books"
       },
+      "abstract": false,
       "input": {
         "schema": {
           "$ref": "#/schemas/library.BookFilter"
@@ -1013,11 +1034,15 @@
                     "kind": "json"
                   }
                 ],
-                "headers": []
+                "headers": [],
+                "exclude": []
               }
             }
           ],
-          "failures": []
+          "failures": [],
+          "auth": [],
+          "issue": [],
+          "clear": []
         }
       }
     },
@@ -1028,6 +1053,7 @@
       "feature": {
         "$ref": "#/features/library.Books"
       },
+      "abstract": false,
       "input": {
         "fields": [
           {
@@ -1091,7 +1117,8 @@
                     "kind": "json"
                   }
                 ],
-                "headers": []
+                "headers": [],
+                "exclude": []
               }
             }
           ],
@@ -1102,7 +1129,10 @@
               },
               "status": 404
             }
-          ]
+          ],
+          "auth": [],
+          "issue": [],
+          "clear": []
         }
       }
     },
@@ -1113,6 +1143,7 @@
       "feature": {
         "$ref": "#/features/library.Books"
       },
+      "abstract": false,
       "input": {
         "fields": [
           {
@@ -1199,7 +1230,8 @@
                     "kind": "json"
                   }
                 ],
-                "headers": []
+                "headers": [],
+                "exclude": []
               }
             }
           ],
@@ -1210,7 +1242,10 @@
               },
               "status": 404
             }
-          ]
+          ],
+          "auth": [],
+          "issue": [],
+          "clear": []
         }
       }
     },
@@ -1221,6 +1256,7 @@
       "feature": {
         "$ref": "#/features/library.Books"
       },
+      "abstract": false,
       "input": {
         "fields": [
           {
@@ -1332,11 +1368,15 @@
                     "kind": "json"
                   }
                 ],
-                "headers": []
+                "headers": [],
+                "exclude": []
               }
             }
           ],
-          "failures": []
+          "failures": [],
+          "auth": [],
+          "issue": [],
+          "clear": []
         }
       }
     }
@@ -1349,12 +1389,14 @@
     "library.Books": {
       "group": {
         "$ref": "#/groups/library"
-      }
+      },
+      "abstract": false
     },
     "library.Shelf": {
       "group": {
         "$ref": "#/groups/library"
-      }
+      },
+      "abstract": false
     }
   },
   "applications": {

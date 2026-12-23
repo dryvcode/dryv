@@ -5,9 +5,9 @@ from __future__ import annotations
 from dryv.engine.contracts.generation.context.persistence import JoinPairPlan, PathStepPlan
 from dryv.engine.contracts.semantic import DryvIR
 from dryv.engine.contracts.semantic.definitions.queries import QueryRelation
-from dryv.engine.modules.semantic.schemas import effective_field, effective_fields
+from dryv.engine.modules.semantic.schemas import effective_field
 from dryv.engine.modules.semantic.validation.definitions.schema_storage import (
-    effective_storage_constraints,
+    relation_key_pairs,
 )
 
 
@@ -22,35 +22,7 @@ def path_plan(ir: DryvIR, root: str, path: list[QueryRelation]) -> list[PathStep
         target = relation.target.ref.removeprefix("#/schemas/")
         reverse = step.direction == "reverse"
         destination = owner if reverse else target
-        owner_fields = dict(effective_fields(ir, owner))
-        pairs: set[tuple[str, str]] = set()
-        for constraint in effective_storage_constraints(ir, owner):
-            if (
-                constraint.kind == "same-as"
-                and constraint.field == step.field.field
-                and target == owner
-            ):
-                candidates = [(name, name) for name in constraint.match]
-            elif (
-                constraint.kind == "references"
-                and constraint.target is not None
-                and constraint.target.ref == relation.target.ref
-                and step.field.field in constraint.fields
-                and constraint.target_fields[constraint.fields.index(step.field.field)]
-                == relation.target.field
-            ):
-                candidates = [
-                    (left, right)
-                    for left, right in zip(constraint.fields, constraint.target_fields, strict=True)
-                    if left != step.field.field
-                ]
-            else:
-                continue
-            if all(
-                not owner_fields[left].optional and not owner_fields[left].nullable
-                for left, _ in candidates
-            ):
-                pairs.update(candidates)
+        pairs = relation_key_pairs(ir, owner, step.field.field)
         steps.append(
             PathStepPlan(
                 matches=[
@@ -58,7 +30,7 @@ def path_plan(ir: DryvIR, root: str, path: list[QueryRelation]) -> list[PathStep
                         source_field=right if reverse else left,
                         target_field=left if reverse else right,
                     )
-                    for left, right in sorted(pairs)
+                    for left, right in pairs[1:]
                 ],
                 source=f"#/schemas/{current}",
                 target=f"#/schemas/{destination}",

@@ -79,6 +79,7 @@ from dryv.author.modules.schema.projection import Projection
 
 T = TypeVar("T")
 S = TypeVar("S", bound=Schema)
+Op = TypeVar("Op", bound=declarative.Operation)
 ContextType = TypeVar("ContextType", bound=Context)
 InputSchema = TypeVar("InputSchema", bound=Schema)
 P = TypeVar("P")
@@ -203,7 +204,7 @@ class __Declarations_operation(Protocol):
     def __call__(self, name: str, value: Operation[P, Q]) -> Operation[P, Q]: ...
     @overload
     # The registered handle, or the class itself when it is abstract so that a child can extend it.
-    def __call__(self, name: type[declarative.Operation], /) -> Any: ...
+    def __call__(self, name: type[Op], /) -> type[Op]: ...
 
 class __Declarations_event(Protocol):
     @overload

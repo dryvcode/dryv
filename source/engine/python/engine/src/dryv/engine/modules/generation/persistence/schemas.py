@@ -130,11 +130,17 @@ def field_plan(ir: DryvIR, name: str, field: SchemaField) -> FieldPlan:
         )
     elif ref.startswith("#/properties/temporal/"):
         temporal = ir.properties.temporal[ref.removeprefix("#/properties/temporal/")]
+        if field.array is not None:
+            raise ValueError(
+                f"persistence execution does not support temporal collection {name!r} ({ref})"
+            )
         if temporal.kind not in {"instant", "date"}:
             raise ValueError(
                 f"persistence execution does not yet support temporal kind {temporal.kind}"
             )
-        result = result.model_copy(update={"scalar": temporal.kind})
+        result = result.model_copy(
+            update={"scalar": temporal.kind, "precision": temporal.precision}
+        )
     elif ref.startswith(
         (
             "#/properties/records/",

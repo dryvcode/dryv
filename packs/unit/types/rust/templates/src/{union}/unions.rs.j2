@@ -16,15 +16,26 @@
 {%- macro member_type(type) -%}
 {%- if type.kind == 'array' -%}Vec<{{ item_type(type['items']) }}>{%- else -%}{{ item_type(type) }}{%- endif -%}
 {%- endmacro -%}
-use serde::{Deserialize, Serialize};
+{% set shared = namespace(ids=[]) %}
+{% for dep in file.dependency_groups.property_types %}{% set shared.ids = shared.ids + [dep.target.id] %}{% endfor %}
+{% set local = namespace(needed=false) %}
+{% for item in properties.unions if item.id not in shared.ids %}{% set local.needed = true %}{% endfor %}
+{% if local.needed %}use serde::{Deserialize, Serialize};{% endif %}
 
 {% for union in properties.unions %}
 {% set symbol = group.name.pascal ~ union.name.pascal %}
+{% if union.id in shared.ids %}
+{% for dep in file.dependency_groups.property_types if dep.target.id == union.id %}
+pub use {{ pack.inputs.shared_types_crate | replace('-', '_') }}::models::{{ dep.symbol }} as {{ symbol }};
+{% endfor %}
+{% else %}
+
 
 
 /// On the wire: `{"{{ union.discriminant.raw }}": <member>, "value": <value>}`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "{{ union.discriminant.raw }}", content = "value")]
+{% if pack.inputs.deny_unknown_fields %}#[serde(deny_unknown_fields)]{% endif %}
 pub enum {{ symbol }} {
 {%- for member in union.members %}
     #[serde(rename = "{{ member.name.raw }}")]
@@ -32,6 +43,7 @@ pub enum {{ symbol }} {
 {%- endfor %}
 }
 
+{% endif %}
 {% endfor %}
 
 pub mod qualified {

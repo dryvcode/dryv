@@ -23,6 +23,7 @@ class BackendCapabilities(ContractModel):
             "conditions",
             "text-match",
             "aggregates",
+            "direct-aggregates",
             "grouping",
             "distinct",
             "list-filters",

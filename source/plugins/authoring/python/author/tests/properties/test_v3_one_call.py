@@ -252,3 +252,33 @@ def test_literals_enums_tuples_records_and_unions_register_as_distinct_identitie
     found = states(group)
     assert {"Version", "Nothing", "Priority", "Pair", "Index"} <= set(found)
     assert found["Version"].value == "v1" and found["Nothing"].value is None
+
+
+def test_derived_family_has_its_own_lineage() -> None:
+    group = dryv.Group("measurements")
+    whole = Property.number(kind=kind.Integer)
+    positive = whole(range=Range(min=1))
+
+    @group.property(positive)
+    class Height:
+        small = positive(range=Range(max=10))
+        narrow = small(range=Range(max=5))
+
+    values = states(group)
+    assert values["Height"].range.min == 1
+    assert values["Height.small"].range.max == 10
+    assert values["Height.narrow"].range.min == 1
+    assert values["Height.narrow"].range.max == 5
+    with pytest.raises(AuthoringError, match="class's rule"):
+
+        @group.property(whole(range=Range(min=3)))
+        class Wrong:
+            sibling = whole(range=Range(max=1))
+
+    assert set(states(group)) == set(values)
+
+
+def test_address_is_one_string_format() -> None:
+    group = dryv.Group("network")
+    group.property("Endpoint", Property.string(kind=kind.IpAddress))
+    assert states(group)["Endpoint"].format == "ip"

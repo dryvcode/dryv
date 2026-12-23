@@ -66,7 +66,7 @@ const users = userManagement.schemas({
   ),
   UserQuery: schema({}).projection(
     projection(stored.UserProfile)
-      .query()
+      .find()
       .pick("id", "displayName", "externalCustomerId", "createdAt")
       .rename({ id: "userId" })
       .usage({

@@ -35,6 +35,7 @@ enum Scenario {
     LostContext,
     ChangedTenant,
     SourceError,
+    Reopen,
 }
 
 struct Fixture {
@@ -49,6 +50,7 @@ impl Guard for Fixture {
         let check = self.checks.fetch_add(1, SeqCst);
         match self.scenario {
             Scenario::Anonymous => Err(ApiError::denied()),
+            Scenario::Reopen if check >= 2 => Err(ApiError::denied()),
             Scenario::Expired if check == 2 => Err(ApiError::denied()),
             Scenario::ChangedCaller if check == 2 => Ok(Caller::new("other")),
             _ => Ok(Caller::new("me")),
@@ -255,4 +257,31 @@ async fn across_still_requires_current_access_for_each_payloadless_event() {
     let (one, checks) = request(ANNOUNCEMENTS, Scenario::Revoked, StatusCode::OK).await;
     assert_eq!(one.matches("data: null").count(), 1);
     assert_eq!(checks, 3);
+}
+
+#[tokio::test]
+async fn disconnect_releases_the_stream_and_reopen_checks_access_again() {
+    use futures_util::StreamExt;
+    let fixture = Arc::new(Fixture {
+        scenario: Scenario::Reopen,
+        checks: 0.into(),
+        subscriptions: 0.into(),
+    });
+    let router = build_live_router(fixture.clone());
+    let baseline = Arc::strong_count(&fixture);
+    let request = || Request::get(CHANGES).body(Body::empty()).unwrap();
+    let response = router.clone().oneshot(request()).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let mut stream = response.into_body().into_data_stream();
+    let first = stream.next().await.unwrap().unwrap();
+    assert!(std::str::from_utf8(&first)
+        .unwrap()
+        .contains(r#""userId":"me""#));
+    assert_eq!(fixture.checks.load(SeqCst), 2);
+    drop(stream);
+    assert_eq!(Arc::strong_count(&fixture), baseline);
+    let response = router.oneshot(request()).await.unwrap();
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    assert_eq!(fixture.subscriptions.load(SeqCst), 1);
+    assert_eq!(fixture.checks.load(SeqCst), 3);
 }

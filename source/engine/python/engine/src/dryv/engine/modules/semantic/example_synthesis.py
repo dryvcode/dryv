@@ -36,6 +36,7 @@ FORMAT_WITNESSES: dict[str, str] = {
     "url": "https://example.com",
     "uri": "https://example.com",
     "hostname": "example.com",
+    "ip": "2001:db8::1",
     "ipv4": "192.0.2.1",
     "ipv6": "2001:db8::1",
     "phone": "+254712345678",

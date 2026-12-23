@@ -236,6 +236,7 @@ class HttpInputBindingContext(ContextModel):
 
 class HttpResponseHeaderContext(ContextModel):
     name: str
+    field_name: NameContext | None = None
     value: str | None
     field: str | None
 
@@ -249,6 +250,7 @@ class HttpFileContext(ContextModel):
 class HttpOutputBindingContext(ContextModel):
     port: OperationPortLinkContext
     member: str | None
+    member_name: NameContext | None = None
     status: int
     representations: list[RepresentationContext]
     headers: list[HttpResponseHeaderContext]
@@ -424,6 +426,9 @@ class OperationPagingContext(ContextModel):
 
 class OperationContext(OwnedSemanticContext):
     name_shared: bool
+    input_json_schema: str | None = None
+    output_json_schema: str | None = None
+    implementation: Literal["provider", "query", "service"] | None = None
     extends: SemanticLinkContext | None
     lineage: list[SemanticLinkContext]
     relay: ApplicationRelayContext | None

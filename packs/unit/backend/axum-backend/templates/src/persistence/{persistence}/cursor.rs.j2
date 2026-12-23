@@ -1,5 +1,4 @@
-//! Keyset paging. A cursor carries the last row's order values and a digest of the criteria it
-//! was issued for, so it cannot continue a different read.
+//! Authenticate the last ordering tuple against the contract and authorized request.
 
 use super::{
     database,
@@ -12,9 +11,27 @@ use sea_orm::sea_query::{
     Alias, Condition, Expr, ExprTrait, Func, NullOrdering, Order, SelectStatement,
 };
 use sea_orm::{ConnectionTrait, DatabaseTransaction};
+use hmac::{Hmac, Mac};
 use sha2::{Digest, Sha256};
 
+pub(super) struct Authority<'a> {
+    pub key: &'a [u8; 32],
+    pub document: &'a str,
+    pub caller: Option<&'a super::Caller>,
+}
+
+impl Authority<'_> {
+    pub fn partition(&self) -> Vec<u8> {
+        Sha256::digest(self.key).to_vec()
+    }
+
+    pub fn subject(&self) -> Option<&str> {
+        self.caller.map(|caller| caller.subject.as_str())
+    }
+}
+
 pub struct Page<'a> {
+    pub authority: &'a Authority<'a>,
     pub plan: &'a Plan,
     pub read: &'a Read,
     pub sorting: &'a Sorting,
@@ -28,18 +45,22 @@ impl Page<'_> {
         self.sorting.columns.len() + usize::from(self.sorting.rank.is_some())
     }
 
-    fn criteria(&self) -> String {
+    fn signer(&self, payload: &[u8]) -> Result<Hmac<Sha256>, ApiError> {
         let filters: Row = self
             .params
             .iter()
             .filter(|(name, _)| **name != self.keyset.after && **name != self.keyset.limit)
             .map(|(name, value)| (name.clone(), value.clone()))
             .collect();
-        let text = format!("{:?}{:?}{:?}", self.read, filters, self.trusted);
-        Sha256::digest(text.as_bytes())
-            .iter()
-            .map(|byte| format!("{byte:02x}"))
-            .collect()
+        let context = serde_json::to_vec(&(
+            "keyset/v1", self.authority.document, &self.plan.operation,
+            self.authority.subject(), self.trusted, filters,
+        )).map_err(|_| ApiError::internal())?;
+        let mut mac = Hmac::<Sha256>::new_from_slice(self.authority.key)
+            .map_err(|_| ApiError::internal())?;
+        mac.update(&Sha256::digest(&context));
+        mac.update(payload);
+        Ok(mac)
     }
 
     fn invalid(&self) -> ApiError {
@@ -52,7 +73,7 @@ impl Page<'_> {
     fn decode_cursor(&self) -> Result<Option<Vec<Wire>>, ApiError> {
         let text = match self.params.get(&self.keyset.after) {
             None | Some(Wire::Null) => return Ok(None),
-            Some(Wire::Text(text)) if text.len() % 2 == 0 && text.is_ascii() => text,
+            Some(Wire::Text(text)) if text.len() > 64 && text.len() % 2 == 0 && text.is_ascii() => text,
             Some(_) => return Err(self.invalid()),
         };
         let bytes = (0..text.len())
@@ -60,17 +81,19 @@ impl Page<'_> {
             .map(|at| u8::from_str_radix(&text[at..at + 2], 16))
             .collect::<Result<Vec<_>, _>>()
             .map_err(|_| self.invalid())?;
-        let (criteria, values): (String, Vec<Wire>) =
-            serde_json::from_slice(&bytes).map_err(|_| self.invalid())?;
-        if criteria != self.criteria() || values.len() != self.key_count() {
+        let (tag, payload) = bytes.split_at(32);
+        self.signer(payload)?.verify_slice(tag).map_err(|_| self.invalid())?;
+        let values: Vec<Wire> = serde_json::from_slice(payload).map_err(|_| self.invalid())?;
+        if values.len() != self.key_count() {
             return Err(self.invalid());
         }
         Ok(Some(values))
     }
 
     fn encode_cursor(&self, values: Vec<Wire>) -> Result<Wire, ApiError> {
-        let bytes =
-            serde_json::to_vec(&(self.criteria(), values)).map_err(|_| ApiError::internal())?;
+        let payload = serde_json::to_vec(&values).map_err(|_| ApiError::internal())?;
+        let mut bytes = self.signer(&payload)?.finalize().into_bytes().to_vec();
+        bytes.extend_from_slice(&payload);
         Ok(Wire::Text(
             bytes.iter().map(|byte| format!("{byte:02x}")).collect(),
         ))

@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-from dryv.engine.contracts.semantic import DryvIR, Operation
+from dryv.engine.contracts.semantic import DryvIR, NumberProperty, Operation
 from dryv.engine.modules.semantic.operations import operation_input_field
 from dryv.engine.modules.semantic.schemas import effective_field
 from dryv.engine.modules.semantic.validation.common import _child, _error
 from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
+
+from .query_paging import primitive
 
 _INPUTS = {
     "keyset": {"after", "limit"},
@@ -41,9 +43,27 @@ def validate_operation_paging(
             f"a {paging.kind} paging names the outputs {', '.join(sorted(outputs))}; "
             f"{', '.join(sorted(_REQUIRED_OUTPUT[paging.kind]))} are required"
         )
+    if len(set(paging.inputs.values())) != len(paging.inputs):
+        problems.append("paging inputs must use distinct fields")
     for role, name in paging.inputs.items():
-        if operation_input_field(ir, operation, name) is None:
+        field = operation_input_field(ir, operation, name)
+        if field is None:
             problems.append(f"paging {role} names the input field {name!r}, which is not there")
+        elif role in {"size", "limit", "page", "offset"}:
+            number = primitive(ir, field.value.ref) if field.value else None
+            if (
+                field.array is not None
+                or field.stream
+                or not isinstance(number, NumberProperty)
+                or number.kind != "integer"
+            ):
+                problems.append(f"paging {role} needs a scalar integer input, got {name!r}")
+            if (
+                role in {"size", "limit"}
+                and paging.default_limit is not None
+                and not field.optional
+            ):
+                problems.append(f"default_limit needs optional input {name!r}")
     schema = (
         None
         if operation.output is None or not operation.output.value.ref.startswith("#/schemas/")

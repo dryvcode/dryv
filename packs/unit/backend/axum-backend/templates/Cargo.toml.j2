@@ -21,7 +21,9 @@ uuid = { version = "1", features = ["v4"] }
 sea-orm = { version = "=2.0.4", default-features = false, features = ["sqlx-postgres", "runtime-tokio-rustls", "with-json", "with-uuid", "with-time", "with-rust_decimal"] }
 async-recursion = "1"
 regex = "1"
-time = { version = "0.3", features = ["formatting", "parsing"] }
+time = { version = "0.3", features = ["formatting", "macros", "parsing"] }
 tracing = "0.1"
 sha2 = "0.10"
+hmac = "0.12"
+getrandom = "0.3"
 {% endif %}

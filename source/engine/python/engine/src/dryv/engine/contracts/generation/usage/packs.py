@@ -12,7 +12,7 @@ from dryv.engine.contracts.generation.packs.templates import (
     validate_planning_text,
 )
 from dryv.engine.contracts.semantic.common import ContractModel
-from dryv.engine.contracts.semantic.foundation.refs import OperationRef, StoreRef
+from dryv.engine.contracts.semantic.foundation.refs import OperationRef, PolicyRef, StoreRef
 
 from .build import CodeDestinationRef, ImportAddressing
 from .common import AuthoringSourceRef, UsageReference, UsageValue
@@ -111,6 +111,7 @@ class OutputOverrideDefinition(ContractModel):
 
 
 class OperationImplementationBinding(ContractModel):
+    role: Literal["provider", "query", "service"] | None = None
     provided: bool = False
     operation: OperationRef
     target: Literal["application", "function", "procedure"] = "application"
@@ -121,6 +122,10 @@ class OperationImplementationBinding(ContractModel):
 
     @model_validator(mode="after")
     def placement(self) -> OperationImplementationBinding:
+        if self.role and (self.target != "application" or self.module is not None):
+            raise ValueError(
+                "typed extensions require a single application binding without a module"
+            )
         if self.target == "application":
             if self.provided:
                 raise ValueError("provided is reserved for explicit native custom implementations")
@@ -173,6 +178,8 @@ class ActivationFilter(ContractModel):
 
 
 class PackActivation(ContractModel):
+    production: bool = False
+    policy_providers: list[PolicyRef] = Field(default_factory=list)
     implementations: list[OperationImplementationBinding] = Field(default_factory=list)
     store: StoreRef | None = None
     operations: Literal["provided", "consumed", "all"] = "provided"

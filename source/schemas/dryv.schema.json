@@ -781,6 +781,22 @@
             }
           ],
           "default": null
+        },
+        "policy_providers": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "$ref": { "type": "string", "pattern": "^#/policies/.+" }
+            },
+            "required": ["$ref"]
+          }
+        },
+        "production": {
+          "type": "boolean",
+          "default": false
         }
       }
     },
@@ -1232,6 +1248,10 @@
           ],
           "default": null,
           "title": "Name"
+        },
+        "role": {
+          "enum": ["provider", "query", "service"],
+          "type": "string"
         }
       },
       "required": ["operation"],

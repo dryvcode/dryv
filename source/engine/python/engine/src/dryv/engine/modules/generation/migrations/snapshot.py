@@ -332,7 +332,7 @@ def storage_snapshot(ir: DryvIR, store: str) -> StorageSnapshot:
                 unsupported.append(str(error))
                 continue
             if predicate is not None:
-                identity += f":{predicate.field}:{predicate.is_null}"
+                identity += f":{predicate.identity()}"
             if index.description is not None:
                 comments.append(
                     StorageComment(

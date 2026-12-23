@@ -21,7 +21,13 @@ plugins:
   - name: jinja
     extensions: [.j2]
 
-capabilities: { persistence: true, stores: true, references: true }
+capabilities:
+  {
+    persistence: true,
+    stores: true,
+    references: true,
+    backend: { backend: sqlite },
+  }
 
 inputs:
   workspace_dependencies:

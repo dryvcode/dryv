@@ -40,6 +40,19 @@ properties:
       kind: text
       length: { min: 2, max: 39 }
       pattern: { match: ["^[a-z0-9]+([.-][a-z0-9]+)*$"] }
+    catalog.Flag:
+      group: { $ref: "#/groups/catalog" }
+      type: boolean
+    catalog.Pin:
+      group: { $ref: "#/groups/catalog" }
+      type: string
+      kind: text
+      pattern: { match: ["^[0-9]{6}$"], deny: ["\n", "\r"] }
+    catalog.Endpoint:
+      group: { $ref: "#/groups/catalog" }
+      type: string
+      kind: format
+      format: ip
     catalog.Digest:
       group: { $ref: "#/groups/catalog" }
       type: string
@@ -52,7 +65,45 @@ properties:
         red: { value: red }
         green: { value: green }
         special: { value: "reader's\\folder]::text[] --" }
+expressions:
+  catalog.Active:
+    group: { $ref: "#/groups/catalog" }
+    value:
+      operator: equal
+      left: { context: value, path: [active] }
+      right: { value: true }
+  catalog.Inactive:
+    group: { $ref: "#/groups/catalog" }
+    value:
+      operator: equal
+      left: { value: false }
+      right: { context: value, path: [active] }
 schemas:
+  catalog.Node:
+    group: { $ref: "#/groups/catalog" }
+    role: entity
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/catalog.Id" }
+      address:
+        { kind: property, $ref: "#/properties/primitives/catalog.Endpoint" }
+      pin: { kind: property, $ref: "#/properties/primitives/catalog.Pin" }
+      active:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/catalog.Flag",
+          nullable: true,
+        }
+    facets:
+      storage:
+        name: nodes
+        primary_key: [id]
+        indexes:
+          - fields: [address]
+            unique: true
+            where: { $ref: "#/expressions/catalog.Active" }
+          - fields: [pin]
+            unique: true
+            where: { $ref: "#/expressions/catalog.Inactive" }
   catalog.Item:
     group: { $ref: "#/groups/catalog" }
     role: entity

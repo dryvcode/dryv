@@ -24,7 +24,7 @@ A list field with a minimum or maximum item count is checked when it is decoded.
 
 ## Enums shared with another application
 
-Two applications often use one enum, for example a settings file and a public API. Bind the types pack of one to the types pack of the other, and it re-exports the enums that crate already has instead of declaring its own. Its models stay separate.
+Two applications can share selected definitions. Bind the consumer’s schema.types, property.types and property.enum.types slots to one provider and configure shared_types_crate and its Cargo dependency. Each matching canonical definition is re-exported. Unbound slots keep their local definitions. Select only public shapes in the provider. Use the same HTTP representation and unknown-field policy across the boundary.
 
 ```yaml
 public-types:
@@ -53,3 +53,5 @@ HTTP models retain named primitives and temporal types. An instant with declared
 An HTTP file property aliases the shared `Upload`. The Axum request reader checks media type and size before constructing the model.
 
 A derived property keeps its family in the generated identifier. Within the same group, `Name.short` and `Text.short` become `NameShort` and `TextShort`. The group prefix stays on the crate-wide symbol.
+
+A single activation can enable both `http` and `rpc`. Its `failures` module exports the HTTP definitions alongside the RPC conversions. Both clients and both servers can share the same schema values.

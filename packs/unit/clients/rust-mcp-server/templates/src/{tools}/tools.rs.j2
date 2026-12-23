@@ -1,24 +1,3 @@
-{%- macro kind_of(value) -%}
-{%- if value.is.boolean -%}Kind::Boolean
-{%- elif value.is.integer -%}Kind::Integer
-{%- elif value.is.number -%}Kind::Number
-{%- elif value.is.string or value.is.temporal or value.is.enum -%}Kind::Text
-{%- else -%}Kind::Json
-{%- endif -%}
-{%- endmacro -%}
-{%- macro choices(value) -%}
-{%- if value.is.enum -%}{% for item in value.property.enum.values %}{{ '"' ~ (item.value | replace('\\', '\\\\') | replace('"', '\\"') | replace('\n', '\\n') | replace('\r', '\\r')) ~ '"' }}, {% endfor %}{%- endif -%}
-{%- endmacro -%}
-{%- macro field(item, nullable) %}
-            Field {
-                wire: {{ item.name.raw | tojson }},
-                kind: {% if item.value is none %}Kind::Json{% else %}{{ kind_of(item.value) }}{% endif %},
-                required: {{ 'false' if item.optional else 'true' }},
-                nullable: {{ 'true' if nullable else 'false' }},
-                repeated: {{ 'true' if item.array is not none else 'false' }},
-                choices: &[{% if item.value is not none %}{{ choices(item.value) }}{% endif %}],
-            },
-{%- endmacro -%}
 //! The exposed rpc Operations. `lib.rs` answers MCP requests from this table.
 
 {%- set names = namespace(found=[]) %}
@@ -27,37 +6,17 @@
 compile_error!({{ ('The operations input lists ' ~ method ~ ', which is not an rpc Operation') | tojson }});
 {%- endif %}{% endfor %}
 
-{%- set uses = namespace(fields=false) %}
-{%- for op in operations %}{% if op.facets.rpc.method in pack.inputs.operations %}
-{%- if op.input is not none and op.input.fields %}{% set uses.fields = true %}{% endif %}
-{%- if op.output is not none and op.output.array is none and op.output.value.is.schema and op.output.value.schema.fields %}{% set uses.fields = true %}{% endif %}
-{%- endif %}{% endfor %}
-{%- if uses.fields %}
-use crate::{Field, Kind, Tool};
-{%- else %}
-use crate::Tool;
-{%- endif %}
+{% for dependency in file.dependencies %}
+{% for op in operations if op.id == dependency.target.id and op.facets.rpc.method in pack.inputs.operations %}
+#[path = {{ dependency.path.relative | tojson }}]
+mod command_{{ op.group.name.snake }}_{{ op.name.snake }};
+{% endfor %}
+{% endfor %}
 
-pub const TOOLS: &[Tool] = &[
-{%- for op in operations %}{% if op.facets.rpc.method in pack.inputs.operations %}
-    Tool {
-        name: {{ (op.group.name.snake ~ '_' ~ op.name.snake) | tojson }},
-        method: {{ op.facets.rpc.method | tojson }},
-        description: {{ '"' ~ ((op.description or op.name.title) | replace('\\', '\\\\') | replace('"', '\\"') | replace('\n', '\\n') | replace('\r', '\\r')) ~ '"' }},
-        fields: &[
-{%- if op.input is not none %}
-{%- for item in op.input.fields %}{{ field(item, item.nullable) }}
-{%- endfor %}
-{%- endif %}
-        ],
-{%- if op.output is not none and op.output.array is none and op.output.value.is.schema %}
-        output: Some(&[
-{%- for item in op.output.value.schema.fields %}{{ field(item, item.nullable or item.optional) }}
-{%- endfor %}
-        ]),
-{%- else %}
-        output: None,
-{%- endif %}
-    },
-{%- endif %}{% endfor %}
+pub const TOOLS: &[crate::Tool] = &[
+{% for dependency in file.dependencies %}
+{% for op in operations if op.id == dependency.target.id and op.facets.rpc.method in pack.inputs.operations %}
+    command_{{ op.group.name.snake }}_{{ op.name.snake }}::ENTRY,
+{% endfor %}
+{% endfor %}
 ];

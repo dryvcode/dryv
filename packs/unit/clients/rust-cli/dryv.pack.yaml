@@ -36,6 +36,11 @@ inputs:
     description: The Cargo dependency value for dryv-jsonrpc-runtime, written as TOML.
 
 selections:
+  descriptors:
+    subject: operation
+    filter:
+      all: { facet: rpc }
+    scope: each
   all-operations:
     subject: operation
     filter:
@@ -43,7 +48,15 @@ selections:
     scope: all
 
 templates:
+  descriptor:
+    $ref: "#/selections/descriptors"
+    output:
+      name: $(subject.name.snake)
+      path: [$(group.name.snake), $(feature.name.snake)]
   commands:
     $ref: "#/selections/all-operations"
     output:
       name: commands
+    imports:
+      - $ref: "#/templates/descriptor"
+        members: true

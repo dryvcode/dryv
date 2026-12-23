@@ -88,6 +88,40 @@ authored spelling.
 
 `ApiError.payload` holds the `DeclaredFailure` that carries it, so the error body's payload is typed.
 
+## PostgreSQL temporal reads
+
+With `repositories: true`, a projected scalar `instant` uses its source property's precision,
+including aliases and fields inside related records. The repository converts the PostgreSQL
+offset to UTC and truncates excess fractional digits before caching the result or decoding
+the response. For example, `2025-01-01T03:30:00.777948+03:30` becomes one of these values.
+
+| Authored precision | Public value                  |
+| ------------------ | ----------------------------- |
+| `second`           | `2025-01-01T00:00:00Z`        |
+| `millisecond`      | `2025-01-01T00:00:00.777Z`    |
+| `microsecond`      | `2025-01-01T00:00:00.777948Z` |
+
+Missing fractional digits are zero-padded. Nulls stay null. Dates retain their calendar
+value and ordinary strings pass through unchanged. An unrepresentable instant fails the
+read. Shared Rust types still require the exact public format on input.
+
+Ordering, equality and keyset cursors use the original database values. Two rows that
+display the same millisecond can therefore appear in distinct microsecond order. Send
+the returned cursor unchanged to continue. Repository execution supports `instant` and
+`date` as scalar temporal kinds. Temporal arrays require a separate storage mapping.
+
+Each uncached request reads the current rows. A cursor still works after deletion of the
+boundary row. If a row changes sort position between requests, it can appear twice or
+be skipped. Use immutable order keys for stable traversal. If the entire result must
+reflect a single point in time, query a fixed snapshot through a custom implementation.
+
+With the [contributor setup](../../../../CONTRIBUTING.md#standards-and-procedures), Cargo
+and Docker, run `bun run dev:engine` in one terminal. In another, run
+`bun source/sdk/tests/integration/axum-temporal.ts` from the repository root. Set
+`DRYV_API_URL` if the local Engine uses a different port. The fixture compiles Python,
+generates the shared Rust types, server, client and migration, and checks HTTP pagination
+on disposable PostgreSQL databases across precision and page-size changes.
+
 ## Security
 
 Generated models print `[redacted]` for fields marked sensitive. This affects `Debug` only. Do not log request bodies or callback URLs.
@@ -483,3 +517,34 @@ Bind `schema.types`, `property.types` and `property.enum.types` to one `unit/typ
 Request components, response models and upload representations reuse the shared types.
 
 Jobs, workflows, live events, relays and uploads select their runtime support. PostgreSQL support requires `repositories: true`. Only operations with persistence plans emit plan files. The schedule dependency follows the jobs module.
+
+## Typed execution extensions
+
+Enable repositories and set **production** on the activation to turn missing HTTP execution bindings and unsupported security requirements into planning errors. Give each extension one entry in **implementations** with an operation reference and a role. See the [mixed example](../../../../source/sdk/tests/fixtures/projects/axum-mixed/dryv.yaml).
+
+- A **provider** runs a typed check in the authorized transaction before the generated read or write. A failure aborts that transaction.
+- A **query** supplies the typed result for an ordinary read. The adapter owns the SQL and must honor the read contract. Use generated execution for scoped or cached reads.
+- A **service** supplies the typed result for an operation without a generated read or write.
+- Leave an ordinary generated operation unbound.
+
+Implement the feature’s Extensions trait outside the generated destination and pass it to DatabaseService with **with_extensions**. The contract requires schema inputs and non-streaming results. Each adapter gets the transaction, authenticated caller when present and policy values. The caller cannot supply those values through input fields. The generated wrapper decodes the result before commit. Code with database access remains trusted.
+
+The [mixed fixture](../../../../source/sdk/tests/integration/axum-mixed.ts) uses a separate worker crate with generated SeaORM table and column symbols. It runs the same bounded query on a connection and on a service transaction. Keep authorization in the caller when using that crate independently. Declare mandatory decisions in operation access. Reference policy context in mutation assignments for trusted values. The generated evaluator runs in the database transaction before replay and cache lookup. An optional provider extension runs only on fresh execution and cannot replace these policies.
+
+A production activation lists each externally evaluated policy once in `policy_providers`, using its policy reference. The planner rejects missing, duplicate and unused providers. Removing a supplemental operation adapter leaves the authored access requirements intact. The evaluator must implement the generated trait, including the typed context returned by each policy. A generated plan that needs an adapter cannot run through the plain `execute` entry point.
+
+## Responses by outcome
+
+For a scalar union with a distinct HTTP status per member, bind the shared Rust types pack. Axum matches the service result and sends the selected JSON payload or an empty body. Only the selected member supplies response headers. Redirects send `Cache-Control: no-store`. This dispatch does not support cookie changes, exclusions, file bodies, streams, entity tags or alternate media. The [outcomes fixture](../../../../source/sdk/tests/fixtures/projects/axum-outcomes) exercises the service, raw HTTP and generated Rust client.
+
+## Continuations
+
+Ordering tuples retain database precision. The server authenticates each tuple together with the operation, plan, caller, policy values and effective filters. Changing page size is allowed within the declared bounds. Out-of-range limits and offsets are rejected. Cursors expose ordering values and must be treated as opaque by clients. A process generates a random key on startup. Supply one stable random 32-byte secret with **with_cursor_key** for multiple replicas or restart continuity. Rotation invalidates prior continuations and partitions cached pages. Each page uses a fresh transaction. A row that changes its ordering key can cross the cursor and be missed or seen again.
+
+### Related values
+
+A read can select counts, existence and numeric aggregates over a direct relation. PostgreSQL applies the selection filter and groups direct counts, existence checks, sums, averages, minima and maxima by the full parent key. Each selection returns at most one row per parent key. Counts include matching children with null values. No matching children yield null for these aggregates, zero for count and false for existence. Minimum and maximum use the selected field’s temporal precision. Multi-hop numeric aggregates and grouped root reads require a backend with those capabilities.
+
+## Custom list paging
+
+An operation with its own `paging` declaration exposes an operation-specific size helper, such as `browse_page_limit(&input.limit)`. It returns the supplied size or the authored default, and returns `None` if both are absent. Out-of-range values fail with HTTP 422 before the service runs. Direct custom services can use the same helper. They own the source order, cursor validity and page boundaries. Generated reads continue to use the query plan.

@@ -14,7 +14,7 @@ class Database(dryv.Stores):
     main = dryv.Store("main", description="Primary records")
 
 
-@storage.schema("Document")
+@storage.schema("Document", role=dryv.SchemaRole.ENTITY)
 class Document(Schema):
     id = Field(Id)
     title = Field(Text)
@@ -31,6 +31,7 @@ class Document(Schema):
             .index(cls.slug, name="UniqueSlug", unique=True, nulls_not_distinct=True),
             views=(
                 Storage.View("DocumentTitles", query=Titles),
+                Storage.View("TitleReport", query=Titles, namespace="reporting"),
                 Storage.View(
                     "MaterializedTitles",
                     query=Titles,
@@ -47,10 +48,8 @@ Titles = storage.read("Titles", dryv.Read(Document).most(100).select(Document.id
 
 @storage.schema("TitleReport", query=Titles)
 class TitleReport(Schema):
-    @classmethod
-    def facets(cls) -> sh.Facets:
-        # A query-backed view does not imply a table, store access or an implementation.
-        return sh.Facets(views=(Storage.View("TitleReport", query=Titles),))
+    # The view belongs to the stored source. This is its query result shape.
+    pass
 
 
 app = dryv.App("storagecontracts").groups(storage).stores(Database)

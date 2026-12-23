@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative, resolve, sep } from "node:path";
+import { delimiter, join, relative, resolve, sep } from "node:path";
 import { cliCommand, skipWithoutCli } from "#repo/source/sdk/checks/cli.ts";
 
 const ROOT = resolve(import.meta.dir, "../../../..");
@@ -33,9 +33,20 @@ type ExplainCommandResult = {
   result: { explanation: ChangeExplanation };
 };
 
+// Match the author and both local compiler providers to the current checkout.
+const env = {
+  ...process.env,
+  PATH: [
+    join(ROOT, "source/plugins/authoring/typescript/compiler/bin"),
+    join(ROOT, "source/plugins/authoring/python/compiler/.venv/bin"),
+    process.env.PATH,
+  ].join(delimiter),
+};
+
 function run(command: string[], cwd: string, capture = false): string {
   const result = Bun.spawnSync(command, {
     cwd,
+    env,
     stdout: capture ? "pipe" : "inherit",
     stderr: capture ? "pipe" : "inherit",
   });
@@ -56,6 +67,7 @@ function runResult(
 ): { exitCode: number; stdout: string; stderr: string } {
   const result = Bun.spawnSync(command, {
     cwd,
+    env,
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -328,6 +340,7 @@ async function main(): Promise<void> {
       [
         ...cliCommand(),
         "why",
+        "--verbose",
         "out/web/app/layout.tsx",
         "--root",
         project,

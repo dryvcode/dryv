@@ -42,21 +42,22 @@ async fn an_agent_lists_and_calls_only_the_exposed_tools() {
     ];
     let listed = exchange(&rpc, &requests).await;
     let tools = listed[1]["result"]["tools"].as_array().expect("tools");
-    assert_eq!(tools.len(), 1);
-    assert_eq!(tools[0]["inputSchema"]["required"], json!(["id"]));
-    assert_eq!(tools[0]["inputSchema"]["properties"]["id"]["type"], "string");
+    assert_eq!(tools.len(), 2);
+    let profile = tools.iter().find(|item| item["name"] == "core_get_user_profile").unwrap();
+    assert_eq!(profile["inputSchema"]["required"], json!(["id"]));
+    assert_eq!(profile["inputSchema"]["properties"]["id"]["type"], "string");
 
     let call = json!({ "jsonrpc": "2.0", "id": 3, "method": "tools/call",
-        "params": { "name": tools[0]["name"], "arguments": { "id": USER } } });
+        "params": { "name": profile["name"], "arguments": { "id": USER } } });
     let called = exchange(&rpc, &[call]).await;
     assert_eq!(called[0]["result"]["isError"], false);
     let text = called[0]["result"]["content"][0]["text"].as_str().expect("text");
     assert!(text.contains(USER));
-    assert_eq!(tools[0]["outputSchema"]["properties"]["id"]["type"], "string");
+    assert_eq!(profile["outputSchema"]["properties"]["id"]["type"], "string");
     assert_eq!(called[0]["result"]["structuredContent"]["id"], USER);
 
     let hidden = json!({ "jsonrpc": "2.0", "id": 4, "method": "tools/call",
-        "params": { "name": "users_touch", "arguments": {} } });
+        "params": { "name": "core_touch_user", "arguments": {} } });
     assert_eq!(exchange(&rpc, &[hidden]).await[0]["error"]["code"], -32602);
     rpc.close().await;
 }

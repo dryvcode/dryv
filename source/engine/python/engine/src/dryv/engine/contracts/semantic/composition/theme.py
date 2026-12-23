@@ -94,6 +94,12 @@ class CubicBezierThemeToken(ContractModel):
     kind: Literal["cubic-bezier"] = "cubic-bezier"
     value: tuple[float, float, float, float] | ThemeTokenAlias
 
+    @field_validator("value", mode="before")
+    @classmethod
+    def coordinates(cls, value: object) -> object:
+        """JSON and YAML decode fixed-length coordinates as lists."""
+        return tuple(value) if isinstance(value, list) else value
+
 
 class NumberThemeToken(ContractModel):
     kind: Literal["number"] = "number"

@@ -67,6 +67,7 @@ SecurityRule: TypeAlias = Literal[
     "schedules",
     "relay",
     "response-exclusion",
+    "response-variants",
     "credentials",
     "streams",
     "event-delivery",
@@ -88,6 +89,10 @@ SecurityRule: TypeAlias = Literal[
 
 
 class PackCapabilities(ContractModel):
+    shared_http_types: PackInputRef | None = None
+    http_types: PackInputRef | None = None
+    execution: PackInputRef | None = None
+    extensions: list[Literal["provider", "query", "service"]] = Field(default_factory=list)
     backend: BackendCapabilities | None = None
     persistence: bool = False
     stores: bool = False
@@ -196,6 +201,20 @@ class DryvPack(ContractModel):
                     )
                 claimed_extensions[extension] = requirement.name
 
+        for flag, input_ref, expected in (
+            ("shared_http_types", self.capabilities.shared_http_types, "string"),
+            ("http_types", self.capabilities.http_types, "boolean"),
+        ):
+            if input_ref is None:
+                continue
+            setting = self.inputs.get(input_ref.ref.removeprefix("#/inputs/"))
+            if setting is None or setting.type != expected or setting.selected is not None:
+                raise ValueError(f"{flag} requires a declared {expected} configuration input")
+        execution = self.capabilities.execution
+        if execution is not None:
+            control = self.inputs.get(execution.ref.removeprefix("#/inputs/"))
+            if control is None or control.type != "boolean" or control.selected is not None:
+                raise ValueError("execution requires a declared boolean configuration input")
         for key, declaration in self.inputs.items():
             if declaration.selected is not None and declaration.selected not in self.selections:
                 raise ValueError(

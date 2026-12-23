@@ -904,8 +904,24 @@ class Operation(Generic[P, Q]):
         self.raw.check(rule.ref, failure.ref)
         return self
 
-    def scope(self, field: Field[T], policy: Policy[ContextType], slot: ScalarSlot[T]) -> Self:
-        if slot.owner is not policy.context:
+    @overload
+    def scope(self, field: Field[T], policy: PolicyValue[T]) -> Self: ...
+
+    @overload
+    def scope(self, field: Field[T], policy: Policy[ContextType], slot: ScalarSlot[T]) -> Self: ...
+
+    def scope(
+        self,
+        field: Field[T],
+        policy: Policy[ContextType] | PolicyValue[T],
+        slot: ScalarSlot[T] | None = None,
+    ) -> Self:
+        if isinstance(policy, PolicyValue):
+            if slot is not None:
+                raise AuthoringError("A policy field already specifies its scope slot")
+            self.raw.scope(scope_binding(field.reference(), policy.policy.ref, policy.slot.name))
+            return self
+        if slot is None or slot.owner is not policy.context:
             raise AuthoringError("Scope slot belongs to a different policy context")
         self.raw.scope(scope_binding(field.reference(), policy.ref, slot.name))
         return self

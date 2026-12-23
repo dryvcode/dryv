@@ -78,6 +78,11 @@ operations:
             direction: input,
             path: [digest],
           }
+        - {
+            $ref: "#/operations/worker.Submit",
+            direction: input,
+            path: [description],
+          }
     facets:
       http:
         method: POST

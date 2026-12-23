@@ -1,10 +1,10 @@
 use super::{
     cursor, database,
-    plan::{Order, Plan, Read, Selection, Step},
+    plan::{Order, Plan, Read, Schema, Selection, Step},
     wire::{Row, Trusted, Wire},
 };
 use crate::ApiError;
-use sea_orm::sea_query::{Alias, Expr, ExprTrait, Func, Order as SqlOrder};
+use sea_orm::sea_query::{Alias, Condition, Expr, ExprTrait, Func, Order as SqlOrder};
 use sea_orm::{ConnectionTrait, DatabaseTransaction};
 
 fn order(
@@ -32,27 +32,46 @@ async fn related(
     plan: &Plan,
     rows: &[Row],
     path: &[Step],
-    orders: &[Order],
+    selection: &Selection,
     predicates: &[super::plan::Predicate],
     params: &Row,
 ) -> Result<Vec<Vec<Row>>, ApiError> {
     let mut groups: Vec<Vec<Row>> = rows.iter().map(|row| vec![row.clone()]).collect();
     for (index, step) in path.iter().enumerate() {
-        let values: Vec<Wire> = groups
-            .iter()
-            .flatten()
-            .filter_map(|row| row.get(&step.source_field))
-            .filter(|value| !value.is_null())
-            .cloned()
-            .collect();
-        if values.is_empty() {
+        let target = plan.schema(&step.target)?;
+        let next = path.get(index + 1);
+        let fields = if next.is_none() { selection.select.as_slice() } else { &[] };
+        let leaf = selection.column.as_ref().filter(|_| next.is_none()).map(|col| col.field.as_str());
+        let grouped = selection.kind == "aggregate"
+            || (path.len() == 1 && matches!(selection.kind.as_str(), "count" | "exists"));
+        let mut query = if grouped {
+            if path.len() != 1 {
+                return Err(ApiError::internal());
+            }
+            database::aggregate(target, step, selection)?
+        } else {
+            database::select(target, fields, Some(step), next, leaf)?
+        };
+        let mut keys = Condition::any();
+        for row in groups.iter().flatten() {
+            let mut key = Condition::all();
+            for (left, right) in step.pairs() {
+                let value = row.get(left).ok_or_else(ApiError::internal)?;
+                if value.is_null() {
+                    key = Condition::all();
+                    break;
+                }
+                let field = target.field(right)?;
+                key = key.add(Expr::col((Alias::new("t0"), Alias::new(&field.column))).eq(value.sql(field)?));
+            }
+            if !key.is_empty() {
+                keys = keys.add(key);
+            }
+        }
+        if keys.is_empty() {
             return Ok(rows.iter().map(|_| Vec::new()).collect());
         }
-        let target = plan.schema(&step.target)?;
-        let field = target.field(&step.target_field)?;
-        let mut query = database::select(target)?;
-        let values: Result<Vec<_>, _> = values.iter().map(|value| value.sql(field)).collect();
-        query.and_where(Expr::col((Alias::new("t0"), Alias::new(&field.column))).is_in(values?));
+        query.cond_where(keys);
         let mut sequence = 0;
         if index + 1 == path.len() {
             database::filters(
@@ -63,7 +82,9 @@ async fn related(
                 params,
                 &mut sequence,
             )?;
-            order(plan, &step.target, &mut query, orders, &mut sequence)?;
+            if !grouped {
+                order(plan, &step.target, &mut query, &selection.order, &mut sequence)?;
+            }
         }
         let targets = database::fetch(conn, &query, plan).await?;
         groups = groups
@@ -73,7 +94,9 @@ async fn related(
                     .iter()
                     .filter(|target| {
                         group.iter().any(|source| {
-                            source.get(&step.source_field) == target.get(&step.target_field)
+                            step.pairs().all(|(left, right)| {
+                                source.get(left).is_some_and(|value| !value.is_null() && Some(value) == target.get(right))
+                            })
                         })
                     })
                     .cloned()
@@ -87,20 +110,26 @@ async fn related(
 pub async fn render(
     conn: &DatabaseTransaction,
     plan: &Plan,
+    schema: &Schema,
     rows: &[Row],
     selections: &[Selection],
     params: &Row,
 ) -> Result<Vec<Row>, ApiError> {
+    let target = |path: &[Step]| match path.last() {
+        Some(step) => plan.schema(&step.target),
+        None => Ok(schema),
+    };
     let mut output: Vec<Row> = rows.iter().map(|_| Row::new()).collect();
     for selection in selections {
         if selection.kind == "field" {
             let column = selection.column.as_ref().ok_or_else(ApiError::internal)?;
+            let field = target(&column.path)?.field(&column.field)?;
             let values = if column.path.is_empty() {
                 rows.iter()
                     .map(|row| row.get(&column.field).cloned().unwrap_or_default())
                     .collect::<Vec<_>>()
             } else {
-                related(conn, plan, rows, &column.path, &[], &[], params)
+                related(conn, plan, rows, &column.path, selection, &[], params)
                     .await?
                     .into_iter()
                     .map(|group| {
@@ -113,7 +142,7 @@ pub async fn render(
                     .collect()
             };
             for (row, value) in output.iter_mut().zip(values) {
-                row.insert(selection.name.clone(), value);
+                row.insert(selection.name.clone(), value.project(field)?);
             }
             continue;
         }
@@ -122,19 +151,55 @@ pub async fn render(
             plan,
             rows,
             &selection.path,
-            &selection.order,
+            selection,
             &selection.r#where,
             params,
         )
         .await?;
-        if selection.kind == "count" {
-            for (row, group) in output.iter_mut().zip(groups) {
-                row.insert(selection.name.clone(), Wire::from(group.len() as u64));
+        if selection.kind == "aggregate" {
+            let field = target(&selection.path)?.field(
+                selection.target_field.as_deref().ok_or_else(ApiError::internal)?
+            )?;
+            for (row, mut group) in output.iter_mut().zip(groups) {
+                let value = match group.len() {
+                    0 => Wire::Null,
+                    1 => group[0].remove("").ok_or_else(ApiError::internal)?,
+                    _ => return Err(ApiError::internal()),
+                };
+                row.insert(selection.name.clone(), value.project(field)?);
             }
             continue;
         }
+        if selection.kind == "count" || selection.kind == "exists" {
+            for (row, mut group) in output.iter_mut().zip(groups) {
+                let value = if selection.kind == "exists" {
+                    Wire::Bool(!group.is_empty())
+                } else if selection.path.len() == 1 {
+                    match group.len() {
+                        0 => Wire::from(0_u64),
+                        1 => group[0].remove("").ok_or_else(ApiError::internal)?,
+                        _ => return Err(ApiError::internal()),
+                    }
+                } else {
+                    Wire::from(group.len() as u64)
+                };
+                row.insert(selection.name.clone(), value);
+            }
+            continue;
+        }
+        if selection.kind != "related" {
+            return Err(ApiError::internal());
+        }
         let flattened = groups.iter().flatten().cloned().collect::<Vec<_>>();
-        let rendered = render(conn, plan, &flattened, &selection.select, params).await?;
+        let rendered = render(
+            conn,
+            plan,
+            target(&selection.path)?,
+            &flattened,
+            &selection.select,
+            params,
+        )
+        .await?;
         let mut rendered = rendered.into_iter();
         let many = selection.path.iter().any(|step| step.many);
         for (row, group) in output.iter_mut().zip(groups) {
@@ -165,6 +230,7 @@ pub async fn execute(
     read: &Read,
     input: &Row,
     trusted: &Trusted,
+    authority: &cursor::Authority<'_>,
     cache: Option<&super::cache::Key>,
 ) -> Result<Wire, ApiError> {
     // An unevaluated eligibility expression could disclose records and aggregate counts.
@@ -186,7 +252,7 @@ pub async fn execute(
         }
     }
     let schema = plan.schema(&read.root)?;
-    let mut query = database::select(schema)?;
+    let mut query = database::select(schema, &read.select, None, None, None)?;
     let mut sequence = 0;
     // A filter that was not sent and matches empty records becomes an emptiness test.
     let predicates: Vec<_> = read
@@ -224,6 +290,15 @@ pub async fn execute(
     )?);
     super::dynamic::search(read, schema, &mut query, &params)?;
     let sorting = super::search::prepare(read, schema, &mut query, &params)?;
+    let integer = |name: &str, default: Option<u64>, min: u64, max: u64| -> Result<u64, ApiError> {
+        match params.get(name) {
+            Some(Wire::Number(value)) => value.as_u64(),
+            None => default,
+            _ => None,
+        }
+        .filter(|value| (min..=max).contains(value))
+        .ok_or_else(|| ApiError::validation(name, "Expected an integer in the allowed page range."))
+    };
     // Only after validating the parameters and resolving all record-scope bindings.
     if let Some(key) = cache {
         if let Some(hit) = key.lookup(conn).await? {
@@ -252,33 +327,23 @@ pub async fn execute(
     let mut limit = 0_u64;
     let mut offset = 0_u64;
     let mut page_number = 0_u64;
-    // A limit the caller left out takes the plan's default; a missing one without a default is an error.
-    let integer = |name: &str, default: Option<u64>| -> Result<i64, ApiError> {
-        match params.get(name) {
-            Some(Wire::Number(value)) => value.as_i64().ok_or_else(ApiError::internal),
-            Some(Wire::Null) | None if default.is_some() => Ok(default.unwrap_or_default() as i64),
-            _ => Err(ApiError::validation(name, "Expected an integer.")),
-        }
-    };
     if let Some(page) = &read.page {
-        limit = integer(&page.limit, page.default_limit)?.clamp(1, page.max_limit as i64) as u64;
-        offset = if params.contains_key(&page.offset) {
-            std::cmp::max(integer(&page.offset, Some(0))?, 0) as u64
-        } else {
-            0
-        };
+        limit = integer(&page.limit, page.default_limit, 1, page.max_limit)?;
+        offset = integer(&page.offset, Some(0), 0, i64::MAX as u64)?;
         query.limit(limit).offset(offset);
     }
     if let Some(pages) = &read.pages {
-        limit = integer(&pages.size, pages.default_size)?.clamp(1, pages.max_size as i64) as u64;
-        page_number = std::cmp::max(integer(&pages.page, Some(1))?, 1) as u64;
-        offset = (page_number - 1) * limit;
+        limit = integer(&pages.size, pages.default_size, 1, pages.max_size)?;
+        page_number = integer(&pages.page, Some(1), 1, i64::MAX as u64)?;
+        offset = (page_number - 1).checked_mul(limit).filter(|offset| *offset <= i64::MAX as u64)
+            .ok_or_else(|| ApiError::validation(&pages.page, "Page offset is too large."))?;
         query.limit(limit).offset(offset);
     }
     let mut next = Wire::Null;
     let rows = if let Some(keyset) = &read.keyset {
-        limit = integer(&keyset.limit, keyset.default_limit)?.clamp(1, keyset.max_limit as i64) as u64;
+        limit = integer(&keyset.limit, keyset.default_limit, 1, keyset.max_limit)?;
         let page = cursor::Page {
+            authority,
             plan,
             read,
             keyset,
@@ -302,7 +367,7 @@ pub async fn execute(
     if !read.many && rows.len() > 1 {
         return Err(ApiError::internal());
     }
-    let output = render(conn, plan, &rows, &read.select, &params).await?;
+    let output = render(conn, plan, schema, &rows, &read.select, &params).await?;
     let rows = if read.many {
         Wire::Array(output.into_iter().map(Wire::Object).collect())
     } else {

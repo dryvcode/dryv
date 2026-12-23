@@ -7000,6 +7000,7 @@
     "covered_variants": [
       "typescript:property.number.money",
       "typescript:property.number.rating",
+      "typescript:property.string.ip",
       "typescript:property.file",
       "typescript:property.json"
     ],
@@ -7087,6 +7088,7 @@
       "typescript:property.string.hexColor",
       "typescript:property.string.hostname",
       "typescript:property.string.html",
+      "typescript:property.string.ip",
       "typescript:property.string.ipv4",
       "typescript:property.string.ipv6",
       "typescript:property.string.json",

@@ -44,6 +44,11 @@ class Hostname(StringKind):
 
 
 @dataclass(frozen=True)
+class IpAddress(StringKind):
+    factory: ClassVar[str] = "ip"
+
+
+@dataclass(frozen=True)
 class Ipv4(StringKind):
     factory: ClassVar[str] = "ipv4"
 

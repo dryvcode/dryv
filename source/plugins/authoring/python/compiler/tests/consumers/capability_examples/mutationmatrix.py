@@ -36,7 +36,8 @@ class Record(Schema):
     note = Field(Text).nullable()
     tags = Field(Text).array()
     count = Field(Count).default(0)
-    deleted = Field(Flag).default(False)
+    featured = Field(Flag).default(False)
+    archived_at = Field(Instant).nullable()
     created = Field(Instant)
 
     @classmethod
@@ -68,7 +69,7 @@ Create = writes.operation(
     "Create",
     Operation(input=CreateInput, output=Summary)
     .requires(WorkspaceMember)
-    .effects(writes=True, transaction=dryv.Participation.PARTICIPANT),
+    .role(dryv.OperationRole.CREATE),
 )
 Create.mutation(
     Mutation.create(Record)
@@ -79,17 +80,24 @@ Create.mutation(
         assign(Record.note, literal_assignment(None)),
         assign(Record.tags, literal_assignment(["authored"])),
         assign(Record.count, literal_assignment(0)),
-        assign(Record.deleted, literal_assignment(False)),
+        assign(Record.featured, literal_assignment(False)),
         assign(Record.created, current_instant()),
     )
     .returning(Summary)
 )
+
+
+@writes.schema.projection(Record)
+class Stored(Schema):
+    purpose = dryv.ProjectionPurpose.READ
+
+
 Update = writes.operation(
     "Update",
-    Operation(input=KeyInput, output=Record)
+    Operation(input=KeyInput, output=Stored)
     .requires(WorkspaceMember)
     .failures(Missing)
-    .effects(writes=True, transaction=dryv.Participation.PARTICIPANT),
+    .role(dryv.OperationRole.UPDATE),
 )
 Update.mutation(
     Mutation.update(Record)
@@ -101,7 +109,7 @@ Update.mutation(
         assign(Record.title, default_assignment(Record.title)),
         assign(Record.count, increment(2)),
     )
-    .returning(Record)
+    .returning(Stored)
     .missing(Missing)
 )
 Delete = writes.operation(
@@ -109,7 +117,7 @@ Delete = writes.operation(
     Operation(input=KeyInput)
     .requires(WorkspaceMember)
     .failures(Missing)
-    .effects(writes=True, transaction=dryv.Participation.PARTICIPANT),
+    .role(dryv.OperationRole.DELETE),
 )
 Delete.mutation(
     Mutation.delete(Record)
@@ -123,14 +131,15 @@ Delete.mutation(
 
 @writes.schema("Envelope")
 class Envelope(Schema):
-    record = Field(Record)
+    record = Field(Stored)
 
 
 Archive = writes.operation(
     "Archive",
     Operation(input=KeyInput, output=Envelope)
+    .failures(Missing)
     .requires(WorkspaceMember)
-    .effects(writes=True, transaction=dryv.Participation.PARTICIPANT),
+    .role(dryv.OperationRole.DELETE),
 )
 Archive.mutation(
     Mutation.soft_delete(Record)
@@ -138,8 +147,9 @@ Archive.mutation(
         assign(Record.id, from_input(Archive.input.field(KeyInput.id))),
         assign(Record.workspace, from_policy(WorkspaceMember, Member.workspace)),
     )
-    .set(assign(Record.deleted, literal_assignment(True)))
-    .returning(Record, envelope="record")
+    .set(assign(Record.archived_at, current_instant()))
+    .missing(Missing)
+    .returning(Stored, envelope="record")
 )
 
 
@@ -154,7 +164,7 @@ SchemaCreate = writes.operation(
     "SchemaCreate",
     Operation(input=SchemaCreateInput, output=Summary)
     .requires(WorkspaceMember)
-    .effects(writes=True, transaction=dryv.Participation.PARTICIPANT),
+    .role(dryv.OperationRole.CREATE),
 )
 SchemaCreate.mutation(
     Mutation.create(Record)
@@ -165,7 +175,7 @@ SchemaCreate.mutation(
         assign(Record.note, from_input(SchemaCreate.input.field(SchemaCreateInput.note))),
         assign(Record.tags, from_input(SchemaCreate.input.field(SchemaCreateInput.tags))),
         assign(Record.count, literal_assignment(0)),
-        assign(Record.deleted, literal_assignment(False)),
+        assign(Record.featured, literal_assignment(False)),
         assign(Record.created, current_instant()),
     )
     .returning(Summary)

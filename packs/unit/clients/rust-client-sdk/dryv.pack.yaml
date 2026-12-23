@@ -22,7 +22,8 @@ plugins:
     extensions: [.j2]
 
 capabilities:
-  security: [credentials]
+  shared_http_types: { $ref: "#/inputs/types_crate" }
+  security: [credentials, response-variants]
 
 inputs:
   has_uploads: { type: boolean, selected: uploads }

@@ -55,6 +55,28 @@ class BehaviorOperationProjector(OperationScopeProjector):
                         "name_shared", ProjectedScalar(name_shared(self.session, identity))
                     )
                 )
+            elif child.name in {"input_json_schema", "output_json_schema"}:
+                from dryv.engine.modules.generation.execution.rpc_schemas import rpc_schema
+
+                try:
+                    document = (
+                        rpc_schema(
+                            self.session.ir, source, output=child.name == "output_json_schema"
+                        )
+                        if source.facets.rpc
+                        else None
+                    )
+                except ValueError as error:
+                    raise ContextProjectionError(
+                        "rpc.schema.unsupported", f"{identity.ref}: {error}"
+                    ) from error
+                fields.append(ProjectedField(child.name, _optional(document)))
+            elif child.name == "implementation":
+                bindings = self.session.usage.packs[self.session.pack.activation].implementations
+                role = next(
+                    (item.role for item in bindings if item.operation.ref == identity.ref), None
+                )
+                fields.append(ProjectedField("implementation", _optional(role)))
             elif child.name == "role":
                 fields.append(ProjectedField("role", _optional(source.role)))
             elif child.name == "input":
@@ -193,6 +215,12 @@ class BehaviorOperationProjector(OperationScopeProjector):
             elif child.name == "persistence":
                 if (
                     source.query is None
+                    and not any(
+                        item.operation.ref == identity.ref and item.role == "service"
+                        for item in self.session.usage.packs[
+                            self.session.pack.activation
+                        ].implementations
+                    )
                     and source.mutation is None
                     and (source.effects is None or source.effects.transaction != "participant")
                 ):
@@ -443,33 +471,6 @@ class BehaviorOperationProjector(OperationScopeProjector):
             elif child.name == "input":
                 fields.append(
                     ProjectedField("input", self.project_operation_port_link(source.input, child))
-                )
-        return _object(fields)
-
-    def _project_access(
-        self,
-        source: Operation,
-        request: RequestedField,
-    ) -> ProjectedObject:
-        fields: list[ProjectedField] = []
-        for child in requested_children(request, ContextTypeRef("operation-access")):
-            if child.name == "authenticated":
-                fields.append(
-                    ProjectedField(
-                        "authenticated", ProjectedScalar(bool(source.access.authenticated))
-                    )
-                )
-            elif child.name == "policies":
-                fields.append(
-                    ProjectedField(
-                        "policies",
-                        ProjectedCollection(
-                            tuple(
-                                self._project_requirement(group, child)
-                                for group in source.access.requirements()
-                            )
-                        ),
-                    )
                 )
         return _object(fields)
 

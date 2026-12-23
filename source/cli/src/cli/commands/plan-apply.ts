@@ -48,6 +48,9 @@ import type { WorkspaceSnapshot } from "#root/src/workspace/loader.js";
 import { staleDeleteArtifacts } from "#root/src/workspace/stale.js";
 import {
   buildApplyJournal,
+  clearPendingApply,
+  contentDigest,
+  interruptedApply,
   buildEvidenceSnapshot,
   buildLastAppliedReceipt,
   buildSavedPlanBundle,
@@ -574,55 +577,54 @@ export async function runApply(
 }
 
 export async function runUndo(
-  options: LocalStateCommandOptions,
+  options: LocalStateCommandOptions & { readonly interrupted?: boolean },
 ): Promise<void> {
-  const receipt = await readLastAppliedReceipt(options.root);
-  const journal = await readApplyJournal(options.root, receipt.runId);
-  const appliedByPath = new Map(
-    receipt.artifacts.map((artifact) => [
-      artifact.path,
-      artifact.appliedDigest,
-    ]),
-  );
-  const stale: string[] = [];
-  for (const entry of journal.entries) {
-    const expected = appliedByPath.get(entry.path);
-    const actual = await currentDigest(options.root, entry.path);
-    if (expected !== undefined && actual !== expected)
-      stale.push(`${entry.path} expected ${expected}, found ${actual}`);
-  }
-  if (stale.length > 0) {
-    const message = `cannot undo because generated files changed:\n${stale.join("\n")}`;
-    if (options.json) {
-      printMachineResult(
-        "undo",
-        "stale",
-        { runId: receipt.runId, message },
-        CLI_DIAGNOSTIC.undoStale,
-      );
-    } else {
-      console.log(chalk.red(message));
+  const receipt = options.interrupted
+    ? null
+    : await readLastAppliedReceipt(options.root);
+  const journal =
+    receipt === null
+      ? await interruptedApply(options.root)
+      : await readApplyJournal(options.root, receipt.runId);
+  const { runId } = journal;
+  const expected = new Map<string, string>();
+  if (receipt) {
+    if (receipt.runId !== runId)
+      throw new TypeError("undo journal does not match receipt");
+    for (const artifact of receipt.artifacts)
+      expected.set(artifact.path, artifact.appliedDigest);
+  } else {
+    const plan = await readSavedPlanBundle(options.root, runId);
+    if (plan.planId !== runId)
+      throw new TypeError("recovery plan does not match journal");
+    const byPath = new Map(plan.artifacts.map((item) => [item.path, item]));
+    for (const entry of journal.entries) {
+      const item = byPath.get(entry.path);
+      if (
+        !item ||
+        item.id !== entry.id ||
+        item.action !== entry.action ||
+        item.expectedCurrentDigest !== entry.previousDigest ||
+        expected.has(entry.path)
+      )
+        throw new TypeError(`inconsistent recovery plan for ${entry.path}`);
+      expected.set(entry.path, item.desiredDigest);
     }
-    process.exitCode = 3;
-    return;
   }
-
   const artifacts: GeneratedArtifact[] = [];
   for (const entry of journal.entries) {
     const blob =
       entry.previousBlobDigest === null
         ? null
-        : await readJournalBlob(
-            options.root,
-            receipt.runId,
-            entry.previousBlobDigest,
-          );
+        : await readJournalBlob(options.root, runId, entry.previousBlobDigest);
     const content =
       entry.previousKind === "missing"
         ? null
         : entry.previousKind === "text"
           ? Buffer.from(blob ?? new Uint8Array()).toString("utf8")
           : (blob ?? new Uint8Array());
+    if (contentDigest(content) !== entry.previousDigest)
+      throw new TypeError(`inconsistent journal bytes for ${entry.path}`);
     artifacts.push(
       new GeneratedArtifact(
         entry.id,
@@ -635,19 +637,60 @@ export async function runUndo(
     );
   }
   const changes = await inspectArtifactChanges(options.root, artifacts);
+  // Check the same bytes that apply will revalidate. An interrupted run can have
+  // reached either side of a write, but never authorizes a third version.
+  const stale: string[] = [];
+  for (const change of changes) {
+    const path = change.artifact.path;
+    const digest = expected.get(path);
+    const actual = contentDigest(change.currentContent);
+    if (
+      digest === undefined ||
+      (actual !== digest &&
+        !(options.interrupted && change.kind === "unchanged"))
+    )
+      stale.push(`${path} expected ${digest}, found ${actual}`);
+  }
+  if (stale.length > 0) {
+    const message = `cannot undo because generated files changed:\n${stale.join("\n")}`;
+    if (options.json) {
+      printMachineResult(
+        "undo",
+        "stale",
+        { runId, message },
+        CLI_DIAGNOSTIC.undoStale,
+      );
+    } else {
+      console.log(chalk.red(message));
+    }
+    process.exitCode = 3;
+    return;
+  }
+
   const applied = await applyArtifactChanges(options.root, changes);
-  await writeLastAppliedReceipt(
-    options.root,
-    buildLastAppliedReceipt(`undo-${receipt.runId}`, applied, null),
-  );
+  if (receipt) {
+    await writeLastAppliedReceipt(
+      options.root,
+      buildLastAppliedReceipt(
+        `undo-${runId}`,
+        applied,
+        null,
+        undefined,
+        receipt,
+      ),
+    );
+  } else {
+    // Incomplete applies never advance the last successful receipt.
+    await clearPendingApply(options.root);
+  }
   if (options.json) {
     printMachineResult("undo", "undone", {
-      runId: receipt.runId,
+      runId,
       applied: applied.length,
     });
   } else {
     printSuccess(
-      `Undid ${applied.length} generated change${applied.length === 1 ? "" : "s"} from ${receipt.runId}.`,
+      `Undid ${applied.length} generated change${applied.length === 1 ? "" : "s"} from ${runId}.`,
     );
   }
 }

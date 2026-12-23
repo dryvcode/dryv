@@ -77,6 +77,7 @@ struct Worker {
     case: Case,
     visits: AtomicUsize,
     approval: AtomicBool,
+    now: AtomicUsize,
     executions: AtomicUsize,
 }
 
@@ -85,6 +86,7 @@ impl Worker {
         Self {
             case,
             visits: 0.into(),
+            now: 9.into(),
             approval: (case != Case::NoApproval).into(),
             executions: 0.into(),
         }
@@ -133,10 +135,15 @@ impl Provider for Worker {
         &self,
         call: &Call<WorkerDraft>,
     ) -> Result<(), ApiError> {
-        assert_eq!(call.route().approval, &[&["digest"][..]]);
+        assert_eq!(
+            call.route().approval,
+            &[&["digest"][..], &["description"][..]]
+        );
         if call.route().operation != "#/operations/worker.Submit"
             || call.identity() != &identity()
             || call.input().digest != "approved-digest"
+            || call.input().description != " Δ\n  exact "
+            || self.now.load(SeqCst) >= 10
             || !self.approval.swap(false, SeqCst)
         {
             return Err(ApiError::denied());
@@ -154,6 +161,9 @@ impl Provider for Worker {
 }
 
 async fn request(worker: &Worker, digest: &str) -> Result<String, ApiError> {
+    attempt(worker, digest, " Δ\n  exact ").await
+}
+async fn attempt(worker: &Worker, digest: &str, description: &str) -> Result<String, ApiError> {
     let (mut parts, _) = Request::post("/private/submit")
         .header("x-forwarded-caller", "bob")
         .header("x-tenant", "other")
@@ -165,7 +175,7 @@ async fn request(worker: &Worker, digest: &str) -> Result<String, ApiError> {
     parts.extensions.insert(Caller::new("bob"));
     let draft = WorkerDraft {
         digest: digest.to_owned(),
-        description: " Δ\n  exact ".into(),
+        description: description.into(),
     };
     worker_submit(&Edge(worker.case), worker, parts, draft).await
 }
@@ -221,5 +231,36 @@ async fn provider_must_consume_approval_bound_to_the_exact_input() {
     let output = request(&worker, "approved-digest").await.unwrap();
     assert_eq!(output, " Δ\n  exact ");
     assert!(request(&worker, "approved-digest").await.is_err());
+    assert_eq!(worker.executions.load(SeqCst), 1);
+}
+
+#[tokio::test]
+async fn both_fields_must_match_before_expiry_and_only_one_concurrent_call_can_win() {
+    let expired = Worker::new(Case::Approved);
+    for time in [10, 11] {
+        expired.now.store(time, SeqCst);
+        assert!(request(&expired, "approved-digest").await.is_err());
+        assert!(expired.approval.load(SeqCst));
+        assert_eq!(expired.executions.load(SeqCst), 0);
+    }
+    let worker = Worker::new(Case::Approved);
+    assert!(attempt(&worker, "approved-digest", " Δ\n  exact")
+        .await
+        .is_err());
+    assert!(worker.approval.load(SeqCst));
+    let barrier = std::sync::Barrier::new(2);
+    let winners = std::thread::scope(|scope| {
+        let call = || {
+            let rt = tokio::runtime::Builder::new_current_thread()
+                .build()
+                .unwrap();
+            barrier.wait();
+            rt.block_on(request(&worker, "approved-digest")).is_ok() as u8
+        };
+        let a = scope.spawn(call);
+        let b = scope.spawn(call);
+        a.join().unwrap() + b.join().unwrap()
+    });
+    assert_eq!(winners, 1);
     assert_eq!(worker.executions.load(SeqCst), 1);
 }

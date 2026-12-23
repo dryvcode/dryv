@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 
 from dryv.engine.contracts.generation.packs import PackInfo
+from dryv.engine.contracts.generation.packs.document import PackCapabilities
 from dryv.engine.contracts.generation.usage import DryvUsage
 from tests.support.paths import SCHEMAS_ROOT
 
@@ -167,7 +168,13 @@ def test_application_store_checkpoint_editor_fields_match_runtime() -> None:
     assert isinstance(declaration, dict)
     flags = declaration["properties"]
     assert isinstance(flags, dict)
+    assert set(flags) == set(PackCapabilities.model_fields)
+    assert flags["shared_http_types"] == flags["http_types"] == flags["execution"]
     assert set(flags) == {
+        "shared_http_types",
+        "http_types",
+        "execution",
+        "extensions",
         "backend",
         "persistence",
         "stores",
@@ -177,3 +184,20 @@ def test_application_store_checkpoint_editor_fields_match_runtime() -> None:
         "transaction_data_steps",
         "security",
     }
+
+
+def test_security_and_output_declarations_follow_pack_contract() -> None:
+    from dryv.engine.contracts.generation.packs import DryvPack
+
+    definitions = _schema("dryv.pack.schema.json")["$defs"]
+    assert isinstance(definitions, dict)
+    runtime = DryvPack.model_json_schema()["$defs"]
+    assert (
+        definitions["BackendCapabilities"]["properties"]["queries"]
+        == runtime["BackendCapabilities"]["properties"]["queries"]
+    )
+    assert (
+        definitions["PackCapabilities"]["properties"]["security"]["items"]
+        == runtime["PackCapabilities"]["properties"]["security"]["items"]
+    )
+    assert "not" not in definitions["output"]

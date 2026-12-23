@@ -274,3 +274,22 @@ def test_older_packs_cannot_silently_drop_field_checks() -> None:
     with pytest.raises(ValueError, match="must support field-checks"):
         asyncio.run(render_migration(request, renderer))
     renderer.provider.assert_not_called()
+
+
+def test_digits_with_inherited_line_exclusions() -> None:
+    digits = r"^[0-9]{6}$"
+    assert reviewed_matches([digits], ["\n", "\r"]) == (digits,)
+    assert reviewed_matches([digits], ["\n", "\r", "3"]) is None
+
+
+def test_address_kind_has_the_same_wire_and_storage_boundaries() -> None:
+    from dryv.engine.modules.semantic.validation.common.primitive_values import (
+        _string_format_matches,
+    )
+
+    for address in ["192.0.2.1", "::1", "2001:db8::2", "::ffff:192.0.2.4"]:
+        assert _string_format_matches("ip", address)
+        assert re.fullmatch(IP_ADDRESS_PATTERN, address)
+    for invalid in ["01.2.3.4", "example.org", "1::2::3", "::1%en1", "2001::\n"]:
+        assert not _string_format_matches("ip", invalid)
+        assert not re.fullmatch(IP_ADDRESS_PATTERN, invalid)

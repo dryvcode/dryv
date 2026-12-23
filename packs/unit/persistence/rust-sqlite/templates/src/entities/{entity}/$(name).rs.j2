@@ -27,6 +27,39 @@
 use crate::rusqlite::Connection;
 use crate::{store, Database, Result};
 
+/// Complete primary key in the contract's declared order.
+pub struct Key {
+{%- for key in schema.facets.storage.primary_key %}{% for field in schema.fields if field.name.raw == key.raw %}
+    pub {{ rust_ident(field.name.snake) }}: {{ key_type(field) }},
+{%- endfor %}{% endfor %}
+}
+
+pub fn seek_in(
+    connection: &Connection,
+    after: Option<&Key>,
+    direction: store::Direction,
+    limit: std::num::NonZeroU32,
+) -> Result<Vec<{{ model }}>> {
+    let anchor = match after {
+        None => None,
+        Some(key) => Some(vec![
+{%- for key in schema.facets.storage.primary_key %}
+            store::parameter(&key.{{ rust_ident(key.snake) }})?,
+{%- endfor %}
+        ]),
+    };
+    store::seek(connection, &{{ table }}, anchor.as_deref(), direction, limit)
+}
+
+pub async fn seek(
+    db: &Database,
+    after: Option<Key>,
+    direction: store::Direction,
+    limit: std::num::NonZeroU32,
+) -> Result<Vec<{{ model }}>> {
+    db.call(move |connection| seek_in(connection, after.as_ref(), direction, limit)).await
+}
+
 pub fn insert_in(connection: &Connection, value: &{{ model }}) -> Result<()> {
     store::insert(connection, &{{ table }}, value)
 }
@@ -37,7 +70,7 @@ pub fn get_in(
     {{ rust_ident(field.name.snake) }}: &{{ key_type(field) }},
 {%- endif %}{% endfor %}{% endfor %}
 ) -> Result<Option<{{ model }}>> {
-    let key = [{% for item in schema.facets.storage.primary_key %}serde_json::to_value({{ rust_ident(item.snake) }})?{% if not loop.last %}, {% endif %}{% endfor %}];
+    let key = [{% for item in schema.facets.storage.primary_key %}store::parameter({{ rust_ident(item.snake) }})?{% if not loop.last %}, {% endif %}{% endfor %}];
     store::get(connection, &{{ table }}, &key)
 }
 
@@ -55,7 +88,7 @@ pub fn delete_in(
     {{ rust_ident(field.name.snake) }}: &{{ key_type(field) }},
 {%- endif %}{% endfor %}{% endfor %}
 ) -> Result<bool> {
-    let key = [{% for item in schema.facets.storage.primary_key %}serde_json::to_value({{ rust_ident(item.snake) }})?{% if not loop.last %}, {% endif %}{% endfor %}];
+    let key = [{% for item in schema.facets.storage.primary_key %}store::parameter({{ rust_ident(item.snake) }})?{% if not loop.last %}, {% endif %}{% endfor %}];
     store::delete(connection, &{{ table }}, &key)
 }
 
@@ -90,3 +123,72 @@ pub async fn delete(
     db.call(move |connection| delete_in(connection{% for item in schema.facets.storage.primary_key %}, &{{ rust_ident(item.snake) }}{% endfor %}))
         .await
 }
+
+{%- set generated = namespace(names=[]) %}
+{% for lookup in schema.facets.storage.lookups %}
+{%- set symbol = namespace(name='By') %}
+{%- for item in lookup.by %}{% set symbol.name = symbol.name ~ item.pascal %}{% endfor %}
+{%- if lookup.order %}{% set symbol.name = symbol.name ~ 'OrderBy' %}{% endif %}
+{%- for item in lookup.order %}{% set symbol.name = symbol.name ~ item.pascal %}{% endfor %}
+{%- if symbol.name in generated.names %}{{ {}[schema.id ~ ': duplicate lookup selector ' ~ symbol.name] }}{% endif %}
+{%- set generated.names = generated.names + [symbol.name, symbol.name ~ 'Key'] %}
+
+/// Equality scope for a declared lookup.
+pub struct {{ symbol.name }} {
+{% for item in lookup.by %}{% for field in schema.fields if field.name.raw == item.raw %}
+{%- if field.related is not none or field.array is not none %}{{ {}[schema.id ~ '.' ~ item.raw ~ ': SQLite lookup filters require stored scalar fields'] }}{% endif %}
+    pub {{ rust_ident(item.snake) }}: {% if field.optional or field.nullable %}Option<{{ key_type(field) }}>{% else %}{{ key_type(field) }}{% endif %},
+{% endfor %}{% endfor %}
+}
+
+/// Exclusive position within the same equality scope.
+pub struct {{ symbol.name }}Key {
+{% for item in lookup.seek_order %}{% for field in schema.fields if field.name.raw == item.raw %}
+{%- if field.related is not none or field.optional or field.nullable or field.array is not none %}{{ {}[schema.id ~ '.' ~ item.raw ~ ': SQLite lookup order requires non-null stored scalar fields'] }}{% endif %}
+    pub {{ rust_ident(item.snake) }}: {{ key_type(field) }},
+{% endfor %}{% endfor %}
+}
+
+impl {{ symbol.name }} {
+    const LOOKUP: store::Lookup = store::Lookup {
+        by: &[{% for item in lookup.by %}"{{ item.snake }}",{% endfor %}],
+        order: &[{% for item in lookup.seek_order %}"{{ item.snake }}",{% endfor %}],
+        deleted: {% if schema.soft_delete %}{% for f in schema.fields if f.name.raw == schema.soft_delete %}Some("{{ f.name.snake }}"){% endfor %}{% else %}None{% endif %},
+    };
+
+    pub fn seek_sql(direction: store::Direction, anchored: bool) -> String {
+        Self::LOOKUP.sql(&{{ table }}, direction, anchored)
+    }
+
+    pub fn seek_in(
+        &self,
+        connection: &Connection,
+        after: Option<&{{ symbol.name }}Key>,
+        direction: store::Direction,
+        limit: std::num::NonZeroU32,
+    ) -> Result<Vec<{{ model }}>> {
+        let filters = [{% for item in lookup.by %}
+            store::parameter(&self.{{ rust_ident(item.snake) }})?,
+        {% endfor %}];
+        let anchor = match after {
+            None => None,
+            Some({% if lookup.seek_order %}key{% else %}_{% endif %}) => Some(vec![
+            {% for item in lookup.seek_order %}
+                store::parameter(&key.{{ rust_ident(item.snake) }})?,
+            {% endfor %}
+            ]),
+        };
+        Self::LOOKUP.seek(connection, &{{ table }}, &filters, anchor.as_deref(), direction, limit)
+    }
+
+    pub async fn seek(
+        self,
+        db: &Database,
+        after: Option<{{ symbol.name }}Key>,
+        direction: store::Direction,
+        limit: std::num::NonZeroU32,
+    ) -> Result<Vec<{{ model }}>> {
+        db.call(move |connection| self.seek_in(connection, after.as_ref(), direction, limit)).await
+    }
+}
+{% endfor %}

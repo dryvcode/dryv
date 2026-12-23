@@ -3,7 +3,11 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any
 
+import pytest
+from pydantic import ValidationError
+
 from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.contracts.semantic.composition.theme import CubicBezierThemeToken
 from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
 
@@ -187,3 +191,11 @@ def test_navigation_requires_reachable_destinations_and_overlay_flow() -> None:
 
     assert "ir.navigation.surface_unreachable" in codes
     assert "ir.navigation.destination_unresolved" in codes
+
+
+def test_curve_from_parsed_json_requires_exactly_four_coordinates() -> None:
+    curve = CubicBezierThemeToken.model_validate({"value": [0.2, 0, 0.4, 1]})
+    assert curve.model_dump(mode="json")["value"] == [0.2, 0, 0.4, 1]
+    for invalid in ([0, 1], [0, 1, 2, 3, 4], [0, "1", 2, 3]):
+        with pytest.raises(ValidationError):
+            CubicBezierThemeToken.model_validate({"value": invalid})

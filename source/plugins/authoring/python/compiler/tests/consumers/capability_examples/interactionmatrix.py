@@ -83,6 +83,7 @@ ListWeb = List.presentation("web", Web, layout="master-detail", peers=(Detail,))
 Overlay = domain.view(
     "Overlay", View().role("form").part("form", Collect(Update.input).flow("overlay"))
 )
+OverlayWeb = Overlay.presentation("web", Web, layout="flow")
 Destination = domain.view(
     "Destination", View().role("wizard").part("form", Collect(Update.input).flow("destination"))
 )
@@ -153,7 +154,7 @@ app = (
     .theme(BrandTheme)
     .destination("list", List, presentation=ListWeb)
     .destination("detail", Detail, presentation=DetailWeb)
-    .destination("overlay", Overlay)
+    .destination("overlay", Overlay, presentation=OverlayWeb)
     .transition("open", "list", "detail")
     .transition("overlay", "detail", "overlay", kind="overlay")
     .transition("save", "overlay", "detail", operation=Update)

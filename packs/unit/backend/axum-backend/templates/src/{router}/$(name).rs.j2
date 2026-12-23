@@ -1,7 +1,10 @@
 {%- macro plan_for(operation) -%}
+{%- if operation.implementation == 'service' -%}{{ rust_string(operation.persistence.document) }}
+{%- else -%}
 {%- for dependency in file.dependencies -%}
 {%- if dependency.target.id == operation.id -%}include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/", {{ rust_string(dependency.path.pack) }})){%- endif -%}
 {%- endfor -%}
+{%- endif -%}
 {%- endmacro -%}
 {%- macro rust_string(value) -%}"{{ value | replace('\\', '\\\\') | replace('"', '\\"') | replace('\n', '\\n') | replace('\r', '\\r') | replace('\t', '\\t') }}"{%- endmacro -%}
 {%- macro rust_ident(name) -%}
@@ -196,6 +199,13 @@ __dryv_caller.ok_or_else(ApiError::denied)?.0,
 {%- endfor -%}
 {%- endmacro -%}
 
+{%- set custom = namespace(required=false) %}
+{% if pack.inputs.repositories %}
+{% for op in operations %}
+{% if op.implementation or not plan_for(op) or (op.output and op.output.stream) %}{% set custom.required = true %}{% endif %}
+{% endfor %}
+{% endif %}
+{%- macro bounds() -%}P: crate::persistence::PolicyEvaluator, X: {% if custom.required %}{{ file.symbols.service }}Extensions{% else %}Send + Sync + 'static{% endif %}{%- endmacro %}
 use std::sync::Arc;
 
 use async_trait::async_trait;
@@ -321,10 +331,27 @@ static {{ operation.name.snake | upper }}_REQUIREMENTS: crate::security::Require
 {%- endfor %}
 
 {% for operation in operations %}
+{% if operation.paging %}
+{% for role in operation.paging.inputs if role.role in ['limit', 'size'] %}
+{% for field in operation.input.fields if field.name.raw == role.field %}
+/// Resolve the declared page size for a custom list. The route checks it before invocation.
+pub fn {{ operation.name.snake }}_page_limit(value: &{{ input_field_type(field) }}) -> Result<Option<u64>, ApiError> {
+{% if field.optional %}
+    if value.is_none() {
+        return Ok({% if operation.paging.default_limit is not none %}Some({{ operation.paging.default_limit }}){% else %}None{% endif %});
+    }
+{% endif %}
+    let size = serde_json::to_value(value).map_err(|_| ApiError::internal())?;
+    match size.as_u64() {
+        Some(n @ 1..={{ operation.paging.max_limit }}) => Ok(Some(n)),
+        _ => Err(ApiError::validation({{ rust_string(field.name.raw) }}, "Invalid page size.")),
+    }
+}
+{% endfor %}{% endfor %}{% endif %}
 pub const {{ operation.name.constant }}_PATH: &str = {{ rust_string(operation.facets.http.path.effective) }};
 {% endfor %}
-pub fn {{ file.symbols.router }}{% if guarded.repository %}<P: crate::persistence::PolicyEvaluator>{% endif %}(
-    service: Arc<{% if guarded.repository %}crate::persistence::DatabaseService<P>{% else %}dyn {{ file.symbols.service }}{% endif %}>,
+pub fn {{ file.symbols.router }}{% if guarded.repository %}<{{ bounds() }}>{% endif %}(
+    service: Arc<{% if guarded.repository %}crate::persistence::DatabaseService<P, X>{% else %}dyn {{ file.symbols.service }}{% endif %}>,
 {%- if guarded.any %}
     guard: Arc<dyn crate::security::Guard>,
 {%- endif %}
@@ -369,8 +396,9 @@ pub fn {{ file.symbols.router }}{% if guarded.repository %}<P: crate::persistenc
 
 {%- for operation in operations %}
 {%- set http = operation.facets.http %}
-{%- set response = namespace(headers=http.issue or http.clear, reads_field=false) %}
+{%- set response = namespace(headers=http.issue or http.clear, reads_field=false, variants=false) %}
 {%- for binding in http.outputs %}
+{%- if binding.member %}{% set response.variants = true %}{% endif %}
 {%- if binding.headers or binding.entity_tag %}{% set response.headers = true %}{% endif %}
 {%- if binding.entity_tag %}{% set response.reads_field = true %}{% endif %}
 {%- for header in binding.headers %}{% if header.field %}{% set response.reads_field = true %}{% endif %}{% endfor %}
@@ -542,6 +570,11 @@ async fn {{ rust_ident(operation.name.snake) }}(
         )?;
 {%- endfor %}
 
+{% if operation.paging %}
+{% for role in operation.paging.inputs if role.role in ['limit', 'size'] %}
+{% for field in operation.input.fields if field.name.raw == role.field %}
+    {{ operation.name.snake }}_page_limit(&{% if binds_whole(http) %}input.{{ rust_ident(field.name.snake) }}{% elif http.body_is_input %}body.{{ rust_ident(field.name.snake) }}{% else %}{{ binding_expr(http, field) }}{% endif %})?;
+{% endfor %}{% endfor %}{% endif %}
 {%- if input_keys(operation) %}
     admission
         .limit_inputs(&[
@@ -568,8 +601,35 @@ async fn {{ rust_ident(operation.name.snake) }}(
         .filter(|key| !key.trim().is_empty() && !key.contains(',') && keys.next().is_none())
         .ok_or_else(|| ApiError::bad_request("Expected one Idempotency-Key"))?.to_owned();
 {% endif %}
-    {% if sends_body(operation) or response.reads_field or http.issue %}let output = {% endif %}{{ file.symbols.service }}::{{ rust_ident(operation.name.snake) }}(&*service, {{ service_args(operation, http) }}).await{% if http.failures %}
+    {% if sends_body(operation) or response.reads_field or http.issue or response.variants %}let output = {% endif %}{{ file.symbols.service }}::{{ rust_ident(operation.name.snake) }}(&*service, {{ service_args(operation, http) }}).await{% if http.failures %}
         .map_err(|error| error.declared_status(&[{% for mapped in http.failures %}({{ rust_string(mapped.failure.id) }}, {{ mapped.status }}){% if not loop.last %}, {% endif %}{% endfor %}])){% endif %}?;
+{%- if response.variants %}
+{%- if not pack.inputs.types_crate or http.issue or http.clear or operation.output.array is not none or operation.output.stream %}
+    compile_error!("HTTP outcome dispatch requires a shared scalar union without cookie changes");
+{%- endif %}
+    match output {
+{%- for binding in http.outputs %}
+        {{ rust_type(operation.output.value) }}::{{ binding.member_name.pascal }}(value) => {
+{%- if binding.exclude or binding.entity_tag or binding.file or binding.paging != 'body' or (binding.representations and (binding.representations | length != 1 or binding.representations[0].kind != "json" or binding.representations[0].media_type)) %}
+            compile_error!("HTTP outcomes support JSON or an empty body with declared headers");
+{%- endif %}
+            let status = StatusCode::from_u16({{ binding.status }}).expect("validated status");
+            let mut headers = axum::http::HeaderMap::new();
+{%- for header in binding.headers %}
+            headers.insert(
+                axum::http::HeaderName::from_bytes({{ rust_string(header.name) }}.as_bytes()).map_err(|_| ApiError::internal())?,
+                axum::http::HeaderValue::from_str({% if header.field %}&value.{{ rust_ident(header.field_name.snake) }}{% else %}{{ rust_string(header.value) }}{% endif %})
+                    .map_err(|_| ApiError::internal())?,
+            );
+{%- endfor %}
+            if status.is_redirection() {
+                headers.insert(axum::http::header::CACHE_CONTROL, axum::http::HeaderValue::from_static("no-store"));
+            }
+            Ok((status, headers{% if binding.representations %}, axum::Json(value){% endif %}).into_response())
+        }
+{%- endfor %}
+    }
+{%- else %}
     let status = StatusCode::from_u16({{ http.status }})
         .expect("Dryv validates HTTP status codes");
 {%- if response.headers %}
@@ -645,18 +705,54 @@ async fn {{ rust_ident(operation.name.snake) }}(
     Ok({% if response.headers %}(status, response_headers){% else %}status{% endif %}.into_response())
 {%- endif %}
 {%- endif %}
+{%- endif %}
 }
 {%- endif %}
 {%- endfor %}
 
 {% if pack.inputs.repositories %}
+{% if custom.required %}
 #[async_trait]
-impl<P: crate::persistence::PolicyEvaluator> {{ file.symbols.service }} for crate::persistence::DatabaseService<P> {
+pub trait {{ file.symbols.service }}Extensions: Send + Sync + 'static {
+{% for op in operations %}
+{% if op.implementation %}
+    async fn {{ op.implementation }}_{{ op.name.snake }}(
+        &self, context: crate::persistence::Execution<'_>, input: &{{ rust_type(op.input.value) }},
+    ) -> {% if op.implementation == 'provider' %}Result<(), ApiError>{% else %}{{ service_result(op) }}{% endif %};
+{% elif not plan_for(op) or (op.output and op.output.stream) %}
+    async fn {{ rust_ident(op.name.snake) }}(&self{{ service_params(op) }}) -> {{ service_result(op) }};
+{% endif %}
+{% endfor %}
+}
+
+{% for op in operations if op.implementation %}
+struct {{ op.name.pascal }}Adapter<'a, X>(&'a X, &'a {{ rust_type(op.input.value) }});
+
+#[async_trait]
+impl<X: {{ file.symbols.service }}Extensions> crate::persistence::Extension for {{ op.name.pascal }}Adapter<'_, X> {
+    async fn invoke(&self, context: crate::persistence::Execution<'_>) -> Result<Option<crate::persistence::Wire>, ApiError> {
+{% if op.implementation == 'provider' %}
+        self.0.provider_{{ op.name.snake }}(context, self.1).await?;
+        Ok(None)
+{% else %}
+        let result = self.0.{{ op.implementation }}_{{ op.name.snake }}(context, self.1).await?;
+        let value = serde_json::to_value(result).map_err(|_| ApiError::internal())?;
+        serde_json::from_value(value).map(Some).map_err(|_| ApiError::internal())
+{% endif %}
+    }
+}
+{% endfor %}
+{% endif %}
+#[async_trait]
+impl<{{ bounds() }}> {{ file.symbols.service }} for crate::persistence::DatabaseService<P, X> {
 {% for operation in operations %}
     async fn {{ rust_ident(operation.name.snake) }}(&self{{ service_params(operation) }}) -> {{ service_result(operation) }} {
 {% if plan_for(operation) and not (operation.output and operation.output.stream) %}
         const PLAN: &str = {{ plan_for(operation) }};
-{% if operation.input and operation.input.kind == 'schema' %}
+{% if operation.implementation %}
+        let extension = {{ operation.name.pascal }}Adapter(self.extensions.as_ref(), &input);
+        self.execute_using(PLAN, &input, __dryv_caller, {% if operation.execution.idempotency.client %}Some(&dryv_replay_key){% else %}None{% endif %}, Some(&extension)).await
+{% elif operation.input and operation.input.kind == 'schema' %}
         {% if operation.execution.idempotency.client %}self.execute_with_key(PLAN, input, __dryv_caller, Some(&dryv_replay_key)).await{% else %}self.execute(PLAN, input, __dryv_caller).await{% endif %}
 {% else %}
         let {% if operation.input %}mut {% endif %}input = crate::persistence::Row::new();
@@ -669,11 +765,12 @@ impl<P: crate::persistence::PolicyEvaluator> {{ file.symbols.service }} for crat
         {% if operation.execution.idempotency.client %}self.execute_with_key(PLAN, input, __dryv_caller, Some(&dryv_replay_key)).await{% else %}self.execute(PLAN, input, __dryv_caller).await{% endif %}
 {% endif %}
 {% else %}
-{% if operation.execution.idempotency.client %}        let _ = dryv_replay_key;
-{% endif %}{% if operation.input %}{% if operation.input.kind == 'schema' %}        let _ = input;
-{% else %}{% for field in operation.input.fields %}        let _ = {{ rust_ident(field.name.snake) }};
-{% endfor %}{% endif %}{% endif %}
-        Err(ApiError::not_implemented("This operation needs a service implementation."))
+        self.extensions.{{ rust_ident(operation.name.snake) }}(
+{% if operation.execution.idempotency.client %}            dryv_replay_key,
+{% endif %}{% if plan_for(operation) or (operation.access.authenticated and operation.execution.job is none) %}            __dryv_caller,
+{% endif %}{% if operation.input %}{% if operation.input.kind == 'schema' %}            input,
+{% else %}{% for field in operation.input.fields %}            {{ rust_ident(field.name.snake) }},
+{% endfor %}{% endif %}{% endif %}        ).await
 {% endif %}
     }
 {% endfor %}

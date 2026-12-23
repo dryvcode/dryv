@@ -1,10 +1,10 @@
 use super::{
-    plan::{Column, Plan, Predicate, Schema},
+    plan::{Column, Plan, Predicate, Schema, Selection, Step},
     wire::{Row, Wire},
 };
 use crate::ApiError;
 use sea_orm::sea_query::{
-    Alias, Expr, ExprTrait, Func, IntoTableRef, JoinType, Query, SelectStatement, TableRef,
+    Alias, Condition, Expr, ExprTrait, Func, IntoTableRef, JoinType, Query, SelectStatement, TableRef,
 };
 use sea_orm::{ConnectionTrait, DbErr, QueryResult};
 
@@ -16,9 +16,14 @@ pub fn table(schema: &Schema) -> Result<TableRef, ApiError> {
     })
 }
 pub fn json_row(schema: &Schema, alias: Option<&str>) -> Expr {
+    row_fields(schema, alias, |_| true)
+}
+
+fn row_fields(schema: &Schema, alias: Option<&str>, needed: impl Fn(&str) -> bool) -> Expr {
     let args: Vec<Expr> = schema
         .fields
         .iter()
+        .filter(|field| needed(&field.name))
         .flat_map(|field| {
             [
                 Expr::val(field.name.clone()),
@@ -33,11 +38,65 @@ pub fn json_row(schema: &Schema, alias: Option<&str>) -> Expr {
         .args(args)
         .into()
 }
-pub fn select(schema: &Schema) -> Result<SelectStatement, ApiError> {
+// Join keys stay internal. Order and predicate columns are referenced directly in SQL.
+pub fn select(
+    schema: &Schema,
+    selections: &[Selection],
+    incoming: Option<&Step>,
+    outgoing: Option<&Step>,
+    leaf: Option<&str>,
+) -> Result<SelectStatement, ApiError> {
+    let needed = |name: &str| {
+        leaf == Some(name)
+            || incoming.is_some_and(|step| step.pairs().any(|(_, right)| right == name))
+            || outgoing.is_some_and(|step| step.pairs().any(|(left, _)| left == name))
+            || selections.iter().any(|selection| {
+                let path = match &selection.column {
+                    Some(column) if column.path.is_empty() => return column.field == name,
+                    Some(column) => &column.path,
+                    None => &selection.path,
+                };
+                path.first().is_some_and(|step| step.pairs().any(|(left, _)| left == name))
+            })
+    };
     let mut query = Query::select();
     query
         .from_as(table(schema)?, Alias::new("t0"))
-        .expr_as(json_row(schema, Some("t0")), Alias::new("data"));
+        .expr_as(row_fields(schema, Some("t0"), needed), Alias::new("data"));
+    Ok(query)
+}
+/// Compute one value per composite parent key. Only the key and the aggregate
+/// leave PostgreSQL, even when a parent has many children.
+pub fn aggregate(
+    schema: &Schema,
+    step: &Step,
+    selection: &Selection,
+) -> Result<SelectStatement, ApiError> {
+    use super::plan::Reduction;
+    let mut query = Query::select();
+    query.from_as(table(schema)?, Alias::new("t0"));
+    let mut args = Vec::new();
+    for (_, right) in step.pairs() {
+        let column = Expr::col((Alias::new("t0"), Alias::new(&schema.field(right)?.column)));
+        query.add_group_by([column.clone()]);
+        args.extend([Expr::val(right.to_owned()), column]);
+    }
+    let aggregate = if matches!(selection.kind.as_str(), "count" | "exists") {
+        // Count matching rows even when a selected child value is null.
+        Func::count(Expr::val(1))
+    } else {
+        let field = schema.field(selection.target_field.as_deref().ok_or_else(ApiError::internal)?)?;
+        let column = Expr::col((Alias::new("t0"), Alias::new(&field.column)));
+        match selection.function.ok_or_else(ApiError::internal)? {
+            Reduction::Sum => Func::sum(column),
+            Reduction::Average => Func::avg(column),
+            Reduction::Min => Func::min(column),
+            Reduction::Max => Func::max(column),
+        }
+    };
+    // An empty name cannot be a schema field and is consumed only by render.
+    args.extend([Expr::val(""), aggregate.into()]);
+    query.expr_as(Func::cust(Alias::new("jsonb_build_object")).args(args), Alias::new("data"));
     Ok(query)
 }
 pub fn column(
@@ -54,19 +113,12 @@ pub fn column(
         let target = plan.schema(&step.target)?;
         *sequence += 1;
         let next = format!("j{sequence}");
-        query.join_as(
-            JoinType::LeftJoin,
-            table(target)?,
-            Alias::new(&next),
-            Expr::col((
-                Alias::new(&alias),
-                Alias::new(&source.field(&step.source_field)?.column),
-            ))
-            .equals((
-                Alias::new(&next),
-                Alias::new(&target.field(&step.target_field)?.column),
-            )),
-        );
+        let mut join = Condition::all();
+        for (left, right) in step.pairs() {
+            join = join.add(Expr::col((Alias::new(&alias), Alias::new(&source.field(left)?.column)))
+                .equals((Alias::new(&next), Alias::new(&target.field(right)?.column))));
+        }
+        query.join_as(JoinType::LeftJoin, table(target)?, Alias::new(&next), join);
         alias = next;
         entity = &step.target;
     }

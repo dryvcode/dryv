@@ -342,6 +342,7 @@ async fn main() {
     assert_eq!(renamed.name, "Renamed");
     assert_eq!(renamed.version, 2);
     proof::targets(&db, &router, &scope, mine, other).await;
+    proof::revoke_during_write(&db, &router, mine).await;
     call(&router, "alice", "DELETE", mine, "", 204).await;
     assert!(list(&router, "alice").await.is_empty());
     assert_eq!(list(&router, "bob").await[0].name, "Team");

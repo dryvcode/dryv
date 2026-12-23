@@ -2,6 +2,10 @@
 
 Generates one crate that stores the contract's persistent entities in SQLite with [rusqlite](https://github.com/rusqlite/rusqlite): tables, indexes, constraints, upgrade on open, row mapping and async repository functions. It covers Schemas with `role: entity` and a `facets.storage` primary key.
 
+With named stores, select a store using the `sqlite` driver. A mismatched driver stops planning.
+
+Every entity module exposes a typed Key. Call seek with a nonzero limit, a direction and an optional complete key. The next page starts strictly beyond that key, even if its row was deleted. For a stable view across multiple reads, call seek_in on one transaction. This low-level key is for trusted callers. Apply authorization and bind any external pagination token to the request in the service.
+
 Rows are the structs of the [Rust types pack](../../types/rust/README.md), so bind all three of its slots:
 
 ```yaml
@@ -83,3 +87,9 @@ Set `workspace_dependencies: true` when the generated crate is a workspace membe
 [workspace.dependencies]
 my-types = { path = "crates/types" }
 ```
+
+## Filtered pages
+
+With a storage lookup by `authorId` and `status`, ordered by `views`, the repository provides `ByAuthorIdStatusOrderByViews`. Its `seek` and `seek_in` methods bind the typed filter and an optional exclusive key. The corresponding `ByAuthorIdStatusOrderByViewsKey` includes the order fields followed by any missing primary key fields. Fields fixed by the filter are omitted from the key. The index follows the same order. A matching unconditional index can serve the lookup. A soft-delete field restricts the lookup to live rows.
+
+Filters support stored scalar values, including SQL null. Seek order fields must be stored, required and non-null. Use one transaction for a stable view if order values can change. Keep the filter and direction bound to any public continuation.

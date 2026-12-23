@@ -1,0 +1,65 @@
+version: dryv/v1alpha1
+sources:
+  authoring:
+    main: { type: python, path: contracts, entrypoint: author.py }
+  packs:
+    local: { path: packs }
+authoring:
+  source: { $ref: "#/sources/authoring/main" }
+destinations:
+  rpc_client: { path: app/generated/rpc_client }
+  rpc_server: { path: app/generated/rpc_server }
+  web: { path: app/generated/web }
+  backend: { path: app/generated/api }
+  client: { path: app/generated/client }
+  types: { path: app/generated/types }
+packs:
+  web:
+    source: { $ref: "#/sources/packs/local", path: web }
+    destination: { $ref: "#/destinations/web" }
+    inputs: { package_name: answer-web }
+  types:
+    source: { $ref: "#/sources/packs/local", path: types }
+    destination: { $ref: "#/destinations/types" }
+    inputs:
+      crate_name: answer_types
+      http: true
+      rpc: true
+      runtime_dependency: '{ path = "../../runtime" }'
+  backend:
+    source: { $ref: "#/sources/packs/local", path: axum }
+    destination: { $ref: "#/destinations/backend" }
+    inputs:
+      crate_name: answer_api
+      types_crate: answer_types
+      types_dependency: '{ path = "../types" }'
+    bind: &shared
+      schema.types: { $ref: "#/packs/types" }
+      property.enum.types: { $ref: "#/packs/types" }
+      property.types: { $ref: "#/packs/types" }
+  client:
+    source: { $ref: "#/sources/packs/local", path: client }
+    destination: { $ref: "#/destinations/client" }
+    inputs:
+      crate_name: answer_client
+      types_crate: answer_types
+      types_dependency: '{ path = "../types" }'
+    bind: *shared
+  rpc_server:
+    source: { $ref: "#/sources/packs/local", path: rpc_server }
+    destination: { $ref: "#/destinations/rpc_server" }
+    inputs:
+      crate_name: answer_rpc_server
+      runtime_dependency: '{ path = "../../runtime" }'
+      types_crate: answer_types
+      types_dependency: '{ path = "../types" }'
+    bind: *shared
+  rpc_client:
+    source: { $ref: "#/sources/packs/local", path: rpc_client }
+    destination: { $ref: "#/destinations/rpc_client" }
+    inputs:
+      crate_name: answer_rpc_client
+      runtime_dependency: '{ path = "../../runtime" }'
+      types_crate: answer_types
+      types_dependency: '{ path = "../types" }'
+    bind: *shared

@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
-from dryv.engine.contracts.generation.migrations import IndexSnapshot, NullPredicateSnapshot
-from dryv.engine.contracts.semantic import DryvIR, SchemaStorageIndex
+from dryv.engine.contracts.generation.migrations import (
+    IndexPredicateSnapshot,
+    IndexSnapshot,
+    IndexTermSnapshot,
+)
+from dryv.engine.contracts.semantic import BooleanProperty, DryvIR, SchemaStorageIndex
 from dryv.engine.modules.generation.migrations.snapshot_names import constraint_name
-from dryv.engine.modules.semantic.invariant_forms import null_condition
-from dryv.engine.modules.semantic.schemas import soft_delete_marker
+from dryv.engine.modules.semantic.invariant_forms import index_conditions
+from dryv.engine.modules.semantic.schemas import effective_field, soft_delete_marker
 from dryv.engine.modules.semantic.validation.definitions.schema_storage import (
     effective_storage_lookups,
 )
@@ -14,23 +18,52 @@ from dryv.engine.modules.semantic.validation.definitions.schema_storage import (
 
 def index_predicate(
     ir: DryvIR, schema: str, index: SchemaStorageIndex
-) -> NullPredicateSnapshot | None:
+) -> IndexPredicateSnapshot | None:
     """A unique index also leaves out deleted records. Raises when no predicate can say it."""
 
     label = f"{schema}: partial index {index.name or index.fields}"
-    predicate = None
+    terms: list[IndexTermSnapshot] = []
     if index.where is not None:
-        condition = null_condition(ir, index.where)
-        if condition is None:
+        conditions = index_conditions(ir, index.where)
+        if not conditions:
             raise ValueError(f"{label} requires a reviewed predicate mapping")
-        predicate = NullPredicateSnapshot(field=condition[0], is_null=condition[1])
+        for condition in conditions:
+            if condition.value is None:
+                term = IndexTermSnapshot(field=condition.field, is_null=condition.equal)
+            else:
+                field = effective_field(ir, schema, condition.field)
+                ref = None if field is None else field.ref
+                if (
+                    not ref
+                    or not ref.startswith("#/properties/primitives/")
+                    or not isinstance(
+                        ir.properties.primitives.get(ref.removeprefix("#/properties/primitives/")),
+                        BooleanProperty,
+                    )
+                ):
+                    raise ValueError(f"{label} requires a boolean field at {condition.field}")
+                term = IndexTermSnapshot(
+                    field=condition.field, boolean=condition.value, negated=not condition.equal
+                )
+            if term not in terms:
+                terms.append(term)
     marker = soft_delete_marker(ir, schema) if index.unique else None
-    if marker is None:
-        return predicate
-    live = NullPredicateSnapshot(field=marker, is_null=True)
-    if predicate not in (None, live):
-        raise ValueError(f"{schema}: a unique rule cannot combine its condition with soft delete")
-    return live
+    if marker is not None:
+        live = IndexTermSnapshot(field=marker, is_null=True)
+        if any(item.field == marker and item != live for item in terms):
+            raise ValueError(f"{label} contradicts the live row requirement")
+        if live not in terms:
+            terms.append(live)
+    if not terms:
+        return None
+    first = terms[0]
+    return IndexPredicateSnapshot(
+        field=first.field,
+        is_null=first.is_null,
+        boolean=first.boolean,
+        negated=first.negated,
+        additional=terms[1:],
+    )
 
 
 def lookup_indexes(ir: DryvIR, schema: str, existing: list[IndexSnapshot]) -> list[IndexSnapshot]:
@@ -41,8 +74,10 @@ def lookup_indexes(ir: DryvIR, schema: str, existing: list[IndexSnapshot]) -> li
     """
 
     marker = soft_delete_marker(ir, schema)
-    live = None if marker is None else NullPredicateSnapshot(field=marker, is_null=True)
-    served = {tuple(index.columns) for index in existing}
+    live = None if marker is None else IndexPredicateSnapshot(field=marker, is_null=True)
+    served = {
+        tuple(index.columns) for index in existing if index.where is None or index.where == live
+    }
     created: list[IndexSnapshot] = []
     for lookup in effective_storage_lookups(ir, schema):
         columns = tuple(dict.fromkeys((*lookup.by, *lookup.order)))

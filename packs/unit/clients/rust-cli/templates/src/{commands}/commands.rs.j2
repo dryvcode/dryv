@@ -1,46 +1,15 @@
-{%- macro kind_of(value) -%}
-{%- if value.is.boolean -%}Kind::Boolean
-{%- elif value.is.integer -%}Kind::Integer
-{%- elif value.is.number -%}Kind::Number
-{%- elif value.is.string or value.is.temporal or value.is.enum -%}Kind::Text
-{%- else -%}Kind::Json
-{%- endif -%}
-{%- endmacro -%}
-{%- macro choices(value) -%}
-{%- if value.is.enum -%}{% for item in value.property.enum.values %}{{ item.value | tojson }}, {% endfor %}{%- endif -%}
-{%- endmacro -%}
-//! One entry per rpc Operation. `lib.rs` builds the command tree from this table.
+//! Each operation descriptor belongs to its domain and feature.
+{% for dependency in file.dependencies %}
+{% for op in operations if op.id == dependency.target.id %}
+#[path = {{ dependency.path.relative | tojson }}]
+mod command_{{ op.group.name.snake }}_{{ op.name.snake }};
+{% endfor %}
+{% endfor %}
 
-{%- set uses = namespace(fields=false) %}
-{%- for op in operations %}{% if op.input is not none and op.input.fields %}{% set uses.fields = true %}{% endif %}{% endfor %}
-{%- if uses.fields %}
-use crate::{Field, Kind, Operation};
-{%- else %}
-use crate::Operation;
-{%- endif %}
-
-pub const OPERATIONS: &[Operation] = &[
-{%- for op in operations %}
-    Operation {
-        group: {{ op.group.name.kebab | tojson }},
-        name: {{ op.name.kebab | tojson }},
-        method: {{ op.facets.rpc.method | tojson }},
-        about: {{ '"' ~ ((op.description or op.name.title) | replace('\\', '\\\\') | replace('"', '\\"') | replace('\n', '\\n') | replace('\r', '\\r')) ~ '"' }},
-        whole_input: {{ 'true' if op.input is not none and op.input.kind == 'schema' else 'false' }},
-        fields: &[
-{%- if op.input is not none %}
-{%- for field in op.input.fields %}
-            Field {
-                flag: {{ field.name.kebab | tojson }},
-                wire: {{ field.name.raw | tojson }},
-                kind: {{ kind_of(field.value) }},
-                required: {{ 'false' if field.optional else 'true' }},
-                repeated: {{ 'true' if field.array is not none else 'false' }},
-                choices: &[{{ choices(field.value) }}],
-            },
-{%- endfor %}
-{%- endif %}
-        ],
-    },
-{%- endfor %}
+pub const OPERATIONS: &[crate::Operation] = &[
+{% for dependency in file.dependencies %}
+{% for op in operations if op.id == dependency.target.id %}
+    command_{{ op.group.name.snake }}_{{ op.name.snake }}::ENTRY,
+{% endfor %}
+{% endfor %}
 ];

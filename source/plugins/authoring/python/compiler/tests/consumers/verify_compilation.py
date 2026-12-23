@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify public consumers through actual project-Python capture and compiler serialization."""
+"""Verify public consumers through actual project-Python capture and serialization and Engine validation."""
 
 from __future__ import annotations
 
@@ -13,6 +13,8 @@ from typing import Literal, TypedDict, cast
 
 from dryv.compiler.modules.execution.project import capture_author_entrypoint
 from dryv.compiler.modules.lowering import compile_document
+from dryv.engine.contracts.semantic import DryvIR
+from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
 ROOT = Path(__file__).resolve().parent
 REPO = next(
@@ -44,7 +46,7 @@ class Result(TypedDict):
     example: str
     entrypoint: str
     status: Literal["passing", "failing"]
-    stage: Literal["capture", "lowering", "serialization", "complete"]
+    stage: Literal["capture", "lowering", "serialization", "validation", "complete"]
     diagnostic: str | None
     declarations: int
     document_sha256: str | None
@@ -127,6 +129,16 @@ def verify(example: str, python: str) -> Result:
         result["stage"] = "serialization"
         serialized = json.dumps(document, sort_keys=True, separators=(",", ":"), allow_nan=False)
         result["document_sha256"] = hashlib.sha256(serialized.encode()).hexdigest()
+        result["stage"] = "validation"
+        validation = validate_runtime_ir(DryvIR.model_validate_json(serialized))
+        if not validation.valid:
+            raise ValueError(
+                " | ".join(
+                    f"{item.code} at {item.path}: {item.message}"
+                    for item in validation.diagnostics
+                    if item.severity == "error"
+                )
+            )
         result["stage"], result["status"] = "complete", "passing"
     except Exception as exc:
         result["diagnostic"] = f"{type(exc).__name__}: {exc}"
@@ -161,7 +173,7 @@ def main() -> int:
         if result["diagnostic"]:
             print(result["diagnostic"], flush=True)
     report = Report(
-        scope="Actual project-interpreter capture, snapshot decode, resolution, lowering and JSON serialization. Engine/IR semantic acceptance is separate.",
+        scope="Actual project-interpreter capture, snapshot decode, resolution, lowering, JSON serialization and Engine Runtime IR validation.",
         interpreter=project_python,
         inputs_sha256=inputs_digest(),
         results=results,

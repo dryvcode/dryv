@@ -42,6 +42,30 @@ def validate_backend_operation(
 
     def selections(items: dict[str, QuerySelection], subject: str) -> None:
         for value in items.values():
+            if isinstance(
+                value, QueryAggregateSelection | QueryCountSelection | QueryExistsSelection
+            ):
+                if value.where:
+                    require("filters" in capabilities.queries, subject, "aggregate filters")
+                if any(
+                    not isinstance(item, QueryComparison | QueryNullCheck) for item in value.where
+                ):
+                    require(
+                        "conditions" in capabilities.queries, subject, "nested aggregate conditions"
+                    )
+                for leaf in leaf_conditions(value.where):
+                    if leaf.column.path:
+                        require(capabilities.related_filters, subject, "related aggregate filters")
+                    if isinstance(leaf, QueryComparison) and leaf.operator in TEXT_MATCH_OPERATORS:
+                        require(
+                            "text-match" in capabilities.queries, subject, "aggregate text matching"
+                        )
+                    if isinstance(leaf, QueryComparison) and leaf.operator in ("in", "not-in"):
+                        require(
+                            "list-filters" in capabilities.queries,
+                            subject,
+                            "aggregate list filters",
+                        )
             if isinstance(value, QueryExpressionSelection):
                 require("expressions" in capabilities.queries, subject, "computed expressions")
             elif isinstance(value, QueryRelatedSelection):
@@ -53,10 +77,13 @@ def validate_backend_operation(
                 selections(value.select, subject)
             elif isinstance(value, QueryCountSelection):
                 require("counts" in capabilities.queries, subject, "counts")
-            elif isinstance(value, QueryAggregateSelection):
-                require("aggregates" in capabilities.queries, subject, f"{value.function}")
-            elif isinstance(value, QueryExistsSelection):
-                require("aggregates" in capabilities.queries, subject, "exists checks")
+            elif isinstance(value, QueryAggregateSelection | QueryExistsSelection):
+                require(
+                    "aggregates" in capabilities.queries
+                    or ("direct-aggregates" in capabilities.queries and len(value.path) == 1),
+                    subject,
+                    f"{value.function if isinstance(value, QueryAggregateSelection) else 'exists'} over {len(value.path)} relations",
+                )
             elif isinstance(value, QueryFieldSelection):
                 require("fields" in capabilities.queries, subject, "field selections")
                 if value.column.path:

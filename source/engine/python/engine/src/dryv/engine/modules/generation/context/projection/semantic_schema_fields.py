@@ -12,6 +12,7 @@ from dryv.engine.contracts.semantic.definitions.schemas import (
 from dryv.engine.contracts.semantic.foundation.refs import ExpressionRef, SchemaFieldRef
 from dryv.engine.modules.generation.context.models import ContextTypeRef
 from dryv.engine.modules.semantic.invariant_forms import spatial_calculation
+from dryv.engine.modules.semantic.validation.definitions.schema_storage import relation_key_pairs
 
 from .classification import project_flags
 from .links import project_semantic_link, semantic_link_source
@@ -41,6 +42,7 @@ class SemanticSchemaFieldProjector(SemanticValueProjector):
         source: SchemaField,
         request: RequestedField,
         *,
+        owner: str,
         primary_key: bool | None,
     ) -> ProjectedObject:
         fields: list[ProjectedField] = []
@@ -129,7 +131,7 @@ class SemanticSchemaFieldProjector(SemanticValueProjector):
                         "relation",
                         ProjectedNull()
                         if source.relation is None
-                        else self._project_relation(source.relation, child),
+                        else self._project_relation(owner, name, source.relation, child),
                     )
                 )
             elif child.name == "related":
@@ -257,12 +259,19 @@ class SemanticSchemaFieldProjector(SemanticValueProjector):
 
     def _project_relation(
         self,
+        owner: str,
+        name: str,
         source: Relation,
         request: RequestedField,
     ) -> ProjectedObject:
         fields: list[ProjectedField] = []
+        pairs = relation_key_pairs(self.session.ir, owner, name)
         for child in requested_children(request, ContextTypeRef("relation")):
-            if child.name == "description":
+            if child.name in {"source_fields", "target_fields"}:
+                index = 0 if child.name == "source_fields" else 1
+                values = tuple(self.names.project(pair[index], child) for pair in pairs)
+                fields.append(ProjectedField(child.name, ProjectedCollection(values)))
+            elif child.name == "description":
                 fields.append(ProjectedField("description", _optional_scalar(source.description)))
             elif child.name == "is":
                 fields.append(

@@ -17,6 +17,9 @@ info:
   frameworks: [seaorm]
   tags: [entities, database, orm, rust]
 
+capabilities:
+  { persistence: true, stores: true, backend: { backend: postgresql } }
+
 plugins:
   - name: jinja
     extensions: [.j2]

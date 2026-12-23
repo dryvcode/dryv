@@ -23,6 +23,7 @@ Url = properties.property("Url", dryv.Property.string.url())
 Uri = properties.property("Uri", dryv.Property.string.uri())
 Slug = properties.property("Slug", dryv.Property.string.slug())
 Hostname = properties.property("Hostname", dryv.Property.string.hostname())
+IpAddress = properties.property("IpAddress", dryv.Property.string.ip())
 Ipv4 = properties.property("Ipv4", dryv.Property.string.ipv4())
 Ipv6 = properties.property("Ipv6", dryv.Property.string.ipv6())
 Ulid = properties.property("Ulid", dryv.Property.string.ulid())
@@ -105,7 +106,7 @@ Decimal = properties.property("Decimal", dryv.Property.number.decimal(precision=
 Bounded = properties.property(
     "Bounded", dryv.Property.number().range(min=0, max=10).multiple_of(0.5)
 )
-Formatted = properties.property("Formatted", dryv.Property.number().format("float64"))
+Formatted = properties.property("Formatted", dryv.Property.number.double().format("float64"))
 MajorMoney = properties.property(
     "MajorMoney", dryv.Property.number.money(currency="KES", precision=12, scale=2)
 )
@@ -130,7 +131,9 @@ Interval = properties.property("Interval", dryv.Property.temporal.interval(Tempo
 BoundedDate = properties.property(
     "BoundedDate", dryv.Property.temporal.date().between(min="2020-01-01", max="2030-01-01")
 )
-DateLimit = properties.computation("DateLimit", dryv.expression.value("2020-01-01"))
+DateLimit = properties.computation(
+    "DateLimit", dryv.expression.date(dryv.expression.in_time_zone(dryv.expression.now(), "UTC"))
+)
 ReferencedDate = properties.property(
     "ReferencedDate", dryv.Property.temporal.date().between(min=DateLimit)
 )

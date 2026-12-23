@@ -21,7 +21,14 @@ def validate_response_headers(
     fields: dict[str, SchemaField] = {}
     output_schema = None
     if operation.output is not None:
-        output_schema = _registry_name(operation.output.value.ref, "schemas")
+        ref = operation.output.value.ref
+        output_schema = _registry_name(ref, "schemas")
+        if binding.member is not None:
+            key = _registry_name(ref, "properties/unions")
+            union = ir.properties.unions.get(key) if key else None
+            member = None if union is None else union.members.get(binding.member)
+            if member is not None and member.root.kind == "reference":
+                output_schema = _registry_name(member.root.ref, "schemas")
     if output_schema is not None:
         fields = dict(effective_fields(ir, output_schema))
     response = binding.response

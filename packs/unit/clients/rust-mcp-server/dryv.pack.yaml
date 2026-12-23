@@ -40,6 +40,11 @@ inputs:
     description: The rpc methods agents may call, such as daemon.status. Only these are exposed.
 
 selections:
+  descriptors:
+    subject: operation
+    filter:
+      all: { facet: rpc }
+    scope: each
   all-operations:
     subject: operation
     filter:
@@ -47,7 +52,15 @@ selections:
     scope: all
 
 templates:
+  descriptor:
+    $ref: "#/selections/descriptors"
+    output:
+      name: $(subject.name.snake)
+      path: [$(group.name.snake), $(feature.name.snake)]
   tools:
     $ref: "#/selections/all-operations"
     output:
       name: tools
+    imports:
+      - $ref: "#/templates/descriptor"
+        members: true

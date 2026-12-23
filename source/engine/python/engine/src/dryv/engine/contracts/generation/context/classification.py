@@ -36,6 +36,7 @@ class SemanticValueClassificationContext(ContextModel):
     url: bool = False
     uri: bool = False
     hostname: bool = False
+    ip: bool = False
     ipv4: bool = False
     ipv6: bool = False
     phone: bool = False
@@ -89,6 +90,7 @@ class PrimitiveClassificationContext(ContextModel):
     url: bool = False
     uri: bool = False
     hostname: bool = False
+    ip: bool = False
     ipv4: bool = False
     ipv6: bool = False
     phone: bool = False

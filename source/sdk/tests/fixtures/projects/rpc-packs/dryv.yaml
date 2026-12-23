@@ -17,12 +17,13 @@ destinations:
 authoring:
   source: { $ref: "#/sources/authoring/main" }
 packs:
-  # Stands in for a second application: `types` takes its enums from this crate.
+  # Stands in for a second application: `types` takes its public values from this crate.
   shared:
     source: { $ref: "#/sources/packs/local", path: unit/types/rust }
     destination: { $ref: "#/destinations/shared" }
     inputs:
       crate_name: fixture-shared
+      deny_unknown_fields: true
   types:
     source: { $ref: "#/sources/packs/local", path: unit/types/rust }
     destination: { $ref: "#/destinations/types" }
@@ -35,6 +36,8 @@ packs:
       shared_types_dependency: '{ path = "../shared" }'
     bind:
       property.enum.types: { $ref: "#/packs/shared" }
+      schema.types: { $ref: "#/packs/shared" }
+      property.types: { $ref: "#/packs/shared" }
   server:
     source:
       { $ref: "#/sources/packs/local", path: unit/backend/rust-jsonrpc-server }
@@ -80,7 +83,7 @@ packs:
     inputs:
       crate_name: fixture-mcp
       runtime_dependency: '{ package = "dryv-jsonrpc-runtime", path = "../../runtime" }'
-      operations: [users.get]
+      operations: [users.get, users.audit]
   python-types:
     source: { $ref: "#/sources/packs/local", path: unit/types/python }
     destination: { $ref: "#/destinations/python-types" }

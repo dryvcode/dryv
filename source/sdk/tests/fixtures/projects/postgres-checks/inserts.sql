@@ -57,3 +57,33 @@ DO $$ BEGIN
     PERFORM pg_temp.expect_check('multidimensional array', extras => ARRAY[['red'], ['green']]);
     PERFORM pg_temp.expect_check('shifted array origin', extras => '[0:0]={red}'::text[]);
 END $$;
+
+INSERT INTO catalog.nodes (id, address, pin, active)
+VALUES (1,'192.0.2.1','123456',true), (2,'192.0.2.1','123456',false),
+       (3,'2001:db8::1','123456',true), (4,'192.0.2.1','123456',NULL);
+DO $$
+DECLARE invalid text;
+BEGIN
+    BEGIN
+        INSERT INTO catalog.nodes (id,address,pin,active) VALUES (5,'192.0.2.1','999999',true);
+        RAISE EXCEPTION 'active address collision accepted';
+    EXCEPTION WHEN unique_violation THEN NULL;
+    END;
+    BEGIN
+        INSERT INTO catalog.nodes (id,address,pin,active) VALUES (5,'::1','123456',false);
+        RAISE EXCEPTION 'inactive pin collision accepted';
+    EXCEPTION WHEN unique_violation THEN NULL;
+    END;
+    FOREACH invalid IN ARRAY ARRAY['12345','1234567','12345x',E'123456\n',E'123456\r','１２３４５６'] LOOP
+        BEGIN
+            INSERT INTO catalog.nodes (id,address,pin) VALUES (5,'::1',invalid);
+            RAISE EXCEPTION 'invalid digits accepted';
+        EXCEPTION WHEN check_violation THEN NULL;
+        END;
+    END LOOP;
+    BEGIN
+        INSERT INTO catalog.nodes (id,address,pin) VALUES (5,'192.0.2.555','123456');
+        RAISE EXCEPTION 'invalid address accepted';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+END $$;

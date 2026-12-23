@@ -88,3 +88,9 @@ bun run source cli test
 ```
 
 Tests follow their owning domains under `tests/`: workspace, API, authoring, resources, environment, Engine, guides and CLI presentation. `tests/architecture/` checks Platform separation; `tests/integration/quickstart.test.ts` runs the real quickstart (it needs `uv`). Immutable inputs live in `tests/fixtures/`; suite-owned temporary directory helpers live in `tests/support/`.
+
+## Interrupted file apply
+
+If the CLI stopped while writing managed files, stop any other generator for this project. Before starting another apply, run `undo --interrupted` at the same project root with the same local state. Recovery checks the pending journal, saved plan, last receipt and file digests. It restores the previous bytes only for files still matching the planned change. An intervening edit blocks the batch. Review the files, then preview generation again.
+
+This command covers managed files in the latest incomplete batch. It leaves custom files and scaffolds alone. It cannot reverse external actions or recover deleted local state. Use ordinary `undo` for a completed apply.

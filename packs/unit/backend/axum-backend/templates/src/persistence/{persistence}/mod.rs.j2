@@ -29,18 +29,58 @@ pub use crate::security::Caller;
 pub use crate::policies::PolicyEvaluator;
 
 #[derive(Clone)]
-pub struct DatabaseService<P> {
+pub struct DatabaseService<P, X = ()> {
+    pub(crate) extensions: Arc<X>,
     pub database: DatabaseConnection,
     pub policies: Arc<P>,
     pub events: Option<Arc<dyn EventPublisher>>,
+    cursor_key: [u8; 32],
 }
 impl<P: PolicyEvaluator> DatabaseService<P> {
     pub fn new(database: DatabaseConnection, policies: P) -> Self {
+        static PROCESS_KEY: std::sync::LazyLock<[u8; 32]> = std::sync::LazyLock::new(|| {
+            let mut bytes = [0; 32];
+            getrandom::fill(&mut bytes).expect("operating system randomness for keyset cursors");
+            bytes
+        });
         Self {
             database,
+            extensions: Arc::new(()),
             policies: Arc::new(policies),
             events: None,
+            cursor_key: *PROCESS_KEY,
+
         }
+    }
+
+    /// Install the typed implementations required by individual feature traits.
+    pub fn with_extensions<X>(self, extensions: X) -> DatabaseService<P, X> {
+        DatabaseService {
+            extensions: Arc::new(extensions),
+            database: self.database,
+            policies: self.policies,
+            events: self.events,
+            cursor_key: self.cursor_key,
+        }
+    }
+}
+
+pub struct Execution<'a> {
+    pub transaction: &'a sea_orm::DatabaseTransaction,
+    pub caller: Option<&'a Caller>,
+    pub trusted: &'a Trusted,
+}
+
+#[async_trait::async_trait]
+pub(crate) trait Extension: Sync {
+    async fn invoke(&self, context: Execution<'_>) -> Result<Option<Wire>, ApiError>;
+}
+
+impl<P: PolicyEvaluator, X: Send + Sync> DatabaseService<P, X> {
+    /// Supply the same random secret to replicas that must accept one another's cursors.
+    pub fn with_cursor_key(mut self, key: [u8; 32]) -> Self {
+        self.cursor_key = key;
+        self
     }
 
     /// Operations that raise events refuse to run without a publisher.
@@ -72,7 +112,21 @@ impl<P: PolicyEvaluator> DatabaseService<P> {
         caller: Option<Caller>,
         client_key: Option<&str>,
     ) -> Result<O, ApiError> {
+        self.execute_using(document, input, caller, client_key, None).await
+    }
+
+    pub(crate) async fn execute_using<I: serde::Serialize, O: serde::de::DeserializeOwned>(
+        &self,
+        document: &str,
+        input: I,
+        caller: Option<Caller>,
+        client_key: Option<&str>,
+        extension: Option<&dyn Extension>,
+    ) -> Result<O, ApiError> {
         let plan = plan::Plan::parse(document)?;
+        if plan.extension.is_some() != extension.is_some() {
+            return Err(ApiError::internal());
+        }
         if plan.emits() && self.events.is_none() {
             tracing::error!(operation = %plan.operation, "No event publisher is configured");
             return Err(ApiError::internal());
@@ -96,15 +150,28 @@ impl<P: PolicyEvaluator> DatabaseService<P> {
         check_input(&plan, &input)?;
         let access::Attempt { transaction, trusted, receipt, cached } =
             self.authorize(&plan, &input, caller.as_ref(), client_key).await?;
-        let cache_key = cache::Key::resolve(&plan, document, caller.as_ref(), &trusted, &input)?;
+        let authority = cursor::Authority { key: &self.cursor_key, document, caller: caller.as_ref() };
+        let cache_key = cache::Key::resolve(&plan, &authority, &trusted, &input)?;
         if let Some(answer) = cached {
             let output = serde_json::from_value(answer).map_err(|_| ApiError::internal())?;
             transaction.commit().await.map_err(|_| ApiError::internal())?;
             return Ok(output);
         }
         let mut emitted = Vec::new();
-        let result = if let Some(atomic) = &plan.atomic {
+        // Extension failure drops this transaction, including any replay reservation.
+        let supplied = match extension {
+            None => None,
+            Some(adapter) => adapter.invoke(Execution {
+                transaction: &transaction,
+                caller: caller.as_ref(),
+                trusted: &trusted,
+            }).await?,
+        };
+        let result = if let Some(answer) = supplied {
+            Ok(answer)
+        } else if let Some(atomic) = &plan.atomic {
             let mut run = atomic::Run {
+                authority: &authority,
                 tx: &transaction,
                 caller: caller.as_ref(),
                 trusted: &trusted,
@@ -114,7 +181,7 @@ impl<P: PolicyEvaluator> DatabaseService<P> {
             emitted = run.events;
             result
         } else if let Some(read) = &plan.read {
-            read::execute(&transaction, &plan, read, &input, &trusted, cache_key.as_ref()).await
+            read::execute(&transaction, &plan, read, &input, &trusted, &authority, cache_key.as_ref()).await
         } else if let Some(write) = &plan.write {
             write::execute(&transaction, &plan, write, &input, &trusted).await
         } else {
@@ -160,7 +227,7 @@ impl<P: PolicyEvaluator> DatabaseService<P> {
 
 /// The input rules of an operation, before anything runs.
 fn check_input(plan: &plan::Plan, input: &Row) -> Result<(), ApiError> {
-    validation::validate_fields(plan, &plan.input_fields, input, "", false)?;
+    validation::validate_fields(plan, &plan.input_fields, input, "", validation::Origin::Input)?;
     if let Some(id) = &plan.input {
         validation::checks(
             &plan.schema(id)?.checks,
@@ -331,7 +398,7 @@ impl<T: serde::de::DeserializeOwned> JsonRequest<T> {
         let Wire::Object(row) = &self.raw else {
             return Err(ApiError::validation("", "Expected an object."));
         };
-        validation::validate_fields(&plan, &plan.input_fields, row, "", false)?;
+        validation::validate_fields(&plan, &plan.input_fields, row, "", validation::Origin::Input)?;
         serde_json::from_value(serde_json::to_value(self.raw).map_err(|_| ApiError::internal())?)
             .map_err(|_| ApiError::validation("", "The request has an invalid value."))
     }

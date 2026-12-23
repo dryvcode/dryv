@@ -61,7 +61,8 @@ def reviewed_matches(match: list[str] | None, deny: list[str] | None) -> tuple[s
     # PostgreSQL text already excludes NUL. No additional regex is necessary.
     if match == [r"^[^\x00]*$"] and deny is None:
         return ()
-    if match and len(match) == 1 and deny is None and _ascii_pattern(match[0]):
+    # ASCII allowlists exclude both line breaks, including a trailing newline in PostgreSQL.
+    if match and len(match) == 1 and deny in (None, ["\n", "\r"]) and _ascii_pattern(match[0]):
         return (match[0],)
     if match and deny == ["\n", "\r"]:
         return _LINE_RULES.get(tuple(match))

@@ -4,12 +4,7 @@
   "description": "Design-time JSON Schema for dryv.pack/v1alpha1. Validates the locked Task 01 pack grammar, typed selections/filters, reference kinds, and finite planning interpolation syntax.",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "version",
-    "key",
-    "source",
-    "info"
-  ],
+  "required": ["version", "key", "source", "info"],
   "properties": {
     "version": {
       "const": "dryv.pack/v1alpha1",
@@ -36,25 +31,18 @@
       "description": "Flat Dryv capability/provider requirements needed to understand or render this pack. External project tools belong in an optional sibling dryv.yaml kind: pack pipeline."
     },
     "layout": {
-      "enum": [
-        "inject",
-        "unit"
-      ],
+      "enum": ["inject", "unit"],
       "default": "inject"
     },
     "package": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "name"
-      ],
+      "required": ["name"],
       "properties": {
         "name": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "$ref"
-          ],
+          "required": ["$ref"],
           "properties": {
             "$ref": {
               "type": "string",
@@ -170,9 +158,7 @@
     "choiceGroup": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "options"
-      ],
+      "required": ["options"],
       "properties": {
         "options": {
           "type": "array",
@@ -188,9 +174,7 @@
     "actionCommand": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "run"
-      ],
+      "required": ["run"],
       "properties": {
         "run": {
           "type": "array",
@@ -220,10 +204,7 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "pinned",
-            "any"
-          ],
+          "required": ["pinned", "any"],
           "properties": {
             "pinned": {
               "type": "string",
@@ -240,14 +221,10 @@
           "additionalProperties": false,
           "oneOf": [
             {
-              "required": [
-                "runtime"
-              ]
+              "required": ["runtime"]
             },
             {
-              "required": [
-                "dev"
-              ]
+              "required": ["dev"]
             }
           ],
           "properties": {
@@ -276,15 +253,10 @@
     "action": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "stage"
-      ],
+      "required": ["stage"],
       "properties": {
         "stage": {
-          "enum": [
-            "files",
-            "final"
-          ]
+          "enum": ["files", "final"]
         },
         "name": {
           "type": "string"
@@ -302,9 +274,7 @@
         "dependencies": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "args"
-          ],
+          "required": ["args"],
           "properties": {
             "args": {
               "type": "array",
@@ -331,13 +301,128 @@
       }
     },
     "actions": {
-      "type": "object",
-      "propertyNames": {
-        "pattern": "^[a-z][a-z0-9-]*$"
-      },
-      "additionalProperties": {
-        "$ref": "#/$defs/action"
-      }
+      "oneOf": [
+        {
+          "$ref": "#/$defs/flatActions"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "files": {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/actionId"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "stage": {
+                    "const": "files"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "extensions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^\\.[A-Za-z0-9][A-Za-z0-9.]*$"
+                    }
+                  },
+                  "dependencies": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["args"],
+                    "properties": {
+                      "args": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                          "$ref": "#/$defs/dependencyArg"
+                        }
+                      }
+                    }
+                  },
+                  "after": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]*$"
+                    }
+                  },
+                  "commands": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/actionCommand"
+                    }
+                  }
+                }
+              }
+            },
+            "final": {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/actionId"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "stage": {
+                    "const": "final"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "extensions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^\\.[A-Za-z0-9][A-Za-z0-9.]*$"
+                    }
+                  },
+                  "dependencies": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["args"],
+                    "properties": {
+                      "args": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                          "$ref": "#/$defs/dependencyArg"
+                        }
+                      }
+                    }
+                  },
+                  "after": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]*$"
+                    }
+                  },
+                  "commands": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/actionCommand"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
     },
     "key": {
       "type": "string",
@@ -350,10 +435,7 @@
     "info": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "title",
-        "version"
-      ],
+      "required": ["title", "version"],
       "properties": {
         "title": {
           "type": "string",
@@ -393,12 +475,7 @@
           }
         },
         "lifecycle": {
-          "enum": [
-            "stable",
-            "preview",
-            "experimental",
-            "deprecated"
-          ],
+          "enum": ["stable", "preview", "experimental", "deprecated"],
           "description": "Author-declared release status. Omit when unknown."
         },
         "deprecation": {
@@ -419,21 +496,15 @@
       "if": {
         "anyOf": [
           {
-            "required": [
-              "deprecation"
-            ]
+            "required": ["deprecation"]
           },
           {
-            "required": [
-              "replacement"
-            ]
+            "required": ["replacement"]
           }
         ]
       },
       "then": {
-        "required": [
-          "lifecycle"
-        ],
+        "required": ["lifecycle"],
         "properties": {
           "lifecycle": {
             "const": "deprecated"
@@ -451,10 +522,29 @@
         "$ref": "#/$defs/slotName"
       },
       "additionalProperties": {
-        "enum": [
-          "required",
-          "recommended",
-          "optional"
+        "oneOf": [
+          {
+            "enum": ["required", "recommended", "optional"]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "strength": {
+                "enum": ["required", "recommended", "optional"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "required": {
+                "type": "boolean"
+              }
+            },
+            "required": ["required"]
+          }
         ]
       },
       "description": "Capability slots this pack imports, keyed by stable semantic slot name so refs such as #/needs/schema.validation resolve directly."
@@ -462,20 +552,14 @@
     "requirement": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "name"
-      ],
+      "required": ["name"],
       "properties": {
         "name": {
           "type": "string",
           "minLength": 1,
           "description": "Dryv capability/provider name, for example jinja. Do not use this for arbitrary project executables such as prettier.",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
-          "examples": [
-            "jinja",
-            "handlebars",
-            "mustache"
-          ]
+          "examples": ["jinja", "handlebars", "mustache"]
         },
         "version": {
           "type": "string",
@@ -497,19 +581,9 @@
     },
     "scope": {
       "type": "string",
-      "enum": [
-        "each",
-        "all",
-        "collects.feature",
-        "collects.group"
-      ],
+      "enum": ["each", "all", "collects.feature", "collects.group"],
       "description": "How matched subjects become template invocation partitions.",
-      "examples": [
-        "each",
-        "all",
-        "collects.feature",
-        "collects.group"
-      ]
+      "examples": ["each", "all", "collects.feature", "collects.group"]
     },
     "tagsValue": {
       "type": "array",
@@ -598,9 +672,7 @@
       "oneOf": [
         {
           "type": "string",
-          "enum": [
-            "storage"
-          ],
+          "enum": ["storage"],
           "description": "One allowed classifier value."
         },
         {
@@ -609,9 +681,7 @@
           "uniqueItems": true,
           "items": {
             "type": "string",
-            "enum": [
-              "storage"
-            ]
+            "enum": ["storage"]
           },
           "description": "One or more allowed classifier values; array matching semantics are defined by the filter bucket."
         }
@@ -622,12 +692,7 @@
       "oneOf": [
         {
           "type": "string",
-          "enum": [
-            "http",
-            "websocket",
-            "rpc",
-            "schedule"
-          ],
+          "enum": ["http", "websocket", "rpc", "schedule"],
           "description": "One allowed classifier value."
         },
         {
@@ -636,12 +701,7 @@
           "uniqueItems": true,
           "items": {
             "type": "string",
-            "enum": [
-              "http",
-              "websocket",
-              "rpc",
-              "schedule"
-            ]
+            "enum": ["http", "websocket", "rpc", "schedule"]
           },
           "description": "One or more allowed classifier values; array matching semantics are defined by the filter bucket."
         }
@@ -652,13 +712,7 @@
       "oneOf": [
         {
           "type": "string",
-          "enum": [
-            "web",
-            "mobile",
-            "desktop",
-            "cli",
-            "embedded"
-          ],
+          "enum": ["web", "mobile", "desktop", "cli", "embedded"],
           "description": "One allowed classifier value."
         },
         {
@@ -667,13 +721,7 @@
           "uniqueItems": true,
           "items": {
             "type": "string",
-            "enum": [
-              "web",
-              "mobile",
-              "desktop",
-              "cli",
-              "embedded"
-            ]
+            "enum": ["web", "mobile", "desktop", "cli", "embedded"]
           },
           "description": "One or more allowed classifier values; array matching semantics are defined by the filter bucket."
         }
@@ -702,6 +750,12 @@
         },
         "facet": {
           "$ref": "#/$defs/schemaFacetValue"
+        },
+        "present_nullable": {
+          "type": "boolean"
+        },
+        "bounded_items": {
+          "type": "boolean"
         }
       }
     },
@@ -718,6 +772,15 @@
         },
         "facet": {
           "$ref": "#/$defs/operationFacetValue"
+        },
+        "relayed": {
+          "type": "boolean"
+        },
+        "background": {
+          "type": "boolean"
+        },
+        "persistent": {
+          "type": "boolean"
         }
       }
     },
@@ -805,16 +868,13 @@
           "title": "property.primitive selection",
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "subject",
-            "scope"
-          ],
+          "required": ["subject", "scope"],
           "properties": {
             "subject": {
               "const": "property.primitive"
             },
             "filter": {
-              "$ref": "#/$defs/commonFilter"
+              "$ref": "#/$defs/primitiveFilter"
             },
             "scope": {
               "$ref": "#/$defs/scope"
@@ -825,10 +885,7 @@
           "title": "property.enum selection",
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "subject",
-            "scope"
-          ],
+          "required": ["subject", "scope"],
           "properties": {
             "subject": {
               "const": "property.enum"
@@ -845,10 +902,7 @@
           "title": "property.composite selection",
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "subject",
-            "scope"
-          ],
+          "required": ["subject", "scope"],
           "properties": {
             "subject": {
               "const": "property.composite"
@@ -865,10 +919,7 @@
           "title": "property.literal selection",
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "subject",
-            "scope"
-          ],
+          "required": ["subject", "scope"],
           "properties": {
             "subject": {
               "const": "property.literal"
@@ -885,10 +936,7 @@
           "title": "property.union selection",
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "subject",
-            "scope"
-          ],
+          "required": ["subject", "scope"],
           "properties": {
             "subject": {
               "const": "property.union"
@@ -905,10 +953,7 @@
           "title": "property.record selection",
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "subject",
-            "scope"
-          ],
+          "required": ["subject", "scope"],
           "properties": {
             "subject": {
               "const": "property.record"
@@ -925,10 +970,7 @@
           "title": "property.tuple selection",
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "subject",
-            "scope"
-          ],
+          "required": ["subject", "scope"],
           "properties": {
             "subject": {
               "const": "property.tuple"
@@ -945,10 +987,7 @@
           "title": "property.generic selection",
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "subject",
-            "scope"
-          ],
+          "required": ["subject", "scope"],
           "properties": {
             "subject": {
               "const": "property.generic"
@@ -965,10 +1004,7 @@
           "title": "property.temporal selection",
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "subject",
-            "scope"
-          ],
+          "required": ["subject", "scope"],
           "properties": {
             "subject": {
               "const": "property.temporal"
@@ -985,10 +1021,7 @@
           "title": "schema selection",
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "subject",
-            "scope"
-          ],
+          "required": ["subject", "scope"],
           "properties": {
             "subject": {
               "const": "schema"
@@ -1005,10 +1038,7 @@
           "title": "expression selection",
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "subject",
-            "scope"
-          ],
+          "required": ["subject", "scope"],
           "properties": {
             "subject": {
               "const": "expression"
@@ -1025,10 +1055,7 @@
           "title": "policy selection",
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "subject",
-            "scope"
-          ],
+          "required": ["subject", "scope"],
           "properties": {
             "subject": {
               "const": "policy"
@@ -1045,10 +1072,7 @@
           "title": "failure selection",
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "subject",
-            "scope"
-          ],
+          "required": ["subject", "scope"],
           "properties": {
             "subject": {
               "const": "failure"
@@ -1065,10 +1089,7 @@
           "title": "event selection",
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "subject",
-            "scope"
-          ],
+          "required": ["subject", "scope"],
           "properties": {
             "subject": {
               "const": "event"
@@ -1085,10 +1106,7 @@
           "title": "operation selection",
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "subject",
-            "scope"
-          ],
+          "required": ["subject", "scope"],
           "properties": {
             "subject": {
               "const": "operation"
@@ -1105,10 +1123,7 @@
           "title": "view selection",
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "subject",
-            "scope"
-          ],
+          "required": ["subject", "scope"],
           "properties": {
             "subject": {
               "const": "view"
@@ -1125,10 +1140,7 @@
           "title": "view.part selection",
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "subject",
-            "scope"
-          ],
+          "required": ["subject", "scope"],
           "properties": {
             "subject": {
               "const": "view.part"
@@ -1145,10 +1157,7 @@
           "title": "workflow selection",
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "subject",
-            "scope"
-          ],
+          "required": ["subject", "scope"],
           "properties": {
             "subject": {
               "const": "workflow"
@@ -1165,10 +1174,7 @@
           "title": "surface selection",
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "subject",
-            "scope"
-          ],
+          "required": ["subject", "scope"],
           "properties": {
             "subject": {
               "const": "surface"
@@ -1187,28 +1193,20 @@
       "type": "string",
       "pattern": "^#/selections/[A-Za-z][A-Za-z0-9_-]*$",
       "description": "Internal reference to a named selection. The reference kind/prefix is statically validated; existence of the target key requires Dryv semantic validation.",
-      "examples": [
-        "#/selections/entities",
-        "#/selections/httpOperations"
-      ],
+      "examples": ["#/selections/entities", "#/selections/httpOperations"],
       "title": "Selection reference"
     },
     "templateRef": {
       "type": "string",
       "pattern": "^#/templates/[A-Za-z][A-Za-z0-9_-]*$",
       "description": "Internal reference to a named template. The reference kind/prefix is statically validated; existence of the target key requires Dryv semantic validation.",
-      "examples": [
-        "#/templates/entity",
-        "#/templates/controller"
-      ],
+      "examples": ["#/templates/entity", "#/templates/controller"],
       "title": "Template reference"
     },
     "templateReference": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "$ref"
-      ],
+      "required": ["$ref"],
       "properties": {
         "$ref": {
           "$ref": "#/$defs/templateRef"
@@ -1218,9 +1216,7 @@
     "importTemplateReference": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "$ref"
-      ],
+      "required": ["$ref"],
       "properties": {
         "$ref": {
           "$ref": "#/$defs/templateRef"
@@ -1285,21 +1281,13 @@
           "pattern": "^[a-z][a-z0-9_-]*$",
           "description": "A named output slot. Usage maps it with packs.<key>.destinations.<slot>; templates without one write to the activation's destination."
         }
-      },
-      "not": {
-        "required": [
-          "symbol",
-          "symbols"
-        ]
       }
     },
     "selectionTemplate": {
       "title": "Selection-driven template",
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "$ref"
-      ],
+      "required": ["$ref"],
       "properties": {
         "$ref": {
           "$ref": "#/$defs/selectionRef"
@@ -1321,6 +1309,9 @@
               }
             ]
           }
+        },
+        "when": {
+          "$ref": "#/$defs/contextKey"
         }
       }
     },
@@ -1328,19 +1319,14 @@
       "title": "Export/barrel template",
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "exports"
-      ],
+      "required": ["exports"],
       "properties": {
         "output": {
           "$ref": "#/$defs/output"
         },
         "barrel": {
           "type": "string",
-          "enum": [
-            "all",
-            "each"
-          ],
+          "enum": ["all", "each"],
           "default": "all",
           "description": "Artifact aggregation cardinality. Omit for default all."
         },
@@ -1351,6 +1337,9 @@
           "items": {
             "$ref": "#/$defs/templateReference"
           }
+        },
+        "when": {
+          "$ref": "#/$defs/contextKey"
         }
       }
     },
@@ -1361,6 +1350,9 @@
       "properties": {
         "output": {
           "$ref": "#/$defs/output"
+        },
+        "when": {
+          "$ref": "#/$defs/contextKey"
         }
       }
     },
@@ -1394,10 +1386,7 @@
               }
             }
           ],
-          "examples": [
-            "templates",
-            "src/templates"
-          ]
+          "examples": ["templates", "src/templates"]
         }
       ]
     },
@@ -1494,9 +1483,7 @@
     "packInputDeclaration": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "type"
-      ],
+      "required": ["type"],
       "properties": {
         "type": {
           "type": "string",
@@ -1526,6 +1513,9 @@
           "items": {
             "$ref": "#/$defs/inputValue"
           }
+        },
+        "selected": {
+          "$ref": "#/$defs/key"
         }
       },
       "description": "Typed project-supplied pack input. Semantic validation ensures default and allowed values match the declared type."
@@ -1564,28 +1554,14 @@
     "viewRoleValue": {
       "oneOf": [
         {
-          "enum": [
-            "dashboard",
-            "detail",
-            "form",
-            "list",
-            "search",
-            "wizard"
-          ]
+          "enum": ["dashboard", "detail", "form", "list", "search", "wizard"]
         },
         {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
           "items": {
-            "enum": [
-              "dashboard",
-              "detail",
-              "form",
-              "list",
-              "search",
-              "wizard"
-            ]
+            "enum": ["dashboard", "detail", "form", "list", "search", "wizard"]
           }
         }
       ]
@@ -1678,22 +1654,14 @@
     "eventRoleValue": {
       "oneOf": [
         {
-          "enum": [
-            "domain",
-            "integration",
-            "notification"
-          ]
+          "enum": ["domain", "integration", "notification"]
         },
         {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
           "items": {
-            "enum": [
-              "domain",
-              "integration",
-              "notification"
-            ]
+            "enum": ["domain", "integration", "notification"]
           }
         }
       ]
@@ -1708,6 +1676,9 @@
         },
         "role": {
           "$ref": "#/$defs/eventRoleValue"
+        },
+        "live": {
+          "type": "boolean"
         }
       }
     },
@@ -1730,24 +1701,14 @@
     "workflowRoleValue": {
       "oneOf": [
         {
-          "enum": [
-            "approval",
-            "process",
-            "saga",
-            "scheduled"
-          ]
+          "enum": ["approval", "process", "saga", "scheduled"]
         },
         {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
           "items": {
-            "enum": [
-              "approval",
-              "process",
-              "saga",
-              "scheduled"
-            ]
+            "enum": ["approval", "process", "saga", "scheduled"]
           }
         }
       ]
@@ -1762,6 +1723,9 @@
         },
         "role": {
           "$ref": "#/$defs/workflowRoleValue"
+        },
+        "durable": {
+          "type": "boolean"
         }
       }
     },
@@ -1784,9 +1748,7 @@
     "slotProvision": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "$ref"
-      ],
+      "required": ["$ref"],
       "properties": {
         "$ref": {
           "$ref": "#/$defs/templateRef"
@@ -1812,14 +1774,12 @@
     },
     "needRef": {
       "type": "string",
-      "pattern": "^#/needs/(schema\\.types|schema\\.validation|schema\\.persistence|property\\.enum\\.types|operation\\.client|operation\\.server)$"
+      "pattern": "^#/needs/(schema\\.types|schema\\.entity\\.types|schema\\.validation|schema\\.persistence|schema\\.examples|property\\.enum\\.types|property\\.types|operation\\.client|operation\\.server|operation\\.implementation|operation\\.usecase|module\\.provider)$"
     },
     "needReference": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "$ref"
-      ],
+      "required": ["$ref"],
       "properties": {
         "$ref": {
           "$ref": "#/$defs/needRef"
@@ -1874,18 +1834,42 @@
             "enum": [
               "authentication",
               "policies",
+              "policy-decisions",
+              "policy-groups",
+              "policy-inclusion",
               "record-scope",
+              "record-scope-alternatives",
+              "record-scope-relation",
               "rate-limit",
               "rate-limit-keys",
               "unknown-properties",
               "query-absent-empty",
+              "full-text",
               "unique-rules",
               "soft-delete",
               "replay-protection",
+              "approval",
+              "background-jobs",
+              "schedules",
+              "relay",
+              "response-exclusion",
+              "response-variants",
+              "credentials",
+              "streams",
               "event-delivery",
               "handwritten-events",
               "live-delivery",
-              "audit"
+              "audit",
+              "cache-isolation",
+              "read-paging",
+              "read-bound",
+              "list-filters",
+              "dynamic-reads",
+              "query-conditions",
+              "query-aggregates",
+              "query-grouping",
+              "operation-paging",
+              "owner-assignment"
             ],
             "type": "string"
           },
@@ -1902,6 +1886,47 @@
             }
           ],
           "default": null
+        },
+        "extensions": {
+          "type": "array",
+          "items": {
+            "enum": ["provider", "query", "service"],
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "execution": {
+          "type": "object",
+          "required": ["$ref"],
+          "additionalProperties": false,
+          "properties": {
+            "$ref": {
+              "type": "string",
+              "pattern": "^#/inputs/[a-z][a-z0-9_]*$"
+            }
+          }
+        },
+        "shared_http_types": {
+          "type": "object",
+          "required": ["$ref"],
+          "additionalProperties": false,
+          "properties": {
+            "$ref": {
+              "type": "string",
+              "pattern": "^#/inputs/[a-z][a-z0-9_]*$"
+            }
+          }
+        },
+        "http_types": {
+          "type": "object",
+          "required": ["$ref"],
+          "additionalProperties": false,
+          "properties": {
+            "$ref": {
+              "type": "string",
+              "pattern": "^#/inputs/[a-z][a-z0-9_]*$"
+            }
+          }
         }
       },
       "title": "PackCapabilities",
@@ -1935,10 +1960,7 @@
           "type": "array"
         }
       },
-      "required": [
-        "up",
-        "supports"
-      ],
+      "required": ["up", "supports"],
       "title": "MigrationPackDefinition",
       "type": "object"
     },
@@ -1958,7 +1980,16 @@
               "relations",
               "nested",
               "counts",
-              "expressions"
+              "expressions",
+              "conditions",
+              "text-match",
+              "aggregates",
+              "direct-aggregates",
+              "grouping",
+              "distinct",
+              "list-filters",
+              "page-numbers",
+              "dynamic"
             ],
             "type": "string"
           },
@@ -1968,6 +1999,11 @@
         "foreign_keys": {
           "default": false,
           "title": "Foreign Keys",
+          "type": "boolean"
+        },
+        "index_nulls_not_distinct": {
+          "default": false,
+          "title": "Index Nulls Not Distinct",
           "type": "boolean"
         },
         "related_filters": {
@@ -2023,10 +2059,7 @@
         },
         "routines": {
           "items": {
-            "enum": [
-              "function",
-              "procedure"
-            ],
+            "enum": ["function", "procedure"],
             "type": "string"
           },
           "title": "Routines",
@@ -2044,11 +2077,7 @@
         },
         "hook_timings": {
           "items": {
-            "enum": [
-              "before",
-              "after",
-              "after-commit"
-            ],
+            "enum": ["before", "after", "after-commit"],
             "type": "string"
           },
           "title": "Hook Timings",
@@ -2056,25 +2085,57 @@
         },
         "hook_coverage": {
           "items": {
-            "enum": [
-              "managed-writes",
-              "all-writes"
-            ],
+            "enum": ["managed-writes", "all-writes"],
             "type": "string"
           },
           "title": "Hook Coverage",
           "type": "array"
-        },
-        "index_nulls_not_distinct": {
-          "type": "boolean",
-          "default": false
         }
       },
-      "required": [
-        "backend"
-      ],
+      "required": ["backend"],
       "title": "BackendCapabilities",
       "type": "object"
+    },
+    "primitiveClause": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "tags": {
+          "$ref": "#/$defs/tagsValue"
+        },
+        "file": {
+          "type": "boolean"
+        }
+      }
+    },
+    "primitiveFilter": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "all": {
+          "$ref": "#/$defs/primitiveClause"
+        },
+        "any": {
+          "$ref": "#/$defs/primitiveClause"
+        },
+        "not": {
+          "$ref": "#/$defs/primitiveClause"
+        }
+      }
+    },
+    "flatActions": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "not": {
+          "enum": ["files", "final"]
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/action"
+      }
     }
   },
   "$id": "https://dryvcode.com/schemas/dryv.pack.schema.json"

@@ -159,6 +159,7 @@ const stringProperty = Object.assign(
     uri: (): StringPropertyDeclaration => formatted("uri"),
     slug: (): StringPropertyDeclaration => formatted("slug"),
     hostname: (): StringPropertyDeclaration => formatted("hostname"),
+    ip: (): StringPropertyDeclaration => formatted("ip"),
     ipv4: (): StringPropertyDeclaration => formatted("ipv4"),
     ipv6: (): StringPropertyDeclaration => formatted("ipv6"),
     uuid: (): StringPropertyDeclaration => formatted("uuid"),

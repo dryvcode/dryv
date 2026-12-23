@@ -1,0 +1,15 @@
+[package]
+name = "test-axum-temporal"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+log_api = { path = "generated/api" }
+log_client = { path = "generated/client" }
+log_types = { path = "generated/types" }
+axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net"] }
+sea-orm = { version = "=2.0.4", default-features = false, features = ["sqlx-postgres", "runtime-tokio-rustls"] }
+serde_json = "1"
+reqwest = { version = "0.13", features = ["json"] }

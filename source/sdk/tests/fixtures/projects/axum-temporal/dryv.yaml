@@ -1,0 +1,37 @@
+version: dryv/v1alpha1
+sources:
+  authoring:
+    main: { type: python, path: contracts, entrypoint: author.py }
+  packs:
+    local: { path: packs }
+authoring:
+  source: { $ref: "#/sources/authoring/main" }
+destinations:
+  backend: { path: app/generated/api }
+  client: { path: app/generated/client }
+  types: { path: app/generated/types }
+packs:
+  types:
+    source: { $ref: "#/sources/packs/local", path: types }
+    destination: { $ref: "#/destinations/types" }
+    inputs: { crate_name: log_types, http: true }
+  backend:
+    source: { $ref: "#/sources/packs/local", path: axum }
+    destination: { $ref: "#/destinations/backend" }
+    inputs:
+      crate_name: log_api
+      repositories: true
+      types_crate: log_types
+      types_dependency: '{ path = "../types" }'
+    bind: &shared
+      schema.types: { $ref: "#/packs/types" }
+      property.enum.types: { $ref: "#/packs/types" }
+      property.types: { $ref: "#/packs/types" }
+  client:
+    source: { $ref: "#/sources/packs/local", path: client }
+    destination: { $ref: "#/destinations/client" }
+    inputs:
+      crate_name: log_client
+      types_crate: log_types
+      types_dependency: '{ path = "../types" }'
+    bind: *shared

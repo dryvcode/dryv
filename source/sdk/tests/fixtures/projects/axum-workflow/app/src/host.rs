@@ -74,6 +74,12 @@ impl Host<Definition> for App {
         fs::write(&temp, serde_json::to_vec(next).unwrap()).unwrap();
         fs::File::open(&temp).unwrap().sync_all().unwrap();
         fs::rename(temp, file).unwrap();
+        if run == "undoSaved"
+            && std::env::args().nth(1).as_deref() == Some(run)
+            && calls(run).last().is_some_and(|name| name == "Unstage")
+        {
+            std::process::exit(93);
+        }
         Ok(())
     }
 
@@ -123,6 +129,7 @@ impl Host<Definition> for App {
         log.push(name.into());
         fs::write(path(key.run).with_extension("calls"), log.join("\n")).unwrap();
         match (key.run, name) {
+            ("undoCrash", "Unstage") => std::process::exit(92),
             ("uncertain", "Stage") => std::process::exit(91),
             ("fail", "Notify") | ("missing", "Finish") | ("undo", "Unstage") => {
                 Ok(Effect::Rejected)

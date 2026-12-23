@@ -161,7 +161,9 @@ pub async fn execute(
         .map_err(|_| ApiError::internal())?;
     let row: Row = serde_json::from_value(json).map_err(|_| ApiError::internal())?;
     if write.kind != "delete" {
-        super::validation::validate_fields(plan, &schema.fields, &row, "", false)?;
+        super::validation::validate_fields(
+            plan, &schema.fields, &row, "", super::validation::Origin::Stored,
+        )?;
         super::validation::checks(
             &schema.checks,
             &Row::from([("value".into(), Wire::Object(row.clone()))]),
@@ -170,7 +172,8 @@ pub async fn execute(
     match &write.returning {
         None => Ok(Wire::Null),
         Some(selections) => {
-            let mut rows = super::read::render(conn, plan, &[row], selections, &Row::new()).await?;
+            let mut rows =
+                super::read::render(conn, plan, schema, &[row], selections, &Row::new()).await?;
             let row = Wire::Object(rows.pop().ok_or_else(ApiError::internal)?);
             Ok(match &write.envelope {
                 None => row,

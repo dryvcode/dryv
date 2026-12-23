@@ -420,6 +420,7 @@ def test_an_operation_answers_once_per_union_member() -> None:
         (lambda o: o[1].update({"member": "file"}), "ir.http.answer_member_duplicate"),
         (lambda o: o[1].update({"member": "other"}), "ir.http.answer_member_invalid"),
         (lambda o: o.pop(), "ir.http.answer_member_missing"),
+        (lambda o: o[1]["response"].update(status=200), "ir.http.answer_status_duplicate"),
         (lambda o: o[1].pop("member"), "ir.http.answer_member_mixed"),
     ],
 )

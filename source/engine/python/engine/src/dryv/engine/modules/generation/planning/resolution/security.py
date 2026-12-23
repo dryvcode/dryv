@@ -98,6 +98,10 @@ def _evaluated(operation: Operation, policies: Policies) -> Iterator[Policy]:
 
 # A new security meaning is one name in SecurityRule and one line here.
 SECURITY_RULES: dict[SecurityRule, Callable[[Operation, Declarations], bool]] = {
+    "response-variants": lambda operation, _: (
+        operation.facets.http is not None
+        and any(output.member is not None for output in operation.facets.http.outputs)
+    ),
     "authentication": lambda operation, _: bool(operation.access.authenticated),
     "policies": lambda operation, _: bool(operation.access.policies),
     "policy-decisions": lambda operation, declared: any(

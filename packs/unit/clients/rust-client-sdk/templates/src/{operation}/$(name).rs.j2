@@ -95,7 +95,23 @@ use crate::{ApiError, Client};
 {% for operation in operations %}
 {%- set http = operation.facets.http -%}
 {#- A response with no representations has no body. -#}
-{%- set sent = namespace(any=operation.output and not http.outputs) -%}
+{%- set sent = namespace(any=operation.output and not http.outputs, variants=false) -%}
+{%- for binding in http.outputs if binding.member %}{% set sent.variants = true %}{% endfor -%}
+{% if sent.variants %}
+{% if not pack.inputs.types_crate or operation.output.array is not none or operation.output.stream %}
+compile_error!("HTTP outcome dispatch requires a shared scalar union");
+{% endif %}
+pub enum {{ operation.name.pascal }}Response {
+{% for binding in http.outputs %}
+    {{ binding.member_name.pascal }} {
+        headers: reqwest::header::HeaderMap,
+{% if binding.representations %}
+        body: {{ rust_type(operation.output.value) }},
+{% endif %}
+    },
+{% endfor %}
+}
+{% endif %}
 {%- for binding in http.outputs if operation.output and binding.representations %}{% set sent.any = true %}{% endfor -%}
 
 
@@ -171,7 +187,7 @@ pub async fn {{ rust_ident(operation.name.snake) }}(
 {%- if operation.input %},
     input: {% if operation.input.kind == 'schema' %}{{ rust_type(operation.input.value) }}{% else %}{{ operation.name.pascal }}Input{% endif %}
 {%- endif %}
-) -> Result<{% if sent.any %}{{ rust_type(operation.output.value) }}{% else %}(){% endif %}, ApiError> {
+) -> Result<{% if sent.variants %}{{ operation.name.pascal }}Response{% elif sent.any %}{% if operation.output.array is not none %}Vec<{{ rust_type(operation.output.value) }}>{% else %}{{ rust_type(operation.output.value) }}{% endif %}{% else %}(){% endif %}, ApiError> {
 {%- set groups = http.input_groups %}
 {% if navigation %}
     let path = {{ operation.name.snake }}_path(&input)?;
@@ -256,7 +272,42 @@ pub async fn {{ rust_ident(operation.name.snake) }}(
 {%- endif %}
 {%- endif %}
 
-{%- if sent.any %}
+{%- if sent.variants %}
+    let response = request.send().await.map_err(crate::client::transport_error)?;
+    let status = response.status();
+    let headers = response.headers().clone();
+    let bytes = response.bytes().await.map_err(crate::client::transport_error)?;
+    match status.as_u16() {
+{%- for binding in http.outputs %}
+        {{ binding.status }} => {
+{%- if binding.file or (binding.representations and (binding.representations | length != 1 or binding.representations[0].kind != 'json' or binding.representations[0].media_type)) %}
+            compile_error!("HTTP outcomes support JSON or an empty body");
+{%- endif %}
+{%- for header in binding.headers %}
+            if headers.get_all({{ rust_string(header.name) }}).iter().count() != 1 {
+                return Err(ApiError::unsupported("Expected a single {{ header.name }} header"));
+            }
+{%- endfor %}
+{%- if binding.representations %}
+            let value = serde_json::from_slice(&bytes).map_err(|_| ApiError {
+                status: Some(status), message: "Invalid outcome body".into(), payload: None,
+            })?;
+{%- else %}
+            if !bytes.is_empty() {
+                return Err(ApiError::unsupported("Unexpected outcome body"));
+            }
+{%- endif %}
+            Ok({{ operation.name.pascal }}Response::{{ binding.member_name.pascal }} {
+                headers,
+{%- if binding.representations %}
+                body: {{ rust_type(operation.output.value) }}::{{ binding.member_name.pascal }}(value),
+{%- endif %}
+            })
+        }
+{%- endfor %}
+        _ => Err(crate::client::response_error(status, &bytes)),
+    }
+{%- elif sent.any %}
     client.execute(request).await
 {%- else %}
     client.execute_empty(request).await

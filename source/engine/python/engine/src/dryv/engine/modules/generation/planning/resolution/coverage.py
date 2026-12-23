@@ -1,0 +1,155 @@
+"""Check selected execution contracts before planning any output files."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+
+from dryv.engine.contracts.engine import Diagnostic
+from dryv.engine.contracts.generation.packs import DryvPack
+from dryv.engine.contracts.generation.usage import DryvUsage
+from dryv.engine.contracts.semantic import Operation
+from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
+from dryv.engine.modules.generation.planning.models import PlanningError
+from dryv.engine.modules.generation.planning.selection import SemanticIndexes
+
+from .http_responses import check_http_responses
+from .security import delegated_rules, unhandled_security_rules
+
+
+def check_coverage(
+    usage: DryvUsage,
+    name: str,
+    manifests: Mapping[str, DryvPack],
+    indexes: SemanticIndexes,
+    owners: dict[tuple[str, str, str], str],
+) -> list[Diagnostic]:
+    activation = usage.packs[name]
+    document = manifests[name]
+    guarantees = document.capabilities
+    check_http_responses(usage, name, manifests, indexes)
+    gate = guarantees.execution
+    enabled = True
+    if gate is not None:
+        control = gate.ref.removeprefix("#/inputs/")
+        enabled = activation.inputs.get(control, document.inputs[control].default) is True
+    bindings = {item.operation.ref: item.role for item in activation.implementations}
+    providers = {item.ref for item in activation.policy_providers}
+    if len(providers) != len(activation.policy_providers):
+        raise PlanningError("operation.provider.duplicate", f"{name}: duplicate policy provider")
+    if providers and (not guarantees.extensions or "policies" not in guarantees.security):
+        raise PlanningError(
+            "operation.provider.unsupported", f"{name}: cannot execute policy providers"
+        )
+    if not enabled and (activation.production or providers or any(bindings.values())):
+        assert gate is not None
+        raise PlanningError(
+            "operation.execution.disabled", f"{name}: enable {gate.ref} for execution"
+        )
+    if enabled and guarantees.extensions:
+        app = usage.application_for_pack(name)
+        required: set[str] = set()
+        for item in indexes.selection.for_subject("operation"):
+            op = item.item
+            ref = item.identity.ref
+            if not isinstance(op, Operation):
+                continue
+            role = bindings.get(ref)
+            if not activation.production and not providers and ref not in bindings:
+                continue
+            label = f"{name} ({document.key}) {ref}"
+            if op.facets.http is None or ref in indexes.relay_operations:
+                if role:
+                    raise PlanningError(
+                        "operation.implementation.unsupported",
+                        f"{label}: select a local HTTP operation",
+                    )
+                continue
+            for policy in op.access.policy_refs():
+                declaration = indexes.ir.policies[policy.ref.removeprefix("#/policies/")]
+                if declaration.custom or (declaration.context and declaration.context.provides):
+                    required.add(policy.ref)
+                    if (providers or activation.production) and policy.ref not in providers:
+                        raise PlanningError(
+                            "operation.provider.missing",
+                            f"{label}: bind {policy.ref} in policy_providers",
+                        )
+            if not activation.production and ref not in bindings:
+                continue
+            if activation.production:
+                key = (
+                    usage.pack_authoring_source_name(activation),
+                    app.application.ref if app else "",
+                    ref,
+                )
+                previous = owners.setdefault(key, name)
+                if previous != name:
+                    raise PlanningError(
+                        "operation.execution.duplicate",
+                        f"{label} HTTP is already executed by {previous}",
+                    )
+            if ref in bindings and not role:
+                raise PlanningError(
+                    "operation.implementation.missing",
+                    f"{label}: specify a supported implementation role",
+                )
+            query = (
+                None
+                if op.query is None
+                else indexes.ir.queries[op.query.query.ref.removeprefix("#/queries/")]
+            )
+            persistent = query is not None or op.mutation is not None
+            if role == "query" and (query is None or isinstance(query, TransactionQuery)):
+                raise PlanningError(
+                    "operation.implementation.unsupported",
+                    f"{label}: a query extension requires an ordinary read",
+                )
+            if role == "provider" and (not persistent or op.execution.cache):
+                raise PlanningError(
+                    "operation.implementation.unsupported",
+                    f"{label}: a provider requires an uncached generated read or write",
+                )
+            if role == "service" and persistent:
+                raise PlanningError(
+                    "operation.implementation.unsupported",
+                    f"{label}: a service cannot discard an authored read or write",
+                )
+            if not role and not persistent:
+                raise PlanningError(
+                    "operation.execution.missing",
+                    f"{label} HTTP: declare a read, write or typed service implementation",
+                )
+            if role and (not op.input or not op.input.schema_ or (op.output and op.output.stream)):
+                raise PlanningError(
+                    "operation.implementation.unsupported",
+                    f"{label}: use a schema input and a non-streaming result",
+                )
+            if role in {"query", "service"} and (op.execution.cache or op.scope or op.paging):
+                raise PlanningError(
+                    "operation.implementation.unsupported",
+                    f"{label}: use generated execution to enforce scope, caching and paging",
+                )
+            if (role or activation.production) and (
+                (op.output and op.output.stream)
+                or (op.input and any(port.stream for port in op.input.fields or []))
+                or op.execution.job
+                or op.execution.approval
+                or op.execution.retry
+                or op.execution.timeout
+                or (op.effects and (op.effects.external or op.effects.transaction == "forbidden"))
+            ):
+                raise PlanningError(
+                    "operation.execution.unsupported",
+                    f"{label}: unsupported stream, job, approval, retry, timeout or transaction effects",
+                )
+        if unused := sorted(providers - required):
+            raise PlanningError(
+                "operation.provider.unused",
+                f"{name}: no selected local HTTP operation requires {unused[0]}",
+            )
+    # A manifest alone is insufficient evidence of delegation to another executor.
+    delegated = delegated_rules(activation, manifests) if not activation.production else frozenset()
+    findings = list(unhandled_security_rules(name, document, indexes, delegated))
+    if findings and activation.production:
+        first = findings[0]
+        raise PlanningError(first.code, first.message, source="pack")
+    return findings

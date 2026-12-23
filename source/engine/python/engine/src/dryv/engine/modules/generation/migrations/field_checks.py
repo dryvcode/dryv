@@ -7,7 +7,10 @@ from dryv.engine.contracts.generation.migrations.checks import (
     CheckOperator,
     CheckSnapshot,
 )
-from dryv.engine.contracts.generation.migrations.patterns import reviewed_matches
+from dryv.engine.contracts.generation.migrations.patterns import (
+    IP_ADDRESS_PATTERN,
+    reviewed_matches,
+)
 from dryv.engine.contracts.semantic import DryvIR, NumberProperty, StringProperty
 from dryv.engine.contracts.semantic.definitions.schemas import SchemaField
 from dryv.engine.contracts.semantic.foundation.common import CanonicalValue
@@ -45,6 +48,10 @@ def _text(field: CheckNode, prop: StringProperty) -> list[CheckNode]:
             checks.append(_operation("equal", size, literal(CanonicalValue(root=length.exact))))
         else:
             checks.extend(_bounds(size, length.min, length.max))
+    if prop.format == "ip":
+        checks.append(
+            _operation("matches", field, literal(CanonicalValue(root=IP_ADDRESS_PATTERN)))
+        )
     if pattern := prop.pattern:
         matches = reviewed_matches(pattern.match, pattern.deny)
         if matches is None or pattern.starts or pattern.ends or pattern.allow:

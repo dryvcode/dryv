@@ -170,6 +170,13 @@ properties:
       group:
         $ref: "#/groups/core"
       kind: date
+  unions:
+    Detail:
+      group: { $ref: "#/groups/core" }
+      discriminant: kind
+      members:
+        label: { kind: primitive, name: string }
+        enabled: { kind: primitive, name: boolean }
 schemas:
   Audit:
     group:
@@ -177,6 +184,15 @@ schemas:
     feature:
       $ref: "#/features/core.Users"
     fields:
+      children:
+        kind: schema
+        $ref: "#/schemas/Audit"
+        optional: true
+        array: { max: 2 }
+      detail:
+        kind: property
+        $ref: "#/properties/unions/Detail"
+        optional: true
       entries:
         kind: property
         $ref: "#/properties/primitives/DisplayName"
@@ -300,3 +316,16 @@ operations:
     facets:
       rpc:
         method: users.touch
+  rpc.EchoAudit:
+    group: { $ref: "#/groups/core" }
+    feature: { $ref: "#/features/core.Users" }
+    role: validate
+    input:
+      fields:
+        - name: audit
+          value: { $ref: "#/schemas/Audit" }
+    output:
+      value: { $ref: "#/schemas/Audit" }
+    facets:
+      rpc:
+        method: users.audit

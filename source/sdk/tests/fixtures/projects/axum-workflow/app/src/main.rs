@@ -46,6 +46,8 @@ async fn worker() {
         "timeout",
         "missing",
         "undo",
+        "undoCrash",
+        "undoSaved",
         "uncertain",
     ] {
         assert_eq!(
@@ -74,8 +76,15 @@ async fn worker() {
 
 #[tokio::main]
 async fn main() {
-    if std::env::args().nth(1).as_deref() == Some("worker") {
-        worker().await;
+    match std::env::args().nth(1).as_deref() {
+        Some("worker") => worker().await,
+        Some(run @ ("undoCrash" | "undoSaved")) => {
+            Run::cancel(&App::default(), &caller("alice"), run)
+                .await
+                .unwrap();
+            panic!("worker failed to stop at the compensation boundary");
+        }
+        _ => {}
     }
     fs::create_dir("control_runs").unwrap();
     let exit = Command::new(std::env::current_exe().unwrap())
@@ -86,6 +95,26 @@ async fn main() {
 
     let mut app = App::default();
     let alice = caller("alice");
+    for (run, exit_code, state) in [
+        ("undoCrash", 92, State::Parked),
+        ("undoSaved", 93, State::Cancelled),
+    ] {
+        let exit = Command::new(std::env::current_exe().unwrap())
+            .arg(run)
+            .status()
+            .unwrap();
+        assert_eq!(exit.code(), Some(exit_code));
+        assert_eq!(calls(run), ["Reserve", "Stage", "Unstage"]);
+        for _ in 0..2 {
+            assert_eq!(Run::resume(&app, &alice, run).await.unwrap(), state);
+        }
+        let mut expected = vec!["Reserve", "Stage", "Unstage"];
+        if state == State::Cancelled {
+            expected.push("Release");
+        }
+        assert_eq!(calls(run), expected);
+    }
+    println!("Unacknowledged undo parked. A saved undo resumed with only the remaining step.");
     let bob = caller("bob");
     let trusted = caller("reviewer");
     let approved = event();

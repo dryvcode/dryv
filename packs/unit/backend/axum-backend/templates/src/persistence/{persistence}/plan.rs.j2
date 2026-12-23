@@ -23,12 +23,20 @@ pub struct Check {
     pub rule: Rule,
     pub failure: Failure,
 }
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TemporalPrecision {
+    Second,
+    Millisecond,
+    Microsecond,
+}
 #[derive(Clone, Debug, Deserialize)]
 pub struct Field {
     pub name: String,
 {% if pack.inputs.snake_case_columns %}    #[serde(rename = "column_snake")]
 {% endif %}    pub column: String,
     pub scalar: String,
+    pub precision: Option<TemporalPrecision>,
     pub optional: bool,
     #[serde(default)]
     pub match_empty: bool,
@@ -81,6 +89,12 @@ pub struct Step {
     #[serde(default)]
     pub matches: Vec<Pair>,
 }
+impl Step {
+    pub fn pairs(&self) -> impl Iterator<Item = (&str, &str)> {
+        std::iter::once((self.source_field.as_str(), self.target_field.as_str()))
+            .chain(self.matches.iter().map(|pair| (pair.source_field.as_str(), pair.target_field.as_str())))
+    }
+}
 #[derive(Clone, Debug, Deserialize)]
 pub struct Column {
     pub path: Vec<Step>,
@@ -99,9 +113,19 @@ pub struct Order {
     pub column: Column,
     pub direction: String,
 }
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Reduction {
+    Sum,
+    Average,
+    Min,
+    Max,
+}
 #[derive(Clone, Debug, Deserialize)]
 pub struct Selection {
     pub name: String,
+    pub function: Option<Reduction>,
+    pub target_field: Option<String>,
     pub kind: String,
     pub column: Option<Column>,
     pub path: Vec<Step>,
@@ -314,6 +338,7 @@ pub struct Atomic {
 }
 #[derive(Clone, Debug, Deserialize)]
 pub struct Plan {
+    pub extension: Option<String>,
     pub cache_seconds: Option<i64>,
     #[serde(default)]
     pub cache_shared: bool,

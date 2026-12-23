@@ -5,14 +5,14 @@ from dryv.author import dryv
 navigation = dryv.Group("readnavigation")
 Id = navigation.property("Id", dryv.Property.string.uuid())
 Text = navigation.property("Text", dryv.Property.string())
-Count = navigation.property("Count", dryv.Property.number.uint32())
+Count = navigation.property("Count", dryv.Property.number.int64().range(min=0))
 
 
 class Database(dryv.Stores):
     main = dryv.Store("main")
 
 
-@navigation.schema("Team")
+@navigation.schema("Team", role=dryv.SchemaRole.ENTITY)
 class Team(dryv.Schema):
     id = dryv.Field(Id)
     name = dryv.Field(Text)
@@ -22,7 +22,7 @@ class Team(dryv.Schema):
         return dryv.SchemaFacets(storage=dryv.Storage("teams"))
 
 
-@navigation.schema("Member")
+@navigation.schema("Member", role=dryv.SchemaRole.ENTITY)
 class Member(dryv.Schema):
     id = dryv.Field(Id)
     team = dryv.Field(Id)
@@ -51,7 +51,9 @@ class MemberRow(dryv.Shape):
 @dryv.shape(source=Team)
 class TeamRow(dryv.Shape):
     name = dryv.column(Team.name)
-    members = dryv.reverse(Member.team, MemberRow)
+    members = dryv.reverse(Member.team, MemberRow).order(
+        lambda row: (row.field(Member.id).order(),)
+    )
     named = dryv.count(
         Member.team,
         target=Member,
@@ -70,9 +72,6 @@ Members = navigation.read(
 )
 Teams = navigation.read(
     "Teams",
-    dryv.Read(Team)
-    .most(100)
-    .select(TeamRow)
-    .where(lambda row, args: (row.reverse(Member.team).field(Member.name).literal("Ada"),)),
+    dryv.Read(Team).most(100).select(TeamRow),
 )
 app = dryv.App("readnavigation").groups(navigation).stores(Database)

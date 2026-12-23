@@ -1,11 +1,20 @@
 """Author-only checks for explicit hooks, constraints and partition layouts."""
 
+from dryv.author import dryv
 from dryv.author.contracts import OperationState, SchemaState
 
 from capability_examples.storagevariants import app
 
 
-def test_storage_variants_capture_with_explicit_hook_sources_and_no_implicit_effects() -> None:
+def test_operation_without_declared_effects_has_no_implicit_effects() -> None:
+    group = dryv.Group("records")
+    group.operation("Observe", dryv.Operation())
+    snapshot = dryv.App("records").groups(group).snapshot()
+    observe = next(item.state for item in snapshot.declarations if item.name == "Observe")
+    assert isinstance(observe, OperationState) and observe.effects is None
+
+
+def test_storage_variants_capture_with_explicit_hook_sources_and_effects() -> None:
     snapshot = app.snapshot()
     schemas = {
         item.name: item.state
@@ -23,8 +32,11 @@ def test_storage_variants_capture_with_explicit_hook_sources_and_no_implicit_eff
     assert constraints["ParentRelation"].description == "A parent in the same tenant"
     assert constraints["ParentRelation"].target_fields == ("id", "tenant")
     assert constraints["Reservations"].where is not None
-    observe = next(item.state for item in snapshot.declarations if item.name == "Notify")
-    assert isinstance(observe, OperationState) and observe.effects is None
+    notify = next(item.state for item in snapshot.declarations if item.name == "Notify")
+    assert isinstance(notify, OperationState) and notify.effects is not None
+    assert notify.effects.transaction == "participant"
+    assert [store.ref for store in notify.effects.writes] == ["#/stores/main"]
+    assert not notify.effects.reads and not notify.effects.external
     for name, strategy in (("Regional", "list"), ("NumberRange", "range"), ("Daily", "range")):
         facets = schemas[name].facets
         assert facets is not None and facets.storage is not None
