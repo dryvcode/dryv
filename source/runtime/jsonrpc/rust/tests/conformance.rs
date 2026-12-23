@@ -474,3 +474,64 @@ async fn subscribers_only_receive_their_scopes_live_and_replayed() {
     right.close().await;
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[tokio::test]
+async fn server_authority_limits_live_and_replayed_events_after_revocation() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    let hub = Arc::<EventHub>::default();
+    let grant = Arc::new(AtomicBool::new(true));
+    let current = grant.clone();
+    let (client, dir) = configured_pair(ServerConfig {
+        events: hub.clone(),
+        event_access: Some(Arc::new(move |event, scope| {
+            event == "UserCreated"
+                && (scope == Some("public")
+                    || (scope == Some("one") && current.load(Ordering::SeqCst)))
+        })),
+        ..config()
+    })
+    .await;
+    client.initialize().await.unwrap();
+    let seen = record(&client);
+    let started = client.watch(SubscribeParams::default()).await.unwrap();
+    let publish =
+        |scope: &str, id: &str| hub.publish_scoped("UserCreated", scope, &json!({ "id": id }));
+    publish("one", "allowed");
+    publish("two", "denied");
+    grant.store(false, Ordering::SeqCst);
+    publish("one", "revoked");
+    hub.publish("UserCreated", &json!({ "id": "unscoped" }));
+    publish("public", "barrier");
+    // The response follows all previously queued notifications.
+    let future = client
+        .watch(SubscribeParams {
+            after: Some(u64::MAX),
+            epoch: Some(started.epoch.clone()),
+            ..SubscribeParams::default()
+        })
+        .await
+        .unwrap();
+    assert!(future.truncated);
+    assert_eq!(*seen.lock().unwrap(), ["allowed", "barrier"]);
+    client.close().await;
+
+    let resumed = connected(dir.join("d.sock").to_str().unwrap(), "new-name").await;
+    let replay = record(&resumed);
+    let result = resumed
+        .watch(SubscribeParams {
+            after: Some(started.seq),
+            epoch: Some(started.epoch),
+            scopes: Some(vec!["public".into(), "one".into(), "two".into()]),
+            ..SubscribeParams::default()
+        })
+        .await
+        .unwrap();
+    assert!(!result.truncated);
+    publish("one", "still-denied");
+    publish("public", "live");
+    resumed.watch(SubscribeParams::default()).await.unwrap();
+    assert_eq!(*replay.lock().unwrap(), ["barrier", "live"]);
+    resumed.close().await;
+    std::fs::remove_dir_all(dir).unwrap();
+}

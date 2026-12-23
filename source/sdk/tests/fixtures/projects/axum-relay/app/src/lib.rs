@@ -143,7 +143,7 @@ impl Provider for Worker {
             || call.identity() != &identity()
             || call.input().digest != "approved-digest"
             || call.input().description != " Δ\n  exact "
-            || self.now.load(SeqCst) >= 10
+            || self.now.load(SeqCst) as u64 >= call.route().approval_ttl_seconds.unwrap()
             || !self.approval.swap(false, SeqCst)
         {
             return Err(ApiError::denied());

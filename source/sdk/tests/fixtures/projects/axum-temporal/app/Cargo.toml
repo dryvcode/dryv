@@ -5,6 +5,7 @@ edition = "2021"
 publish = false
 
 [dependencies]
+async-trait = "0.1"
 log_api = { path = "generated/api" }
 log_client = { path = "generated/client" }
 log_types = { path = "generated/types" }

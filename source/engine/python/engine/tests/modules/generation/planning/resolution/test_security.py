@@ -135,3 +135,41 @@ def test_production_activation_stops_on_unhandled_requirements() -> None:
         problem.severity == "error" and "rate-limit-keys" in problem.message
         for problem in plan.diagnostics
     )
+
+
+def test_production_rpc_dispatch_checks_only_selected_operation_plans() -> None:
+    pack = _PACK.replace("scope: each", "scope: each\n    filter: { all: { facet: rpc } }")
+    ir = (
+        _IR
+        + """
+  Read:
+    group: { $ref: '#/groups/core' }
+    facets: { rpc: { method: core.read } }
+"""
+    )
+    for timeout in ("", "    execution: { timeout: { seconds: 5 } }\n"):
+        project = project_from_documents(
+            ir=ir + timeout,
+            manifests={"demo": pack},
+            resources=(
+                TextFile(
+                    path="packs/demo/templates/{handler}/$(subject.name.kebab).rs",
+                    content="handler",
+                ),
+            ),
+        )
+        usage = project.workspace.files[0]
+        assert isinstance(usage, TextFile)
+        project.workspace.files[0] = TextFile(
+            path=usage.path,
+            content=usage.content.replace("    source:", "    production: true\n    source:"),
+        )
+        plan = plan_project(project)
+        if timeout:
+            assert not plan.success
+            assert any(
+                d.code == "operation.execution.unsupported" and "#/operations/Read" in d.message
+                for d in plan.diagnostics
+            ), plan.diagnostics
+        else:
+            assert plan.success and not plan.diagnostics, plan.diagnostics

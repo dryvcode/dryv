@@ -1,7 +1,7 @@
 //! The daemon's Event log: numbers each Event, keeps the recent ones and fans them out.
 
 use std::collections::{HashMap, VecDeque};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
@@ -15,15 +15,24 @@ use crate::protocol::{self, SubscribeParams, SubscribeResult, METHOD_EVENT};
 /// Events kept for clients that resume. Smaller than a session's queue, so a replay always fits.
 const RETAINED: usize = 512;
 
+/// Trusted per-connection authorization. Runs under the log lock, so use a
+/// nonblocking lookup and never call back into the hub.
+pub type EventAccess = Arc<dyn Fn(&str, Option<&str>) -> bool + Send + Sync>;
+
 #[derive(Clone)]
 pub(crate) struct Session {
     pub(crate) id: u64,
+    pub(crate) access: Option<EventAccess>,
     pub(crate) tx: mpsc::Sender<String>,
     /// Cancelled when the client reads too slowly to keep up.
     pub(crate) closing: CancellationToken,
 }
 
 impl Session {
+    fn allows(&self, event: &str, scope: Option<&str>) -> bool {
+        self.access.as_ref().is_none_or(|check| check(event, scope))
+    }
+
     /// Queues a line, closing the session when its queue is full. It can resume after reconnecting.
     pub(crate) fn push(&self, line: String) -> bool {
         let queued = self.tx.try_send(line).is_ok();
@@ -47,7 +56,9 @@ impl Watcher {
             list.as_ref()
                 .is_none_or(|items| items.iter().any(|item| item == value))
         };
-        listed(&self.events, event) && scope.is_none_or(|scope| listed(&self.scopes, scope))
+        listed(&self.events, event)
+            && scope.is_none_or(|scope| listed(&self.scopes, scope))
+            && self.session.allows(event, scope)
     }
 }
 
@@ -120,7 +131,7 @@ impl EventHub {
         }
         let line = framing::encode(&protocol::notification(METHOD_EVENT, Some(params)));
         if let Some(caller) = caller {
-            if !log.watchers.contains_key(&caller.id) {
+            if !log.watchers.contains_key(&caller.id) && caller.allows(event, scope) {
                 caller.push(line.clone());
             }
         }
@@ -146,10 +157,13 @@ impl EventHub {
             .epoch
             .as_deref()
             .is_none_or(|epoch| epoch == self.epoch);
-        let oldest = log.retained.front().map_or(log.seq + 1, |entry| entry.seq);
-        let truncated = params
-            .after
-            .is_some_and(|after| !same_daemon || after + 1 < oldest);
+        let oldest = log
+            .retained
+            .front()
+            .map_or(log.seq.saturating_add(1), |entry| entry.seq);
+        let truncated = params.after.is_some_and(|after| {
+            !same_daemon || after > log.seq || after < oldest.saturating_sub(1)
+        });
         let after = match params.after {
             Some(after) if same_daemon => after,
             Some(_) => 0,

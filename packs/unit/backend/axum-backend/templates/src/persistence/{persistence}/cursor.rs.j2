@@ -16,6 +16,7 @@ use sha2::{Digest, Sha256};
 
 pub(super) struct Authority<'a> {
     pub key: &'a [u8; 32],
+    pub revision: Option<u64>,
     pub document: &'a str,
     pub caller: Option<&'a super::Caller>,
 }
@@ -54,7 +55,7 @@ impl Page<'_> {
             .collect();
         let context = serde_json::to_vec(&(
             "keyset/v1", self.authority.document, &self.plan.operation,
-            self.authority.subject(), self.trusted, filters,
+            self.authority.subject(), self.trusted, filters, self.authority.revision,
         )).map_err(|_| ApiError::internal())?;
         let mut mac = Hmac::<Sha256>::new_from_slice(self.authority.key)
             .map_err(|_| ApiError::internal())?;

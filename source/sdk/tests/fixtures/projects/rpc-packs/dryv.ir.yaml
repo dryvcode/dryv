@@ -297,6 +297,7 @@ operations:
         method: users.get
   rpc.TouchUser:
     execution:
+      expiry: { seconds: 120 }
       approval:
         - { $ref: "#/operations/rpc.TouchUser", direction: input, field: id }
     description: 'Read a user''s <record> & "say" so — café.'

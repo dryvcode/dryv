@@ -48,6 +48,7 @@ async fn worker() {
         "undo",
         "undoCrash",
         "undoSaved",
+        "retry",
         "uncertain",
     ] {
         assert_eq!(
@@ -63,7 +64,7 @@ async fn worker() {
             Run::resume(&app, &alice, run).await.unwrap(),
             State::Waiting
         );
-        if run == "fail" {
+        if matches!(run, "fail" | "retry") {
             assert!(
                 Run::deliver(&app, &caller("reviewer"), message(run, &event()))
                     .await
@@ -123,6 +124,68 @@ async fn main() {
         State::Parked
     );
     assert_eq!(calls("uncertain"), ["Reserve", "Stage"]);
+    assert_eq!(
+        Run::reconcile(&app, &alice, "uncertain").await.unwrap(),
+        State::Parked
+    );
+    app.receipts = true;
+    assert!(Run::reconcile(&app, &bob, "uncertain").await.is_err());
+    app.deny = true;
+    assert!(Run::reconcile(&app, &alice, "uncertain").await.is_err());
+    app.deny = false;
+    assert_eq!(
+        Run::reconcile(&app, &alice, "uncertain").await.unwrap(),
+        State::Ready
+    );
+    assert!(Run::reconcile(&app, &alice, "uncertain").await.is_err());
+    assert_eq!(
+        Run::resume(&app, &alice, "uncertain").await.unwrap(),
+        State::Waiting
+    );
+    assert_eq!(calls("uncertain"), ["Reserve", "Stage"]);
+    assert_eq!(
+        Run::reconcile(&app, &alice, "undoCrash").await.unwrap(),
+        State::Compensating
+    );
+    assert_eq!(
+        Run::resume(&app, &alice, "undoCrash").await.unwrap(),
+        State::Cancelled
+    );
+    assert_eq!(
+        calls("undoCrash"),
+        ["Reserve", "Stage", "Unstage", "Release"]
+    );
+    assert!(Run::resume(&app, &alice, "retry").await.is_err());
+    assert_eq!(
+        Run::resume(&app, &alice, "retry").await.unwrap(),
+        State::Parked
+    );
+    assert_eq!(
+        Run::reconcile(&app, &alice, "retry").await.unwrap(),
+        State::Ready
+    );
+    assert_eq!(calls("retry"), ["Reserve", "Stage", "Activate"]);
+    // Both workers load the same revision before either can claim the retry.
+    app.race = Some(tokio::sync::Barrier::new(2));
+    let workers = tokio::join!(
+        Run::resume(&app, &alice, "retry"),
+        Run::resume(&app, &alice, "retry")
+    );
+    app.race = None;
+    assert!(matches!(
+        workers,
+        (Ok(State::Succeeded), Err(_)) | (Err(_), Ok(State::Succeeded))
+    ));
+    assert_eq!(
+        Run::resume(&app, &alice, "retry").await.unwrap(),
+        State::Succeeded
+    );
+    println!("Two workers loaded one fenced retry. Only one claimed the next revision.");
+    assert_eq!(
+        calls("retry"),
+        ["Reserve", "Stage", "Activate", "Notify", "Finish"]
+    );
+    println!("Verified interrupted calls, undo receipts, unknown outcomes and fenced retry.");
     assert!(Run::resume(&app, &bob, "ok").await.is_err());
     assert!(Run::cancel(&app, &bob, "ok").await.is_err());
     assert!(Run::start(&app, &bob, "ok", input()).await.is_err());

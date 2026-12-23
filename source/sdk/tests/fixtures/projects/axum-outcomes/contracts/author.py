@@ -3,7 +3,7 @@
 from typing import ClassVar
 
 from dryv.author import dryv
-from dryv.author.http import Http, Req, Response, RestOf, named
+from dryv.author.http import Etag, Http, IfMatch, Req, Response, RestOf, named
 from dryv.author.operation import Operation
 from dryv.author.rpc import Rpc
 
@@ -64,7 +64,8 @@ class Edit(dryv.Schema):
 
 
 stale = group.failure("Stale", "VERSION_CONFLICT")
-rename = group.feature("Records").operation(
+records = group.feature("Records")
+rename = records.operation(
     "Rename",
     input=Edit,
     output=Edit,
@@ -77,6 +78,35 @@ rename = group.feature("Records").operation(
         .res(200)
         .failure(stale, status=409),
         rpc=Rpc("records.edit"),
+    ),
+)
+
+
+@group.schema
+class ArchiveRequest(dryv.Schema):
+    record_id = dryv.Field(text)
+    revision = dryv.Field(text).optional()
+
+
+@group.schema
+class Archived(dryv.Schema):
+    revision = dryv.Field(text)
+
+
+archive = records.operation(
+    "Archive",
+    input=ArchiveRequest,
+    output=Archived,
+    failures=stale,
+    facets=dryv.OperationFacets(
+        http=Http.post(
+            "/records/{itemId}/archive",
+            Req(
+                path=named(ArchiveRequest.record_id, "itemId"),
+                headers=IfMatch(ArchiveRequest.revision),
+            ),
+            Response(200, Archived, headers=Etag(Archived.revision)),
+        ).failure(stale, status=412)
     ),
 )
 
@@ -111,4 +141,4 @@ class Browse(Operation):
     )
 
 
-app = dryv.App("tickets").groups(group).provides(endpoint, rename, Browse)
+app = dryv.App("tickets").groups(group).provides(endpoint, rename, archive, Browse)

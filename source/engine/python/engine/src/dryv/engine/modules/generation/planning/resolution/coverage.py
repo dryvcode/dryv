@@ -13,7 +13,7 @@ from dryv.engine.modules.generation.planning.models import PlanningError
 from dryv.engine.modules.generation.planning.selection import SemanticIndexes
 
 from .http_responses import check_http_responses
-from .security import delegated_rules, unhandled_security_rules
+from .security import delegated_rules, selected_operations, unhandled_security_rules
 
 
 def check_coverage(
@@ -45,10 +45,24 @@ def check_coverage(
         raise PlanningError(
             "operation.execution.disabled", f"{name}: enable {gate.ref} for execution"
         )
-    if enabled and guarantees.extensions:
+
+    def claim(ref: str, facet: str) -> None:
         app = usage.application_for_pack(name)
+        key = (
+            usage.pack_authoring_source_name(activation),
+            app.application.ref if app else "",
+            f"{facet}:{ref}",
+        )
+        previous = owners.setdefault(key, name)
+        if previous != name:
+            raise PlanningError(
+                "operation.execution.duplicate",
+                f"{name} ({document.key}) {ref} {facet} is already executed by {previous}",
+            )
+
+    if enabled and guarantees.extensions:
         required: set[str] = set()
-        for item in indexes.selection.for_subject("operation"):
+        for item in selected_operations(document, indexes):
             op = item.item
             ref = item.identity.ref
             if not isinstance(op, Operation):
@@ -76,17 +90,7 @@ def check_coverage(
             if not activation.production and ref not in bindings:
                 continue
             if activation.production:
-                key = (
-                    usage.pack_authoring_source_name(activation),
-                    app.application.ref if app else "",
-                    ref,
-                )
-                previous = owners.setdefault(key, name)
-                if previous != name:
-                    raise PlanningError(
-                        "operation.execution.duplicate",
-                        f"{label} HTTP is already executed by {previous}",
-                    )
+                claim(ref, "HTTP")
             if ref in bindings and not role:
                 raise PlanningError(
                     "operation.implementation.missing",
@@ -152,4 +156,36 @@ def check_coverage(
     if findings and activation.production:
         first = findings[0]
         raise PlanningError(first.code, first.message, source="pack")
+    if activation.production and document.info.purpose == "backend" and not guarantees.extensions:
+        # A dispatch-only server cannot assume a service implements a database plan
+        # or controls invocation timing. Require an explicit RPC selection.
+        operations = [s for s in document.selections.values() if s.subject == "operation"]
+        if not operations or not all(
+            s.filter and s.filter.all and s.filter.all.facet == "rpc" for s in operations
+        ):
+            raise PlanningError(
+                "operation.execution.unsupported", f"{name}: no production execution contract"
+            )
+        for item in selected_operations(document, indexes):
+            op = item.item
+            if not isinstance(op, Operation):
+                continue
+            ref = item.identity.ref
+            if (
+                op.query
+                or op.mutation
+                or op.effects
+                or op.execution.transaction
+                or op.execution.retry
+                or op.execution.timeout
+                or op.execution.stream
+                or op.execution.cache
+                or op.execution.invalidates
+                or op.execution.mode != "sync"
+            ):
+                raise PlanningError(
+                    "operation.execution.unsupported",
+                    f"{name} {ref}: RPC dispatch cannot implement this execution plan",
+                )
+            claim(ref, "RPC")
     return findings

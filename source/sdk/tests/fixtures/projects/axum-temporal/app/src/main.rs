@@ -13,6 +13,29 @@ use std::sync::Arc;
 struct Access;
 impl PolicyEvaluator for Access {}
 
+struct LogRevision;
+
+#[async_trait::async_trait]
+impl log_api::persistence::PageRevision for LogRevision {
+    async fn revision(
+        &self,
+        tx: &sea_orm::DatabaseTransaction,
+        operation: &str,
+    ) -> Result<u64, log_api::ApiError> {
+        assert!(operation.ends_with("ListEntries"));
+        let row = tx
+            .query_one_raw(Statement::from_string(
+                DbBackend::Postgres,
+                "SELECT revision FROM log.revisions",
+            ))
+            .await
+            .unwrap()
+            .unwrap();
+        let value: i64 = row.try_get("", "revision").unwrap();
+        Ok(u64::try_from(value).unwrap())
+    }
+}
+
 const PLAN: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/generated/api/src/plans/log_list_entries.json"
@@ -207,15 +230,69 @@ async fn main() {
         let writer = Database::connect(std::env::var("DATABASE_URL").unwrap())
             .await
             .unwrap();
+        db.execute_unprepared(
+            "
+            CREATE TABLE log.revisions (revision bigint NOT NULL);
+            INSERT INTO log.revisions VALUES (0);
+            CREATE FUNCTION log.advance_revision() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN UPDATE log.revisions SET revision=revision+1; RETURN NULL; END $$;
+            CREATE TRIGGER changed AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON log.observations
+              FOR EACH STATEMENT EXECUTE FUNCTION log.advance_revision();
+            CREATE TRIGGER changed AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON log.instruments
+              FOR EACH STATEMENT EXECUTE FUNCTION log.advance_revision()",
+        )
+        .await
+        .unwrap();
+        let guarded =
+            DatabaseService::new(db.clone(), Access).with_page_revision(Arc::new(LogRevision));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let stable = format!("http://{}", listener.local_addr().unwrap());
+        let router = build_log_history_router(Arc::new(guarded));
+        tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+        let initial = get(&stable, "").await;
+        check(&initial, first, true);
+        let continuation = format!("after={}", initial["next"].as_str().unwrap());
+        check(&get(&stable, &continuation).await, last, false);
+        assert_ne!(initial["next"], raw["next"]);
         let exchange = format!(
             "UPDATE log.observations AS a SET observed=b.observed
              FROM log.observations AS b
-             WHERE (a.id='{0}' AND b.id='{1}') OR (a.id='{1}' AND b.id='{0}');
-             TRUNCATE dryv_read_cache",
+             WHERE (a.id='{0}' AND b.id='{1}') OR (a.id='{1}' AND b.id='{0}')",
             id(51),
             id(2)
         );
         writer.execute_unprepared(&exchange).await.unwrap();
+        // Both pages are still cached. Neither may survive a dataset revision change.
+        let stale = reqwest::get(format!("{stable}/entries?{continuation}"))
+            .await
+            .unwrap();
+        assert_eq!(stale.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        let issue: Value = stale.json().await.unwrap();
+        assert_eq!(issue["code"], "validation_error");
+        assert_eq!(issue["issues"][0]["path"], "after");
+        let current = get(&stable, "").await;
+        assert_eq!(current["items"][0]["id"], id(2));
+        writer
+            .execute_unprepared("UPDATE log.instruments SET tick=tick")
+            .await
+            .unwrap();
+        let related = reqwest::get(format!(
+            "{stable}/entries?after={}",
+            current["next"].as_str().unwrap()
+        ))
+        .await
+        .unwrap();
+        assert_eq!(related.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        let issue: Value = related.json().await.unwrap();
+        assert_eq!(issue["code"], "validation_error");
+        assert_eq!(issue["issues"][0]["path"], "after");
+        println!(
+            "Revision-bound pages rejected stale continuations after base and related writes."
+        );
+        writer
+            .execute_unprepared("TRUNCATE dryv_read_cache")
+            .await
+            .unwrap();
         let mut repeated = expected_entry(51, &precision);
         repeated["moment"] = expected_entry(2, &precision)["moment"].clone();
         check(
@@ -224,6 +301,10 @@ async fn main() {
             false,
         );
         writer.execute_unprepared(&exchange).await.unwrap();
+        writer
+            .execute_unprepared("TRUNCATE dryv_read_cache")
+            .await
+            .unwrap();
         check(&get(&url, &format!("after={cursor}")).await, last, false);
         println!("Live cursor repeated 51 and skipped 2 after sort keys crossed the boundary.");
     }

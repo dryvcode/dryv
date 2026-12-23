@@ -23,6 +23,8 @@ from dryv.engine.contracts.semantic.definitions.queries import (
 )
 from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
 from dryv.engine.modules.generation.planning.selection import SemanticIndexes
+from dryv.engine.modules.generation.planning.selection.index import IndexedSemanticSubject
+from dryv.engine.modules.generation.planning.selection.matching import matches_selection
 
 Policies = dict[str, Policy]
 
@@ -105,7 +107,8 @@ SECURITY_RULES: dict[SecurityRule, Callable[[Operation, Declarations], bool]] = 
     "authentication": lambda operation, _: bool(operation.access.authenticated),
     "policies": lambda operation, _: bool(operation.access.policies),
     "policy-decisions": lambda operation, declared: any(
-        policy.decides is not None for policy in _evaluated(operation, declared.policies)
+        policy.decides is not None or policy.rule is not None
+        for policy in _evaluated(operation, declared.policies)
     ),
     "policy-groups": lambda operation, _: any(
         len(group) > 1 for group in operation.access.requirements()
@@ -282,6 +285,16 @@ def delegated_rules(
     )
 
 
+def selected_operations(
+    pack: DryvPack, indexes: SemanticIndexes
+) -> Iterator[IndexedSemanticSubject]:
+    """A backend may select the same operation at several output scopes."""
+    selections = [s for s in pack.selections.values() if s.subject == "operation"]
+    for item in indexes.selection.for_subject("operation"):
+        if not selections or any(matches_selection(item, s) for s in selections):
+            yield item
+
+
 def unhandled_security_rules(
     activation: str,
     pack: DryvPack,
@@ -311,7 +324,12 @@ def unhandled_security_rules(
         queries={f"#/queries/{name}": query for name, query in indexes.ir.queries.items()},
         schemas={f"#/schemas/{name}": schema for name, schema in indexes.ir.schemas.items()},
     )
-    for subject in indexes.selection.for_subject("operation"):
+    subjects = (
+        selected_operations(pack, indexes)
+        if pack.info.purpose == "backend"
+        else iter(indexes.selection.for_subject("operation"))
+    )
+    for subject in subjects:
         operation = subject.item
         if not isinstance(operation, Operation):
             continue

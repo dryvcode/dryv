@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Parse strong If-Match headers into the declared revision type, including shared properties.
+
+- Require the generated database service on all repository routes.
+- Bind keyset pages to an optional dataset revision and expose the effective relay approval lifetime.
+- Reconcile interrupted workflow calls and compensation using provider receipts or fenced attempts.
+
 - Redact sensitive fields when formatting generated models with Rust `Debug`. Serialization and request handling are unchanged.
 
 - Evaluate the `null`, `empty` and `text` (contains, starts-with, ends-with) rule nodes in persistence checks.

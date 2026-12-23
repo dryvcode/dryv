@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Serialize the underlying shared revision value in the If-Match header.
+
 - Accept an explicit replay key on client-keyed writes. Reject empty, comma-separated and malformed keys before sending.
 
 - Qualify model references and transport helpers at their use sites, and make paths and requests mutable only when needed. Strip URLs from transport errors.

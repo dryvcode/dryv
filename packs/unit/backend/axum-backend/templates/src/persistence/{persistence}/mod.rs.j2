@@ -28,6 +28,17 @@ pub use crate::security::Caller;
 
 pub use crate::policies::PolicyEvaluator;
 
+/// Read a non-repeating dataset revision in the same snapshot as the page.
+/// Every write that can affect the operation must advance it atomically.
+#[async_trait::async_trait]
+pub trait PageRevision: Send + Sync {
+    async fn revision(
+        &self,
+        transaction: &sea_orm::DatabaseTransaction,
+        operation: &str,
+    ) -> Result<u64, ApiError>;
+}
+
 #[derive(Clone)]
 pub struct DatabaseService<P, X = ()> {
     pub(crate) extensions: Arc<X>,
@@ -35,6 +46,7 @@ pub struct DatabaseService<P, X = ()> {
     pub policies: Arc<P>,
     pub events: Option<Arc<dyn EventPublisher>>,
     cursor_key: [u8; 32],
+    page_revision: Option<Arc<dyn PageRevision>>,
 }
 impl<P: PolicyEvaluator> DatabaseService<P> {
     pub fn new(database: DatabaseConnection, policies: P) -> Self {
@@ -49,7 +61,7 @@ impl<P: PolicyEvaluator> DatabaseService<P> {
             policies: Arc::new(policies),
             events: None,
             cursor_key: *PROCESS_KEY,
-
+            page_revision: None,
         }
     }
 
@@ -61,6 +73,7 @@ impl<P: PolicyEvaluator> DatabaseService<P> {
             policies: self.policies,
             events: self.events,
             cursor_key: self.cursor_key,
+            page_revision: self.page_revision,
         }
     }
 }
@@ -77,6 +90,12 @@ pub(crate) trait Extension: Sync {
 }
 
 impl<P: PolicyEvaluator, X: Send + Sync> DatabaseService<P, X> {
+    /// Reject stale continuations instead of following a moving keyset.
+    pub fn with_page_revision(mut self, source: Arc<dyn PageRevision>) -> Self {
+        self.page_revision = Some(source);
+        self
+    }
+
     /// Supply the same random secret to replicas that must accept one another's cursors.
     pub fn with_cursor_key(mut self, key: [u8; 32]) -> Self {
         self.cursor_key = key;
@@ -150,7 +169,15 @@ impl<P: PolicyEvaluator, X: Send + Sync> DatabaseService<P, X> {
         check_input(&plan, &input)?;
         let access::Attempt { transaction, trusted, receipt, cached } =
             self.authorize(&plan, &input, caller.as_ref(), client_key).await?;
-        let authority = cursor::Authority { key: &self.cursor_key, document, caller: caller.as_ref() };
+        let revision = match (&self.page_revision, &plan.read) {
+            (Some(source), Some(read)) if read.keyset.is_some() => {
+                Some(source.revision(&transaction, &plan.operation).await?)
+            }
+            _ => None,
+        };
+        let authority = cursor::Authority {
+            key: &self.cursor_key, document, caller: caller.as_ref(), revision,
+        };
         let cache_key = cache::Key::resolve(&plan, &authority, &trusted, &input)?;
         if let Some(answer) = cached {
             let output = serde_json::from_value(answer).map_err(|_| ApiError::internal())?;

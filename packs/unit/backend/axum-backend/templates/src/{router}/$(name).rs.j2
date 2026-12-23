@@ -271,7 +271,7 @@ struct {{ operation.name.pascal }}Form {
 {%- set guarded = namespace(any=false, jobs=false, audit=false, repository=false) %}
 {%- for operation in operations %}
 {%- if operation.execution.job is not none %}{% set guarded.jobs = true %}{% endif %}
-{%- if pack.inputs.repositories and plan_for(operation) and (operation.execution.cache is not none or operation.execution.invalidates) %}{% set guarded.repository = true %}{% endif %}
+{%- if pack.inputs.repositories and plan_for(operation) and not (operation.output and operation.output.stream) %}{% set guarded.repository = true %}{% endif %}
 {%- if operation.execution.audit.required %}{% set guarded.audit = true %}{% endif %}
 {%- if secured(operation) %}
 {%- set guarded.any = true %}
@@ -281,7 +281,7 @@ static {{ operation.name.snake | upper }}_REQUIREMENTS: crate::security::Require
     operation: {{ rust_string(operation.id) }},
     authenticated: {% if operation.access.authenticated %}true{% else %}false{% endif %},
     record_scope: &[
-{% if operation.scope and not (pack.inputs.repositories and plan_for(operation)) %}
+{% if operation.scope and not (pack.inputs.repositories and plan_for(operation) and not (operation.output and operation.output.stream)) %}
 {% for binding in operation.scope.bindings %}
         crate::security::RecordScope {
             policy: {{ rust_string(binding.source.policy.id) }},

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Reject approval deadlines that exceed the authored lifetime.
+
 ## 0.5.0
 
 - Enforce single-use, expiring approval of the declared inputs before RPC dispatch.

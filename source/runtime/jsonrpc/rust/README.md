@@ -19,3 +19,16 @@ let user: User = client.call("users.get", &json!({ "id": "u1" }), CallOptions::d
 ```
 
 Develop: `cargo clippy --all-targets -- -D warnings && cargo test`. The tests run every shared transcript in `source/runtime/jsonrpc/transcripts` against the Rust server, and exercise client and server over a Unix socket and over a spawned child's stdio.
+
+## Event authorization
+
+Client subscription filters only narrow delivery. By default all authenticated
+sessions share one authority. Set `ServerConfig::event_access` to check trusted
+grants before queuing each live, replayed or direct event. Use a separate config
+per connection with `serve` for different principals. A shared socket config
+applies the same policy to every connection. The callback runs under the log
+lock, so read an in-memory grant and avoid blocking or calling the hub. Revocation
+affects subsequent decisions and cannot retract already queued events.
+
+The log retains 512 events in memory. Treat a truncated subscription, including a
+future offset or a changed daemon epoch, as a signal to refresh authoritative state.

@@ -14,6 +14,12 @@ pub enum State {
     Parked,
 }
 
+#[derive(Clone, Copy, Serialize, Deserialize)]
+pub(super) enum Pending {
+    Call,
+    Undo,
+}
+
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Checkpoint<I, E> {
@@ -24,6 +30,7 @@ pub struct Checkpoint<I, E> {
     pub(super) input: I,
     pub(super) revision: u64,
     pub(super) state: State,
+    pub(super) pending: Option<Pending>,
     pub(super) cursor: Option<String>,
     pub(super) completed: Vec<String>,
     pub(super) deadline: Option<i64>,
@@ -75,6 +82,7 @@ pub enum Access {
     Start,
     Resume,
     Cancel,
+    Reconcile,
 }
 
 /// All fields together identify one invocation, including its direction.
@@ -84,7 +92,18 @@ pub struct Invocation<'a> {
     pub run: &'a str,
     pub step: &'static str,
     pub undo: bool,
+    /// Revision of the durable intent. A retry has a different revision.
+    pub attempt: u64,
     pub operation: &'static str,
+}
+
+pub enum Resolution {
+    /// A durable receipt confirms this exact effect.
+    Applied,
+    /// The attempt never applied and the provider has fenced it against late completion.
+    Fenced,
+    /// Missing evidence, including a missing receipt, leaves the attempt parked.
+    Unknown,
 }
 
 pub enum Effect {
@@ -128,6 +147,16 @@ pub trait Host<W: Workflow>: Send + Sync {
         policy: &'static str,
         command: &W::Command,
     ) -> Result<bool, ApiError>;
+    /// Consult the authoritative provider for this exact invocation and command.
+    /// Must be idempotent across concurrent reconcilers. Never reissue the command here.
+    async fn reconcile(
+        &self,
+        _caller: &Caller,
+        _key: &Invocation<'_>,
+        _command: &W::Command,
+    ) -> Result<Resolution, ApiError> {
+        Ok(Resolution::Unknown)
+    }
     /// Invoke the protected application operation with its normal validation and ownership checks.
     /// Errors and interrupted calls leave the run parked for manual resolution.
     async fn dispatch(

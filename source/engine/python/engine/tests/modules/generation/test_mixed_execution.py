@@ -24,6 +24,7 @@ from tests.support.paths import REPOSITORY_ROOT
             'policy_providers:\n      - { $ref: "#/policies/shelf.Stale" }',
             "operation.provider.unused",
         ),
+        ("expression policy", "", "planner.pack.security_unhandled"),
         ("duplicate activation", "", "operation.execution.duplicate"),
         ("repositories: true", "repositories: false", "operation.execution.disabled"),
         ("role: service", "role: query", "operation.implementation.unsupported"),
@@ -46,7 +47,17 @@ def test_mixed_execution_bindings(original: str, replacement: str, failure: str 
         "entities": "persistence/seaorm-entities",
     }
     usage = (fixture / "dryv.yaml").read_text()
-    if original == "duplicate activation":
+    ir = (fixture / "dryv.ir.yaml").read_text()
+    if original == "expression policy":
+        ir = ir.replace("custom: true", 'rule: { $ref: "#/expressions/shelf.Denied" }').replace(
+            "expressions:",
+            """expressions:
+  shelf.Denied:
+    group: { $ref: "#/groups/shelf" }
+    value: { operator: equal, left: { value: 1 }, right: { value: 2 } }""",
+        )
+        usage = usage.replace('      - { $ref: "#/policies/shelf.Allowed" }', "")
+    elif original == "duplicate activation":
         block = usage.split("packs:\n  backend:\n", 1)[1].split("  client:\n", 1)[0]
         usage += "  second:\n" + block.replace("#/destinations/backend", "#/destinations/other")
         usage = usage.replace("destinations:\n", "destinations:\n  other: { path: second }\n")
@@ -54,7 +65,7 @@ def test_mixed_execution_bindings(original: str, replacement: str, failure: str 
         assert original in usage
         usage = usage.replace(original, replacement)
     files: list[VirtualFile] = [
-        TextFile(path="dryv.ir.yaml", content=(fixture / "dryv.ir.yaml").read_text()),
+        TextFile(path="dryv.ir.yaml", content=ir),
         TextFile(path="dryv.yaml", content=usage),
         *[
             TextFile(

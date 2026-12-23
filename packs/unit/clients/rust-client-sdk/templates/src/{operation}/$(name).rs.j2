@@ -197,7 +197,7 @@ pub async fn {{ rust_ident(operation.name.snake) }}(
     let {% if groups.precondition or groups.header or groups.cookie or groups.body or groups.form or groups.multipart %}mut {% endif %}request = {% if operation.execution.idempotency.client %}client.request_with_key(Method::{{ http.method }}, &path, replay_key)?{% else %}client.request(Method::{{ http.method }}, &path){% endif %};
 {%- for binding in http.input_groups.precondition %}
     if let Some(value) = {{ bound(binding) }}.as_ref() {
-        request = crate::client::add_header(request, "If-Match", &format!("\"{}\"", value))?;
+        request = crate::client::add_header(request, "If-Match", &format!("\"{}\"", {{ wire_scalar(binding, 'value', false) }}))?;
     }
 {%- endfor %}
 {%- for binding in http.input_groups.header %}

@@ -50,6 +50,7 @@ pub struct Route {
     pub tags: &'static [&'static str],
     pub gateway_policies: &'static [&'static str],
     pub provider_policies: &'static [&'static [&'static str]],
+    pub approval_ttl_seconds: Option<u64>,
     pub approval: &'static [&'static [&'static str]],
 }
 
@@ -120,6 +121,11 @@ pub async fn {{ name(op) }}(
         tags: &[{% for tag in op.tags %}{{ rust_string(tag) }}, {% endfor %}],
         gateway_policies: &[{% for policy in op.relay.policies %}{{ rust_string(policy.id) }}, {% endfor %}],
         provider_policies: &[{% for group in op.access.policies %}&[{% for policy in group.any_of %}{{ rust_string(policy.id) }}, {% endfor %}], {% endfor %}],
+{% set ttl = op.relay.expiry_seconds %}
+{% if op.execution.expiry is not none and (ttl is none or op.execution.expiry.seconds < ttl) %}
+{% set ttl = op.execution.expiry.seconds %}
+{% endif %}
+        approval_ttl_seconds: {% if ttl is not none %}Some({{ ttl }}){% else %}None{% endif %},
         approval: &[{% for key in op.execution.approval %}&[{% if key.field is not none %}{{ rust_string(key.field.raw) }}, {% endif %}{% for field in key.path %}{{ rust_string(field.raw) }}, {% endfor %}], {% endfor %}],
     };
     request.extensions.remove::<Caller>();

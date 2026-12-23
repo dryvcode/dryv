@@ -1,9 +1,11 @@
 //! A single shared edit crosses the HTTP and RPC boundaries, including a conflict.
 use answer_api::routers::{build_desk_records_router, DeskRecordsService};
-use answer_client::desk::records::rename;
+use answer_client::desk::records::{archive, rename};
 use answer_rpc_client::{runtime::*, Client, DeclaredFailure};
 use answer_rpc_server::{services::desk_service::DeskService, Dispatcher};
-use answer_types::models::{DeskEdit, DeskFlag, DeskText, DeskVersion};
+use answer_types::models::{
+    DeskArchiveRequest, DeskArchived, DeskEdit, DeskFlag, DeskText, DeskVersion,
+};
 use std::sync::{Arc, Mutex};
 use tokio::sync::Notify;
 
@@ -27,6 +29,23 @@ impl Records {
 
 #[async_trait::async_trait]
 impl DeskRecordsService for Records {
+    async fn archive(
+        &self,
+        input: DeskArchiveRequest,
+    ) -> Result<DeskArchived, answer_api::ApiError> {
+        let revision = self.edits.lock().unwrap().len().to_string();
+        if input
+            .revision
+            .as_ref()
+            .is_some_and(|value| value.get() != revision)
+        {
+            return Err(answer_api::failures::DeclaredFailure::DeskStale.into());
+        }
+        Ok(DeskArchived {
+            revision: DeskText::new(revision),
+        })
+    }
+
     async fn rename(&self, input: DeskEdit) -> Result<DeskEdit, answer_api::ApiError> {
         self.apply(input)
             .map_err(|_| answer_api::failures::DeclaredFailure::DeskStale.into())
@@ -76,7 +95,8 @@ async fn shared_edit_round_trip() {
     let records = Records::default();
     let router = build_desk_records_router(Arc::new(records.clone()));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let http = answer_client::Client::new(&format!("http://{}", listener.local_addr().unwrap()));
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    let http = answer_client::Client::new(&url);
     let server = tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
     let rpc = connect(records.clone()).await;
     let first = DeskEdit {
@@ -87,7 +107,53 @@ async fn shared_edit_round_trip() {
         note: None,
         notify_members: DeskFlag::new(false),
     };
+    let request = DeskArchiveRequest {
+        record_id: first.record_id.clone(),
+        revision: None,
+    };
+    let revision = archive(&http, request.clone()).await.unwrap().revision;
+    assert_eq!(revision.get(), "0");
+    let conditional = DeskArchiveRequest {
+        revision: Some(revision),
+        ..request
+    };
+    assert_eq!(
+        archive(&http, conditional.clone())
+            .await
+            .unwrap()
+            .revision
+            .get(),
+        "0"
+    );
     assert_eq!(rename(&http, first.clone()).await.unwrap(), first);
+    assert_eq!(
+        archive(&http, conditional)
+            .await
+            .unwrap_err()
+            .status
+            .unwrap()
+            .as_u16(),
+        412
+    );
+    let raw = reqwest::Client::new().post(format!("{url}/records/test/archive"));
+    let response = raw
+        .try_clone()
+        .unwrap()
+        .header("If-Match", "\"1\"")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status().as_u16(), 200);
+    assert_eq!(response.headers()["ETag"], "\"1\"");
+    assert_eq!(
+        raw.header("If-Match", "W/\"1\"")
+            .send()
+            .await
+            .unwrap()
+            .status()
+            .as_u16(),
+        400
+    );
     let stale = rpc.rename(first.clone()).await.unwrap_err();
     assert_eq!(
         DeclaredFailure::from_rpc_error(&stale),

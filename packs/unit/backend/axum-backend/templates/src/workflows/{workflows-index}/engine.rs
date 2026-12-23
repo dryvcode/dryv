@@ -82,6 +82,7 @@ impl<W: Workflow> Runner<W> {
             input,
             revision: 0,
             state: State::Ready,
+            pending: None,
             cursor: Some(W::START.into()),
             completed: vec![],
             deadline: None,
@@ -219,29 +220,71 @@ impl<W: Workflow> Runner<W> {
         }
     }
 
-    async fn invoke(
+    /// Resolve an interrupted invocation without dispatching anything. A separate
+    /// resume rechecks authority for every remaining step, including a fenced retry.
+    pub async fn reconcile(
         host: &impl Host<W>,
         caller: &Caller,
-        row: &mut Checkpoint<W::Input, W::Event>,
+        run: &str,
+    ) -> Result<State, ApiError> {
+        host.allow(caller, run, Access::Reconcile).await?;
+        let mut row = Self::load(host, run).await?.ok_or_else(ApiError::denied)?;
+        if row.owner != caller.subject || row.state != State::Parked {
+            return Err(ApiError::denied());
+        }
+        let undo = matches!(row.pending.ok_or_else(ApiError::denied)?, Pending::Undo);
+        let name = if undo {
+            row.completed.last()
+        } else {
+            row.cursor.as_ref()
+        };
+        let step = Self::step(name.ok_or_else(ApiError::internal)?)?;
+        let action = if undo { &step.undo } else { &step.call };
+        let action = action.as_ref().ok_or_else(ApiError::internal)?;
+        let (key, command) =
+            Self::prepare(host, caller, &row, step, action, undo, row.revision).await?;
+        let outcome = host.reconcile(caller, &key, &command).await?;
+        match outcome {
+            Resolution::Unknown => return Ok(State::Parked),
+            Resolution::Applied => Self::applied(&mut row, step, undo),
+            Resolution::Fenced => {
+                row.state = if undo {
+                    State::Compensating
+                } else {
+                    State::Ready
+                };
+            }
+        }
+        row.pending = None;
+        Self::save(host, &mut row).await?;
+        Ok(row.state)
+    }
+
+    async fn prepare<'a>(
+        host: &impl Host<W>,
+        caller: &Caller,
+        row: &'a Checkpoint<W::Input, W::Event>,
         step: &'static Step,
         action: &Action,
         undo: bool,
-    ) -> Result<(), ApiError> {
+        attempt: u64,
+    ) -> Result<(Invocation<'a>, W::Command), ApiError> {
+        let key = Invocation {
+            workflow: W::ID,
+            plan: W::PLAN,
+            run: &row.run,
+            step: step.name,
+            undo,
+            operation: action.operation,
+            attempt,
+        };
         let command = W::command(
             step.name,
             undo,
             &row.input,
             row.consumed.as_ref().map(|(_, payload)| payload),
         )?;
-        let run = row.run.clone();
-        let key = Invocation {
-            workflow: W::ID,
-            plan: W::PLAN,
-            run: &run,
-            step: step.name,
-            undo,
-            operation: action.operation,
-        };
+
         for alternatives in action.policies {
             let mut allowed = false;
             for policy in *alternatives {
@@ -254,26 +297,46 @@ impl<W: Workflow> Runner<W> {
                 return Err(ApiError::denied());
             }
         }
+        Ok((key, command))
+    }
+
+    fn applied(row: &mut Checkpoint<W::Input, W::Event>, step: &Step, undo: bool) {
+        if undo {
+            row.completed.pop();
+            row.state = State::Compensating;
+        } else {
+            row.completed.push(step.name.into());
+            row.cursor = step.next.first().map(|next| (*next).to_owned());
+            row.state = if row.cursor.is_some() {
+                State::Ready
+            } else {
+                State::Succeeded
+            };
+        }
+    }
+
+    async fn invoke(
+        host: &impl Host<W>,
+        caller: &Caller,
+        row: &mut Checkpoint<W::Input, W::Event>,
+        step: &'static Step,
+        action: &Action,
+        undo: bool,
+    ) -> Result<(), ApiError> {
+        let attempt = row.revision.checked_add(1).ok_or_else(ApiError::internal)?;
+        let (key, command) = Self::prepare(host, caller, row, step, action, undo, attempt).await?;
+        let run = key.run.to_owned();
+        let key = Invocation { run: &run, ..key };
         // A crash after dispatch can never authorize a blind retry or a speculative undo.
         row.state = State::Parked;
+        row.pending = Some(if undo { Pending::Undo } else { Pending::Call });
         Self::save(host, row).await?;
         match host.dispatch(caller, &key, command).await? {
-            Effect::Applied if undo => {
-                row.completed.pop();
-                row.state = State::Compensating;
-            }
-            Effect::Applied => {
-                row.completed.push(step.name.into());
-                row.cursor = step.next.first().map(|next| (*next).to_owned());
-                row.state = if row.cursor.is_some() {
-                    State::Ready
-                } else {
-                    State::Succeeded
-                };
-            }
-            Effect::Rejected if undo => return Ok(()),
+            Effect::Applied => Self::applied(row, step, undo),
+            Effect::Rejected if undo => (),
             Effect::Rejected => Self::stop(row, State::Failed),
         }
+        row.pending = None;
         Self::save(host, row).await
     }
 }

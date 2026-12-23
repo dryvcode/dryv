@@ -16,7 +16,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::error::{self, RpcError, RpcResult};
 use crate::framing::{self, Parsed};
-use crate::hub::{EventHub, Session};
+use crate::hub::{EventAccess, EventHub, Session};
 use crate::protocol::{
     self, InitializeParams, InitializeResult, PeerInfo, Progress, SubscribeParams, AGENT_NAMESPACE,
     METHOD_CANCEL, METHOD_INITIALIZE, METHOD_INITIALIZED, METHOD_PROGRESS, METHOD_SUBSCRIBE,
@@ -50,6 +50,9 @@ pub struct ServerConfig {
     pub max_in_flight: usize,
     /// The daemon's Events. Keep a clone to publish from background work.
     pub events: Arc<EventHub>,
+    /// None trusts every authenticated connection with all events in this hub.
+    /// Supply per-session authority through serve when connections have different grants.
+    pub event_access: Option<EventAccess>,
 }
 
 impl Default for ServerConfig {
@@ -60,6 +63,7 @@ impl Default for ServerConfig {
             token: None,
             max_in_flight: 64,
             events: Arc::default(),
+            event_access: None,
         }
     }
 }
@@ -148,6 +152,7 @@ where
     let mut lines = framing::lines(reader);
     let watching = || Session {
         id: session_id,
+        access: config.event_access.clone(),
         tx: tx.clone(),
         closing: session.clone(),
     };

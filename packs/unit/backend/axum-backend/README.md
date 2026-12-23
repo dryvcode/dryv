@@ -110,10 +110,17 @@ display the same millisecond can therefore appear in distinct microsecond order.
 the returned cursor unchanged to continue. Repository execution supports `instant` and
 `date` as scalar temporal kinds. Temporal arrays require a separate storage mapping.
 
-Each uncached request reads the current rows. A cursor still works after deletion of the
+By default each uncached request reads the current rows. A cursor still works after deletion of the
 boundary row. If a row changes sort position between requests, it can appear twice or
 be skipped. Use immutable order keys for stable traversal. If the entire result must
 reflect a single point in time, query a fixed snapshot through a custom implementation.
+
+To reject continuations when the data changes, install a `PageRevision` with
+`DatabaseService::with_page_revision`. Its method reads a durable dataset version
+from the page transaction after authorization. Advance that version in the same
+transaction as every relevant write, including changes to related rows. Do not
+reuse versions. The cursor and cache both bind this value. Restart from page one
+after a stale cursor error. This mode cannot retrieve an earlier snapshot.
 
 With the [contributor setup](../../../../CONTRIBUTING.md#standards-and-procedures), Cargo
 and Docker, run `bun run dev:engine` in one terminal. In another, run
@@ -363,7 +370,9 @@ the provider's local route or infers a public path.
 - When approval is required, the provider must atomically consume an unexpired decision
   bound to the identities, operation and declared input paths before execution. The gateway
   has no way to grant approval. The provider owns the decision store and transport. Keep
-  verification, approval consumption and execution together at the provider.
+  verification, approval consumption and execution together at the provider. Use
+  `call.route().approval_ttl_seconds` as the maximum age from the trusted grant time.
+  It takes the shorter of the relay and operation limits when both exist.
 
 A provider's separate HTTP route returns 403 for an operation requiring approval because
 the ordinary Axum handler has no approval store. Use the checked provider adapter for those
@@ -483,7 +492,12 @@ The host must provide these guarantees.
 Return `Effect::Rejected` only when an action had no effect. With compensation enabled,
 failure, timeout or cancellation undoes completed calls newest first. A missing or failed
 undo parks the run. The adapter writes `Parked` before each protected dispatch. If the
-worker dies or the outcome is uncertain, reconcile that effect manually before recovery.
+worker dies or the outcome is uncertain, call `Run::reconcile` as the original owner.
+It checks authorization again and asks the host for the exact command and attempt's
+outcome. Return `Resolution::Applied` only with a matching durable receipt. Return
+`Resolution::Fenced` only when the provider guarantees that the attempt never applied
+and can never complete. Missing evidence leaves the run parked. Reconciliation does
+no dispatch. Call `Run::resume` separately to continue or retry a fenced attempt.
 
 Run `bun source/sdk/tests/integration/axum-workflow.ts` for a generated two-process proof
 with a fixture-owned file store. It checks release and digest correlation, actor isolation,
@@ -548,3 +562,11 @@ A read can select counts, existence and numeric aggregates over a direct relatio
 ## Custom list paging
 
 An operation with its own `paging` declaration exposes an operation-specific size helper, such as `browse_page_limit(&input.limit)`. It returns the supplied size or the authored default, and returns `None` if both are absent. Out-of-range values fail with HTTP 422 before the service runs. Direct custom services can use the same helper. They own the source order, cursor validity and page boundaries. Generated reads continue to use the query plan.
+
+## Repository route ownership
+
+A router containing a generated repository operation requires a concrete
+`Arc<DatabaseService<P, X>>`, including when caching is disabled. Supply typed
+extensions with `with_extensions`. A replacement service could bypass the
+repository's transaction and policy checks. Stream handlers retain their
+record-scope checks at the transport boundary.

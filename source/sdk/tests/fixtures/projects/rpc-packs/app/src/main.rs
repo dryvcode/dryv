@@ -80,5 +80,7 @@ async fn main() {
     }
     let expired = Approval::core_touch_user("local-owner", "test-checkout", &params).unwrap();
     assert!(service.0.grant(expired, Instant::now()).is_err());
+    let excessive = Approval::core_touch_user("local-owner", "test-checkout", &params).unwrap();
+    assert!(service.0.grant(excessive, Instant::now() + Duration::from_secs(600)).is_err());
     serve_stdio(Arc::new(Dispatcher::new(service)), &config).await;
 }

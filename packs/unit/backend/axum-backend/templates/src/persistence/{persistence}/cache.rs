@@ -90,7 +90,13 @@ impl Key {
             .read
             .as_ref()
             .and_then(|read| read.keyset.as_ref())
-            .map(|_| (authority.partition(), authority.subject()));
+            .map(|_| {
+                (
+                    authority.partition(),
+                    authority.subject(),
+                    authority.revision,
+                )
+            });
         let data = serde_json::to_vec(&(
             authority.document,
             subject,

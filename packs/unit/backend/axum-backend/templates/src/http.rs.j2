@@ -16,7 +16,7 @@ pub fn entity_tag(revision: &str) -> Result<axum::http::HeaderValue, ApiError> {
 }
 
 /// A single optional revision maps to one strong entity tag. Never discard an invalid condition.
-pub fn if_match(headers: &HeaderMap) -> Result<Option<String>, ApiError> {
+pub fn if_match<T: FromStr>(headers: &HeaderMap) -> Result<Option<T>, ApiError> {
     let mut values = headers.get_all(axum::http::header::IF_MATCH).iter();
     let Some(value) = values.next() else { return Ok(None) };
     let revision = value.to_str().ok()
@@ -24,7 +24,7 @@ pub fn if_match(headers: &HeaderMap) -> Result<Option<String>, ApiError> {
         .and_then(|tag| tag.strip_suffix('"'))
         .filter(|tag| valid_revision(tag) && values.next().is_none())
         .ok_or_else(|| ApiError::bad_request("expected one strong If-Match entity tag"))?;
-    Ok(Some(revision.to_owned()))
+    revision.parse().map(Some).map_err(|_| ApiError::bad_request("invalid If-Match revision"))
 }
 
 pub fn required_header<T>(headers: &HeaderMap, name: &str) -> Result<T, ApiError>

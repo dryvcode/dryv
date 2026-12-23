@@ -18,6 +18,8 @@ applications:
     relays:
       - application: { $ref: "#/applications/provider" }
         operation: { $ref: "#/operations/worker.Submit" }
+        approvals: exact
+        expiry: { seconds: 10 }
         policies:
           - { $ref: "#/policies/edge.Device" }
           - { $ref: "#/policies/edge.Member" }
@@ -72,6 +74,7 @@ operations:
     output:
       value: { $ref: "#/properties/primitives/worker.Text" }
     execution:
+      expiry: { seconds: 30 }
       approval:
         - {
             $ref: "#/operations/worker.Submit",
