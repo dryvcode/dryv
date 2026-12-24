@@ -429,7 +429,7 @@ class OperationContext(OwnedSemanticContext):
     name_shared: bool
     input_json_schema: str | None = None
     output_json_schema: str | None = None
-    implementation: Literal["provider", "query", "service"] | None = None
+    implementation: Literal["provider", "query", "rank", "service"] | None = None
     extends: SemanticLinkContext | None
     lineage: list[SemanticLinkContext]
     relay: ApplicationRelayContext | None

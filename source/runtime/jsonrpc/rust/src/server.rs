@@ -76,22 +76,41 @@ pub struct CallContext {
     pub cancel: CancellationToken,
     /// Who is calling, as it introduced itself in `initialize`.
     pub client: PeerInfo,
-    session: Session,
+    principal: Option<String>,
+    session: Option<Session>,
     events: Arc<EventHub>,
 }
 
 impl CallContext {
+    /// A local call has cancellation and publishes to authorized watchers, without
+    /// an implicit subscriber or a transport progress queue. Peer metadata is
+    /// descriptive only and must never supply the authenticated principal.
+    pub fn local(client: PeerInfo, cancel: CancellationToken, events: Arc<EventHub>) -> Self {
+        Self { id: Value::Null, cancel, client, principal: None, session: None, events }
+    }
+
+    /// Identity established by the dispatcher's live authority, never by initialize.
+    pub fn principal(&self) -> Option<&str> {
+        self.principal.as_deref()
+    }
+
+    /// Replace the identity for this invocation after evaluating the current session.
+    pub fn with_principal(mut self, principal: Option<String>) -> Self {
+        self.principal = principal;
+        self
+    }
+
     /// Publishes an Event: watching sessions get it, and so does the caller; `event` is its
     /// registry name.
     pub fn emit<T: Serialize>(&self, event: &str, payload: &T) {
         self.events
-            .publish_from(Some(&self.session), event, None, payload);
+            .publish_from(self.session.as_ref(), event, None, payload);
     }
 
     /// Like `emit`, for an Event that concerns one scope.
     pub fn emit_scoped<T: Serialize>(&self, event: &str, scope: &str, payload: &T) {
         self.events
-            .publish_from(Some(&self.session), event, Some(scope), payload);
+            .publish_from(self.session.as_ref(), event, Some(scope), payload);
     }
 
     /// Sends a `progress` notification for this request.
@@ -102,9 +121,8 @@ impl CallContext {
         };
         params.insert("id".into(), self.id.clone());
         // Progress is advisory: a full queue drops it.
-        let _ = self
-            .session
-            .tx
+        let Some(session) = &self.session else { return };
+        let _ = session.tx
             .try_send(framing::encode(&protocol::notification(
                 METHOD_PROGRESS,
                 Some(Value::Object(params)),
@@ -273,7 +291,8 @@ where
             id: id.clone(),
             cancel,
             client: peer,
-            session: watching(),
+            principal: None,
+            session: Some(watching()),
             events: Arc::clone(&config.events),
         };
         let call = handler.call(method, params, context);

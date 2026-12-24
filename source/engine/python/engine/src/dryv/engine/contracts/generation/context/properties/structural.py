@@ -20,6 +20,7 @@ class UnionMemberContext(ContextModel):
 
 class UnionPropertyContext(PropertyContextBase):
     discriminant: NameContext
+    representation: Literal["adjacent", "internal"]
     members: list[UnionMemberContext]
 
 

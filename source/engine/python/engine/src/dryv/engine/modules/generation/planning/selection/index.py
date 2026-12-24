@@ -111,6 +111,12 @@ class OwnershipIndexes:
     group_by_subject: Mapping[SubjectIdentity, str]
     group_by_feature: Mapping[str, str]
 
+    scope_by_feature: Mapping[str, str]
+
+    def scope_for(self, subject: SubjectIdentity) -> str | None:
+        feature = self.feature_for(subject)
+        return self.scope_by_feature.get(feature) if feature else None
+
     def feature_for(self, subject: SubjectIdentity) -> str | None:
         return self.feature_by_subject.get(subject)
 
@@ -313,6 +319,35 @@ def _group_ownership(
     return MappingProxyType(groups)
 
 
+def _module_owners(ir: DryvIR) -> Mapping[str, str]:
+    from dryv.engine.modules.generation.planning.resolution.naming import name_variants
+
+    scopes: dict[str, str] = {}
+    siblings: dict[tuple[str, str, str], tuple[str, str]] = {}
+
+    def register(group: str, parent: str, name: str, kind: str, feature: str) -> None:
+        key = group, parent, name_variants(name).snake
+        previous = siblings.setdefault(key, (kind, feature))
+        if previous != (kind, feature) and not (
+            kind == "scope"
+            and previous[0] == kind
+            and ir.features[previous[1]].module_scope == name
+        ):
+            raise PlanningError(
+                "planner.owner.collision",
+                f"{group}: {previous[0]} of #/features/{previous[1]} and {kind} of "
+                f"#/features/{feature} normalize to the same sibling {key[2]!r}",
+            )
+
+    for name, item in sorted(ir.features.items()):
+        group = reference_name(item.group.ref)
+        if item.module_scope:
+            register(group, "", item.module_scope, "scope", name)
+            scopes[f"#/features/{name}"] = f"{group}.{item.module_scope}"
+        register(group, item.module_scope or "", name, "feature", name)
+    return MappingProxyType(scopes)
+
+
 def _build_semantic_indexes(ir: DryvIR) -> SemanticIndexes:
     count(INDEX_BUILD)
     selection = _selection_index(ir)
@@ -330,6 +365,7 @@ def _build_semantic_indexes(ir: DryvIR) -> SemanticIndexes:
             feature_by_subject=feature_by_subject,
             group_by_subject=group_by_subject,
             group_by_feature=group_by_feature,
+            scope_by_feature=_module_owners(ir),
         ),
     )
 

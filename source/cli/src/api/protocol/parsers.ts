@@ -43,9 +43,12 @@ import {
 import {
   type ArtifactAction,
   CONTRACT_VERSION,
+  type DeliveryPlan,
   Diagnostic,
   type DiagnosticSeverity,
   type DocumentFamilyName,
+  deliveryModes,
+  deliveryRoles,
   EngineCapabilities,
   type EngineOperation,
   PlannedArtifact,
@@ -301,10 +304,11 @@ function parsePlannedPartitionAxis(
     axis !== "all" &&
     axis !== "feature" &&
     axis !== "group" &&
+    axis !== "scope" &&
     axis !== "global"
   ) {
     throw new TypeError(
-      `${field} must be subject, all, feature, group, or global`,
+      `${field} must be subject, all, feature, group, scope, or global`,
     );
   }
   return axis;
@@ -722,11 +726,83 @@ export function parseValidationResultText(raw: string): ValidationResult {
   );
 }
 
+function parseDelivery(value: unknown): DeliveryPlan {
+  const plan = object(value, "delivery");
+  rejectUnknown(
+    plan,
+    ["source", "application", "required", "excluded", "responsibilities"],
+    "delivery",
+  );
+  if (typeof plan.application !== "string")
+    throw new TypeError("invalid application");
+  return {
+    source: text(plan.source, "source"),
+    application: plan.application,
+    required: textArray(plan.required, "required"),
+    excluded: textArray(plan.excluded, "excluded"),
+    responsibilities: array(plan.responsibilities, "responsibilities").map(
+      (entry) => {
+        const row = object(entry, "responsibility");
+        rejectUnknown(
+          row,
+          [
+            "id",
+            "operation",
+            "facet",
+            "owner",
+            "mode",
+            "role",
+            "dependencies",
+            "guarantees",
+            "symbols",
+            "obligations",
+            "contract",
+            "facts",
+          ],
+          "responsibility",
+        );
+        const role = deliveryRoles.find((item) => item === row.role);
+        const mode = deliveryModes.find((item) => item === row.mode);
+        if (!role || !mode)
+          throw new TypeError("invalid delivery role or mode");
+        return {
+          role,
+          mode,
+          id: text(row.id, "id"),
+          operation: text(row.operation, "operation"),
+          facet: text(row.facet, "facet"),
+          owner: text(row.owner, "owner"),
+          dependencies: textArray(row.dependencies, "dependencies"),
+          guarantees: textArray(row.guarantees, "guarantees"),
+          symbols: textArray(row.symbols, "symbols"),
+          obligations: textArray(row.obligations, "obligations"),
+          contract: text(row.contract, "contract"),
+          facts: array(row.facts, "facts").map((item) => {
+            const fact = object(item, "fact");
+            rejectUnknown(fact, ["ref", "digest"], "fact");
+            return {
+              ref: text(fact.ref, "ref"),
+              digest: text(fact.digest, "digest"),
+            };
+          }),
+        };
+      },
+    ),
+  };
+}
+
 export function parsePlanResultText(raw: string): PlanResult {
   const data = object(parseJsonText(raw, "plan result"), "plan result");
   rejectUnknown(
     data,
-    ["contract_version", "request_id", "success", "artifacts", "diagnostics"],
+    [
+      "contract_version",
+      "request_id",
+      "success",
+      "artifacts",
+      "diagnostics",
+      "deliveries",
+    ],
     "plan result",
   );
   if (typeof data.success !== "boolean")
@@ -744,6 +820,9 @@ export function parsePlanResultText(raw: string): PlanResult {
     array(data.diagnostics, "diagnostics").map(parseDiagnostic),
     contractVersion,
     data.success,
+    data.deliveries === undefined
+      ? []
+      : array(data.deliveries, "deliveries").map(parseDelivery),
   );
 }
 

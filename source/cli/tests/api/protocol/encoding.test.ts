@@ -172,88 +172,97 @@ test("plan parser rejects compressed legacy artifacts", () => {
   ).toThrow("unsupported fields");
 });
 
-test("plan parser accepts current typed planner artifacts", () => {
-  const result = parsePlanResultText(
-    JSON.stringify({
-      contract_version: "dryv.engine/v1alpha1",
-      request_id: "plan-current",
-      success: true,
-      artifacts: [
-        {
-          id: "artifact:nestjs:entity:user",
-          pack: "nestjs",
-          pack_key: "examples.nestjs",
-          template: "entity",
-          source: "packs/nestjs/templates/src/{entity}/$(name).ts.hbs",
-          path: "src/user.entity.ts",
-          mode: "rendered",
-          ownership: "managed",
-          renderer: "handlebars",
-          partition: { axis: "subject", key: "schema:User", subject: "schema" },
-          subjects: [{ subject: "schema", ref: "#/schemas/User", part: null }],
-          symbols: [{ key: null, value: "UserEntity" }],
-          dependencies: [
-            {
-              template: "enum",
-              consumer: {
-                subject: "schema",
-                ref: "#/schemas/User",
-                part: null,
-              },
-              subject: {
-                subject: "property.enum",
-                ref: "#/properties/enums/Status",
-                part: null,
-              },
-              path: "src/status.enum.ts",
-              symbols: [{ key: null, value: "Status" }],
-              pack: "nestjs",
-              slot: "enums",
-            },
-          ],
-          exports: [
-            {
-              template: "barrel",
-              path: "src/index.ts",
-              symbols: [{ key: "entity", value: "UserEntity" }],
-            },
-          ],
-          trace: {
-            pack_activation: "nestjs",
+test.each([
+  { axis: "subject", key: "schema:User", subject: "schema" },
+  { axis: "scope", key: "accounts.Admin", subject: null },
+])(
+  "plan parser accepts current typed planner artifacts for $axis",
+  (partition) => {
+    const result = parsePlanResultText(
+      JSON.stringify({
+        contract_version: "dryv.engine/v1alpha1",
+        request_id: "plan-current",
+        success: true,
+        artifacts: [
+          {
+            id: "artifact:nestjs:entity:user",
+            pack: "nestjs",
             pack_key: "examples.nestjs",
             template: "entity",
-            selection: "entities",
             source: "packs/nestjs/templates/src/{entity}/$(name).ts.hbs",
-            output_name: "user",
-            output_path: ["src"],
-            renderer_extension: ".hbs",
+            path: "src/user.entity.ts",
+            mode: "rendered",
+            ownership: "managed",
+            renderer: "handlebars",
+            partition,
+            subjects: [
+              { subject: "schema", ref: "#/schemas/User", part: null },
+            ],
+            symbols: [{ key: null, value: "UserEntity" }],
+            dependencies: [
+              {
+                template: "enum",
+                consumer: {
+                  subject: "schema",
+                  ref: "#/schemas/User",
+                  part: null,
+                },
+                subject: {
+                  subject: "property.enum",
+                  ref: "#/properties/enums/Status",
+                  part: null,
+                },
+                path: "src/status.enum.ts",
+                symbols: [{ key: null, value: "Status" }],
+                pack: "nestjs",
+                slot: "enums",
+              },
+            ],
+            exports: [
+              {
+                template: "barrel",
+                path: "src/index.ts",
+                symbols: [{ key: "entity", value: "UserEntity" }],
+              },
+            ],
+            trace: {
+              pack_activation: "nestjs",
+              pack_key: "examples.nestjs",
+              template: "entity",
+              selection: "entities",
+              source: "packs/nestjs/templates/src/{entity}/$(name).ts.hbs",
+              output_name: "user",
+              output_path: ["src"],
+              renderer_extension: ".hbs",
+            },
           },
-        },
-      ],
-      diagnostics: [],
-    }),
-  );
+        ],
+        diagnostics: [],
+      }),
+    );
 
-  const artifact = result.artifacts[0];
-  expect(artifact?.id).toBe("artifact:nestjs:entity:user");
-  expect(artifact?.pack).toBe("nestjs");
-  expect(artifact?.packKey).toBe("examples.nestjs");
-  expect(artifact?.template).toBe("entity");
-  expect(artifact?.source).toBe(
-    "packs/nestjs/templates/src/{entity}/$(name).ts.hbs",
-  );
-  expect(artifact?.mode).toBe("rendered");
-  expect(artifact?.ownership).toBe("managed");
-  expect(artifact?.renderer).toBe("handlebars");
-  expect(artifact?.partition?.key).toBe("schema:User");
-  expect(artifact?.subjects[0]?.ref).toBe("#/schemas/User");
-  expect(artifact?.symbols[0]?.value).toBe("UserEntity");
-  expect(artifact?.dependencies[0]?.path).toBe("src/status.enum.ts");
-  expect(artifact?.dependencies[0]?.slot).toBe("enums");
-  expect(artifact?.exports[0]?.symbols[0]?.value).toBe("UserEntity");
-  expect(artifact?.trace.packActivation).toBe("nestjs");
-  expect(artifact?.trace.outputPath).toEqual(["src"]);
-});
+    const artifact = result.artifacts[0];
+    expect(artifact?.id).toBe("artifact:nestjs:entity:user");
+    expect(artifact?.pack).toBe("nestjs");
+    expect(artifact?.packKey).toBe("examples.nestjs");
+    expect(artifact?.template).toBe("entity");
+    expect(artifact?.source).toBe(
+      "packs/nestjs/templates/src/{entity}/$(name).ts.hbs",
+    );
+    expect(artifact?.mode).toBe("rendered");
+    expect(artifact?.ownership).toBe("managed");
+    expect(artifact?.renderer).toBe("handlebars");
+    expect(artifact?.partition?.key).toBe(partition.key);
+    expect(artifact?.partition?.axis).toBe(partition.axis);
+    expect(artifact?.subjects[0]?.ref).toBe("#/schemas/User");
+    expect(artifact?.symbols[0]?.value).toBe("UserEntity");
+    expect(artifact?.dependencies[0]?.path).toBe("src/status.enum.ts");
+    expect(artifact?.dependencies[0]?.slot).toBe("enums");
+    expect(artifact?.exports[0]?.symbols[0]?.value).toBe("UserEntity");
+    expect(artifact?.trace.packActivation).toBe("nestjs");
+    expect(artifact?.trace.outputPath).toEqual(["src"]);
+  },
+);
 
 test("generation parser preserves renderer metadata and binary chunk encoding", () => {
   const started = parseGenerationEventText(
@@ -503,4 +512,45 @@ test("generation parser preserves renderer metadata and binary chunk encoding", 
       ["typecheck", "final", ["tsc"]],
     ]);
   }
+});
+
+test("plan preserves typed delivery obligations and rejects unknown ownership", () => {
+  const item = {
+    id: "service",
+    role: "service",
+    operation: "#/operations/demo.List",
+    owner: "db",
+    mode: "generated",
+    facet: "RPC",
+    contract: "digest",
+    facts: [],
+    dependencies: [],
+    guarantees: [],
+    symbols: ["list"],
+    obligations: ["read"],
+  };
+  const plan = () =>
+    parsePlanResultText(
+      JSON.stringify({
+        contract_version: "dryv.engine/v1alpha1",
+        request_id: "test",
+        success: true,
+        diagnostics: [],
+        artifacts: [],
+        deliveries: [
+          {
+            source: "main",
+            application: "",
+            required: ["RPC:#/operations/demo.List"],
+            excluded: [],
+            responsibilities: [item],
+          },
+        ],
+      }),
+    );
+  expect(plan().deliveries[0]?.responsibilities[0]?.obligations).toEqual([
+    "read",
+  ]);
+  item.role = "assumed";
+  expect(plan).toThrow("invalid delivery role");
 });

@@ -1,3 +1,5 @@
+from typing import Annotated as _Annotated, get_args as _args, get_origin as _origin
+
 from pydantic import BaseModel as _BaseModel
 {% for item in file.exports %}
 from .{{ item.path.relative | replace('/', '.') | replace('.py', '') }} import {{ item.symbol }} as {{ item.symbol }}
@@ -7,5 +9,8 @@ __all__ = [{% for item in file.exports %}"{{ item.symbol }}"{% if not loop.last 
 
 _namespace = {name: globals()[name] for name in __all__}
 for _value in _namespace.values():
-    if isinstance(_value, type) and issubclass(_value, _BaseModel):
-        _value.model_rebuild(_types_namespace=_namespace)
+    # An internally tagged variant can inherit unresolved fields from its model.
+    _base = _args(_value)[0] if _origin(_value) is _Annotated else _value
+    for _member in (_base, *_args(_base)):
+        if isinstance(_member, type) and issubclass(_member, _BaseModel):
+            _member.model_rebuild(_types_namespace=_namespace)

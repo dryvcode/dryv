@@ -46,7 +46,8 @@ templates:
   entity:
     $ref: "#/selections/entities"
     output:
-      name: $(group.name.snake)_$(subject.name.snake)
+      path: [$(group.name.snake)]
+      name: $(subject.name.snake)
       symbol: $(group.name.pascal)$(subject.name.pascal)Entity
     imports:
       - $ref: "#/templates/entity"

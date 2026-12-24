@@ -251,6 +251,11 @@ class AssignmentPlan(ContractModel):
 
 
 class WritePlan(ContractModel):
+    batch_input: str | None = None
+    conflict_key: list[str] = Field(default_factory=list)
+    conflict_updates: list[str] = Field(default_factory=list)
+    on_conflict: Literal["ignore", "update"] | None = None
+    on_missing: Literal["succeed"] | None = None
     root: str
     kind: str
     select: list[AssignmentPlan]
@@ -335,7 +340,7 @@ class EmissionPlan(ContractModel):
 
 
 class PersistencePlan(ContractModel):
-    extension: Literal["provider", "query", "service"] | None = None
+    extension: Literal["provider", "query", "rank", "service"] | None = None
     idempotency: Idempotency | None = None
     hooks: list[StorageHookPlan] = Field(default_factory=list)
     native: NativeOperationPlan | None = None

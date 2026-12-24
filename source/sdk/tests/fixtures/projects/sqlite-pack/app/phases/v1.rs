@@ -1,8 +1,8 @@
 //! First contract: create the database, round trip every operation and leave rows behind.
 
 use fixture_storage::entities::{
-    blog_author as authors, blog_booking as bookings, blog_category as categories,
-    blog_comment as comments, blog_post as posts,
+    blog::author as authors, blog::booking as bookings, blog::category as categories,
+    blog::comment as comments, blog::post as posts,
 };
 use fixture_storage::Database;
 use fixture_types::models::{
@@ -182,7 +182,7 @@ async fn round_trips_and_constraints() {
     }).await.expect("filtered index traversal");
     // The worker reopens the same store. A revision change and the data
     // change commit together, including changes to the original anchor.
-    use fixture_storage::entities::blog_revision as revisions;
+    use fixture_storage::entities::blog::revision as revisions;
     use fixture_types::models::{BlogWindow,BlogRevision};
     use fixture_client::{Client,DeclaredFailure,runtime::ClientConfig};
     async fn spawn_reader() -> Client {

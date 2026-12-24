@@ -124,6 +124,7 @@ Filters never support IDs, include/exclude, IR paths, names, counts, comparisons
 | ------------------ | -------------------------- | --------------------- |
 | `each`             | one per subject            | 0                     |
 | `all`              | one, holding every subject | 1, with an empty list |
+| `collects.scope`   | one per named module scope | 0                     |
 | `collects.feature` | one per owning feature     | 0                     |
 | `collects.group`   | one per owning group       | 0                     |
 
@@ -353,7 +354,18 @@ An older, separate template generator was used as a usability benchmark only. Dr
 
 ### Several declarations in a domain file
 
-For `collects.group` and `collects.feature` templates, a primary `output.symbol` containing `$(subject.name.pascal)` or another subject variant resolves once per represented subject. The planner associates each dependency with its own symbol even when several symbols use one file. A repeated member symbol fails with `planner.symbol.duplicate_member`. Only the declaration uses this expression. The path still belongs to the collection. For instance, use `path: [$(group.name.snake)]` and `symbol: $(group.name.pascal)$(subject.name.pascal)` for `{model}/models.rs.j2`.
+A feature can declare an optional module scope with `group.feature("Sync", scope="Transport")`
+in Python or `group.feature("Sync", { scope: "Transport" })` in TypeScript. A child group
+has its own identity and can supply inherited definitions. A module scope organizes features
+inside one group. Moving a feature between scopes keeps its feature and operation references,
+wire names and authorization rules. In project usage, select or exclude by the qualified name,
+for example `select: { scope: files.Transport }` or `exclude: { feature: files.Sync }`.
+
+A feature collection can use `path: [$(group.name.snake), $(scope.name.snake), $(feature.name.snake)]`.
+The standalone scope segment disappears for an unscoped feature. A scope collection includes
+only features assigned to a named scope. Keep group-owned data in group or individual outputs.
+
+For `collects.group`, `collects.scope` and `collects.feature` templates, a primary `output.symbol` containing `$(subject.name.pascal)` or another subject variant resolves once per represented subject. The planner associates each dependency with its own symbol even when several symbols use one file. A repeated member symbol fails with `planner.symbol.duplicate_member`. Only the declaration uses this expression. The path still belongs to the collection. For instance, use `path: [$(group.name.snake)]` and `symbol: $(group.name.pascal)$(subject.name.pascal)` for `{model}/models.rs.j2`.
 
 A generated dependency or export exposes the parent directory name as `path.parent` and filename without its final extension as `path.stem`. Use `operation.facets.http.body_is_input` for a complete JSON input and `operation.failure_set` for a sorted collection of distinct canonical failure references. This comparison shares the failure type while preserving each operation’s status mappings.
 

@@ -77,13 +77,14 @@ class ApplicationTransition(ContractModel):
 class Feature(RoledMetadata):
     """Cohesive unit of meaning owned by exactly one Group.
 
-    Features are flat inside their Group. Declarations name their owning Feature
+    An optional module scope groups features without changing identity. Declarations name their owning Feature
     through ``feature``; membership is a derived reverse index, never authored here.
     """
 
     role_words: ClassVar[frozenset[str]] = frozenset({"user", "admin", "system"})
 
     group: GroupRef
+    module_scope: str | None = Field(default=None, pattern=r"^[A-Za-z][A-Za-z0-9_]*$")
     # One abstract parent of the same kind; a base owns no declarations.
     extends: FeatureRef | None = None
     abstract: bool = False

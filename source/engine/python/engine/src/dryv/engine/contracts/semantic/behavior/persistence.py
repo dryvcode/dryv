@@ -76,9 +76,19 @@ class Mutation(ContractModel):
     returning: SchemaRef | None = None
     envelope: str | None = Field(default=None, min_length=1)
     missing: FailureRef | None = None
+    on_conflict: Literal["ignore", "update"] | None = None
+    on_missing: Literal["succeed"] | None = None
 
     @model_validator(mode="after")
     def validate_shape(self) -> Mutation:
+        if self.on_conflict and self.kind != "create":
+            raise ValueError("on_conflict requires create")
+        if self.on_conflict == "ignore" and self.returning:
+            raise ValueError("ignoring a conflict cannot promise a returned row")
+        if self.on_missing and (self.kind == "create" or self.missing or self.returning):
+            raise ValueError(
+                "succeed on missing requires an update or delete without missing failure or returning row"
+            )
         if self.kind == "create" and self.select:
             raise ValueError("create cannot select existing rows")
         if self.kind != "create" and not self.select:

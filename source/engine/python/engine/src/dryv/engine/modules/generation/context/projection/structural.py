@@ -97,6 +97,8 @@ class StructuralContextProjector:
                 "context.projection.group_unavailable",
                 "group context requires a group/feature partition",
             )
+        if partition.axis.kind == "scope":
+            return "#/groups/" + partition.key.rsplit(".", 1)[0]
         if partition.axis.kind == "group":
             return partition.key
         if partition.axis.kind == "feature":
@@ -410,6 +412,16 @@ class StructuralContextProjector:
             if child.name in ("extends", "lineage"):
                 if line := project_lineage(self.session, self.names, f"#/features/{key}", child):
                     fields.append(line)
+            elif child.name == "module_scope":
+                scope = source.module_scope
+                fields.append(
+                    ProjectedField(
+                        "module_scope",
+                        self.names.project(f"{source.group.ref.rsplit('/', 1)[-1]}.{scope}", child)
+                        if scope
+                        else ProjectedNull(),
+                    )
+                )
             elif child.name == "group":
                 fields.append(
                     ProjectedField(

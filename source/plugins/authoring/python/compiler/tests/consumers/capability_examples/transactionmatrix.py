@@ -169,7 +169,9 @@ def run(tx: Transaction[Request]) -> Result[Response]:
 
 
 Plan = domain.transaction("Plan", input=Request, output=Response, steps=run)
-Run = domain.operation("Run", Operation(input=Request, output=Response).requires(Member))
+Run = domain.operation(
+    "Run", Operation(input=Request, output=Response).requires(Member).failures(Denied)
+)
 Run.query(Plan)
 
 

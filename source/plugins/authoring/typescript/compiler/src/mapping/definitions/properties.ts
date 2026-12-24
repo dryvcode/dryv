@@ -12,12 +12,12 @@ import type {
   UnionPropertyState,
   ValueTargetState,
 } from "@dryvcode/author";
-import type { JsonObject, JsonValue } from "#/protocol/contracts";
-import type { RegistryIndex } from "#/mapping/context/resolver";
 import { requirePresent } from "#/errors";
-import { canonicalValue, resolveType } from "#/mapping/values/types";
-import { compileTemporalProperty } from "#/mapping/values/temporal";
+import type { RegistryIndex } from "#/mapping/context/resolver";
 import { group, ref } from "#/mapping/shared";
+import { compileTemporalProperty } from "#/mapping/values/temporal";
+import { canonicalValue, resolveType } from "#/mapping/values/types";
+import type { JsonObject, JsonValue } from "#/protocol/contracts";
 
 function definitionMetadata(
   value: {
@@ -214,6 +214,9 @@ export function compileUnion(
   }
   const result: Record<string, JsonValue> = {
     discriminant: value.discriminant,
+    ...(value.representation !== undefined
+      ? { representation: value.representation }
+      : {}),
     members,
   };
   propertyMetadata(value, resolver, result);

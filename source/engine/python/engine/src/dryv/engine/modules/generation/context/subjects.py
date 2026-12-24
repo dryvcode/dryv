@@ -19,11 +19,12 @@ from dryv.engine.modules.generation.context.models import (
 _COLLECTED_SCOPES: tuple[SelectionScope, ...] = (
     "each",
     "all",
+    "collects.scope",
     "collects.feature",
     "collects.group",
 )
 _SURFACE_SCOPES: tuple[SelectionScope, ...] = ("each", "all", "collects.group")
-_DEFAULT_COLLECTORS: tuple[CollectorKind, ...] = ("group", "feature")
+_DEFAULT_COLLECTORS: tuple[CollectorKind, ...] = ("group", "feature", "scope")
 _SURFACE_COLLECTORS: tuple[CollectorKind, ...] = ("group",)
 
 
@@ -159,7 +160,12 @@ METADATA_ROOTS: tuple[MetadataRootDefinition, ...] = (
     MetadataRootDefinition(
         root=ContextRootPath(("group",)),
         context_type=ContextTypeRef("group"),
-        availability=("collects-group", "collects-feature"),
+        availability=("collects-group", "collects-feature", "collects-scope"),
+    ),
+    MetadataRootDefinition(
+        root=ContextRootPath(("scope",)),
+        context_type=ContextTypeRef("name"),
+        availability=("collects-scope",),
     ),
     MetadataRootDefinition(
         root=ContextRootPath(("feature",)),

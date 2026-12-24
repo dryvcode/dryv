@@ -213,12 +213,17 @@ Identifier:
       $ref: "#/properties/primitives/Slug"
 ```
 
-A canonical value uses the union's discriminant plus `value`:
+With the default `representation: adjacent`, a canonical value uses the union's discriminant plus `value`:
 
 ```yaml
 identifierKind: byUuid
 value: 018f6f0d-7e6b-7c4c-bca2-4cc840e9d8f5
 ```
+
+Use `representation: internal` when the discriminator and payload fields share one object.
+Every member must reference a schema. Its effective fields, including inherited fields, must
+leave the discriminator name free. For example, with discriminator `kind` and an `added` member
+whose schema contains `title`, the wire value is `{"kind":"added","title":"Review"}`.
 
 ## Generic properties
 

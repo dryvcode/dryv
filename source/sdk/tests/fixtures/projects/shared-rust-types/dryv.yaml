@@ -1,0 +1,33 @@
+version: dryv/v1alpha1
+sources:
+  authoring:
+    main: { type: ir, path: dryv.ir.yaml }
+  packs:
+    local: { path: packs }
+destinations:
+  shared: { path: generated/shared }
+  types: { path: generated/types }
+authoring:
+  source: { $ref: "#/sources/authoring/main" }
+packs:
+  # Stands in for a second application: `types` takes its public values from this crate.
+  shared:
+    select: { group: catalog }
+    source: { $ref: "#/sources/packs/local", path: unit/types/rust }
+    destination: { $ref: "#/destinations/shared" }
+    inputs:
+      crate_name: fixture-shared
+      deny_unknown_fields: true
+  types:
+    select: { group: records }
+    source: { $ref: "#/sources/packs/local", path: unit/types/rust }
+    destination: { $ref: "#/destinations/types" }
+    inputs:
+      crate_name: fixture-types
+      deny_unknown_fields: true
+      shared_types_crate: fixture-shared
+      shared_types_dependency: '{ path = "../shared" }'
+    bind:
+      property.enum.types: { $ref: "#/packs/shared" }
+      schema.types: { $ref: "#/packs/shared" }
+      property.types: { $ref: "#/packs/shared" }

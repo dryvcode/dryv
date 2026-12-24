@@ -31,11 +31,12 @@ ContextProviderId: TypeAlias = Literal[
     "pack-input",
     "derived",
 ]
-CollectorKind: TypeAlias = Literal["group", "feature"]
+CollectorKind: TypeAlias = Literal["group", "feature", "scope"]
 RootAvailability: TypeAlias = Literal[
     "rendered-file",
     "all-invocations",
     "global-demand",
+    "collects-scope",
     "collects-group",
     "collects-feature",
 ]

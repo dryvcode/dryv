@@ -10,6 +10,7 @@ from dryv.engine.contracts.generation.packs import DryvPack
 from dryv.engine.contracts.generation.packs.slots import SlotName
 from dryv.engine.contracts.generation.usage import DryvUsage
 from dryv.engine.contracts.semantic.definitions.queries import Query
+from dryv.engine.contracts.semantic.definitions.transactions import TransactionQuery
 from dryv.engine.modules.generation.fingerprints import contract_facts, digest_value
 from dryv.engine.modules.generation.planning.models import PlannedFileArtifact, PlanningError
 from dryv.engine.modules.generation.planning.selection import SemanticIndexes
@@ -28,7 +29,9 @@ Role: TypeAlias = Literal[
     "client",
     "interface",
 ]
-Mode: TypeAlias = Literal["generated", "provider", "query", "service", "delegated", "interface"]
+Mode: TypeAlias = Literal[
+    "generated", "provider", "query", "rank", "service", "delegated", "interface"
+]
 Scope: TypeAlias = tuple[str, str]
 
 
@@ -156,6 +159,7 @@ def deliveries(
                     f"{worker_ref}: require an active HTTP service to share",
                 )
         declared = Declarations(
+            ir=ir,
             policies={f"#/policies/{key}": v for key, v in ir.policies.items()},
             schemas={f"#/schemas/{key}": schema for key, schema in ir.schemas.items()},
             queries={f"#/queries/{key}": q for key, q in ir.queries.items()},
@@ -181,8 +185,36 @@ def deliveries(
                 *[f"failure:{f.ref}" for f in op.failures],
             ]
             facts = contract_facts(ir, ref, client=False)
+            if op.input:
+                obligations.append("input")
+            if op.output:
+                obligations.append("output")
             if op.query or op.mutation:
                 obligations.append("persistence")
+                obligations.append(
+                    "mutation"
+                    if op.mutation
+                    else "transaction"
+                    if isinstance(
+                        ir.queries.get(op.query.query.ref.removeprefix("#/queries/"))
+                        if op.query
+                        else None,
+                        TransactionQuery,
+                    )
+                    else "read"
+                )
+            if op.mutation:
+                obligations.extend(["cardinality", "concurrency"])
+            if op.emits:
+                obligations.append("delivery")
+            if mode == "rank":
+                obligations.extend(["score-cardinality", "stable-ranking", "projection"])
+            if op.scope:
+                obligations.append("visibility")
+            if op.execution.idempotency:
+                obligations.append("replay")
+            if op.execution.audit:
+                obligations.append("audit")
             calls = transaction_participants(ir, op)
             if calls:
                 obligations.extend(["rollback", "transfer", *calls])
@@ -228,6 +260,7 @@ def deliveries(
                         execution,
                         sorted(depends),
                         symbols,
+                        manifests[pack].capabilities.model_dump(mode="json", exclude_none=True),
                         checks,
                         [item.digest for item in inputs],
                     ]
@@ -255,10 +288,6 @@ def deliveries(
                 dependencies.append(add("policy", owner, "generated", [], facts))
             if mode == "provider":
                 dependencies.append(add("provider", owner, mode, calls, facts))
-            if op.query or op.mutation:
-                dependencies.append(
-                    add("repository", owner, mode if mode == "query" else "generated", [], facts)
-                )
             service = owner
             if facet == "RPC":
                 delegate = selected_pack.bind.get("operation.implementation")
@@ -279,6 +308,10 @@ def deliveries(
                     )
                 else:
                     mode = "interface"
+            if op.query or op.mutation:
+                dependencies.append(
+                    add("repository", service, mode if mode == "query" else "generated", [], facts)
+                )
             execution = add(
                 "interface" if mode == "interface" else "service",
                 service,

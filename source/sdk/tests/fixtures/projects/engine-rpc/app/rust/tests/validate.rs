@@ -9,7 +9,7 @@ use dryv_jsonrpc_runtime::ClientConfig;
 use engine_client::client::Client;
 use engine_types::models::{
     EngineBase64, EngineBinaryFile, EngineContent, EngineFile, EngineGenerateRequest,
-    EnginePlanRequest, EngineProject, EngineText, EngineTextFile, EngineValidateRequest,
+    EngineComparisonRequest, EnginePlanRequest, EngineProject, EngineText, EngineTextFile, EngineValidateRequest,
     EngineEnvironmentCapabilities, EngineEnvironmentReport, EnginePrepareRequest,
     EnginePrepareState, EngineWorkspace, EngineEnvironmentOperation, EngineEnvironmentRequirement, EngineBuildRequest, EngineIngestRequest,
 };
@@ -177,6 +177,11 @@ async fn drives_the_engine_over_stdio() {
     assert!(again.change_analysis.is_some());
     assert!(*events.lock().expect("lock") > 0, "artifacts were announced");
 
+    let providers = client.renderers().await.expect("renderer discovery");
+    assert!(providers.configured.iter().any(|name| name.get() == "jinja"));
+    assert!(providers.connected.iter().any(|server| *server.ready.get()));
+    check_pack_failures(&client).await;
+    check_large_comparison(&client).await;
     build_and_render(&client, "python", "author.py").await;
     build_and_render(&client, "typescript", "author.ts").await;
     client.close().await;
@@ -277,6 +282,9 @@ async fn build_and_render(client: &Client, language: &str, entrypoint: &str) {
     let finalized = client.finalize(build()).await.expect("finalize");
     assert!(finalized.digest.get().starts_with("sha256:"));
 
+    let exported = client.export(build()).await.expect("canonical document");
+    let ir: serde_json::Value = serde_json::from_str(exported.document.get()).expect("canonical JSON");
+    assert_eq!(ir["version"], "dryv.ir/v1alpha1");
     // One compile serves validate, plan and generate.
     let valid = client.validate(validate()).await.expect("validate");
     assert!(*valid.valid.get(), "{:?}", valid.diagnostics);
@@ -305,4 +313,62 @@ async fn build_and_render(client: &Client, language: &str, entrypoint: &str) {
 
     client.discard(build()).await.expect("discard");
     assert!(client.validate(validate()).await.is_err(), "discarded");
+    assert!(client.export(build()).await.is_err());
+}
+
+
+async fn check_pack_failures(client: &Client) {
+    for syntax in [true, false] {
+        let mut files = sample();
+        for file in &mut files {
+            if let EngineFile::Text(file) = file {
+                if syntax && file.path.get().ends_with(".j2") {
+                    file.content = EngineContent::new("{% if %}".to_owned());
+                } else if !syntax && file.path.get().ends_with("dryv.pack.yaml") {
+                    file.content = EngineContent::new(file.content.get().replace("jinja", "unknown"));
+                }
+            }
+        }
+        let validate = client.validate(EngineValidateRequest {
+            project: project(files.clone()), request_id: text("inspect"),
+            build_id: None, source_builds: None,
+        }).await.expect("diagnostic response");
+        assert!(!*validate.valid.get());
+        let generated = client.generate(EngineGenerateRequest {
+            project: project(files), request_id: text("broken"),
+            build_id: None, source_builds: None, previous_trace: None,
+        }).await.expect("diagnostic response");
+        assert!(!*generated.success.get());
+        for finding in [&validate.diagnostics[0], &generated.diagnostics[0]] {
+            assert!(finding.message.get().contains(if syntax { "line 1" } else { "unknown" }));
+            assert!(finding.message.get().contains("packs/validation/"));
+        }
+    }
+}
+
+async fn check_large_comparison(client: &Client) {
+    let mut files = sample();
+    for file in &mut files {
+        if let EngineFile::Text(file) = file {
+            if file.path.get() == "dryv.ir.yaml" {
+                let schemas: String = (0..1598).map(|i|
+                    format!("  users.Record{i}: {{group: {{$ref: '#/groups/users'}}}}\n")
+                ).collect();
+                file.content = EngineContent::new(file.content.get().replace("operations:", &format!("{schemas}operations:")));
+            }
+        }
+    }
+    let comparison = |previous| EngineComparisonRequest {
+        request: EnginePlanRequest {
+            request_id: text("inspect"), project: project(files.clone()),
+            build_id: None, source_builds: None,
+        }, previous,
+    };
+    let first = client.compare(comparison(None)).await.expect("baseline");
+    assert!(*first.success.get(), "{:?}", first.diagnostics);
+    let id = first.trace_id.expect("trace id");
+    let second = client.compare(comparison(Some(id.clone()))).await.expect("compare");
+    assert!(*second.success.get(), "{:?}", second.diagnostics);
+    assert!(second.change_analysis.expect("comparison").effects.is_empty());
+    assert!(client.compare(comparison(Some(id))).await.is_err());
 }

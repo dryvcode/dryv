@@ -2,7 +2,7 @@
 
 Generates one crate holding a serde model for every Schema, a Rust enum for every enum, a tagged enum for every union property and a typed map for every record property in the contract. Other packs and handwritten code depend on it, so each type exists once.
 
-A union is carried as `{"<discriminant>": "<member>", "value": ...}`, the [canonical union value](../../../../docs/documentation/reference/ir/properties.md).
+With `representation: internal`, each member references a schema. The tag and schema fields appear in the same object. By default a union is carried as `{"<discriminant>": "<member>", "value": ...}`, the [canonical union value](../../../../docs/documentation/reference/ir/properties.md).
 
 The pack provides `schema.types`, `property.enum.types` and `property.types`. Bind the first two for JSON-RPC and all three for HTTP.
 

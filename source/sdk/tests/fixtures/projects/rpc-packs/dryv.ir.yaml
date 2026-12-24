@@ -6,6 +6,9 @@ info:
 groups:
   core: {}
 features:
+  core.Reports:
+    group: { $ref: "#/groups/core" }
+    module_scope: History
   core.Users:
     group:
       $ref: "#/groups/core"
@@ -171,6 +174,13 @@ properties:
         $ref: "#/groups/core"
       kind: date
   unions:
+    Notice:
+      group: { $ref: "#/groups/core" }
+      representation: internal
+      discriminant: kind
+      members:
+        recorded: { kind: reference, $ref: "#/schemas/Audit" }
+        changed: { kind: reference, $ref: "#/schemas/UserProfile" }
     Detail:
       group: { $ref: "#/groups/core" }
       discriminant: kind
@@ -275,8 +285,23 @@ events:
     role: domain
     payload:
       $ref: "#/schemas/UserProfile"
+policies:
+  core.Member:
+    group: { $ref: "#/groups/core" }
+    custom: true
+  core.Admin:
+    group: { $ref: "#/groups/core" }
+    custom: true
 operations:
   rpc.GetUserProfile:
+    access:
+      authenticated: true
+      policies:
+        - either:
+            [
+              { $ref: "#/policies/core.Member" },
+              { $ref: "#/policies/core.Admin" },
+            ]
     group:
       $ref: "#/groups/core"
     feature:
@@ -319,7 +344,7 @@ operations:
         method: users.touch
   rpc.EchoAudit:
     group: { $ref: "#/groups/core" }
-    feature: { $ref: "#/features/core.Users" }
+    feature: { $ref: "#/features/core.Reports" }
     role: validate
     input:
       fields:

@@ -5,7 +5,7 @@
 {%- endif -%}
 {%- endmacro -%}
 {%- macro symbol_for(link) -%}
-{%- for dependency in file.dependencies -%}
+{%- for dependency in file.dependency_groups.same_pack -%}
 {%- if dependency.target.id == link.id -%}{% if dependency.is_self %}{{ dependency.symbol }}{% else %}crate::models::{{ dependency.symbol }}{% endif %}{%- endif -%}
 {%- endfor -%}
 {%- endmacro -%}

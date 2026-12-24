@@ -1,9 +1,9 @@
+import type { SchemaFieldRefState } from "#/contracts/definitions";
 import type {
   CanonicalValue,
   DeclarationRef,
   OperationPortRefState,
 } from "#/contracts/foundation";
-import type { SchemaFieldRefState } from "#/contracts/definitions";
 
 export type AssignmentState =
   | { readonly kind: "input"; readonly port: OperationPortRefState }
@@ -27,6 +27,8 @@ export interface MutationState {
   readonly returning?: DeclarationRef<"schema">;
   readonly envelope?: string;
   readonly missing?: DeclarationRef<"failure">;
+  readonly onConflict?: "ignore" | "update";
+  readonly onMissing?: "succeed";
 }
 export interface OperationCheckState {
   readonly rule: DeclarationRef<"expression">;

@@ -19,14 +19,25 @@ def test_an_rpc_facet_compiles_validates_and_matches_the_typescript_author() -> 
     from dryv.engine.modules.semantic.validation import validate_runtime_ir
 
     files = dryv.group("files")
-    sync = files.feature("Sync")
+    sync = files.feature("Sync", scope="Transport")
     values = files.properties({"Id": prop.string.uuid()})
     models = files.schemas({"File": schema({"id": field(values.Id)}).role("entity")})
+    files.properties(
+        {
+            "Notice": prop.union(
+                discriminant="kind",
+                representation="internal",
+                members={"added": models.File, "removed": models.File},
+            )
+        }
+    )
     push = operation().inputs(id=values.Id).outputs(models.File).facets(rpc=rpc())
     pull = operation().inputs(id=values.Id).outputs(models.File).facets(rpc=rpc("files.fetch"))
     sync.operations({"Push": push, "Pull": pull})
 
     ir = compile_ir(dryv.app("rpc-parity").groups(files).snapshot())
+    assert ir.properties.unions["files.Notice"].representation == "internal"
+    assert ir.features["files.Sync"].module_scope == "Transport"
     assert ir.operations["files.Push"].facets.rpc is not None
     assert ir.operations["files.Push"].facets.rpc.method is None
     assert ir.operations["files.Pull"].facets.rpc is not None
@@ -85,17 +96,27 @@ def test_mutation_author_parity_and_engine_validation() -> None:
     )
     create = operation().role("create").inputs(name=values.Name)
     create.mutation(
-        mutation.create(models.Item).set(
+        mutation.create(models.Item)
+        .set(
             assign(models.Item.field("id"), generated_uuid()),
             assign(models.Item.field("name"), from_input(create.input(0))),
         )
+        .on_conflict("ignore")
     )
-    domain.operations({"CreateItem": create})
+    remove = operation().role("delete").inputs(id=values.Id)
+    remove.mutation(
+        mutation.delete(models.Item)
+        .select(assign(models.Item.field("id"), from_input(remove.input(0))))
+        .succeed_if_missing()
+    )
+    domain.operations({"CreateItem": create, "RemoveItem": remove})
     ir = compile_ir(dryv.app("mutation-parity").groups(domain).snapshot())
     assert semantic_ir_digest(ir) == semantic_ir_digest(_compile_typescript("mutation-parity"))
     assert validate_runtime_ir(ir).valid
     activity = ir.operations["domain.CreateItem"].mutation
-    assert activity is not None
+    assert activity is not None and activity.on_conflict == "ignore"
+    deletion = ir.operations["domain.RemoveItem"].mutation
+    assert deletion is not None and deletion.on_missing == "succeed"
     activity.set[1] = activity.set[1].model_copy(
         update={"field": activity.set[1].field.model_copy(update={"field": "removed"})}
     )

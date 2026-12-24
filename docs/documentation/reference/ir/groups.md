@@ -202,3 +202,9 @@ Application
 ```
 
 This gives Dryv both human structural organization and flat deterministic semantic registries without introducing hidden nesting into declaration identity.
+
+## Feature organization
+
+Use a child group when declarations need their own namespace or inherited group configuration. Within one group, an optional `module_scope` on a feature groups implementation modules. For example, the Python author writes `files.feature("Sync", scope="Transport")`. The canonical feature is still `#/features/files.Sync`. A move to another module scope preserves references, data ownership, HTTP paths and RPC method names. Authorization is declared separately on operations.
+
+A parent can contain both scoped and unscoped features. Names of siblings must remain distinct after normalization. Multiple features can share the same named scope. The same spelling in a different group identifies a different scope. After moving a feature, inspect the planned removals and new paths, rebuild imports and rerun the affected verification profiles. Managed artifacts follow the new plan. Review proposed changes to handwritten code separately.

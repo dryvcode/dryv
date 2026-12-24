@@ -4,6 +4,8 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
+{% if pack.inputs.executor_crate %}{{ pack.inputs.executor_crate }} = {% if pack.inputs.workspace_dependencies %}{ workspace = true }{% else %}{{ pack.inputs.executor_dependency }}{% endif %}
+{% endif %}
 dryv-jsonrpc-runtime = {% if pack.inputs.workspace_dependencies %}{ workspace = true }{% else %}{{ pack.inputs.runtime_dependency }}{% endif %}
 {{ pack.inputs.types_crate }} = {% if pack.inputs.workspace_dependencies %}{ workspace = true }{% else %}{{ pack.inputs.types_dependency }}{% endif %}
 serde = { version = "1", features = ["derive"] }

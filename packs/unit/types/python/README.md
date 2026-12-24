@@ -2,7 +2,7 @@
 
 Generates the `dryv_types` package: one Pydantic model per Schema, an `Enum` per enum, a discriminated union per union property, a typed `dict` per record property and a constrained alias per named primitive. Import from `dryv_types.models`.
 
-A union is carried as `{"<discriminant>": "<member>", "value": ...}`. Each member is a class named after the union and the member, imported from the union's own module, such as `dryv_types.models.core_identifier_union`. An optional field that is not set is left out of the output.
+With `representation: internal`, each member references a schema. The tag and schema fields appear in the same object. By default a union is carried as `{"<discriminant>": "<member>", "value": ...}`. Each member is a class named after the union and the member, imported from the union's own module, such as `dryv_types.models.core_identifier_union`. An optional field that is not set is left out of the output.
 
 | Input                 | Default      | Meaning                                           |
 | --------------------- | ------------ | ------------------------------------------------- |

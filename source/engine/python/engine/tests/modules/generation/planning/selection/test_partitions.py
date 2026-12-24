@@ -117,3 +117,55 @@ def test_zero_match_behavior_is_locked() -> None:
 
     group_no_match = no_match.model_copy(update={"scope": "collects.group"})
     assert plan_selection_partitions("none", group_no_match, indexes) == ()
+
+
+def test_named_scopes_do_not_merge_groups_or_capture_group_rows() -> None:
+    from dryv.engine.contracts.generation.usage.packs import ActivationFilter
+    from dryv.engine.modules.generation.planning.selection.applications import _select_indexes
+
+    ir = _ir()
+    ir = ir.model_copy(
+        update={
+            "features": {
+                key: feature.model_copy(update={"module_scope": "Accounts"})
+                for key, feature in ir.features.items()
+            }
+        }
+    )
+    indexes = build_semantic_indexes(ir)
+    diagnostics: list[Diagnostic] = []
+    selection = Selection(subject="schema", scope="collects.scope")
+    parts = plan_selection_partitions("rows", selection, indexes, diagnostics)
+    assert [part.key for part in parts] == ["billing.Accounts", "users.Accounts"]
+    assert len(diagnostics) == 1 and "Ledger" in diagnostics[0].message
+    for named in (
+        ActivationFilter(scope=["billing.Accounts"]),
+        ActivationFilter(feature=["billing"]),
+    ):
+        selected = _select_indexes(indexes, "rows", named)
+        assert [
+            s.identity.local_name
+            for s in selected.selection.subjects
+            if s.identity.subject == "schema"
+        ] == ["Invoice"]
+
+
+def test_sibling_scope_and_feature_collisions_are_diagnosed_before_rendering() -> None:
+    import pytest
+
+    from dryv.engine.modules.generation.planning.models import PlanningError
+
+    ir = _ir()
+    ir.features["users.First"] = Feature(group=_USERS, module_scope="OrderInfo")
+    ir.features["users.Second"] = Feature(group=_USERS, module_scope="OrderInfo")
+    assert (
+        build_semantic_indexes(ir).ownership.scope_by_feature["#/features/users.Second"]
+        == "users.OrderInfo"
+    )
+    for collision in (
+        {"users.Third": Feature(group=_USERS, module_scope="order_info")},
+        {"users.OrderInfo": Feature(group=_USERS)},
+    ):
+        duplicate = ir.model_copy(update={"features": {**ir.features, **collision}})
+        with pytest.raises(PlanningError, match="order_info"):
+            build_semantic_indexes(duplicate)

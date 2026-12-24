@@ -426,6 +426,15 @@ class PlanningContextProjector:
         }
         fields: list[ProjectedField] = []
         for child in requested_children(request, ContextTypeRef("generated-artifact-path")):
+            if child.name == "directories":
+                parts = PurePosixPath(producer.pack_path).parent.parts
+                fields.append(
+                    ProjectedField(
+                        child.name,
+                        ProjectedCollection(tuple(ProjectedScalar(part) for part in parts)),
+                    )
+                )
+                continue
             value = values[child.name]
             fields.append(
                 ProjectedField(

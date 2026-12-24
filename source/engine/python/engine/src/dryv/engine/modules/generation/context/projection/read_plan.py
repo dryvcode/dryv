@@ -133,7 +133,9 @@ def mirror(plan: BaseModel) -> BaseModel:
             data[name] = None if plan.full_text is None else mirror_full_text(plan.full_text)
         else:
             source = getattr(plan, name)
-            if source is None and name in {"envelope", "returning"}:
+            if source is None and (
+                name == "returning" or (name == "envelope" and isinstance(plan, plans.ReadPlan))
+            ):
                 data[name] = []
             elif isinstance(source, dict):
                 data[name] = _named(source)

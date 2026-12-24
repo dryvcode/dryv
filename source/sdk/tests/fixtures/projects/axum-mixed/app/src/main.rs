@@ -44,7 +44,7 @@ impl PolicyEvaluator for Policies {
         Ok(ShelfAllowedContext {})
     }
     async fn shelf_issue(&self, request: PolicyRequest<'_>) -> Result<ShelfIssueContext, ApiError> {
-        assert!(matches!(request.target, PolicyTarget::ShelfRegister { .. }));
+        assert!(matches!(request.target, PolicyTarget::ShelfRegister { .. } | PolicyTarget::ShelfRanked { .. }));
         Ok(ShelfIssueContext {
             stamp: "issued".into(),
         })
@@ -89,6 +89,18 @@ impl Guard for Policies {
     }
 }
 
+#[derive(Default)]
+struct Sink(std::sync::atomic::AtomicUsize);
+
+#[async_trait::async_trait]
+impl shelf_api::persistence::EventPublisher for Sink {
+    async fn publish(&self, event: &str, _: shelf_api::persistence::Wire) -> Result<(), shelf_api::persistence::DeliveryError> {
+        assert_eq!(event, "#/events/shelf.Discarded");
+        self.0.fetch_add(1, Ordering::SeqCst);
+        Ok(())
+    }
+}
+
 struct Adapters {
     lifetime_seconds: i64,
 }
@@ -122,6 +134,12 @@ impl ShelfLibraryServiceExtensions for Adapters {
         Ok(())
     }
 
+    fn rank_ranked(&self, rows: &[shelf_api::models::ShelfCandidate]) -> Result<Vec<i64>, ApiError> {
+        assert!(rows.iter().all(|row| row.code != "a"));
+        if self.lifetime_seconds == 0 { return Ok(vec![1; rows.len() + 1]); }
+        Ok(rows.iter().map(|row| i64::from(row.code == "rank-first")).collect())
+    }
+
     async fn query_lookup(
         &self,
         ctx: Execution<'_>,
@@ -153,7 +171,7 @@ impl ShelfLibraryServiceExtensions for Adapters {
         input: &ShelfLabel,
     ) -> Result<ShelfResult, ApiError> {
         use sea_orm::{sea_query::Expr, ColumnTrait, EntityTrait, QueryFilter};
-        use shelf_entities::shelf_delivery::{Column, Entity};
+        use shelf_entities::shelf::delivery::{Column, Entity};
         let now = ctx.transaction_time().await?.unix_timestamp();
         let changed = Entity::update_many()
             .col_expr(Column::State, Expr::value("redeemed"))
@@ -169,6 +187,26 @@ impl ShelfLibraryServiceExtensions for Adapters {
         Ok(ShelfResult {
             code: input.code.clone(),
         })
+    }
+
+    async fn service_default_label(&self, _: Execution<'_>) -> Result<ShelfResult, ApiError> {
+        Ok(ShelfResult { code: "default".into() })
+    }
+
+    async fn service_pick(
+        &self,
+        _: Execution<'_>,
+        input: &shelf_api::routers::PickArguments,
+    ) -> Result<ShelfResult, ApiError> {
+        Ok(ShelfResult { code: input.codes.join("-") })
+    }
+
+    async fn service_suggest(
+        &self,
+        _: Execution<'_>,
+        input: &shelf_api::routers::SuggestArguments,
+    ) -> Result<ShelfResult, ApiError> {
+        Ok(ShelfResult { code: input.code.clone().unwrap_or_else(|| "absent".into()) })
     }
 
     async fn service_preview(
@@ -253,11 +291,39 @@ async fn main() {
     println!("Compound join, optional second hop, null-last ranking, visibility and limit passed.");
     races::verify(&db).await;
     let policies = Policies::default();
+    let sink = Arc::new(Sink::default());
+    db.execute_unprepared(shelf_api::persistence::EVENT_TABLE).await.unwrap();
     let service = Arc::new(
         DatabaseService::new(db.clone(), policies.clone()).with_extensions(Adapters {
             lifetime_seconds: 600,
-        }),
+        }).with_events(sink.clone()),
     );
+    let batch_key = |code: &str| ShelfLabel { code: code.into() };
+    let batch = |keys: &[&str]| shelf_api::models::ShelfKeys {
+        keys: keys.iter().map(|x|x.to_string()).collect(),
+    };
+    for key in ["batch1","batch2"] {
+        service.register(None, batch_key(key)).await.unwrap();
+    }
+    for bad in [vec![],vec!["batch1","batch1"],vec!["batch1","missing"],vec!["batch1","batch2","other","third"]] {
+        assert!(service.remove_batch(None, batch(&bad)).await.is_err());
+        assert_eq!(service.browse(None, batch_key("batch1")).await.unwrap().len(),1);
+    }
+    service.remove_batch(None, batch(&["batch2","batch1"])).await.unwrap();
+    for key in ["batch1","batch2"] {
+        assert!(service.browse(None, batch_key(key)).await.unwrap().is_empty());
+    }
+    let disposable = || ShelfLabel { code: "discardable".into() };
+    let (first, duplicate) = tokio::join!(
+        service.register(None, disposable()),
+        service.register(None, disposable())
+    );
+    first.unwrap();
+    duplicate.unwrap();
+    service.discard(None, disposable()).await.unwrap();
+    service.discard(None, disposable()).await.unwrap();
+    assert_eq!(sink.0.load(Ordering::SeqCst), 1);
+    assert!(service.browse(None, disposable()).await.unwrap().is_empty());
     let reports = serde_json::json!([
         {"branch":"east","reviews":2,"available":true,"low":2.0,"high":5.0,"total":7.0,"mean":3.5},
         {"branch":"north","reviews":1,"available":true,"low":null,"high":null,"total":null,"mean":null},
@@ -334,12 +400,41 @@ async fn main() {
         "sample-a"
     );
 
-    let router = build_shelf_library_router(service, Arc::new(policies.clone()));
+    assert_eq!(service.default_label(None).await.unwrap().code, "default");
+    assert_eq!(service.suggest(None, None).await.unwrap().code, "absent");
+    assert_eq!(service.suggest(None, Some("".into())).await.unwrap().code, "");
+    let router = build_shelf_library_router(service.clone(), Arc::new(policies.clone()));
+    for (path, expected) in [
+        ("/suggest", "absent"), ("/suggest?q=", ""), ("/suggest?q=a%2Bb", "a+b"),
+        ("/default-label", "default"),
+    ] {
+        let request = Request::get(path).body(Body::empty()).unwrap();
+        let response = router.clone().oneshot(request).await.unwrap();
+        assert_eq!(response.status(), 200);
+        let body = to_bytes(response.into_body(), 1024).await.unwrap();
+        assert_eq!(serde_json::from_slice::<ShelfResult>(&body).unwrap().code, expected);
+    }
+    let oversized = Request::get("/pick?c=a&c=b&c=c&c=d").body(Body::empty()).unwrap();
+    assert_eq!(router.clone().oneshot(oversized).await.unwrap().status(), 422);
+    for path in ["/pick", "/pick?codes=a", "/suggest?q=a&q=b", "/suggest?code=a"] {
+        let request = Request::get(path).body(Body::empty()).unwrap();
+        assert_eq!(router.clone().oneshot(request).await.unwrap().status(),400, "{path}");
+    }
+    for query in ["code=a&extra=b", "code=a&code=b", "code=a&%65xtra=b", ""] {
+        let request = Request::get(format!("/preview?{query}"))
+            .body(Body::empty()).unwrap();
+        let response = router.clone().oneshot(request).await.unwrap();
+        assert_eq!(response.status(), 400, "{query}");
+    }
     for path in ["browse", "check/a", "lookup", "preview"] {
-        let request = Request::post(format!("/{path}"))
+        let request = if path == "preview" {
+            Request::get("/preview?code=a").body(Body::empty()).unwrap()
+        } else {
+            Request::post(format!("/{path}"))
             .header("content-type", "application/json")
             .body(Body::from(r#"{"code":"a"}"#))
-            .unwrap();
+            .unwrap()
+        };
         let response = router.clone().oneshot(request).await.unwrap();
         assert!(
             response.status().is_success(),
@@ -375,20 +470,33 @@ async fn main() {
             .status()
             .is_success());
     }
-    let saved = shelf_entities::shelf_book::Entity::find_by_id("b".to_owned())
+    let saved = shelf_entities::shelf::book::Entity::find_by_id("b".to_owned())
         .one(&db)
         .await
         .unwrap()
         .unwrap();
     assert_eq!(saved.notes, "issued");
+    for code in ["rank-last", "rank-first"] {
+        service.register(None, ShelfLabel { code: code.into() }).await.unwrap();
+    }
+    let malicious = DatabaseService::new(db.clone(), policies.clone()).with_extensions(Adapters { lifetime_seconds: 0 });
+    assert!(malicious.ranked(None).await.is_err());
+    let ordered = service.ranked(None).await.unwrap();
+    assert_eq!(ordered.iter().map(|row| row.code.as_str()).collect::<Vec<_>>(), ["rank-first", "b", "rank-last"]);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let client = shelf_client::Client::new(format!("http://{}", listener.local_addr().unwrap()));
     let server = tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
-    use shelf_client::shelf::library::{browse, check, lookup, preview};
+    use shelf_client::shelf::catalog::library::{browse, check, lookup, preview};
+    use shelf_client::shelf::catalog::library::{pick, PickInput};
+    let chosen = pick(&client, PickInput {codes:vec!["b".into(),"a".into(),"b".into()]}).await.unwrap();
+    assert_eq!(chosen.code,"b-a-b");
+    assert!(pick(&client, PickInput {codes:vec!["a".into();4]}).await.is_err());
+    let ranked = shelf_client::shelf::catalog::library::ranked(&client).await.unwrap();
+    assert_eq!(ranked.iter().map(|row| row.code.as_str()).collect::<Vec<_>>(), ["rank-first", "b", "rank-last"]);
     let wire = |code: &str| shelf_client::models::ShelfLabel { code: code.into() };
     use sea_orm::EntityTrait;
-    use shelf_client::shelf::library::issue_delivery;
-    use shelf_entities::shelf_delivery::Entity as Deliveries;
+    use shelf_client::shelf::catalog::library::issue_delivery;
+    use shelf_entities::shelf::delivery::Entity as Deliveries;
     let start = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
@@ -421,7 +529,7 @@ async fn main() {
     assert_eq!(Deliveries::find().all(&db).await.unwrap(), [stored]);
     println!("Typed participant, database expiry, denial, invalid result, declared refusal and write conflict passed.");
     delivery::verify(&db, &client).await;
-    let client_reports = shelf_client::shelf::library::stats(&client).await.unwrap();
+    let client_reports = shelf_client::shelf::catalog::library::stats(&client).await.unwrap();
     assert_eq!(serde_json::to_value(client_reports).unwrap(), reports);
     println!("Filtered related aggregates preserve composite keys, null scores and empty groups.");
     let denied = check(&client, wire("denied")).await.unwrap_err();
@@ -453,7 +561,7 @@ async fn main() {
         403
     );
     assert_eq!(browse(&client, wire("a")).await.unwrap()[0].code, "a");
-    assert!(shelf_client::shelf::library::stats(&client).await.is_err());
+    assert!(shelf_client::shelf::catalog::library::stats(&client).await.is_err());
     policies.0.store(false, Ordering::SeqCst);
     // Measure only these reads. The disposable PostgreSQL fixture preloads
     // pg_stat_statements so this also catches unbounded child transfer.
@@ -461,7 +569,7 @@ async fn main() {
     db.execute_unprepared("CREATE EXTENSION pg_stat_statements; SELECT pg_stat_statements_reset()")
         .await
         .unwrap();
-    let large = shelf_client::shelf::library::stats(&client).await.unwrap();
+    let large = shelf_client::shelf::catalog::library::stats(&client).await.unwrap();
     let large = serde_json::to_value(large).unwrap();
     assert_eq!(large[0]["reviews"], 10002);
     assert_eq!(large[0]["total"], 10007.0);

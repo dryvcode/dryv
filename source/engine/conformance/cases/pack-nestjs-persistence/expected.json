@@ -1,7 +1,13 @@
 {
   "validate": {
-    "valid": true,
-    "diagnostics": []
+    "valid": false,
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "pack.backend.unsupported",
+        "source": "planner"
+      }
+    ]
   },
   "plan": {
     "success": false,

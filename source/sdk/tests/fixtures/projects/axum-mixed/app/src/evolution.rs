@@ -2,7 +2,7 @@
 use sea_orm::{
     ActiveValue::Set, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QuerySelect,
 };
-use shelf_entities::shelf_ticket::{stage_values, ActiveModel, Column, Entity};
+use shelf_entities::shelf::ticket::{stage_values, ActiveModel, Column, Entity};
 
 pub async fn exercise(db: &DatabaseConnection, phase: &str) {
     if phase == "seed" || phase == "fresh" {
@@ -55,7 +55,7 @@ pub async fn exercise(db: &DatabaseConnection, phase: &str) {
     #[cfg(not(feature = "renamed"))]
     assert_eq!(row.label, "preserved");
     use sea_orm::QueryOrder;
-    use shelf_entities::{results::ShelfTicketView, shelf_ticket::INDEX_STAGE_ID};
+    use shelf_entities::{results::ShelfTicketView, shelf::ticket::INDEX_STAGE_ID};
     let [stage, id] = INDEX_STAGE_ID;
     let projected = Entity::find()
         .select_only()

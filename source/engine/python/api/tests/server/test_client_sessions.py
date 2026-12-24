@@ -87,47 +87,20 @@ def _validate_request() -> dict[str, object]:
                             "info:\n"
                             "  title: Demo pack\n"
                             "  version: '1'\n"
-                            "requires:\n"
-                            "  renderers:\n"
-                            "    jinja:\n"
-                            "      name: jinja\n"
-                            "  destinations:\n"
-                            "    source: {}\n"
+                            "source: templates\n"
+                            "plugins: [{ name: jinja, extensions: [.j2] }]\n"
                             "selections:\n"
-                            "  schemas:\n"
-                            "    from: schemas\n"
-                            "contexts:\n"
-                            "  schema:\n"
-                            "    fields:\n"
-                            "      name:\n"
-                            "        source: selectedId\n"
-                            "      item:\n"
-                            "        source: selected\n"
+                            "  schemas: { subject: schema, scope: each }\n"
                             "templates:\n"
                             "  schema:\n"
-                            "    renderer:\n"
-                            "      $ref: '#/requires/renderers/jinja'\n"
-                            "    resource: templates/schema.j2\n"
-                            "    configuration:\n"
-                            "      keepTrailingNewline: true\n"
-                            "artifacts:\n"
-                            "  schema:\n"
-                            "    selection:\n"
-                            "      $ref: '#/selections/schemas'\n"
-                            "    context:\n"
-                            "      $ref: '#/contexts/schema'\n"
-                            "    template:\n"
-                            "      $ref: '#/templates/schema'\n"
-                            "    role: type\n"
-                            "    destination:\n"
-                            "      $ref: '#/requires/destinations/source'\n"
-                            "    path: types/{selected}.py\n"
+                            "    $ref: '#/selections/schemas'\n"
+                            "    output: { name: $(subject.name.kebab) }\n"
                         ),
                     },
                     {
                         "kind": "text",
-                        "path": "packs/demo/templates/schema.j2",
-                        "content": "schema {{ name }} abstract={{ item.abstract }}\n",
+                        "path": "packs/demo/templates/{schema}/$(name).txt.j2",
+                        "content": "schema {{ schema.name.pascal }}\n",
                     },
                     {
                         "kind": "text",

@@ -97,6 +97,7 @@ def metadata_root_available(metadata: MetadataRootDefinition, scope: str | None)
     available = any(
         a in availability for a in ("all-invocations", "rendered-file", "global-demand")
     )
+    available |= scope == "collects.scope" and "collects-scope" in availability
     available |= scope == "collects.group" and "collects-group" in availability
     available |= scope == "collects.feature" and "collects-feature" in availability
     return available

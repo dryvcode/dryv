@@ -24,6 +24,7 @@ _TOKEN_PATTERN = re.compile(r"\$\(([^()]+)\)")
 class PlanningEnvironment:
     subject: NameVariants | None = None
     feature: NameVariants | None = None
+    scope: NameVariants | None = None
     group: NameVariants | None = None
     clashing: frozenset[str] = frozenset()
 
@@ -95,6 +96,8 @@ def planning_environment(
     if partition.axis.kind == "feature":
         feature_ref = partition.key
         group_ref = indexes.ownership.group_for_feature(feature_ref)
+    elif partition.axis.kind == "scope":
+        group_ref = "#/groups/" + partition.key.rsplit(".", 1)[0]
     elif partition.axis.kind == "group":
         group_ref = partition.key
     elif partition.axis.kind == "subject":
@@ -102,7 +105,13 @@ def planning_environment(
         feature_ref = indexes.ownership.feature_for(identity)
         group_ref = indexes.ownership.group_for(identity)
 
+    scope = (
+        partition.key
+        if partition.axis.kind == "scope"
+        else indexes.ownership.scope_by_feature.get(feature_ref or "")
+    )
     return PlanningEnvironment(
+        scope=name_variants(scope) if scope else None,
         clashing=_clashing_names(indexes),
         subject=subject,
         feature=name_variants(reference_name(feature_ref)) if feature_ref is not None else None,
@@ -147,6 +156,8 @@ def _root(environment: PlanningEnvironment, root: str) -> NameVariants | None:
         return environment.subject
     if root == "feature":
         return environment.feature
+    if root == "scope":
+        return environment.scope
     if root == "group":
         return environment.group
     raise PlanningError(
@@ -245,6 +256,12 @@ def resolve_output(
 
     resolved_path: list[str] = []
     for index, segment in enumerate(output.path or []):
+        if (
+            environment.scope is None
+            and environment.group is not None
+            and re.fullmatch(r"\$\(scope\.name\.[a-z]+\)", segment)
+        ):
+            continue
         if "$(" not in segment:
             diagnostics.append(
                 warning(
@@ -270,7 +287,7 @@ def resolve_output(
     if (
         output.symbol is not None
         and partition is not None
-        and partition.axis.kind in {"feature", "group"}
+        and partition.axis.kind in {"feature", "group", "scope"}
         and "$(subject." in output.symbol
     ):
         seen: set[str] = set()

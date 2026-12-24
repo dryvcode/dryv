@@ -1,10 +1,3 @@
-import {
-  selectStarters,
-  inspectStarters,
-  saveProposals,
-} from "#root/src/workspace/starters.js";
-import { clearStatus, showStatus } from "#root/src/cli/style.js";
-import type { ActionReporter } from "#root/src/workspace/actions.js";
 import chalk from "chalk";
 import type { AuthoringBuildReference } from "#root/src/api/client.js";
 import {
@@ -22,6 +15,7 @@ import {
   liveArtifactProgress,
   reportedConflicts,
 } from "#root/src/cli/reporting/generation.js";
+import { clearStatus, showStatus } from "#root/src/cli/style.js";
 import {
   type ChangeAnalysis,
   GenerationCompleted,
@@ -31,6 +25,7 @@ import {
 } from "#root/src/contracts/api.js";
 import { GeneratedArtifact } from "#root/src/contracts/foundation.js";
 import { developerDiagnostics } from "#root/src/diagnostics/developer.js";
+import type { ActionReporter } from "#root/src/workspace/actions.js";
 import { applyFileActions } from "#root/src/workspace/actions.js";
 import {
   type ArtifactChange,
@@ -52,13 +47,18 @@ import { buildDriftFacts, currentDigest } from "#root/src/workspace/drift.js";
 import type { WorkspaceSnapshot } from "#root/src/workspace/loader.js";
 import { staleDeleteArtifacts } from "#root/src/workspace/stale.js";
 import {
+  inspectStarters,
+  saveProposals,
+  selectStarters,
+} from "#root/src/workspace/starters.js";
+import {
   buildApplyJournal,
-  clearPendingApply,
-  contentDigest,
-  interruptedApply,
   buildEvidenceSnapshot,
   buildLastAppliedReceipt,
   buildSavedPlanBundle,
+  clearPendingApply,
+  contentDigest,
+  interruptedApply,
   prepareRunLog,
   readApplyJournal,
   readJournalBlob,
@@ -147,7 +147,9 @@ export async function runValidate(
   }
 }
 
-export async function runPlan(options: CommonCommandOptions): Promise<void> {
+export async function runPlan(
+  options: CommonCommandOptions & { coverage?: boolean },
+): Promise<void> {
   options = await optionsWithResolvedApi(options);
   if (
     !(await ensureTrustedForCommand(options.root, {
@@ -176,6 +178,50 @@ export async function runPlan(options: CommonCommandOptions): Promise<void> {
     );
     build = prepared.build;
     sourceBuilds = prepared.sourceBuilds;
+    if (options.coverage) {
+      const plan = await client.plan(
+        request,
+        build,
+        sourceBuildRefs(sourceBuilds),
+      );
+      if (options.json) {
+        printMachineResult(
+          "plan",
+          plan.success ? "ok" : "invalid",
+          {
+            deliveries: plan.deliveries,
+            diagnostics: plan.diagnostics,
+          },
+          plan.success ? null : CLI_DIAGNOSTIC.configurationInvalid,
+        );
+      } else {
+        printDiagnostics(plan.diagnostics);
+        if (plan.success && !plan.deliveries.length)
+          console.log("No production execution owners selected.");
+        for (const delivery of plan.deliveries) {
+          console.log(
+            delivery.source,
+            delivery.application,
+            delivery.required.length,
+            "required",
+          );
+          for (const row of delivery.responsibilities) {
+            console.log(
+              " ",
+              row.facet,
+              row.operation,
+              row.role,
+              row.owner,
+              row.mode,
+              row.obligations.join(", "),
+            );
+          }
+          for (const ref of delivery.excluded) console.log("  excluded", ref);
+        }
+      }
+      if (!plan.success) process.exitCode = 1;
+      return;
+    }
     await client.generate(
       request,
       (event) => {

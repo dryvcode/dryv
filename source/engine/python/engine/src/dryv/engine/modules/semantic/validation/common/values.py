@@ -192,15 +192,22 @@ def _union_matches(
     seen_types: frozenset[str],
 ) -> bool:
     native = value.root
-    if not isinstance(native, dict) or set(native) != {union.discriminant, "value"}:
+    if not isinstance(native, dict):
         return False
-    member_name = native.get(union.discriminant)
+    if union.representation != "internal" and set(native) != {union.discriminant, "value"}:
+        return False
+    tag = native.get(union.discriminant)
+    member_name = tag.root if isinstance(tag, CanonicalValue) else tag
     if not isinstance(member_name, str):
         return False
     member = union.members.get(member_name)
     if member is None:
         return False
-    payload = native["value"]
+    payload = (
+        {key: value for key, value in native.items() if key != union.discriminant}
+        if union.representation == "internal"
+        else native["value"]
+    )
     if not isinstance(payload, CanonicalValue):
         payload = CanonicalValue.model_validate(payload)
     return _matches(ir, member, payload, substitutions, seen_types)

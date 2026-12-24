@@ -36,6 +36,7 @@ import {
   runUndo,
   runValidate,
 } from "./commands/plan-apply.ts";
+import { runPreview } from "./commands/preview.ts";
 import {
   runServerDoctor,
   runServerInfo,
@@ -88,10 +89,9 @@ import {
 } from "./commands/trust.ts";
 import { runWatch } from "./commands/watch.ts";
 import { getDefaultApiUrl } from "./defaults.ts";
-import { runPreview } from "./commands/preview.ts";
-import { isInteractive, logo } from "./style.ts";
 import { registerDeveloperArtifactCommands } from "./developer-artifacts.ts";
 import { printMachineResult } from "./machine.ts";
+import { isInteractive, logo } from "./style.ts";
 
 export function createProgram(): Command {
   const program = new Command();
@@ -808,9 +808,16 @@ export function createProgram(): Command {
   commonOptions(
     program
       .command("plan")
+      .option(
+        "--coverage",
+        "inspect execution owners and verification obligations without rendering",
+      )
       .description("prepare and show planned artifacts without writing files"),
   ).action(async (options: CommonCommandOptions, command: Command) =>
-    runPlan(resolvedCommandOptions(options, command)),
+    runPlan({
+      ...resolvedCommandOptions(options, command),
+      coverage: command.opts().coverage === true,
+    }),
   );
 
   commonOptions(

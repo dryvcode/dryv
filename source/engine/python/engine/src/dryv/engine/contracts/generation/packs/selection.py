@@ -39,6 +39,7 @@ SelectionSubject: TypeAlias = Literal[
 SelectionScope: TypeAlias = Literal[
     "each",
     "all",
+    "collects.scope",
     "collects.feature",
     "collects.group",
 ]

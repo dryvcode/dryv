@@ -290,6 +290,7 @@ def encode_plan_result(result: PlanResult) -> str:
             "request_id": result.request_id,
             "success": result.success,
             "artifacts": [_wire_planned_artifact(item) for item in result.artifacts],
+            "deliveries": [item.model_dump(mode="json") for item in result.deliveries],
             "diagnostics": [_wire_diagnostic(item) for item in result.diagnostics],
         }
     )

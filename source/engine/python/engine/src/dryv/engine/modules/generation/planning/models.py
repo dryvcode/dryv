@@ -22,7 +22,7 @@ from dryv.engine.contracts.generation.packs.templates import ArtifactOwnership
 from dryv.engine.modules.generation.memo import ObjectMemo
 from dryv.engine.modules.generation.packs import DiscoveredPackFile
 
-PartitionAxisKind: TypeAlias = Literal["subject", "all", "feature", "group", "global"]
+PartitionAxisKind: TypeAlias = Literal["subject", "all", "feature", "group", "scope", "global"]
 InvocationKind: TypeAlias = Literal["selection", "global", "export"]
 FileMode: TypeAlias = Literal["raw", "rendered"]
 ResolvedInputScalar: TypeAlias = str | int | float | bool

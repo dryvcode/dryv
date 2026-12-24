@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import re
 from dataclasses import dataclass
 from time import perf_counter
 
-from dryv.engine.contracts.engine import Diagnostic, GenerateRequest, TracePhase
+from dryv.engine.contracts.engine import Diagnostic, GenerateRequest, SourceLocation, TracePhase
 from dryv.engine.modules.generation.context.projection import (
     ContextProjectionError,
     ContextProjectionResult,
@@ -36,6 +37,17 @@ class RenderOutcome:
     rendered: RendererResponse | None = None
     render_cache_hit: bool = False
     failure: Diagnostic | None = None
+
+
+def template_failure(artifact: PlannedFileArtifact, error: TemplatePreparationError) -> Diagnostic:
+    line = re.search(r"\bline ([1-9][0-9]{0,8})\b", str(error))
+    return Diagnostic(
+        severity="error",
+        code=error.code,
+        source="generator",
+        message=f"Pack {artifact.pack}, template {artifact.source_path} for {artifact.workspace_path}: {error}",
+        location=SourceLocation(path=artifact.source_path, line=int(line[1]) if line else None),
+    )
 
 
 class ArtifactRenderMixin:
@@ -79,7 +91,7 @@ class ArtifactRenderMixin:
                 )
                 outcome.durations.append(("context", (perf_counter() - started) * 1000))
             except TemplatePreparationError as exc:
-                outcome.failure = _diagnostic(exc.code, str(exc), source="generator")
+                outcome.failure = template_failure(artifact, exc)
                 return outcome
             except ContextProjectionError as exc:
                 outcome.failure = _diagnostic(exc.code, str(exc), source="context")

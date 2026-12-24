@@ -11,7 +11,7 @@ from .common import ContextKey
 from .refs import NeedRef, SelectionRef, TemplateRef
 
 BarrelMode: TypeAlias = Literal["all", "each"]
-PlanningRoot: TypeAlias = Literal["subject", "feature", "group"]
+PlanningRoot: TypeAlias = Literal["subject", "feature", "group", "scope"]
 PlanningNameVariant: TypeAlias = Literal[
     "raw",
     "local",
@@ -27,7 +27,7 @@ PlanningNameVariant: TypeAlias = Literal[
 
 _ALLOWED_TOKENS = frozenset(
     f"$({root}.name.{variant})"
-    for root in ("subject", "feature", "group")
+    for root in ("subject", "feature", "group", "scope")
     for variant in (
         "raw",
         "local",

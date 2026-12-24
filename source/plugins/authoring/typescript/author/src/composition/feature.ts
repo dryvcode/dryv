@@ -3,9 +3,9 @@ import {
   FailureProfile,
 } from "#/behavior/failure-profile";
 import type {
+  FeatureState,
   NoteLabelState,
   NoteState,
-  FeatureState,
 } from "#/contracts/index";
 import type { SchemaFieldMap } from "#/definitions/schemas/field";
 import type { SchemaDeclaration } from "#/definitions/schemas/schema";
@@ -46,6 +46,13 @@ type PropertyDeclaration =
  */
 export class FeatureDeclaration extends ExecutionScope<"feature"> {
   private _description?: string;
+  private moduleScope?: string;
+
+  /** @internal Set by the group when registering this feature. */
+  withinScope(name: string): this {
+    this.moduleScope = requireText(name, "module scope");
+    return this;
+  }
   private _tags: string[] = [];
   private _explanations: NoteState[] = [];
 
@@ -166,6 +173,9 @@ export class FeatureDeclaration extends ExecutionScope<"feature"> {
     return {
       identity: this.identity,
       kind: "feature",
+      ...(this.moduleScope === undefined
+        ? {}
+        : { moduleScope: this.moduleScope }),
       ...this.executionDefaults(),
       group: this._group.ref(),
       ...optionalDescription(this._description),

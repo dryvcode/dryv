@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Generic, Protocol, Self, TypeVar, overload
+from typing import Generic, Literal, Protocol, Self, TypeVar, overload
 
 from dryv.author.contracts import (
     AssignmentState,
@@ -176,6 +176,14 @@ class Mutation:
         self, schema: type[Schema] | ProjectionSchema, *, envelope: str | None = None
     ) -> Self:
         self.raw.returning(schema_ref(schema), envelope=envelope)
+        return self
+
+    def on_conflict(self, action: Literal["ignore", "update"]) -> Self:
+        self.raw.on_conflict(action)
+        return self
+
+    def succeed_if_missing(self) -> Self:
+        self.raw.succeed_if_missing()
         return self
 
     def missing(self, failure: Failure) -> Self:

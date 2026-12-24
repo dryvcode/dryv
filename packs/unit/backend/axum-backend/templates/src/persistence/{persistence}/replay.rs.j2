@@ -146,7 +146,7 @@ impl Receipt {
     }
 }
 
-fn concurrent_commit(error: &DbErr) -> bool {
+pub(super) fn concurrent_commit(error: &DbErr) -> bool {
     match error {
         DbErr::Query(RuntimeErr::SqlxError(source))
         | DbErr::Exec(RuntimeErr::SqlxError(source)) => {

@@ -6,8 +6,8 @@ import type {
   TypeExpressionState,
   UnionPropertyState,
 } from "#/contracts/index";
-import { requirePresent, requireText } from "#/foundation/metadata";
 import { PropertyDeclarationBase } from "#/definitions/properties/base";
+import { requirePresent, requireText } from "#/foundation/metadata";
 
 export class LiteralPropertyDeclaration<
   const T extends CanonicalScalar | null,
@@ -37,13 +37,16 @@ export class UnionPropertyDeclaration<
   T = unknown,
 > extends PropertyDeclarationBase<"union", T, "complex"> {
   readonly #discriminant: string;
+  readonly #representation: "internal" | "adjacent" | undefined;
   readonly #members: Readonly<Record<string, TypeExpressionState>>;
 
   constructor(
     discriminant: string,
     members: Readonly<Record<string, TypeExpressionState>>,
+    representation?: "internal" | "adjacent",
   ) {
     super("union");
+    this.#representation = representation;
     this.#discriminant = requireText(discriminant, "union discriminant");
     const names = Object.keys(members);
     if (names.length < 2) {
@@ -79,6 +82,9 @@ export class UnionPropertyDeclaration<
       identity: this.identity,
       kind: "union",
       discriminant: this.#discriminant,
+      ...(this.#representation !== undefined
+        ? { representation: this.#representation }
+        : {}),
       members: { ...this.#members },
       ...this.propertyMetadataState(),
     };

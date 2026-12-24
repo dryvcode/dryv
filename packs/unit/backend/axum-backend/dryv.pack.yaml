@@ -20,7 +20,9 @@ info:
 capabilities:
   shared_http_types: { $ref: "#/inputs/types_crate" }
   execution: { $ref: "#/inputs/repositories" }
-  extensions: [provider, query, service]
+  extensions: [provider, query, rank, service]
+  extension_inputs: [empty, fields]
+  strict_schema_get: true
   backend:
     backend: postgresql
     queries:
@@ -70,6 +72,7 @@ capabilities:
       replay-protection,
       audit,
       unknown-properties,
+      batch-mutations,
       read-paging,
       read-bound,
       list-filters,
@@ -243,7 +246,7 @@ templates:
     $ref: "#/selections/routes"
     output:
       name: $(feature.name.snake)
-      path: [$(group.name.snake)]
+      path: [$(group.name.snake), $(scope.name.snake)]
       symbols:
         service: $(group.name.pascal)$(feature.name.pascal)Service
         router: build_$(group.name.snake)_$(feature.name.snake)_router

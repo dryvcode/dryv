@@ -18,13 +18,22 @@ info:
   tags: [backend, jsonrpc, rpc, daemon, rust, stdio]
 
 capabilities:
-  security: [approval]
+  security: [approval, authentication, policies, policy-groups]
+  rpc_executor: { $ref: "#/inputs/executor_crate" }
 
 plugins:
   - name: jinja
     extensions: [.j2]
 
 inputs:
+  executor_crate:
+    type: string
+    default: ""
+    description: Crate exporting generated SQLite operation implementations.
+  executor_dependency:
+    type: string
+    default: '{ path = "../storage" }'
+    description: Cargo dependency for the bound executor.
   workspace_dependencies:
     type: boolean
     default: false
@@ -54,6 +63,12 @@ needs:
   property.types: required
 
 selections:
+
+  feature-operations:
+    subject: operation
+    filter:
+      all: { facet: rpc }
+    scope: collects.feature
 
   group-operations:
     subject: operation
@@ -88,6 +103,17 @@ templates:
       - $ref: "#/needs/property.enum.types"
       - $ref: "#/needs/property.types"
 
+  feature-service:
+    $ref: "#/selections/feature-operations"
+    output:
+      name: $(feature.name.snake)
+      path: [$(group.name.snake), features, $(scope.name.snake)]
+      symbol: $(group.name.pascal)$(feature.name.pascal)Service
+    imports:
+      - $ref: "#/templates/service"
+        members: true
+      - $ref: "#/needs/operation.implementation"
+
   dispatcher:
     $ref: "#/selections/all-operations"
     output:
@@ -95,4 +121,5 @@ templates:
 
   services-index:
     exports:
+      - $ref: "#/templates/feature-service"
       - $ref: "#/templates/service"

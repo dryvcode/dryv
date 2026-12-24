@@ -5,7 +5,7 @@ Generates the daemon side of a JSON-RPC contract for Rust. It selects Operations
 | IR                                     | Generated                                                                                                                                               |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | schema, enum                           | Nothing here: bound from the [Rust types pack](../../types/rust/README.md)                                                                              |
-| `rpc` Operations, per group            | `src/services/<group>_service.rs`: a `<Group>Service` trait (one `async`-style method per Operation) and the params structs                             |
+| `rpc` Operations, per group            | `src/<group>/service.rs`: a `<Group>Service` trait (one `async`-style method per Operation) and the params structs                             |
 | all `rpc` Operations                   | `src/dispatcher.rs`: `Dispatcher<S>` implementing the runtime's `Handler`, routing by method name; unknown methods answer `-32601`, bad params `-32602` |
 | Failure                                | `src/failures/mod.rs`: `DeclaredFailure`, with `Into<RpcError>` giving code 1000, `data.failure` and `data.payload`                                     |
 | emitted Events (`operation.emissions`) | `src/events.rs`: `EmitEvents`, implemented for `CallContext`, one `emit_<event>(&payload)` per emitted Event                                            |
@@ -73,3 +73,14 @@ For an application with production delivery enabled, bind the optional
 `operation.implementation` slot to a service pack. Provide one managed symbol
 per selected operation and construct the dispatcher with that implementation.
 See the `sqlite-pack` fixture for a generated delegate calling a typed service.
+
+
+## Feature implementations and direct calls
+
+The group service owns the shared signatures. Each selected feature also gets a trait under `src/<group>/features/[scope]/<feature>.rs`. When all selected operations have feature owners, construct `dispatcher::Registry` with an implementation for each feature and the required authorities. The generated group implementation delegates to these owners. `dispatcher::METHODS` lists the selected wire names.
+
+Use `Dispatcher::call_<group>_<operation>` with `CallContext::local` for an in-process call. Wire and local entry points share cancellation, availability, identity, policy checks and approval consumption. An optional availability function distinguishes disabled and temporarily unavailable known methods. An unknown name fails with the method-not-found code.
+
+For authenticated or policy-protected methods, implement `CallerAuthority` per session. Resolve live identity and grants each time. A peer name, a client parameter or an old principal is insufficient. Every required policy group must pass. One grant from a group of alternatives suffices. When a protected method also needs approval, the principal must match its approval boundary. The fixture in `source/sdk/tests/fixtures/projects/rpc-packs` exercises revocation and two separate owners.
+
+For generated persistence, bind `operation.implementation` and set `executor_crate` to the enabled execution pack's crate name. The executor must share the application and authoring source and enable production for a production dispatcher. The dispatcher supplies no implicit database authorization.

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dryv.engine.contracts.generation.value_schema import ValueSchema
 from dryv.engine.contracts.semantic import DryvIR, Operation
-from dryv.engine.contracts.semantic.foundation.common import CanonicalValue
 from dryv.engine.modules.semantic.operations import operation_input_fields
 
 from .values import ValueSchemas
@@ -17,27 +16,6 @@ class RpcSchemas(ValueSchemas):
         ):
             return self.definition(ref)
         return super().reference(ref)
-
-    def definition(self, ref: str) -> ValueSchema:
-        if not ref.startswith("#/properties/unions/"):
-            return super().definition(ref)
-        union = self.ir.properties.unions[ref.removeprefix("#/properties/unions/")]
-        return ValueSchema(
-            any_of=[
-                ValueSchema(
-                    type="object",
-                    properties={
-                        union.discriminant: ValueSchema(
-                            type="string", enum=[CanonicalValue(root=name)]
-                        ),
-                        "value": self.expression(member),
-                    },
-                    required=[union.discriminant, "value"],
-                    additional_properties=False,
-                )
-                for name, member in union.members.items()
-            ]
-        )
 
 
 def rpc_schema(ir: DryvIR, operation: Operation, *, output: bool) -> str | None:

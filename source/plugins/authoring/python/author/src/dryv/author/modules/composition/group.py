@@ -1458,10 +1458,15 @@ class Group(_Declarations):
         self.raw.base(None if extends is None else extends.raw, abstract=abstract)
 
     def feature(
-        self, name: str, *, extends: Feature | None = None, abstract: bool = False
+        self,
+        name: str,
+        *,
+        scope: str | None = None,
+        extends: Feature | None = None,
+        abstract: bool = False,
     ) -> Feature:
         """A feature of this group; the same `extends=` and `abstract=` words as a group."""
-        raw = self.raw.feature(name)
+        raw = self.raw.feature(name, scope=scope)
         if extends is not None and not extends.declaration._abstract:
             raise AuthoringError(f"feature {name} extends a feature that is not abstract")
         raw.base(None if extends is None else extends.declaration, abstract=abstract)

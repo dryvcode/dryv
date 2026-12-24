@@ -1,7 +1,13 @@
-{%- for export in file.exports %}
-pub mod {{ export.path.relative | replace('.rs', '') | replace('./', '') }};
-{%- endfor %}
-
-{%- for export in file.exports %}{% if export.symbol %}
-pub use {{ export.path.relative | replace('.rs', '') | replace('./', '') }}::{{ export.symbol }};
-{%- endif %}{% endfor %}
+//! One module per group and one source file per stored table.
+{% set groups = namespace(names=[]) %}
+{% for entry in file.exports if entry.path.parent not in groups.names %}
+{% set groups.names = groups.names + [entry.path.parent] %}
+pub mod {{ entry.path.parent }} {
+{% for table in file.exports if table.path.parent == entry.path.parent %}
+    pub mod {{ table.path.stem }};
+{% endfor %}
+}
+{% endfor %}
+{% for table in file.exports if table.symbol %}
+pub use {{ table.path.parent }}::{{ table.path.stem }}::{{ table.symbol }};
+{% endfor %}

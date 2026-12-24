@@ -1,6 +1,6 @@
 # Engine contract
 
-The contract between the Dryv Engine and the program that runs it, over [JSON-RPC on stdio](../../../docs/documentation/reference/protocols/rpc.md): `engine.prepare`, `engine.validate`, `engine.plan`, `engine.generate`, `engine.ingest`, `engine.finalize`, `engine.discard`, and the `engine.ArtifactGenerated` event. `dryv.ir.yaml` is the only definition; `dryv.yaml` generates the Rust types and client and the Python types and server.
+The contract between the Dryv Engine and the program that runs it, over [JSON-RPC on stdio](../../../docs/documentation/reference/protocols/rpc.md): `engine.prepare`, `engine.validate`, `engine.plan`, `engine.generate`, `engine.ingest`, `engine.finalize`, `engine.discard`, `engine.export`, `engine.compare`, `engine.renderers`, and the `engine.ArtifactGenerated` event. `dryv.ir.yaml` is the only definition; `dryv.yaml` generates the Rust types and client and the Python types and server.
 
 [`dryv_engine_stdio.py`](dryv_engine_stdio.py) serves it. It converts between the generated types and the Engine's own models, and `tests/test_server.py` fails when the two drift apart. The HTTP API keeps its current models.
 
@@ -17,7 +17,9 @@ The Engine never runs a compiler. For a Python or TypeScript source:
 
 A refused line drops the whole build. To cancel a compile, discard its build. An unfinished build cannot be used.
 
-One message is at most 16 MiB, which a large project's result can pass.
+Use `engine.export` with a finalized build id to read canonical JSON without consuming the build. `engine.renderers` distinguishes configured providers from live connections and does not start servers.
+
+A message is limited to 16 MiB. For large traces, `engine.compare` takes a plan request under `request`, runs generation in memory and returns diagnostics, change analysis and a session-local `trace_id` without generated files or evidence. Pass that id as `previous` on the next comparison. Only the latest successful comparison is retained. Invalid or expired ids fail explicitly. Start a new comparison sequence after reconnecting. Use ordinary generation for artifacts and durable evidence. The frame limit still applies to the project and to the change report.
 
 On the wire, a union such as a file is `{"kind": "text", "value": {...}}`, and field names are snake case.
 

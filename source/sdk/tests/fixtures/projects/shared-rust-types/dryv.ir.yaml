@@ -1,0 +1,43 @@
+version: dryv.ir/v1alpha1
+key: shared-rust-types
+info: { title: Shared Rust types, version: "1" }
+groups:
+  catalog: {}
+  records: {}
+properties:
+  primitives:
+    Text:
+      group: { $ref: "#/groups/catalog" }
+      type: string
+      kind: text
+      length: { min: 1, max: 60 }
+  unions:
+    Notice:
+      group: { $ref: "#/groups/catalog" }
+      representation: internal
+      discriminant: kind
+      members:
+        added: { kind: reference, $ref: "#/schemas/Label" }
+        removed: { kind: reference, $ref: "#/schemas/Label" }
+    Detail:
+      group: { $ref: "#/groups/catalog" }
+      discriminant: kind
+      members:
+        label: { kind: primitive, name: string }
+        enabled: { kind: primitive, name: boolean }
+schemas:
+  Label:
+    group: { $ref: "#/groups/catalog" }
+    fields:
+      title: { kind: property, $ref: "#/properties/primitives/Text" }
+  Entry:
+    group: { $ref: "#/groups/records" }
+    fields:
+      main: { kind: schema, $ref: "#/schemas/Label" }
+      other: { kind: schema, $ref: "#/schemas/Label", optional: true }
+      labels: { kind: schema, $ref: "#/schemas/Label", array: {} }
+      detail: { kind: property, $ref: "#/properties/unions/Detail" }
+  Wrapper:
+    group: { $ref: "#/groups/records" }
+    fields:
+      entry: { kind: schema, $ref: "#/schemas/Entry" }

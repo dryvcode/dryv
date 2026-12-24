@@ -7,6 +7,7 @@ own models. `tests/test_server.py` fails when the two sets drift apart.
 import argparse
 import asyncio
 import base64
+from uuid import uuid4
 from collections.abc import Iterator
 from contextlib import contextmanager
 
@@ -20,6 +21,8 @@ from dryv_jsonrpc_runtime import (
 from dryv_rpc_server import Dispatcher
 from dryv_rpc_server.events import emit_artifact_generated
 from dryv_rpc_server.services.engine_service import (
+    CompareParams,
+    ExportParams,
     DiscardParams,
     FinalizeParams,
     GenerateParams,
@@ -47,6 +50,8 @@ from dryv.engine.modules.authoring import (
     AuthoringIngestionError,
     AuthoringMaterializationError,
 )
+from dryv.engine.contracts.engine import GenerationTrace
+from dryv.engine.modules.semantic.serialization import serialize_ir
 from dryv.engine.runtime import DryvEngine
 
 _ARTIFACT: TypeAdapter[models.EngineArtifact] = TypeAdapter(models.EngineArtifact)
@@ -124,7 +129,10 @@ def rejected_builds() -> Iterator[None]:
 class EngineService:
     """One process serves one client, so a build id is also the compiler's session id."""
 
-    def __init__(self, engine: DryvEngine) -> None:
+    def __init__(self, engine: DryvEngine, renderer: TemplateRendererAdapter) -> None:
+        self._renderer = renderer
+        self._trace: tuple[str, GenerationTrace] | None = None
+        self._comparison = asyncio.Lock()
         self._engine = engine
         self._builds = RuntimeAuthoringIngestionAdapter()
 
@@ -177,13 +185,59 @@ class EngineService:
             }
         )
 
+    async def export(
+        self, params: ExportParams, context: CallContext
+    ) -> models.EngineExportResult:
+        with rejected_builds():
+            document = self._builds.document(params.build_id, params.build_id)
+            return models.EngineExportResult.model_validate(
+                {
+                    "build_id": params.build_id,
+                    "document": serialize_ir(document, "json"),
+                }
+            )
+
+    async def renderers(self, context: CallContext) -> models.EngineRenderersResult:
+        return models.EngineRenderersResult.model_validate(
+            {
+                "configured": self._renderer.renderers,
+                "connected": [
+                    models.EngineRenderer.model_validate(server, from_attributes=True)
+                    for server in self._renderer.connected_servers
+                ],
+            }
+        )
+
+    async def compare(
+        self, params: CompareParams, context: CallContext
+    ) -> models.EngineComparisonResult:
+        """Inspect generated changes without transporting or applying artifacts or traces."""
+        async with self._comparison:
+            request = self._request(GenerateRequest, params.request)
+            if params.previous is not None:
+                if self._trace is None or params.previous != self._trace[0]:
+                    raise RpcError(
+                        errors.INVALID_PARAMS, "comparison trace unavailable"
+                    )
+                request = request.model_copy(update={"previous_trace": self._trace[1]})
+            result = await self._engine.generate(request)
+            data = result.model_dump(
+                mode="json",
+                include={"request_id", "success", "diagnostics", "change_analysis"},
+            )
+            data["trace_id"] = None
+            if result.success and result.trace is not None:
+                data["trace_id"] = uuid4().hex
+            response = models.EngineComparisonResult.model_validate(data)
+            if response.trace_id is not None and result.trace is not None:
+                self._trace = response.trace_id, result.trace
+            return response
+
     async def discard(
         self, params: DiscardParams, context: CallContext
     ) -> models.EngineDiscardResult:
         self._builds.discard(params.build_id, params.build_id)
-        return models.EngineDiscardResult.model_validate(
-            {"build_id": params.build_id}
-        )
+        return models.EngineDiscardResult.model_validate({"build_id": params.build_id})
 
     async def prepare(
         self, params: PrepareParams, context: CallContext
@@ -240,7 +294,7 @@ async def serve(template_servers: list[str]) -> None:
     try:
         engine = DryvEngine(renderer)
         config = ServerConfig(daemon_version=engine.capabilities().engine_version)
-        await serve_stdio(Dispatcher(engine=EngineService(engine)), config)
+        await serve_stdio(Dispatcher(engine=EngineService(engine, renderer)), config)
     finally:
         await renderer.close()
 

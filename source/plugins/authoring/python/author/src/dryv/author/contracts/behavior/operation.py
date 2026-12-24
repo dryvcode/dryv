@@ -203,6 +203,8 @@ class MutationState:
     returning: DeclRef | None = None
     envelope: str | None = None
     missing: DeclRef | None = None
+    on_conflict: Literal["ignore", "update"] | None = None
+    on_missing: Literal["succeed"] | None = None
 
 
 @dataclass(frozen=True, slots=True)

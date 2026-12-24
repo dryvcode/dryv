@@ -581,9 +581,9 @@
     },
     "scope": {
       "type": "string",
-      "enum": ["each", "all", "collects.feature", "collects.group"],
+      "enum": ["each", "all", "collects.scope", "collects.feature", "collects.group"],
       "description": "How matched subjects become template invocation partitions.",
-      "examples": ["each", "all", "collects.feature", "collects.group"]
+      "examples": ["each", "all", "collects.scope", "collects.feature", "collects.group"]
     },
     "tagsValue": {
       "type": "array",
@@ -1453,7 +1453,7 @@
         {
           "type": "string",
           "minLength": 1,
-          "pattern": "^(?:[^$()]|\\$\\((?:subject|feature|group)\\.name\\.(?:raw|local|qualified|camel|pascal|snake|kebab|constant|title|scoped)\\))+$",
+          "pattern": "^(?:[^$()]|\\$\\((?:subject|feature|group|scope)\\.name\\.(?:raw|local|qualified|camel|pascal|snake|kebab|constant|title|scoped)\\))+$",
           "examples": [
             "router",
             "$(subject.name.pascal)Entity",
@@ -1471,7 +1471,7 @@
         {
           "type": "string",
           "minLength": 1,
-          "pattern": "^(?:[^\\\\$()/]|\\$\\((?:subject|feature|group)\\.name\\.(?:raw|local|qualified|camel|pascal|snake|kebab|constant|title|scoped)\\))+$",
+          "pattern": "^(?:[^\\\\$()/]|\\$\\((?:subject|feature|group|scope)\\.name\\.(?:raw|local|qualified|camel|pascal|snake|kebab|constant|title|scoped)\\))+$",
           "examples": [
             "$(subject.name.kebab)",
             "$(group.name.kebab)-generated",
@@ -1861,6 +1861,7 @@
               "live-delivery",
               "audit",
               "cache-isolation",
+              "batch-mutations",
               "read-paging",
               "read-bound",
               "list-filters",
@@ -1890,7 +1891,7 @@
         "extensions": {
           "type": "array",
           "items": {
-            "enum": ["provider", "query", "service"],
+            "enum": ["provider", "query", "rank", "service"],
             "type": "string"
           },
           "uniqueItems": true
@@ -1905,6 +1906,22 @@
               "pattern": "^#/inputs/[a-z][a-z0-9_]*$"
             }
           }
+        },
+        "rpc_executor": {
+          "type": "object",
+          "required": ["$ref"],
+          "additionalProperties": false,
+          "properties": {
+            "$ref": {
+              "type": "string",
+              "pattern": "^#/inputs/[a-z][a-z0-9_]*$"
+            }
+          }
+        },
+        "strict_schema_get": { "type": "boolean" },
+        "extension_inputs": {
+          "type": "array",
+          "items": { "enum": ["empty", "fields"] }
         },
         "shared_http_types": {
           "type": "object",

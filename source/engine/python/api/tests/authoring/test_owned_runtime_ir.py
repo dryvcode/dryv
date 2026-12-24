@@ -44,43 +44,20 @@ def _project(ir: str) -> dict[str, object]:
                         "info:\n"
                         "  title: Validation pack\n"
                         "  version: '1'\n"
-                        "requires:\n"
-                        "  renderers:\n"
-                        "    jinja:\n"
-                        "      name: jinja\n"
-                        "  destinations:\n"
-                        "    source: {}\n"
+                        "source: templates\n"
+                        "plugins: [{ name: jinja, extensions: [.j2] }]\n"
                         "selections:\n"
-                        "  schemas:\n"
-                        "    from: schemas\n"
-                        "contexts:\n"
-                        "  schema:\n"
-                        "    fields:\n"
-                        "      name:\n"
-                        "        source: selected-id\n"
+                        "  schemas: { subject: schema, scope: each }\n"
                         "templates:\n"
                         "  schema:\n"
-                        "    renderer:\n"
-                        "      $ref: '#/requires/renderers/jinja'\n"
-                        "    resource: templates/schema.j2\n"
-                        "artifacts:\n"
-                        "  schema:\n"
-                        "    selection:\n"
-                        "      $ref: '#/selections/schemas'\n"
-                        "    context:\n"
-                        "      $ref: '#/contexts/schema'\n"
-                        "    template:\n"
-                        "      $ref: '#/templates/schema'\n"
-                        "    role: validation\n"
-                        "    destination:\n"
-                        "      $ref: '#/requires/destinations/source'\n"
-                        "    path: validation/{selected}.txt\n"
+                        "    $ref: '#/selections/schemas'\n"
+                        "    output: { name: $(subject.name.kebab) }\n"
                     ),
                 },
                 {
                     "kind": "text",
-                    "path": "packs/validation/templates/schema.j2",
-                    "content": "{{ name }}\n",
+                    "path": "packs/validation/templates/{schema}/$(name).txt.j2",
+                    "content": "{{ schema.name.pascal }}\n",
                 },
             ]
         },

@@ -101,12 +101,33 @@ class ValueSchemas:
         if registry == "literals":
             return ValueSchema(enum=[CanonicalValue(root=self.ir.properties.literals[name].value)])
         if registry == "unions":
-            return ValueSchema(
-                any_of=[
-                    self.expression(member)
-                    for member in self.ir.properties.unions[name].members.values()
-                ]
-            )
+            union = self.ir.properties.unions[name]
+            variants: list[ValueSchema] = []
+            for tag, member in union.members.items():
+                if union.representation == "internal":
+                    node = member.root
+                    if node.kind != "reference" or not node.ref.startswith("#/schemas/"):
+                        raise ValueError(f"internal union {name} requires an object for {tag}")
+                    payload = self.definition(node.ref)
+                    properties = payload.properties or {}
+                    required = payload.required or []
+                else:
+                    properties = {"value": self.expression(member)}
+                    required = ["value"]
+                variants.append(
+                    ValueSchema(
+                        type="object",
+                        properties={
+                            union.discriminant: ValueSchema(
+                                type="string", enum=[CanonicalValue(root=tag)]
+                            ),
+                            **properties,
+                        },
+                        required=[union.discriminant, *required],
+                        additional_properties=False,
+                    )
+                )
+            return ValueSchema(any_of=variants)
         if registry == "tuples":
             items = self.ir.properties.tuples[name].items
             return ValueSchema(

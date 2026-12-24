@@ -4,7 +4,7 @@ use sea_orm::{
     EntityTrait, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, SqlErr, TransactionTrait,
 };
 use shelf_entities::{
-    shelf_acceptance as acceptance, shelf_custodian as custodian, shelf_offer as offer,
+    shelf::acceptance as acceptance, shelf::custodian as custodian, shelf::offer as offer,
 };
 use tokio::sync::Barrier;
 

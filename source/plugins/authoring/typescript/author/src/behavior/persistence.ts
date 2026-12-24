@@ -70,6 +70,14 @@ export class MutationDeclaration {
     };
     return this;
   }
+  onConflict(action: "ignore" | "update"): this {
+    this.#state = { ...this.#state, onConflict: action };
+    return this;
+  }
+  succeedIfMissing(): this {
+    this.#state = { ...this.#state, onMissing: "succeed" };
+    return this;
+  }
   missing(failure: FailureRef): this {
     this.#state = { ...this.#state, missing: failure.ref() };
     return this;

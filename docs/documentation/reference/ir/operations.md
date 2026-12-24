@@ -139,6 +139,20 @@ missing-result failure.
 The Engine validates bindings and result shapes. Repository execution requires
 an implementation or a generation pack that consumes the query contract.
 
+## Atomic set mutations
+
+Binding a **required array** to the single scalar primary key in a mutation selector requests one atomic update or delete. Declare both a positive minimum and a maximum array length. The property of each element must match the key. Use a declared missing failure. A batch cannot change its own key, use the selector array as a field assignment, return a single row or silently skip a missing key. Assigning an array to an array column still replaces that column.
+
+The generated PostgreSQL and SQLite executors reject duplicate keys before applying any change, order keys consistently, and use one transaction. Every key must match a visible row. A missing or concealed row rolls back the batch. A successful batch raises each operation-level event once, subject to the target's delivery capabilities. Check for `batch-mutations` in backend security capabilities.
+
+## Conditional mutations
+
+An update or delete normally names a declared `missing` failure. A mutation with no returned row can instead set `on_missing: succeed`. The Python and TypeScript builders use `succeed_if_missing()` and `succeedIfMissing()`. A missing row and a stale selector then have the same successful result. This is appropriate for a removal that callers can repeat. Use a declared failure when callers must detect stale versions. An unmatched write raises no mutation event.
+
+A create can set `on_conflict: ignore` for insert-if-absent or `on_conflict: update` to replace the explicitly assigned non-key values. Use `on_conflict("ignore")` in Python or `onConflict("ignore")` in TypeScript. The target is the entire stored primary key. Assign it explicitly. Other uniqueness constraints still require their declared failure mappings. Ignoring a conflict cannot promise a returned row. Conflict updates exclude automatic system fills and cannot change fixed, system or transition fields.
+
+Record scope and soft deletion require separate authorization and lifecycle decisions. The Engine rejects these combinations with conflict actions. On PostgreSQL a concurrent insert can abort a repeatable-read snapshot. A standalone generated conflict action can restart twice after a serialization conflict. It rechecks policy in each new transaction. An operation with a custom extension or a surrounding transaction cannot restart an individual step.
+
 ## Failures and Events
 
 Operations may declare reusable Failure references and emitted Event references:

@@ -1,6 +1,6 @@
 //! Changed contract: the same file is upgraded in place and keeps its rows.
 
-use fixture_storage::entities::{blog_author as authors, blog_comment as comments, blog_post as posts};
+use fixture_storage::entities::{blog::author as authors, blog::comment as comments, blog::post as posts};
 use fixture_storage::rusqlite::Connection;
 use fixture_storage::{Database, Error};
 use fixture_types::models::{BlogCount, BlogId, BlogName, BlogStatus};

@@ -4,8 +4,8 @@ use sea_orm::{
     sea_query::Expr, ActiveValue::Set, ColumnTrait, ConnectionTrait, Database, DatabaseConnection,
     EntityTrait, QueryFilter, TransactionTrait,
 };
-use shelf_client::{models::ShelfLabel, shelf::library::issue_delivery, Client};
-use shelf_entities::{shelf_delivery as offer, shelf_dispatch as receipt};
+use shelf_client::{models::ShelfLabel, shelf::catalog::library::issue_delivery, Client};
+use shelf_entities::{shelf::delivery as offer, shelf::dispatch as receipt};
 
 async fn move_state(db: &impl ConnectionTrait, code: &str, from: &str, to: &str) -> bool {
     offer::Entity::update_many()
@@ -95,7 +95,7 @@ fn race(mode: &str, code: &str) -> [i32; 2] {
 }
 
 async fn rejected(client: &Client, code: &str) {
-    let error = shelf_client::shelf::library::redeem(client, ShelfLabel { code: code.into() })
+    let error = shelf_client::shelf::catalog::library::redeem(client, ShelfLabel { code: code.into() })
         .await
         .unwrap_err();
     assert_eq!(error.status.unwrap().as_u16(), 409);
@@ -211,7 +211,7 @@ pub async fn verify(db: &DatabaseConnection, client: &Client) {
         }
         if code == "success" {
             let request =
-                || shelf_client::shelf::library::redeem(client, ShelfLabel { code: code.into() });
+                || shelf_client::shelf::catalog::library::redeem(client, ShelfLabel { code: code.into() });
             let (a, b) = tokio::join!(request(), request());
             assert_ne!(a.is_ok(), b.is_ok());
             assert_eq!(a.or(b).unwrap().code, code);

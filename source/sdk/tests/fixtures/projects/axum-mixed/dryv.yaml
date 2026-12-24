@@ -51,6 +51,8 @@ packs:
       - { $ref: "#/policies/shelf.Allowed" }
       - { $ref: "#/policies/shelf.Issue" }
     implementations:
+      - operation: { $ref: "#/operations/shelf.Ranked" }
+        role: rank
       - operation: { $ref: "#/operations/shelf.IssueDelivery" }
         role: provider
       - operation: { $ref: "#/operations/shelf.Check" }
@@ -58,6 +60,12 @@ packs:
       - operation: { $ref: "#/operations/shelf.Lookup" }
         role: query
       - operation: { $ref: "#/operations/shelf.Redeem" }
+        role: service
+      - operation: { $ref: "#/operations/shelf.DefaultLabel" }
+        role: service
+      - operation: { $ref: "#/operations/shelf.Pick" }
+        role: service
+      - operation: { $ref: "#/operations/shelf.Suggest" }
         role: service
       - operation: { $ref: "#/operations/shelf.Preview" }
         role: service

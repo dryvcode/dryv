@@ -129,7 +129,7 @@ pub fn append_query<T>(path: &str, value: &T) -> Result<String, ApiError>
 where
     T: Serialize,
 {
-    let query = serde_urlencoded::to_string(value).map_err(|error| ApiError {
+    let query = serde_html_form::to_string(value).map_err(|error| ApiError {
         status: None,
         message: format!("cannot encode query: {error}"),
         payload: None,

@@ -3,7 +3,7 @@ mod repository;
 mod services;
 use sea_orm::{ColumnTrait, ConnectionTrait, DbErr, EntityTrait, QueryFilter, QuerySelect};
 use shelf_entities::results::ShelfRanked;
-use shelf_entities::shelf_book::{Column, Entity};
+use shelf_entities::shelf::book::{Column, Entity};
 
 use shelf_api::{
     models::ShelfReport,
@@ -51,7 +51,7 @@ pub async fn title_branch(
     rating: &str,
 ) -> Result<Option<String>, DbErr> {
     use sea_orm::Iterable;
-    use shelf_entities::{shelf_rating, shelf_title};
+    use shelf_entities::shelf::{rating as shelf_rating, title as shelf_title};
     Ok(shelf_rating::Entity::find_by_id(rating.to_owned())
         .inner_join(shelf_title::Entity)
         .select_only()
@@ -69,7 +69,7 @@ pub async fn ranked(
     limit: std::num::NonZeroU32,
 ) -> Result<Vec<ShelfRanked>, DbErr> {
     use sea_orm::{sea_query::NullOrdering, JoinType, Order, QueryOrder, Related};
-    use shelf_entities::{shelf_book as book, shelf_rating as rating, shelf_title as title};
+    use shelf_entities::{shelf::book as book, shelf::rating as rating, shelf::title as title};
 
     use sea_orm::sea_query::{Alias, Expr};
     let alternate = Alias::new(ShelfRanked::FALLBACK);

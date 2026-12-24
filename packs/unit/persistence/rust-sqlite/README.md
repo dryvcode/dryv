@@ -93,3 +93,22 @@ my-types = { path = "crates/types" }
 With a storage lookup by `authorId` and `status`, ordered by `views`, the repository provides `ByAuthorIdStatusOrderByViews`. Its `seek` and `seek_in` methods bind the typed filter and an optional exclusive key. The corresponding `ByAuthorIdStatusOrderByViewsKey` includes the order fields followed by any missing primary key fields. Fields fixed by the filter are omitted from the key. The index follows the same order. A matching unconditional index can serve the lookup. A soft-delete field restricts the lookup to live rows.
 
 Filters support stored scalar values, including SQL null. Seek order fields must be stored, required and non-null. Use one transaction for a stable view if order values can change. Keep the filter and direction bound to any public continuation.
+
+Entity modules live under `entities/<group>/<schema>.rs`. Import the generated module through its group, for example `entities::catalog::book`. The physical table name stays in the storage facet.
+
+
+## Generated operation services
+
+Set `rpc_services: true` on a storage activation with an explicit SQLite store. Bind `operation.implementation` from the Rust RPC server to that activation. The execution functions under `operations` accept a database and typed inputs. They have no transport dependency. The server adapts typed calls to the same functions.
+
+This path supports local scalar projections with required input equality filters, bounded ordered lists, single-row lookups with declared missing failures, input-driven creates, primary-key conflict actions, and non-returning guarded updates and deletes. A lookup checks up to two rows to detect a cardinality error. Selecting zero rows in a guarded write follows the declared missing behavior. Updates and deletes check affected counts inside an immediate transaction. The operation fixture races a separate client connection against a direct call and reopens the file to check the winner.
+
+For a one-hop collection, select child fields and declare their order. A correlated subquery loads the collection with the parent in a single statement. Counts and existence checks over the same relation preserve the parent limit. Use a supporting index beginning with the child foreign key. Nested collections, child predicates, composite joins and soft-deleted child targets currently fail planning.
+
+A keyed page must expose both rows and the next continuation. The query order ends with the complete primary key. Each cursor refers to a private entry on the open SQLite connection, with a limit of 1,024 entries. Reopening the database invalidates those cursors. A continuation checks the operation, caller, effective scope and input filters. The page size can change within its declared bounds. The saved ordering tuple remains usable if the previous last row disappears. Pages are separate snapshots. Changes to sort keys can move records between pages.
+
+For protected calls, use the generated dispatcher with a live authority. An authenticated operation may constrain local columns with required primitive policy values. The dispatcher passes the verified scope separately from input. Reads and guarded updates and deletes use those values in SQL. Direct repository access is privileged. Do not accept scope values from an untrusted caller.
+
+A batch selects a bounded list of primary keys in a single immediate transaction. An unscoped batch can publish a payload-free at-most-once notification after commit. A rollback calls no publisher. A process failure after commit can lose the notification. Use an independent durable delivery mechanism if the contract requires retries.
+
+Optional nullable assignments distinguish omission from clearing a value. A soft delete sets a nullable UTC millisecond marker using the database clock. The generated read and write predicates exclude removed records unless the read explicitly includes them. The executor declines unsupported isolation, multi-step transactions, lossy decimals, richer policy combinations and delivery guarantees during planning.

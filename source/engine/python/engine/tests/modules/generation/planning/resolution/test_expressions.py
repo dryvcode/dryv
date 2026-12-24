@@ -105,3 +105,34 @@ def test_static_output_name_and_path_are_non_fatal_warnings() -> None:
     assert [item.code for item in diagnostics] == [
         "planner.output.static_name",
     ]
+
+
+@pytest.mark.parametrize("scope", ["MemberAccess", None])
+def test_feature_path_preserves_optional_organizational_scope(scope: str | None) -> None:
+    from dryv.engine.contracts.generation.packs import Selection
+    from dryv.engine.modules.generation.planning.selection import plan_selection_partitions
+
+    original, _ = _indexes()
+    ir = original.model_copy(
+        update={
+            "features": {
+                "users": original.features["users"].model_copy(update={"module_scope": scope})
+            }
+        }
+    )
+    indexes = build_semantic_indexes(ir)
+    for mode in ("each", "collects.feature", "collects.scope"):
+        parts = plan_selection_partitions(
+            "rows", Selection.model_validate({"subject": "schema", "scope": mode}), indexes
+        )
+        if mode == "collects.scope" and not scope:
+            assert not parts
+            continue
+        output = resolve_output(
+            OutputDefinition(path=["$(group.name.snake)", "$(scope.name.snake)"]),
+            partition=parts[0],
+            indexes=indexes,
+            template_key="entity",
+            diagnostics=[],
+        )
+        assert output.path == (("users", "member_access") if scope else ("users",))

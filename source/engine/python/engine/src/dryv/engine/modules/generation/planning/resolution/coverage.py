@@ -6,6 +6,7 @@ from collections.abc import Mapping
 
 from dryv.engine.contracts.engine import Diagnostic
 from dryv.engine.contracts.generation.packs import DryvPack
+from dryv.engine.contracts.generation.packs.document import SecurityRule
 from dryv.engine.contracts.generation.usage import DryvUsage
 from dryv.engine.contracts.semantic import Operation
 from dryv.engine.contracts.semantic.definitions.queries import (
@@ -19,6 +20,7 @@ from dryv.engine.modules.generation.planning.selection import SemanticIndexes
 from dryv.engine.modules.semantic.transactions import transaction_participants
 
 from .http_responses import check_http_responses
+from .naming import name_variants
 from .security import delegated_rules, selected_operations, unhandled_security_rules
 
 
@@ -145,7 +147,12 @@ def check_coverage(
             unknown = unknown_properties(indexes.ir, op.input) if op.input else None
             if unknown and (
                 unknown != "reject"
-                or (op.input and op.input.schema_ and op.facets.http.method == "GET")
+                or (
+                    op.input
+                    and op.input.schema_
+                    and op.facets.http.method == "GET"
+                    and not guarantees.strict_schema_get
+                )
             ):
                 raise PlanningError(
                     "operation.input.unsupported",
@@ -183,6 +190,26 @@ def check_coverage(
                         "operation.participant.unsupported",
                         f"{label}: {participant} requires a synchronous schema-to-schema participant without separate execution controls",
                     )
+            if role == "rank" and (
+                not isinstance(query, Query)
+                or query.cardinality != "many"
+                or not query.order
+                or not query.most
+                or query.keyset
+                or query.page
+                or query.pages
+                or query.dynamic
+                or op.paging
+                or op.execution.cache
+                or not op.query
+                or op.query.envelope
+                or not op.output
+                or not op.output.array
+            ):
+                raise PlanningError(
+                    "operation.implementation.ranking",
+                    f"{label}: ranking requires a bounded ordered generated list without cache, envelope or paging",
+                )
             if role == "query" and (query is None or isinstance(query, TransactionQuery)):
                 raise PlanningError(
                     "operation.implementation.unsupported",
@@ -223,11 +250,13 @@ def check_coverage(
                     "operation.execution.missing",
                     f"{label} HTTP: declare a read, write or typed service implementation",
                 )
-            if role and (not op.input or not op.input.schema_ or (op.output and op.output.stream)):
-                raise PlanningError(
-                    "operation.implementation.unsupported",
-                    f"{label}: use a schema input and a non-streaming result",
-                )
+            if role and (not op.input or not op.input.schema_):
+                mode = "empty" if not op.input else "fields"
+                if mode not in guarantees.extension_inputs:
+                    raise PlanningError(
+                        "operation.implementation.unsupported",
+                        f"{label}: {role} does not support {mode} input",
+                    )
             if role in {"query", "service"} and (op.execution.cache or op.scope or op.paging):
                 raise PlanningError(
                     "operation.implementation.unsupported",
@@ -251,8 +280,105 @@ def check_coverage(
                 "operation.provider.unused",
                 f"{name}: no selected local HTTP operation requires {unused[0]}",
             )
-    # A manifest alone is insufficient evidence of delegation to another executor.
-    delegated = delegated_rules(activation, manifests) if not activation.production else frozenset()
+    executor = None
+    if guarantees.rpc_executor:
+        grant_names: dict[str, str] = {}
+        for target in selected_operations(document, indexes):
+            operation = target.item
+            if not isinstance(operation, Operation):
+                continue
+            for policy in operation.access.policy_refs():
+                symbol = name_variants(policy.ref.removeprefix("#/policies/")).pascal
+                previous = grant_names.setdefault(symbol, policy.ref)
+                if previous != policy.ref:
+                    raise PlanningError(
+                        "operation.policy.collision",
+                        f"{name} {target.identity.ref}: {previous} and {policy.ref} share grant {symbol}",
+                    )
+        crate = activation.inputs.get(guarantees.rpc_executor.ref.removeprefix("#/inputs/"))
+        if crate:
+            binding = activation.bind.get("operation.implementation")
+            if not binding or binding.name not in manifests:
+                raise PlanningError(
+                    "operation.executor.missing",
+                    f"{name}: bind operation.implementation for RPC execution",
+                )
+            executor = manifests[binding.name]
+            implementation = usage.packs[binding.name]
+            execution_gate = executor.capabilities.execution
+            backend = executor.capabilities.backend
+            if (
+                not execution_gate
+                or not backend
+                or backend.backend != "sqlite"
+                or not implementation.enabled
+                or (activation.production and not implementation.production)
+                or usage.pack_authoring_source_name(activation)
+                != usage.pack_authoring_source_name(implementation)
+                or not executor.package
+                or implementation.inputs.get(execution_gate.ref.removeprefix("#/inputs/"))
+                is not True
+                or implementation.inputs.get(executor.package.name.ref.removeprefix("#/inputs/"))
+                != crate
+                or usage.application_for_pack(name) != usage.application_for_pack(binding.name)
+                or "operation.implementation" not in executor.provides
+            ):
+                raise PlanningError(
+                    "operation.executor.invalid",
+                    f"{name}: {binding.name} must export enabled SQLite operations for {crate}",
+                )
+    # A production dispatcher only delegates the guarantees of its bound execution contract.
+    delegated: frozenset[SecurityRule] = (
+        frozenset(executor.capabilities.security)
+        if executor
+        else delegated_rules(activation, manifests)
+        if not activation.production
+        else frozenset()
+    )
+    if (
+        enabled
+        and gate
+        and guarantees.backend
+        and guarantees.backend.backend == "sqlite"
+        and "operation.implementation" in document.provides
+    ):
+        from .sqlite import check_sqlite_action
+
+        # Storage receives verified values only from a matching dispatcher. Its direct
+        # repository API is privileged, like the underlying connection.
+        for caller, manifest in manifests.items():
+            server = usage.packs[caller]
+            contract = manifest.capabilities.rpc_executor
+            binding = server.bind.get("operation.implementation")
+            if (
+                contract
+                and server.enabled
+                and binding
+                and binding.name == name
+                and (server.production or not activation.production)
+                and server.inputs.get(contract.ref.removeprefix("#/inputs/"))
+                and server.select == activation.select
+                and server.exclude == activation.exclude
+                and usage.application_for_pack(caller) == usage.application_for_pack(name)
+                and usage.pack_authoring_source_name(server)
+                == usage.pack_authoring_source_name(activation)
+            ):
+                delegated = frozenset(
+                    rule
+                    for rule in manifest.capabilities.security
+                    if rule in {"authentication", "policies", "policy-groups"}
+                )
+                break
+
+        for selected in selected_operations(document, indexes):
+            if isinstance(selected.item, Operation):
+                check_sqlite_action(
+                    indexes.ir,
+                    selected.identity.ref,
+                    selected.item,
+                    name,
+                    activation.store.ref.removeprefix("#/stores/") if activation.store else None,
+                )
     findings = list(unhandled_security_rules(name, document, indexes, delegated))
     if findings and activation.production:
         first = findings[0]
@@ -273,8 +399,8 @@ def check_coverage(
                 continue
             ref = item.identity.ref
             if (
-                op.query
-                or op.mutation
+                (executor is None and (op.query or op.mutation))
+                or (executor is not None and not (op.query or op.mutation))
                 or op.effects
                 or op.execution.transaction
                 or op.execution.retry

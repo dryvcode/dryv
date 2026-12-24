@@ -614,3 +614,17 @@ Verify every external transfer independently. The mixed fixture attempts
 redemption through the public client after delivery failure, lost acknowledgement,
 recovery and expiration. Receipts and fenced state changes protect this one
 simulated effect. A live subscription has no durable replay guarantee.
+
+
+## Scoped ranking
+
+Bind an implementation with `role: rank` for a bounded, ordered list. The generated reader enforces policy, record scope, projection, order and the candidate limit in PostgreSQL. The feature extension receives the projected candidates and any declared input. It returns one signed integer score per candidate, with larger scores first. A tie preserves the database order. Include a unique tie-breaker in that order. A different number of scores fails the call. The extension receives no transaction handle and cannot add rows or replace projected fields.
+
+The candidate bound applies **before** ranking. Use this for ranking a known shortlist. Global ranking, continuation across shortlists, dynamic ordering, envelopes and cached ranking require another execution contract. The separate `query` adapter supplies complete flat results and cannot claim database-enforced authorization for a scoped read.
+
+
+### Repeated query fields and batch writes
+
+The server and Rust HTTP client use form encoding for query strings. A list uses repeated names in input order, including repeated values. A scalar with two supplied values is invalid. Optional text distinguishes absence from an empty string. Strict inputs reject extra query fields and use the wire names declared on the bindings. The generated executor applies the authored list bounds, including on direct calls.
+
+A bounded list of keys selecting one primary-key column drives a single update or delete transaction. The executor checks each key under the same policy context and orders the keys before locking. Duplicate keys are invalid. A missing key raises the declared failure and rolls back earlier changes. Use a distinct operation for replacing a collection.

@@ -1,0 +1,83 @@
+{%- macro model(schema) -%}
+{%- for dep in file.dependency_groups.schema_types if dep.target.id == schema.id -%}
+{{ pack.inputs.types_crate | replace('-', '_') }}::models::{{ dep.symbol }}
+{%- endfor -%}
+{%- endmacro -%}
+use crate::{Database, Result};
+
+pub async fn execute(db: &Database{% for emission in operation.emissions %}, on_{{ emission.event.name.snake }}: impl FnOnce() + Send{% endfor %}{% if operation.scope %}{% for binding in operation.scope.bindings %}, scope_{{ loop.index }}: {% for dep in file.dependency_groups.property_types if dep.target.id == binding.source.value.property.primitive.id %}{{ pack.inputs.types_crate | replace('-', '_') }}::models::{{ dep.symbol }}{% endfor %}{% endfor %}{% endif %}{% if operation.read and operation.read.keyset %}, caller: String{% endif %}{% if operation.input is not none %}, input: {{ model(operation.input.value.schema) }}{% endif %}) -> Result<{% if operation.read is not none %}{% if operation.read.many and not operation.read.keyset %}Vec<{% endif %}{{ model(operation.output.value.schema) }}{% if operation.read.many and not operation.read.keyset %}>{% endif %}{% else %}(){% endif %}> {
+{% if operation.write and operation.write.batch_input %}
+{% for field in operation.input.fields if field.name.raw == operation.write.batch_input %}
+    if !({{ field.array.min }}..={{ field.array.max }}).contains(&input.{{ field.name.snake }}.len()) {
+        return Err(crate::Error::InvalidBatch);
+    }
+{% endfor %}{% endif %}
+    db.call(move |connection| {
+        let {% if operation.scope and operation.scope.bindings %}mut {% endif %}input = {% if operation.input is not none %}serde_json::to_value(input)?{% else %}serde_json::json!({}){% endif %};
+{% if operation.scope %}{% for binding in operation.scope.bindings %}
+        input["$scope{{ loop.index }}"] = serde_json::to_value(scope_{{ loop.index }})?;
+{% endfor %}{% endif %}
+{% if operation.read is not none %}
+{% if operation.read.keyset %}
+        crate::store::page::Page {
+            operation: {{ operation.id | tojson }},
+            caller: &caller,
+{% for param in operation.read.parameters %}
+{% if param.name == operation.read.keyset.limit %}            limit: {{ param.source.name | tojson }},
+{% elif param.name == operation.read.keyset.after %}            after: {{ param.source.name | tojson }},
+{% endif %}{% endfor %}
+            maximum: {{ operation.read.keyset.max_limit }},
+            default: {% if operation.read.keyset.default_limit is not none %}Some({{ operation.read.keyset.default_limit }}){% else %}None{% endif %},
+{% for pair in operation.read.envelope %}            {{ pair.value }}: {{ pair.name | tojson }},
+{% endfor %}        }.read(
+{% else %}
+        {% if not operation.read.many %}let mut rows = {% endif %}crate::store::project(
+{% endif %}            connection, crate::schema::table({{ operation.read.root | tojson }})?,
+{% if not operation.read.keyset %}
+            crate::store::projection::Projection {
+                relations: &[
+{% for item in operation.read.select if item.kind != 'field' %}
+{% for step in item.path %}
+                    crate::store::projection::Relation {
+                        table: crate::schema::table({{ step.target | tojson }})?,
+                        source: {{ step.source_field | tojson }},
+                        target: {{ step.target_field | tojson }},
+                        alias: {{ item.name | tojson }},
+                        select: crate::store::projection::Select::{% if item.kind == 'count' %}Count{% elif item.kind == 'exists' %}Exists{% else %}Children {
+                            fields: &[{% for field in item.select %}({{ field.column.field | tojson }}, {{ field.name | tojson }}),{% endfor %}],
+                            order: &[{% for order in item.order %}({{ order.column.field | tojson }}, {{ 'true' if order.direction == 'desc' else 'false' }}),{% endfor %}],
+                        }{% endif %},
+                    },
+{% endfor %}{% endfor %}
+                ],
+                fields: {% endif %}&[{% for item in operation.read.select if item.kind == 'field' %}({{ item.column.field | tojson }}, {{ item.name | tojson }}),{% endfor %}]{% if not operation.read.keyset %} }{% endif %},
+            {% if not operation.read.keyset %}&{% endif %}input,
+            &[{% if operation.scope %}{% for binding in operation.scope.bindings %}({{ binding.target.field.raw | tojson }}, crate::store::Filter::Input("$scope{{ loop.index }}")),{% endfor %}{% endif %}{% for term in operation.read.where %}{% if term.operator == 'null' %}({{ term.column.field | tojson }}, crate::store::Filter::Empty({{ 'true' if term.is_null else 'false' }})),{% endif %}{% for param in operation.read.parameters if param.name == term.parameter %}({{ term.column.field | tojson }}, crate::store::Filter::Input({{ param.source.name | tojson }})),{% endfor %}{% endfor %}],
+            &[{% for item in operation.read.order %}({{ item.column.field | tojson }}, {{ 'true' if item.direction == 'desc' else 'false' }}),{% endfor %}],
+{% if not operation.read.keyset %}            {{ operation.read.most if operation.read.many else 2 }},
+{% endif %}
+        ){% if not operation.read.many %}?;
+        if rows.len() > 1 { return Err(crate::Error::Contract); }
+        rows.pop().ok_or(crate::Error::Missing)
+{% endif %}
+{% elif operation.write.kind == "create" %}
+        crate::store::create(
+            connection, crate::schema::table({{ operation.write.root | tojson }})?, &input,
+            &[{% for term in operation.write.set %}({{ term.field | tojson }}, {{ term.source.name | tojson }}),{% endfor %}],
+            &[{% for key in operation.write.conflict_key %}{{ key | tojson }},{% endfor %}],
+            &[{% for key in operation.write.conflict_updates %}{{ key | tojson }},{% endfor %}],
+        )
+{% else %}
+        crate::store::change(
+            connection, crate::schema::table({{ operation.write.root | tojson }})?,
+            &input,
+            &[{% if operation.scope %}{% for binding in operation.scope.bindings %}({{ binding.target.field.raw | tojson }}, crate::store::Filter::Input("$scope{{ loop.index }}")),{% endfor %}{% endif %}{% if operation.write.live_marker %}({{ operation.write.live_marker | tojson }}, crate::store::Filter::Empty(true)),{% endif %}{% for term in operation.write.select %}({{ term.field | tojson }}, crate::store::Filter::Input({{ term.source.name | tojson }})),{% endfor %}],
+            &[{% for item in operation.write.set %}({{ item.field | tojson }}, {% if item.source.kind == 'now' %}crate::store::Assignment::NowMillis{% elif item.source.kind == 'increment' %}crate::store::Assignment::Increment({{ item.source.value_json }}){% else %}crate::store::Assignment::Input({{ item.source.name | tojson }}){% endif %}),{% endfor %}],
+            {{ 'true' if operation.write.on_missing == 'succeed' else 'false' }},
+            {% if operation.write.batch_input %}Some({{ operation.write.batch_input | tojson }}){% else %}None{% endif %},
+        )
+{% endif %}
+    }).await{% if operation.emissions %}?;
+{% for emission in operation.emissions %}    on_{{ emission.event.name.snake }}();
+{% endfor %}    Ok(()){% endif %}
+}

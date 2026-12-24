@@ -28,7 +28,7 @@ class Responsibility(ContractModel):
         "interface",
     ]
     owner: str
-    mode: Literal["generated", "query", "provider", "service", "delegated", "interface"]
+    mode: Literal["generated", "query", "rank", "provider", "service", "delegated", "interface"]
     dependencies: list[str]
     guarantees: list[str]
     symbols: list[str]

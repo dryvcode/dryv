@@ -365,3 +365,21 @@ def test_nested_provider_path_inherits_sensitive_container(tmp_path: Path) -> No
         validate_transaction_operation(
             ir, "shelf.IssueDelivery", ir.operations["shelf.IssueDelivery"], query
         )
+
+
+def test_scope_relocation_preserves_operation_and_separates_layout_determinant() -> None:
+    ir = load(REPOSITORY_ROOT / "source/sdk/tests/fixtures/projects/axum-mixed/dryv.ir.yaml")
+    assert isinstance(ir, DryvIR)
+
+    def facts() -> dict[str, str]:
+        return {
+            item.ref: item.digest
+            for item in contract_facts(ir, "#/operations/shelf.Lookup", client=False)
+        }
+
+    before = facts()
+    feature = ir.features["shelf.Library"]
+    ir.features["shelf.Library"] = feature.model_copy(update={"module_scope": "Archive"})
+    after = facts()
+    assert before.keys() == after.keys()
+    assert {key for key in before if before[key] != after[key]} == {"#/features/shelf.Library"}

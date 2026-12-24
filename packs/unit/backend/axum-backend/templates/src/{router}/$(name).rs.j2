@@ -86,6 +86,12 @@
 {%- if not state.found -%}None{%- endif -%}
 {%- endmacro -%}
 
+{%- macro extension_input(op) -%}
+{%- if op.input.kind == 'schema' -%}{{ rust_type(op.input.value) }}
+{%- else -%}{{ op.name.pascal }}Arguments
+{%- endif -%}
+{%- endmacro -%}
+
 {%- macro service_params(operation) -%}
 {%- if operation.execution.idempotency.client -%}, dryv_replay_key: String{%- endif -%}
 {%- if pack.inputs.repositories and plan_for(operation) -%}, __dryv_caller: Option<crate::persistence::Caller>
@@ -257,7 +263,8 @@ struct {{ operation.name.pascal }}Path {
 {%- if body_fields(http) and not (http.body_is_input and operation.input.kind == 'schema') %}
 
 #[derive(serde::Deserialize)]
-struct {{ operation.name.pascal }}Body {
+{% if operation.input.unknown_properties == 'reject' %}#[serde(deny_unknown_fields)]
+{% endif %}struct {{ operation.name.pascal }}Body {
 {%- for binding in http.input_groups.body %}{% for field in operation.input.fields %}{% if binding.port.field is not none and field.name.raw == binding.port.field.raw %}
     #[serde(rename = "{{ field.name.raw }}"{% if field.optional and field.nullable %}, default, deserialize_with = "crate::present_nullable"{% endif %})]
     {{ rust_ident(field.name.snake) }}: {{ input_field_type(field) }},{%- endif %}{% endfor %}{% endfor %}
@@ -462,17 +469,14 @@ async fn {{ rust_ident(operation.name.snake) }}(
 {%- if http.input_groups.path %}
     axum::extract::Path(path): axum::extract::Path<{{ operation.name.pascal }}Path>,
 {%- endif %}
-{%- if http.input_groups.query %}
-    axum::extract::Query(query): axum::extract::Query<{{ operation.name.pascal }}Query>,
+{%- if http.input_groups.query or http.input_groups.query_object or (operation.input and operation.input.unknown_properties == 'reject') %}
+    axum::extract::RawQuery(__dryv_query): axum::extract::RawQuery,
 {%- endif %}
-{%- for binding in http.input_groups.query_object %}
-    axum::extract::Query({{ body_var(binding, 'query_object') }}): axum::extract::Query<{{ rust_type(binding.port.value) }}>,
-{%- endfor %}
 {%- if http.input_groups.header or http.input_groups.precondition or http.input_groups.cookie or operation.execution.idempotency.client or file_body(http) %}
     headers: axum::http::HeaderMap,
 {%- endif %}
 {%- if input_keys(operation) %}
-    axum::Extension(admission): axum::Extension<crate::security::Admission>,
+    axum::Extension(admission): axum::Extension<crate::security::adapter::Admission>,
 {%- endif %}
 {%- if http.input_groups.form %}
 {%- if binds_whole(http) %}
@@ -499,6 +503,30 @@ async fn {{ rust_ident(operation.name.snake) }}(
     bytes: axum::body::Bytes,
 {%- endif %}
 ) -> Result<Response, ApiError> {
+{% if operation.input and operation.input.unknown_properties == 'reject' and not http.input_groups.query %}
+    if let Some(raw) = &__dryv_query {
+{% if http.input_groups.query_object %}
+        for (key, _) in form_urlencoded::parse(raw.as_bytes()) {
+            match key.as_ref() {
+{% for field in operation.input.fields %}                {{ rust_string(field.name.raw) }} => (),
+{% endfor %}                _ => return Err(ApiError::new(StatusCode::BAD_REQUEST, "unknown query field")),
+            }
+        }
+{% else %}
+        if !raw.is_empty() {
+            return Err(ApiError::new(StatusCode::BAD_REQUEST, "unexpected query field"));
+        }
+{% endif %}
+    }
+{% endif %}
+{% if http.input_groups.query %}
+    let query: {{ operation.name.pascal }}Query = serde_html_form::from_str(__dryv_query.as_deref().unwrap_or_default())
+        .map_err(|_| ApiError::new(StatusCode::BAD_REQUEST, "invalid query fields"))?;
+{% endif %}
+{% for binding in http.input_groups.query_object %}
+    let {{ body_var(binding, 'query_object') }}: {{ rust_type(binding.port.value) }} = serde_html_form::from_str(__dryv_query.as_deref().unwrap_or_default())
+        .map_err(|_| ApiError::new(StatusCode::BAD_REQUEST, "invalid query object"))?;
+{% endfor %}
 {% if pack.inputs.repositories and plan_for(operation) %}
 {% for binding in http.input_groups.body %}{% if binding.port.field is none %}
     let input = input.decode({{ plan_for(operation) }})?;
@@ -659,7 +687,7 @@ async fn {{ rust_ident(operation.name.snake) }}(
 {%- for item in http.clear %}
     response_headers.append(
         axum::http::header::SET_COOKIE,
-        crate::security::set_cookie({{ rust_string(item.name) }}, "", Some(0), "{{ item.same_site | default('lax', true) | capitalize }}")?,
+        crate::security::adapter::set_cookie({{ rust_string(item.name) }}, "", Some(0), "{{ item.same_site | default('lax', true) | capitalize }}")?,
     );
 {%- endfor %}
 {%- for issued in http.issue %}
@@ -668,7 +696,7 @@ async fn {{ rust_ident(operation.name.snake) }}(
     {
         response_headers.append(
             axum::http::header::SET_COOKIE,
-            crate::security::set_cookie(
+            crate::security::adapter::set_cookie(
                 {{ rust_string(issued.cookie.name) }},
                 value,
                 {% if issued.cookie.max_age %}Some({{ issued.cookie.max_age }}){% else %}None{% endif %},
@@ -721,6 +749,16 @@ async fn {{ rust_ident(operation.name.snake) }}(
 }
 {% if pack.inputs.repositories %}
 {% if custom.required %}
+{% for op in operations if op.implementation %}
+{% if op.input and op.input.kind != 'schema' %}
+#[derive(serde::Serialize)]
+pub struct {{ op.name.pascal }}Arguments {
+{% if op.input %}{% for field in op.input.fields %}
+    #[serde(rename = {{ rust_string(field.name.raw) }}{% if field.optional %}, skip_serializing_if = "Option::is_none"{% endif %})]
+    pub {{ rust_ident(field.name.snake) }}: {{ input_field_type(field) }},
+{% endfor %}{% endif %}}
+{% endif %}
+{% endfor %}
 #[async_trait]
 pub trait {{ file.symbols.service }}Extensions: Send + Sync + 'static {
 {% for op in operations %}
@@ -731,9 +769,11 @@ pub trait {{ file.symbols.service }}Extensions: Send + Sync + 'static {
         &self, context: crate::persistence::Execution<'_>, input: {{ symbol_for(call.input.value.schema) or 'compile_error!("missing participant input model")' }},
     ) -> Result<{{ symbol_for(call.output.value.schema) or 'compile_error!("missing participant output model")' }}, ApiError>;
 {% endfor %}
+{% elif op.implementation == 'rank' %}
+    fn rank_{{ op.name.snake }}(&self, {% if op.input %}input: &{{ extension_input(op) }}, {% endif %}rows: &[{{ symbol_for(op.output.value.schema) }}]) -> Result<Vec<i64>, ApiError>;
 {% else %}
     async fn {{ op.implementation }}_{{ op.name.snake }}(
-        &self, context: crate::persistence::Execution<'_>, input: &{{ rust_type(op.input.value) }},
+        &self, context: crate::persistence::Execution<'_>{% if op.input %}, input: &{{ extension_input(op) }}{% endif %},
     ) -> {% if op.implementation == 'provider' %}Result<(), ApiError>{% else %}{{ service_result(op) }}{% endif %};
 {% endif %}
 {% elif not plan_for(op) or (op.output and op.output.stream) %}
@@ -743,7 +783,7 @@ pub trait {{ file.symbols.service }}Extensions: Send + Sync + 'static {
 }
 
 {% for op in operations if op.implementation %}
-struct {{ op.name.pascal }}Adapter<'a, X>(&'a X, &'a {{ rust_type(op.input.value) }});
+struct {{ op.name.pascal }}Adapter<'a, X>(&'a X{% if op.input %}, &'a {{ extension_input(op) }}{% endif %});
 
 #[async_trait]
 impl<X: {{ file.symbols.service }}Extensions> crate::persistence::Extension for {{ op.name.pascal }}Adapter<'_, X> {
@@ -767,13 +807,22 @@ impl<X: {{ file.symbols.service }}Extensions> crate::persistence::Extension for 
 {% endfor %}
             _ => Err(ApiError::internal()),
         }
+{% elif op.implementation == 'rank' %}
+    async fn invoke(&self, _: crate::persistence::Execution<'_>) -> Result<Option<crate::persistence::Wire>, ApiError> {
+        Ok(None)
+    }
+    fn scores(&self, rows: &[crate::persistence::Wire]) -> Result<Vec<i64>, ApiError> {
+        let values: Vec<{{ symbol_for(op.output.value.schema) }}> = serde_json::from_value(
+            serde_json::to_value(rows).map_err(|_| ApiError::internal())?
+        ).map_err(|_| ApiError::internal())?;
+        self.0.rank_{{ op.name.snake }}({% if op.input %}self.1, {% endif %}&values)
 {% else %}
     async fn invoke(&self, context: crate::persistence::Execution<'_>) -> Result<Option<crate::persistence::Wire>, ApiError> {
 {% if op.implementation == 'provider' %}
-        self.0.provider_{{ op.name.snake }}(context, self.1).await?;
+        self.0.provider_{{ op.name.snake }}(context{% if op.input %}, self.1{% endif %}).await?;
         Ok(None)
 {% else %}
-        let result = self.0.{{ op.implementation }}_{{ op.name.snake }}(context, self.1).await?;
+        let result = self.0.{{ op.implementation }}_{{ op.name.snake }}(context{% if op.input %}, self.1{% endif %}).await?;
         let value = serde_json::to_value(result).map_err(|_| ApiError::internal())?;
         serde_json::from_value(value).map(Some).map_err(|_| ApiError::internal())
 {% endif %}
@@ -789,7 +838,16 @@ impl<{{ bounds() }}> {{ file.symbols.service }} for crate::persistence::Database
 {% if plan_for(operation) and not (operation.output and operation.output.stream) %}
         const PLAN: &str = {{ plan_for(operation) }};
 {% if operation.implementation %}
-        let extension = {{ operation.name.pascal }}Adapter(self.extensions.as_ref(), &input);
+{% if not operation.input %}
+        let input = crate::persistence::Row::new();
+{% elif operation.input.kind != 'schema' %}
+        let input = {{ operation.name.pascal }}Arguments {
+{% if operation.input %}{% for field in operation.input.fields %}
+            {{ rust_ident(field.name.snake) }},
+{% endfor %}{% endif %}
+        };
+{% endif %}
+        let extension = {{ operation.name.pascal }}Adapter(self.extensions.as_ref(){% if operation.input %}, &input{% endif %});
         self.execute_using(PLAN, &input, __dryv_caller, {% if operation.execution.idempotency.client %}Some(&dryv_replay_key){% else %}None{% endif %}, Some(&extension)).await
 {% elif operation.input and operation.input.kind == 'schema' %}
         {% if operation.execution.idempotency.client %}self.execute_with_key(PLAN, input, __dryv_caller, Some(&dryv_replay_key)).await{% else %}self.execute(PLAN, input, __dryv_caller).await{% endif %}

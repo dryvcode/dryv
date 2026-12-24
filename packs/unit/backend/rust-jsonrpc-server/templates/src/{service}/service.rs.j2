@@ -64,6 +64,16 @@ pub struct {{ op.name.pascal }}Params {
 {% endif %}
 {%- endfor %}
 
+{% for op in operations %}
+{% if op.scope and op.scope.bindings %}
+pub struct {{ op.name.pascal }}Scope {
+{% for binding in op.scope.bindings %}
+    pub {{ binding.target.field.snake }}: {{ base_type(binding.source.value) }},
+{% endfor %}
+}
+{% endif %}
+pub type {{ op.name.pascal }}Reply = {{ output_type(op) }};
+{% endfor %}
 /// The `{{ group.name.raw }}` group's rpc Operations. Implement it; the generated `Dispatcher` calls it.
 /// Return a declared Failure as `Err(DeclaredFailure::...into())`.
 pub trait {{ file.symbol }}: Send + Sync + 'static {
@@ -74,6 +84,9 @@ pub trait {{ file.symbol }}: Send + Sync + 'static {
 {%- if op.input is not none %}
         params: {{ op.name.pascal }}Params,
 {%- endif %}
+{% if op.scope and op.scope.bindings %}
+        scope: {{ op.name.pascal }}Scope,
+{% endif %}
         context: CallContext,
     ) -> impl Future<Output = RpcResult<{{ output_type(op) }}>> + Send;
 {% endfor %}}

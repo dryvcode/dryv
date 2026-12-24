@@ -296,6 +296,9 @@ def build_invocation_envelope(
         elif artifact.partition.axis.kind == "feature":
             subject = TypeAdapter(SelectionSubject | None).validate_python(unique_subject)
             scope = "collects.feature"
+        elif artifact.partition.axis.kind == "scope":
+            subject = TypeAdapter(SelectionSubject | None).validate_python(unique_subject)
+            scope = "collects.scope"
         elif artifact.partition.axis.kind == "group":
             subject = TypeAdapter(SelectionSubject | None).validate_python(unique_subject)
             scope = "collects.group"
@@ -328,15 +331,19 @@ class TemplatePreparationService:
                 f"artifact {artifact.identity.stable_id!r} is not rendered",
             )
 
-        provider = await renderer.provider(renderer_name)
-        snapshot = build_template_snapshot(
-            project,
-            plan,
-            artifact,
-            provider,
-        )
         try:
+            provider = await renderer.provider(renderer_name)
+            snapshot = build_template_snapshot(project, plan, artifact, provider)
             analysis = await self._cache.analyze(snapshot, renderer)
+        except TemplatePreparationError:
+            raise
+        except Exception as exc:
+            # The renderer is an external service. Preserve its cause on the protocol.
+            raise TemplatePreparationError(
+                "generator.template_analysis_invalid",
+                f"Renderer {renderer_name}: {exc}",
+            ) from exc
+        try:
             envelope = build_invocation_envelope(project, plan, artifact)
             requirements = validate_requirements(analysis.requirements, envelope)
         except ContextRequestError as exc:

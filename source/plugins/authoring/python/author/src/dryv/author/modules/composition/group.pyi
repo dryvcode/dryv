@@ -384,7 +384,12 @@ def _group_name(cls_name: str) -> str: ...
 
 class _Group_feature(Protocol):
     def __call__(
-        self, name: str, *, extends: Feature | None = None, abstract: bool = False
+        self,
+        name: str,
+        *,
+        scope: str | None = None,
+        extends: Feature | None = None,
+        abstract: bool = False,
     ) -> Feature: ...
 
 class _Group_application(Protocol):

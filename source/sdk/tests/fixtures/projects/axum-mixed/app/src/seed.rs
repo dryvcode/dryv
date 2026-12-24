@@ -1,6 +1,6 @@
 //! Build the same inputs through generated entities on fresh and evolved releases.
 use sea_orm::{ActiveValue::Set, DatabaseConnection, EntityTrait};
-use shelf_entities::{shelf_book as book, shelf_rating as rating, shelf_title as title};
+use shelf_entities::{shelf::book as book, shelf::rating as rating, shelf::title as title};
 
 fn rating(id: &str, branch: &str, score: Option<f64>, published: bool) -> rating::ActiveModel {
     rating::ActiveModel {

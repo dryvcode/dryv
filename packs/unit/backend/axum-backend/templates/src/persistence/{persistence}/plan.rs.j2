@@ -230,6 +230,13 @@ pub struct Assignment {
 }
 #[derive(Clone, Debug, Deserialize)]
 pub struct Write {
+    pub on_conflict: Option<String>,
+    #[serde(default)]
+    pub conflict_key: Vec<String>,
+    #[serde(default)]
+    pub conflict_updates: Vec<String>,
+    pub batch_input: Option<String>,
+    pub on_missing: Option<String>,
     pub root: String,
     pub kind: String,
     pub select: Vec<Assignment>,

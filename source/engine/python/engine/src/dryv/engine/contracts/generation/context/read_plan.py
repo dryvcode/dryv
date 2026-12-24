@@ -176,6 +176,11 @@ class ReadPlanWriteContext(ContextModel):
     returning: list[ReadPlanSelectionContext]
     envelope: str | None
     missing: ReadPlanFailureContext | None
+    conflict_key: list[str]
+    conflict_updates: list[str]
+    on_conflict: Literal["ignore", "update"] | None
+    batch_input: str | None
+    on_missing: Literal["succeed"] | None
     live_marker: str | None
 
 

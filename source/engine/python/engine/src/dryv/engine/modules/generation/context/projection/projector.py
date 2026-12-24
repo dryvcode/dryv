@@ -227,6 +227,8 @@ class DemandDrivenContextProjector:
             return structural.project_application(request)
         if request.segments == ("group",):
             return structural.project_group(request)
+        if request.segments == ("scope",) and artifact.partition is not None:
+            return structural.names.project(artifact.partition.key, request)
         if request.segments == ("feature",):
             return structural.project_feature(request)
 

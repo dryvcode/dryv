@@ -60,6 +60,35 @@ if (passed) {
   passed = phase("v2");
 }
 
+if (passed) {
+  const execution = join(work, "execution");
+  cpSync(
+    join(ROOT, "source/sdk/tests/fixtures/projects/sqlite-execution"),
+    execution,
+    { recursive: true },
+  );
+  for (const directory of ["runtime", "packs"]) {
+    cpSync(join(project, directory), join(execution, directory), {
+      recursive: true,
+    });
+  }
+  env.FIXTURE_DB = join(work, "execution.db");
+  passed =
+    run(ROOT, [...cli, "trust", "--root", execution, "--yes"]) &&
+    run(execution, [...cli, "generate", "--yes"]) &&
+    ["server", "storage"].every((unit) =>
+      run(join(execution, "generated", unit), [
+        "cargo",
+        "clippy",
+        "--",
+        "-D",
+        "warnings",
+      ]),
+    ) &&
+    run(join(execution, "app"), ["cargo", "test"]) &&
+    run(execution, [...cli, "generate", "--check"]);
+}
+
 if (!passed || process.argv.includes("--keep"))
   console.log(`Project kept at ${work}`);
 else rmSync(work, { recursive: true, force: true });

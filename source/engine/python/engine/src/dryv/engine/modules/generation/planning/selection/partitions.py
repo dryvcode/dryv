@@ -76,6 +76,21 @@ def plan_selection_partitions(
                 continue
             grouped[owner].append(item.identity)
         axis = PartitionAxis(kind="feature")
+    elif selection.scope == "collects.scope":
+        for item in matches:
+            scope = indexes.ownership.scope_for(item.identity)
+            if scope is not None:
+                grouped[scope].append(item.identity)
+            elif diagnostics is not None:
+                diagnostics.append(
+                    Diagnostic(
+                        severity="info",
+                        code="planner.partition.scope_owner_absent",
+                        source="planner",
+                        message=f"{item.identity.stable_id!r} has no named module scope and is skipped by {selection_key!r}",
+                    )
+                )
+        axis = PartitionAxis(kind="scope")
     elif selection.scope == "collects.group":
         for item in matches:
             owner = indexes.ownership.group_for(item.identity)

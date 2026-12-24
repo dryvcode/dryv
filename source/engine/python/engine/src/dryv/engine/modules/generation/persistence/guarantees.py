@@ -14,7 +14,7 @@ from dryv.engine.contracts.semantic import DryvIR, Operation
 from dryv.engine.contracts.semantic.definitions.queries import Query
 from dryv.engine.modules.semantic.validation.definitions.schema_storage import (
     effective_primary_key,
-    effective_uniques,
+    reachable_uniques,
 )
 
 from .paths import path_plan
@@ -27,12 +27,11 @@ def unique_failures(
 
     if op.mutation is None or op.mutation.kind not in {"create", "update"}:
         return []
-    target = op.mutation.target.ref.removeprefix("#/schemas/")
     return [
         DatabaseFailurePlan(
             kind="unique", failure=failure(rule.failure.ref), field=None, constraint=constraint
         )
-        for constraint, rule in effective_uniques(ir, target)
+        for constraint, rule in reachable_uniques(ir, op.mutation)
     ]
 
 

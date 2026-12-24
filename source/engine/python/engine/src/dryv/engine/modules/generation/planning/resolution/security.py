@@ -9,7 +9,7 @@ from dryv.engine.contracts.engine import Diagnostic
 from dryv.engine.contracts.generation.packs import DryvPack
 from dryv.engine.contracts.generation.packs.document import SecurityRule
 from dryv.engine.contracts.generation.usage.packs import PackActivation
-from dryv.engine.contracts.semantic import Event, Operation, OperationInput, Policy, Schema
+from dryv.engine.contracts.semantic import DryvIR, Event, Operation, OperationInput, Policy, Schema
 from dryv.engine.contracts.semantic.definitions.queries import (
     TEXT_MATCH_OPERATORS,
     Query,
@@ -25,6 +25,7 @@ from dryv.engine.contracts.semantic.definitions.transactions import TransactionQ
 from dryv.engine.modules.generation.planning.selection import SemanticIndexes
 from dryv.engine.modules.generation.planning.selection.index import IndexedSemanticSubject
 from dryv.engine.modules.generation.planning.selection.matching import matches_selection
+from dryv.engine.modules.semantic.operations import batch_selector
 
 Policies = dict[str, Policy]
 
@@ -33,6 +34,7 @@ Policies = dict[str, Policy]
 class Declarations:
     """What a rule may need to follow from an operation."""
 
+    ir: DryvIR
     policies: Policies
     queries: dict[str, Query | TransactionQuery]
     schemas: dict[str, Schema]
@@ -196,6 +198,9 @@ def _leaves(query: Query) -> list[QueryComparison]:
 # What a server must carry out to keep a read's meaning. A client shows these as the fields they
 # are; only a backend can ignore them, so only a backend that does not declare one is told.
 SERVER_RULES: dict[SecurityRule, Callable[[Operation, Declarations], bool]] = {
+    "batch-mutations": lambda operation, declared: (
+        batch_selector(declared.ir, operation) is not None
+    ),
     "read-paging": lambda operation, declared: (
         (query := _read(operation, declared)) is not None
         and (query.page is not None or query.keyset is not None or query.pages is not None)
@@ -320,6 +325,7 @@ def unhandled_security_rules(
         if isinstance(subject.item, Policy)
     }
     declared_by = Declarations(
+        ir=indexes.ir,
         policies=policies,
         queries={f"#/queries/{name}": query for name, query in indexes.ir.queries.items()},
         schemas={f"#/schemas/{name}": schema for name, schema in indexes.ir.schemas.items()},

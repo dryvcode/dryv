@@ -1,11 +1,43 @@
-{%- set uses = namespace(fields=false, input=false, output=false, events=false, approval=false) %}
+{%- set uses = namespace(fields=false, input=false, output=false, events=false, approval=false, access=false) %}
 {%- for op in operations %}
 {%- if op.input is not none %}{% set uses.input = true %}{% if op.input.kind != 'schema' %}{% set uses.fields = true %}{% endif %}{% endif %}
 {%- if op.output is not none %}{% set uses.output = true %}{% endif %}
+{%- if op.access.authenticated or op.access.policies %}{% set uses.access = true %}{% endif %}
 {%- if op.execution.approval %}{% set uses.approval = true %}{% endif %}
 {%- if op.emissions %}{% set uses.events = true %}{% endif %}
 {%- endfor %}
 use std::sync::Arc;
+
+{% if uses.access %}
+/// Rights obtained from a trusted connection or local authority on every call.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Grant {
+{% set policies = namespace(seen=[]) %}
+{% for op in operations %}{% for requirement in op.access.policies %}
+{% for policy in requirement.any_of if policy.id not in policies.seen %}
+{% set policies.seen = policies.seen + [policy.id] %}
+    /// {{ policy.id }}
+    {{ policy.name.pascal }},
+{% endfor %}{% endfor %}{% endfor %}
+}
+
+pub struct Caller {
+    pub subject: Option<String>,
+    pub grants: Vec<Grant>,
+{% for op in operations if op.scope and op.scope.bindings %}
+    pub {{ op.group.name.snake }}_{{ op.name.snake }}: Option<crate::services::{{ op.group.name.snake }}_service::{{ op.name.pascal }}Scope>,
+{% endfor %}
+}
+
+/// Implement once per trusted session. Peer metadata and request fields are not credentials.
+pub trait CallerAuthority {
+    fn resolve(&self) -> RpcResult<Caller>;
+}
+
+fn denied() -> RpcError {
+    RpcError::new(dryv_jsonrpc_runtime::error::UNAUTHORIZED, "access denied")
+}
+{% endif %}
 
 use dryv_jsonrpc_runtime::error::METHOD_NOT_FOUND;
 use dryv_jsonrpc_runtime::server::{BoxFuture, Handler};
@@ -113,24 +145,98 @@ fn output<T: serde::Serialize>(value: T) -> RpcResult<Value> {
 
 {% endif %}/// Routes each method to its service trait. Serve it with the runtime:
 /// `dryv_jsonrpc_runtime::server::serve_stdio(Arc::new(Dispatcher::new(service)), &config)`.
-pub struct Dispatcher<S>(Arc<S>);
+pub struct Dispatcher<S>(Arc<S>, Arc<dyn Fn(Method) -> Availability + Send + Sync>);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Method {
+{% for op in operations %}    {{ op.group.name.pascal }}{{ op.name.pascal }},
+{% endfor %}}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Availability {
+    Enabled,
+    Disabled,
+    Unavailable,
+}
+
+impl Availability {
+    fn check(self) -> RpcResult<()> {
+        use dryv_jsonrpc_runtime::error::NOT_AVAILABLE;
+        match self {
+            Self::Enabled => Ok(()),
+            Self::Disabled => Err(RpcError::new(NOT_AVAILABLE, "method disabled")),
+            Self::Unavailable => Err(RpcError::new(NOT_AVAILABLE, "method temporarily unavailable")),
+        }
+    }
+}
 
 impl<S> Dispatcher<S> {
     pub fn new(service: S) -> Self {
-        Self(Arc::new(service))
+        Self(Arc::new(service), Arc::new(|_| Availability::Enabled))
     }
+
+    pub fn with_availability(mut self, check: impl Fn(Method) -> Availability + Send + Sync + 'static) -> Self {
+        self.1 = Arc::new(check);
+        self
+    }
+}
+
+impl<S> Dispatcher<S>
+where
+    S: Send + Sync + 'static{% if uses.approval %} + ApprovalAuthority{% endif %}{% if uses.access %} + CallerAuthority{% endif %}
+{%- set seen = namespace(names=[]) %}
+{%- for op in operations %}{% if op.group.name.snake not in seen.names %}{% set seen.names = seen.names + [op.group.name.snake] %}
+        + {{ op.group.name.pascal }}Service
+{%- endif %}{% endfor %},
+{
+{% for op in operations %}
+    pub async fn call_{{ op.group.name.snake }}_{{ op.name.snake }}(
+        &self,
+{% if op.input is not none %}        params: crate::services::{{ op.group.name.snake }}_service::{{ op.name.pascal }}Params,
+{% endif %}        context: CallContext,
+    ) -> RpcResult<crate::services::{{ op.group.name.snake }}_service::{{ op.name.pascal }}Reply> {
+        if context.is_cancelled() { return Err(RpcError::cancelled()); }
+{% if op.access.authenticated or op.access.policies %}
+        let resolved = self.0.resolve()?;
+{% if op.access.authenticated %}
+        if resolved.subject.as_deref().is_none_or(|id| id.trim().is_empty()) { return Err(denied()); }
+{% endif %}
+{% for requirement in op.access.policies %}
+        if ![{% for policy in requirement.any_of %}Grant::{{ policy.name.pascal }},{% endfor %}].iter().any(|grant| resolved.grants.contains(grant)) {
+            return Err(denied());
+        }
+{% endfor %}
+{% if op.scope and op.scope.bindings %}
+        let scope = resolved.{{ op.group.name.snake }}_{{ op.name.snake }}.ok_or_else(denied)?;
+{% endif %}
+        let context = context.with_principal(resolved.subject);
+{% else %}
+        let context = context.with_principal(None);
+{% endif %}
+        (self.1)(Method::{{ op.group.name.pascal }}{{ op.name.pascal }}).check()?;
+{% if op.execution.approval %}
+        let (caller, target) = self.0.approval_boundary({{ op.id | tojson }}, &context)?;
+{% if op.access.authenticated or op.access.policies %}
+        if context.principal() != Some(caller.as_str()) { return Err(denied()); }
+{% endif %}
+        let approval = Approval::{{ op.group.name.snake }}_{{ op.name.snake }}(&caller, &target, &params)?;
+        self.0.approvals().consume(approval)?;
+{% endif %}
+        {{ op.group.name.pascal }}Service::{{ op.name.snake }}(&*self.0, {% if op.input is not none %}params, {% endif %}{% if op.scope and op.scope.bindings %}scope, {% endif %}context).await
+    }
+{% endfor %}
 }
 
 impl<S> Handler for Dispatcher<S>
 where
-    S: Send + Sync + 'static{% if uses.approval %} + ApprovalAuthority{% endif %}
+    S: Send + Sync + 'static{% if uses.approval %} + ApprovalAuthority{% endif %}{% if uses.access %} + CallerAuthority{% endif %}
 {%- set seen = namespace(names=[]) %}
 {%- for op in operations %}{% if op.group.name.snake not in seen.names %}{% set seen.names = seen.names + [op.group.name.snake] %}
         + {{ op.group.name.pascal }}Service
 {%- endif %}{% endfor %},
 {
     fn call(&self, method: String, params: Value, context: CallContext) -> BoxFuture<RpcResult<Value>> {
-        let service = Arc::clone(&self.0);
+        let service = Self(Arc::clone(&self.0), Arc::clone(&self.1));
         Box::pin(async move {
             let _ = (&params, &context);
             match method.as_str() {
@@ -138,16 +244,15 @@ where
                 {{ op.facets.rpc.method | tojson }} => {
 {%- if op.input is not none %}
                     let params: crate::services::{{ op.group.name.snake }}_service::{{ op.name.pascal }}Params = parse(params)?;
-{%- if op.execution.approval %}
-                    let (caller, target) = service.approval_boundary({{ op.id | tojson }}, &context)?;
-                    let approval = Approval::{{ op.group.name.snake }}_{{ op.name.snake }}(&caller, &target, &params)?;
-                    service.approvals().consume(approval)?;
-{%- endif %}
+{%- else %}
+                    if !params.is_null() && !params.as_object().is_some_and(|object| object.is_empty()) {
+                        return Err(RpcError::invalid_params("expected no arguments"));
+                    }
 {%- endif %}
 {%- if op.output is not none %}
-                    output({{ op.group.name.pascal }}Service::{{ op.name.snake }}(&*service, {% if op.input is not none %}params, {% endif %}context).await?)
+                    output(service.call_{{ op.group.name.snake }}_{{ op.name.snake }}({% if op.input is not none %}params, {% endif %}context).await?)
 {%- else %}
-                    {{ op.group.name.pascal }}Service::{{ op.name.snake }}(&*service, {% if op.input is not none %}params, {% endif %}context).await?;
+                    service.call_{{ op.group.name.snake }}_{{ op.name.snake }}({% if op.input is not none %}params, {% endif %}context).await?;
                     Ok(Value::Null)
 {%- endif %}
                 }
@@ -157,3 +262,86 @@ where
         })
     }
 }
+
+/// Methods declared by this dispatcher, in canonical order.
+pub const METHODS: &[&str] = &[
+{% for op in operations %}    {{ op.facets.rpc.method | tojson }},
+{% endfor %}];
+
+{% set owners = namespace(names=[], groups=[], complete=true) %}
+{% for op in operations %}
+{% if not op.feature %}{% set owners.complete = false %}{% endif %}
+{% endfor %}
+{% if owners.complete and operations %}
+{% macro owner_type(op) -%}{{ op.group.name.pascal }}{{ op.feature.name.pascal }}Owner{%- endmacro %}
+{% macro owner_field(op) -%}{{ op.group.name.snake }}_{{ op.feature.name.snake }}{%- endmacro %}
+{% macro owner_trait(op) -%}crate::{{ op.group.name.snake }}::features::{{ op.group.name.pascal }}{{ op.feature.name.pascal }}Service{%- endmacro %}
+{% macro parameters() -%}
+{% set seen = namespace(names=[]) -%}
+{% for op in operations if owner_type(op) not in seen.names -%}
+{% set seen.names = seen.names + [owner_type(op)] -%}
+{{ owner_type(op) }},
+{% endfor -%}
+{% if uses.access %}Access,{% endif %}
+{% if uses.approval %}Authority,{% endif -%}
+{%- endmacro %}
+{% macro requirements() -%}
+{% set seen = namespace(names=[]) -%}
+{% for op in operations if owner_type(op) not in seen.names -%}
+{% set seen.names = seen.names + [owner_type(op)] -%}
+    {{ owner_type(op) }}: {{ owner_trait(op) }},
+{% endfor -%}
+{% if uses.access %}    Access: CallerAuthority + Send + Sync + 'static,{% endif %}
+{% if uses.approval %}    Authority: ApprovalAuthority + Send + Sync + 'static,{% endif -%}
+{%- endmacro %}
+/// Closed registration. Each feature has one required, statically checked owner.
+pub struct Registry<{{ parameters() }}>
+where
+{{ requirements() }}
+{
+{% for op in operations if owner_type(op) not in owners.names %}
+{% set owners.names = owners.names + [owner_type(op)] %}
+    pub {{ owner_field(op) }}: {{ owner_type(op) }},
+{% endfor %}
+{% if uses.access %}    pub access: Access,
+{% endif %}
+{% if uses.approval %}    pub authority: Authority,
+{% endif %}}
+{% if uses.access %}
+impl<{{ parameters() }}> CallerAuthority for Registry<{{ parameters() }}>
+where
+{{ requirements() }}
+{
+    fn resolve(&self) -> RpcResult<Caller> { self.access.resolve() }
+}
+{% endif %}
+{% if uses.approval %}
+impl<{{ parameters() }}> ApprovalAuthority for Registry<{{ parameters() }}>
+where
+{{ requirements() }}
+{
+    fn approval_boundary(&self, operation: &'static str, context: &CallContext) -> RpcResult<(String, String)> {
+        self.authority.approval_boundary(operation, context)
+    }
+    fn approvals(&self) -> &Approvals { self.authority.approvals() }
+}
+{% endif %}
+{% for owner in operations if owner.group.name.snake not in owners.groups %}
+{% set owners.groups = owners.groups + [owner.group.name.snake] %}
+impl<{{ parameters() }}> {{ owner.group.name.pascal }}Service for Registry<{{ parameters() }}>
+where
+{{ requirements() }}
+{
+{% for op in operations if op.group.name.snake == owner.group.name.snake %}
+    async fn {{ op.name.snake }}(
+        &self,
+{% if op.input is not none %}        params: crate::services::{{ op.group.name.snake }}_service::{{ op.name.pascal }}Params,
+{% endif %}{% if op.scope and op.scope.bindings %}        scope: crate::services::{{ op.group.name.snake }}_service::{{ op.name.pascal }}Scope,
+{% endif %}        context: CallContext,
+    ) -> RpcResult<crate::services::{{ op.group.name.snake }}_service::{{ op.name.pascal }}Reply> {
+        {{ owner_trait(op) }}::{{ op.name.snake }}(&self.{{ owner_field(op) }}, {% if op.input is not none %}params, {% endif %}{% if op.scope and op.scope.bindings %}scope, {% endif %}context).await
+    }
+{% endfor %}
+}
+{% endfor %}
+{% endif %}

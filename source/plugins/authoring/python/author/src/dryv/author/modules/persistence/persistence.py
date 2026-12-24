@@ -79,6 +79,14 @@ class MutationDeclaration:
         )
         return self
 
+    def on_conflict(self, action: Literal["ignore", "update"]) -> Self:
+        self._state = replace(self._state, on_conflict=action)
+        return self
+
+    def succeed_if_missing(self) -> Self:
+        self._state = replace(self._state, on_missing="succeed")
+        return self
+
     def missing(self, failure: Ref) -> Self:
         self._state = replace(
             self._state, missing=as_decl_ref(failure, frozenset({"failure"}), "missing failure")

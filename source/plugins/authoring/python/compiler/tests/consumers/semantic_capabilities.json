@@ -1726,7 +1726,8 @@
       "python:FeatureDeclaration.tags",
       "typescript:FeatureDeclaration.description",
       "typescript:FeatureDeclaration.notes",
-      "typescript:FeatureDeclaration.tags"
+      "typescript:FeatureDeclaration.tags",
+      "typescript:FeatureDeclaration.withinScope"
     ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [
@@ -1789,7 +1790,8 @@
       "typescript:FeatureDeclaration.views",
       "typescript:FeatureDeclaration.workflows",
       "typescript:FeatureState",
-      "typescript:feature"
+      "typescript:feature",
+      "typescript:FeatureDeclaration.withinScope"
     ]
   },
   "composition.group": {
@@ -6359,7 +6361,10 @@
     "blocker": null,
     "canonical": "Operation.mutation and assignment contracts",
     "checks": "Declaration kinds and ownership in Author; canonical constraints in Engine.",
-    "covered_variants": [],
+    "covered_variants": [
+      "typescript:MutationDeclaration.succeedIfMissing",
+      "typescript:MutationDeclaration.onConflict"
+    ],
     "defaults": "No additional inferred semantics; preserve current canonical defaults.",
     "evidence": [],
     "examples": [],
@@ -6386,7 +6391,9 @@
       "typescript:MutationDeclaration.set",
       "typescript:MutationDeclaration.toState",
       "typescript:MutationState",
-      "typescript:mutation"
+      "typescript:mutation",
+      "typescript:MutationDeclaration.succeedIfMissing",
+      "typescript:MutationDeclaration.onConflict"
     ]
   },
   "mutations.mutation-field": {

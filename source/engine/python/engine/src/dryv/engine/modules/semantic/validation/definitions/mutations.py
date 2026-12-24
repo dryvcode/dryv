@@ -17,6 +17,7 @@ from dryv.engine.contracts.semantic.behavior.persistence import (
 )
 from dryv.engine.contracts.semantic.foundation.common import CanonicalValue
 from dryv.engine.modules.semantic.operations import (
+    batch_selector,
     guaranteed_policies,
     operation_input_field,
     operation_input_fields,
@@ -37,7 +38,7 @@ from dryv.engine.modules.semantic.validation.runtime import RuntimeIRDiagnostic
 from .schema_storage import (
     effective_primary_key,
     effective_storage_indexes,
-    effective_uniques,
+    reachable_uniques,
 )
 
 
@@ -69,6 +70,8 @@ def validate_assignment(
         source = operation_input_field(ir, operation, port.field)
         if source is None or source.value is None or source.value.ref != target.ref:
             raise ValueError("assignment input and target must reference the same property")
+        if selector and source.array is not None and source == batch_selector(ir, operation):
+            return
         if source.field is not None:
             if bool(source.field.array) != bool(target.array):
                 raise ValueError("assignment array usage does not match target")
@@ -142,11 +145,34 @@ def _validate_mutation(ir: DryvIR, name: str, op: Operation) -> None:
     if op.role != expected:
         raise ValueError(f"mutation requires operation role {expected!r}")
     declared = {failure.ref for failure in op.failures}
-    if mutation.kind != "create" and (
-        mutation.missing is None or mutation.missing.ref not in declared
+    if (
+        mutation.kind != "create"
+        and not mutation.on_missing
+        and (mutation.missing is None or mutation.missing.ref not in declared)
     ):
         raise ValueError("update and delete require a declared missing-result failure")
     fields = dict(effective_fields(ir, root))
+    batch = batch_selector(ir, op)
+    if batch is not None and (
+        len(mutation.select) != 1
+        or list(effective_primary_key(ir, root) or ()) != [mutation.select[0].field.field]
+        or batch.optional
+        or (batch.field and batch.field.nullable)
+        or not batch.array
+        or not batch.array.min
+        or not batch.array.max
+        or mutation.kind not in {"update", "delete"}
+        or mutation.missing is None
+        or mutation.returning
+        or any(
+            isinstance(item.value, InputAssignment) and item.value.port.field == batch.name
+            for item in mutation.set
+        )
+        or any(item.field.field == mutation.select[0].field.field for item in mutation.set)
+    ):
+        raise ValueError(
+            "batch selection requires a nonempty bounded list of primary keys, a missing failure, no key change or return"
+        )
     for bindings, selector in ((mutation.select, True), (mutation.set, False)):
         seen: set[str] = set()
         for item in bindings:
@@ -189,6 +215,18 @@ def _validate_mutation(ir: DryvIR, name: str, op: Operation) -> None:
             raise ValueError("mutation selector must constrain a unique key")
     else:
         assigned = {item.field.field for item in mutation.set}
+        if mutation.on_conflict:
+            key = set(effective_primary_key(ir, root) or ())
+            if not key or not key <= assigned:
+                raise ValueError("on_conflict requires assignments for the whole primary key")
+            if op.scope or soft_delete_marker(ir, root):
+                raise ValueError("on_conflict cannot bypass record scope or restore a deleted row")
+            updated = assigned - key
+            if mutation.on_conflict == "update" and (
+                not updated
+                or any(fields[k].mutation in {"fixed", "system", "transition"} for k in updated)
+            ):
+                raise ValueError("conflict update requires writable non-key assignments")
         if any(
             name not in assigned
             and field.generated is None
@@ -301,7 +339,7 @@ def validate_persistence(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
                     raise ValueError("database failure mapping field does not resolve")
             if op.mutation is not None and op.mutation.kind in {"create", "update"}:
                 target = op.mutation.target.ref.removeprefix("#/schemas/")
-                for _, rule in effective_uniques(ir, target):
+                for _, rule in reachable_uniques(ir, op.mutation):
                     if rule.failure.ref not in declared:
                         raise ValueError(
                             f"writing {target!r} can break a unique rule, so the operation "

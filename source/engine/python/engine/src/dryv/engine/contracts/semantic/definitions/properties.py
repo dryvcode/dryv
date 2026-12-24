@@ -280,6 +280,7 @@ class LiteralProperty(PropertyDefinitionBase):
 
 
 class UnionProperty(PropertyDefinitionBase):
+    representation: Literal["adjacent", "internal"] | None = None
     discriminant: str = Field(min_length=1)
     members: dict[str, TypeExpression] = Field(min_length=2)
 

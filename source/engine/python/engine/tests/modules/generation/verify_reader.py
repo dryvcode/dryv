@@ -34,7 +34,7 @@ OWNERS = {
 APPROVAL = [
     ContractFact(
         ref="app/tests/database.rs",
-        digest="23a48f8620f8b867330b09736c39a83dfbeef9d9751bc1222ab90285edbfa656",
+        digest="9321f7a5109198712ed9ac514ec84926aea0d3da84417a4de44467d6c3b986f3",
     ),
     ContractFact(
         ref="app/Cargo.toml",
@@ -89,6 +89,10 @@ def verify(work: Path) -> None:
             environment=environment,
             expected={
                 "compatibility": ["compile"],
+                # The same independently pinned case supplies the typed filter, size
+                # and continuation, and checks both page IDs and the reply cursor.
+                "input": ["round_trips_and_constraints"],
+                "output": ["round_trips_and_constraints"],
                 "behavior": ["round_trips_and_constraints"],
                 "failure:#/failures/Stale": ["round_trips_and_constraints"],
             },

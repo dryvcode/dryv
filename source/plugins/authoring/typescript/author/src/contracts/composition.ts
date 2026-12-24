@@ -6,6 +6,7 @@ import type {
 } from "#/contracts/foundation";
 
 export interface FeatureState extends SemanticMetadataState {
+  readonly moduleScope?: string;
   readonly timeout?: import("#/contracts/behavior").DurationState;
   readonly retry?: import("#/contracts/behavior").RetryState;
   readonly identity: symbol;

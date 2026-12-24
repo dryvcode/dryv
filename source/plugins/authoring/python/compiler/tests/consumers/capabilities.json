@@ -14890,5 +14890,35 @@
     "prototype": "tests/behavior/test_http_surface.py parity fixture httpsurface.ts",
     "source": "definitions/properties/property.ts",
     "status": "implemented"
+  },
+  "typescript:FeatureDeclaration.withinScope": {
+    "capability": "composition.feature",
+    "domain": "composition",
+    "evidence": [
+      "../integration/test_author_parity.py::test_an_rpc_facet_compiles_validates_and_matches_the_typescript_author"
+    ],
+    "prototype": "typed optional module scope",
+    "source": "composition/feature.ts",
+    "status": "implemented"
+  },
+  "typescript:MutationDeclaration.succeedIfMissing": {
+    "capability": "mutations.mutation",
+    "domain": "mutations",
+    "evidence": [
+      "../integration/test_author_parity.py::test_mutation_author_parity_and_engine_validation"
+    ],
+    "prototype": "explicit no-op on missing update or delete",
+    "source": "behavior/persistence.ts",
+    "status": "implemented"
+  },
+  "typescript:MutationDeclaration.onConflict": {
+    "capability": "mutations.mutation",
+    "domain": "mutations",
+    "evidence": [
+      "../integration/test_author_parity.py::test_mutation_author_parity_and_engine_validation"
+    ],
+    "prototype": "primary key conflict behavior",
+    "source": "behavior/persistence.ts",
+    "status": "implemented"
   }
 }

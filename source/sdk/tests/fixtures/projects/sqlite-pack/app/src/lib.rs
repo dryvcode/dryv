@@ -4,7 +4,7 @@ use fixture_server::{
     DeclaredFailure,
 };
 use fixture_storage::{
-    entities::{blog_post as posts, blog_revision as revisions},
+    entities::{blog::post as posts, blog::revision as revisions},
     store::Direction,
     Database,
 };

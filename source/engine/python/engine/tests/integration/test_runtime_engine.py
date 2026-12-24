@@ -684,3 +684,34 @@ def test_generate_copies_raw_files_without_renderer() -> None:
     assert result.trace.artifacts[0].artifact == generated.id
     assert result.trace.artifacts[0].path == "README.txt"
     assert generated.trace
+
+
+def test_validate_checks_selected_packs_without_rendering() -> None:
+    project = _project()
+    renderer = _FakeRenderer()
+    engine = create_engine(renderer)
+    result = asyncio.run(engine.validate(ValidateRequest(request_id="check", project=project)))
+    assert result.valid and renderer.analysis_requests and not renderer.requests
+    files = [item for item in project.workspace.files if not item.path.endswith("dryv.pack.yaml")]
+    broken = project.model_copy(update={"workspace": VirtualWorkspace(files=files)})
+    result = asyncio.run(engine.validate(ValidateRequest(request_id="missing", project=broken)))
+    assert not result.valid and "demo" in result.diagnostics[0].message
+
+
+def test_renderer_analysis_failure_is_located_for_validation_and_generation() -> None:
+    class Broken(_FakeRenderer):
+        async def analyze(self, request: TemplateAnalysisRequest) -> TemplateAnalysisResult:
+            raise RuntimeError("TemplateSyntaxError: line 3: expected expression")
+
+    engine = create_engine(Broken())
+    project = _project()
+    validation = asyncio.run(engine.validate(ValidateRequest(request_id="check", project=project)))
+    generation = asyncio.run(
+        engine.generate(GenerateRequest(request_id="generate", project=project))
+    )
+    assert not validation.valid and not generation.success
+    assert validation.diagnostics == generation.diagnostics
+    diagnostic = validation.diagnostics[0]
+    assert diagnostic.location and diagnostic.location.line == 3
+    assert diagnostic.location.path.startswith("packs/demo/templates/")
+    assert "expected expression" in diagnostic.message and "jinja" in diagnostic.message

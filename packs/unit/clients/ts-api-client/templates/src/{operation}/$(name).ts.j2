@@ -50,7 +50,7 @@ import type { {{ dependency.symbol }} } from "{{ (dependency.path.prefixed or pa
 {% if sent.variants %}
 export type {{ operation.name.pascal }}Response =
 {% for binding in http.outputs %}
-  | { member: {{ binding.member | tojson }}; headers: Headers;{% if binding.representations %} body: Extract<{{ ts_type(operation.output.value) }}, { {{ operation.output.value.property.union.discriminant.raw | tojson }}: {{ binding.member | tojson }} }>["value"];{% endif %} }{% if loop.last %};{% endif %}
+  | { member: {{ binding.member | tojson }}; headers: Headers;{% if binding.representations %} body: {% if operation.output.value.property.union.representation == 'internal' %}Omit<{% endif %}Extract<{{ ts_type(operation.output.value) }}, { {{ operation.output.value.property.union.discriminant.raw | tojson }}: {{ binding.member | tojson }} }>{% if operation.output.value.property.union.representation == 'internal' %}, {{ operation.output.value.property.union.discriminant.raw | tojson }}>{% else %}["value"]{% endif %};{% endif %} }{% if loop.last %};{% endif %}
 {% endfor %}
 {% endif %}
 /**

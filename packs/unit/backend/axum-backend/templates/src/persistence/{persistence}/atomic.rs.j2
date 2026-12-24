@@ -114,7 +114,7 @@ impl Run<'_> {
                 "get" | "create" | "update" | "delete" => {
                     let plan = step.operation.as_deref().ok_or_else(ApiError::internal)?;
                     let row = self.row(step, input, results)?;
-                    Some(self.operation(plan, &row).await?)
+                    self.operation(plan, &row).await?
                 }
                 "call" => {
                     let plan = step.operation.as_deref().ok_or_else(ApiError::internal)?;
@@ -124,13 +124,12 @@ impl Run<'_> {
                     }
                     super::check_input(plan, &row)?;
                     let output = self.operation(plan, &row).await?;
-                    self.events.extend(super::events::raised(
-                        &plan.emissions,
-                        &row,
-                        &output,
-                        self.trusted,
-                    )?);
-                    Some(output)
+                    if let Some(value) = &output {
+                        self.events.extend(super::events::raised(
+                            &plan.emissions, &row, value, self.trusted,
+                        )?);
+                    }
+                    Some(output.unwrap_or(Wire::Null))
                 }
                 "emit" => {
                     let event = definition.event.as_ref().ok_or_else(ApiError::internal)?;
@@ -180,14 +179,14 @@ impl Run<'_> {
     }
 
     /// One plan's read, write or nested steps, with its own scope.
-    async fn operation(&mut self, plan: &Plan, input: &Row) -> Result<Wire, ApiError> {
+    async fn operation(&mut self, plan: &Plan, input: &Row) -> Result<Option<Wire>, ApiError> {
         if let Some(read) = &plan.read {
             // A read inside a transaction must see the in-flight writes.
-            read::execute(self.tx, plan, read, input, self.trusted, self.authority, None).await
+            read::execute(self.tx, plan, read, input, self.trusted, self.authority, None).await.map(Some)
         } else if let Some(write) = &plan.write {
-            write::execute(self.tx, plan, write, input, self.trusted).await
+            write::execute(self.tx, plan, write, input, self.trusted).await?.completed()
         } else if let Some(atomic) = &plan.atomic {
-            self.execute(atomic, input).await
+            self.execute(atomic, input).await.map(Some)
         } else if plan.custom.is_some() {
             let context = super::Execution { transaction: self.tx, caller: self.caller, trusted: self.trusted };
             let value = self.extension.ok_or_else(ApiError::internal)?
@@ -197,7 +196,7 @@ impl Run<'_> {
             let schema = plan.schema(id)?;
             validation::validate_fields(plan, &schema.fields, row, "", validation::Origin::Stored)?;
             validation::checks(&schema.checks, &Row::from([("value".into(), value.clone())]))?;
-            Ok(value)
+            Ok(Some(value))
         } else {
             Err(ApiError::internal())
         }

@@ -33,6 +33,8 @@ class FileSymbolsContext(RootModel[dict[str, str]]):
 
 
 class GeneratedArtifactPathContext(ContextModel):
+    directories: list[str]
+    """Ordered directory components of the resolved pack path, excluding the file name."""
     parent: str
     stem: str
     pack: str

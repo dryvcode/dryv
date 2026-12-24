@@ -94,3 +94,7 @@ Tests follow their owning domains under `tests/`: workspace, API, authoring, res
 If the CLI stopped while writing managed files, stop any other generator for this project. Before starting another apply, run `undo --interrupted` at the same project root with the same local state. Recovery checks the pending journal, saved plan, last receipt and file digests. It restores the previous bytes only for files still matching the planned change. An intervening edit blocks the batch. Review the files, then preview generation again.
 
 This command covers managed files in the latest incomplete batch. It leaves custom files and scaffolds alone. It cannot reverse external actions or recover deleted local state. Use ordinary `undo` for a completed apply.
+
+## Inspect execution coverage
+
+Use `dryv plan --coverage` to inspect planned production responsibilities without rendering, writing outputs or saving an apply plan. Add `--json` for delivery records grouped by source and application. Each record names required and excluded operations. The responsibilities carry owners, implementation modes, dependencies, symbols, guarantees, obligations and contract fingerprints. An empty production selection provides no proof of execution. A plan describes required verification. Only an independent verification run can establish that behavior passed.

@@ -311,10 +311,12 @@ class GroupDeclaration(Declaration, MetadataMixin):
     def features(self, values: Mapping[str, FeatureDeclaration]) -> Refs[Ref]:
         return self._register("features", values)
 
-    def feature(self, name: str) -> FeatureDeclaration:
+    def feature(self, name: str, *, scope: str | None = None) -> FeatureDeclaration:
         """Register one Feature in this group and return it as a registration scope."""
 
         declaration = FeatureDeclaration()
+        if scope is not None:
+            declaration.module_scope = require_text(scope, "module scope")
         self._register("features", {name: declaration})
         return declaration
 
@@ -358,6 +360,7 @@ class FeatureDeclaration(Declaration, MetadataMixin):
 
     def __init__(self) -> None:
         super().__init__("feature")
+        self.module_scope: str | None = None
         self.http_scope: HttpScope | None = None
         self._base: FeatureDeclaration | None = None
         self._abstract = False
@@ -445,6 +448,7 @@ class FeatureDeclaration(Declaration, MetadataMixin):
         if self._group is None:
             raise AuthoringError("Feature must be registered on a Group")
         return FeatureState(
+            module_scope=self.module_scope,
             group=self._group.ref(),
             extends=None if self._base is None else self._base.ref(),
             abstract=True if self._abstract else None,

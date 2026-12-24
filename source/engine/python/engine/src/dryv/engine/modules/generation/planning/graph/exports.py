@@ -38,6 +38,8 @@ def _scope_axis(pack: DryvPack, template: SelectionTemplateDefinition) -> Partit
         return PartitionAxis(kind="all")
     if selection.scope == "collects.feature":
         return PartitionAxis(kind="feature")
+    if selection.scope == "collects.scope":
+        return PartitionAxis(kind="scope")
     if selection.scope == "collects.group":
         return PartitionAxis(kind="group")
     raise PlanningError(

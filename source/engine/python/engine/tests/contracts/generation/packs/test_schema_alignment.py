@@ -67,7 +67,7 @@ def test_pack_schema_scope_and_input_types_match_runtime_contract() -> None:
 
     scope = definitions["scope"]
     assert isinstance(scope, dict)
-    assert scope["enum"] == ["each", "all", "collects.feature", "collects.group"]
+    assert scope["enum"] == ["each", "all", "collects.scope", "collects.feature", "collects.group"]
 
     declaration = definitions["packInputDeclaration"]
     assert isinstance(declaration, dict)
@@ -171,6 +171,9 @@ def test_application_store_checkpoint_editor_fields_match_runtime() -> None:
     assert set(flags) == set(PackCapabilities.model_fields)
     assert flags["shared_http_types"] == flags["http_types"] == flags["execution"]
     assert set(flags) == {
+        "rpc_executor",
+        "strict_schema_get",
+        "extension_inputs",
         "shared_http_types",
         "http_types",
         "execution",

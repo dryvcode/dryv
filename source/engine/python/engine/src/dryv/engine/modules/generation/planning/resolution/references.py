@@ -464,6 +464,14 @@ def semantic_references(
             item, target, operation_ref=subject.identity.ref, ir=ir if queries else None
         )
         if ir is not None:
+            if item.scope:
+                for binding in item.scope.bindings:
+                    source = binding.source
+                    policy = ir.policies.get(source.policy.ref.removeprefix("#/policies/"))
+                    if policy and policy.context and policy.context.provides:
+                        provided = policy.context.provides.get(source.name)
+                        if provided:
+                            _add_reference(target, provided)
             _bound_field_refs(item, target, ir)
             _emitted_payload_refs(item, target, ir)
     elif kind == "view" and isinstance(item, View):

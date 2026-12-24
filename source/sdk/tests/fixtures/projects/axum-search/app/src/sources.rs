@@ -11,8 +11,8 @@ use search_api::{
     ApiError,
 };
 use search_entities::{
-    catalog_guide as guide, catalog_item as item, catalog_membership as membership,
-    catalog_package as package, catalog_revision as revision,
+    catalog::guide as guide, catalog::item as item, catalog::membership as membership,
+    catalog::package as package, catalog::revision as revision,
 };
 use std::sync::{
     atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst},

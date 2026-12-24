@@ -122,6 +122,12 @@ class SemanticStructuralPropertyProjector(SemanticScalarPropertyProjector):
                 fields.append(
                     ProjectedField("discriminant", self.names.project(source.discriminant, child))
                 )
+            elif child.name == "representation":
+                fields.append(
+                    ProjectedField(
+                        "representation", ProjectedScalar(source.representation or "adjacent")
+                    )
+                )
             elif child.name == "members":
                 projected = []
                 for name, member in sorted(source.members.items()):

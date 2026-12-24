@@ -1,9 +1,9 @@
 import { FeatureDeclaration } from "#/composition/feature";
 import type {
   DeclarationKind,
+  GroupState,
   NoteLabelState,
   NoteState,
-  GroupState,
   ScopeFacetsState,
 } from "#/contracts/index";
 import type { SchemaFieldMap } from "#/definitions/schemas/field";
@@ -397,8 +397,9 @@ export class GroupDeclaration extends ExecutionScope<"group"> {
   }
 
   /** Register one Feature in this Group and return it as a registration scope. */
-  feature(name: string): FeatureDeclaration {
+  feature(name: string, options?: { scope?: string }): FeatureDeclaration {
     const declaration = new FeatureDeclaration();
+    if (options?.scope !== undefined) declaration.withinScope(options.scope);
     this.#register("features", {
       [name]: declaration,
     } as RegistryMap<"features">);

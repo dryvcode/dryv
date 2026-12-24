@@ -6,8 +6,8 @@ import { join } from "node:path";
 import { cliCommand } from "#repo/source/sdk/checks/cli.ts";
 import {
   migrations,
-  renderRelease,
   type Plan,
+  renderRelease,
   type Snapshot,
 } from "./axum-postgres.ts";
 
@@ -24,7 +24,9 @@ SELECT r.nspname,r.relname,'column',json_build_array(a.attname,format_type(a.att
  FROM relations r JOIN pg_attribute a ON r.oid=a.attrelid LEFT JOIN pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum
  WHERE a.attnum>0 AND NOT a.attisdropped
 UNION ALL
-SELECT r.nspname,r.relname,'constraint',conname||pg_get_constraintdef(c.oid)
+SELECT r.nspname,r.relname,'constraint',
+ -- PostgreSQL 18 exposes NOT NULL constraints. Their automatic name survives a column rename.
+ CASE WHEN c.contype='n' THEN '' ELSE conname END || pg_get_constraintdef(c.oid)
  FROM relations r JOIN pg_constraint c ON c.conrelid=r.oid
 UNION ALL
 SELECT r.nspname,r.relname,'index',pg_get_indexdef(i.indexrelid)

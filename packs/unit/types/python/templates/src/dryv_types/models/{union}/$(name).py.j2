@@ -23,13 +23,15 @@ from .{{ dependency.path.relative | replace('/', '.') | replace('.py', '') }} im
 {%- for member in property.union.members %}
 
 
-class {{ file.symbol }}{{ member.name.pascal }}(BaseModel):
-    """On the wire: `{"{{ property.union.discriminant.raw }}": "{{ member.name.raw }}", "value": ...}`."""
+class {{ file.symbol }}{{ member.name.pascal }}({% if property.union.representation == "internal" %}{{ member_type(member.type) }}{% else %}BaseModel{% endif %}):
+{% if property.union.representation == "internal" %}    """The tag and the member fields share one object."""
+{% else %}    """On the wire: `{"{{ property.union.discriminant.raw }}": "{{ member.name.raw }}", "value": ...}`."""
 
-    model_config = ConfigDict(extra="forbid")
+{% endif %}    model_config = ConfigDict(extra="forbid")
 
     {{ property.union.discriminant.snake }}: Literal[{{ member.name.raw | tojson }}]{% if property.union.discriminant.snake != property.union.discriminant.raw %} = Field(alias={{ property.union.discriminant.raw | tojson }}){% endif %}
-    value: {{ member_type(member.type) }}
+{% if property.union.representation != "internal" %}    value: {{ member_type(member.type) }}
+{% endif %}
 {%- endfor %}
 
 

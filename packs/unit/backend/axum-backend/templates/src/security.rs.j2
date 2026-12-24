@@ -38,11 +38,11 @@ impl std::fmt::Debug for Caller {
 }
 
 #[cfg(feature = "http")]
-pub(crate) use adapter::{Admission, enforce, set_cookie};
+pub(crate) use adapter::enforce;
 #[cfg(feature = "http")]
 pub use adapter::{Guard, RateLimit, RateKey, Proof, Requirements, RecordScope, retry_after};
 #[cfg(feature = "http")]
-mod adapter {
+pub(crate) mod adapter {
 use super::Caller;
 use std::sync::{Arc, atomic::{AtomicU64, Ordering}};
 

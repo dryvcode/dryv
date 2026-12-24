@@ -100,6 +100,9 @@ pub struct Execution<'a> {
 
 #[async_trait::async_trait]
 pub(crate) trait Extension: Sync {
+    fn scores(&self, _rows: &[Wire]) -> Result<Vec<i64>, ApiError> {
+        Err(ApiError::internal())
+    }
     async fn participate(&self, _operation: &str, _context: Execution<'_>, _row: &Row) -> Result<Wire, ApiError> {
         Err(ApiError::internal())
     }
@@ -199,113 +202,147 @@ impl<P: PolicyEvaluator, X: Send + Sync> DatabaseService<P, X> {
             }
         }
         check_input(&plan, &input)?;
-        let access::Attempt { transaction, trusted, receipt, cached } =
-            self.authorize(&plan, &input, caller.as_ref(), client_key).await?;
-        let revision = match (&self.page_revision, &plan.read) {
-            (Some(source), Some(read)) if read.keyset.is_some() => {
-                Some(source.revision(&transaction, &plan.operation).await?)
-            }
-            _ => None,
-        };
-        let mut ranking = Ranking::CoverDensity;
-        if let (Some(adapter), Some(read)) = (&self.ranking, &plan.read) {
-            if let Some(search) = &read.full_text {
-                let parameter = read.parameters.iter().find(|p| p.name == search.parameter).ok_or_else(ApiError::internal)?;
-                let value = source(&parameter.source, &input, &trusted)?;
-                let term = value.as_ref().and_then(Wire::text).unwrap_or("").trim();
-                ranking = adapter.choose(&plan.operation, term);
-            }
-        }
-        let authority = cursor::Authority {
-            ranking,
-            key: &self.cursor_key, document, caller: caller.as_ref(), revision,
-        };
-        let cache_key = cache::Key::resolve(&plan, &authority, &trusted, &input)?;
-        if let Some(answer) = cached {
-            let output = serde_json::from_value(answer).map_err(|_| ApiError::internal())?;
-            transaction.commit().await.map_err(|_| ApiError::internal())?;
-            return Ok(output);
-        }
-        let mut emitted = Vec::new();
-        // Extension failure drops this transaction, including any replay reservation.
-        let supplied = match extension {
-            None => None,
-            Some(adapter) => adapter.invoke(Execution {
-                transaction: &transaction,
-                caller: caller.as_ref(),
-                trusted: &trusted,
-            }).await?,
-        };
-        let result = if let Some(answer) = supplied {
-            if let Some(read) = &plan.read {
-                if read.keyset.is_some() || read.page.is_some() || read.pages.is_some() {
-                    return Err(ApiError::internal());
+        // PostgreSQL may reject ON CONFLICT under repeatable read after another writer wins.
+        // Only the standalone generated statement may restart, with fresh authorization.
+        let mut retries = 2;
+        loop {
+            let access::Attempt { transaction, trusted, receipt, cached } =
+                self.authorize(&plan, &input, caller.as_ref(), client_key).await?;
+            let revision = match (&self.page_revision, &plan.read) {
+                (Some(source), Some(read)) if read.keyset.is_some() => {
+                    Some(source.revision(&transaction, &plan.operation).await?)
                 }
-                if let Some(maximum) = read.most {
-                    match &answer {
-                        Wire::Array(rows) if rows.len() as u64 <= maximum => {
-                            validate_supplied_rows(read, rows, &input, &trusted)?;
-                        }
-                        _ => return Err(ApiError::internal()),
-                    }
-                }
-            }
-            Ok(answer)
-        } else if let Some(atomic) = &plan.atomic {
-            let mut run = atomic::Run {
-                extension,
-                authority: &authority,
-                tx: &transaction,
-                caller: caller.as_ref(),
-                trusted: &trusted,
-                events: Vec::new(),
+                _ => None,
             };
-            let result = run.execute(atomic, &input).await;
-            emitted = run.events;
-            result
-        } else if let Some(read) = &plan.read {
-            read::execute(&transaction, &plan, read, &input, &trusted, &authority, cache_key.as_ref()).await
-        } else if let Some(write) = &plan.write {
-            write::execute(&transaction, &plan, write, &input, &trusted).await
-        } else {
-            Err(ApiError::internal())
-        };
-        let result = result.and_then(|value| {
-            emitted.extend(events::raised(&plan.emissions, &input, &value, &trusted)?);
-            Ok(value)
-        });
-        match result {
-            Ok(value) => {
-                // Decode before commit too: a mismatched result contract rolls the write back.
-                let answer = serde_json::to_value(value).map_err(|_| ApiError::internal())?;
-                let output = serde_json::from_value(answer.clone()).map_err(|_| ApiError::internal())?;
-                if let Some(receipt) = receipt {
-                    receipt.finish(&transaction, answer).await?;
+            let mut ranking = Ranking::CoverDensity;
+            if let (Some(adapter), Some(read)) = (&self.ranking, &plan.read) {
+                if let Some(search) = &read.full_text {
+                    let parameter = read.parameters.iter().find(|p| p.name == search.parameter).ok_or_else(ApiError::internal)?;
+                    let value = source(&parameter.source, &input, &trusted)?;
+                    let term = value.as_ref().and_then(Wire::text).unwrap_or("").trim();
+                    ranking = adapter.choose(&plan.operation, term);
                 }
-                for item in &emitted {
-                    item.keep(&transaction).await?;
-                }
-                cache::invalidate(&transaction, &plan).await?;
-                transaction
-                    .commit()
-                    .await
-                    .map_err(|error| database::error_for(&plan, error))?;
-                if let Some(publisher) = &self.events {
-                    for item in emitted {
-                        item.send(&self.database, publisher.as_ref()).await;
+            }
+            let authority = cursor::Authority {
+                ranking,
+                key: &self.cursor_key, document, caller: caller.as_ref(), revision,
+            };
+            let cache_key = cache::Key::resolve(&plan, &authority, &trusted, &input)?;
+            if let Some(answer) = cached {
+                let output = serde_json::from_value(answer).map_err(|_| ApiError::internal())?;
+                transaction.commit().await.map_err(|_| ApiError::internal())?;
+                return Ok(output);
+            }
+            let mut emitted = Vec::new();
+            // Extension failure drops this transaction, including any replay reservation.
+            let supplied = match extension {
+                None => None,
+                Some(adapter) => adapter.invoke(Execution {
+                    transaction: &transaction,
+                    caller: caller.as_ref(),
+                    trusted: &trusted,
+                }).await?,
+            };
+            let mut affected = true;
+            let result = if let Some(answer) = supplied {
+                if let Some(read) = &plan.read {
+                    if read.keyset.is_some() || read.page.is_some() || read.pages.is_some() {
+                        return Err(ApiError::internal());
+                    }
+                    if let Some(maximum) = read.most {
+                        match &answer {
+                            Wire::Array(rows) if rows.len() as u64 <= maximum => {
+                                validate_supplied_rows(read, rows, &input, &trusted)?;
+                            }
+                            _ => return Err(ApiError::internal()),
+                        }
                     }
                 }
-                Ok(output)
-            }
-            Err(error) => {
-                transaction
-                    .rollback()
-                    .await
-                    .map_err(|error| database::error_for(&plan, error))?;
-                Err(error)
-            }
+                Ok(answer)
+            } else if let Some(atomic) = &plan.atomic {
+                let mut run = atomic::Run {
+                    extension,
+                    authority: &authority,
+                    tx: &transaction,
+                    caller: caller.as_ref(),
+                    trusted: &trusted,
+                    events: Vec::new(),
+                };
+                let result = run.execute(atomic, &input).await;
+                emitted = run.events;
+                result
+            } else if let Some(read) = &plan.read {
+                let answer = read::execute(&transaction, &plan, read, &input, &trusted, &authority, cache_key.as_ref()).await;
+                if plan.extension.as_deref() == Some("rank") {
+                    answer.and_then(|value| rank(value, extension, read.most))
+                } else {
+                    answer
+                }
+            } else if let Some(write) = &plan.write {
+                match write::execute(&transaction, &plan, write, &input, &trusted).await {
+                    Ok(write::Outcome::ConcurrentConflict) if retries > 0 && extension.is_none() => {
+                        transaction.rollback().await.map_err(|_| ApiError::internal())?;
+                        retries -= 1;
+                        continue;
+                    }
+                    result => result.and_then(write::Outcome::completed).map(|value| {
+                        affected = value.is_some();
+                        value.unwrap_or(Wire::Null)
+                    }),
+                }
+            } else {
+                Err(ApiError::internal())
+            };
+            let result = result.and_then(|value| {
+                if affected {
+                    emitted.extend(events::raised(&plan.emissions, &input, &value, &trusted)?);
+                }
+                Ok(value)
+            });
+            return match result {
+                Ok(value) => {
+                    // Decode before commit too: a mismatched result contract rolls the write back.
+                    let answer = serde_json::to_value(value).map_err(|_| ApiError::internal())?;
+                    let output = serde_json::from_value(answer.clone()).map_err(|_| ApiError::internal())?;
+                    if let Some(receipt) = receipt {
+                        receipt.finish(&transaction, answer).await?;
+                    }
+                    for item in &emitted {
+                        item.keep(&transaction).await?;
+                    }
+                    cache::invalidate(&transaction, &plan).await?;
+                    transaction
+                        .commit()
+                        .await
+                        .map_err(|error| database::error_for(&plan, error))?;
+                    if let Some(publisher) = &self.events {
+                        for item in emitted {
+                            item.send(&self.database, publisher.as_ref()).await;
+                        }
+                    }
+                    Ok(output)
+                }
+                Err(error) => {
+                    transaction
+                        .rollback()
+                        .await
+                        .map_err(|error| database::error_for(&plan, error))?;
+                    Err(error)
+                }
+            };
         }
     }
+}
+
+/// Only scores cross back from the adapter. A tie retains the database order.
+fn rank(value: Wire, extension: Option<&dyn Extension>, most: Option<u64>) -> Result<Wire, ApiError> {
+    let Wire::Array(rows) = value else { return Err(ApiError::internal()); };
+    if rows.len() as u64 > most.ok_or_else(ApiError::internal)? { return Err(ApiError::internal()); }
+    let scores = extension.ok_or_else(ApiError::internal)?.scores(&rows)?;
+    if scores.len() != rows.len() { return Err(ApiError::internal()); }
+    let mut ranked: Vec<_> = scores.into_iter().zip(rows).collect();
+    ranked.sort_by_key(|(score, _)| std::cmp::Reverse(*score));
+    Ok(Wire::Array(ranked.into_iter().map(|(_, row)| row).collect()))
 }
 
 /// Compare every projected occurrence before accepting a supplied result.

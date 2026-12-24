@@ -235,6 +235,7 @@ export interface UnionPropertyState extends PropertyDefinitionMetadataState {
   readonly identity: symbol;
   readonly kind: "union";
   readonly discriminant: string;
+  readonly representation?: "internal" | "adjacent";
   readonly members: Readonly<Record<string, TypeExpressionState>>;
 }
 

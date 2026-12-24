@@ -212,3 +212,45 @@ def test_an_array_field_can_declare_a_literal_default() -> None:
     assert _codes(raw) == []
     raw["schemas"]["notes.Note"]["fields"]["tags"]["default"] = "draft"
     assert any("default" in message for _, message in _codes(raw))
+
+
+def test_unique_failures_only_follow_assignments_that_can_change_the_key() -> None:
+    raw = _raw()
+    conflict = {"$ref": "#/failures/notes.Taken"}
+    raw["failures"]["notes.Taken"] = {"group": _G, "code": "taken"}
+    schema = raw["schemas"]["notes.Note"]
+    schema["unique"] = [{"fields": ["handle"], "failure": conflict}]
+    raw["operations"]["notes.Create"]["failures"] = [conflict]
+    assert _codes(raw) == []
+    ir = DryvIR.model_validate(raw)
+    create = persistence_plan(ir, "notes.Create", ir.operations["notes.Create"])
+    patch = persistence_plan(ir, "notes.Rename", ir.operations["notes.Rename"])
+    assert [f.failure.ref for f in create.failures] == [conflict["$ref"]]
+    assert patch.failures == []
+    schema["unique"][0]["fields"] = ["handle", "title"]
+    assert any("notes.Taken" in message for _, message in _codes(raw))
+
+
+def test_successful_missing_write_is_explicit_and_has_no_required_row() -> None:
+    raw = _raw()
+    mutation = raw["operations"]["notes.Rename"]["mutation"]
+    del mutation["missing"]
+    assert any("missing-result" in message for _, message in _codes(raw))
+    mutation["on_missing"] = "succeed"
+    assert _codes(raw) == []
+    ir = DryvIR.model_validate(raw)
+    plan = persistence_plan(ir, "notes.Rename", ir.operations["notes.Rename"])
+    assert plan.write and plan.write.on_missing == "succeed" and not plan.write.missing
+
+
+def test_conflict_action_requires_explicit_primary_key_and_only_updates_authored_values() -> None:
+    raw = _raw()
+    create = raw["operations"]["notes.Create"]
+    create["mutation"]["on_conflict"] = "update"
+    assert any("whole primary key" in message for _, message in _codes(raw))
+    raw["schemas"]["notes.Note"]["facets"]["storage"]["primary_key"] = ["handle"]
+    ir = DryvIR.model_validate(raw)
+    plan = persistence_plan(ir, "notes.Create", ir.operations["notes.Create"])
+    assert plan.write and plan.write.conflict_key == ["handle"]
+    assert plan.write.conflict_updates == ["title", "tags"]
+    assert plan.write.on_conflict == "update"

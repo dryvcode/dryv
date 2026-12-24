@@ -1,0 +1,6 @@
+//! Contract operations. The storage functions have no transport dependency.
+{% for entry in file.exports %}
+#[path = {{ entry.path.relative | tojson }}]
+mod {{ entry.symbol }};
+pub use {{ entry.symbol }}::execute as {{ entry.symbol }};
+{% endfor %}

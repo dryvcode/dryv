@@ -206,3 +206,15 @@ def rpc_method(operation_name: str, operation: Operation) -> str | None:
     # Authored keys are qualified (`group.name`); a method uses only the last part of each.
     feature = owner.ref.rsplit("/", 1)[-1].rsplit(".", 1)[-1]
     return f"{feature}.{operation_name.rsplit('.', 1)[-1]}"
+
+
+def batch_selector(ir: DryvIR, operation: Operation) -> InputField | None:
+    """One bounded array matched against one scalar primary key denotes an atomic set."""
+    if operation.mutation is not None:
+        for binding in operation.mutation.select:
+            source = binding.value
+            if source.kind == "input" and source.port.field:
+                port = operation_input_field(ir, operation, source.port.field)
+                if port and port.array is not None:
+                    return port
+    return None

@@ -8,15 +8,6 @@ import type {
   TemporalKindState,
   TypeExpressionState,
 } from "#/contracts/index";
-import type {
-  InferRefFields,
-  PropertyRef,
-  RefFieldMap,
-  SchemaRef,
-} from "#/foundation/ref";
-import type { ValueDeclaration } from "#/foundation/value-declaration";
-import type { SchemaFieldMap } from "#/definitions/schemas/field";
-import { TypeParameter } from "#/definitions/types/parameter";
 import {
   LiteralPropertyDeclaration,
   RecordPropertyDeclaration,
@@ -34,22 +25,31 @@ import {
 } from "#/definitions/properties/generic";
 import {
   type BooleanPropertyDeclaration,
-  type NumberPropertyDeclaration,
-  type StringPropertyDeclaration,
   booleanProperty,
   FilePropertyDeclaration,
-  JsonPropertyDeclaration,
   formattedStringProperty,
-  numberProperty,
-  textProperty,
+  JsonPropertyDeclaration,
+  type NumberPropertyDeclaration,
   type NumberPropertyOptions,
+  numberProperty,
   type RangeConstraintInput,
+  type StringPropertyDeclaration,
+  textProperty,
 } from "#/definitions/properties/primitive";
 import {
   type TemporalPropertyDeclaration,
-  temporalProperty,
   type TemporalPropertyOptions,
+  temporalProperty,
 } from "#/definitions/properties/temporal";
+import type { SchemaFieldMap } from "#/definitions/schemas/field";
+import { TypeParameter } from "#/definitions/types/parameter";
+import type {
+  InferRefFields,
+  PropertyRef,
+  RefFieldMap,
+  SchemaRef,
+} from "#/foundation/ref";
+import type { ValueDeclaration } from "#/foundation/value-declaration";
 
 export type PropertyInput<T = unknown> =
   | PropertyRef<PropertyDeclarationKind, T, QueryDomain>
@@ -77,6 +77,7 @@ type TemporalScalarKind = Exclude<TemporalKindState, "interval">;
 
 export interface UnionPropertyInput<T extends UnionMemberInput> {
   readonly discriminant: string;
+  readonly representation?: "internal" | "adjacent";
   readonly members: T;
 }
 
@@ -370,7 +371,11 @@ function unionProperty<const T extends UnionMemberInput>(
     }
     members[key] = inputExpression(member);
   }
-  return new UnionPropertyDeclaration(value.discriminant, members);
+  return new UnionPropertyDeclaration(
+    value.discriminant,
+    members,
+    value.representation,
+  );
 }
 
 function recordProperty<V>(

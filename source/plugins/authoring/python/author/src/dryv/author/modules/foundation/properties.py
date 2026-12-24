@@ -569,10 +569,17 @@ class LiteralProperty(PropertyDeclaration):
 
 
 class UnionProperty(PropertyDeclaration):
-    def __init__(self, discriminant: str, members: Mapping[str, PropertyInput]) -> None:
+    def __init__(
+        self,
+        discriminant: str,
+        members: Mapping[str, PropertyInput],
+        *,
+        representation: Literal["adjacent", "internal"] | None = None,
+    ) -> None:
         super().__init__("union")
         if len(members) < 2:
             raise AuthoringError("union requires at least two members")
+        self._representation: Literal["adjacent", "internal"] | None = representation
         self._discriminant = require_text(discriminant, "union discriminant")
         self._members = {name: input_expression(value) for name, value in sorted(members.items())}
 
@@ -584,6 +591,7 @@ class UnionProperty(PropertyDeclaration):
     def to_state(self) -> UnionPropertyState:
         return UnionPropertyState(
             discriminant=self._discriminant,
+            representation=self._representation,
             members=dict(self._members),
             **self._base(),
         )
@@ -1034,8 +1042,13 @@ class _PropApi:
         return CompositeProperty(fields)
 
     @staticmethod
-    def union(*, discriminant: str, members: Mapping[str, PropertyInput]) -> UnionProperty:
-        return UnionProperty(discriminant, members)
+    def union(
+        *,
+        discriminant: str,
+        members: Mapping[str, PropertyInput],
+        representation: Literal["adjacent", "internal"] | None = None,
+    ) -> UnionProperty:
+        return UnionProperty(discriminant, members, representation=representation)
 
     @staticmethod
     def record(keys: PropertyInput, values: PropertyInput) -> RecordProperty:

@@ -30,7 +30,7 @@ const cli = cliCommand();
 const CRATES = ["shared", "types", "server", "client", "cli", "mcp"];
 
 /** Strict settings for the generated TypeScript client against the runtime in this checkout. */
-function tsconfig(project: string): string {
+function tsconfig(project: string, full: boolean): string {
   return JSON.stringify({
     compilerOptions: {
       target: "ESNext",
@@ -50,7 +50,7 @@ function tsconfig(project: string): string {
         ],
       },
     },
-    include: ["generated/ts/src"],
+    include: full ? ["generated/ts/src", "wire.ts"] : ["generated/ts/src"],
   });
 }
 
@@ -202,7 +202,10 @@ function check(work: string, contract: string | null): boolean {
   }
   cpSync(join(ROOT, "packs"), join(project, "packs"), { recursive: true });
   copyRuntime(join(project, "runtime"));
-  writeFileSync(join(project, "tsconfig.json"), tsconfig(project));
+  writeFileSync(
+    join(project, "tsconfig.json"),
+    tsconfig(project, contract === null),
+  );
   // Trust and CLI bookkeeping for the temporary project stay out of the user's own state.
   const env = { ...process.env, XDG_STATE_HOME: join(work, "state") };
   const lint: [string, string[]][] = CRATES.map((crate) => [
@@ -218,7 +221,12 @@ function check(work: string, contract: string | null): boolean {
     ...pythonSteps(work, project, []),
   ];
   // The handwritten daemon implements the full contract only.
-  if (contract === null) steps.push([join(project, "app"), ["cargo", "test"]]);
+  if (contract === null)
+    steps.push(
+      [project, [join(work, "venv", "bin", "python"), "wire.py"]],
+      [project, ["bun", "wire.ts"]],
+      [join(project, "app"), ["cargo", "test"]],
+    );
   else {
     const tests = join(project, "generated/cli/tests");
     mkdirSync(tests, { recursive: true });
@@ -228,8 +236,36 @@ function check(work: string, contract: string | null): boolean {
   return run(env, steps);
 }
 
+/** A filtered consumer re-exports the provider's schema, including nested uses. */
+function checkSharedTypes(work: string): boolean {
+  const project = join(work, "project");
+  cpSync(join(FIXTURES, "shared-rust-types"), project, { recursive: true });
+  cpSync(join(ROOT, "packs"), join(project, "packs"), { recursive: true });
+  const env = { ...process.env, XDG_STATE_HOME: join(work, "state") };
+  const types = join(project, "generated/types");
+  if (
+    !run(env, [
+      [ROOT, [...cli, "trust", "--root", project, "--yes"]],
+      [project, [...cli, "generate", "--yes"]],
+      [project, [...cli, "generate", "--check"]],
+    ])
+  )
+    return false;
+  mkdirSync(join(types, "tests"), { recursive: true });
+  cpSync(join(project, "wire.rs"), join(types, "tests/wire.rs"));
+  return run(env, [
+    [
+      join(project, "generated/shared"),
+      ["cargo", "clippy", "--", "-D", "warnings"],
+    ],
+    [types, ["cargo", "clippy", "--tests", "--", "-D", "warnings"]],
+    [types, ["cargo", "test"]],
+  ]);
+}
+
 let failed = false;
 const checks = [
+  checkSharedTypes,
   (work: string) => check(work, null),
   (work: string) => check(work, MINIMAL),
   checkEngine,

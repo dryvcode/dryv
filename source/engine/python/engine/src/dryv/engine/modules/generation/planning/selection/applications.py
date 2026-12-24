@@ -182,6 +182,8 @@ _FOLLOWS = ("schema", "expression", "policy", "failure", "event")
 def _matching(indexes: SemanticIndexes, named: ActivationFilter) -> list[SubjectIdentity]:
     """The subjects a filter names: every key written holds, any one of its values will do."""
     groups = {f"#/groups/{name}" for name in named.group}
+    features = {f"#/features/{name}" for name in named.feature}
+    scopes = set(named.scope)
 
     def matches(subject: IndexedSemanticSubject) -> bool:
         facts = classifier_facts(subject)
@@ -190,6 +192,8 @@ def _matching(indexes: SemanticIndexes, named: ActivationFilter) -> list[Subject
             and (not named.facet or bool(set(named.facet) & set(facts.facets)))
             and (not named.tags or bool(set(named.tags) & set(facts.tags)))
             and (not groups or indexes.ownership.group_for(subject.identity) in groups)
+            and (not features or indexes.ownership.feature_for(subject.identity) in features)
+            and (not scopes or indexes.ownership.scope_for(subject.identity) in scopes)
         )
 
     return [item.identity for item in indexes.selection.subjects if matches(item)]

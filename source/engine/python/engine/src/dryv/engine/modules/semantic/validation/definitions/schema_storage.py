@@ -8,9 +8,12 @@ from dryv.engine.contracts.semantic import (
     SchemaStorageConstraint,
     SchemaStorageIndex,
 )
+from dryv.engine.contracts.semantic.behavior.persistence import Mutation
 from dryv.engine.contracts.semantic.definitions.partitioning import PostgresPartitioning
 from dryv.engine.contracts.semantic.definitions.schema_storage import SchemaStorageLookup
 from dryv.engine.contracts.semantic.definitions.schemas import SchemaUnique
+from dryv.engine.modules.semantic.invariant_forms import index_conditions, spatial_calculation
+from dryv.engine.modules.semantic.schemas import effective_fields
 from dryv.engine.modules.semantic.validation.common import (
     _child,
     _effective_field_names,
@@ -72,6 +75,33 @@ def effective_uniques(ir: DryvIR, schema_name: str) -> tuple[tuple[str, SchemaUn
         rules = [*(schema.unique or []), *rules]
         name = None if schema.extends is None else _registry_name(schema.extends.ref, "schemas")
     return tuple((_unique_name(schema_name, rule), rule) for rule in rules)
+
+
+def reachable_uniques(ir: DryvIR, mutation: Mutation) -> tuple[tuple[str, SchemaUnique], ...]:
+    """A patch can introduce a conflict by changing a key or entering a partial index."""
+    target = mutation.target.ref.removeprefix("#/schemas/")
+    rules = effective_uniques(ir, target)
+    if mutation.kind == "create":
+        return rules
+    if mutation.kind != "update" or not rules:
+        return ()
+    changed = {item.field.field for item in mutation.set}
+    for name, field in effective_fields(ir, target):
+        if field.generated is not None:
+            source = spatial_calculation(ir, field.generated.expression)
+            if source is None or source.field in changed:
+                changed.add(name)
+
+    def reachable(rule: SchemaUnique) -> bool:
+        if changed.intersection(rule.fields):
+            return True
+        if rule.when is None:
+            return False
+        terms = index_conditions(ir, rule.when)
+        # An opaque predicate cannot prove that a conflict is unreachable.
+        return not terms or any(term.field in changed for term in terms)
+
+    return tuple((name, rule) for name, rule in rules if reachable(rule))
 
 
 def _unique_name(schema_name: str, rule: SchemaUnique) -> str:

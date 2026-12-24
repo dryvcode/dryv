@@ -23,6 +23,7 @@ export type PlannedPartitionAxis =
   | "all"
   | "feature"
   | "group"
+  | "scope"
   | "global";
 
 function requireText(value: string, field: string): void {
@@ -347,7 +348,9 @@ export class PlannedPartition {
     key: string,
     subject: string | null = null,
   ) {
-    if (!["subject", "all", "feature", "group", "global"].includes(axis)) {
+    if (
+      !["subject", "all", "feature", "group", "scope", "global"].includes(axis)
+    ) {
       throw new TypeError("PlannedPartition axis is invalid");
     }
     requireText(key, "planned partition key");
@@ -606,6 +609,51 @@ export class PlannedArtifact {
   }
 }
 
+export const deliveryRoles = [
+  "transport",
+  "service",
+  "repository",
+  "provider",
+  "policy",
+  "worker",
+  "verification",
+  "client",
+  "interface",
+] as const;
+export const deliveryModes = [
+  "generated",
+  "query",
+  "rank",
+  "provider",
+  "service",
+  "delegated",
+  "interface",
+] as const;
+
+export interface DeliveryPlan {
+  readonly source: string;
+  readonly application: string;
+  readonly required: readonly string[];
+  readonly excluded: readonly string[];
+  readonly responsibilities: readonly {
+    readonly id: string;
+    readonly operation: string;
+    readonly facet: string;
+    readonly owner: string;
+    readonly role: (typeof deliveryRoles)[number];
+    readonly mode: (typeof deliveryModes)[number];
+    readonly dependencies: readonly string[];
+    readonly guarantees: readonly string[];
+    readonly symbols: readonly string[];
+    readonly obligations: readonly string[];
+    readonly facts: readonly {
+      readonly ref: string;
+      readonly digest: string;
+    }[];
+    readonly contract: string;
+  }[];
+}
+
 export class PlanResult {
   readonly requestId: string;
   readonly success: boolean;
@@ -619,6 +667,7 @@ export class PlanResult {
     diagnostics: readonly Diagnostic[],
     contractVersion: typeof CONTRACT_VERSION,
     success = true,
+    readonly deliveries: readonly DeliveryPlan[] = [],
   ) {
     requireText(requestId, "requestId");
     if (typeof success !== "boolean")

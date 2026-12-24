@@ -4,8 +4,22 @@ use super::{
     wire::{Row, Trusted, Wire},
 };
 use crate::ApiError;
-use sea_orm::sea_query::{Alias, Condition, Expr, ExprTrait, Query, Returning};
+use sea_orm::sea_query::{Alias, Condition, Expr, ExprTrait, OnConflict, Query, Returning};
 use sea_orm::{ConnectionTrait, DatabaseTransaction};
+
+pub enum Outcome {
+    Completed(Option<Wire>),
+    ConcurrentConflict,
+}
+
+impl Outcome {
+    pub fn completed(self) -> Result<Option<Wire>, ApiError> {
+        match self {
+            Self::Completed(value) => Ok(value),
+            Self::ConcurrentConflict => Err(ApiError::internal()),
+        }
+    }
+}
 
 pub async fn execute(
     conn: &DatabaseTransaction,
@@ -13,7 +27,37 @@ pub async fn execute(
     write: &Write,
     input: &Row,
     trusted: &Trusted,
-) -> Result<Wire, ApiError> {
+) -> Result<Outcome, ApiError> {
+    let Some(name) = &write.batch_input else {
+        return execute_one(conn, plan, write, input, trusted).await;
+    };
+    // Every request obtains its locks in the same order. The outer transaction owns rollback.
+    let Some(Wire::Array(keys)) = input.get(name) else { return Err(ApiError::internal()); };
+    let mut ordered = std::collections::BTreeMap::new();
+    for key in keys {
+        let canonical = serde_json::to_vec(key).map_err(|_| ApiError::internal())?;
+        if ordered.insert(canonical, key).is_some() {
+            return Err(ApiError::validation(name, "Duplicate primary key."));
+        }
+    }
+    if ordered.is_empty() {
+        return Err(ApiError::validation(name, "At least one primary key is required."));
+    }
+    let mut row = input.clone();
+    for key in ordered.into_values() {
+        row.insert(name.clone(), key.clone());
+        execute_one(conn, plan, write, &row, trusted).await?.completed()?.ok_or_else(ApiError::internal)?;
+    }
+    Ok(Outcome::Completed(Some(Wire::Null)))
+}
+
+async fn execute_one(
+    conn: &DatabaseTransaction,
+    plan: &Plan,
+    write: &Write,
+    input: &Row,
+    trusted: &Trusted,
+) -> Result<Outcome, ApiError> {
     let schema = plan.schema(&write.root)?;
     let mut assignments = Row::new();
     for item in &write.set {
@@ -80,6 +124,22 @@ pub async fn execute(
         "create" => {
             let mut query = Query::insert();
             query.into_table(database::table(schema)?);
+            if let Some(action) = write.on_conflict.as_deref() {
+                let column = |key: &String| schema.field(key).map(|field| Alias::new(&field.column));
+                let keys = write.conflict_key.iter().map(column).collect::<Result<Vec<_>, _>>()?;
+                if keys.is_empty() || write.conflict_key.iter().any(|key| !assignments.contains_key(key)) {
+                    return Err(ApiError::internal());
+                }
+                let mut conflict = OnConflict::columns(keys);
+                let updates = write.conflict_updates.iter().filter(|key| assignments.contains_key(*key))
+                    .map(column).collect::<Result<Vec<_>, _>>()?;
+                match action {
+                    "ignore" => conflict.do_nothing(),
+                    "update" if !updates.is_empty() => conflict.update_columns(updates),
+                    _ => return Err(ApiError::internal()),
+                };
+                query.on_conflict(conflict);
+            }
             query.columns(
                 assignments
                     .keys()
@@ -147,15 +207,21 @@ pub async fn execute(
             conn.query_one(&query).await
         }
         _ => return Err(ApiError::internal()),
+    };
+    if write.on_conflict.is_some() && row.as_ref().is_err_and(|error| super::replay::concurrent_commit(error)) {
+        return Ok(Outcome::ConcurrentConflict);
     }
-    .map_err(|error| database::error_for(plan, error))?
-    .ok_or_else(|| {
-        write
+    let Some(row) = row.map_err(|error| database::error_for(plan, error))? else {
+        if (write.on_missing.as_deref() == Some("succeed") && write.kind != "create")
+            || (write.kind == "create" && write.on_conflict.as_deref() == Some("ignore")) {
+            return Ok(Outcome::Completed(None));
+        }
+        return Err(write
             .missing
             .as_ref()
             .map(ApiError::failure)
-            .unwrap_or_else(ApiError::internal)
-    })?;
+            .unwrap_or_else(ApiError::internal));
+    };
     let json: serde_json::Value = row
         .try_get("", "jsonb_build_object")
         .map_err(|_| ApiError::internal())?;
@@ -169,18 +235,19 @@ pub async fn execute(
             &Row::from([("value".into(), Wire::Object(row.clone()))]),
         )?;
     }
-    match &write.returning {
-        None => Ok(Wire::Null),
+    let value = match &write.returning {
+        None => Wire::Null,
         Some(selections) => {
             let mut rows =
                 super::read::render(conn, plan, schema, &[row], selections, &Row::new()).await?;
             let row = Wire::Object(rows.pop().ok_or_else(ApiError::internal)?);
-            Ok(match &write.envelope {
+            match &write.envelope {
                 None => row,
                 Some(name) => Wire::Object(Row::from([(name.clone(), row)])),
-            })
+            }
         }
-    }
+    };
+    Ok(Outcome::Completed(Some(value)))
 }
 
 /// A create stores the caller as the owner, or puts the record under a parent the caller owns.

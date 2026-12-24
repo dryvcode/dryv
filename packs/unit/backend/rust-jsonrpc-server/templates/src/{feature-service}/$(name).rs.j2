@@ -1,0 +1,44 @@
+//! The operations owned by {{ feature.name.raw }}.
+use crate::services::{{ group.name.snake }}_service as contract;
+use dryv_jsonrpc_runtime::{CallContext, RpcResult};
+use std::future::Future;
+
+pub trait {{ file.symbol }}: Send + Sync + 'static {
+{% for op in operations %}
+    fn {{ op.name.snake }}(
+        &self,
+{% if op.input is not none %}        params: contract::{{ op.name.pascal }}Params,
+{% endif %}{% if op.scope and op.scope.bindings %}        scope: contract::{{ op.name.pascal }}Scope,
+{% endif %}        context: CallContext,
+    ) -> impl Future<Output = RpcResult<contract::{{ op.name.pascal }}Reply>> + Send;
+{% endfor %}}
+
+{% if pack.inputs.executor_crate %}
+use {{ pack.inputs.executor_crate | replace('-', '_') }} as executor;
+
+impl {{ file.symbol }} for executor::Database {
+{% for op in operations %}
+    async fn {{ op.name.snake }}(
+        &self,
+{% if op.input is not none %}        params: contract::{{ op.name.pascal }}Params,
+{% endif %}{% if op.scope and op.scope.bindings %}        scope: contract::{{ op.name.pascal }}Scope,
+{% endif %}        context: CallContext,
+    ) -> RpcResult<contract::{{ op.name.pascal }}Reply> {
+        if context.is_cancelled() {
+            return Err(crate::runtime::RpcError::cancelled());
+        }
+{% for dep in file.dependency_groups.operation_implementation if dep.target.id == op.id %}
+        executor::operations::{{ dep.symbol }}(self{% for emission in op.emissions %}, || crate::events::EmitEvents::emit_{{ emission.event.name.snake }}(&context, &()){% endfor %}{% if op.scope %}{% for binding in op.scope.bindings %}, scope.{{ binding.target.field.snake }}{% endfor %}{% endif %}{% if op.read and op.read.keyset and op.read.keyset.limit %}, context.principal().unwrap_or_default().to_owned(){% endif %}{% if op.input is not none %}, params{% endif %}).await.map_err({% if op.read and op.read.keyset and op.read.keyset.limit %}|error| match error {
+            executor::Error::Cursor => crate::runtime::RpcError::invalid_params("Invalid continuation or page size"),
+            _ => crate::runtime::RpcError::internal("Storage operation failed"),
+        }{% elif (op.read and op.read.missing) or (op.write and op.write.missing) %}|error| match error {
+{% if op.write and op.write.batch_input %}            executor::Error::InvalidBatch => crate::runtime::RpcError::invalid_params("Invalid batch"),
+{% endif %}{% if op.read and op.read.missing %}            executor::Error::Missing => crate::runtime::RpcError::failure({{ op.read.missing.code | tojson }}, {{ op.read.missing.message | tojson }}, None),
+{% elif op.write and op.write.missing %}            executor::Error::Missing => crate::runtime::RpcError::failure({{ op.write.missing.code | tojson }}, {{ op.write.missing.message | tojson }}, None),
+{% endif %}            _ => crate::runtime::RpcError::internal("Storage operation failed"),
+        }{% else %}|_| crate::runtime::RpcError::internal("Storage operation failed"){% endif %})
+{% endfor %}
+    }
+{% endfor %}
+}
+{% endif %}

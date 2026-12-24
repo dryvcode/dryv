@@ -74,6 +74,28 @@ properties:
         group: { $ref: "#/groups/engine" },
         values: { raw: { value: raw }, rendered: { value: rendered } },
       }
+    DeliveryRole:
+      group: { $ref: "#/groups/engine" }
+      values:
+        transport: { value: transport }
+        service: { value: service }
+        repository: { value: repository }
+        provider: { value: provider }
+        policy: { value: policy }
+        worker: { value: worker }
+        verification: { value: verification }
+        client: { value: client }
+        interface: { value: interface }
+    DeliveryMode:
+      group: { $ref: "#/groups/engine" }
+      values:
+        generated: { value: generated }
+        rank: { value: rank }
+        query: { value: query }
+        provider: { value: provider }
+        service: { value: service }
+        delegated: { value: delegated }
+        interface: { value: interface }
     PartitionAxis:
       {
         group: { $ref: "#/groups/engine" },
@@ -82,6 +104,7 @@ properties:
             subject: { value: subject },
             all: { value: all },
             feature: { value: feature },
+            scope: { value: scope },
             group: { value: group },
             global: { value: global },
           },
@@ -532,6 +555,41 @@ schemas:
         { kind: schema, $ref: "#/schemas/PlannedDependency", array: {} }
       exports: { kind: schema, $ref: "#/schemas/PlannedExport", array: {} }
       trace: { kind: schema, $ref: "#/schemas/PlannedArtifactTrace" }
+  ContractFact:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      ref: { kind: property, $ref: "#/properties/primitives/Text" }
+      digest: { kind: property, $ref: "#/properties/primitives/Text" }
+  Responsibility:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/Text" }
+      operation: { kind: property, $ref: "#/properties/primitives/Text" }
+      facet: { kind: property, $ref: "#/properties/primitives/Text" }
+      owner: { kind: property, $ref: "#/properties/primitives/Text" }
+      contract: { kind: property, $ref: "#/properties/primitives/Text" }
+      role: { kind: property, $ref: "#/properties/enums/DeliveryRole" }
+      mode: { kind: property, $ref: "#/properties/enums/DeliveryMode" }
+      dependencies:
+        { kind: property, $ref: "#/properties/primitives/Text", array: {} }
+      guarantees:
+        { kind: property, $ref: "#/properties/primitives/Text", array: {} }
+      symbols:
+        { kind: property, $ref: "#/properties/primitives/Text", array: {} }
+      obligations:
+        { kind: property, $ref: "#/properties/primitives/Text", array: {} }
+      facts: { kind: schema, $ref: "#/schemas/ContractFact", array: {} }
+  DeliveryPlan:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      source: { kind: property, $ref: "#/properties/primitives/Text" }
+      application: { kind: property, $ref: "#/properties/primitives/Content" }
+      required:
+        { kind: property, $ref: "#/properties/primitives/Text", array: {} }
+      excluded:
+        { kind: property, $ref: "#/properties/primitives/Text", array: {} }
+      responsibilities:
+        { kind: schema, $ref: "#/schemas/Responsibility", array: {} }
   PlanResult:
     group: { $ref: "#/groups/engine" }
     fields:
@@ -539,6 +597,7 @@ schemas:
       success: { kind: property, $ref: "#/properties/primitives/Flag" }
       artifacts: { kind: schema, $ref: "#/schemas/PlannedArtifact", array: {} }
       diagnostics: { kind: schema, $ref: "#/schemas/Diagnostic", array: {} }
+      deliveries: { kind: schema, $ref: "#/schemas/DeliveryPlan", array: {} }
   TraceReference:
     group: { $ref: "#/groups/engine" }
     fields:
@@ -1123,6 +1182,41 @@ schemas:
       build_id: { kind: property, $ref: "#/properties/primitives/Text" }
       item_count: { kind: property, $ref: "#/properties/primitives/Count" }
       digest: { kind: property, $ref: "#/properties/primitives/Text" }
+  ComparisonRequest:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      request: { kind: schema, $ref: "#/schemas/PlanRequest" }
+      previous:
+        { kind: property, $ref: "#/properties/primitives/Text", optional: true }
+  ComparisonResult:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      request_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      success: { kind: property, $ref: "#/properties/primitives/Flag" }
+      diagnostics: { kind: schema, $ref: "#/schemas/Diagnostic", array: {} }
+      trace_id:
+        { kind: property, $ref: "#/properties/primitives/Text", nullable: true }
+      change_analysis:
+        { kind: schema, $ref: "#/schemas/ChangeAnalysis", nullable: true }
+  ExportResult:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      build_id: { kind: property, $ref: "#/properties/primitives/Text" }
+      document: { kind: property, $ref: "#/properties/primitives/Text" }
+  Renderer:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      name: { kind: property, $ref: "#/properties/primitives/Text" }
+      version: { kind: property, $ref: "#/properties/primitives/Text" }
+      ready: { kind: property, $ref: "#/properties/primitives/Flag" }
+      capabilities:
+        { kind: property, $ref: "#/properties/primitives/Text", array: {} }
+  RenderersResult:
+    group: { $ref: "#/groups/engine" }
+    fields:
+      configured:
+        { kind: property, $ref: "#/properties/primitives/Text", array: {} }
+      connected: { kind: schema, $ref: "#/schemas/Renderer", array: {} }
   DiscardResult:
     group: { $ref: "#/groups/engine" }
     fields:
@@ -1205,3 +1299,31 @@ operations:
       value: { $ref: "#/schemas/DiscardResult" }
     facets:
       rpc: { method: engine.discard }
+  engine.Export:
+    group: { $ref: "#/groups/engine" }
+    feature: { $ref: "#/features/engine.Generation" }
+    role: action
+    input:
+      schema: { $ref: "#/schemas/BuildRequest" }
+    output:
+      value: { $ref: "#/schemas/ExportResult" }
+    facets:
+      rpc: { method: engine.export }
+  engine.Renderers:
+    group: { $ref: "#/groups/engine" }
+    feature: { $ref: "#/features/engine.Generation" }
+    role: action
+    output:
+      value: { $ref: "#/schemas/RenderersResult" }
+    facets:
+      rpc: { method: engine.renderers }
+  engine.Compare:
+    group: { $ref: "#/groups/engine" }
+    feature: { $ref: "#/features/engine.Generation" }
+    role: action
+    input:
+      schema: { $ref: "#/schemas/ComparisonRequest" }
+    output:
+      value: { $ref: "#/schemas/ComparisonResult" }
+    facets:
+      rpc: { method: engine.compare }

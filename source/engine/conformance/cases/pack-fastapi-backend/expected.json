@@ -1,7 +1,103 @@
 {
   "validate": {
     "valid": true,
-    "diagnostics": []
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      },
+      {
+        "severity": "warning",
+        "code": "planner.pack.security_unhandled",
+        "source": "pack"
+      }
+    ]
   },
   "plan": {
     "success": true,

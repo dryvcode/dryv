@@ -75,6 +75,7 @@ SecurityRule: TypeAlias = Literal[
     "live-delivery",
     "audit",
     "cache-isolation",
+    "batch-mutations",
     "read-paging",
     "read-bound",
     "list-filters",
@@ -89,10 +90,13 @@ SecurityRule: TypeAlias = Literal[
 
 
 class PackCapabilities(ContractModel):
+    rpc_executor: PackInputRef | None = None
+    strict_schema_get: bool = False
+    extension_inputs: list[Literal["empty", "fields"]] = Field(default_factory=list)
     shared_http_types: PackInputRef | None = None
     http_types: PackInputRef | None = None
     execution: PackInputRef | None = None
-    extensions: list[Literal["provider", "query", "service"]] = Field(default_factory=list)
+    extensions: list[Literal["provider", "query", "rank", "service"]] = Field(default_factory=list)
     backend: BackendCapabilities | None = None
     persistence: bool = False
     stores: bool = False
@@ -202,6 +206,7 @@ class DryvPack(ContractModel):
                 claimed_extensions[extension] = requirement.name
 
         for flag, input_ref, expected in (
+            ("rpc_executor", self.capabilities.rpc_executor, "string"),
             ("shared_http_types", self.capabilities.shared_http_types, "string"),
             ("http_types", self.capabilities.http_types, "boolean"),
         ):

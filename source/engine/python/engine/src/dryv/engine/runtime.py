@@ -50,12 +50,16 @@ from dryv.engine.modules.generation.projection_pool import (
     configured_workers,
     min_artifacts,
 )
-from dryv.engine.modules.generation.render_artifact import ArtifactRenderMixin, RenderOutcome
+from dryv.engine.modules.generation.render_artifact import (
+    ArtifactRenderMixin,
+    RenderOutcome,
+)
 from dryv.engine.modules.generation.rendering import RendererPort
 from dryv.engine.modules.generation.templates import (
     TemplatePreparationService,
 )
 from dryv.engine.modules.generation.tracing import GenerationTraceRecorder
+from dryv.engine.modules.generation.validate_packs import validate_packs
 from dryv.engine.modules.semantic.loading import (
     LoaderError,
     load_project_entrypoint,
@@ -114,6 +118,13 @@ class DryvEngine(
         return prepare_project(request)
 
     async def validate(self, request: ValidateRequest) -> ValidationResult:
+        validation = await self._validate_sources(request)
+        if not validation.valid:
+            return validation
+        with work_counted(), gc_paused():
+            return await validate_packs(request, validation, self._templates, self._renderer)
+
+    async def _validate_sources(self, request: ValidateRequest) -> ValidationResult:
         # Validation is seconds of pure computation on a large project. It runs in a thread so the event loop
         # keeps serving the connection (WebSocket pings, other requests) while it works.
         return await asyncio.to_thread(self._validate_sync, request)
@@ -221,7 +232,7 @@ class DryvEngine(
             return await self._plan(request)
 
     async def _plan(self, request: PlanRequest) -> PlanResult:
-        validation = await self.validate(
+        validation = await self._validate_sources(
             ValidateRequest(request_id=f"{request.request_id}:validate", project=request.project)
         )
         if not validation.valid:
@@ -236,6 +247,7 @@ class DryvEngine(
             request_id=request.request_id,
             success=plan.success,
             artifacts=plan.public_artifacts() if plan.success else [],
+            deliveries=list(plan.deliveries) if plan.success else [],
             diagnostics=list(plan.diagnostics),
         )
 
@@ -271,7 +283,7 @@ class DryvEngine(
         on_artifact: ArtifactSink | None = None,
     ) -> GenerationResult:
         validate_started = perf_counter()
-        validation = await self.validate(
+        validation = await self._validate_sources(
             ValidateRequest(request_id=f"{request.request_id}:validate", project=request.project)
         )
         if not validation.valid:

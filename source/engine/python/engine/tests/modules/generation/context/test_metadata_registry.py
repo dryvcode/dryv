@@ -32,7 +32,8 @@ def test_collectors_are_envelope_metadata_not_selection_subjects() -> None:
     group = _root("group")
     feature = _root("feature")
 
-    assert group.availability == ("collects-group", "collects-feature")
+    assert group.availability == ("collects-group", "collects-feature", "collects-scope")
+    assert _root("scope").availability == ("collects-scope",)
     assert feature.availability == ("collects-feature",)
 
 

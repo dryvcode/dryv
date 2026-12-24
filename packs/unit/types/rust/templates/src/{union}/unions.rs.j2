@@ -32,13 +32,14 @@ pub use {{ pack.inputs.shared_types_crate | replace('-', '_') }}::models::{{ dep
 
 
 
-/// On the wire: `{"{{ union.discriminant.raw }}": <member>, "value": <value>}`.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "{{ union.discriminant.raw }}", content = "value")]
+{% if union.representation == 'internal' %}/// The discriminator and member fields share one object.
+{% else %}/// On the wire: `{"{{ union.discriminant.raw }}": <member>, "value": <value>}`.
+{% endif %}#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = {{ union.discriminant.raw | tojson }}{% if union.representation != "internal" %}, content = "value"{% endif %})]
 {% if pack.inputs.deny_unknown_fields %}#[serde(deny_unknown_fields)]{% endif %}
 pub enum {{ symbol }} {
 {%- for member in union.members %}
-    #[serde(rename = "{{ member.name.raw }}")]
+    #[serde(rename = {{ member.name.raw | tojson }})]
     {{ member.name.pascal }}({{ member_type(member.type) }}),
 {%- endfor %}
 }

@@ -1,0 +1,71 @@
+version: dryv/v1alpha1
+sources:
+  authoring:
+    main: { type: ir, path: dryv.ir.yaml }
+  packs:
+    local: { path: packs }
+stores:
+  local:
+    driver: sqlite
+    database: blog
+    runtime_env: BLOG_DATABASE
+    admin_env: BLOG_ADMIN
+destinations:
+  server: { path: generated/server }
+  client: { path: generated/client }
+  types: { path: generated/types }
+  storage: { path: generated/storage }
+authoring:
+  source: { $ref: "#/sources/authoring/main" }
+packs:
+  types:
+    source: { $ref: "#/sources/packs/local", path: unit/types/rust }
+    destination: { $ref: "#/destinations/types" }
+    inputs:
+      crate_name: fixture-types
+      rpc: true
+      runtime_dependency: '{ path = "../../runtime" }'
+  storage:
+    production: true
+    store: { $ref: "#/stores/local" }
+    source:
+      { $ref: "#/sources/packs/local", path: unit/persistence/rust-sqlite }
+    destination: { $ref: "#/destinations/storage" }
+    inputs:
+      rpc_services: true
+      crate_name: fixture_storage
+      types_crate: fixture-types
+      types_dependency: '{ path = "../types" }'
+    bind:
+      schema.types: { $ref: "#/packs/types" }
+      property.enum.types: { $ref: "#/packs/types" }
+      property.types: { $ref: "#/packs/types" }
+  server:
+    source:
+      { $ref: "#/sources/packs/local", path: unit/backend/rust-jsonrpc-server }
+    destination: { $ref: "#/destinations/server" }
+    production: true
+    inputs:
+      executor_crate: fixture_storage
+      crate_name: fixture_server
+      runtime_dependency: '{ path = "../../runtime" }'
+      types_crate: fixture-types
+      types_dependency: '{ path = "../types" }'
+    bind:
+      schema.types: { $ref: "#/packs/types" }
+      property.enum.types: { $ref: "#/packs/types" }
+      property.types: { $ref: "#/packs/types" }
+      operation.implementation: { $ref: "#/packs/storage" }
+  client:
+    source:
+      { $ref: "#/sources/packs/local", path: unit/clients/rust-jsonrpc-client }
+    destination: { $ref: "#/destinations/client" }
+    inputs:
+      crate_name: fixture_client
+      runtime_dependency: '{ path = "../../runtime" }'
+      types_crate: fixture-types
+      types_dependency: '{ path = "../types" }'
+    bind:
+      schema.types: { $ref: "#/packs/types" }
+      property.enum.types: { $ref: "#/packs/types" }
+      property.types: { $ref: "#/packs/types" }

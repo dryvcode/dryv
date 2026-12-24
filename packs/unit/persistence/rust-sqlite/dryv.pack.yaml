@@ -26,10 +26,16 @@ capabilities:
     persistence: true,
     stores: true,
     references: true,
-    backend: { backend: sqlite },
+    backend: { backend: sqlite, queries: [fields, filters, relations, nested, counts], foreign_keys: true },
+    execution: { $ref: "#/inputs/rpc_services" },
+    security: [read-bound, read-paging, record-scope, soft-delete, query-aggregates, batch-mutations, event-delivery],
   }
 
 inputs:
+  rpc_services:
+    type: boolean
+    default: false
+    description: Generate executable RPC operation exports for the selected storage contract.
   workspace_dependencies:
     type: boolean
     default: false
@@ -57,6 +63,11 @@ needs:
   property.types: required
 
 selections:
+  actions:
+    subject: operation
+    filter:
+      all: { facet: rpc, persistent: true }
+    scope: each
   all-entities:
     subject: schema
     filter:
@@ -70,13 +81,28 @@ selections:
     scope: each
 
 templates:
+  action:
+    when: rpc_services
+    $ref: "#/selections/actions"
+    output:
+      name: $(subject.name.snake)
+      path: [$(group.name.snake), $(scope.name.snake), $(feature.name.snake)]
+      symbol: $(group.name.snake)_$(subject.name.snake)
+    imports:
+      - $ref: "#/needs/schema.types"
+      - $ref: "#/needs/property.types"
+  actions-index:
+    when: rpc_services
+    exports:
+      - $ref: "#/templates/action"
   tables:
     $ref: "#/selections/all-entities"
 
   entity:
     $ref: "#/selections/entities"
     output:
-      name: $(group.name.snake)_$(subject.name.snake)
+      path: [$(group.name.snake)]
+      name: $(subject.name.snake)
       symbol: $(group.name.pascal)$(subject.name.pascal)Repository
     imports:
       - $ref: "#/needs/schema.types"
@@ -86,3 +112,7 @@ templates:
   entities-index:
     exports:
       - $ref: "#/templates/entity"
+
+provides:
+  operation.implementation:
+    $ref: "#/templates/action"

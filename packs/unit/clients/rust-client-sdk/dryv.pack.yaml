@@ -109,7 +109,7 @@ templates:
   operation:
     $ref: "#/selections/operations"
     output:
-      path: [$(group.name.snake)]
+      path: [$(group.name.snake), $(scope.name.snake)]
       name: $(feature.name.snake)
       symbol: $(subject.name.snake)
     imports:

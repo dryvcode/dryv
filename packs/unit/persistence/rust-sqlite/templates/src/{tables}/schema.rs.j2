@@ -326,3 +326,14 @@ pub const TABLES: &[Table] = &[
     {{ schema.group.name.constant }}_{{ schema.name.constant }},
 {%- endfor %}
 ];
+
+{% if pack.inputs.rpc_services %}
+pub(crate) fn table(id: &str) -> crate::Result<&'static Table> {
+    match id {
+{% for schema in schemas %}
+        {{ schema.id | tojson }} => Ok(&{{ schema.group.name.constant }}_{{ schema.name.constant }}),
+{% endfor %}
+        _ => Err(crate::Error::Contract),
+    }
+}
+{% endif %}

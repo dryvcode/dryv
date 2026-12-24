@@ -41,6 +41,7 @@ class GroupState:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class FeatureState:
+    module_scope: str | None = None
     group: DeclRef
     extends: DeclRef | None = None
     abstract: Literal[True] | None = None

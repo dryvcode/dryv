@@ -7,6 +7,7 @@ from pydantic import Field
 from dryv.engine.contracts.authoring import AuthoringExecutionPlan
 from dryv.engine.contracts.engine.change_analysis import ChangeAnalysis
 from dryv.engine.contracts.engine.environment.requirements import EnvironmentRequirement
+from dryv.engine.contracts.generation.delivery import DeliveryPlan
 from dryv.engine.contracts.generation.packs.selection import SelectionSubject
 from dryv.engine.contracts.semantic.common import ContractModel
 
@@ -18,7 +19,7 @@ DiagnosticSeverity: TypeAlias = Literal["info", "warning", "error"]
 ArtifactAction: TypeAlias = Literal["write", "delete"]
 PrepareState: TypeAlias = Literal["ready", "needs_environment", "blocked"]
 PlannedArtifactMode: TypeAlias = Literal["raw", "rendered"]
-PlannedPartitionAxis: TypeAlias = Literal["subject", "all", "feature", "group", "global"]
+PlannedPartitionAxis: TypeAlias = Literal["subject", "all", "feature", "group", "scope", "global"]
 
 
 class SourceLocation(ContractModel):
@@ -179,6 +180,7 @@ class ValidationResult(ContractModel):
 
 
 class PlanResult(ContractModel):
+    deliveries: list[DeliveryPlan] = Field(default_factory=list)
     contract_version: Literal["dryv.engine/v1alpha1"] = ENGINE_CONTRACT_VERSION
     request_id: str = Field(min_length=1)
     success: bool

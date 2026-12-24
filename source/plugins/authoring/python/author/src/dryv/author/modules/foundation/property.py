@@ -337,7 +337,10 @@ class Property(PropertyInfo, FamilyContract[T], Generic[T]):
     @staticmethod
     @overload
     def union(
-        *, discriminant: str, members: Tuple[VariantInfo, ...]
+        *,
+        discriminant: str,
+        members: Tuple[VariantInfo, ...],
+        representation: Literal["adjacent", "internal"] | None = None,
     ) -> PropertySpec[CanonicalValue]: ...
 
     @staticmethod
@@ -348,6 +351,7 @@ class Property(PropertyInfo, FamilyContract[T], Generic[T]):
         second: Property[B] | None = None,
         names: Tuple[str, str] | None = None,
         members: Tuple[VariantInfo, ...] | None = None,
+        representation: Literal["adjacent", "internal"] | None = None,
     ) -> PropertySpec[A | B] | PropertySpec[CanonicalValue]:
         if members is not None:
             if first is not None or second is not None or names is not None:
@@ -357,6 +361,7 @@ class Property(PropertyInfo, FamilyContract[T], Generic[T]):
             return PropertySpec[CanonicalValue](
                 prop.union(
                     discriminant=discriminant,
+                    representation=representation,
                     members={member.name: member._reference() for member in members},
                 )
             )
@@ -367,6 +372,7 @@ class Property(PropertyInfo, FamilyContract[T], Generic[T]):
         return PropertySpec[A | B](
             prop.union(
                 discriminant=discriminant,
+                representation=representation,
                 members={names[0]: first.ref, names[1]: second.ref},
             )
         )

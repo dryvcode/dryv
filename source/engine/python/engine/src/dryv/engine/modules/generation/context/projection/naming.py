@@ -6,7 +6,7 @@ from dryv.engine.modules.generation.context.models import ContextTypeRef
 from dryv.engine.modules.generation.planning.resolution.naming import NameVariant, name_variant
 
 from .models import ProjectedField, ProjectedObject, ProjectedScalar
-from .requests import RequestedField, requested_children
+from .requests import RequestedField, RequestedRoot, requested_children
 
 _NAME_VARIANTS: dict[str, NameVariant] = {
     "raw": "raw",
@@ -43,7 +43,7 @@ class NameProjector:
         return resolved
 
     def project(
-        self, name: str, request: RequestedField, *, owner: str | None = None
+        self, name: str, request: RequestedField | RequestedRoot, *, owner: str | None = None
     ) -> ProjectedObject:
         fields: list[ProjectedField] = []
         for child in requested_children(request, ContextTypeRef("name")):

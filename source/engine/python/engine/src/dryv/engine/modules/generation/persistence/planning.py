@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from dryv.engine.contracts.generation.context.persistence import (
-    AssignmentPlan,
     CheckPlan,
     ColumnPlan,
     DatabaseFailurePlan,
@@ -48,7 +47,7 @@ from dryv.engine.modules.semantic.schemas import (
     soft_delete_marker,
 )
 
-from .assignments import source_plan, system_fills
+from .assignments import write_plan
 from .guarantees import order_plans, unique_failures
 from .paging_plans import dynamic_plan, paging_plans
 from .paths import path_plan
@@ -268,36 +267,7 @@ def persistence_plan(
             missing=None if op.query.missing is None else failure(op.query.missing.ref),
         )
     if op.mutation is not None:
-        mutation = op.mutation
-        returning: list[SelectionPlan] | None = None
-        if mutation.returning:
-            schema = ir.schemas[mutation.returning.ref.removeprefix("#/schemas/")]
-            assert schema.projection is not None
-            returning = [
-                SelectionPlan(
-                    name=alias, kind="field", column=ColumnPlan(field=mapping.source_field)
-                )
-                for alias, mapping in schema.projection.fields.items()
-            ]
-        write = WritePlan(
-            live_marker=None
-            if op.mutation.kind == "create"
-            else soft_delete_marker(ir, op.mutation.target.ref.removeprefix("#/schemas/")),
-            root=mutation.target.ref,
-            kind=mutation.kind,
-            select=[
-                AssignmentPlan(field=item.field.field, source=source_plan(item.value))
-                for item in mutation.select
-            ],
-            set=[
-                AssignmentPlan(field=item.field.field, source=source_plan(item.value))
-                for item in mutation.set
-            ]
-            + system_fills(ir, mutation),
-            returning=returning,
-            envelope=mutation.envelope,
-            missing=None if mutation.missing is None else failure(mutation.missing.ref),
-        )
+        write = write_plan(ir, op, failure)
     required: set[str] = set()
     if read:
         required.add(read.root)
@@ -355,6 +325,7 @@ def persistence_plan(
                 else "property",
                 ref=None if item.value is None else item.value.ref,
                 optional=True if item.optional else None,
+                array=item.array,
                 sensitive=True if item.sensitive else None,
             ),
         )

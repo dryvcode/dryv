@@ -111,7 +111,7 @@ class OutputOverrideDefinition(ContractModel):
 
 
 class OperationImplementationBinding(ContractModel):
-    role: Literal["provider", "query", "service"] | None = None
+    role: Literal["provider", "query", "rank", "service"] | None = None
     provided: bool = False
     operation: OperationRef
     target: Literal["application", "function", "procedure"] = "application"
@@ -164,15 +164,17 @@ class ActivationFilter(ContractModel):
     )
     tags: list[str] = Field(default_factory=list)
     group: list[str] = Field(default_factory=list)
+    feature: list[str] = Field(default_factory=list)
+    scope: list[str] = Field(default_factory=list)
 
-    @field_validator("role", "facet", "tags", "group", mode="before")
+    @field_validator("role", "facet", "tags", "group", "feature", "scope", mode="before")
     @classmethod
     def one_or_many(cls, value: object) -> object:
         return [value] if isinstance(value, str) else value
 
     @model_validator(mode="after")
     def names_something(self) -> ActivationFilter:
-        if not (self.role or self.facet or self.tags or self.group):
+        if not (self.role or self.facet or self.tags or self.group or self.feature or self.scope):
             raise ValueError("name a role, facet, tags or group")
         return self
 

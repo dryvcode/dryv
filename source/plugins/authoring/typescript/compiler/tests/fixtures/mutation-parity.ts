@@ -1,15 +1,16 @@
 import {
+  assign,
   dryv,
   field,
+  fromInput,
+  generatedUuid,
+  mutation,
   operation,
   property,
   schema,
   storage,
-  mutation,
-  assign,
-  fromInput,
-  generatedUuid,
 } from "@dryvcode/author";
+
 const domain = dryv.group({ name: "domain" });
 const { Id, Name } = domain.properties({
   Id: property.string.uuid(),
@@ -29,7 +30,17 @@ const create = operation()
       .set(
         assign(Item.fields.id, generatedUuid()),
         assign(Item.fields.name, fromInput(input.name)),
-      ),
+      )
+      .onConflict("ignore"),
   );
-domain.operations({ CreateItem: create });
+const remove = operation()
+  .role("delete")
+  .input({ id: Id })
+  .mutation(({ input }) =>
+    mutation
+      .delete(Item)
+      .select(assign(Item.fields.id, fromInput(input.id)))
+      .succeedIfMissing(),
+  );
+domain.operations({ CreateItem: create, RemoveItem: remove });
 export default dryv.app({ name: "mutation-parity" }).groups(domain);

@@ -49,3 +49,5 @@ decimal numbers and temporal types. Decode the API model at the service boundary
 PostgreSQL stores an unqualified integer as `integer`. SeaORM uses `i32`
 for that column and `i64` for an explicitly 64-bit integer. Use the field's
 storage type when constructing an entity or decoding a direct projection.
+
+Entity modules live under `entities/<group>/<schema>.rs`. Import the generated module through its group, for example `entities::catalog::book`. The physical table name stays in the storage facet.

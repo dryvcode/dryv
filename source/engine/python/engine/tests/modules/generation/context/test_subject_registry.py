@@ -63,10 +63,11 @@ def test_scope_and_collector_compatibility_is_explicit() -> None:
     assert schema.allowed_scopes == (
         "each",
         "all",
+        "collects.scope",
         "collects.feature",
         "collects.group",
     )
-    assert schema.collectors == ("group", "feature")
+    assert schema.collectors == ("group", "feature", "scope")
     assert surface.allowed_scopes == ("each", "all", "collects.group")
     assert surface.collectors == ("group",)
 

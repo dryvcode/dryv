@@ -15,6 +15,6 @@
 {% for union in properties.unions %}
 export type {{ union.name.pascal }} =
 {%- for member in union.members %}
-  | { {{ union.discriminant.raw | tojson }}: {{ member.name.raw | tojson }}; value: {{ member_type(member.type) or "never" }} }{% if loop.last %};{% endif %}
+  | { {{ union.discriminant.raw | tojson }}: {{ member.name.raw | tojson }}{% if union.representation == "internal" %} } & {{ member_type(member.type) or "never" }}{% else %}; value: {{ member_type(member.type) or "never" }} }{% endif %}{% if loop.last %};{% endif %}
 {%- endfor %}
 {% endfor %}

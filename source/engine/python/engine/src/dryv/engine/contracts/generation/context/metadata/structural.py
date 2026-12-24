@@ -111,6 +111,7 @@ class GroupContext(ContextModel):
 
 
 class FeatureContext(ContextModel):
+    module_scope: NameContext | None
     id: SemanticId
     name: NameContext
     description: str | None

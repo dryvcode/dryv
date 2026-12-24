@@ -122,6 +122,7 @@ class LiteralPropertyState(PropertyBaseState):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class UnionPropertyState(PropertyBaseState):
+    representation: Literal["adjacent", "internal"] | None = None
     discriminant: str
     members: dict[str, TypeExpressionState]
 

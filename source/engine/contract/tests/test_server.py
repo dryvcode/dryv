@@ -9,6 +9,7 @@ import dryv_engine_stdio
 from dryv_types import models
 from pydantic import BaseModel
 
+from dryv.engine.contracts.generation import delivery
 from dryv.engine.contracts.authoring import plan as authoring
 from dryv.engine.contracts.engine.environment import capabilities
 from dryv.engine.contracts.engine.environment import requirements as env
@@ -35,6 +36,9 @@ PAIRS: list[tuple[type[BaseModel], type[BaseModel]]] = [
     (models.EngineBinaryFile, files.BinaryFile),
     (models.EngineValidationResult, results.ValidationResult),
     (models.EnginePlanResult, results.PlanResult),
+    (models.EngineDeliveryPlan, delivery.DeliveryPlan),
+    (models.EngineContractFact, delivery.ContractFact),
+    (models.EngineResponsibility, delivery.Responsibility),
     (models.EngineGenerationResult, results.GenerationResult),
     (models.EngineSourceLocation, results.SourceLocation),
     (models.EngineDiagnostic, results.Diagnostic),
@@ -104,7 +108,7 @@ def enum_values(annotation: object) -> set[object]:
 
 @pytest.mark.parametrize(("wire", "engine"), PAIRS, ids=lambda model: model.__name__)
 def test_same_fields_and_values(wire: type[BaseModel], engine: type[BaseModel]) -> None:
-    omitted = set(PROTOCOL_FIELDS)
+    omitted = set() if engine is delivery.Responsibility else set(PROTOCOL_FIELDS)
     wire_only = {"build_id", "source_builds"} if "Request" in engine.__name__ else set()
     if "Artifact" in engine.__name__ and engine.__name__.startswith(
         ("Generated", "Deleted")

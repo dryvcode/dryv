@@ -1,0 +1,520 @@
+version: dryv.ir/v1alpha1
+key: sqlite-execution
+info: { title: Local catalogue, version: "1" }
+stores:
+  local: {}
+groups:
+  notes:
+    facets:
+      storage:
+        store: { $ref: "#/stores/local" }
+features:
+  notes.Library:
+    group: { $ref: "#/groups/notes" }
+    module_scope: Editor
+policies:
+  notes.Reader:
+    group: { $ref: "#/groups/notes" }
+    context:
+      provides:
+        edition: { $ref: "#/properties/primitives/Version" }
+properties:
+  temporal:
+    Instant:
+      group: { $ref: "#/groups/notes" }
+      kind: instant
+      precision: millisecond
+  primitives:
+    Text:
+      group: { $ref: "#/groups/notes" }
+      type: string
+      kind: text
+      length: { min: 1, max: 100 }
+    Count:
+      group: { $ref: "#/groups/notes" }
+      type: number
+      kind: integer
+      bits: 64
+      range: { min: 0 }
+    Version:
+      group: { $ref: "#/groups/notes" }
+      type: number
+      kind: integer
+schemas:
+  Tag:
+    group: { $ref: "#/groups/notes" }
+    role: entity
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/Text" }
+      parent:
+        kind: property
+        $ref: "#/properties/primitives/Text"
+        relation:
+          target: { $ref: "#/schemas/Note", field: id }
+          cardinality: many-to-one
+          on_delete: cascade
+    facets:
+      storage:
+        name: tags
+        primary_key: [id]
+        indexes:
+          - fields: [parent, id]
+            name: by_note
+  Keys:
+    group: { $ref: "#/groups/notes" }
+    fields:
+      ids:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Text",
+          array: { min: 1, max: 3 },
+        }
+  Draft:
+    group: { $ref: "#/groups/notes" }
+    role: entity
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/Text" }
+      title:
+        { kind: property, $ref: "#/properties/primitives/Text", nullable: true }
+      removed:
+        {
+          kind: property,
+          $ref: "#/properties/temporal/Instant",
+          nullable: true,
+        }
+    soft_delete: removed
+    facets:
+      storage:
+        name: drafts
+        primary_key: [id]
+  Changes:
+    group: { $ref: "#/groups/notes" }
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/Text" }
+      title:
+        {
+          kind: property,
+          $ref: "#/properties/primitives/Text",
+          optional: true,
+          nullable: true,
+        }
+  Note:
+    group: { $ref: "#/groups/notes" }
+    role: entity
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/Text" }
+      title: { kind: property, $ref: "#/properties/primitives/Text" }
+      version: { kind: property, $ref: "#/properties/primitives/Version" }
+    facets:
+      storage:
+        name: notes
+        primary_key: [id]
+  Key:
+    group: { $ref: "#/groups/notes" }
+    fields:
+      id: { kind: property, $ref: "#/properties/primitives/Text" }
+  Found:
+    group: { $ref: "#/groups/notes" }
+    from_query:
+      query: { $ref: "#/queries/ById" }
+  Label:
+    group: { $ref: "#/groups/notes" }
+    from_query:
+      query: { $ref: "#/queries/Labels" }
+  Browse:
+    group: { $ref: "#/groups/notes" }
+    fields:
+      limit: { kind: property, $ref: "#/properties/primitives/Version" }
+      after:
+        { kind: property, $ref: "#/properties/primitives/Text", optional: true }
+  Entry:
+    group: { $ref: "#/groups/notes" }
+    from_query:
+      query: { $ref: "#/queries/Ordered" }
+  Page:
+    group: { $ref: "#/groups/notes" }
+    fields:
+      items: { kind: schema, $ref: "#/schemas/Entry", array: {} }
+      next:
+        { kind: property, $ref: "#/properties/primitives/Text", optional: true }
+queries:
+  Ordered:
+    group: { $ref: "#/groups/notes" }
+    root: { $ref: "#/schemas/Note" }
+    parameters:
+      limit: { value: { $ref: "#/properties/primitives/Version" } }
+      after: { value: { $ref: "#/properties/primitives/Text" }, optional: true }
+    select:
+      key:
+        kind: field
+        column: { field: { $ref: "#/schemas/Note", field: id } }
+    order:
+      - column: { field: { $ref: "#/schemas/Note", field: version } }
+        direction: desc
+      - column: { field: { $ref: "#/schemas/Note", field: id } }
+        direction: asc
+    keyset: { limit: limit, after: after, max_limit: 5 }
+    cardinality: many
+  ById:
+    group: { $ref: "#/groups/notes" }
+    root: { $ref: "#/schemas/Note" }
+    parameters:
+      id:
+        value: { $ref: "#/properties/primitives/Text" }
+    select:
+      title:
+        kind: field
+        column: { field: { $ref: "#/schemas/Note", field: title } }
+    where:
+      - kind: comparison
+        column: { field: { $ref: "#/schemas/Note", field: id } }
+        operator: equal
+        parameter: id
+    cardinality: zero-or-one
+  Labels:
+    group: { $ref: "#/groups/notes" }
+    most: 2
+    root: { $ref: "#/schemas/Note" }
+    select:
+      title:
+        kind: field
+        column: { field: { $ref: "#/schemas/Note", field: title } }
+      count:
+        kind: count
+        path:
+          - direction: reverse
+            field: { $ref: "#/schemas/Tag", field: parent }
+        value: { $ref: "#/properties/primitives/Count" }
+      tags:
+        kind: related
+        path:
+          - direction: reverse
+            field: { $ref: "#/schemas/Tag", field: parent }
+        select:
+          key:
+            kind: field
+            column: { field: { $ref: "#/schemas/Tag", field: id } }
+        order:
+          - column: { field: { $ref: "#/schemas/Tag", field: id } }
+            direction: asc
+    order:
+      - column: { field: { $ref: "#/schemas/Note", field: id } }
+        direction: asc
+    cardinality: many
+failures:
+  Missing:
+    group: { $ref: "#/groups/notes" }
+    code: absent
+  Conflict:
+    group: { $ref: "#/groups/notes" }
+    code: changed
+events:
+  Removed:
+    group: { $ref: "#/groups/notes" }
+    delivery: at-most-once
+operations:
+  notes.Advance:
+    group: { $ref: "#/groups/notes" }
+    feature: { $ref: "#/features/notes.Library" }
+    role: update
+    input: { schema: { $ref: "#/schemas/Keys" } }
+    facets: { rpc: { method: notes.advance } }
+    failures: [{ $ref: "#/failures/Missing" }]
+    mutation:
+      kind: update
+      target: { $ref: "#/schemas/Note" }
+      missing: { $ref: "#/failures/Missing" }
+      select:
+        - field: { $ref: "#/schemas/Note", field: id }
+          value:
+            kind: input
+            port:
+              {
+                $ref: "#/operations/notes.Advance",
+                direction: input,
+                field: ids,
+              }
+      set:
+        - field: { $ref: "#/schemas/Note", field: version }
+          value: { kind: increment, by: 1 }
+  notes.Remove:
+    group: { $ref: "#/groups/notes" }
+    feature: { $ref: "#/features/notes.Library" }
+    role: delete
+    input: { schema: { $ref: "#/schemas/Keys" } }
+    facets: { rpc: { method: notes.remove } }
+    failures: [{ $ref: "#/failures/Missing" }]
+    emits: [{ $ref: "#/events/Removed" }]
+    mutation:
+      kind: delete
+      target: { $ref: "#/schemas/Note" }
+      missing: { $ref: "#/failures/Missing" }
+      select:
+        - field: { $ref: "#/schemas/Note", field: id }
+          value:
+            kind: input
+            port:
+              {
+                $ref: "#/operations/notes.Remove",
+                direction: input,
+                field: ids,
+              }
+  notes.Archive:
+    group: { $ref: "#/groups/notes" }
+    feature: { $ref: "#/features/notes.Library" }
+    role: delete
+    input: { schema: { $ref: "#/schemas/Key" } }
+    facets: { rpc: { method: notes.archive } }
+    failures: [{ $ref: "#/failures/Missing" }]
+    mutation:
+      kind: soft-delete
+      target: { $ref: "#/schemas/Draft" }
+      missing: { $ref: "#/failures/Missing" }
+      select:
+        - field: { $ref: "#/schemas/Draft", field: id }
+          value:
+            kind: input
+            port:
+              {
+                $ref: "#/operations/notes.Archive",
+                direction: input,
+                field: id,
+              }
+      set:
+        - field: { $ref: "#/schemas/Draft", field: removed }
+          value: { kind: now }
+  notes.Amend:
+    group: { $ref: "#/groups/notes" }
+    feature: { $ref: "#/features/notes.Library" }
+    role: update
+    input: { schema: { $ref: "#/schemas/Changes" } }
+    facets: { rpc: { method: notes.amend } }
+    failures: [{ $ref: "#/failures/Missing" }]
+    mutation:
+      kind: update
+      target: { $ref: "#/schemas/Draft" }
+      missing: { $ref: "#/failures/Missing" }
+      select:
+        - field: { $ref: "#/schemas/Draft", field: id }
+          value:
+            kind: input
+            port:
+              { $ref: "#/operations/notes.Amend", direction: input, field: id }
+      set:
+        - field: { $ref: "#/schemas/Draft", field: title }
+          value:
+            kind: input
+            port:
+              {
+                $ref: "#/operations/notes.Amend",
+                direction: input,
+                field: title,
+              }
+  notes.Visible:
+    group: { $ref: "#/groups/notes" }
+    feature: { $ref: "#/features/notes.Library" }
+    role: list
+    access:
+      authenticated: true
+      policies: [{ $ref: "#/policies/notes.Reader" }]
+    scope:
+      bindings:
+        - target: { $ref: "#/schemas/Note", field: version }
+          source: { policy: { $ref: "#/policies/notes.Reader" }, name: edition }
+    input: { schema: { $ref: "#/schemas/Browse" } }
+    output: { value: { $ref: "#/schemas/Page" } }
+    query:
+      query: { $ref: "#/queries/Ordered" }
+      parameters:
+        limit:
+          kind: input
+          port:
+            {
+              $ref: "#/operations/notes.Visible",
+              direction: input,
+              field: limit,
+            }
+        after:
+          kind: input
+          port:
+            {
+              $ref: "#/operations/notes.Visible",
+              direction: input,
+              field: after,
+            }
+      envelope: { items: rows, next: next }
+    facets:
+      rpc: { method: notes.visible }
+  notes.Browse:
+    group: { $ref: "#/groups/notes" }
+    feature: { $ref: "#/features/notes.Library" }
+    role: list
+    input: { schema: { $ref: "#/schemas/Browse" } }
+    output: { value: { $ref: "#/schemas/Page" } }
+    query:
+      query: { $ref: "#/queries/Ordered" }
+      parameters:
+        limit:
+          kind: input
+          port:
+            {
+              $ref: "#/operations/notes.Browse",
+              direction: input,
+              field: limit,
+            }
+        after:
+          kind: input
+          port:
+            {
+              $ref: "#/operations/notes.Browse",
+              direction: input,
+              field: after,
+            }
+      envelope: { items: rows, next: next }
+    facets:
+      rpc: { method: notes.browse }
+  notes.List:
+    group: { $ref: "#/groups/notes" }
+    feature: { $ref: "#/features/notes.Library" }
+    role: list
+    output:
+      value: { $ref: "#/schemas/Label" }
+      array: {}
+    query:
+      query: { $ref: "#/queries/Labels" }
+    facets:
+      rpc: { method: notes.list }
+  notes.Rename:
+    group: { $ref: "#/groups/notes" }
+    feature: { $ref: "#/features/notes.Library" }
+    role: update
+    input:
+      schema: { $ref: "#/schemas/Note" }
+    facets:
+      rpc: { method: notes.rename }
+    failures: [{ $ref: "#/failures/Conflict" }]
+    mutation:
+      kind: update
+      target: { $ref: "#/schemas/Note" }
+      missing: { $ref: "#/failures/Conflict" }
+      select:
+        - field: { $ref: "#/schemas/Note", field: id }
+          value:
+            kind: input
+            port:
+              { $ref: "#/operations/notes.Rename", direction: input, field: id }
+        - field: { $ref: "#/schemas/Note", field: version }
+          value:
+            kind: input
+            port:
+              {
+                $ref: "#/operations/notes.Rename",
+                direction: input,
+                field: version,
+              }
+      set:
+        - field: { $ref: "#/schemas/Note", field: title }
+          value:
+            kind: input
+            port:
+              {
+                $ref: "#/operations/notes.Rename",
+                direction: input,
+                field: title,
+              }
+        - field: { $ref: "#/schemas/Note", field: version }
+          value: { kind: increment, by: 1 }
+  notes.Find:
+    group: { $ref: "#/groups/notes" }
+    feature: { $ref: "#/features/notes.Library" }
+    role: detail
+    input:
+      schema: { $ref: "#/schemas/Key" }
+    output:
+      value: { $ref: "#/schemas/Found" }
+    query:
+      query: { $ref: "#/queries/ById" }
+      missing: { $ref: "#/failures/Missing" }
+      parameters:
+        id:
+          kind: input
+          port: { $ref: "#/operations/notes.Find", direction: input, field: id }
+    failures: [{ $ref: "#/failures/Missing" }]
+    facets:
+      rpc: { method: notes.find }
+  notes.Ensure:
+    group: { $ref: "#/groups/notes" }
+    feature: { $ref: "#/features/notes.Library" }
+    role: create
+    input:
+      schema: { $ref: "#/schemas/Note" }
+    facets:
+      rpc: { method: notes.ensure }
+    mutation:
+      kind: create
+      on_conflict: ignore
+      target: { $ref: "#/schemas/Note" }
+      set:
+        - field: { $ref: "#/schemas/Note", field: id }
+          value:
+            kind: input
+            port:
+              { $ref: "#/operations/notes.Ensure", direction: input, field: id }
+        - field: { $ref: "#/schemas/Note", field: title }
+          value:
+            kind: input
+            port:
+              {
+                $ref: "#/operations/notes.Ensure",
+                direction: input,
+                field: title,
+              }
+        - field: { $ref: "#/schemas/Note", field: version }
+          value:
+            kind: input
+            port:
+              {
+                $ref: "#/operations/notes.Ensure",
+                direction: input,
+                field: version,
+              }
+  notes.Replace:
+    group: { $ref: "#/groups/notes" }
+    feature: { $ref: "#/features/notes.Library" }
+    role: create
+    input:
+      schema: { $ref: "#/schemas/Note" }
+    facets:
+      rpc: { method: notes.replace }
+    mutation:
+      kind: create
+      on_conflict: update
+      target: { $ref: "#/schemas/Note" }
+      set:
+        - field: { $ref: "#/schemas/Note", field: id }
+          value:
+            kind: input
+            port:
+              {
+                $ref: "#/operations/notes.Replace",
+                direction: input,
+                field: id,
+              }
+        - field: { $ref: "#/schemas/Note", field: title }
+          value:
+            kind: input
+            port:
+              {
+                $ref: "#/operations/notes.Replace",
+                direction: input,
+                field: title,
+              }
+        - field: { $ref: "#/schemas/Note", field: version }
+          value:
+            kind: input
+            port:
+              {
+                $ref: "#/operations/notes.Replace",
+                direction: input,
+                field: version,
+              }

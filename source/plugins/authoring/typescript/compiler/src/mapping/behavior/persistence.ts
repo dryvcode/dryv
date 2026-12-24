@@ -50,6 +50,12 @@ export function compilePersistence(
       ...(mutation.envelope === undefined
         ? {}
         : { envelope: mutation.envelope }),
+      ...(mutation.onConflict === undefined
+        ? {}
+        : { on_conflict: mutation.onConflict }),
+      ...(mutation.onMissing === undefined
+        ? {}
+        : { on_missing: mutation.onMissing }),
       ...(mutation.missing === undefined
         ? {}
         : { missing: ref(resolver.pointer(mutation.missing, "failure")) }),

@@ -11,6 +11,7 @@ from dryv.engine.contracts.semantic import (
     TupleTypeExpression,
     TypeExpression,
 )
+from dryv.engine.modules.semantic.schemas import effective_fields
 from dryv.engine.modules.semantic.validation.common import (
     _child,
     _error,
@@ -287,8 +288,41 @@ def _validate_properties(ir: DryvIR) -> list[RuntimeIRDiagnostic]:
                 definition=union,
             )
         )
+        if union.representation != "internal" and union.discriminant == "value":
+            diagnostics.append(
+                _error(
+                    "ir.union.tag_collision",
+                    "adjacent union tag conflicts with value",
+                    _child(path, "discriminant"),
+                )
+            )
         for member_name, member in union.members.items():
-            diagnostics.extend(_validate_type(ir, member, _child(path, "members", member_name)))
+            member_path = _child(path, "members", member_name)
+            diagnostics.extend(_validate_type(ir, member, member_path))
+            if union.representation == "internal":
+                node = member.root
+                if not isinstance(node, ReferenceTypeExpression) or not node.ref.startswith(
+                    "#/schemas/"
+                ):
+                    diagnostics.append(
+                        _error(
+                            "ir.union.object_required",
+                            "an internal union member must reference an object schema",
+                            member_path,
+                        )
+                    )
+                    continue
+                schema = node.ref.removeprefix("#/schemas/")
+                if schema in ir.schemas and union.discriminant in dict(
+                    effective_fields(ir, schema)
+                ):
+                    diagnostics.append(
+                        _error(
+                            "ir.union.tag_collision",
+                            f"schema {schema} already defines discriminator {union.discriminant}",
+                            member_path,
+                        )
+                    )
         diagnostics.extend(
             _validate_examples(ir, f"#/properties/unions/{name}", union.examples, path)
         )

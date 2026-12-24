@@ -2,15 +2,24 @@ pub mod client;
 mod failure_sets;
 {%- set domains = namespace(names=[]) %}
 {%- for entry in file.exports %}
-{%- set domain = entry.path.parent %}
+{%- set domain = entry.path.directories[1] %}
 {%- if domain not in domains.names %}
 {%- set domains.names = domains.names + [domain] %}
 pub mod {{ domain }} {
-{%- for member in file.exports if member.path.parent == domain %}
-{%- set name = member.path.stem %}
-    pub mod {{ name }};
-{% if member.template != 'operation' and member.template != 'router' %}    pub use self::{{ name }}::*;
+{%- set scopes = namespace(names=[]) %}
+{%- for member in file.exports if member.path.directories[1] == domain %}
+{%- if member.path.directories | length == 2 %}
+    pub mod {{ member.path.stem }};
+{% if member.template != 'operation' and member.template != 'router' %}    pub use self::{{ member.path.stem }}::*;
 {% endif %}
+{%- elif member.path.parent not in scopes.names %}
+{%- set scopes.names = scopes.names + [member.path.parent] %}
+    pub mod {{ member.path.parent }} {
+{%- for child in file.exports if child.path.directories == member.path.directories %}
+        pub mod {{ child.path.stem }};
+{%- endfor %}
+    }
+{%- endif %}
 {%- endfor %}
 }
 {%- endif %}

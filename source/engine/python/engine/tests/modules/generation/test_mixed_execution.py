@@ -11,6 +11,8 @@ from tests.support.paths import REPOSITORY_ROOT
     ("original", "replacement", "failure"),
     [
         ("", "", None),
+        ("role: rank", "role: query", "operation.implementation.projection"),
+        ("role: query", "role: rank", "operation.implementation.ranking"),
         (
             'service: { $ref: "#/packs/services" }',
             'service: { $ref: "#/packs/repository" }',
@@ -191,6 +193,9 @@ def test_mixed_execution_bindings(original: str, replacement: str, failure: str 
     if failure is None:
         assert plan.success, plan.diagnostics
         (delivery,) = plan.deliveries
+        ranked = [row for row in delivery.responsibilities if row.operation.endswith(".Ranked")]
+        assert any(row.role == "repository" and row.mode == "generated" for row in ranked)
+        assert any(row.mode == "rank" and "visibility" in row.obligations for row in ranked)
         assert "HTTP:#/operations/shelf.Stats" in delivery.required
         assert "WORKER:#/operations/shelf.Stats" in delivery.required
         assert "WORKER:#/operations/shelf.Tickets" in delivery.required
@@ -219,3 +224,67 @@ def test_mixed_execution_bindings(original: str, replacement: str, failure: str 
     else:
         assert not plan.success
         assert failure in {issue.code for issue in plan.diagnostics}
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "code"),
+    [
+        ("", "", None),
+        (
+            '      operation.implementation: { $ref: "#/packs/storage" }',
+            "",
+            "operation.executor.missing",
+        ),
+        ("executor_crate: fixture_storage", "executor_crate: other", "operation.executor.invalid"),
+        ("rpc_services: true", "rpc_services: false", "operation.execution.disabled"),
+        ("    most: 2", "", "operation.executor.unsupported"),
+        ("delivery: at-most-once", "delivery: at-least-once", "operation.executor.unsupported"),
+        ("precision: millisecond", "precision: microsecond", "operation.executor.unsupported"),
+        (
+            "  notes.List:\n",
+            "  notes.List:\n    access: { authenticated: true }\n",
+            "operation.executor.unsupported",
+        ),
+    ],
+)
+def test_rpc_executor_contract_before_render(before: str, after: str, code: str | None) -> None:
+    fixture = REPOSITORY_ROOT / "source/sdk/tests/fixtures/projects/sqlite-execution"
+    files: list[VirtualFile] = []
+    for name in ("dryv.yaml", "dryv.ir.yaml"):
+        source = (fixture / name).read_text()
+        files.append(TextFile(path=name, content=source.replace(before, after)))
+    for unit in (
+        "persistence/rust-sqlite",
+        "types/rust",
+        "backend/rust-jsonrpc-server",
+        "clients/rust-jsonrpc-client",
+    ):
+        for file in sorted((REPOSITORY_ROOT / "packs/unit" / unit).rglob("*")):
+            if file.is_file():
+                files.append(
+                    TextFile(
+                        path=file.relative_to(REPOSITORY_ROOT).as_posix(), content=file.read_text()
+                    )
+                )
+    plan = plan_project(EngineProject(workspace=VirtualWorkspace(files=files)))
+    if code:
+        assert not plan.success and not plan.artifacts
+        assert any(item.code == code for item in plan.diagnostics), plan.diagnostics
+    else:
+        assert plan.success, plan.diagnostics
+        (delivery,) = plan.deliveries
+        assert len(delivery.required) == 11
+        for required in delivery.required:
+            owners = {
+                row.role: row.owner
+                for row in delivery.responsibilities
+                if row.operation == required.split(":", 1)[1]
+            }
+            if required.endswith("notes.Visible"):
+                assert owners.pop("policy") == "server"
+            assert owners == {
+                "repository": "storage",
+                "transport": "server",
+                "service": "storage",
+                "client": "client",
+            }

@@ -106,6 +106,7 @@ def test_structural_metadata_stays_bounded() -> None:
         "facets",
     }
     assert set(FeatureContext.model_fields) == {
+        "module_scope",
         "id",
         "name",
         "description",
